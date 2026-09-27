@@ -2,9 +2,10 @@
 
 import BaseURL from '@/components/utils/BaseURL';
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { secureTokenManager, authManager, refreshAccessToken } from '@/utils/secureTokenManager';
+import { authManager } from '@/utils/secureTokenManager';
 import { isPublicFeature } from '@/assets/data/publicFeatures';
-import { fetchWithTimeout } from '@/utils/fetchWithTimeout';
+import { registerCacheClearer } from '@/utils/sessionCache';
+import { fetchPermissionData, isAuthRoute, subscribePermissionChanges } from '@/utils/permissionSession';
 
 const API_BASE_URL = BaseURL;
 
@@ -17,6 +18,9 @@ const grantAll = (actionNames) =>
 // Module-level global cache shared across all hooks and guards in the session
 const globalPermissionsCache = {};
 const globalOngoingRequests = new Set();
+// permissionKey -> the promise of the request answering it. A second asker for
+// the same key awaits this instead of polling the Set every 100ms.
+const globalInflight = new Map();
 
 // Every result has to land in globalPermissionsCache, not only in the calling
 // hook's state. The two hooks on a page share globalOngoingRequests, so the
@@ -43,7 +47,52 @@ const claimCacheFor = (userId) => {
     if (globalCacheOwner === userId) return;
     forgetPermissions();
     globalOngoingRequests.clear();
+    globalInflight.clear();
     globalCacheOwner = userId;
+};
+
+const dropAllAnswers = () => {
+    forgetPermissions();
+    globalOngoingRequests.clear();
+    globalInflight.clear();
+    globalCacheOwner = null;
+};
+
+// Sign-in, logout and session expiry drop every cached answer.
+registerCacheClearer(dropAllAnswers);
+// So does any change to anyone's permissions in HRM; mounted hooks then ask again.
+subscribePermissionChanges(dropAllAnswers);
+
+const denyAll = (actionNames) => actionNames.reduce((acc, action) => ({ ...acc, [action]: false }), {});
+
+/** Wait for another hook's in-flight request for `permissionKey`. */
+const awaitInflight = (permissionKey) => {
+    const pending = globalInflight.get(permissionKey);
+    const settle = () => globalPermissionsCache[permissionKey] || false;
+    return pending ? pending.then(settle, settle) : Promise.resolve(settle());
+};
+
+/** Ask bulk-check; the session ends if it cannot answer (see permissionSession). */
+const requestBulkCheck = (userId, checks) => fetchPermissionData(
+    `${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`,
+    {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        // user_name/user_id only matter to older HRM builds; HRM now answers for
+        // the logged-in user regardless.
+        body: JSON.stringify({
+            user_name: userId,
+            user_id: localStorage.getItem('employee_id') || localStorage.getItem('user_id') || userId,
+            checks,
+        }),
+    },
+);
+
+/** Re-run permission loads in mounted hooks when HRM's permissions change. */
+const usePermissionEpoch = () => {
+    const [epoch, setEpoch] = useState(0);
+    useEffect(() => subscribePermissionChanges(() => setEpoch((value) => value + 1)), []);
+    return epoch;
 };
 
 export const usePermissions = () => {
@@ -89,12 +138,16 @@ export const usePermissions = () => {
             return grantAll(actionNames);
         }
 
+        if (isAuthRoute()) {
+            return denyAll(actionNames);
+        }
+
         const { userId, companyId: defaultCompanyId, super_user } = getUserData();
-        let accessToken = await authManager.getValidAccessToken();
+        const accessToken = await authManager.getValidAccessToken();
 
         if (!userId || !accessToken) {
-            authManager.handleSessionExpired(true);
-            return actionNames.reduce((acc, action) => ({ ...acc, [action]: false }), {});
+            // getValidAccessToken has already ended the session when there is none.
+            return denyAll(actionNames);
         }
 
         // ✅ SUPERUSER: Auto-grant without API call
@@ -125,16 +178,10 @@ export const usePermissions = () => {
             if (permissionsRef.current[permissionKey] !== undefined) {
                 results[actionName] = permissionsRef.current[permissionKey];
             } else if (ongoingRequestsRef.current.has(permissionKey)) {
-                // Wait for ongoing request
-                const waitPromise = new Promise((resolve) => {
-                    const checkInterval = setInterval(() => {
-                        if (!ongoingRequestsRef.current.has(permissionKey)) {
-                            clearInterval(checkInterval);
-                            resolve({ actionName, result: permissionsRef.current[permissionKey] || false });
-                        }
-                    }, 100);
-                });
-                ongoingPromises.push(waitPromise);
+                // Another hook is already asking; share its answer.
+                ongoingPromises.push(
+                    awaitInflight(permissionKey).then(result => ({ actionName, result }))
+                );
             } else {
                 missingActions.push(actionName);
             }
@@ -148,48 +195,22 @@ export const usePermissions = () => {
                 return permissionKey;
             });
 
-            try {
-                setError(null);
-                setLoading(true);
-
+            const request = (async () => {
                 const checks = missingActions.map(actionName => ({
                     feature_name: featureName,
                     action_name: actionName,
                 }));
+                return requestBulkCheck(userId, checks);
+            })();
+            missingKeys.forEach(permissionKey => globalInflight.set(permissionKey, request));
 
-                const requestBody = {
-                    user_name: userId,
-                    user_id: localStorage.getItem('employee_id') || localStorage.getItem('user_id') || userId,
-                    checks
-                };
+            try {
+                setError(null);
+                setLoading(true);
 
-                let response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${accessToken}`,
-                    },
-                    body: JSON.stringify(requestBody),
-                });
+                const data = await request;
 
-                // Auto-refresh token on 401 and retry once
-                if (response.status === 401) {
-                    const refreshed = await refreshAccessToken();
-                    if (refreshed) {
-                        accessToken = authManager.getAccessToken() || authManager.getRawAccessToken();
-                        response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${accessToken}`,
-                            },
-                            body: JSON.stringify(requestBody),
-                        });
-                    }
-                }
-
-                if (response.ok) {
-                    const data = await response.json();
+                if (data) {
                     const bulkResults = Array.isArray(data) ? data : (data.results || data.data || []);
 
                     const cacheUpdates = {};
@@ -210,17 +231,10 @@ export const usePermissions = () => {
                         ...prev,
                         ...cacheUpdates
                     }));
-                } else {
-                    // The server did not answer the question, so we do not know the answer.
-                    // Deny for this render, but leave the cache unset so the next check
-                    // retries — caching this `false` made a few seconds of backend downtime
-                    // look like a permanent denial for the rest of the session.
-                    setError(`Permission check failed: ${response.status}`);
-                    missingActions.forEach(actionName => {
-                        results[actionName] = false;
-                    });
                 }
             } catch (err) {
+                // Unanswered: fetchPermissionData has ended the session. Deny
+                // meanwhile, and cache nothing.
                 setError(err.message);
                 missingActions.forEach(actionName => {
                     results[actionName] = false;
@@ -229,6 +243,7 @@ export const usePermissions = () => {
                 // Remove from ongoing
                 missingKeys.forEach(permissionKey => {
                     ongoingRequestsRef.current.delete(permissionKey);
+                    globalInflight.delete(permissionKey);
                 });
                 setLoading(false);
             }
@@ -254,10 +269,10 @@ export const usePermissions = () => {
     // ✅ NEW: checkBulkPermissions using bulk-check API for multiple features at once
     const checkBulkPermissions = useCallback(async (featuresConfig, companyId = null) => {
         const { userId, companyId: defaultCompanyId, super_user } = getUserData();
-        let accessToken = await authManager.getValidAccessToken();
+        const accessToken = isAuthRoute() ? null : await authManager.getValidAccessToken();
 
         if (!userId || !accessToken) {
-            authManager.handleSessionExpired(true);
+            // No session (already ended by getValidAccessToken), or an auth page.
             const results = {};
             Object.entries(featuresConfig).forEach(([feature, actions]) => {
                 results[feature] = actions.reduce((acc, act) => ({ ...acc, [act]: false }), {});
@@ -303,15 +318,9 @@ export const usePermissions = () => {
                 if (permissionsRef.current[permissionKey] !== undefined) {
                     results[featureName][actionName] = permissionsRef.current[permissionKey];
                 } else if (ongoingRequestsRef.current.has(permissionKey)) {
-                    const waitPromise = new Promise((resolve) => {
-                        const checkInterval = setInterval(() => {
-                            if (!ongoingRequestsRef.current.has(permissionKey)) {
-                                clearInterval(checkInterval);
-                                resolve({ featureName, actionName, result: permissionsRef.current[permissionKey] || false });
-                            }
-                        }, 100);
-                    });
-                    ongoingPromises.push(waitPromise);
+                    ongoingPromises.push(
+                        awaitInflight(permissionKey).then(result => ({ featureName, actionName, result }))
+                    );
                 } else {
                     missingChecks.push({ featureName, actionName });
                 }
@@ -325,48 +334,22 @@ export const usePermissions = () => {
                 return permissionKey;
             });
 
-            try {
-                setError(null);
-                setLoading(true);
-
+            const request = (async () => {
                 const checks = missingChecks.map(({ featureName, actionName }) => ({
                     feature_name: featureName,
                     action_name: actionName,
                 }));
+                return requestBulkCheck(userId, checks);
+            })();
+            missingKeys.forEach(permissionKey => globalInflight.set(permissionKey, request));
 
-                const requestBody = {
-                    user_name: userId,
-                    user_id: localStorage.getItem('employee_id') || localStorage.getItem('user_id') || userId,
-                    checks
-                };
+            try {
+                setError(null);
+                setLoading(true);
 
-                let response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${accessToken}`,
-                    },
-                    body: JSON.stringify(requestBody),
-                });
+                const data = await request;
 
-                // Auto-refresh token on 401 and retry once
-                if (response.status === 401) {
-                    const refreshed = await refreshAccessToken();
-                    if (refreshed) {
-                        accessToken = authManager.getAccessToken() || authManager.getRawAccessToken();
-                        response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${accessToken}`,
-                            },
-                            body: JSON.stringify(requestBody),
-                        });
-                    }
-                }
-
-                if (response.ok) {
-                    const data = await response.json();
+                if (data) {
                     const bulkResults = Array.isArray(data) ? data : (data.results || data.data || []);
 
                     const cacheUpdates = {};
@@ -387,15 +370,9 @@ export const usePermissions = () => {
                         ...prev,
                         ...cacheUpdates
                     }));
-                } else {
-                    // Unanswered, not denied — deny for this render but leave the cache
-                    // unset so the next check retries. See checkMultiplePermissions.
-                    setError(`Permission check failed: ${response.status}`);
-                    missingChecks.forEach(({ featureName, actionName }) => {
-                        results[featureName][actionName] = false;
-                    });
                 }
             } catch (err) {
+                // Unanswered: fetchPermissionData has ended the session.
                 setError(err.message);
                 missingChecks.forEach(({ featureName, actionName }) => {
                     results[featureName][actionName] = false;
@@ -403,6 +380,7 @@ export const usePermissions = () => {
             } finally {
                 missingKeys.forEach(permissionKey => {
                     ongoingRequestsRef.current.delete(permissionKey);
+                    globalInflight.delete(permissionKey);
                 });
                 setLoading(false);
             }
@@ -436,12 +414,9 @@ export const usePermissions = () => {
     }, [getUserData]);
 
     const clearCache = useCallback(() => {
-        // console.log('🗑️ Clearing permission cache');
         setPermissions({});
-        forgetPermissions();
-        globalCacheOwner = null;
+        dropAllAnswers();
         permissionsRef.current = globalPermissionsCache;
-        ongoingRequestsRef.current.clear();
         userDataRef.current = null; // ✅ CLEAR USER DATA CACHE
         setError(null);
     }, []);
@@ -483,6 +458,8 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
     const actionNamesRef = useRef(actionNames);
     const featureNameRef = useRef(featureName);
     const initializedRef = useRef(isSuper);
+    const epoch = usePermissionEpoch();
+    const seenEpochRef = useRef(epoch);
 
     // Keep refs in sync with latest values
     useEffect(() => {
@@ -500,6 +477,12 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
 
     useEffect(() => {
         let mounted = true;
+
+        if (seenEpochRef.current !== epoch) {
+            // HRM's permissions changed since these were loaded.
+            seenEpochRef.current = epoch;
+            initializedRef.current = false;
+        }
 
         const loadPermissions = async () => {
             if (initializedRef.current) return;
@@ -545,7 +528,7 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
         return () => {
             mounted = false;
         };
-    }, [featureName, companyId, checkMultiplePermissions, isSuperUser]); // actionNames intentionally excluded — managed via ref
+    }, [featureName, companyId, checkMultiplePermissions, isSuperUser, epoch]); // actionNames intentionally excluded — managed via ref
 
     return {
         permissions,
@@ -587,6 +570,8 @@ export const useBulkPagePermissions = (featuresConfig, companyId = null) => {
 
     const featuresConfigRef = useRef(featuresConfig);
     const initializedRef = useRef(isSuper);
+    const epoch = usePermissionEpoch();
+    const seenEpochRef = useRef(epoch);
 
     useEffect(() => {
         featuresConfigRef.current = featuresConfig;
@@ -594,6 +579,11 @@ export const useBulkPagePermissions = (featuresConfig, companyId = null) => {
 
     useEffect(() => {
         let mounted = true;
+
+        if (seenEpochRef.current !== epoch) {
+            seenEpochRef.current = epoch;
+            initializedRef.current = false;
+        }
 
         const loadPermissions = async () => {
             if (initializedRef.current) return;
@@ -643,7 +633,7 @@ export const useBulkPagePermissions = (featuresConfig, companyId = null) => {
         return () => {
             mounted = false;
         };
-    }, [checkBulkPermissions, companyId, isSuperUser]);
+    }, [checkBulkPermissions, companyId, isSuperUser, epoch]);
 
     return {
         permissions,

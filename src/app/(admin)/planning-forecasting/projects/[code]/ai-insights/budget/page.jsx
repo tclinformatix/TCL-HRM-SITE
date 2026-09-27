@@ -5,7 +5,7 @@ import BudgetInsightsView from '../../_features/ai-insights/budget/BudgetInsight
 
 export default function BudgetAiInsightsPage() {
   return (
-    <PageAccessGuard featureName="project-ai-insights" requiredAction="view">
+    <PageAccessGuard featureName='pf-ai' requiredAction="view">
       <BudgetInsightsView />
     </PageAccessGuard>
   )

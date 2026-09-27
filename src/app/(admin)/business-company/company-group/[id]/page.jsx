@@ -16,6 +16,7 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import formatDateText from '@/utils/formatDateText';
+import { safeHref } from '@/utils/safeNavigation';
 import { showToast } from '@/utils/toast';
 
 import { companyGroupApi, getCountryName } from '../utils/companyGroupApi';
@@ -325,7 +326,7 @@ export default function CompanyGroupDetailsPage() {
                         <DetailsField label="Website">
                             {formattedWebsite ? (
                                 <a
-                                    href={formattedWebsite}
+                                    href={safeHref(formattedWebsite)}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="text-primary d-inline-flex align-items-center gap-1 text-decoration-none"

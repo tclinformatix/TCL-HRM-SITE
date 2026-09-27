@@ -264,18 +264,18 @@ const DeliverableModal = ({ show, onHide, baselineId, record, deliverableTypeOpt
               <Form.Label>
                 Code <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control value={form.code} onChange={(e) => set('code', e.target.value)} autoFocus={!record} />
+              <Form.Control value={form.code ?? ''} onChange={(e) => set('code', e.target.value)} autoFocus={!record} />
             </Col>
             <Col md={6}>
               <Form.Label>
                 Name <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control value={form.name} onChange={(e) => set('name', e.target.value)} autoFocus={!!record} />
+              <Form.Control value={form.name ?? ''} onChange={(e) => set('name', e.target.value)} autoFocus={!!record} />
             </Col>
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={deliverableTypeOptions}
-                value={form.deliverable_type}
+                value={form.deliverable_type ?? ''}
                 label="Type"
                 onChange={(e) => set('deliverable_type', e.target.value)}
                 showIcon={false}
@@ -284,15 +284,15 @@ const DeliverableModal = ({ show, onHide, baselineId, record, deliverableTypeOpt
             </Col>
             <Col md={6}>
               <Form.Label>Due Date</Form.Label>
-              <UniversalDatePicker type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.due_date ?? ''} onChange={(e) => set('due_date', e.target.value)} />
             </Col>
             <Col md={12}>
               <Form.Label>Acceptance Criteria</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.acceptance_criteria} onChange={(e) => set('acceptance_criteria', e.target.value)} />
+              <Form.Control as="textarea" rows={2} value={form.acceptance_criteria ?? ''} onChange={(e) => set('acceptance_criteria', e.target.value)} />
             </Col>
             <Col md={12}>
               <Form.Label>Description</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} />
+              <Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} />
             </Col>
           </Row>
         </Modal.Body>
@@ -374,18 +374,18 @@ const ScopeItemModal = ({ show, onHide, baselineId, record, scopeItems = [], del
               <Form.Label>
                 Code <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control value={form.code} onChange={(e) => set('code', e.target.value)} autoFocus={!record} />
+              <Form.Control value={form.code ?? ''} onChange={(e) => set('code', e.target.value)} autoFocus={!record} />
             </Col>
             <Col md={8}>
               <Form.Label>
                 Name <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control value={form.name} onChange={(e) => set('name', e.target.value)} autoFocus={!!record} />
+              <Form.Control value={form.name ?? ''} onChange={(e) => set('name', e.target.value)} autoFocus={!!record} />
             </Col>
             <Col md={4}>
               <UniversalSearchableDropdown
                 options={inclusionOptions}
-                value={form.inclusion}
+                value={form.inclusion ?? ''}
                 label="Inclusion"
                 onChange={(e) => set('inclusion', e.target.value)}
                 showIcon={false}
@@ -394,12 +394,12 @@ const ScopeItemModal = ({ show, onHide, baselineId, record, scopeItems = [], del
             </Col>
             <Col md={4}>
               <Form.Label>Effort (hours)</Form.Label>
-              <Form.Control type="number" value={form.estimated_effort_hours} onChange={(e) => set('estimated_effort_hours', e.target.value)} />
+              <Form.Control type="number" value={form.estimated_effort_hours ?? ''} onChange={(e) => set('estimated_effort_hours', e.target.value)} />
             </Col>
             <Col md={8}>
               <UniversalSearchableDropdown
                 options={parentOptions}
-                value={form.parent_item}
+                value={form.parent_item ?? ''}
                 label="Parent Item"
                 onChange={(e) => set('parent_item', e.target.value)}
                 placeholder="Select parent (optional)..."
@@ -409,7 +409,7 @@ const ScopeItemModal = ({ show, onHide, baselineId, record, scopeItems = [], del
             <Col md={12}>
               <UniversalSearchableDropdown
                 options={delOptions}
-                value={form.deliverable}
+                value={form.deliverable ?? ''}
                 label="Associated Deliverable"
                 onChange={(e) => set('deliverable', e.target.value)}
                 placeholder="Select deliverable (optional)..."

@@ -2,15 +2,30 @@
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useEffect, useState } from 'react'
 import { Modal, Row, Col, Form, Button } from 'react-bootstrap'
-import { contractMilestoneApi } from '../../../utils/constructionApi'
+import { contractApi, contractMilestoneApi } from '../../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
 
 const MilestoneModal = ({ show, onHide, contractId, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  // The trigger list used to be hardcoded here, and two of its three values
+  // ("progress", "event") are not on the model — including the default, so every
+  // milestone was rejected. Read the choices from the API like every other picker.
+  const [triggers, setTriggers] = useState({})
 
   useEffect(() => {
-    if (show) setForm({ trigger: 'progress', status: 'pending' })
+    if (!show) return
+    setForm({ status: 'pending' })
+    let cancelled = false
+    contractApi.getUtils({ static: true })
+      .then((res) => {
+        if (cancelled) return
+        const choices = res?.milestone_trigger || {}
+        setTriggers(choices)
+        setForm((f) => ({ ...f, trigger: f.trigger || Object.keys(choices)[0] || '' }))
+      })
+      .catch(() => showToast('Failed to load milestone triggers.', 'danger'))
+    return () => { cancelled = true }
   }, [show])
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
@@ -60,10 +75,10 @@ const MilestoneModal = ({ show, onHide, contractId, onSaved }) => {
             </Col>
             <Col md={6}>
               <Form.Label>Trigger</Form.Label>
-              <Form.Select value={form.trigger} onChange={(e) => set('trigger', e.target.value)}>
-                <option value="progress">Progress</option>
-                <option value="date">Date</option>
-                <option value="event">Event</option>
+              <Form.Select value={form.trigger ?? ''} onChange={(e) => set('trigger', e.target.value)}>
+                {Object.entries(triggers).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </Form.Select>
             </Col>
             <Col md={6}>

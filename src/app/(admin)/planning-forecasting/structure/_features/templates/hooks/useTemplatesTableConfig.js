@@ -14,7 +14,11 @@ export const useTemplatesTableConfig = ({ onView, onViewDetails, onEdit, onDelet
     {
       key: 'template_type',
       label: 'Type',
-      render: (v) => (v ? <span className="text-capitalize">{v}</span> : '—'),
+      // The API's own label, not a title-cased slug: `text-capitalize` on 'wbs'
+      // printed "Wbs" beside a picker that called the same thing "WBS".
+      render: (v, row) =>
+        row?.template_type_display ? <span>{row.template_type_display}</span>
+          : v ? <span className="text-capitalize">{v}</span> : '—',
     },
     {
       key: 'item_count',

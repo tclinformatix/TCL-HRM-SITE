@@ -223,6 +223,19 @@ export const voucherApi = {
   },
 
   /**
+   * Revise a submitted voucher before approving it — only the signatory whose approval is
+   * pending (`entry.can_revise`). `{ header, lines, reason }`; see ReviseVoucherModal.
+   */
+  revise: async (id, payload) => {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/revise/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    })
+    return handleApiError(response)
+  },
+
+  /**
    * Reverse a voucher management.
    */
   reverse: async (id, data) => {

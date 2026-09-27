@@ -19,13 +19,13 @@ import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { raBillApi } from '../../../utils/constructionApi'
 
 const RaTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('billing-ra', [
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-billing', [
     'view',
     'create',
     'update',
     'delete',
     'post',
-    'submit',
+    'certify',
     'audit-view',
     'audit-view-model',
   ])

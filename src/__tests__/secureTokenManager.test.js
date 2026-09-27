@@ -1,0 +1,214 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// A syntactically valid JWT with the given payload (the signature is not checked client-side).
+const jwt = (payload) => {
+  const encode = (obj) => btoa(JSON.stringify(obj)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
+  return `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode(payload)}.sig`
+}
+const future = () => Math.floor(Date.now() / 1000) + 600
+const past = () => Math.floor(Date.now() / 1000) - 600
+
+// jsdom's location cannot be navigated; a plain object records where the app
+// tried to go.
+const setLocation = (url) => {
+  const u = new URL(url)
+  delete window.location
+  window.location = { href: u.href, origin: u.origin, pathname: u.pathname, search: u.search, protocol: u.protocol }
+}
+
+let fetchMock
+
+const load = async () => {
+  vi.resetModules()
+  fetchMock = vi.fn()
+  window.fetch = fetchMock
+  return import('@/utils/secureTokenManager')
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+  setLocation('http://app.test/dashboards/analytics')
+})
+
+afterEach(() => vi.useRealTimers())
+
+describe('token storage', () => {
+  it('keeps the access token only; a refresh token is never stored', async () => {
+    const { secureTokenManager, authManager } = await load()
+    const access = jwt({ exp: future(), user_id: 'u1' })
+    authManager.setAuthTokens(access, 'a-refresh-token')
+
+    expect(secureTokenManager.getToken('access_token')).toBe(access)
+    expect(authManager.getRefreshToken()).toBeNull()
+    const everything = JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage })
+    expect(everything).not.toContain('a-refresh-token')
+    // Only a non-secret hint is kept across tabs.
+    expect(localStorage.getItem('auth_session')).toBe('1')
+    expect(Object.keys(localStorage).some((k) => k.startsWith('_backup_sec_'))).toBe(false)
+  })
+
+  it('ignores attempts to store a refresh token', async () => {
+    const { secureTokenManager } = await load()
+    expect(secureTokenManager.setToken('refresh_token', 'r')).toBe(false)
+    expect(secureTokenManager.getRawToken('refresh_token')).toBeNull()
+  })
+
+  it('drops values left by the old encrypted storage', async () => {
+    sessionStorage.setItem('sec_access_token', 'eyJkIjoiYWJjIn0=')
+    const { secureTokenManager } = await load()
+    expect(secureTokenManager.getRawToken('access_token')).toBeNull()
+    expect(sessionStorage.getItem('sec_access_token')).toBeNull()
+  })
+
+  it('treats an expired access token as absent', async () => {
+    const { secureTokenManager } = await load()
+    secureTokenManager.setToken('access_token', jwt({ exp: past() }))
+    expect(secureTokenManager.getToken('access_token')).toBeNull()
+  })
+
+  it('survives a reload of the same tab through sessionStorage', async () => {
+    const access = jwt({ exp: future() })
+    sessionStorage.setItem('sec_access_token', access)
+    const { authManager } = await load()
+    expect(authManager.getAccessToken()).toBe(access)
+  })
+})
+
+describe('isSuperUser', () => {
+  it('ignores localStorage flags a user can edit', async () => {
+    const { authManager } = await load()
+    authManager.setAuthTokens(jwt({ exp: future(), super_user: false }))
+    localStorage.setItem('super_user', 'true')
+    localStorage.setItem('username', 'admin')
+    localStorage.setItem('user_data', JSON.stringify({ is_superuser: true, role: 'admin' }))
+    expect(authManager.isSuperUser()).toBe(false)
+  })
+
+  it('reads the signed claim', async () => {
+    const { authManager } = await load()
+    authManager.setAuthTokens(jwt({ exp: future(), super_user: true }))
+    expect(authManager.isSuperUser()).toBe(true)
+  })
+
+  it('is false without a session', async () => {
+    const { authManager } = await load()
+    localStorage.setItem('super_user', 'true')
+    expect(authManager.isSuperUser()).toBe(false)
+  })
+})
+
+describe('clearAll', () => {
+  it('forgets the previous user entirely', async () => {
+    const { secureTokenManager, authManager } = await load()
+    authManager.setAuthTokens(jwt({ exp: future() }))
+    ;['super_user', 'employee_id', 'user_data', 'username', 'tcl_recent_page_searches', 'sec_stable_fp'].forEach((k) =>
+      localStorage.setItem(k, 'x'),
+    )
+    sessionStorage.setItem('activeMenuItems', '[]')
+    sessionStorage.setItem('payroll-disbursement:preselect:9', '[]')
+
+    secureTokenManager.clearAll()
+
+    expect(secureTokenManager.getRawToken('access_token')).toBeNull()
+    expect(localStorage.length).toBe(0)
+    expect(sessionStorage.getItem('activeMenuItems')).toBeNull()
+    expect(sessionStorage.getItem('payroll-disbursement:preselect:9')).toBeNull()
+  })
+})
+
+describe('refreshAccessToken', () => {
+  it('uses the HttpOnly cookie, not a stored token', async () => {
+    const { refreshAccessToken, secureTokenManager } = await load()
+    const fresh = jwt({ exp: future() })
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ access: fresh }), { status: 200 }))
+
+    expect(await refreshAccessToken()).toBe(true)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://hrm.test/api/auth/token/refresh/')
+    expect(init.credentials).toBe('include')
+    expect(init.headers['X-Requested-With']).toBe('XMLHttpRequest')
+    expect(init.body).toBe('{}')
+    expect(secureTokenManager.getToken('access_token')).toBe(fresh)
+  })
+
+  it('ends the session when the server refuses', async () => {
+    const { refreshAccessToken } = await load()
+    localStorage.setItem('super_user', 'true')
+    fetchMock.mockResolvedValue(new Response('{}', { status: 401 }))
+
+    expect(await refreshAccessToken()).toBe(false)
+    expect(localStorage.getItem('super_user')).toBeNull()
+    expect(String(window.location.href)).toContain('/auth/sign-in?redirectTo=')
+  })
+
+  it('shares one request between concurrent callers', async () => {
+    const { refreshAccessToken } = await load()
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ access: jwt({ exp: future() }) }), { status: 200 }))
+    await Promise.all([refreshAccessToken(), refreshAccessToken(), refreshAccessToken()])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('fetch interceptor', () => {
+  it('sends the token only to our own APIs', async () => {
+    const { isTrustedApiUrl } = await load()
+    expect(isTrustedApiUrl('http://hrm.test/api/x/')).toBe(true)
+    expect(isTrustedApiUrl('http://erp.test/api/y/')).toBe(true)
+    expect(isTrustedApiUrl('/api/pdf-preview')).toBe(true)
+    expect(isTrustedApiUrl('https://evil.example/api/steal')).toBe(false)
+    expect(isTrustedApiUrl('https://maps.googleapis.com/maps/api/js')).toBe(false)
+    expect(isTrustedApiUrl('http://hrm.test.evil.example/api/')).toBe(false)
+  })
+
+  it('does not attach Authorization to a third-party /api/ URL', async () => {
+    const { authManager } = await load()
+    authManager.setAuthTokens(jwt({ exp: future() }))
+    fetchMock.mockResolvedValue(new Response('{}', { status: 200 }))
+
+    await window.fetch('https://evil.example/api/collect', { method: 'POST' })
+    const [, init] = fetchMock.mock.calls[0]
+    expect(new Headers(init?.headers).get('Authorization')).toBeNull()
+  })
+
+  it('attaches the token to backend calls', async () => {
+    const { authManager } = await load()
+    const access = jwt({ exp: future() })
+    authManager.setAuthTokens(access)
+    fetchMock.mockResolvedValue(new Response('{}', { status: 200 }))
+
+    await window.fetch('http://erp.test/api/accounting/x/')
+    const [, init] = fetchMock.mock.calls[0]
+    expect(init.headers.get('Authorization')).toBe(`Bearer ${access}`)
+  })
+
+  it('retries once with a refreshed token on 401', async () => {
+    const { authManager } = await load()
+    authManager.setAuthTokens(jwt({ exp: future(), n: 1 }))
+    const fresh = jwt({ exp: future(), n: 2 })
+    fetchMock
+      .mockResolvedValueOnce(new Response('{}', { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ access: fresh }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 200 }))
+
+    const response = await window.fetch('http://hrm.test/api/employees/')
+    expect(response.status).toBe(200)
+    expect(fetchMock.mock.calls[2][1].headers.get('Authorization')).toBe(`Bearer ${fresh}`)
+  })
+})
+
+describe('handleSessionExpired', () => {
+  it('revokes the server session when asked and leaves a notice', async () => {
+    const { handleSessionExpired, authManager } = await load()
+    authManager.setAuthTokens(jwt({ exp: future() }))
+    fetchMock.mockResolvedValue(new Response('{}', { status: 200 }))
+
+    handleSessionExpired(true, { message: 'bye', revoke: true })
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://hrm.test/api/auth/logout/')
+    expect(init.credentials).toBe('include')
+    expect(sessionStorage.getItem('auth_notice')).toBe('bye')
+    expect(authManager.getRawAccessToken()).toBeNull()
+  })
+})

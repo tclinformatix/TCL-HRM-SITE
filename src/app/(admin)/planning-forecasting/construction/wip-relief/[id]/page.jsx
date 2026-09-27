@@ -23,7 +23,7 @@ import ReliefLineModal from '../../_features/wip/relief/modals/ReliefLineModal'
 import useReliefLinesTableConfig from '../../_features/wip/relief/hooks/useReliefLinesTableConfig'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 
@@ -34,14 +34,11 @@ export default function WipReliefDetailPage() {
   const router = useRouter()
   const id = params.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions('wip-relief', [
+  const { loading: permissionsLoading, can } = useModulePermissions('wip', [
     'view',
     'create',
     'update',
     'delete',
-    'submit',
-    'approve',
-    'reverse',
     'audit-view',
     'audit-view-model',
   ])
@@ -152,7 +149,7 @@ export default function WipReliefDetailPage() {
 
 
   return (
-    <PageAccessGuard featureName="wip-relief" requiredAction="view">
+    <PageAccessGuard featureName='wip' requiredAction="view">
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
@@ -188,6 +185,7 @@ export default function WipReliefDetailPage() {
               canUpdate={can.update && detail.can_edit}
               canDelete={can.delete && detail.can_delete}
               enableWorkflow={true}
+              canSubmit={can.create}
               onWorkflowSuccess={() => {
                 loadDetail(false)
                 setRefreshKey((k) => k + 1)
@@ -204,7 +202,7 @@ export default function WipReliefDetailPage() {
                   <DetailsField label="Contract" value={detail.contract_no ? `${detail.contract_no} — ${detail.contract_title || ''}` : '—'} />
                   <DetailsField label="Trigger" value={detail.trigger_display || detail.trigger} />
                   <DetailsField label="Relief Date" value={detail.relief_date ? formatDate(detail.relief_date) : '—'} />
-                  <DetailsField label="Total Amount" value={formatAmount(detail.total_amount_base || 0)} fontMonospace />
+                  <DetailsField label="Total Amount" value={formatMoney(detail.total_amount_base || 0)} fontMonospace />
                   {detail.journal_doc_no && (
                     <DetailsField label="Linked Journal Entry" value={detail.journal_doc_no} fontMonospace />
                   )}

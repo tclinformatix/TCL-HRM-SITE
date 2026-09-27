@@ -231,6 +231,7 @@ const ResourcesTab = ({ companyId, can }) => {
       </FilterContainer>
 
       <SmartTableSection
+        title="Resource Pool List"
         data={resources}
         columns={columns}
         actions={actions}
@@ -376,17 +377,17 @@ const ResourceModal = ({
           <Row className="g-3">
             <Col md={8}>
               <Form.Label>Name <span className="text-danger">*</span></Form.Label>
-              <Form.Control value={form.name} onChange={(e) => set('name', e.target.value)} autoFocus />
+              <Form.Control value={form.name ?? ''} onChange={(e) => set('name', e.target.value)} autoFocus />
             </Col>
             <Col md={4}>
               <Form.Label>Code</Form.Label>
-              <Form.Control value={form.code} onChange={(e) => set('code', e.target.value)} placeholder="Optional" />
+              <Form.Control value={form.code ?? ''} onChange={(e) => set('code', e.target.value)} placeholder="Optional" />
             </Col>
 
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={resourceTypeOptions}
-                value={form.resource_type}
+                value={form.resource_type ?? ''}
                 label="Type"
                 onChange={(e) => set('resource_type', e.target.value)}
                 showIcon={false}
@@ -396,7 +397,7 @@ const ResourceModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={statusOptions}
-                value={form.status}
+                value={form.status ?? ''}
                 label="Status"
                 onChange={(e) => set('status', e.target.value)}
                 showIcon={false}
@@ -407,7 +408,7 @@ const ResourceModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={referenceSourceOptions}
-                value={form.reference_source}
+                value={form.reference_source ?? ''}
                 label="Reference Source"
                 onChange={(e) => set('reference_source', e.target.value)}
                 showIcon={false}
@@ -417,7 +418,7 @@ const ResourceModal = ({
             <Col md={6}>
               <Form.Label>Reference ID</Form.Label>
               <Form.Control
-                value={form.reference_id}
+                value={form.reference_id ?? ''}
                 onChange={(e) => set('reference_id', e.target.value)}
                 placeholder="Optional"
               />
@@ -426,7 +427,7 @@ const ResourceModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={employeeOptions}
-                value={form.employee}
+                value={form.employee ?? ''}
                 label="Employee"
                 onChange={(e) => set('employee', e.target.value)}
                 showIcon={false}
@@ -436,7 +437,7 @@ const ResourceModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={uomOptions}
-                value={form.unit_of_measure}
+                value={form.unit_of_measure ?? ''}
                 label="Unit of Measure"
                 onChange={(e) => set('unit_of_measure', e.target.value)}
                 showIcon={false}
@@ -447,7 +448,7 @@ const ResourceModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={calendarOptions}
-                value={form.default_calendar}
+                value={form.default_calendar ?? ''}
                 label="Default Calendar"
                 onChange={(e) => set('default_calendar', e.target.value)}
                 showIcon={false}
@@ -457,7 +458,7 @@ const ResourceModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={locationOptions}
-                value={form.home_location_ref}
+                value={form.home_location_ref ?? ''}
                 label="Home Location"
                 onChange={(e) => set('home_location_ref', e.target.value)}
                 showIcon={false}
@@ -468,7 +469,7 @@ const ResourceModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={departmentOptions}
-                value={form.department_ref}
+                value={form.department_ref ?? ''}
                 label="Department"
                 onChange={(e) => set('department_ref', e.target.value)}
                 showIcon={false}
@@ -480,7 +481,7 @@ const ResourceModal = ({
               <Form.Control
                 type="number"
                 step="0.001"
-                value={form.capacity_per_day}
+                value={form.capacity_per_day ?? ''}
                 onChange={(e) => set('capacity_per_day', e.target.value)}
               />
             </Col>

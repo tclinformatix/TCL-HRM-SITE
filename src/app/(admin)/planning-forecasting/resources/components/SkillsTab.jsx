@@ -148,6 +148,7 @@ const SkillsTab = ({ companyId, can }) => {
       </div>
 
       <SmartTableSection
+        title="Skills List"
         data={skills}
         columns={columns}
         actions={actions}

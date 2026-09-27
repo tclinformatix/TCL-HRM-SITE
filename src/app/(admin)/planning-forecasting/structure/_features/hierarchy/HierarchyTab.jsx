@@ -23,7 +23,7 @@ import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 
 const HierarchyTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('portfolio-hierarchy')
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-portfolio')
   const [portfolios, setPortfolios] = useState([])
   const [loading, setLoading] = useState(false)
   const [portfolioPrograms, setPortfolioPrograms] = useState({}) // portfolioId -> { loading, programs: [], currentPage: 1, totalPages: 1, hasMore: false }

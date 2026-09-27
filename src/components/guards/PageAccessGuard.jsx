@@ -7,6 +7,7 @@ import Button from '@/components/ui/AppButton';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { usePermissions } from '@/hooks/usePermissions';
 import { authManager } from '@/utils/secureTokenManager';
+import { subscribePermissionChanges } from '@/utils/permissionSession';
 import { Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
@@ -59,8 +60,18 @@ const PageAccessGuard = ({
                 return;
             }
 
-            // ✅ REGULAR USER - Check permission via API
-            const hasAccess = await checkPermission(featureName, requiredAction, effectiveCompanyId);
+            // ✅ REGULAR USER - Check permission via API. `featureName` may be a list: access
+            // is granted when any one of them allows the action — for a page two features
+            // open (Payroll Disbursement is reachable on its own grant or on run management).
+            const features = Array.isArray(featureName) ? featureName : [featureName];
+            let hasAccess = false;
+            for (const feature of features) {
+                // eslint-disable-next-line no-await-in-loop
+                if (await checkPermission(feature, requiredAction, effectiveCompanyId)) {
+                    hasAccess = true;
+                    break;
+                }
+            }
 
             if (!hasAccess) {
                 // Double-check if the denial was due to an invalid/expired session
@@ -95,6 +106,13 @@ const PageAccessGuard = ({
         }
         checkAccess();
     }, [clearCache, checkAccess]);
+
+    // A grant or revocation in HRM re-checks this page without a reload: an
+    // open page the user just lost access to closes, one they gained opens.
+    useEffect(() => subscribePermissionChanges(() => {
+        if (!featureName || isSuper) return;
+        checkAccess();
+    }), [featureName, isSuper, checkAccess]);
 
     // ✅ OPTIMIZED: Only run access check when feature actually changes
     useEffect(() => {
@@ -139,7 +157,7 @@ const PageAccessGuard = ({
                         <IconifyIcon icon="solar:shield-warning-broken" className="fs-48 text-danger mb-3" />
                         <h5 className="text-danger">Access Denied</h5>
                         <p className="text-muted mb-3">
-                            You don&apos;t have permission to perform &quot;{requiredAction}&quot; on {featureName}.
+                            You don&apos;t have permission to perform &quot;{requiredAction}&quot; on {Array.isArray(featureName) ? featureName.join(' or ') : featureName}.
                         </p>
                         <div className="text-muted mb-3">
                             <small>Required action: {requiredAction}</small>

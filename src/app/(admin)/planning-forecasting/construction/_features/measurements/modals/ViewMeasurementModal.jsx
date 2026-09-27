@@ -3,7 +3,7 @@ import { Modal, Row, Col, Spinner, Table, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 import { measurementApi } from '../../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
 import ModalFooter from '@/components/ui/ModalFooter'
@@ -142,8 +142,8 @@ letterSpacing: '0.05em'
                     <td className="text-end font-monospace">{details.previous_cum_qty != null ? formatAmount(details.previous_cum_qty) : '—'}</td>
                     <td className="text-end font-monospace text-primary fw-medium">{details.current_qty != null ? formatAmount(details.current_qty) : '—'}</td>
                     <td className="text-end font-monospace fw-medium">{details.cumulative_qty != null ? formatAmount(details.cumulative_qty) : '—'}</td>
-                    <td className="text-end font-monospace">{details.rate_snapshot != null ? formatAmount(details.rate_snapshot) : '—'}</td>
-                    <td className="text-end font-monospace fw-bold text-success">{details.measured_value != null ? formatAmount(details.measured_value) : '—'}</td>
+                    <td className="text-end font-monospace">{details.rate_snapshot != null ? formatMoney(details.rate_snapshot) : '—'}</td>
+                    <td className="text-end font-monospace fw-bold text-success">{details.measured_value != null ? formatMoney(details.measured_value) : '—'}</td>
                   </tr>
                 </tbody>
               </Table>

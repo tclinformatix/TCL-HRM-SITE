@@ -7,7 +7,7 @@ import { Col, Form, Modal, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import ModalFooter from '@/components/ui/ModalFooter'
 import { showToast } from '@/utils/toast'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import { ipcApi } from '../../../../utils/constructionApi'
 
@@ -199,7 +199,7 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
                 <Col md={3} className="d-flex align-items-end">
                   <div>
                     <div className="text-muted small">Selected gross</div>
-                    <div className="fw-bold">{formatAmount(gross)}</div>
+                    <div className="fw-bold">{formatMoney(gross)}</div>
                   </div>
                 </Col>
               </Row>

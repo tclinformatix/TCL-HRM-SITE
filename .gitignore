@@ -71,3 +71,8 @@ todo.txt
 /permission_mapping.json
 /permission_mapping.md
 /scripts/scan-permissions.py
+
+# Local build output and Playwright artefacts (may contain tokens/cookies)
+build*.log
+playwright-report/
+.auth/

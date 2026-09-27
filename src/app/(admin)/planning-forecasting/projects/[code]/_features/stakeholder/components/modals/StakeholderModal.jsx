@@ -114,7 +114,7 @@ const StakeholderModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 options={kindOptions}
-                value={form.stakeholder_kind}
+                value={form.stakeholder_kind ?? ''}
                 label="Kind"
                 onChange={(e) => set('stakeholder_kind', e.target.value)}
                 showIcon={false}
@@ -126,7 +126,7 @@ const StakeholderModal = ({
               <Col md={8}>
                 <UniversalSearchableDropdown
                   options={employeeOptions}
-                  value={form.employee}
+                  value={form.employee ?? ''}
                   label="Employee *"
                   placeholder="Select Employee"
                   onChange={(e) => set('employee', e.target.value)}
@@ -138,7 +138,7 @@ const StakeholderModal = ({
                 <Col md={8}>
                   <Form.Label>Name <span className="text-danger">*</span></Form.Label>
                   <Form.Control
-                    value={form.external_name}
+                    value={form.external_name ?? ''}
                     onChange={(e) => set('external_name', e.target.value)}
                     autoFocus
                   />
@@ -146,7 +146,7 @@ const StakeholderModal = ({
                 <Col md={6}>
                   <Form.Label>Organisation</Form.Label>
                   <Form.Control
-                    value={form.external_org}
+                    value={form.external_org ?? ''}
                     onChange={(e) => set('external_org', e.target.value)}
                   />
                 </Col>
@@ -154,14 +154,14 @@ const StakeholderModal = ({
                   <Form.Label>Email</Form.Label>
                   <Form.Control
                     type="email"
-                    value={form.external_email}
+                    value={form.external_email ?? ''}
                     onChange={(e) => set('external_email', e.target.value)}
                   />
                 </Col>
                 <Col md={6}>
                   <Form.Label>Phone</Form.Label>
                   <Form.Control
-                    value={form.external_phone}
+                    value={form.external_phone ?? ''}
                     onChange={(e) => set('external_phone', e.target.value)}
                   />
                 </Col>
@@ -171,7 +171,7 @@ const StakeholderModal = ({
             <Col md={isInternal ? 6 : 6}>
               <UniversalSearchableDropdown
                 options={roleOptions}
-                value={form.role}
+                value={form.role ?? ''}
                 label="Role"
                 onChange={(e) => set('role', e.target.value)}
                 showIcon={false}
@@ -181,7 +181,7 @@ const StakeholderModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={influenceOptions}
-                value={form.influence}
+                value={form.influence ?? ''}
                 label="Influence"
                 onChange={(e) => set('influence', e.target.value)}
                 showIcon={false}
@@ -191,7 +191,7 @@ const StakeholderModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={interestOptions}
-                value={form.interest}
+                value={form.interest ?? ''}
                 label="Interest"
                 onChange={(e) => set('interest', e.target.value)}
                 showIcon={false}
@@ -201,7 +201,7 @@ const StakeholderModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={engagementOptions}
-                value={form.engagement_current}
+                value={form.engagement_current ?? ''}
                 label="Engagement (now)"
                 onChange={(e) => set('engagement_current', e.target.value)}
                 showIcon={false}
@@ -211,7 +211,7 @@ const StakeholderModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={engagementOptions}
-                value={form.engagement_desired}
+                value={form.engagement_desired ?? ''}
                 label="Engagement (target)"
                 onChange={(e) => set('engagement_desired', e.target.value)}
                 showIcon={false}
@@ -221,7 +221,7 @@ const StakeholderModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={sentimentOptions}
-                value={form.sentiment}
+                value={form.sentiment ?? ''}
                 label="Sentiment"
                 onChange={(e) => set('sentiment', e.target.value)}
                 showIcon={false}
@@ -233,7 +233,7 @@ const StakeholderModal = ({
               <Form.Control
                 as="textarea"
                 rows={2}
-                value={form.notes}
+                value={form.notes ?? ''}
                 onChange={(e) => set('notes', e.target.value)}
               />
             </Col>

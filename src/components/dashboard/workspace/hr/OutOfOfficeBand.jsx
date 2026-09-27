@@ -13,6 +13,7 @@ import useInlineApproval from '../useInlineApproval'
 import WidgetBoundary from '../WidgetBoundary'
 import WidgetExports from '../WidgetExports'
 import { STATUS_COLORS, TYPE_COLORS } from './attendanceVisuals'
+import { safeHref } from '@/utils/safeNavigation'
 
 /**
  * Not in today: who is away, why, and what you can do about it from here.
@@ -126,7 +127,7 @@ const PersonRow = ({ row, kind, decision, allowActions }) => {
       <div className="d-flex align-items-center gap-1 flex-shrink-0">
         <IconActionButton
           as={Link}
-          href={row.deep_link || (kind === 'absent' ? ATTENDANCE_PAGE : LEAVE_PAGE)}
+          href={safeHref(row.deep_link || (kind === 'absent' ? ATTENDANCE_PAGE : LEAVE_PAGE))}
           icon="solar:arrow-right-up-broken"
           variant="soft-secondary"
           label={kind === 'absent' ? 'Open attendance records' : 'Open this leave application'}

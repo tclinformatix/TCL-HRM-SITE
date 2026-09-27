@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 
 export const useReconciliationTableConfig = ({
   onEdit,
@@ -66,7 +66,7 @@ export const useReconciliationTableConfig = ({
       key: 'wastage_value',
       label: 'Wastage Value',
       align: 'end',
-      render: (val) => (val != null ? formatAmount(val) : '—'),
+      render: (val) => (val != null ? formatMoney(val) : '—'),
     },
   ], [optionMaps])
 

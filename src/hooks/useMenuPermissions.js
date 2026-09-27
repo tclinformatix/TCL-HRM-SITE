@@ -1,11 +1,16 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { MENU_ITEMS } from '@/assets/data/menu-items';
 import { PUBLIC_FEATURES, isPublicFeature } from '@/assets/data/publicFeatures';
 import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager, authManager, refreshAccessToken } from '@/utils/secureTokenManager';
-import { fetchWithTimeout } from '@/utils/fetchWithTimeout';
+import { authManager } from '@/utils/secureTokenManager';
+import {
+    checkPermissionVersion,
+    fetchPermissionData,
+    isAuthRoute,
+    subscribePermissionChanges,
+} from '@/utils/permissionSession';
 
 const API_BASE_URL = BaseURL;
 
@@ -13,9 +18,9 @@ const API_BASE_URL = BaseURL;
 // permission hooks and the menu export so all three layers agree on what is public.
 const PUBLIC_MENU_ITEMS = PUBLIC_FEATURES;
 
-// Backoff for transient menu-load failures (backend still booting, network blip).
-const MENU_RETRY_DELAYS_MS = [1000, 3000, 8000];
-const MAX_MENU_RETRIES = MENU_RETRY_DELAYS_MS.length;
+// How often an open tab asks whether anyone's permissions changed. A change is
+// also picked up when the tab regains focus.
+const PERMISSION_VERSION_POLL_MS = 60 * 1000;
 
 export const useMenuPermissions = () => {
     const [menuPermissions, setMenuPermissions] = useState({});
@@ -26,13 +31,6 @@ export const useMenuPermissions = () => {
 
     // Use ref to prevent multiple concurrent loads
     const loadingRef = useRef(false);
-
-    // Retry bookkeeping for transient failures. MenuPermissionProvider sits at the app root
-    // and never remounts, so a failed load has no natural second chance — without this the
-    // public-only fallback menu sticks until the user hard-reloads.
-    const retryCountRef = useRef(0);
-    const retryTimerRef = useRef(null);
-    const loadRef = useRef(null);
 
     /**
      * Check if a menu item is public (accessible to everyone)
@@ -76,21 +74,13 @@ export const useMenuPermissions = () => {
         return filteredItems;
     }, [isPublicMenuItem]);
 
-    // ✅ Get user ID based on superuser status
+    // Sent for older HRM builds only: HRM now answers for the logged-in user
+    // whatever this says (it used to trust it, so anyone could read anyone's menu).
     const getUserId = useCallback(() => {
         try {
-            const isSuperUser = authManager.isSuperUser();
-
-            if (isSuperUser) {
-                // For superuser, use username
-                return localStorage.getItem('username') || 'admin';
-            } else {
-                // For regular user, use employee_id
-                return localStorage.getItem('employee_id');
-            }
+            return localStorage.getItem('employee_id') || localStorage.getItem('username') || '';
         } catch (error) {
-            // console.error('Error getting user ID:', error);
-            return null;
+            return '';
         }
     }, []);
 
@@ -135,11 +125,30 @@ export const useMenuPermissions = () => {
         return baseMap;
     }, []);
 
-    // ✅ LOAD MENU PERMISSIONS ONLY ONCE using feature-permissions API
+    const applyPermissionMap = useCallback((permissionMap) => {
+        setMenuPermissions(permissionMap);
+        setFilteredMenuItems(filterMenuItemsHierarchical(MENU_ITEMS, permissionMap));
+    }, [filterMenuItemsHierarchical]);
+
+    /**
+     * Load the menu permissions. Runs on mount and again whenever HRM's
+     * permission version changes, so an edit to the user's grants shows up
+     * without a page reload.
+     *
+     * If they cannot be loaded, the session ends (fetchPermissionData signs the
+     * user out): the menu and page guards cannot work without them.
+     */
     const loadMenuPermissions = useCallback(async () => {
-        // Prevent multiple concurrent loads
-        if (loadingRef.current || initialized) {
-            // console.log('🔄 Menu permissions already loaded/loading, skipping...');
+        if (loadingRef.current) return;
+
+        const basePermissions = createBasePermissionMap();
+
+        // Sign-in and password pages have no menu, and a password-change token
+        // is not allowed to ask.
+        if (isAuthRoute()) {
+            applyPermissionMap(basePermissions);
+            setLoading(false);
+            setInitialized(true);
             return;
         }
 
@@ -148,19 +157,8 @@ export const useMenuPermissions = () => {
             setLoading(true);
             setError(null);
 
-            // console.log('📋 INITIAL LOAD: Menu permissions using feature-permissions API...');
-
-            // Start with base permissions (public items)
-            const basePermissions = createBasePermissionMap();
-
-            // ✅ IMMEDIATE SUPERUSER CHECK - No API calls needed
-            const isSuperUser = authManager.isSuperUser();
-            // console.log(`👤 Menu permissions - User type: ${isSuperUser ? 'SUPERUSER' : 'REGULAR'}`);
-
-            if (isSuperUser) {
-                // console.log('👑 SUPERUSER: Auto-granting ALL menu permissions (NO API CALLS)');
-
-                // Create permission map for all menu items (including public ones)
+            // Superusers see every item; the flag comes from the signed token.
+            if (authManager.isSuperUser()) {
                 const allPermissions = { ...basePermissions };
                 const extractAllKeys = (items) => {
                     items.forEach(item => {
@@ -172,149 +170,65 @@ export const useMenuPermissions = () => {
                         }
                     });
                 };
-
                 extractAllKeys(MENU_ITEMS);
-                // console.log('📊 SUPERUSER menu permissions:', Object.keys(allPermissions).length, 'features granted');
-                // console.log('📊 Public items auto-granted:', PUBLIC_MENU_ITEMS);
-
-                setMenuPermissions(allPermissions);
-                const filtered = filterMenuItemsHierarchical(MENU_ITEMS, allPermissions);
-                setFilteredMenuItems(filtered); // Filter out hideInMenu for superuser too
+                applyPermissionMap(allPermissions);
                 setInitialized(true);
                 return;
             }
 
-            // ✅ REGULAR USER - Call feature-permissions API
-            // console.log('📡 REGULAR USER: Calling feature-permissions API...');
-            // console.log('📊 Public items auto-granted:', PUBLIC_MENU_ITEMS);
-
-            // Get user ID based on user type
-            const userId = getUserId();
-            let accessToken = await authManager.getValidAccessToken();
-
-            if (!userId || !accessToken) {
-                authManager.handleSessionExpired(true);
-                throw new Error('Missing user credentials');
+            const accessToken = await authManager.getValidAccessToken();
+            if (!accessToken) {
+                // getValidAccessToken has already ended the session.
+                return;
             }
 
-            // console.log(`🌐 Calling feature-permissions API for regular user: ${userId}`);
+            const query = new URLSearchParams({ user_id: getUserId() }).toString();
+            const data = await fetchPermissionData(
+                `${API_BASE_URL}/api/service_permission/permission-check/feature-permissions/?${query}`,
+                { method: 'GET', headers: { 'Content-Type': 'application/json' } },
+            );
 
-            let response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/feature-permissions/?user_id=${userId}`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${accessToken}`,
-                },
-            });
-
-            // Fetch protected view permissions list concurrently
-            let protectedPermsMap = {};
-            try {
-                const viewPermsResponse = await fetch(`${API_BASE_URL}/api/system_manager/common-properties/view-permissions/`, {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${accessToken}`,
-                    },
-                });
-                if (viewPermsResponse.ok) {
-                    protectedPermsMap = await viewPermsResponse.json();
-                }
-            } catch (err) {
-                // non-blocking
-            }
-
-            // Auto-refresh token on 401 and retry once
-            if (response.status === 401) {
-                const refreshed = await refreshAccessToken();
-                if (refreshed) {
-                    accessToken = authManager.getAccessToken() || authManager.getRawAccessToken();
-                    response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/feature-permissions/?user_id=${userId}`, {
-                        method: 'GET',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${accessToken}`,
-                        },
-                    });
-                }
-            }
-
-            if (!response.ok) {
-                const apiError = new Error(`Feature permissions API failed: ${response.status}`);
-                // A 4xx is an answer about this user; a 5xx is the server having a bad time.
-                apiError.answered = response.status < 500;
-                throw apiError;
-            }
-
-            const data = await response.json();
-            const featurePermissions = data.feature_permissions || {};
-
-            // console.log('📊 Feature permissions response:', featurePermissions);
-
-            // Parse the hierarchical response into a flat permission map
-            const apiPermissionMap = parseFeaturePermissions(featurePermissions);
-
-            // Merge with base permissions (public items take precedence)
-            const finalPermissionMap = {
-                ...basePermissions,
-                ...apiPermissionMap
-            };
-
-            // console.log('📋 Final permission map (including public items):', finalPermissionMap);
-
-            // Filter menu items based on permissions (including public items)
-            const filtered = filterMenuItemsHierarchical(MENU_ITEMS, finalPermissionMap);
-
-            setMenuPermissions(finalPermissionMap);
-            setFilteredMenuItems(filtered);
+            const apiPermissionMap = parseFeaturePermissions(data.feature_permissions || {});
+            applyPermissionMap({ ...basePermissions, ...apiPermissionMap });
             setInitialized(true);
-            retryCountRef.current = 0;
-
         } catch (error) {
-            // console.error('❌ Failed to load menu permissions:', error);
+            // fetchPermissionData has signed the user out; show only public items
+            // until the redirect lands.
             setError(error.message);
-
-            // Fallback: only fall back to public menu items if we have never successfully loaded permissions
-            setMenuPermissions(prev => {
-                if (Object.keys(prev).length > PUBLIC_MENU_ITEMS.length) {
-                    return prev;
-                }
-                const fallbackPermissions = createBasePermissionMap();
-                const fallbackFiltered = filterMenuItemsHierarchical(MENU_ITEMS, fallbackPermissions);
-                setFilteredMenuItems(fallbackFiltered);
-                return fallbackPermissions;
-            });
-
-            // Only latch when the API actually answered. Latching on a network error or a
-            // timeout pinned the public-only fallback menu for the whole session — the user
-            // had to hard-reload to get their menu back after a few seconds of downtime.
-            if (error.answered || retryCountRef.current >= MAX_MENU_RETRIES) {
-                setInitialized(true);
-            } else {
-                // Backend is probably still coming up. Back off and try again.
-                const delay = MENU_RETRY_DELAYS_MS[retryCountRef.current] ?? 8000;
-                retryCountRef.current += 1;
-                clearTimeout(retryTimerRef.current);
-                retryTimerRef.current = setTimeout(() => loadRef.current?.(), delay);
-            }
-
+            applyPermissionMap(basePermissions);
+            setInitialized(true);
         } finally {
             setLoading(false);
             loadingRef.current = false;
         }
-    }, [getUserId, parseFeaturePermissions, filterMenuItemsHierarchical, createBasePermissionMap, initialized]);
+    }, [getUserId, parseFeaturePermissions, createBasePermissionMap, applyPermissionMap]);
 
-    // Keep the retry timer pointed at the current loader without making it an effect dep
-    loadRef.current = loadMenuPermissions;
-
-    // ✅ LOAD ONLY ONCE ON MOUNT
+    // Load on mount.
     useEffect(() => {
-        if (!initialized && !loadingRef.current) {
-            loadMenuPermissions();
-        }
-    }, [initialized, loadMenuPermissions]);
+        loadMenuPermissions();
+    }, [loadMenuPermissions]);
 
-    useEffect(() => () => clearTimeout(retryTimerRef.current), []);
+    // Reload when anyone's permissions change: HRM's permission version is
+    // checked every minute and whenever the tab comes back into view.
+    useEffect(() => {
+        if (typeof window === 'undefined' || isAuthRoute()) return undefined;
+
+        const unsubscribe = subscribePermissionChanges(() => loadMenuPermissions());
+        checkPermissionVersion();
+        const timer = setInterval(checkPermissionVersion, PERMISSION_VERSION_POLL_MS);
+        const onVisible = () => {
+            if (document.visibilityState === 'visible') checkPermissionVersion();
+        };
+        window.addEventListener('focus', checkPermissionVersion);
+        document.addEventListener('visibilitychange', onVisible);
+
+        return () => {
+            unsubscribe();
+            clearInterval(timer);
+            window.removeEventListener('focus', checkPermissionVersion);
+            document.removeEventListener('visibilitychange', onVisible);
+        };
+    }, [loadMenuPermissions]);
 
     // ✅ Enhanced permission check that considers public items
     const hasMenuPermission = useCallback((menuKey) => {
@@ -326,8 +240,6 @@ export const useMenuPermissions = () => {
     }, [menuPermissions, isPublicMenuItem]);
 
     const refreshMenuPermissions = useCallback(() => {
-        // console.log('🔄 Refreshing menu permissions...');
-        setInitialized(false);
         loadMenuPermissions();
     }, [loadMenuPermissions]);
 
@@ -362,7 +274,9 @@ export const useMenuPermissions = () => {
         };
     }, [isPublicMenuItem]);
 
-    return {
+    // Memoised: this is the context value for the whole app, and a new object
+    // on every render re-rendered every consumer.
+    return useMemo(() => ({
         loading,
         error,
         menuPermissions,
@@ -373,5 +287,6 @@ export const useMenuPermissions = () => {
         getPublicMenuInfo,
         isPublicMenuItem,
         initialized
-    };
+    }), [loading, error, menuPermissions, filteredMenuItems, hasMenuPermission, refreshMenuPermissions,
+        getMenuStats, getPublicMenuInfo, isPublicMenuItem, initialized]);
 };

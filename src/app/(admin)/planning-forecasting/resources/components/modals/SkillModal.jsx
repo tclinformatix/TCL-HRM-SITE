@@ -71,22 +71,22 @@ export default function SkillModal({ show, onHide, companyId, record, onSuccess 
           <Row className="g-3">
             <Col md={8}>
               <Form.Label>Name <span className="text-danger">*</span></Form.Label>
-              <Form.Control value={form.name} onChange={(e) => set('name', e.target.value)} autoFocus />
+              <Form.Control value={form.name ?? ''} onChange={(e) => set('name', e.target.value)} autoFocus />
             </Col>
             <Col md={4}>
               <Form.Label>Code</Form.Label>
-              <Form.Control value={form.code} onChange={(e) => set('code', e.target.value)} placeholder="Optional" disabled={isEdit} />
+              <Form.Control value={form.code ?? ''} onChange={(e) => set('code', e.target.value)} placeholder="Optional" disabled={isEdit} />
             </Col>
             <Col md={8}>
               <Form.Label>Category</Form.Label>
-              <Form.Control value={form.category} onChange={(e) => set('category', e.target.value)} placeholder="e.g. Civil" />
+              <Form.Control value={form.category ?? ''} onChange={(e) => set('category', e.target.value)} placeholder="e.g. Civil" />
             </Col>
             <Col md={4} className="d-flex align-items-end pb-2">
               <Form.Check type="switch" id="sk-active" label="Active" checked={!!form.is_active} onChange={(e) => set('is_active', e.target.checked)} />
             </Col>
             <Col md={12}>
               <Form.Label>Description</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} />
+              <Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} />
             </Col>
           </Row>
         </Modal.Body>

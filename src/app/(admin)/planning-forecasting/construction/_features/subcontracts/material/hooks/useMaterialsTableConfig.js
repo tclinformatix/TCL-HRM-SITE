@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 import formatDate from '@/utils/formatDate'
 
 const n = (v) => Number(v) || 0
@@ -60,7 +60,7 @@ export const useMaterialsTableConfig = ({
       key: 'issue_value',
       label: 'Issue Value',
       align: 'end',
-      render: (v) => <span className="font-monospace">{formatAmount(n(v))}</span>,
+      render: (v) => <span className="font-monospace">{formatMoney(n(v))}</span>,
     },
     {
       key: 'recovered_value',
@@ -72,7 +72,7 @@ export const useMaterialsTableConfig = ({
       key: 'outstanding_recovery',
       label: 'Outstanding',
       align: 'end',
-      render: (v) => <span className="font-monospace text-warning fw-semibold">{formatAmount(n(v))}</span>,
+      render: (v) => <span className="font-monospace text-warning fw-semibold">{formatMoney(n(v))}</span>,
     },
     {
       key: 'issue_date',

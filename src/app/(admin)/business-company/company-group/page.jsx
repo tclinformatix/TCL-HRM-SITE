@@ -53,7 +53,7 @@ export default function CompanyGroupManagementPage() {
         return filters;
     }, [urlSearch]);
 
-    // 4. Paginated List Fetching
+    // 3. Paginated List Fetching
     const {
         dataList: companyGroups,
         pagination,
@@ -71,7 +71,7 @@ export default function CompanyGroupManagementPage() {
         errorMessage: 'Failed to fetch company groups.',
     });
 
-    // 5. Modals & Action Setup
+    // 4. Modals & Action Setup
     const createModal = useModal();
     const [submitting, setSubmitting] = useState(false);
 
@@ -93,7 +93,7 @@ export default function CompanyGroupManagementPage() {
         }
     };
 
-    // 6. Record Actions (View Navigation, Delete, Record History, Model History)
+    // 5. Record Actions (View Navigation, Delete, Record History, Model History)
     const recordActions = useRecordActions({
         modelName: 'Company Group',
         basePath: '/business-company/company-group',
@@ -106,7 +106,7 @@ export default function CompanyGroupManagementPage() {
         },
     });
 
-    // 7. Table Configuration
+    // 6. Table Configuration
     const { columns, actions } = useCompanyGroupTableConfig({
         can,
         onView: recordActions.handleView,

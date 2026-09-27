@@ -23,7 +23,7 @@ import TeamModal from './modals/TeamModal'
 const PAGE_SIZE = 10
 
 const TeamsTab = ({ companyId, can }) => {
-  const { can: moduleCan } = useModulePermissions('resource-team')
+  const { can: moduleCan } = useModulePermissions('resource-planning')
   const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
 
   const [detail, setDetail] = useState(null)
@@ -201,6 +201,7 @@ const TeamsTab = ({ companyId, can }) => {
         </div>
 
         <SmartTableSection
+          title="Teams List"
           data={teams}
           columns={columns}
           actions={actions}

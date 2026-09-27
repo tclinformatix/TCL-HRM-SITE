@@ -5,7 +5,7 @@ import { Badge, Card, CardBody, Col, Row, Spinner, ProgressBar } from 'react-boo
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import InfoAlert from '@/components/ui/InfoAlert'
 import { showToast } from '@/utils/toast'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 import { wipApi } from '../../../utils/wipApi'
 
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
@@ -19,7 +19,7 @@ const n = (v) => Number(v) || 0
 const StatementLine = ({ label, value, money = true, highlight, accent, explainer }) => (
   <div 
     className="d-flex flex-column py-3 border-bottom"
-    style={{ borderColor: '#f1f3f5' }}
+    style={{ borderColor: 'var(--bs-border-color)' }}
   >
     <div className="d-flex align-items-center justify-content-between mb-1">
       <span className={`fs-7 ${highlight ? 'fw-bold text-dark' : 'text-secondary'}`}>{label}</span>
@@ -27,12 +27,12 @@ const StatementLine = ({ label, value, money = true, highlight, accent, explaine
         className="flex-grow-1 mx-2 border-bottom" 
         style={{
           borderStyle: 'dotted',
-          borderColor: '#dee2e6',
+          borderColor: 'var(--bs-border-color)',
           height: '1em'
         }}
       />
       <div className={`fs-7 font-monospace fw-bold ${accent ? `text-${accent}` : 'text-dark'}`}>
-        {value == null ? '—' : money ? formatAmount(value) : value}
+        {value == null ? '—' : money ? formatMoney(value) : value}
       </div>
     </div>
     {explainer && (
@@ -47,7 +47,7 @@ opacity: 0.8
 )
 
 const ReportTab = ({ project, companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('wip-report')
+  const { loading: permissionsLoading, can } = useModulePermissions('wip')
 
   const dropdownConfig = useMemo(() => ({
     company: {
@@ -111,6 +111,29 @@ const ReportTab = ({ project, companyId }) => {
   }, [load])
 
   const net = report ? n(report.over_under_billed) : 0
+  // The engine already classifies this three ways (underbilled / overbilled /
+  // balanced). Re-deriving it as `net >= 0` folded "balanced" into "underbilled",
+  // so a contract that has billed exactly what it earned — and a brand new one
+  // that has billed and earned nothing — both claimed an unbilled asset.
+  const billingStatus = report?.billing_status || (net > 0 ? 'underbilled' : net < 0 ? 'overbilled' : 'balanced')
+  const isOverbilled = billingStatus === 'overbilled'
+  const isBalanced = billingStatus === 'balanced'
+  const positionTone = isBalanced ? 'secondary' : isOverbilled ? 'danger' : 'success'
+  const positionLabel = isBalanced
+    ? 'Billing Position: Balanced'
+    : isOverbilled
+      ? 'Billing Position: Overbilled (Liability)'
+      : 'Billing Position: Underbilled (Asset)'
+  const positionIcon = isBalanced
+    ? 'solar:scale-broken'
+    : isOverbilled
+      ? 'solar:shield-warning-broken'
+      : 'solar:verified-check-broken'
+  const netLabel = isBalanced
+    ? 'Balanced (Nothing Unbilled)'
+    : isOverbilled
+      ? 'Overbilled Liability (Deferred)'
+      : 'Underbilled Asset (Unbilled)'
   const gl = report?.gl_reconciliation || {}
   
   const unbilledDiff = Math.abs(n(report?.underbilled_unbilled_receivable) - n(gl.gl_unbilled_receivable))
@@ -186,14 +209,14 @@ const ReportTab = ({ project, companyId }) => {
             </div>
             <div>
               <Badge 
-                bg={net >= 0 ? 'success-subtle' : 'danger-subtle'} 
-                className={`text-${net >= 0 ? 'success' : 'danger'} py-2 px-3 fs-7 border`}
+                bg={`${positionTone}-subtle`} 
+                className={`text-${positionTone} py-2 px-3 fs-7 border`}
                 style={{
-                  borderColor: net >= 0 ? 'var(--bs-success-border-subtle)' : 'var(--bs-danger-border-subtle)',
+                  borderColor: `var(--bs-${positionTone}-border-subtle)`,
                 }}
               >
-                <IconifyIcon icon={net >= 0 ? 'solar:verified-check-broken' : 'solar:shield-warning-broken'} className="me-1" />
-                {net >= 0 ? 'Billing Position: Underbilled (Asset)' : 'Billing Position: Overbilled (Liability)'}
+                <IconifyIcon icon={positionIcon} className="me-1" />
+                {positionLabel}
               </Badge>
             </div>
           </div>
@@ -265,17 +288,17 @@ const ReportTab = ({ project, companyId }) => {
                   <div className="text-muted fs-5 fw-bold px-2">=</div>
                   
                   <div 
-                    className={`flex-grow-1 p-3 rounded-3 border ${net >= 0 ? 'bg-success bg-opacity-10' : 'bg-danger bg-opacity-10'}`}
+                    className={`flex-grow-1 p-3 rounded-3 border bg-${positionTone} bg-opacity-10`}
                     style={{
                       minWidth: 220,
-                      borderColor: net >= 0 ? 'var(--bs-success-border-subtle)' : 'var(--bs-danger-border-subtle)'
+                      borderColor: `var(--bs-${positionTone}-border-subtle)`
                     }}
                   >
-                    <span className={`fw-semibold fs-8 d-block mb-1 ${net >= 0 ? 'text-success' : 'text-danger'}`}>
-                      {net >= 0 ? 'Underbilled Asset (Unbilled)' : 'Overbilled Liability (Deferred)'}
+                    <span className={`fw-semibold fs-8 d-block mb-1 text-${positionTone}`}>
+                      {netLabel}
                     </span>
-                    <span className={`font-monospace fw-extrabold fs-5 ${net >= 0 ? 'text-success' : 'text-danger'}`}>
-                      {formatAmount(Math.abs(net))}
+                    <span className={`font-monospace fw-extrabold fs-5 text-${positionTone}`}>
+                      {formatMoney(Math.abs(net))}
                     </span>
                   </div>
                   

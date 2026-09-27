@@ -17,13 +17,15 @@ import AppModal from '@/components/ui/AppModal';
 import { useModal } from '@/hooks/useModalView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableSearch from '@/components/table/TableSearch';
+import { fuzzyFilter } from '@/utils/fuzzySearch';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
 import { mergeDeductionOrder, orderWithinFamily, orderCarriedForward, carriedToNextPeriod } from '../../utils/deductionOrder';
 import { BreakdownModal } from '../../modals/BreakdownModal';
 import LineItemsModal from '../../modals/LineItemsModal';
 import OutstandingItemsModal from '../../modals/OutstandingItemsModal';
-import PayrollDisbursementModal from '../../modals/PayrollDisbursementModal';
 import RichActionDropdown from '@/components/ui/RichActionDropdown';
+import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
+import { preselectKey } from '../../../payroll-disbursement/utils/payrollDisbursementApi';
 import AddEmployeesModal from '../../modals/AddEmployeesModal';
 import PayrollSummaryMetrics from '../../components/PayrollSummaryMetrics';
 import PayrollSummaryBreakdown from '../../components/PayrollSummaryBreakdown';
@@ -31,7 +33,6 @@ import { buildSummaryBreakdown } from '../../utils/summaryBreakdown';
 import * as XLSX from 'xlsx';
 import BulkUploadModal from '@/components/ui/BulkUploadModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import bankAdviceApi from '@/utils/bankAdviceApi';
 
 const PayrollRunRecordsPage = () => {
     const params = useParams();
@@ -47,6 +48,9 @@ const PayrollRunRecordsPage = () => {
         'export',
         'bulk-upload'
     ]);
+    // Paying is gated as it is on the server — `mark-as-pay` on this feature or on
+    // `payroll-disbursement` — not merely on the run being approved.
+    const { can: disbursementCan } = usePayrollDisbursementPermissions();
 
     const breakdownModal = useModal();
     const addEmployeesModal = useModal();
@@ -74,16 +78,8 @@ const PayrollRunRecordsPage = () => {
     // Disbursement State
     const [employeeDisbursementStatus, setEmployeeDisbursementStatus] = useState({});
     const [selectedEmployeesForDisbursement, setSelectedEmployeesForDisbursement] = useState([]);
-    const [isDisbursing, setIsDisbursing] = useState(false);
-    const [showDisbursementModal, setShowDisbursementModal] = useState(false);
-    // The company's disbursement defaults, for what the modal opens on. Read once when the
-    // page loads; null is a fine value — the modal falls back to its own opening state,
-    // which is what a company with no settings row gets in any case.
-    const [disbursementSettings, setDisbursementSettings] = useState(null);
-    // The advice letters raised for this run, so a batch paid from here can be tied to the
-    // one it settles. Without them the modal falls back to a free-text reference box and
-    // an advice that exists looks like an advice that was never raised.
-    const [advices, setAdvices] = useState([]);
+    // Paying happens on the Payroll Disbursement page; this sheet hands it the selection.
+    const isDisbursing = false;
 
     const [records, setRecords] = useState([]);
     const [excelData, setExcelData] = useState([]);
@@ -130,27 +126,6 @@ const PayrollRunRecordsPage = () => {
         recordsRef.current = records;
         companySettingsRef.current = companySettings;
     });
-
-    // Read once per company. Failure is swallowed on purpose: these are only preselections,
-    // every one of them is changeable in the modal, and refusing to let anyone be paid
-    // because a defaults lookup 500'd would be the wrong trade by a wide margin.
-    useEffect(() => {
-        if (!companyId) return;
-        payrollRunApi.getDisbursementSettings(companyId)
-            .then(setDisbursementSettings)
-            .catch(() => setDisbursementSettings(null));
-    }, [companyId]);
-
-    // Same reasoning as the settings above: an advice list that failed to load must not
-    // stop anyone being paid, it only costs the tag linking the batch to its letter.
-    const loadAdvices = useCallback(() => {
-        if (!requestId) return;
-        bankAdviceApi.list({ payroll_run_id: requestId })
-            .then((data) => setAdvices(Array.isArray(data) ? data : []))
-            .catch(() => setAdvices([]));
-    }, [requestId]);
-
-    useEffect(() => { loadAdvices(); }, [loadAdvices]);
 
     // The close-on-scroll/close-on-click-outside effect and `handleLocationToggle` that
     // used to live here are gone. They drove a hand-rolled `.custom-excel-filter-dropdown`
@@ -303,95 +278,26 @@ const PayrollRunRecordsPage = () => {
     }, [excelData, employeeDisbursementStatus]);
 
     /**
-     * The selected employees, in the shape the disbursement modal reads.
+     * Hand the ticked employees to the Payroll Disbursement page and open it on this run.
      *
-     * Mapped from the sheet rather than refetched: the sheet already holds every field the
-     * modal needs, and a second round trip to learn what is on screen would be slower and
-     * could disagree with it.
+     * Paying used to happen in a modal here. It moved to its own page — which can pay part
+     * of a salary and respects holds — so the sheet now passes its selection across rather
+     * than duplicating that window. The page picks it up once and forgets it.
      */
-    const toDisbursementRow = useCallback((record, employeeId) => ({
-        id: employeeId,
-        employee_full_name: record.employee_name || employeeId,
-        is_paid: !isUnpaid(employeeId),
-        net_salary: record.net_salary || 0,
-        location_name: record.employee_payroll_location || record.employee_working_location || 'Unassigned',
-        payment_method: record.payment_method || '',
-    }), [isUnpaid]);
-
-    const disbursementCandidates = useMemo(() => selectedEmployeesForDisbursement.map((employeeId) => {
-        const record = excelData.find(
-            r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString()) || {};
-        return toDisbursementRow(record, employeeId);
-    }), [selectedEmployeesForDisbursement, excelData, toDisbursementRow]);
-
-    /**
-     * Everyone on the sheet, not just the ticked rows.
-     *
-     * Disbursing *from* a bank advice takes its batch from the letter's schedule, which
-     * may name somebody who was never ticked here. Without the full roster the modal
-     * could not resolve those people's pay or paid state, and would quietly show the
-     * letter as smaller than it is.
-     */
-    const disbursementRoster = useMemo(() => excelData.map((record) => {
-        const employeeId = (record.employee_id_display || record.employee)?.toString();
-        return toDisbursementRow(record, employeeId);
-    }), [excelData, toDisbursementRow]);
-
-    const handleDisbursementSave = async () => {
-        if (selectedEmployeesForDisbursement.length === 0) {
-            showToast('Please select at least one employee to disburse', 'warning');
-            return;
+    const openDisbursement = (withSelection) => {
+        if (withSelection) {
+            const unpaid = selectedEmployeesForDisbursement.filter(isUnpaid);
+            if (unpaid.length === 0) {
+                showToast('All selected employees are already paid', 'warning');
+                return;
+            }
+            try {
+                sessionStorage.setItem(preselectKey(requestId), JSON.stringify(unpaid));
+            } catch {
+                // Private mode or storage full: the page still opens, just without the ticks.
+            }
         }
-        if (!selectedEmployeesForDisbursement.some(isUnpaid)) {
-            showToast('All selected employees are already paid', 'warning');
-            return;
-        }
-        setShowDisbursementModal(true);
-    };
-
-    const confirmDisbursement = async (instruction) => {
-        const eligibleEmployees = (instruction?.employee_ids || []).filter(isUnpaid);
-        if (eligibleEmployees.length === 0) return;
-        setIsDisbursing(true);
-        try {
-            await payrollRunApi.markPaid(requestId, {
-                ...instruction,
-                employee_ids: eligibleEmployees,
-            });
-            showToast('Disbursement processed successfully', 'success');
-            setShowDisbursementModal(false);
-            // Paying against an advice marks it DISBURSED. Re-read so a second batch is
-            // not offered a letter that has already been settled.
-            loadAdvices();
-
-            // Update local records and excelData
-            setRecords(prev => prev.map(r => {
-                const empId = r.employee_id_display || r.employee;
-                if (eligibleEmployees.includes(empId)) {
-                    return { ...r, is_paid: true };
-                }
-                return r;
-            }));
-            setExcelData(prev => prev.map(r => {
-                const empId = r.employee_id_display || r.employee;
-                if (eligibleEmployees.includes(empId)) {
-                    return { ...r, is_paid: true };
-                }
-                return r;
-            }));
-            setEmployeeDisbursementStatus(prev => {
-                const next = { ...prev };
-                eligibleEmployees.forEach(empId => {
-                    next[empId] = true;
-                });
-                return next;
-            });
-            setSelectedEmployeesForDisbursement([]);
-        } catch (err) {
-            showToast(err.message || 'Failed to process disbursement', 'danger');
-        } finally {
-            setIsDisbursing(false);
-        }
+        router.push(`/payroll/payroll-disbursement/${requestId}?company_id=${companyId}`);
     };
 
     const recalculateRecord = (updated, settings, triggerField = null, triggerSubkey = null) => {
@@ -947,21 +853,22 @@ const PayrollRunRecordsPage = () => {
         if (selectedLocation) {
             rows = rows.filter(r => (r.employee_payroll_location || r.employee_working_location) === selectedLocation);
         }
-        const query = searchQuery.trim().toLowerCase();
-        if (!query) return rows;
-        return rows.filter(r =>
-            (r.employee_name && r.employee_name.toLowerCase().includes(query)) ||
-            (r.employee_id_display && r.employee_id_display.toLowerCase().includes(query)) ||
-            (r.employee_department && r.employee_department.toLowerCase().includes(query)) ||
-            (r.employee_designation && r.employee_designation.toLowerCase().includes(query)) ||
-            (r.employee_location_short && r.employee_location_short.toLowerCase().includes(query)) ||
-            (r.employee_working_location && r.employee_working_location.toLowerCase().includes(query))
-        );
+        // The sheet holds the whole run for editing, so it is searched here — with the same
+        // typo-tolerant rules the server uses ("toton" finds Tutan).
+        return fuzzyFilter(rows, searchQuery, (r) => ({
+            fuzzy: [r.employee_name],
+            literal: [
+                r.employee_id_display, r.employee_department, r.employee_designation,
+                r.employee_location_short, r.employee_working_location,
+            ],
+            exact: r.employee_id_display,
+        }));
     }, [excelData, searchQuery, selectedLocation]);
 
     const isApproved = useMemo(() => {
         return runDetails?.status?.toUpperCase() === 'APPROVED';
     }, [runDetails]);
+    const canDisburse = isApproved && disbursementCan.markAsPay;
 
     // Extract unique dynamic keys from original records to build the columns
     const dynamicKeys = useMemo(() => {
@@ -2824,22 +2731,27 @@ const PayrollRunRecordsPage = () => {
                             icon="solar:card-send-broken"
                             variant={selectedEmployeesForDisbursement.length > 0
                                 ? 'primary' : 'outline-primary'}
-                            loading={isDisbursing}
-                            disabled={isCalculating || !isApproved}
+                            disabled={isCalculating || !canDisburse}
                             className="responsive-action-btn"
                             style={{ minWidth: 215, fontVariantNumeric: 'tabular-nums' }}
                             items={[
                                 {
                                     label: 'Disburse Selected',
                                     subtitle: selectedEmployeesForDisbursement.length > 0
-                                        ? `Pay ${selectedEmployeesForDisbursement.length} employee(s)`
+                                        ? `Pay ${selectedEmployeesForDisbursement.length} employee(s) on the Disbursement page`
                                         : 'Select someone first',
                                     icon: 'solar:card-send-broken',
                                     iconVariant: 'primary',
-                                    onClick: handleDisbursementSave,
-                                    disabled: isDisbursing
-                                        || selectedEmployeesForDisbursement.length === 0,
+                                    onClick: () => openDisbursement(true),
+                                    disabled: selectedEmployeesForDisbursement.length === 0,
                                     disabledReason: 'Nobody is selected yet.',
+                                },
+                                {
+                                    label: 'Open Payroll Disbursement',
+                                    subtitle: 'Pay, part-pay or hold salaries for this run',
+                                    icon: 'solar:arrow-right-up-broken',
+                                    iconVariant: 'info',
+                                    onClick: () => openDisbursement(false),
                                 },
                                 {
                                     label: selectedLocation
@@ -3242,18 +3154,6 @@ const PayrollRunRecordsPage = () => {
                     sheet used to be an "are you sure?" that posted with no method, so which
                     account the money left from depended on where you happened to press the
                     button. One modal, one set of choices, either way in. */}
-            <PayrollDisbursementModal
-                show={showDisbursementModal}
-                onHide={() => setShowDisbursementModal(false)}
-                onSubmit={confirmDisbursement}
-                employees={disbursementCandidates}
-                roster={disbursementRoster}
-                companyId={companyId}
-                settings={disbursementSettings}
-                advices={advices}
-                submitting={isDisbursing}
-            />
-
             {/* Bulk Update Modal */}
             <BulkUploadModal
                 show={showBulkModal}

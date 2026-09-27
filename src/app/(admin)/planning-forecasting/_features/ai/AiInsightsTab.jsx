@@ -31,10 +31,10 @@ const confidenceVariant = (c) => {
 }
 
 const AiInsightsTab = ({ projectCode, can: parentCan }) => {
-  const { loading: permissionsLoading, can: moduleCan } = useModulePermissions('project-ai-insights', [
+  const { loading: permissionsLoading, can: moduleCan } = useModulePermissions('pf-ai', [
     'view',
     'run',
-    'update',
+    'configure',
   ])
 
   const can = useMemo(() => ({

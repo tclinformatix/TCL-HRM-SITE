@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 
 export const useReliefTableConfig = ({
   onDelete,
@@ -44,7 +44,7 @@ export const useReliefTableConfig = ({
       key: 'total_amount_base',
       label: 'Total Amount',
       align: 'end',
-      render: (v) => formatAmount(v || 0),
+      render: (v) => formatMoney(v || 0),
     },
     {
       key: 'status',

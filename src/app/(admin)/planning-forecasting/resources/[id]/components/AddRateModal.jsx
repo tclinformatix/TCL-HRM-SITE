@@ -64,7 +64,7 @@ export default function AddRateModal({ show, onHide, resourceId, resourceRate, c
         hourly_rate: form.hourly_rate === '' ? null : ceilTo3Decimals(form.hourly_rate),
         daily_rate: form.daily_rate === '' ? null : ceilTo3Decimals(form.daily_rate),
         cost_basis: form.cost_basis,
-        effective_from: form.effective_from || null,
+        effective_from: form.effective_from,
         effective_to: form.effective_to || null,
         source: 'manual'
       }
@@ -96,7 +96,7 @@ export default function AddRateModal({ show, onHide, resourceId, resourceRate, c
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={rateTypes}
-                value={form.rate_type}
+                value={form.rate_type ?? ''}
                 label="Rate Type"
                 required
                 onChange={(e) => set('rate_type', e.target.value)}
@@ -107,7 +107,7 @@ export default function AddRateModal({ show, onHide, resourceId, resourceRate, c
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={costBasisOptions}
-                value={form.cost_basis}
+                value={form.cost_basis ?? ''}
                 label="Cost Basis"
                 required
                 onChange={(e) => set('cost_basis', e.target.value)}
@@ -121,7 +121,7 @@ export default function AddRateModal({ show, onHide, resourceId, resourceRate, c
                 type="number"
                 step="0.001"
                 required
-                value={form.hourly_rate}
+                value={form.hourly_rate ?? ''}
                 onChange={(e) => set('hourly_rate', e.target.value)}
               />
             </Col>
@@ -130,20 +130,20 @@ export default function AddRateModal({ show, onHide, resourceId, resourceRate, c
               <Form.Control
                 type="number"
                 step="0.001"
-                value={form.daily_rate}
+                value={form.daily_rate ?? ''}
                 onChange={(e) => set('daily_rate', e.target.value)}
               />
             </Col>
             <Col md={4}>
               <Form.Label>Currency</Form.Label>
-              <Form.Control value={form.currency} onChange={(e) => set('currency', e.target.value)} />
+              <Form.Control value={form.currency ?? ''} onChange={(e) => set('currency', e.target.value)} />
             </Col>
             <Col md={6}>
               <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
               <UniversalDatePicker
                 type="date"
                 required
-                value={form.effective_from}
+                value={form.effective_from ?? ''}
                 onChange={(e) => set('effective_from', e.target.value)}
               />
             </Col>
@@ -151,7 +151,7 @@ export default function AddRateModal({ show, onHide, resourceId, resourceRate, c
               <Form.Label>Effective To</Form.Label>
               <UniversalDatePicker
                 type="date"
-                value={form.effective_to}
+                value={form.effective_to ?? ''}
                 onChange={(e) => set('effective_to', e.target.value)}
               />
             </Col>

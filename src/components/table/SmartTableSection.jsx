@@ -58,8 +58,8 @@ const SmartTableSection = ({
   pageSize = 20,
   onPageSizeChange,
   onPageChange,
-  company = '',
-  requireCompany = false,
+  company,
+  requireCompany,
   onRowClick = null,
   rowLoading = null,
   rowClassName = 'entity-list-row',
@@ -198,7 +198,13 @@ const SmartTableSection = ({
     </span>
   )
 
-  const isCompanyReady = requireCompany ? Boolean(company) : true
+  // Passing `company` IS the declaration that the list depends on a selection —
+  // 103 callers pass it together with a `selectCompanyText`, and only one of
+  // them also passed `requireCompany`, so in every other place the guidance was
+  // dead and an unselected filter reported "No records found." instead of
+  // saying what to do. Callers that never mention `company` are unaffected.
+  const companyGates = requireCompany === undefined ? company !== undefined : requireCompany
+  const isCompanyReady = companyGates ? Boolean(company) : true
 
   const subHeader = !hideSubHeader && (
     <CardHeader
@@ -224,7 +230,7 @@ const SmartTableSection = ({
                 value={searchText !== undefined ? searchText : (searchValue || '')}
                 onChange={onSearchChange}
                 placeholder={searchPlaceholder}
-                disabled={requireCompany && !company}
+                disabled={companyGates && !company}
                 width={searchWidth}
               />
             )}
@@ -243,7 +249,7 @@ const SmartTableSection = ({
           columns={columns}
           actions={actions}
           loading={tableLoading}
-          emptyText={requireCompany && !company ? selectCompanyText : emptyText}
+          emptyText={companyGates && !company ? selectCompanyText : emptyText}
           emptyAction={emptyAction}
           onRowClick={onRowClick}
           rowLoading={rowLoading}

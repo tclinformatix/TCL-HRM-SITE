@@ -46,6 +46,10 @@ const SUB_TABS = [
   { eventKey: 'categories', label: 'Categories', icon: 'solar:widget-broken' },
 ]
 
+// Derived, not repeated: an unknown tab in the URL falls back to the
+// default instead of rendering an empty card with nothing selected.
+const SUB_TABS_KEYS = SUB_TABS.map((t) => t.eventKey)
+
 const BudgetTab = ({ projectCode }) => {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -55,12 +59,11 @@ const BudgetTab = ({ projectCode }) => {
   const page = Number(searchParams.get('page')) || 1
   const pageSize = Number(searchParams.get('page_size')) || 20
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-budget', [
+  const { loading: permissionsLoading, can } = useModulePermissions('budget-planning', [
     'view',
     'create',
     'update',
     'delete',
-    'submit',
     'freeze',
     'revise',
     'sync-actuals',
@@ -91,7 +94,7 @@ const BudgetTab = ({ projectCode }) => {
   }, [projectCode])
 
 
-  const [activeTab, setActiveTab] = useTabState('subTab', 'lines')
+  const [activeTab, setActiveTab] = useTabState('sub_tab', 'lines', { validTabs: SUB_TABS_KEYS })
   const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'lines'
   const [budget, setBudget] = useState(null)
   const [versions, setVersions] = useState([])
@@ -140,7 +143,11 @@ const BudgetTab = ({ projectCode }) => {
     setLoading(true)
     try {
       const res = await budgetApi.fetchByProject(projectCode)
-      setBudget(res || null)
+      // An object with no id is not a budget. The endpoint used to serialize a
+      // missing row into a dict of empty defaults, and that truthy shell got as
+      // far as an Edit/Delete bar over nothing; keep the guard even though the
+      // API now answers null, so a half-populated response can't do it again.
+      setBudget(res?.id ? res : null)
     } catch (err) {
       if (err.status === 404 || /not found/i.test(err.message || '')) {
         setBudget(null)
@@ -338,6 +345,7 @@ const BudgetTab = ({ projectCode }) => {
           {/* LINES */}
           {validTab === 'lines' && (
             <LinesTab
+              projectCode={projectCode}
               lines={lines}
               linesLoading={linesLoading}
               isDraft={isDraft}

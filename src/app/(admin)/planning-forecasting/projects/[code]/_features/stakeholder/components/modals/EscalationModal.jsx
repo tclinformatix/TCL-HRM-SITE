@@ -144,7 +144,7 @@ const EscalationModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={levelOptions}
-                value={form.level}
+                value={form.level ?? ''}
                 label="Level"
                 onChange={(e) => {
                   set('level', e.target.value)
@@ -159,7 +159,7 @@ const EscalationModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={severityOptions}
-                value={form.severity}
+                value={form.severity ?? ''}
                 label="Severity"
                 onChange={(e) => set('severity', e.target.value)}
                 showIcon={false}
@@ -171,7 +171,7 @@ const EscalationModal = ({
               <Col md={12}>
                 <UniversalSearchableDropdown
                   options={portfolioOptions}
-                  value={form.portfolio}
+                  value={form.portfolio ?? ''}
                   label="Portfolio *"
                   placeholder="Select Portfolio"
                   onChange={(e) => set('portfolio', e.target.value)}
@@ -184,7 +184,7 @@ const EscalationModal = ({
               <Col md={12}>
                 <UniversalSearchableDropdown
                   options={programOptions}
-                  value={form.program}
+                  value={form.program ?? ''}
                   label="Program *"
                   placeholder="Select Program"
                   onChange={(e) => set('program', e.target.value)}
@@ -196,7 +196,7 @@ const EscalationModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={employeeOptions}
-                value={form.raised_by}
+                value={form.raised_by ?? ''}
                 label="Raised By"
                 placeholder="Select Employee"
                 onChange={(e) => set('raised_by', e.target.value)}
@@ -207,7 +207,7 @@ const EscalationModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={employeeOptions}
-                value={form.escalated_to}
+                value={form.escalated_to ?? ''}
                 label="Escalated To *"
                 placeholder="Select Employee"
                 onChange={(e) => set('escalated_to', e.target.value)}
@@ -218,7 +218,7 @@ const EscalationModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={meetingOptions}
-                value={form.linked_meeting}
+                value={form.linked_meeting ?? ''}
                 label="Linked Meeting"
                 placeholder="Select Meeting"
                 onChange={(e) => {
@@ -232,7 +232,7 @@ const EscalationModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={decisionOptions}
-                value={form.linked_decision}
+                value={form.linked_decision ?? ''}
                 label="Linked Decision"
                 placeholder={form.linked_meeting ? "Select Decision" : "Select a meeting first"}
                 onChange={(e) => set('linked_decision', e.target.value)}

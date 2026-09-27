@@ -95,12 +95,12 @@ export default function CreateCRModal({ show, onHide, projectCode, changeTypeOpt
               <Form.Label>
                 Title <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus />
+              <Form.Control value={form.title ?? ''} onChange={(e) => set('title', e.target.value)} autoFocus />
             </Col>
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={baselineOptions}
-                value={form.scope_baseline}
+                value={form.scope_baseline ?? ''}
                 label="Scope Baseline *"
                 onChange={(e) => set('scope_baseline', e.target.value)}
                 showIcon={false}
@@ -111,7 +111,7 @@ export default function CreateCRModal({ show, onHide, projectCode, changeTypeOpt
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={changeTypeOptions}
-                value={form.change_type}
+                value={form.change_type ?? ''}
                 label="Change Type"
                 onChange={(e) => set('change_type', e.target.value)}
                 showIcon={false}
@@ -122,7 +122,7 @@ export default function CreateCRModal({ show, onHide, projectCode, changeTypeOpt
               <Form.Label>Impact (schedule days)</Form.Label>
               <Form.Control
                 type="number"
-                value={form.impact_schedule_days}
+                value={form.impact_schedule_days ?? ''}
                 onChange={(e) => set('impact_schedule_days', e.target.value)}
               />
             </Col>
@@ -130,7 +130,7 @@ export default function CreateCRModal({ show, onHide, projectCode, changeTypeOpt
               <Form.Label>Impact (cost)</Form.Label>
               <Form.Control
                 type="number"
-                value={form.impact_cost}
+                value={form.impact_cost ?? ''}
                 onChange={(e) => set('impact_cost', e.target.value)}
               />
             </Col>
@@ -139,7 +139,7 @@ export default function CreateCRModal({ show, onHide, projectCode, changeTypeOpt
               <Form.Control
                 as="textarea"
                 rows={2}
-                value={form.description}
+                value={form.description ?? ''}
                 onChange={(e) => set('description', e.target.value)}
               />
             </Col>
@@ -148,7 +148,7 @@ export default function CreateCRModal({ show, onHide, projectCode, changeTypeOpt
               <Form.Control
                 as="textarea"
                 rows={2}
-                value={form.justification}
+                value={form.justification ?? ''}
                 onChange={(e) => set('justification', e.target.value)}
               />
             </Col>

@@ -17,6 +17,7 @@ import AppButton from '@/components/ui/AppButton'
 import useActionConfirm from '@/hooks/useActionConfirm'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import formatDate from '@/utils/formatDate'
+import { formatMoney } from '@/utils/numberFormatter'
 import TableView from '@/components/table/TableView'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -68,12 +69,12 @@ export default function RiskDetailPage() {
     }
   }, [modelHistoryModal, recordHistoryModal])
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-risk', [
+  const { loading: permissionsLoading, can } = useModulePermissions('risk-management', [
     'view',
     'create',
     'update',
     'delete',
-    'submit',
+    'approve',
     'audit-view',
     'audit-view-model',
   ])
@@ -265,7 +266,7 @@ export default function RiskDetailPage() {
   }
 
   return (
-    <PageAccessGuard featureName="project-risk" requiredAction="view">
+    <PageAccessGuard featureName='risk-management' requiredAction="view">
       <ModuleStateGuard
         initLoading={permissionsLoading || detailLoading || utilsLoading}
         subName="Planning & Forecasting"
@@ -293,6 +294,7 @@ export default function RiskDetailPage() {
           api={riskApi}
           can={can}
           enableWorkflow={true}
+          canSubmit={can.approve}
           actions={['submit', 'edit', 'delete', 'history']}
           onWorkflowSuccess={loadDetail}
           extraActions={
@@ -428,14 +430,10 @@ export default function RiskDetailPage() {
                 <DetailsCard title="Impact & Response Details" className="border shadow-sm">
                   <DetailsField label="Response Strategy" value={strategyLabel} className="text-capitalize" xl={3} lg={4} sm={6} />
                   <DetailsField label="Schedule Impact" value={detail.schedule_impact_days != null ? `${detail.schedule_impact_days} Days` : '—'} xl={3} lg={4} sm={6} />
-                  <DetailsField label="Cost Impact" xl={3} lg={4} sm={6}>
-                    {detail.cost_impact_amount != null
-                      ? Number(detail.cost_impact_amount).toLocaleString(undefined, {
-                          minimumFractionDigits: 3,
-                          maximumFractionDigits: 3,
-                        })
-                      : '—'}
-                  </DetailsField>
+                  {/* Money, so two decimals. Three is the quantity convention
+                      used for measured work, and it printed "2,850,000.000". */}
+                  <DetailsField label="Cost Impact" xl={3} lg={4} sm={6}
+                    value={detail.cost_impact_amount != null ? formatMoney(detail.cost_impact_amount) : '—'} />
                   <DetailsField label="Project Schedule" value={scheduleLabel} xl={3} lg={4} sm={6} />
 
                   <DetailsField label="Associated Task" value={taskLabel} xl={3} lg={4} sm={6} />

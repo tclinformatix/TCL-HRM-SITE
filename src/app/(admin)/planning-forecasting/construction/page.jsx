@@ -60,12 +60,16 @@ const TABS = [
   },
 ]
 
+// Derived, not repeated: an unknown ?tab= falls back to the first tab rather
+// than rendering an empty card with nothing selected.
+const TAB_KEYS = TABS.map((t) => t.eventKey)
+
 const ConstructionPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const { loading: permissionsLoading } = useModulePermissions('construction-and-wip')
+  const { loading: permissionsLoading } = useModulePermissions('construction-contract')
 
-  const [activeTab, setActiveTab] = useTabState('tab', 'contracts')
+  const [activeTab, setActiveTab] = useTabState('tab', 'contracts', { validTabs: TAB_KEYS })
 
   const dropdownConfig = useMemo(
     () => ({
@@ -110,7 +114,7 @@ const ConstructionPage = () => {
   }
 
   return (
-    <PageAccessGuard featureName="construction-and-wip" requiredAction="view">
+    <PageAccessGuard featureName='construction-contract' requiredAction="view">
       <ModuleStateGuard
         initLoading={permissionsLoading || (dropdownsLoading && companyOptions.length === 0)}
         subName="Planning & Forecasting"

@@ -31,7 +31,7 @@ const SUB_TABS = [
 ]
 
 const WipTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('planning-wip')
+  const { loading: permissionsLoading, can } = useModulePermissions('wip')
   const [apiError, setApiError] = useState(null)
   const [activeTab, setActiveTab] = useTabState('sub_tab', 'ledger', {
     preserveParams: ['company_id', 'tab'],

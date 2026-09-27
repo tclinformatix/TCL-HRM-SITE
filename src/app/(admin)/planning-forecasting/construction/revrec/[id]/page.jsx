@@ -17,7 +17,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { revenueRecognitionApi } from '../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -83,13 +83,12 @@ export default function RevRecDetailPage() {
   const router = useRouter()
   const id = params.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions('billing-revrec', [
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-billing', [
     'view',
     'create',
     'update',
     'delete',
     'post',
-    'reverse',
     'audit-view',
     'audit-view-model',
   ])
@@ -178,11 +177,15 @@ export default function RevRecDetailPage() {
       showToast('Percent Complete is required for the selected method.', 'warning')
       return
     }
+    if (!formData.as_of_date) {
+      showToast('As of date is required.', 'warning')
+      return
+    }
     setSubmitting(true)
     try {
       const body = {
         method: formData.method,
-        as_of_date: formData.as_of_date || null,
+        as_of_date: formData.as_of_date,
         period_label: formData.period_label || '',
         percent_complete: ['measured', 'manual'].includes(formData.method) ? Number(formData.percent_complete) : null,
         estimated_cost: formData.estimated_cost ? Number(formData.estimated_cost) : null,
@@ -280,10 +283,10 @@ export default function RevRecDetailPage() {
           isClearable={false}
         />
       </Col>
-      <DetailsFormField label="As Of Date" xl={3} lg={3} md={6}>
+      <DetailsFormField label="As Of Date" required xl={3} lg={3} md={6}>
         <UniversalDatePicker
           type="date"
-          value={formData.as_of_date}
+          value={formData.as_of_date ?? ''}
           onChange={(e) => handleFormChange('as_of_date', e.target.value)}
         />
       </DetailsFormField>
@@ -326,7 +329,7 @@ export default function RevRecDetailPage() {
   }, [detail])
 
   return (
-    <PageAccessGuard featureName="billing-revrec" requiredAction="view">
+    <PageAccessGuard featureName='construction-billing' requiredAction="view">
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
@@ -363,6 +366,7 @@ export default function RevRecDetailPage() {
               submitting={submitting}
               canDelete={can.delete && ['draft'].includes(detail.status)}
               enableWorkflow={false}
+              canSubmit={can.post}
               actions={['edit', 'delete', 'history']}
               extraActions={customButtons}
             />
@@ -374,9 +378,9 @@ export default function RevRecDetailPage() {
                   isEditing={isEditing}
                   editContent={editContent}
                 >
-                  <DetailsField label="Contract Value (Snapshot)" value={detail.contract_value_snapshot != null ? formatAmount(detail.contract_value_snapshot) : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="Estimated Cost (EAC Snapshot)" value={detail.estimated_cost_snapshot != null ? formatAmount(detail.estimated_cost_snapshot) : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="Cost Incurred to Date" value={detail.cost_incurred_to_date != null ? formatAmount(detail.cost_incurred_to_date) : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Contract Value (Snapshot)" value={detail.contract_value_snapshot != null ? formatMoney(detail.contract_value_snapshot) : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Estimated Cost (EAC Snapshot)" value={detail.estimated_cost_snapshot != null ? formatMoney(detail.estimated_cost_snapshot) : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Cost Incurred to Date" value={detail.cost_incurred_to_date != null ? formatMoney(detail.cost_incurred_to_date) : '—'} fontMonospace xl={3} lg={3} md={6} />
                   <DetailsField label="Percent Complete" value={detail.percent_complete != null ? `${Number(detail.percent_complete).toFixed(3)}%` : '—'} fontMonospace xl={3} lg={3} md={6} />
 
                   <DetailsField label="Recognised Revenue to Date" value={detail.recognised_revenue_to_date != null ? formatAmount(detail.recognised_revenue_to_date) : '—'} fontMonospace xl={3} lg={3} md={6} />
@@ -384,10 +388,10 @@ export default function RevRecDetailPage() {
                   <DetailsField label="Billed to Date" value={detail.billed_to_date != null ? formatAmount(detail.billed_to_date) : '—'} fontMonospace xl={3} lg={3} md={6} />
                   <DetailsField label="As Of Date" value={detail.as_of_date ? formatDate(detail.as_of_date) : '—'} xl={3} lg={3} md={6} />
 
-                  <DetailsField label="Period Revenue" value={detail.period_revenue != null ? formatAmount(detail.period_revenue) : '—'} fontMonospace className="fw-semibold text-primary" xl={3} lg={3} md={6} />
-                  <DetailsField label="Period Cost" value={detail.period_cost != null ? formatAmount(detail.period_cost) : '—'} fontMonospace className="fw-semibold text-secondary" xl={3} lg={3} md={6} />
-                  <DetailsField label="Unbilled Amount" value={detail.unbilled_amount != null ? formatAmount(detail.unbilled_amount) : '—'} fontMonospace className="fw-semibold text-success" xl={3} lg={3} md={6} />
-                  <DetailsField label="Deferred Amount" value={detail.deferred_amount != null ? formatAmount(detail.deferred_amount) : '—'} fontMonospace className="fw-semibold text-danger" xl={3} lg={3} md={6} />
+                  <DetailsField label="Period Revenue" value={detail.period_revenue != null ? formatMoney(detail.period_revenue) : '—'} fontMonospace className="fw-semibold text-primary" xl={3} lg={3} md={6} />
+                  <DetailsField label="Period Cost" value={detail.period_cost != null ? formatMoney(detail.period_cost) : '—'} fontMonospace className="fw-semibold text-secondary" xl={3} lg={3} md={6} />
+                  <DetailsField label="Unbilled Amount" value={detail.unbilled_amount != null ? formatMoney(detail.unbilled_amount) : '—'} fontMonospace className="fw-semibold text-success" xl={3} lg={3} md={6} />
+                  <DetailsField label="Deferred Amount" value={detail.deferred_amount != null ? formatMoney(detail.deferred_amount) : '—'} fontMonospace className="fw-semibold text-danger" xl={3} lg={3} md={6} />
 
                   <DetailsField label="Method" value={detail.method_display || detail.method || '—'} xl={3} lg={3} md={6} />
                   <DetailsField label="Period Label" value={detail.period_label || '—'} xl={3} lg={3} md={6} />

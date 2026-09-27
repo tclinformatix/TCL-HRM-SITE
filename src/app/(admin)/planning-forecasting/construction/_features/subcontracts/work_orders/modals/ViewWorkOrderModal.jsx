@@ -8,11 +8,11 @@ import ModalFooter from '@/components/ui/ModalFooter'
 import { workOrderApi } from '../../../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import useModulePermissions from '@/hooks/useModulePermissions'
 
 export default function ViewWorkOrderModal({ show, onHide, workOrderId }) {
-  const { loading: permissionsLoading } = useModulePermissions('subcontract-work-orders')
+  const { loading: permissionsLoading } = useModulePermissions('construction-contract')
 
   const [detail, setDetail] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -110,7 +110,7 @@ export default function ViewWorkOrderModal({ show, onHide, workOrderId }) {
                 )}
                 <DetailsField
                   label="Value"
-                  value={detail.value != null ? `${formatAmount(detail.value)}` : '—'}
+                  value={detail.value != null ? `${formatMoney(detail.value)}` : '—'}
                   fontMonospace
                   className="fw-semibold text-primary"
                 />

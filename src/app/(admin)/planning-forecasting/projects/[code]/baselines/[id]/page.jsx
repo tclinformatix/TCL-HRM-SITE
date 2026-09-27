@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -17,6 +17,7 @@ import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
+import KpiStrip from '@/components/planning/KpiStrip'
 import { scopeApi } from '../../_features/scope/utils/scopeApi'
 import ScopeAndDeliverables from './components/ScopeAndDeliverables'
 import ModalFooter from '@/components/ui/ModalFooter'
@@ -29,12 +30,11 @@ export default function BaselineDetailPage() {
   const projectCode = params.code
   const id = params.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-baseline', [
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-scope', [
     'view',
     'create',
     'update',
     'delete',
-    'submit',
     'freeze',
     'audit-view',
     'audit-view-model',
@@ -44,18 +44,21 @@ export default function BaselineDetailPage() {
   const {
     initLoading: utilsLoading,
     deliverables: deliverablesLookup = {},
-    scope_items: scopeItemsLookup = {},
+    // `scope_item_inclusions` names what this actually is. The endpoint also
+    // still answers on the old `scope_items` key, which it used to overload
+    // with a list of records whenever a project was supplied.
+    scope_item_inclusions: inclusionLookup = {},
   } = useModuleUtils(
     scopeApi.getUtils,
     {
       deliverables: { default: {}, deps: [projectCode] },
-      scope_items: { default: {}, deps: [projectCode] },
+      scope_item_inclusions: { default: {}, deps: [projectCode] },
     },
     { skipMount: true }
   )
 
   const deliverableTypeOptions = useOpt(deliverablesLookup)
-  const inclusionOptions = useOpt(scopeItemsLookup)
+  const inclusionOptions = useOpt(inclusionLookup)
 
   const [detail, setDetail] = useState(null)
   const [detailLoading, setDetailLoading] = useState(true)
@@ -92,6 +95,54 @@ export default function BaselineDetailPage() {
   useEffect(() => {
     loadDetail()
   }, [loadDetail])
+
+  const summary = useMemo(() => {
+    const items = detail?.scope_items || []
+    const inclusion = (kind) => items.filter((i) => (i.inclusion || '').toLowerCase() === kind).length
+    const effort = items.reduce((sum, i) => sum + (Number(i.estimated_effort_hours) || 0), 0)
+    return [
+      {
+ key: 'deliverables',
+label: 'Deliverables',
+value: (detail?.deliverables || []).length,
+        sub: 'Committed outputs',
+icon: 'solar:box-broken',
+variant: 'primary' 
+},
+      {
+ key: 'in',
+label: 'In scope',
+value: inclusion('in_scope') || inclusion('in scope'),
+        sub: 'Work that is included',
+icon: 'solar:check-circle-broken',
+variant: 'success' 
+},
+      {
+ key: 'out',
+label: 'Out of scope',
+value: inclusion('out_of_scope') || inclusion('out of scope'),
+        sub: 'Explicitly excluded',
+icon: 'solar:close-circle-broken',
+variant: 'danger' 
+},
+      {
+ key: 'assumption',
+label: 'Assumptions',
+value: inclusion('assumption'),
+        sub: 'Hold true or scope moves',
+icon: 'solar:question-circle-broken',
+variant: 'warning' 
+},
+      {
+ key: 'effort',
+label: 'Estimated effort',
+value: effort ? `${effort.toLocaleString()} h` : '—',
+        sub: 'Across all scope items',
+icon: 'solar:clock-circle-broken',
+variant: 'info' 
+},
+    ]
+  }, [detail])
 
   const handleBack = () => {
     router.push(`/planning-forecasting/projects/${projectCode}?tab=scope`)
@@ -148,7 +199,7 @@ export default function BaselineDetailPage() {
   }
 
   return (
-    <PageAccessGuard featureName="project-baseline" requiredAction="view">
+    <PageAccessGuard featureName='planning-scope' requiredAction="view">
       <ModuleStateGuard
         initLoading={permissionsLoading || detailLoading || utilsLoading}
         subName="Planning & Forecasting"
@@ -175,6 +226,7 @@ export default function BaselineDetailPage() {
           }}
           can={can}
           enableWorkflow={true}
+          canSubmit={can.update}
           onWorkflowSuccess={loadDetail}
           canUpdate={isDraft && can.update}
           setIsEditing={() => {
@@ -238,6 +290,10 @@ export default function BaselineDetailPage() {
           <Row className="g-3">
             <Col xs={12}>
               <div className="d-flex flex-column gap-3 mb-3">
+                {/* What this baseline actually commits to, before the two long
+                    tables. "4 deliverables, 3 in scope, 1 explicitly out" is the
+                    thing a reviewer wants; counting rows by eye is not. */}
+                <KpiStrip items={summary} />
                 {/* Baseline Detail Card */}
                 <DetailsCard title="Baseline Details" className="mb-3 border shadow-sm">
                   <DetailsField label="Version Number" value={`v${detail.version_no}`} fontMonospace xl={3} lg={3} md={6} />
@@ -260,6 +316,10 @@ export default function BaselineDetailPage() {
                   </DetailsField>
                   <DetailsField label="Created At" value={formatDate(detail.created_at)} xl={3} lg={3} md={6} />
 
+                  {/* Rendered only when a signatory chain exists — an always-on
+                      rule plus an empty flex row left a ~60px dead band under the
+                      fields on every approved baseline. */}
+                  {(detail.signatory_details?.length > 0 || detail.signatory_history?.length > 0) && (
                   <Col xs={12}>
                     <hr className="my-2" />
                     <div className="d-flex justify-content-end">
@@ -274,6 +334,7 @@ export default function BaselineDetailPage() {
                       />
                     </div>
                   </Col>
+                  )}
                 </DetailsCard>
 
                 {/* Scope And Deliverables Section */}

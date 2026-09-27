@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDateText from '@/utils/formatDateText';
+import { safeHref } from '@/utils/safeNavigation';
 import { getCountryName } from '../utils/companyGroupApi';
 
 export const useCompanyGroupTableConfig = ({
@@ -50,7 +51,7 @@ export const useCompanyGroupTableConfig = ({
                     const formattedUrl = url.startsWith('http://') || url.startsWith('https://') ? url : `https://${url}`;
                     return (
                         <a
-                            href={formattedUrl}
+                            href={safeHref(formattedUrl)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-primary fs-12 d-inline-flex align-items-center gap-1 text-decoration-none"

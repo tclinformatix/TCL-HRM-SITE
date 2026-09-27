@@ -21,7 +21,7 @@ import ViewMeasurementModal from './modals/ViewMeasurementModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 const MeasurementsTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-measurement', [
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-site', [
     'view',
     'create',
     'update',
@@ -288,7 +288,7 @@ const MeasurementsTab = ({ companyId }) => {
         pageSize={pageSize}
         onPageSizeChange={handlePageSizeChange}
         onPageChange={handlePageChange}
-        company={companyId && activeFilters.project_code}
+        company={Boolean(companyId && activeFilters.project_code)}
         emptyText="No measurements recorded."
         selectCompanyText={!companyId ? 'Select a company first.' : 'Select a project to view measurements.'}
         onRowClick={(row) => {

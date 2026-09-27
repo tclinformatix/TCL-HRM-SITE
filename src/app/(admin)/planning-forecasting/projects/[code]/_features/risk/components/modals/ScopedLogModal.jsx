@@ -38,7 +38,7 @@ export default function ScopedLogModal({
       } else {
         setForm(
           isAssumption
-            ? { statement: '', validity: '', impact_if_false: '', status: '', level: '' }
+            ? { statement: '', validity: '', impact_if_false: '', status: '' }
             : { constraint_type: '', description: '', severity: '', status: '' }
         )
       }
@@ -53,7 +53,6 @@ export default function ScopedLogModal({
             // Map keys dynamically if API returned options exist
             const validityDefault = res.validity ? Object.keys(res.validity)[0] : ''
             const statusDefault = res.status ? Object.keys(res.status)[0] : ''
-            const levelDefault = res.level ? Object.keys(res.level)[0] : ''
             const typeDefault = res.constraint_types || res.constraint_type ? Object.keys(res.constraint_types || res.constraint_type)[0] : ''
             const severityDefault = res.severity || res.severities ? Object.keys(res.severity || res.severities)[0] : ''
 
@@ -61,7 +60,6 @@ export default function ScopedLogModal({
               ...prev,
               validity: prev.validity || validityDefault,
               status: prev.status || statusDefault,
-              level: prev.level || levelDefault,
               constraint_type: prev.constraint_type || typeDefault,
               severity: prev.severity || severityDefault,
             }))
@@ -81,7 +79,6 @@ export default function ScopedLogModal({
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
   // Convert options with useOpt
-  const levelOptions = useOpt(utilsData?.level)
   const validityOptions = useOpt(utilsData?.validity)
   const statusOptions = useOpt(utilsData?.status)
   const constraintTypeOptions = useOpt(utilsData?.constraint_types || utilsData?.constraint_type)
@@ -101,7 +98,15 @@ export default function ScopedLogModal({
       
       const payload = isAssumption
         ? {
-            level: form.level || 'project',
+            // This modal only ever opens inside a project workspace and always
+            // sends that project, so the record is project-scoped -- the same
+            // choice the constraint branch below already makes. The level used
+            // to be defaulted to `Object.keys(res.level)[0]`, i.e. whichever
+            // choice the API happened to list first ('portfolio'), so every
+            // assumption logged here was stored claiming portfolio scope while
+            // carrying a project. The picker even showed "Project" until utils
+            // loaded and then silently flipped.
+            level: 'project',
             project: projectCode,
             statement: form.statement?.trim() || '',
             validity: form.validity || '',
@@ -154,17 +159,7 @@ export default function ScopedLogModal({
                   autoFocus
                 />
               </Col>
-              <Col md={4}>
-                <UniversalSearchableDropdown
-                  options={levelOptions}
-                  value={form.level || 'project'}
-                  label="Level"
-                  onChange={(e) => set('level', e.target.value)}
-                  showIcon={false}
-                  hidePlaceholderOption
-                />
-              </Col>
-              <Col md={4}>
+              <Col md={6}>
                 <UniversalSearchableDropdown
                   options={validityOptions}
                   value={form.validity || ''}
@@ -174,7 +169,7 @@ export default function ScopedLogModal({
                   hidePlaceholderOption
                 />
               </Col>
-              <Col md={4}>
+              <Col md={6}>
                 <UniversalSearchableDropdown
                   options={statusOptions}
                   value={form.status || ''}

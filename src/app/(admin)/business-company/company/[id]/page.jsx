@@ -17,6 +17,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
+import { safeHref } from '@/utils/safeNavigation';
 import { showToast } from '@/utils/toast';
 
 import { companyApi, getCountryName } from '../utils/companyApi';
@@ -419,7 +420,7 @@ export default function CompanyDetailsPage() {
                         <DetailsField label="Official Website">
                             {formattedWebsite ? (
                                 <a
-                                    href={formattedWebsite}
+                                    href={safeHref(formattedWebsite)}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="text-primary d-inline-flex align-items-center gap-1 text-decoration-none"

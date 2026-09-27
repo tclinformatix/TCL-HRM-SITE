@@ -1,12 +1,15 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { ButtonGroup } from 'react-bootstrap'
+import { ButtonGroup, Dropdown } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import formatDate from '@/utils/formatDate'
+import { showToast } from '@/utils/toast'
+import { exportFileName, exportVisualAsPdf, exportVisualAsPng } from '@/utils/exportVisual'
+import { exportGanttWorkbook } from '@/utils/exportGanttExcel'
 import 'gantt-task-react/dist/index.css'
 
 // gantt-task-react touches the DOM on render → load client-only.
@@ -127,9 +130,49 @@ const CustomTaskListTable = ({
  * Wraps the gantt-task-react library. Fed by the schedule `gantt` payload
  * ({ tasks, dependencies, milestones }). Tasks without valid dates are skipped.
  */
-const GanttChart = ({ tasks = [], dependencies = [], onTaskClick }) => {
+const GanttChart = ({
+  tasks = [],
+  dependencies = [],
+  milestones = [],
+  schedule = {},
+  projectCode = '',
+  onTaskClick,
+}) => {
   const [view, setView] = useState('Month')
   const [selectedTaskId, setSelectedTaskId] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const chartRef = useRef(null)
+
+  // Three shapes of the same schedule, because they answer different questions:
+  // the image is for a report or a slide, the PDF for circulation, and the
+  // workbook for anyone who needs to re-plan rather than merely read.
+  const download = useCallback(async (kind) => {
+    setBusy(true)
+    try {
+      const name = exportFileName(`gantt-${view.toLowerCase()}`, projectCode || schedule.title)
+      if (kind === 'xlsx') {
+        await exportGanttWorkbook({
+          tasks,
+dependencies,
+milestones,
+schedule,
+projectCode,
+          fileName: exportFileName('schedule', projectCode || schedule.title),
+        })
+      } else if (kind === 'png') {
+        await exportVisualAsPng(chartRef.current, name)
+      } else {
+        await exportVisualAsPdf(chartRef.current, name, null, {
+          title: [projectCode, schedule.title, `Gantt (${view.toLowerCase()} view)`].filter(Boolean).join(' · '),
+        })
+      }
+      showToast('Download ready.', 'success')
+    } catch (err) {
+      showToast(err?.message || 'Export failed.', 'danger')
+    } finally {
+      setBusy(false)
+    }
+  }, [tasks, dependencies, milestones, schedule, projectCode, view])
 
   // predecessor map: successorId → [predecessorId]
   const predMap = useMemo(() => {
@@ -404,16 +447,62 @@ const GanttChart = ({ tasks = [], dependencies = [], onTaskClick }) => {
           fill: #475569 !important;
           font-weight: 500 !important;
         }
+
+        /* The chart body is painted by the library itself: alternating white/#f5f5f5
+           row bands and a cream "today" column, with the out-of-bar task labels in a
+           dark slate that only reads because it sits on those light bands. On a dark
+           page the whole plot area came through as a bright slab. Repaint the bands
+           on the dark surface and lift the labels with them — they have to move
+           together, or fixing one makes the other unreadable. */
+        [data-bs-theme="dark"] .gantt-chart-container svg rect._2dZTy {
+          fill: #1c252e !important;
+        }
+        [data-bs-theme="dark"] .gantt-chart-container svg rect._2dZTy:nth-of-type(even) {
+          fill: #232d38 !important;
+        }
+        [data-bs-theme="dark"] .gantt-chart-container svg g.today rect {
+          fill: rgba(96, 165, 250, 0.12) !important;
+        }
+        /* The out-of-bar labels carry only _3KcaM, never _3zRJQ, so the compound
+           selector above has never matched them — they render at the library's own
+           #555. Harmless on white; invisible on the dark plot area. */
+        [data-bs-theme="dark"] .gantt-chart-container svg text._3KcaM {
+          fill: #c7ccd3 !important;
+        }
+        [data-bs-theme="dark"] .gantt-chart-container svg rect._35nLX {
+          fill: rgba(255, 255, 255, 0.04) !important;
+        }
       `}</style>
 
-      <div className="d-flex justify-content-end mb-2">
+      <div className="d-flex justify-content-end align-items-center gap-2 mb-2" data-export-hide>
         <ButtonGroup size="sm">
           {VIEW_MODES.map((m) => (
             <AppButton key={m} variant={view === m ? 'primary' : 'outline-primary'} size="sm" onClick={() => setView(m)}>{m}</AppButton>
           ))}
         </ButtonGroup>
+        <Dropdown align="end">
+          <Dropdown.Toggle size="sm" variant="soft-secondary" disabled={busy}>
+            <IconifyIcon icon={busy ? 'solar:hourglass-broken' : 'solar:download-minimalistic-broken'} className="me-1" />
+            {busy ? 'Preparing…' : 'Download'}
+          </Dropdown.Toggle>
+          <Dropdown.Menu>
+            <Dropdown.Header className="small">This view</Dropdown.Header>
+            <Dropdown.Item onClick={() => download('png')}>
+              <IconifyIcon icon="solar:gallery-broken" className="me-2" />PNG image
+            </Dropdown.Item>
+            <Dropdown.Item onClick={() => download('pdf')}>
+              <IconifyIcon icon="solar:file-text-broken" className="me-2" />PDF document
+            </Dropdown.Item>
+            <Dropdown.Divider />
+            <Dropdown.Header className="small">Working copy</Dropdown.Header>
+            <Dropdown.Item onClick={() => download('xlsx')}>
+              <IconifyIcon icon="solar:document-add-broken" className="me-2" />Excel workbook
+              <div className="text-muted" style={{ fontSize: '0.7rem' }}>Live formulas, outline &amp; bars</div>
+            </Dropdown.Item>
+          </Dropdown.Menu>
+        </Dropdown>
       </div>
-      <div style={{ overflowX: 'auto' }}>
+      <div ref={chartRef} style={{ overflowX: 'auto' }}>
         <Gantt
           tasks={ganttTasks}
           viewMode={view}

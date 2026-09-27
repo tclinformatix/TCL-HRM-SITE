@@ -7,10 +7,11 @@ import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import TableView from '@/components/table/TableView'
+import ChartPanel from '@/components/planning/ChartPanel'
 import { showToast } from '@/utils/toast'
 import { cashflowApi } from '../../utils/budgetApi'
 import { useCashflowTableConfig } from '../../hooks/useCashflowTableConfig'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler)
 
@@ -29,7 +30,7 @@ export default function CashflowView({ budget, versionId, cashflow, reload, can,
     labels: buckets.map((b) => b.bucket_date),
     datasets: [
       {
-        label: 'Monthly Outflow',
+        label: 'Outflow in period',
         data: buckets.map((b) => Number(b.outflow_amount) || 0),
         borderColor: '#f43f5e',
         backgroundColor: 'rgba(244, 63, 94, 0.05)',
@@ -46,7 +47,10 @@ export default function CashflowView({ budget, versionId, cashflow, reload, can,
         tension: 0.35,
       },
       {
-        label: 'Cumulative Outflow',
+        // `cumulative_amount` is the running NET position (inflow − outflow), so
+        // with no inflows booked it is negative. Calling it "Cumulative Outflow"
+        // put a −37.4 Cr line under a +37.4 Cr one and read like a sign bug.
+        label: 'Cumulative net position',
         data: buckets.map((b) => Number(b.cumulative_amount) || 0),
         borderColor: '#6366f1',
         backgroundColor: 'rgba(99, 102, 241, 0.05)',
@@ -152,7 +156,7 @@ export default function CashflowView({ budget, versionId, cashflow, reload, can,
             size: 11,
           },
           callback: function (value) {
-            return formatAmount(value)
+            return formatMoney(value)
           },
           padding: 8,
         },
@@ -237,9 +241,15 @@ export default function CashflowView({ budget, versionId, cashflow, reload, can,
         </InfoAlert>
       ) : (
         <>
-          <div style={{ minHeight: 320 }} className="mb-4">
-            <Line data={data} options={options} height={320} />
-          </div>
+          <ChartPanel
+            title="Cashflow — time-phased"
+            subtitle={`${buckets.length} buckets · ${buckets[0]?.bucket_date || ''} → ${buckets[buckets.length - 1]?.bucket_date || ''}`}
+            scope={budget?.project_code || budget?.project}
+            className="mb-4">
+            <div style={{ minHeight: 320 }}>
+              <Line data={data} options={options} height={320} />
+            </div>
+          </ChartPanel>
           <div>
             <h6 className="fw-semibold mb-2 text-dark">Cashflow List</h6>
             <TableView

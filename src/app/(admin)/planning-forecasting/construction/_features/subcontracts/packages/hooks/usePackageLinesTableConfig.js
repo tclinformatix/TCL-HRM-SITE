@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 
 const n = (v) => Number(v) || 0
 
@@ -46,13 +46,13 @@ export const usePackageLinesTableConfig = ({
       key: 'sub_rate',
       label: 'Sub Rate',
       align: 'end',
-      render: (v) => (v != null ? formatAmount(v) : '—'),
+      render: (v) => (v != null ? formatMoney(v) : '—'),
     },
     {
       key: 'client_rate',
       label: 'Client Rate',
       align: 'end',
-      render: (v) => (v != null ? formatAmount(v) : '—'),
+      render: (v) => (v != null ? formatMoney(v) : '—'),
     },
     {
       key: 'margin',
@@ -71,7 +71,7 @@ export const usePackageLinesTableConfig = ({
       key: 'amount',
       label: 'Amount',
       align: 'end',
-      render: (v) => (v != null ? <span className="fw-semibold">{formatAmount(v)}</span> : '—'),
+      render: (v) => (v != null ? <span className="fw-semibold">{formatMoney(v)}</span> : '—'),
     },
   ], [])
 

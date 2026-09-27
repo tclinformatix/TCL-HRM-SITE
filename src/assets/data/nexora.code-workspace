@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "../../.."
+		},
+		{
+			"path": "../../../../TCL-NEXORA-ERP-API"
+		},
+		{
+			"path": "../../../../TCL-NEXORA-HRM-API"
+		}
+	],
+	"settings": {}
+}

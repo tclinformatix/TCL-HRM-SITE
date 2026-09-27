@@ -20,7 +20,7 @@ import AccessDeniedView from '@/components/guards/AccessDeniedView'
  * to the full Construction & WIP page for the heavy workflows.
  */
 const ConstructionTab = ({ projectCode }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('project-construction', [
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-contract', [
     'view',
     'create',
     'update',

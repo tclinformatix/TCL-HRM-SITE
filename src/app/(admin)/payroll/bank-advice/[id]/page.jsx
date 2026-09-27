@@ -13,6 +13,12 @@ import StatusBadge from '@/components/ui/StatusBadge'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useModulePermissions from '@/hooks/useModulePermissions'
+import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions'
+import { useModal } from '@/hooks/useModalView'
+import PayrollDisbursementModal from '@/components/payroll/PayrollDisbursementModal'
+import {
+  payrollDisbursementApi, toModalRow,
+} from '@/app/(admin)/payroll/payroll-disbursement/utils/payrollDisbursementApi'
 import formatDate from '@/utils/formatDate'
 import { formatCurrency } from '@/utils/numberFormatter'
 import { showToast } from '@/utils/toast'
@@ -26,8 +32,16 @@ import bankAdviceApi, { statusTone } from '@/utils/bankAdviceApi'
  * letter whose amounts could be typed over by hand would stop being evidence of
  * what payroll calculated — which is the whole reason the rows are stored rather
  * than the PDF. To change who is on it, delete the draft and raise it again.
+ *
+ * An issued advice can be paid from here: Disburse opens the payroll disbursement window
+ * already pinned to this letter, so the batch is exactly its schedule at exactly its
+ * amounts — the same window, and the same server checks, as the Payroll Disbursement page.
  */
 const FEATURE = 'bank-advice'
+// Reading one advice is open to the same features the server lets read it: a disburser
+// opens the letter they are paying against. Issuing, cancelling and deleting stay on
+// `bank-advice` (`can` below).
+const VIEW_FEATURES = [FEATURE, 'payroll-run-management', 'payroll-disbursement']
 
 const BankAdviceDetailsPage = () => {
   const router = useRouter()
@@ -37,6 +51,12 @@ const BankAdviceDetailsPage = () => {
   const companyId = searchParams?.get('company')
 
   const { can, loading: permissionsLoading } = useModulePermissions(FEATURE)
+  const { can: pay } = usePayrollDisbursementPermissions()
+  const disburseModal = useModal()
+  const [roster, setRoster] = useState([])
+  const [disburseSettings, setDisburseSettings] = useState(null)
+  const [preparing, setPreparing] = useState(false)
+  const [disbursing, setDisbursing] = useState(false)
 
   const [advice, setAdvice] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -94,6 +114,52 @@ const BankAdviceDetailsPage = () => {
 
   const isDraft = advice?.status === 'DRAFT'
   const isCancelled = advice?.status === 'CANCELLED'
+  const adviceCompany = advice?.company ? String(advice.company) : (companyId || '')
+
+  // Only an issued letter is payable: a draft has not been handed to the bank, and a
+  // disbursed one has already been settled.
+  const canDisburse = pay.markAsPay && advice?.status === 'ISSUED' && Boolean(advice?.payroll_run)
+
+  const openDisburse = useCallback(async () => {
+    setPreparing(true)
+    try {
+      const [records, settings] = await Promise.all([
+        payrollDisbursementApi.records(advice.payroll_run, 'all'),
+        adviceCompany ? payrollDisbursementApi.settings(adviceCompany).catch(() => null) : null,
+      ])
+      setRoster((records?.results || []).map(toModalRow))
+      setDisburseSettings(settings)
+      disburseModal.show()
+    } catch (err) {
+      showToast(err.message || 'Could not open the disbursement window.', 'danger')
+    } finally {
+      setPreparing(false)
+    }
+  }, [advice, adviceCompany, disburseModal])
+
+  const handleDisburse = useCallback(async (payload) => {
+    setDisbursing(true)
+    try {
+      const result = await payrollDisbursementApi.disburse(advice.payroll_run, payload)
+      showToast(result?.message || 'Disbursed.', 'success')
+      disburseModal.hide()
+      await load()
+    } catch (err) {
+      showToast(err.message || 'Disbursement failed.', 'danger')
+    } finally {
+      setDisbursing(false)
+    }
+  }, [advice, disburseModal, load])
+
+  const postActions = canDisburse ? (
+    <AppButton
+      variant="primary"
+      icon="solar:card-send-broken"
+      loading={preparing}
+      onClick={openDisburse}>
+      Disburse
+    </AppButton>
+  ) : null
 
   const extraActions = (
     <>
@@ -134,7 +200,7 @@ const BankAdviceDetailsPage = () => {
   )
 
   return (
-    <PageAccessGuard featureName={FEATURE} requiredAction="view">
+    <PageAccessGuard featureName={VIEW_FEATURES} requiredAction="view">
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
@@ -155,6 +221,7 @@ const BankAdviceDetailsPage = () => {
           canDelete={can.delete && isDraft}
           onDeleteSuccess={goBack}
           extraActions={extraActions}
+          postActions={postActions}
         />
 
         {missingAccounts.length > 0 && (
@@ -226,6 +293,16 @@ const BankAdviceDetailsPage = () => {
                     `/payroll/payroll-run-management/${advice.payroll_run}`)}>
                   Open Payroll Run
                 </AppButton>
+                {pay.view && advice?.payroll_run && (
+                  <AppButton
+                    variant="outline-success"
+                    className="w-100 mt-2"
+                    icon="solar:card-send-broken"
+                    onClick={() => router.push(
+                      `/payroll/payroll-disbursement/${advice.payroll_run}?company_id=${adviceCompany}&tab=advices`)}>
+                    Open in Disbursement
+                  </AppButton>
+                )}
 
                 <hr />
 
@@ -311,6 +388,23 @@ const BankAdviceDetailsPage = () => {
             </div>
           </CardBody>
         </Card>
+
+        {canDisburse && (
+          <PayrollDisbursementModal
+            show={disburseModal.open}
+            onHide={disburseModal.hide}
+            onSubmit={handleDisburse}
+            submitting={disbursing}
+            employees={roster}
+            roster={roster}
+            companyId={adviceCompany}
+            settings={disburseSettings}
+            advices={[{ ...advice, employee_count: lines.length }]}
+            initialMode="ADVICE"
+            initialAdviceId={advice.id}
+            lockAdvice
+          />
+        )}
 
         <ActionConfirmModal
           show={Boolean(confirm)}

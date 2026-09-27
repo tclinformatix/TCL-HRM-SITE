@@ -17,7 +17,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
-import { formatAmount, formatCeil3Decimals, ceilTo3Decimals } from '@/utils/numberFormatter'
+import { formatMoney, formatCeil3Decimals, ceilTo3Decimals } from '@/utils/numberFormatter'
 import { versionApi, lineApi, budgetCategoryApi, budgetApi } from '../../_features/budget/utils/budgetApi'
 import LineModal from '../../_features/budget/components/modals/LineModal'
 import BudgetLinesTable from '../../_features/budget/components/tables/BudgetLinesTable'
@@ -35,12 +35,11 @@ export default function BudgetVersionDetailPage() {
   const projectCode = decodeURIComponent(params.code)
   const id = params.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-budget', [
+  const { loading: permissionsLoading, can } = useModulePermissions('budget-planning', [
     'view',
     'create',
     'update',
     'delete',
-    'submit',
     'freeze',
     'revise',
     'sync-actuals',
@@ -226,7 +225,7 @@ export default function BudgetVersionDetailPage() {
 
 
   return (
-    <PageAccessGuard featureName="project-budget" requiredAction="view">
+    <PageAccessGuard featureName='budget-planning' requiredAction="view">
       <ModuleStateGuard
         initLoading={permissionsLoading || detailLoading || linesLoading || utilsLoading}
         subName="Planning & Forecasting"
@@ -254,6 +253,7 @@ export default function BudgetVersionDetailPage() {
           }}
           can={can}
           enableWorkflow={true}
+          canSubmit={can.update}
           actions={['submit', 'edit', 'delete', 'history']}
           onWorkflowSuccess={loadDetail}
           canUpdate={isDraft && can.update}
@@ -367,8 +367,8 @@ export default function BudgetVersionDetailPage() {
                 >
                   <DetailsField label="Version Number" value={`v${detail.version_no}`} fontMonospace xl={3} lg={3} md={6} />
                   <DetailsField label="Version Type" value={detail.version_type} className="text-capitalize" xl={3} lg={3} md={6} />
-                  <DetailsField label="Total Planned Cost" value={detail.total_planned_cost ? formatAmount(detail.total_planned_cost) : '—'} xl={3} lg={3} md={6} />
-                  <DetailsField label="Contingency Amount" value={detail.contingency_amount ? formatAmount(detail.contingency_amount) : '—'} xl={3} lg={3} md={6} />
+                  <DetailsField label="Total Planned Cost" value={detail.total_planned_cost ? formatMoney(detail.total_planned_cost) : '—'} xl={3} lg={3} md={6} />
+                  <DetailsField label="Contingency Amount" value={detail.contingency_amount ? formatMoney(detail.contingency_amount) : '—'} xl={3} lg={3} md={6} />
                   <DetailsField label="Is Baseline" value={detail.is_baseline ? 'Yes' : 'No'} xl={3} lg={3} md={6} />
                   <DetailsField label="Is Current" value={detail.is_current ? 'Yes' : 'No'} xl={3} lg={3} md={6} />
                   <DetailsField label="Created At" value={detail.created_at ? new Date(detail.created_at).toLocaleString() : '—'} xl={3} lg={3} md={6} />

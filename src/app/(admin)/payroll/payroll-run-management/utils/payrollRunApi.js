@@ -58,6 +58,19 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
+    /** Run counts and net pay per status, for the list page's pipeline strip. */
+    statusSummary: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
+                queryParams.append(key === 'companyId' ? 'company_id' : key, val);
+            }
+        });
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/status-summary/?${queryParams.toString()}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
     create: async (data) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/create/`;
         const response = await fetch(url, {

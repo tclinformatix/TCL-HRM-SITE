@@ -25,7 +25,7 @@ export default function ChangeRequestsPanel({
   const router = useRouter()
 
   // 1. Fetch Module Permissions
-  const { loading: permissionsLoading, can } = useModulePermissions('project-change-request')
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-scope')
 
   // 2. Fetch Paginated List
   const {

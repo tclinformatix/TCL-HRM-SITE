@@ -60,12 +60,16 @@ const EditReliefModal = ({ show, onHide, relief, companyId, onSaved }) => {
 
   const submit = async (e) => {
     e.preventDefault()
+    if (!form.relief_date) {
+      showToast('Relief date is required.', 'warning')
+      return
+    }
     setSubmitting(true)
     try {
       await wipApi.updateRelief(relief.id, {
         contract: form.contract || null,
         trigger: form.trigger || 'manual',
-        relief_date: form.relief_date || null,
+        relief_date: form.relief_date,
         narration: form.narration || '',
       })
       showToast('Relief document updated.', 'success')
@@ -109,7 +113,7 @@ const EditReliefModal = ({ show, onHide, relief, companyId, onSaved }) => {
           />
         </Col>
         <Col md={6}>
-          <Form.Label>Relief Date</Form.Label>
+          <Form.Label>Relief Date <span className="text-danger">*</span></Form.Label>
           <UniversalDatePicker
             type="date"
             value={form.relief_date || ''}

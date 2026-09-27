@@ -15,8 +15,10 @@ import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 
 import RagChip from '@/components/planning/RagChip'
-import KpiStat from '@/components/planning/KpiStat'
+import KpiStrip from '@/components/planning/KpiStrip'
 import InsightPanel from '@/components/planning/InsightPanel'
+import { indexTone, fmtIndex, fmtMoney } from '@/components/planning/planningFormat'
+import { dashboardApi } from '../../analytics/utils/dashboardApi'
 import { planningProfileApi } from './_features/overview/utils/planningProfileApi'
 import OverviewTab from './_features/overview/OverviewTab'
 import ScopeTab from './_features/scope/ScopeTab'
@@ -45,6 +47,10 @@ const TABS = [
   { eventKey: 'ai', label: 'AI Insights', icon: 'solar:magic-stick-3-broken', tier: null },
 ]
 
+// Derived, not repeated: an unknown tab in the URL falls back to the
+// default instead of rendering an empty card with nothing selected.
+const TABS_KEYS = TABS.map((t) => t.eventKey)
+
 const ProjectWorkspacePage = () => {
   const params = useParams()
   const searchParams = useSearchParams()
@@ -54,13 +60,40 @@ const ProjectWorkspacePage = () => {
   const { loading: permissionsLoading, can } = useModulePermissions('planning-program')
   const canUpdate = can.update
 
-  const [activeTab, setActiveTab] = useTabState('tab', 'overview')
+  const [activeTab, setActiveTab] = useTabState('tab', 'overview', { validTabs: TABS_KEYS })
   const [profile, setProfile] = useState(null)
   const [noProfile, setNoProfile] = useState(false)
   const [loading, setLoading] = useState(true)
 
   const [panelInsights, setPanelInsights] = useState([])
   const [insightsLoading, setInsightsLoading] = useState(false)
+
+  // The header used to print a hardcoded "—" in all five tiles while the
+  // project's snapshot genuinely held SPI/CPI/EAC. Read the same cockpit
+  // bundle the analytics page reads so the numbers agree everywhere.
+  const [snapshot, setSnapshot] = useState(null)
+  const [snapshotStale, setSnapshotStale] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+
+  const loadHealth = useCallback(async (force = false) => {
+    if (force) setRefreshing(true)
+    try {
+      const d = await dashboardApi.projectHealth(projectCode, force)
+      setSnapshot(d?.data || null)
+      setSnapshotStale(Boolean(d?.is_stale))
+    } catch {
+      setSnapshot(null)
+    } finally {
+      if (force) setRefreshing(false)
+    }
+  }, [projectCode])
+
+  useEffect(() => { loadHealth() }, [loadHealth])
+
+  const refreshHealth = useCallback(async () => {
+    await loadHealth(true)
+    showToast('Project KPIs recomputed.', 'success')
+  }, [loadHealth])
 
   const loadInsights = useCallback(async () => {
     setInsightsLoading(true)
@@ -107,6 +140,55 @@ const ProjectWorkspacePage = () => {
   const health = profile?.health || 'not_planned'
   const projectName = profile?.project_name || profile?.project?.project_name || projectCode
 
+  // Every tile earns its space: the number, and one line saying what it means.
+  // A bare "0.90" tells nobody whether to act.
+  const kpi = useMemo(() => {
+    const b = snapshot?.kpis || {}
+    const sched = b.schedule || {}
+    const cost = b.cost || {}
+    const risk = b.risk || {}
+    const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v))
+
+    const spi = num(sched.spi)
+    const cpi = num(cost.cpi)
+    const eac = num(cost.eac)
+    const bac = num(cost.bac)
+    const vac = num(cost.vac)
+    const slip = num(sched.slip_days)
+    const exposure = num(risk.open_risk_exposure)
+    const highCritical = num(risk.high_critical_count) || 0
+    const top = (risk.top_risks || [])[0] || null
+
+    const eacTone = vac === null ? 'secondary' : vac < 0 ? 'danger' : 'success'
+    return {
+      spi,
+      // `slip_days` is the forecast finish against the planned finish in
+      // calendar days -- NOT the earned-schedule variance the Forecast tab
+      // shows, which counts working days with the opposite sign. Both are
+      // legitimate and they routinely differ, so the caption names which one
+      // this is; unlabelled, the two panels read as contradicting each other
+      // ("5 d behind" here against "On schedule" there, under the same SPI).
+      spiSub: spi === null ? 'No schedule baseline'
+        : slip ? `Forecast finish ${slip > 0 ? '+' : '\u2212'}${Math.abs(slip)} d vs plan`
+        : spi >= 0.98 ? 'On plan' : 'Behind plan',
+      cpi,
+      cpiSub: cpi === null ? 'No cost baseline' : cpi >= 0.98 ? 'On budget' : 'Spending over plan',
+      eac,
+      eacTone,
+      // VAC, not BAC: "over by 8 L" is the sentence someone acts on; the
+      // baseline on its own only invites mental arithmetic.
+      eacSub: vac !== null ? `${vac < 0 ? 'Over' : 'Under'} by ${fmtMoney(Math.abs(vac))}`
+        : bac !== null ? `vs BAC ${fmtMoney(bac)}` : 'No cost baseline',
+      exposure,
+      exposureSub: exposure === null ? 'No open risks'
+        : `${highCritical} high/critical open`,
+      topRiskValue: top ? (top.priority || '—').toUpperCase() : '—',
+      topRiskSub: top ? (top.title || top.risk_ref) : 'No risks registered',
+      topRiskTone: top ? ({ critical: 'danger', high: 'danger', medium: 'warning', low: 'info' }[top.priority] || 'secondary') : 'secondary',
+      topRiskId: top?.id || '',
+    }
+  }, [snapshot])
+
   const tabs = useMemo(() => TABS, [])
 
   if (permissionsLoading) return <LoadingComponent message="Checking permissions…" />
@@ -133,14 +215,86 @@ const ProjectWorkspacePage = () => {
               actions={[]}
             />
 
-            <Row className="g-2 mt-1">
-              <Col xs={6} md={2}><KpiStat label="SPI" value="—" icon="solar:speedometer-low-broken" variant="primary" to={{ type: 'schedule', projectCode }} /></Col>
-              <Col xs={6} md={2}><KpiStat label="CPI" value="—" icon="solar:speedometer-middle-broken" variant="info" to={{ type: 'analysis', projectCode }} /></Col>
-              <Col xs={6} md={2}><KpiStat label="EAC" value="—" icon="solar:wallet-money-broken" variant="success" to={{ type: 'budget_version', id: '', projectCode }} /></Col>
-              <Col xs={6} md={2}><KpiStat label="Exposure" value="—" icon="solar:danger-triangle-broken" variant="warning" to={{ type: 'risk', id: '', projectCode }} /></Col>
-              <Col xs={6} md={2}><KpiStat label="Top Risk" value="—" icon="solar:bell-broken" variant="danger" to={{ type: 'risk', id: '', projectCode }} /></Col>
-              <Col xs={6} md={2}><KpiStat label="AI Warnings" value={panelInsights.length || '—'} icon="solar:magic-stick-3-broken" variant={panelInsights.length ? 'danger' : 'secondary'} onClick={() => setActiveTab('ai')} /></Col>
-            </Row>
+            {/* Provenance: numbers with no date are numbers nobody trusts. */}
+            <div className="d-flex align-items-center flex-wrap gap-2 mt-2">
+              {snapshot?.as_of_date && (
+                <span className="badge bg-light text-muted fw-normal border">
+                  <IconifyIcon icon="solar:calendar-minimalistic-broken" className="me-1" />
+                  KPIs as of {snapshot.as_of_date}
+                </span>
+              )}
+              {snapshotStale && (
+                <span className="badge bg-warning-subtle text-warning-emphasis fw-normal">
+                  <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
+                  Stale
+                </span>
+              )}
+              <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none"
+                onClick={refreshHealth} disabled={refreshing}>
+                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                {refreshing ? 'Recomputing…' : 'Recompute'}
+              </button>
+            </div>
+
+            <KpiStrip
+              className="mt-3"
+              items={[
+                {
+ key: 'spi',
+label: 'Schedule (SPI)',
+value: fmtIndex(kpi.spi),
+sub: kpi.spiSub,
+                  icon: 'solar:speedometer-low-broken',
+variant: indexTone(kpi.spi),
+                  to: { type: 'schedule', projectCode } 
+},
+                {
+ key: 'cpi',
+label: 'Cost (CPI)',
+value: fmtIndex(kpi.cpi),
+sub: kpi.cpiSub,
+                  icon: 'solar:speedometer-middle-broken',
+variant: indexTone(kpi.cpi),
+                  to: { type: 'analysis', projectCode } 
+},
+                {
+ key: 'eac',
+label: 'Forecast (EAC)',
+value: fmtMoney(kpi.eac),
+sub: kpi.eacSub,
+                  icon: 'solar:wallet-money-broken',
+variant: kpi.eacTone,
+                  to: { type: 'budget_version', id: '', projectCode } 
+},
+                {
+ key: 'exposure',
+label: 'Risk exposure',
+value: fmtMoney(kpi.exposure),
+sub: kpi.exposureSub,
+                  icon: 'solar:danger-triangle-broken',
+variant: kpi.exposure ? 'warning' : 'secondary',
+                  to: { type: 'risk', id: '', projectCode } 
+},
+                {
+ key: 'top-risk',
+label: 'Top risk',
+value: kpi.topRiskValue,
+sub: kpi.topRiskSub,
+                  icon: 'solar:bell-broken',
+variant: kpi.topRiskTone,
+                  to: { type: 'risk', id: kpi.topRiskId || '', projectCode } 
+},
+                {
+ key: 'ai',
+label: 'AI warnings',
+value: panelInsights.length || 0,
+                  sub: panelInsights.length ? 'Open early-warnings' : 'Nothing flagged',
+                  icon: 'solar:magic-stick-3-broken',
+                  variant: panelInsights.length ? 'danger' : 'secondary',
+                  onClick: () => setActiveTab('ai') 
+},
+              ]}
+            />
           </CardBody>
         </Card>
 

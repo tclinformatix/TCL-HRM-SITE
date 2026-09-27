@@ -1,214 +1,42 @@
 /**
- * Secure Token Manager
- * Provides encrypted token storage with browser fingerprinting
- * Uses custom encryption/decryption methods
+ * Session tokens for the HRM/ERP APIs.
+ *
+ * - The refresh token lives only in an HttpOnly cookie set by HRM
+ *   (`/api/auth/`). Page scripts cannot read it, so an XSS bug can no longer
+ *   carry away a long-lived credential. Refreshing sends the cookie.
+ * - The access token (short-lived) is kept in memory, mirrored to this tab's
+ *   sessionStorage so a reload does not force a refresh round trip. A new tab
+ *   starts empty and gets its own access token from the cookie.
+ * - `auth_session` in localStorage is only a hint ("someone is signed in on this
+ *   browser"): it tells a new tab to try the cookie, and removing it logs other
+ *   tabs out.
+ *
+ * This replaces storage that XOR-"encrypted" both tokens with a key kept right
+ * next to them in localStorage — obfuscation, not protection.
  */
 import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { fetchWithTimeout } from '@/utils/fetchWithTimeout'
+import { clearAllUserCaches } from '@/utils/sessionCache'
 import { toast } from 'react-hot-toast'
 
-// Check if we're in browser environment
 const isBrowser = typeof window !== 'undefined'
 
-/**
- * Sync sessionStorage across tabs using localStorage bridge
- * Only syncs when sessionStorage is empty (new tab scenario)
- */
-if (isBrowser) {
-  // On page load, if sessionStorage is empty, try to restore from localStorage backup
-  if (!sessionStorage.length) {
-    try {
-      const keys = ['sec_access_token', 'sec_access_token_time', 'sec_refresh_token', 'sec_refresh_token_time']
-      keys.forEach((key) => {
-        const value = localStorage.getItem(`_backup_${key}`)
-        if (value) {
-          sessionStorage.setItem(key, value)
-        }
-      })
-    } catch (e) {
-      // Silently fail
-    }
-  }
-}
+const ACCESS_KEY = 'sec_access_token'
+const SESSION_HINT_KEY = 'auth_session'
+const JWT_SHAPE = /^[\w-]+\.[\w-]+\.[\w-]+$/
 
-/**
- * Generate a unique browser fingerprint for additional security
- */
-const getBrowserFingerprint = () => {
-  if (!isBrowser) return null
+let memoryAccessToken = null
 
+const safely = (fn, fallback = null) => {
   try {
-    const canvas = document.createElement('canvas')
-    const ctx = canvas.getContext('2d')
-    ctx.textBaseline = 'top'
-    ctx.font = '14px Arial'
-    ctx.fillText('fingerprint', 2, 2)
-
-    return canvas.toDataURL().slice(-50)
+    return fn()
   } catch (e) {
-    return navigator.userAgent + navigator.language
+    return fallback
   }
 }
 
 /**
- * Stable fingerprint persisted to localStorage to avoid volatility
- * across DevTools/device emulation and minor canvas differences.
- */
-const getStableFingerprint = () => {
-  if (!isBrowser) return ''
-
-  try {
-    const stored = localStorage.getItem('sec_stable_fp')
-    if (stored) return stored
-
-    const generated = getBrowserFingerprint() || `${navigator.userAgent}|${navigator.language}`
-    localStorage.setItem('sec_stable_fp', generated)
-    return generated
-  } catch (e) {
-    // Storage may be unavailable in strict/private modes; fallback to runtime value.
-    return getBrowserFingerprint() || `${navigator.userAgent}|${navigator.language}`
-  }
-}
-
-/**
- * Generate encryption key from browser fingerprint
- */
-const generateKey = () => {
-  const fingerprint = getStableFingerprint()
-  let hash = 0
-  for (let i = 0; i < fingerprint.length; i++) {
-    const char = fingerprint.charCodeAt(i)
-    hash = (hash << 5) - hash + char
-    hash = hash & hash // Convert to 32bit integer
-  }
-  return Math.abs(hash)
-}
-
-/**
- * Custom XOR cipher encryption
- * @param {string} text - Text to encrypt
- * @param {number} key - Encryption key
- * @returns {string} - Encrypted text in hex format
- */
-const xorEncrypt = (text, key) => {
-  let result = ''
-  for (let i = 0; i < text.length; i++) {
-    const charCode = text.charCodeAt(i) ^ key % 255
-    result += charCode.toString(16).padStart(2, '0')
-  }
-  return result
-}
-
-/**
- * Custom XOR cipher decryption
- * @param {string} encrypted - Encrypted text in hex format
- * @param {number} key - Decryption key
- * @returns {string} - Decrypted text
- */
-const xorDecrypt = (encrypted, key) => {
-  let result = ''
-  for (let i = 0; i < encrypted.length; i += 2) {
-    const hexChar = encrypted.substr(i, 2)
-    const charCode = parseInt(hexChar, 16) ^ key % 255
-    result += String.fromCharCode(charCode)
-  }
-  return result
-}
-
-/**
- * Advanced custom encryption using multiple layers
- * @param {string} data - Data to encrypt
- * @returns {string|null} - Encrypted data
- */
-const encryptData = (data) => {
-  if (!data) return null
-
-  try {
-    const fingerprint = getStableFingerprint()
-    const timestamp = Date.now()
-
-    // Step 1: Create data package with metadata
-    const package1 = JSON.stringify({
-      data,
-      fp: fingerprint,
-      ts: timestamp,
-    })
-
-    // Step 2: First layer - Base64 encode
-    const layer1 = btoa(encodeURIComponent(package1))
-
-    // Step 3: Second layer - XOR cipher with fingerprint-based key
-    const key = generateKey()
-    const layer2 = xorEncrypt(layer1, key)
-
-    // Step 4: Third layer - Reverse and shuffle
-    const layer3 = layer2.split('').reverse().join('')
-
-    // Step 5: Fourth layer - Add random salt and encode again
-    const salt = Math.random().toString(36).substring(2, 10)
-    const finalPackage = JSON.stringify({
-      d: layer3,
-      s: salt,
-      v: 1, // version for future compatibility
-    })
-
-    // Step 6: Final encoding
-    return btoa(finalPackage)
-  } catch (e) {
-    return null
-  }
-}
-
-/**
- * Advanced custom decryption (reverse of encryption)
- * @param {string} encryptedData - Encrypted data
- * @returns {string|null} - Decrypted data or null if invalid
- */
-const decryptData = (encryptedData) => {
-  if (!encryptedData) return null
-
-  try {
-    // Step 1: Decode final layer
-    const finalPackage = JSON.parse(atob(encryptedData))
-
-    // Check version compatibility
-    if (finalPackage.v !== 1) {
-      return null
-    }
-
-    // Step 2: Extract data and salt
-    const layer3 = finalPackage.d
-
-    // Step 3: Reverse the shuffle
-    const layer2 = layer3.split('').reverse().join('')
-
-    // Step 4: Decrypt XOR cipher
-    const key = generateKey()
-    const layer1 = xorDecrypt(layer2, key)
-
-    // Step 5: Base64 decode
-    const package1 = JSON.parse(decodeURIComponent(atob(layer1)))
-
-    // Step 6: Verify fingerprint
-    const currentFingerprint = getStableFingerprint()
-    if (package1.fp !== currentFingerprint) {
-      // Allow fallback: if stable fingerprint mismatch occurs, attempt to accept
-      // the decrypted data to avoid forcing repeated sign-in in emulation.
-      // Log a warning for visibility.
-      console.warn('Fingerprint mismatch during decrypt; accepting decrypted data as fallback')
-      return package1.data
-    }
-
-    // Step 7: Return decrypted data
-    return package1.data
-  } catch (e) {
-    console.error('Decryption error:', e)
-    return null
-  }
-}
-
-/**
- * Parse JWT token to extract payload
+ * Parse JWT token to extract payload (no verification — for expiry/UI hints only).
  */
 const parseJWT = (token) => {
   try {
@@ -242,185 +70,121 @@ export const isTokenExpired = (token) => {
   return currentTime >= expiryTime - buffer
 }
 
+const readStoredAccessToken = () => {
+  if (memoryAccessToken) return memoryAccessToken
+  if (!isBrowser) return null
+  const stored = safely(() => sessionStorage.getItem(ACCESS_KEY))
+  // Values written by the old encrypted storage are not JWTs; drop them.
+  if (stored && JWT_SHAPE.test(stored)) {
+    memoryAccessToken = stored
+    return stored
+  }
+  if (stored) safely(() => sessionStorage.removeItem(ACCESS_KEY))
+  return null
+}
+
+const markSignedIn = () => safely(() => localStorage.setItem(SESSION_HINT_KEY, '1'))
+const hasSessionHint = () => !!safely(() => localStorage.getItem(SESSION_HINT_KEY))
+
 /**
- * Secure Token Storage Manager
- * All methods automatically handle custom encryption/decryption
+ * Token storage. Only the access token is stored; `refresh_token` requests are
+ * accepted and ignored so older call sites keep working.
  */
 export const secureTokenManager = {
-  /**
-   * Store token securely (AUTOMATICALLY ENCRYPTED with custom method)
-   */
   setToken: (key, value) => {
-    if (!isBrowser || !value) return false
-
-    try {
-      const encrypted = encryptData(value)
-      if (encrypted) {
-        sessionStorage.setItem(`sec_${key}`, encrypted)
-        sessionStorage.setItem(`sec_${key}_time`, Date.now().toString())
-
-        // Keep a backup in localStorage for new tabs
-        localStorage.setItem(`_backup_sec_${key}`, encrypted)
-        localStorage.setItem(`_backup_sec_${key}_time`, Date.now().toString())
-
-        return true
-      }
-      return false
-    } catch (e) {
-      return false
-    }
+    if (!isBrowser || !value || key !== 'access_token') return false
+    memoryAccessToken = value
+    safely(() => {
+      sessionStorage.setItem(ACCESS_KEY, value)
+      sessionStorage.setItem(`${ACCESS_KEY}_time`, Date.now().toString())
+    })
+    markSignedIn()
+    return true
   },
 
-  /**
-   * Get raw token decrypted without expiry checking or deletion
-   */
   getRawToken: (key) => {
-    if (!isBrowser) return null
-
-    try {
-      let encrypted = sessionStorage.getItem(`sec_${key}`)
-
-      // If not in sessionStorage, try to restore from localStorage backup
-      if (!encrypted) {
-        encrypted = localStorage.getItem(`_backup_sec_${key}`)
-        if (encrypted) {
-          const timestamp = localStorage.getItem(`_backup_sec_${key}_time`)
-          sessionStorage.setItem(`sec_${key}`, encrypted)
-          if (timestamp) {
-            sessionStorage.setItem(`sec_${key}_time`, timestamp)
-          }
-        }
-      }
-
-      if (!encrypted) return null
-
-      return decryptData(encrypted)
-    } catch (e) {
-      console.error('Raw token retrieval error:', e)
-      return null
-    }
+    if (!isBrowser || key !== 'access_token') return null
+    return readStoredAccessToken()
   },
 
-  /**
-   * Get token securely (AUTOMATICALLY DECRYPTED with custom method)
-   */
   getToken: (key) => {
-    if (!isBrowser) return null
-
-    try {
-      const decrypted = secureTokenManager.getRawToken(key)
-      if (!decrypted) return null
-
-      if (isTokenExpired(decrypted)) {
-        // Return null so callers know the token is expired without deleting it prematurely
-        return null
-      }
-
-      return decrypted
-    } catch (e) {
-      console.error('Token retrieval error:', e)
-      return null
-    }
+    const token = secureTokenManager.getRawToken(key)
+    if (!token || isTokenExpired(token)) return null
+    return token
   },
 
-  /**
-   * Remove token from storage
-   */
   removeToken: (key) => {
-    if (!isBrowser) return
-
-    try {
-      sessionStorage.removeItem(`sec_${key}`)
-      sessionStorage.removeItem(`sec_${key}_time`)
-
-      // Also remove from backup
-      localStorage.removeItem(`_backup_sec_${key}`)
-      localStorage.removeItem(`_backup_sec_${key}_time`)
-    } catch (e) {
-      console.error('Token removal error:', e)
-    }
+    if (!isBrowser || key !== 'access_token') return
+    memoryAccessToken = null
+    safely(() => {
+      sessionStorage.removeItem(ACCESS_KEY)
+      sessionStorage.removeItem(`${ACCESS_KEY}_time`)
+    })
   },
 
-  /**
-   * Check if valid token exists
-   */
-  hasValidToken: (key) => {
-    const token = secureTokenManager.getToken(key)
-    return !!token && !isTokenExpired(token)
-  },
+  hasValidToken: (key) => !!secureTokenManager.getToken(key),
 
   /**
-   * Clear all authentication tokens and data
+   * Forget the session in this browser: tokens, the signed-in hint and every
+   * cached answer about the user (permissions, menu, identity keys).
    */
   clearAll: () => {
-    if (!isBrowser) return
-
-    try {
-      // ✅ Clear sessionStorage
-      sessionStorage.removeItem('sec_access_token')
-      sessionStorage.removeItem('sec_access_token_time')
-      sessionStorage.removeItem('sec_refresh_token')
-      sessionStorage.removeItem('sec_refresh_token_time')
-
-      // ✅ Clear localStorage backups
-      localStorage.removeItem('_backup_sec_access_token')
-      localStorage.removeItem('_backup_sec_access_token_time')
-      localStorage.removeItem('_backup_sec_refresh_token')
-      localStorage.removeItem('_backup_sec_refresh_token_time')
-
-      // ✅ Clear user data
-      localStorage.removeItem('employee_id')
-      localStorage.removeItem('company_id')
-      localStorage.removeItem('user_id')
-      localStorage.removeItem('username')
-      localStorage.removeItem('super_user')
-      localStorage.removeItem('user_data')
-      localStorage.removeItem('pending_user_id')
-      localStorage.removeItem('reset_user_id')
-      localStorage.removeItem('access_token')
-      localStorage.removeItem('refresh_token')
-    } catch (e) {
-      console.error('❌ Clear all error:', e)
-
-      // ✅ FALLBACK: Nuclear option - clear everything
-      try {
-        sessionStorage.clear()
-        const keysToRemove = Object.keys(localStorage).filter(
-          (key) =>
-            key.includes('token') || key.includes('user') || key.includes('employee') || key.includes('company') || key.includes('_backup_sec_'),
-        )
-        keysToRemove.forEach((key) => localStorage.removeItem(key))
-      } catch (fallbackError) {
-        console.error('❌ Fallback clear also failed:', fallbackError)
-      }
-    }
+    memoryAccessToken = null
+    clearAllUserCaches()
+    safely(() => localStorage.removeItem(SESSION_HINT_KEY))
   },
 
-  /**
-   * Get token age in milliseconds
-   */
   getTokenAge: (key) => {
-    if (!isBrowser) return null
-
-    const timestamp = sessionStorage.getItem(`sec_${key}_time`)
+    if (!isBrowser || key !== 'access_token') return null
+    const timestamp = safely(() => sessionStorage.getItem(`${ACCESS_KEY}_time`))
     if (!timestamp) return null
-
     return Date.now() - parseInt(timestamp, 10)
   },
 }
 
+const originalFetch = isBrowser && typeof window.fetch === 'function' ? window.fetch.bind(window) : null
+
 /**
- * Handle session expiration with clean redirection preserving current path
+ * Ask HRM to end the login (revokes the refresh cookie and the session id).
+ * Best effort: the local session is cleared regardless.
  */
-export const handleSessionExpired = (redirect = true) => {
+export const revokeServerSession = async ({ timeoutMs = 3000 } = {}) => {
+  if (!isBrowser || !originalFetch) return
+  const headers = { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+  const accessToken = secureTokenManager.getToken('access_token')
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+  try {
+    await Promise.race([
+      originalFetch(`${BaseURL}/api/auth/logout/`, {
+        method: 'POST',
+        credentials: 'include',
+        keepalive: true,
+        headers,
+        body: '{}',
+      }),
+      new Promise((resolve) => setTimeout(resolve, timeoutMs)),
+    ])
+  } catch (e) {
+    // The server-side session still ends when its tokens expire.
+  }
+}
+
+/**
+ * Handle session expiration with clean redirection preserving current path.
+ *
+ * `message` shows once on the sign-in page. `revoke` also ends the login on the
+ * server (used when the app gives up on a session it still holds a cookie for,
+ * e.g. permissions could not be loaded).
+ */
+export const handleSessionExpired = (redirect = true, { message = null, revoke = false } = {}) => {
   if (!isBrowser) return
 
   // Dismiss any existing toasts so user is redirected cleanly without error popups
-  try {
-    toast.dismiss()
-  } catch (e) {}
+  safely(() => toast.dismiss())
 
+  if (revoke) revokeServerSession()
   secureTokenManager.clearAll()
+  if (message) safely(() => sessionStorage.setItem('auth_notice', message))
 
   if (redirect) {
     const currentPath = window.location.pathname + window.location.search
@@ -431,202 +195,7 @@ export const handleSessionExpired = (redirect = true) => {
 }
 
 /**
- * Authentication Manager
- */
-export const authManager = {
-  isAuthenticated: () => {
-    return secureTokenManager.hasValidToken('access_token')
-  },
-
-  getAccessToken: () => {
-    return secureTokenManager.getToken('access_token')
-  },
-
-  getRawAccessToken: () => {
-    return secureTokenManager.getRawToken('access_token')
-  },
-
-  getRefreshToken: () => {
-    return secureTokenManager.getRawToken('refresh_token')
-  },
-
-  setAuthTokens: (accessToken, refreshToken) => {
-    const accessStored = secureTokenManager.setToken('access_token', accessToken)
-    const refreshStored = secureTokenManager.setToken('refresh_token', refreshToken)
-    return accessStored && refreshStored
-  },
-
-  getUserData: () => {
-    if (!isBrowser) return null
-
-    try {
-      const userData = localStorage.getItem('user_data')
-      return userData ? JSON.parse(userData) : null
-    } catch (e) {
-      console.error('Error parsing user data:', e)
-      return null
-    }
-  },
-
-  getUserField: (field) => {
-    if (!isBrowser) return null
-    const stored = localStorage.getItem(field)
-    if (stored) return stored
-
-    // Fallback: extract from token payload
-    const payload = authManager.getTokenPayload()
-    if (payload && payload[field] !== undefined) {
-      return String(payload[field])
-    }
-    return null
-  },
-
-  isSuperUser: () => {
-    if (!isBrowser) return false
-    const superVal = localStorage.getItem('super_user')
-    if (superVal === 'true' || superVal === 'True' || superVal === '1' || superVal === true) return true
-
-    const username = localStorage.getItem('username')
-    if (username && String(username).toLowerCase() === 'admin') return true
-
-    const userId = localStorage.getItem('user_id')
-    if (userId && String(userId).toLowerCase() === 'admin') return true
-
-    try {
-      const userData = JSON.parse(localStorage.getItem('user_data') || '{}')
-      if (
-        userData.is_superuser ||
-        userData.is_super_user ||
-        userData.super_user ||
-        userData.is_staff ||
-        userData.role === 'admin' ||
-        userData.role === 'SUPERUSER' ||
-        String(userData.username).toLowerCase() === 'admin'
-      ) {
-        return true
-      }
-    } catch (e) {}
-
-    // Fallback: check JWT token payload if localStorage was cleared
-    const payload = authManager.getTokenPayload()
-    if (payload) {
-      return !!(
-        payload.super_user ||
-        payload.is_superuser ||
-        payload.is_super_user ||
-        payload.is_staff ||
-        payload.role === 'admin' ||
-        payload.role === 'SUPERUSER' ||
-        payload.role === 'superuser' ||
-        (payload.username && String(payload.username).toLowerCase() === 'admin') ||
-        (payload.user_name && String(payload.user_name).toLowerCase() === 'admin')
-      )
-    }
-    return false
-  },
-
-  getTokenPayload: (token = null) => {
-    const tokenToUse = token || authManager.getAccessToken() || authManager.getRawAccessToken()
-    return parseJWT(tokenToUse)
-  },
-
-  logout: (redirectTo = null) => {
-    secureTokenManager.clearAll()
-    if (isBrowser) {
-      const target = redirectTo
-        ? `/auth/sign-in?redirectTo=${encodeURIComponent(redirectTo)}`
-        : '/auth/sign-in'
-      window.location.href = target
-    }
-  },
-
-  /**
-   * Check session status - returns detailed status object
-   */
-  checkSessionStatus: () => {
-    const accessToken = authManager.getAccessToken()
-    const rawAccessToken = authManager.getRawAccessToken()
-    const refreshToken = authManager.getRefreshToken()
-    const userData = authManager.getUserData()
-
-    return {
-      isAuthenticated: !!accessToken && !isTokenExpired(accessToken),
-      hasAccessToken: !!rawAccessToken,
-      hasRefreshToken: !!refreshToken,
-      accessTokenExpired: rawAccessToken ? isTokenExpired(rawAccessToken) : true,
-      refreshTokenExpired: refreshToken ? isTokenExpired(refreshToken) : true,
-      hasUserData: !!userData,
-    }
-  },
-
-  isTokenExpired: (token) => isTokenExpired(token),
-
-  /**
-   * Ensure valid session
-   * 1. Check if access token is available and not expired
-   * 2. If missing/expired, check if refresh token is available and generate new access token
-   * 3. If neither found or refresh fails, redirect user to login page
-   */
-  ensureValidSession: async () => {
-    // Step 1: Check if access token is available and not expired
-    const rawAccessToken = authManager.getRawAccessToken()
-    if (rawAccessToken && !isTokenExpired(rawAccessToken)) {
-      return true
-    }
-
-    // Step 2: If access token not found or expired, check if refresh token is available
-    const refreshToken = authManager.getRefreshToken()
-    if (refreshToken && !isTokenExpired(refreshToken)) {
-      const refreshed = await refreshAccessToken()
-      if (refreshed) {
-        return true
-      }
-    }
-
-    // Step 3: If neither found or refresh fails, redirect user to login page
-    authManager.handleSessionExpired(true)
-    return false
-  },
-
-  /**
-   * Get valid access token
-   * 1. Check if access token is available and not expired
-   * 2. If missing/expired, check if refresh token is available and generate new access token
-   * 3. If neither found or refresh fails, redirect user to login page
-   */
-  getValidAccessToken: async () => {
-    // Step 1: Check if access token is available and not expired
-    const rawAccessToken = authManager.getRawAccessToken()
-    if (rawAccessToken && !isTokenExpired(rawAccessToken)) {
-      return rawAccessToken
-    }
-
-    // Step 2: If access token not found or expired, check if refresh token is available
-    const refreshToken = authManager.getRefreshToken()
-    if (refreshToken && !isTokenExpired(refreshToken)) {
-      const refreshed = await refreshAccessToken()
-      if (refreshed) {
-        return authManager.getAccessToken() || authManager.getRawAccessToken()
-      }
-    }
-
-    // Step 3: If neither found or refresh fails, redirect user to login page
-    authManager.handleSessionExpired(true)
-    return null
-  },
-
-  refreshAccessToken: () => refreshAccessToken(),
-  handleSessionExpired: (redirect = true) => handleSessionExpired(redirect),
-}
-
-// Expose to window for debugging/testing in browser console
-if (isBrowser) {
-  window.authManager = authManager
-  window.secureTokenManager = secureTokenManager
-}
-
-/**
- * Refresh access token using refresh token (deduplicated singleton promise)
+ * Refresh the access token with the HttpOnly refresh cookie (deduplicated).
  */
 let refreshPromise = null
 
@@ -636,42 +205,31 @@ export const refreshAccessToken = async () => {
   }
 
   refreshPromise = (async () => {
-    const refreshToken = authManager.getRefreshToken()
-
-    if (!refreshToken) {
-      return false
-    }
-
+    if (!isBrowser) return false
     try {
-      const refreshUrl = `${BaseURL}/api/auth/token/refresh/`
-      const response = await fetchWithTimeout(refreshUrl, {
+      const response = await fetchWithTimeout(`${BaseURL}/api/auth/token/refresh/`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
         },
-        body: JSON.stringify({ refresh: refreshToken }),
+        body: '{}',
       })
 
       if (response.ok) {
         const data = await response.json()
-
         if (data.access) {
           secureTokenManager.setToken('access_token', data.access)
+          return true
         }
-
-        if (data.refresh) {
-          secureTokenManager.setToken('refresh_token', data.refresh)
-        }
-
-        return true
+        return false
       }
 
-      // If backend explicitly rejected the refresh token (401 or 400 with invalid token)
-      if (response.status === 401 || response.status === 400) {
-        console.warn('⚠️ Refresh token rejected by server, session expired.')
+      // The login is over (expired, logged out elsewhere, revoked, blocked).
+      if (response.status === 401 || response.status === 400 || response.status === 403) {
         handleSessionExpired(true)
       }
-
       return false
     } catch (error) {
       console.error('Token refresh request error:', error)
@@ -685,8 +243,131 @@ export const refreshAccessToken = async () => {
 }
 
 /**
- * Proactive token refresh - refresh before expiration
- * Call this periodically to keep tokens fresh
+ * Authentication Manager
+ */
+export const authManager = {
+  isAuthenticated: () => secureTokenManager.hasValidToken('access_token'),
+
+  getAccessToken: () => secureTokenManager.getToken('access_token'),
+
+  getRawAccessToken: () => secureTokenManager.getRawToken('access_token'),
+
+  /**
+   * The refresh token is in an HttpOnly cookie and cannot be read. Kept for
+   * callers written before that; always null.
+   */
+  getRefreshToken: () => null,
+
+  hasSessionHint: () => hasSessionHint(),
+
+  /** Store tokens from a login response. The refresh token (if the server still
+   * echoes it) is ignored: the cookie carries it. */
+  setAuthTokens: (accessToken) => secureTokenManager.setToken('access_token', accessToken),
+
+  getUserData: () => {
+    if (!isBrowser) return null
+    return safely(() => {
+      const userData = localStorage.getItem('user_data')
+      return userData ? JSON.parse(userData) : null
+    })
+  },
+
+  getUserField: (field) => {
+    if (!isBrowser) return null
+    const stored = safely(() => localStorage.getItem(field))
+    if (stored) return stored
+
+    // Fallback: extract from token payload
+    const payload = authManager.getTokenPayload()
+    if (payload && payload[field] !== undefined) {
+      return String(payload[field])
+    }
+    return null
+  },
+
+  /**
+   * UI hint only; the servers decide every permission themselves.
+   *
+   * Read from the signed access token issued at login, not from localStorage
+   * (where `super_user=true`, `username=admin` or a hand-edited `user_data`
+   * used to unlock every menu item and page guard).
+   */
+  isSuperUser: () => {
+    const payload = authManager.getTokenPayload()
+    return !!(payload && payload.super_user === true)
+  },
+
+  getTokenPayload: (token = null) => {
+    const tokenToUse = token || authManager.getAccessToken() || authManager.getRawAccessToken()
+    return tokenToUse ? parseJWT(tokenToUse) : null
+  },
+
+  logout: (redirectTo = null) => {
+    revokeServerSession()
+    secureTokenManager.clearAll()
+    if (isBrowser) {
+      const target = redirectTo ? `/auth/sign-in?redirectTo=${encodeURIComponent(redirectTo)}` : '/auth/sign-in'
+      window.location.href = target
+    }
+  },
+
+  checkSessionStatus: () => {
+    const accessToken = authManager.getAccessToken()
+    const rawAccessToken = authManager.getRawAccessToken()
+    const userData = authManager.getUserData()
+
+    return {
+      isAuthenticated: !!accessToken,
+      hasAccessToken: !!rawAccessToken,
+      // The refresh token is an HttpOnly cookie; this reports whether a login
+      // is believed to exist on this browser.
+      hasRefreshToken: hasSessionHint(),
+      accessTokenExpired: rawAccessToken ? isTokenExpired(rawAccessToken) : true,
+      refreshTokenExpired: !hasSessionHint(),
+      hasUserData: !!userData,
+    }
+  },
+
+  isTokenExpired: (token) => isTokenExpired(token),
+
+  /**
+   * True when a usable access token exists or could be obtained from the
+   * refresh cookie; otherwise ends the session and returns false.
+   */
+  ensureValidSession: async () => {
+    const rawAccessToken = authManager.getRawAccessToken()
+    if (rawAccessToken && !isTokenExpired(rawAccessToken)) {
+      return true
+    }
+    if (await refreshAccessToken()) {
+      return true
+    }
+    handleSessionExpired(true)
+    return false
+  },
+
+  /**
+   * A non-expired access token, refreshing through the cookie when needed;
+   * null (and the session ended) when neither works.
+   */
+  getValidAccessToken: async () => {
+    const rawAccessToken = authManager.getRawAccessToken()
+    if (rawAccessToken && !isTokenExpired(rawAccessToken)) {
+      return rawAccessToken
+    }
+    if (await refreshAccessToken()) {
+      return authManager.getAccessToken() || authManager.getRawAccessToken()
+    }
+    handleSessionExpired(true)
+    return null
+  },
+
+  refreshAccessToken: () => refreshAccessToken(),
+  handleSessionExpired: (redirect = true, options) => handleSessionExpired(redirect, options),
+}
+
+/**
+ * Proactive token refresh - refresh shortly before the access token expires.
  */
 export const proactiveTokenRefresh = async () => {
   const accessToken = authManager.getAccessToken() || authManager.getRawAccessToken()
@@ -696,35 +377,25 @@ export const proactiveTokenRefresh = async () => {
   const payload = parseJWT(accessToken)
   if (!payload || !payload.exp) return false
 
-  const expiryTime = payload.exp * 1000
-  const currentTime = Date.now()
-  const timeUntilExpiry = expiryTime - currentTime
-
-  // Proactively refresh only if less than 30 seconds remaining before expiration
+  const timeUntilExpiry = payload.exp * 1000 - Date.now()
   const REFRESH_THRESHOLD = 30 * 1000 // 30 seconds
 
   if (timeUntilExpiry < REFRESH_THRESHOLD && timeUntilExpiry > 0) {
-    const refreshToken = authManager.getRefreshToken()
-    if (refreshToken && !isTokenExpired(refreshToken)) {
-      return await refreshAccessToken()
-    }
+    return await refreshAccessToken()
   }
 
   return true
 }
 
 /**
- * Setup storage event listener for multi-tab synchronization
+ * Another tab logged out (the hint was removed): end this tab's session too.
  */
 if (isBrowser) {
   window.addEventListener('storage', (event) => {
-    // Sync token changes across tabs
-    if (event.key && event.key.startsWith('_backup_sec_')) {
-      const sessionKey = event.key.replace('_backup_', '')
-
-      if (event.newValue) {
-        sessionStorage.setItem(sessionKey, event.newValue)
-      }
+    if (event.key === SESSION_HINT_KEY && !event.newValue && (memoryAccessToken || readStoredAccessToken())) {
+      memoryAccessToken = null
+      safely(() => sessionStorage.removeItem(ACCESS_KEY))
+      handleSessionExpired(true)
     }
   })
 }
@@ -735,10 +406,9 @@ if (isBrowser) {
 export const authenticatedFetch = async (url, options = {}) => {
   if (!isBrowser) throw new Error('authenticatedFetch can only be used in browser')
 
-  let token = await authManager.getValidAccessToken()
+  const token = await authManager.getValidAccessToken()
 
   if (!token) {
-    authManager.logout()
     throw new Error('No valid authentication token')
   }
 
@@ -749,105 +419,74 @@ export const authenticatedFetch = async (url, options = {}) => {
     Authorization: `Bearer ${token}`,
   }
 
-  try {
-    const response = await fetch(url, { ...options, headers })
+  const response = await fetch(url, { ...options, headers })
 
-    if (response.status === 401) {
-      const refreshed = await refreshAccessToken()
+  if (response.status === 401) {
+    const refreshed = await refreshAccessToken()
 
-      if (refreshed) {
-        const newToken = authManager.getAccessToken() || authManager.getRawAccessToken()
-        headers['Authorization'] = `Bearer ${newToken}`
-        return fetch(url, { ...options, headers })
-      } else {
-        authManager.logout()
-        throw new Error('Session expired')
-      }
+    if (refreshed) {
+      const newToken = authManager.getAccessToken() || authManager.getRawAccessToken()
+      headers['Authorization'] = `Bearer ${newToken}`
+      return fetch(url, { ...options, headers })
     }
-
-    return response
-  } catch (error) {
-    throw error
+    throw new Error('Session expired')
   }
+
+  return response
 }
 
 /**
- * Global fetch interceptor for browser environment
- * Automatically attaches valid JWT Bearer token and retries on 401
+ * Origins the access token may be sent to: the two backends, and this app's
+ * own `/api/` routes. Anything else (a third-party URL that merely contains
+ * "/api/") gets no token.
  */
-if (isBrowser && typeof window.fetch === 'function') {
-  const originalFetch = window.fetch.bind(window)
+const originOf = (url) => safely(() => new URL(url, window.location.origin).origin)
 
-  const isAuthBypassUrl = (urlStr) => {
-    if (!urlStr) return true
-    const str = String(urlStr)
-    // Ignore Next.js static bundles, images, maps, third-party CDNs
-    if (
-      str.includes('/_next/') ||
-      str.includes('/favicon.ico') ||
-      str.includes('maps.googleapis.com') ||
-      str.includes('cdn.jsdelivr.net') ||
-      str.includes('@emoji-mart')
-    ) {
-      return true
-    }
-    // Ignore auth bypass endpoints
-    if (
-      str.includes('/api/auth/login') ||
-      str.includes('/api/auth/signup') ||
-      str.includes('/api/auth/verify-email') ||
-      str.includes('/api/auth/resend-verification') ||
-      str.includes('/api/auth/password-reset') ||
-      str.includes('/api/auth/token/refresh')
-    ) {
-      return true
-    }
-    return false
-  }
+export const isTrustedApiUrl = (urlStr) => {
+  if (!isBrowser || !urlStr) return false
+  const parsed = safely(() => new URL(String(urlStr), window.location.origin))
+  if (!parsed) return false
+  const backendOrigins = [originOf(BaseURL), originOf(ERP_BASE_URL)].filter(Boolean)
+  if (backendOrigins.includes(parsed.origin)) return true
+  return parsed.origin === window.location.origin && parsed.pathname.startsWith('/api/')
+}
 
-  const isApiTargetUrl = (urlStr) => {
-    if (!urlStr) return false
-    const str = String(urlStr)
-    if (isAuthBypassUrl(str)) return false
-    return (
-      str.startsWith('/api/') ||
-      str.includes('/api/') ||
-      (BaseURL && str.startsWith(BaseURL)) ||
-      (ERP_BASE_URL && str.startsWith(ERP_BASE_URL))
-    )
-  }
+const AUTH_BYPASS_PATHS = [
+  '/api/auth/login',
+  '/api/auth/signup',
+  '/api/auth/verify-email',
+  '/api/auth/resend-verification',
+  '/api/auth/password-reset',
+  '/api/auth/token/refresh',
+  '/api/auth/logout',
+]
 
+const isAuthBypassUrl = (urlStr) => {
+  const path = safely(() => new URL(String(urlStr), window.location.origin).pathname, '')
+  return AUTH_BYPASS_PATHS.some((prefix) => path.startsWith(prefix))
+}
+
+/**
+ * Global fetch interceptor: attaches a valid Bearer token to requests for our
+ * own APIs and retries once on 401 after a refresh.
+ */
+if (isBrowser && originalFetch) {
   window.fetch = async function (input, init = {}) {
-    const url = typeof input === 'string' ? input : input?.url || ''
+    const url = typeof input === 'string' ? input : input?.url || String(input || '')
 
-    // If not a target API or is an auth bypass endpoint, proceed with original fetch
-    if (!isApiTargetUrl(url)) {
+    if (!isTrustedApiUrl(url) || isAuthBypassUrl(url)) {
       return originalFetch(input, init)
     }
 
     const options = { ...init }
-    let headers
+    const headers = new Headers(options.headers || (typeof input !== 'string' ? input?.headers : undefined) || {})
 
-    if (options.headers instanceof Headers) {
-      headers = new Headers(options.headers)
-    } else if (Array.isArray(options.headers)) {
-      headers = new Headers(options.headers)
-    } else if (options.headers && typeof options.headers === 'object') {
-      headers = new Headers(options.headers)
-    } else {
-      headers = new Headers()
-    }
-
-    const currentAuth = headers.get('Authorization') || headers.get('authorization')
+    const currentAuth = headers.get('Authorization')
     let isAuthInvalidOrMissing =
-      !currentAuth ||
-      currentAuth === 'Bearer null' ||
-      currentAuth === 'Bearer undefined' ||
-      currentAuth.trim() === 'Bearer'
+      !currentAuth || currentAuth === 'Bearer null' || currentAuth === 'Bearer undefined' || currentAuth.trim() === 'Bearer'
 
     if (!isAuthInvalidOrMissing && currentAuth.startsWith('Bearer ')) {
-      const existingToken = currentAuth.substring(7).trim()
-      if (isTokenExpired(existingToken)) {
+      if (isTokenExpired(currentAuth.substring(7).trim())) {
         isAuthInvalidOrMissing = true
       }
     }
@@ -861,27 +500,23 @@ if (isBrowser && typeof window.fetch === 'function') {
 
     options.headers = headers
 
-    try {
-      const response = await originalFetch(input, options)
+    const response = await originalFetch(input, options)
 
-      // Automatically retry once on 401 Unauthorized using a refreshed token
-      if (response.status === 401 && !options._isRetry) {
-        const refreshed = await refreshAccessToken()
-        if (refreshed) {
-          const newToken = authManager.getAccessToken() || authManager.getRawAccessToken()
-          if (newToken) {
-            headers.set('Authorization', `Bearer ${newToken}`)
-            options.headers = headers
-            options._isRetry = true
-            return originalFetch(input, options)
-          }
+    // Retry once on 401 with a refreshed token
+    if (response.status === 401 && !options._isRetry) {
+      const refreshed = await refreshAccessToken()
+      if (refreshed) {
+        const newToken = authManager.getAccessToken() || authManager.getRawAccessToken()
+        if (newToken) {
+          headers.set('Authorization', `Bearer ${newToken}`)
+          options.headers = headers
+          options._isRetry = true
+          return originalFetch(input, options)
         }
       }
-
-      return response
-    } catch (error) {
-      throw error
     }
+
+    return response
   }
 }
 
