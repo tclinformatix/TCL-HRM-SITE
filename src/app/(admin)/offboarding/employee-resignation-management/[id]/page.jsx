@@ -17,6 +17,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
+import AppButton from '@/components/ui/AppButton';
 
 import { resignationApi } from '../utils/resignationApi';
 import EditResignationModal from '../modals/EditResignationModal';
@@ -71,7 +72,7 @@ export default function ResignationDetailsPage() {
                 label: lbl,
             }));
             setStaticUtils({ reasonOptions, noticePeriodOptions });
-        } catch (_) {}
+        } catch (_) { }
     }, []);
 
     useEffect(() => {
@@ -123,7 +124,7 @@ export default function ResignationDetailsPage() {
 
     const recordActions = useRecordActions({
         modelName: 'Resignation Request',
-        basePath: '/offboarding/resignations',
+        basePath: '/offboarding/employee-resignation-management',
         historyApiFn: resignationApi.getHistory,
         recordLabel: (row) =>
             row?.employee_details?.employee_full_name || row?.employee_details?.name || 'Resignation Request',
@@ -143,32 +144,6 @@ export default function ResignationDetailsPage() {
     const isDraft = String(details?.status || '').toLowerCase() === 'draft';
     const isPending = String(details?.status || '').toLowerCase() === 'pending';
 
-    const canEdit = can.update && (details?.can_edit !== false && (isDraft || details?.can_edit === true));
-    const canCancel = can.cancel && (details?.can_cancel !== false && (isDraft || isPending || details?.can_cancel === true));
-    const canSubmit = can.submit && (details?.can_submit !== false && (isDraft || details?.can_submit === true));
-
-    const extraActions = [];
-    if (canSubmit) {
-        extraActions.push({
-            key: 'submit',
-            label: 'Submit Resignation',
-            icon: 'solar:plain-2-bold-duotone',
-            variant: 'soft-primary',
-            onClick: handleSubmitWorkflow,
-            loading: actionLoading,
-        });
-    }
-    if (canCancel) {
-        extraActions.push({
-            key: 'cancel',
-            label: 'Cancel Resignation',
-            icon: 'solar:close-circle-broken',
-            variant: 'soft-danger',
-            onClick: handleCancelWorkflow,
-            loading: actionLoading,
-        });
-    }
-
     const fullName = employee?.employee_full_name || employee?.name || 'Employee';
     const employeeId = employee?.employee_id || '';
 
@@ -179,15 +154,13 @@ export default function ResignationDetailsPage() {
                 title={`${fullName} - Resignation`}
                 subTitle={`ID: ${employeeId || '—'} | Submitted: ${details?.submission_date ? formatDateText(details.submission_date) : '—'}`}
                 can={can}
-                canUpdate={canEdit}
-                canDelete={false}
-                showDelete={false}
                 api={resignationApi}
                 modelName="Resignation Request"
+                enableWorkflow={true}
+                onWorkflowSuccess={loadDetails}
                 setIsEditing={editModal.show}
-                fallbackUrl="/offboarding/resignations"
+                fallbackUrl="/offboarding/employee-resignation-management"
                 historyFetchData={() => resignationApi.getHistory(recordId)}
-                extraActions={extraActions}
             />
 
             <Row className="g-3">

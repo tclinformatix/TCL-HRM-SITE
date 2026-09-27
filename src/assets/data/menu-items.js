@@ -217,12 +217,6 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
-        key: 'employee-resignation',
-        label: 'My Resignation Requests',
-        url: '/employees/employee-resignation',
-        parentKey: 'employees',
-      },
-      {
         key: 'termination-approval',
         label: 'Termination Approval',
         url: '/employees/termination-approval',
@@ -468,7 +462,7 @@ export const MENU_ITEMS = [
       {
         key: 'employee-resignation-management',
         label: 'Employee Resignation Management',
-        url: '/offboarding/resignations',
+        url: '/offboarding/employee-resignation-management',
         parentKey: 'offboarding',
       },
     ],

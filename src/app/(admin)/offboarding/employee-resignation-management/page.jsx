@@ -146,7 +146,7 @@ export default function ResignationManagementPage() {
 
     const recordActions = useRecordActions({
         modelName: 'Resignation Request',
-        basePath: '/offboarding/resignations',
+        basePath: '/offboarding/employee-resignation-management',
         selectedCompany: company,
         historyApiFn: resignationApi.getHistory,
         modelHistoryApiFn: resignationApi.getModelHistory,
@@ -169,7 +169,7 @@ export default function ResignationManagementPage() {
             showToast('Resignation request created successfully.', 'success');
             createModal.hide();
             if (res && res.id) {
-                router.push(`/offboarding/resignations/${res.id}`);
+                router.push(`/offboarding/employee-resignation-management/${res.id}`);
             } else {
                 fetchList(company, pageNo, pageSize, activeFilters);
             }
