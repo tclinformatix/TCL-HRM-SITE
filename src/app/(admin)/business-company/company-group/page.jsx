@@ -14,6 +14,7 @@ import useUrlFilter from '@/hooks/useUrlFilter';
 import useDebounceSearchSync from '@/hooks/useDebounceSearchSync';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { showToast } from '@/utils/toast';
+import { safeHref } from '@/utils/safeNavigation'
 
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
