@@ -4,6 +4,7 @@ import { Badge, Modal } from 'react-bootstrap'
 import 'react-quill/dist/quill.snow.css'
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { sanitizeHtml } from '@/utils/sanitizeHtml'
 
 /**
  * Read-only Terms & Conditions view, surfaced from a link on the Overview card
@@ -38,7 +39,7 @@ const PurchaseOrderTermsModal = ({ show, onHide, record }) => {
         <div
           className="bg-light p-3 rounded border text-break ql-editor fs-13"
           dangerouslySetInnerHTML={{
-            __html: savedText || '<span class="text-muted">No terms &amp; conditions specified.</span>',
+            __html: savedText ? sanitizeHtml(savedText) : '<span class="text-muted">No terms &amp; conditions specified.</span>',
           }}
         />
       </Modal.Body>

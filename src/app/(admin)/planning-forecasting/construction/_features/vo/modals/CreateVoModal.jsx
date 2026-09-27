@@ -186,7 +186,7 @@ label: 'Extra Item'
             <Col md={6}>
               <Form.Label>VO Number</Form.Label>
               <Form.Control
-                value={form.vo_no}
+                value={form.vo_no ?? ''}
                 onChange={(e) => set('vo_no', e.target.value)}
                 placeholder="Optional (auto-generated if empty)"
               />
@@ -194,7 +194,7 @@ label: 'Extra Item'
             <Col md={6}>
               <Form.Label>Title <span className="text-danger">*</span></Form.Label>
               <Form.Control
-                value={form.title}
+                value={form.title ?? ''}
                 onChange={(e) => set('title', e.target.value)}
                 placeholder="VO Title"
                 required
@@ -204,7 +204,7 @@ label: 'Extra Item'
               <Form.Label>VO Type</Form.Label>
               <UniversalSearchableDropdown
                 options={voTypeChoices}
-                value={form.vo_type}
+                value={form.vo_type ?? ''}
                 onChange={(e) => set('vo_type', e.target.value)}
                 placeholder="Select VO Type"
                 showIcon={false}
@@ -217,7 +217,7 @@ label: 'Extra Item'
               <Form.Control
                 type="number"
                 step="0.001"
-                value={form.contract_value_impact}
+                value={form.contract_value_impact ?? ''}
                 onChange={(e) => set('contract_value_impact', e.target.value)}
                 placeholder="e.g. 500000 or -200000"
               />
@@ -226,7 +226,7 @@ label: 'Extra Item'
               <Form.Label>Time Impact (days)</Form.Label>
               <Form.Control
                 type="number"
-                value={form.time_impact_days}
+                value={form.time_impact_days ?? ''}
                 onChange={(e) => set('time_impact_days', e.target.value)}
                 placeholder="e.g. 30"
               />
@@ -250,7 +250,7 @@ label: 'Extra Item'
               <Form.Control
                 as="textarea"
                 rows={2}
-                value={form.description}
+                value={form.description ?? ''}
                 onChange={(e) => set('description', e.target.value)}
                 placeholder="Enter description"
               />
@@ -260,7 +260,7 @@ label: 'Extra Item'
               <Form.Control
                 as="textarea"
                 rows={2}
-                value={form.justification}
+                value={form.justification ?? ''}
                 onChange={(e) => set('justification', e.target.value)}
                 placeholder="Enter justification"
               />

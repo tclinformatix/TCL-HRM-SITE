@@ -21,7 +21,7 @@ import ViewWorkOrderModal from './modals/ViewWorkOrderModal'
 import { showToast } from '@/utils/toast'
 
 const WorkOrdersTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('subcontract-work-orders')
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-contract')
 
   const {
     fields,

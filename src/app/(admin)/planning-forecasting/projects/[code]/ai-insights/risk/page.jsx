@@ -5,7 +5,7 @@ import RiskInsightsView from '../../_features/ai-insights/risk/RiskInsightsView'
 
 export default function RiskAiInsightsPage() {
   return (
-    <PageAccessGuard featureName="project-ai-insights" requiredAction="view">
+    <PageAccessGuard featureName='pf-ai' requiredAction="view">
       <RiskInsightsView />
     </PageAccessGuard>
   )

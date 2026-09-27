@@ -253,7 +253,7 @@ const CreateContractModal = ({
               <Form.Control
                 type="number"
                 step="0.01"
-                value={form.retention_pct}
+                value={form.retention_pct ?? ''}
                 onChange={(e) => set('retention_pct', e.target.value)}
                 placeholder="e.g. 10.00"
               />
@@ -263,7 +263,7 @@ const CreateContractModal = ({
               <Form.Control
                 type="number"
                 step="0.01"
-                value={form.retention_cap_pct}
+                value={form.retention_cap_pct ?? ''}
                 onChange={(e) => set('retention_cap_pct', e.target.value)}
                 placeholder="e.g. 5.00"
               />
@@ -275,7 +275,7 @@ const CreateContractModal = ({
               <Form.Control
                 type="number"
                 step="0.01"
-                value={form.mobilization_advance_pct}
+                value={form.mobilization_advance_pct ?? ''}
                 onChange={(e) => set('mobilization_advance_pct', e.target.value)}
                 placeholder="e.g. 10.00"
               />
@@ -285,7 +285,7 @@ const CreateContractModal = ({
               <Form.Control
                 type="number"
                 step="0.01"
-                value={form.advance_recovery_pct}
+                value={form.advance_recovery_pct ?? ''}
                 onChange={(e) => set('advance_recovery_pct', e.target.value)}
                 placeholder="e.g. 20.00"
               />

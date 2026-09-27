@@ -14,10 +14,14 @@ const SUB_TABS = [
   { eventKey: 'crs', label: 'Change Requests', icon: 'solar:refresh-square-broken' },
 ]
 
+// Derived, not repeated: an unknown tab in the URL falls back to the
+// default instead of rendering an empty card with nothing selected.
+const SUB_TABS_KEYS = SUB_TABS.map((t) => t.eventKey)
+
 export default function ScopeTab({ projectCode }) {
-  const [activeTab, setActiveTab] = useTabState('subTab', 'baselines')
+  const [activeTab, setActiveTab] = useTabState('sub_tab', 'baselines', { validTabs: SUB_TABS_KEYS })
   const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'baselines'
-  const { loading: permissionsLoading, can } = useModulePermissions('project-scope')
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-scope')
 
   // Fetch all utility lookup mappings for scope sub-features
   const {

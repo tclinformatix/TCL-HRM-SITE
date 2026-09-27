@@ -22,7 +22,7 @@ import VoLineModal from '../../_features/vo/modals/VoLineModal'
 import useVoLinesTableConfig from '../../_features/vo/hooks/useVoLinesTableConfig'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
-import { formatAmount, ceilTo3Decimals } from '@/utils/numberFormatter'
+import { formatMoney, ceilTo3Decimals } from '@/utils/numberFormatter'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
@@ -35,12 +35,11 @@ export default function VariationOrderDetailPage() {
 
   const id = params.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-vouchers', [
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-vo', [
     'view',
     'create',
     'update',
     'delete',
-    'submit',
     'audit-view',
     'audit-view-model',
   ])
@@ -271,7 +270,7 @@ label: 'Extra Item'
   }
 
   return (
-    <PageAccessGuard featureName="construction-vouchers" requiredAction="view">
+    <PageAccessGuard featureName='construction-vo' requiredAction="view">
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
@@ -308,6 +307,7 @@ label: 'Extra Item'
               canUpdate={can.update && detail.status === 'draft'}
               canDelete={can.delete && detail.status === 'draft'}
               enableWorkflow={true}
+              canSubmit={can.update}
               onWorkflowSuccess={() => {
                 loadDetail(false)
                 setRefreshKey((k) => k + 1)
@@ -391,12 +391,12 @@ label: 'Extra Item'
                   <DetailsField label="VO Type" value={voTypeLabels[detail.vo_type] || detail.vo_type_display || detail.vo_type} />
                   <DetailsField
                     label="Value Impact"
-                    value={detail.contract_value_impact != null ? formatAmount(detail.contract_value_impact) : '—'}
+                    value={detail.contract_value_impact != null ? formatMoney(detail.contract_value_impact) : '—'}
                     fontMonospace
                     className={n(detail.contract_value_impact) < 0 ? 'text-danger fw-semibold' : 'text-success fw-semibold'}
                   />
                   <DetailsField label="Time Impact" value={detail.time_impact_days != null ? `${detail.time_impact_days} days` : '—'} />
-                  <DetailsField label="Revised Contract Value" value={detail.revised_contract_value != null ? formatAmount(detail.revised_contract_value) : '—'} fontMonospace />
+                  <DetailsField label="Revised Contract Value" value={detail.revised_contract_value != null ? formatMoney(detail.revised_contract_value) : '—'} fontMonospace />
                   <DetailsField
                     label="Scope CR"
                     value={

@@ -26,12 +26,12 @@ export default function RiskResponseDetailPage() {
   const riskId = params.id
   const responseId = params.responseId
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-risk', [
+  const { loading: permissionsLoading, can } = useModulePermissions('risk-management', [
     'view',
     'create',
     'update',
     'delete',
-    'submit',
+    'approve',
     'audit-view',
   ])
 
@@ -192,7 +192,7 @@ export default function RiskResponseDetailPage() {
   }, [detail?.approval_status])
 
   return (
-    <PageAccessGuard featureName="project-risk" requiredAction="view">
+    <PageAccessGuard featureName='risk-management' requiredAction="view">
       <ModuleStateGuard
         initLoading={permissionsLoading || detailLoading || utilsLoading}
         subName="Planning & Forecasting"
@@ -226,6 +226,7 @@ export default function RiskResponseDetailPage() {
             submit: riskResponseApi.submit,
           }}
           enableWorkflow={true}
+          canSubmit={can.approve}
           onWorkflowSuccess={loadDetail}
           can={can}
           isEditing={isEditing}

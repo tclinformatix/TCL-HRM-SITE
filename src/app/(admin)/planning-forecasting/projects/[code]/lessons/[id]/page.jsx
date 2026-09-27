@@ -27,7 +27,7 @@ export default function LessonDetailPage() {
 
   const editModal = useModal()
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-risk', [
+  const { loading: permissionsLoading, can } = useModulePermissions('risk-management', [
     'view',
     'create',
     'update',
@@ -69,7 +69,7 @@ export default function LessonDetailPage() {
   }, [projectCode])
 
   const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}?tab=risk&subTab=lessons`)
+    router.push(`/planning-forecasting/projects/${projectCode}?tab=risk&sub_tab=lessons`)
   }
 
   // Lookup human-readable values
@@ -112,7 +112,7 @@ export default function LessonDetailPage() {
   }
 
   return (
-    <PageAccessGuard featureName="project-risk" requiredAction="view">
+    <PageAccessGuard featureName='risk-management' requiredAction="view">
       <ModuleStateGuard
         initLoading={permissionsLoading || detailLoading || utilsLoading}
         subName="Planning & Forecasting"

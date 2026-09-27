@@ -313,6 +313,43 @@ const KanbanBoard = ({
           pointer-events: none !important;
         }
 
+        /* Dark mode: every surface above is a fixed light-mode colour, so the
+           board came back as white columns and white cards on a dark page. The
+           trough stays a step darker than the cards it holds, which is what
+           makes a card read as sitting *in* a column. */
+        [data-bs-theme="dark"] .kanban-board-container::-webkit-scrollbar-track {
+          background: #1c252e;
+        }
+        [data-bs-theme="dark"] .kanban-board-container::-webkit-scrollbar-thumb,
+        [data-bs-theme="dark"] .kanban-column-body::-webkit-scrollbar-thumb {
+          background: #3b4754;
+        }
+        [data-bs-theme="dark"] .kanban-board-container::-webkit-scrollbar-thumb:hover,
+        [data-bs-theme="dark"] .kanban-column-body::-webkit-scrollbar-thumb:hover {
+          background: #4b5563;
+        }
+        [data-bs-theme="dark"] .kanban-column-wrapper {
+          background: #161d24;
+          border-color: #29333d;
+        }
+        [data-bs-theme="dark"] .kanban-column-header {
+          border-bottom-color: #29333d !important;
+        }
+        [data-bs-theme="dark"] .kanban-column-body {
+          background-color: #161d24 !important;
+        }
+        [data-bs-theme="dark"] .kanban-column-hover {
+          background-color: rgba(15, 98, 254, 0.10) !important;
+        }
+        [data-bs-theme="dark"] .kanban-card {
+          background-color: #1c252e;
+          border-color: #2e3a47;
+        }
+        [data-bs-theme="dark"] .kanban-card:hover {
+          border-color: #3b4754;
+          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.45), 0 4px 6px -2px rgba(0, 0, 0, 0.3) !important;
+        }
+
         /* Placeholder */
         #kanban-drag-placeholder {
           border: 2px dashed #0f62fe !important;

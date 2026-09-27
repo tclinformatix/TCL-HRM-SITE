@@ -22,6 +22,10 @@ const TABS = [
   { eventKey: 'ai', label: 'AI Insights', icon: 'solar:magic-stick-3-broken' },
 ]
 
+// Derived, not repeated: an unknown tab in the URL falls back to the
+// default instead of rendering an empty card with nothing selected.
+const TABS_KEYS = TABS.map((t) => t.eventKey)
+
 const AnalyticsPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
@@ -29,7 +33,7 @@ const AnalyticsPage = () => {
   // const { loading: permissionsLoading } = usePagePermissions('pf-dashboard', ['view'])
   const permissionsLoading = false
 
-  const [activeTab, setActiveTab] = useTabState('tab', 'cockpits')
+  const [activeTab, setActiveTab] = useTabState('tab', 'cockpits', { validTabs: TABS_KEYS })
 
   const dropdownConfig = useMemo(
     () => ({

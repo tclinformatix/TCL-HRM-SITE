@@ -37,7 +37,7 @@ export default function BudgetInsightsView() {
   const projectCode = decodeURIComponent(params.code)
   const SCOPE_LEVEL = 'project'
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-ai-insights', ['view', 'run', 'update'])
+  const { loading: permissionsLoading, can } = useModulePermissions('pf-ai', ['view', 'run', 'configure'])
 
   const [summary, setSummary] = useState(null)
   const [predictions, setPredictions] = useState([])

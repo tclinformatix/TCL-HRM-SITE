@@ -16,11 +16,15 @@ const SUB_TABS = [
   { eventKey: 'kpis', label: 'KPIs', icon: 'solar:chart-square-broken' },
 ]
 
+// Derived, not repeated: an unknown tab in the URL falls back to the
+// default instead of rendering an empty card with nothing selected.
+const SUB_TABS_KEYS = SUB_TABS.map((t) => t.eventKey)
+
 const QualityTab = ({ projectCode }) => {
-  const [activeTab, setActiveTab] = useTabState('subTab', 'defects')
+  const [activeTab, setActiveTab] = useTabState('sub_tab', 'defects', { validTabs: SUB_TABS_KEYS })
   const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'defects'
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-quality', [
+  const { loading: permissionsLoading, can } = useModulePermissions('quality-planning', [
     'view',
     'create',
     'update',

@@ -77,7 +77,13 @@ export default function LineModal({
   const departmentOptions = useOpt(departments, 'employee_department_id', 'employee_department_name')
   const accountOptions = useOpt(accounts, 'id', (item) => `${item.code} - ${item.name}`)
   const taxCodeOptions = useOpt(tax_codes, 'id', 'name')
-  const uomOptions = useOpt(uom, 'id', (item) => `${item.symbol} (${item.name})`)
+  // Most units in the shared master carry the same text as symbol and name, so
+  // the unconditional `symbol (name)` read "Sum (Sum)", "Each (Each)" and, at
+  // the top of the list, "Not Applicable - N/A (Not Applicable - N/A)". Only
+  // spell the name out when it actually adds something.
+  const uomOptions = useOpt(uom, 'id', (item) => (
+    item.name && item.name !== item.symbol ? `${item.symbol} (${item.name})` : (item.symbol || item.name)
+  ))
   const currencyOptions = useOpt(currency, 'id', 'code')
   const scopeItemOptions = useOpt(scope_item, 'id', 'name')
   const boqBudgetLineOptions = useOpt(boq_budget_lines, 'id', (item) => `${item.boq_item__sku} - ${item.boq_item__name}`)

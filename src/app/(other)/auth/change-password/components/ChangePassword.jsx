@@ -13,6 +13,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import * as yup from 'yup';
 import { apiEndpoints } from '@/utils/api';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { safeRedirectPath } from '@/utils/safeNavigation';
 import { showToast } from '@/utils/toast';
 
 const ChangePassword = () => {
@@ -196,6 +197,9 @@ const ChangePassword = () => {
 
             const response = await fetch(`${apiEndpoints.auth.login.replace('/login/', '/change-password/')}`, {
                 method: 'POST',
+                // A password change ends every other login and starts a fresh one:
+                // the new refresh token comes back as an HttpOnly cookie.
+                credentials: 'include',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
@@ -210,6 +214,15 @@ const ChangePassword = () => {
             const result = await response.json();
 
             if (response.ok) {
+                if (result.access) {
+                    secureTokenManager.setToken('access_token', result.access);
+                }
+                const afterForcedChange = sessionStorage.getItem('post_password_change_redirect');
+                if (afterForcedChange) {
+                    sessionStorage.removeItem('post_password_change_redirect');
+                    window.location.href = safeRedirectPath(afterForcedChange);
+                    return;
+                }
                 setApiResponse({
                     type: 'success',
                     message: result.message || 'Password changed successfully! Your account credentials are now updated.'

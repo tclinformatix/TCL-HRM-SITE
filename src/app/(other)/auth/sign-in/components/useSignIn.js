@@ -8,6 +8,8 @@ import { yupResolver } from '@hookform/resolvers/yup'
 import { showToast } from '@/utils/toast'
 import { apiEndpoints, authUtils } from '@/utils/api'
 import { secureTokenManager, authManager } from '@/utils/secureTokenManager'
+import { clearAllUserCaches } from '@/utils/sessionCache'
+import { safeRedirectPath } from '@/utils/safeNavigation'
 
 const useSignIn = () => {
   const [loading, setLoading] = useState(false)
@@ -20,7 +22,14 @@ const useSignIn = () => {
       const urlParams = new URLSearchParams(window.location.search)
       const redirectParam = urlParams.get('redirectTo')
       if (redirectParam) {
-        setRedirectTo(decodeURIComponent(redirectParam))
+        setRedirectTo(safeRedirectPath(redirectParam))
+      }
+
+      // Why the previous session ended (e.g. permissions could not be loaded).
+      const notice = sessionStorage.getItem('auth_notice')
+      if (notice) {
+        sessionStorage.removeItem('auth_notice')
+        showToast(notice, 'warning')
       }
     }
   }, [])
@@ -51,6 +60,8 @@ const useSignIn = () => {
 
       const response = await fetch(apiEndpoints.auth.login, {
         method: 'POST',
+        // The refresh token comes back as an HttpOnly cookie.
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -63,7 +74,18 @@ const useSignIn = () => {
       const result = await response.json()
 
       if (response.ok) {
-        authManager.setAuthTokens(result.access, result.refresh)
+        // Nothing from a previous user on this browser may carry over
+        // (identity keys, permission caches, a leftover superuser flag).
+        clearAllUserCaches()
+        authManager.setAuthTokens(result.access)
+
+        if (result.password_change_required) {
+          // Default password: the token only works for changing it.
+          sessionStorage.setItem('post_password_change_redirect', safeRedirectPath(redirectTo))
+          showToast(result.message || 'Please set a new password to continue.', 'warning')
+          window.location.href = '/auth/change-password?required=1'
+          return
+        }
 
         if (result.super_user) {
           localStorage.setItem('super_user', result.super_user)
@@ -104,7 +126,7 @@ const useSignIn = () => {
 
         // Redirect to dashboard or intended page
         setTimeout(() => {
-          window.location.href = redirectTo
+          window.location.href = safeRedirectPath(redirectTo)
         }, 1000)
       } else if (response.status === 401) {
         // Handle different 401 scenarios
@@ -119,13 +141,14 @@ const useSignIn = () => {
             push('/auth/verify-email')
           }, 2000)
         } else if (result.error === 'Invalid credentials') {
-          // Invalid password
+          // The server does not say which part was wrong (that would reveal
+          // whether the account exists).
           setError('password', {
             type: 'server',
-            message: 'Invalid password',
+            message: 'Invalid Employee ID/email or password',
           })
 
-          showToast('Invalid credentials. Please check your password.', 'danger')
+          showToast('Invalid credentials. Please check your Employee ID/email and password.', 'danger')
         } else {
           // Other 401 errors
           showToast(result.error || 'Authentication failed', 'danger')
@@ -141,6 +164,8 @@ const useSignIn = () => {
         })
 
         showToast(result.error || errorMessage, 'danger')
+      } else if (response.status === 429) {
+        showToast(result.error || 'Too many attempts. Please wait and try again.', 'danger')
       } else {
         // Other error responses
         showToast(result.error || 'An unexpected error occurred', 'danger')

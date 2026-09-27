@@ -17,7 +17,7 @@ import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import GoalDetailModal from './components/GoalDetailModal'
 
 export default function GoalsTab({ companyId }) {
-  const { loading: permissionsLoading, can } = useModulePermissions('portfolio-goals')
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-portfolio')
   const {
     pageNo: page,
     pageSize,

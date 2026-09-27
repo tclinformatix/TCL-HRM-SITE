@@ -18,13 +18,12 @@ import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { revenueRecognitionApi } from '../../../utils/constructionApi'
 
 const RevRecTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('billing-revrec', [
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-billing', [
     'view',
     'create',
     'update',
     'delete',
     'post',
-    'reverse',
     'audit-view',
     'audit-view-model',
   ])

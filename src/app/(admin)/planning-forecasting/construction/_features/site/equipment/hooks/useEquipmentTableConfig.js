@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 
 export const useEquipmentTableConfig = ({
   onEdit,
@@ -74,13 +74,13 @@ export const useEquipmentTableConfig = ({
       key: 'fuel_cost',
       label: 'Fuel Cost',
       align: 'end',
-      render: (val) => (val != null ? formatAmount(val) : '—'),
+      render: (val) => (val != null ? formatMoney(val) : '—'),
     },
     {
       key: 'hire_cost',
       label: 'Hire Cost',
       align: 'end',
-      render: (val) => (val != null ? formatAmount(val) : '—'),
+      render: (val) => (val != null ? formatMoney(val) : '—'),
     },
   ], [optionMaps])
 

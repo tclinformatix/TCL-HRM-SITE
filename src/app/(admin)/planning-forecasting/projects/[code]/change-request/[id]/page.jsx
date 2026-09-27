@@ -28,12 +28,11 @@ export default function ChangeRequestDetailsPage() {
   const projectCode = decodeURIComponent(params.code)
   const crId = params.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-change-request', [
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-scope', [
     'view',
     'create',
     'update',
     'delete',
-    'submit',
     'audit-view',
   ])
 
@@ -127,7 +126,7 @@ export default function ChangeRequestDetailsPage() {
   }
 
   const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}?tab=scope&subTab=crs`)
+    router.push(`/planning-forecasting/projects/${projectCode}?tab=scope&sub_tab=crs`)
   }
 
   const handleWorkflowSuccess = async () => {
@@ -137,7 +136,7 @@ export default function ChangeRequestDetailsPage() {
   const isDraft = detail?.status?.toLowerCase() === 'draft'
 
   return (
-    <PageAccessGuard featureName="project-change-request" requiredAction="view">
+    <PageAccessGuard featureName='planning-scope' requiredAction="view">
       <ModuleStateGuard
         initLoading={permissionsLoading || detailLoading || utilsLoading}
         subName="Planning & Forecasting"
@@ -159,6 +158,7 @@ export default function ChangeRequestDetailsPage() {
             submit: scopeApi.submitCR,
           }}
           enableWorkflow={true}
+          canSubmit={can.update}
           onWorkflowSuccess={handleWorkflowSuccess}
           can={can}
           isEditing={isEditing}

@@ -13,12 +13,13 @@ import CardTabs from '@/components/ui/CardTabs'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 import KpiStat from '@/components/planning/KpiStat'
 import StatusBadge from '@/components/planning/StatusBadge'
 import { scheduleApi } from '../wbs/wbsApi'
 import { forecastScheduleApi, delayEventApi, simulationApi } from './forecastApi'
 
+import { useChartTheme } from '@/components/dashboard/dashboardHelpers'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
@@ -34,7 +35,7 @@ const SUB_TABS = [
 const daysBetween = (a, b) => { if (!a || !b) return 0; return Math.round((new Date(b) - new Date(a)) / 86400000) }
 
 const ForecastTab = ({ projectCode }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('project-forecast', [
+  const { loading: permissionsLoading, can } = useModulePermissions('schedule-forecast', [
     'view',
     'create',
     'update',
@@ -155,6 +156,10 @@ const EvmView = ({ scheduleId, can }) => {
 
 // ── Burn / S-curve ──
 const BurnView = ({ scheduleId }) => {
+  // Chart.js takes resolved colours, so the palette has to come from the theme
+  // rather than from literals -- these were light-mode slate and drew a
+  // near-white grid on a dark card.
+  const { gridColor, labelColor, isDark } = useChartTheme()
   const [type, setType] = useState('cost')
   const [period, setPeriod] = useState('week')
   const [burn, setBurn] = useState(null)
@@ -246,7 +251,7 @@ const BurnView = ({ scheduleId }) => {
             size: 12,
             weight: '500',
           },
-          color: '#475569',
+          color: labelColor,
         },
       },
       tooltip: {
@@ -292,10 +297,12 @@ const BurnView = ({ scheduleId }) => {
       y: {
         grid: {
           color: (context) => {
+            // The zero line stays a step stronger than the rest of the grid in
+            // both themes -- it is the baseline the variances are read against.
             if (context.tick && context.tick.value === 0) {
-              return '#cbd5e1'
+              return isDark ? 'rgba(255, 255, 255, 0.22)' : '#cbd5e1'
             }
-            return '#f1f5f9'
+            return gridColor
           },
           lineWidth: (context) => {
             if (context.tick && context.tick.value === 0) {
@@ -308,14 +315,14 @@ const BurnView = ({ scheduleId }) => {
           display: false,
         },
         ticks: {
-          color: '#64748b',
+          color: labelColor,
           font: {
             family: 'Inter, system-ui, -apple-system, sans-serif',
             size: 11,
           },
           callback: function (value) {
             return type === 'cost'
-              ? formatAmount(value)
+              ? formatMoney(value)
               : new Intl.NumberFormat('en-US').format(value)
           },
           padding: 8,
@@ -329,7 +336,7 @@ const BurnView = ({ scheduleId }) => {
           display: false,
         },
         ticks: {
-          color: '#64748b',
+          color: labelColor,
           font: {
             family: 'Inter, system-ui, -apple-system, sans-serif',
             size: 11,
@@ -338,7 +345,7 @@ const BurnView = ({ scheduleId }) => {
         },
       },
     },
-  }), [type])
+  }), [type, gridColor, labelColor, isDark])
 
   return (
     <>
@@ -456,10 +463,10 @@ const DelayModal = ({ show, onHide, scheduleId, onSuccess }) => {
       <Form onSubmit={submit}>
         <Modal.Body>
           <Row className="g-3">
-            <Col md={6}><Form.Label>Delay Type</Form.Label><Form.Control value={form.delay_type} onChange={(e) => set('delay_type', e.target.value)} placeholder="e.g. weather, resource, external" /></Col>
-            <Col md={6}><Form.Label>Start Date</Form.Label><UniversalDatePicker type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} /></Col>
-            <Col md={6}><Form.Label>Expected Days</Form.Label><Form.Control type="number" value={form.expected_days} onChange={(e) => set('expected_days', e.target.value)} /></Col>
-            <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></Col>
+            <Col md={6}><Form.Label>Delay Type</Form.Label><Form.Control value={form.delay_type ?? ''} onChange={(e) => set('delay_type', e.target.value)} placeholder="e.g. weather, resource, external" /></Col>
+            <Col md={6}><Form.Label>Start Date</Form.Label><UniversalDatePicker type="date" value={form.start_date ?? ''} onChange={(e) => set('start_date', e.target.value)} /></Col>
+            <Col md={6}><Form.Label>Expected Days</Form.Label><Form.Control type="number" value={form.expected_days ?? ''} onChange={(e) => set('expected_days', e.target.value)} /></Col>
+            <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} /></Col>
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : 'Log Delay'}</Button></Modal.Footer>
@@ -470,6 +477,7 @@ const DelayModal = ({ show, onHide, scheduleId, onSuccess }) => {
 
 // ── Monte-Carlo ──
 const MonteCarloView = ({ scheduleId, can }) => {
+  const { gridColor, labelColor } = useChartTheme()
   const [sim, setSim] = useState(null)
   const [running, setRunning] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -563,7 +571,7 @@ const MonteCarloView = ({ scheduleId, can }) => {
         title: {
           display: true,
           text: 'days later than P10',
-          color: '#475569',
+          color: labelColor,
           font: {
             family: 'Inter, system-ui, -apple-system, sans-serif',
             size: 11,
@@ -571,13 +579,13 @@ const MonteCarloView = ({ scheduleId, can }) => {
           },
         },
         grid: {
-          color: '#f1f5f9',
+          color: gridColor,
         },
         border: {
           display: false,
         },
         ticks: {
-          color: '#64748b',
+          color: labelColor,
           font: {
             family: 'Inter, system-ui, -apple-system, sans-serif',
             size: 11,
@@ -596,7 +604,7 @@ const MonteCarloView = ({ scheduleId, can }) => {
           display: false,
         },
         ticks: {
-          color: '#64748b',
+          color: labelColor,
           font: {
             family: 'Inter, system-ui, -apple-system, sans-serif',
             size: 12,
@@ -606,7 +614,7 @@ const MonteCarloView = ({ scheduleId, can }) => {
         },
       },
     },
-  }), [])
+  }), [gridColor, labelColor])
 
   return (
     <>

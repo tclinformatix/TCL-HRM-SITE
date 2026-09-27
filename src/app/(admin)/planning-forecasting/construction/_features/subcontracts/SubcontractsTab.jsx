@@ -31,7 +31,7 @@ icon: 'solar:transfer-horizontal-broken'
 ]
 
 const SubcontractsTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-subcontracts')
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-contract')
   const [apiError, setApiError] = useState(null)
   const [activeTab, setActiveTab] = useTabState('sub_tab', 'packages', {
     preserveParams: ['company_id', 'tab'],

@@ -13,13 +13,9 @@
  */
 import { expect, test } from '@playwright/test'
 
-const API = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://127.0.0.1:8000'
-const ROLE_NAME = `E2E Bulk ${Date.now()}`
+import { API, authHeaders } from './helpers/auth'
 
-const authHeaders = async (page) => {
-  const token = await page.evaluate(() => localStorage.getItem('_backup_sec_access_token'))
-  return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
-}
+const ROLE_NAME = `E2E Bulk ${Date.now()}`
 
 test.describe('Permission management — bulk access', () => {
   let roleId

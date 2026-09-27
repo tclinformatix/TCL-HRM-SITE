@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import StatusBadge from '@/components/ui/StatusBadge';
+import CountBadge from '@/components/ui/CountBadge';
+import DisbursementProgress from '@/components/payroll/DisbursementProgress';
 import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
 
@@ -7,6 +9,9 @@ export const usePayrollRunTableConfig = ({
     onView,
     onDelete,
     onHistory,
+    // Opens the Payroll Disbursement page on an approved run. Omitted when the user may
+    // not pay, so the row action does not appear at all.
+    onDisburse = null,
 }) => {
     const columns = useMemo(
         () => [
@@ -15,16 +20,15 @@ export const usePayrollRunTableConfig = ({
                 label: 'Run Name',
                 underlineOnHover: true,
                 render: (val, row) => (
-                    <div>
-                        <div className="fw-medium text-dark">{row.run_name || '—'}</div>
-                        <small className="text-muted">ID: {row.id}</small>
+                    // Run names can run to a sentence; let them wrap rather than push the
+                    // status and progress columns off the card.
+                    <div style={{ maxWidth: 320, whiteSpace: 'normal' }}>
+                        <div className="fw-semibold text-dark">{row.run_name || '—'}</div>
+                        <small className="text-muted">
+                            {row.pay_period_name || '—'} · #{row.id}
+                        </small>
                     </div>
                 ),
-            },
-            {
-                key: 'pay_period_name',
-                label: 'Pay Period',
-                render: (val) => val || '—',
             },
             {
                 key: 'location_names',
@@ -33,20 +37,20 @@ export const usePayrollRunTableConfig = ({
                     const locationNames = row.location_names || row.locations?.map(l => l.name || l.location_name).filter(Boolean).join(', ') || '—';
                     const locationCount = row.location_count || row.locations?.length || 0;
                     return (
-                        <div>
-                            <div className="text-dark">{locationNames}</div>
-                            {locationCount > 0 && (
-                                <small className="text-muted">({locationCount} location{locationCount > 1 ? 's' : ''})</small>
-                            )}
+                        <div className="d-flex align-items-center gap-2">
+                            <span className="text-dark text-truncate" style={{ maxWidth: 200 }} title={locationNames}>
+                                {locationNames}
+                            </span>
+                            {locationCount > 1 && <CountBadge count={locationCount} variant="info" />}
                         </div>
                     );
                 },
             },
             {
                 key: 'total_employees',
-                label: 'Total Employees',
+                label: 'Employees',
                 align: 'center',
-                render: (val) => val ?? '0',
+                render: (val) => <CountBadge count={val ?? 0} variant="secondary" />,
             },
             {
                 key: 'total_net_pay',
@@ -57,6 +61,21 @@ export const usePayrollRunTableConfig = ({
                         {formatCurrency(val)}
                     </span>
                 ),
+            },
+            {
+                // How far the money has gone out — only once a run is approved.
+                key: 'disbursement',
+                label: 'Disbursement',
+                render: (val) => (val ? (
+                    <DisbursementProgress
+                        compact
+                        netTotal={val.net_total}
+                        paidTotal={val.paid_total}
+                        heldAmount={val.held_amount}
+                        partialCount={val.partial_count}
+                        heldCount={val.held_count}
+                    />
+                ) : <span className="text-muted fs-12">—</span>),
             },
             {
                 key: 'status',
@@ -89,8 +108,15 @@ export const usePayrollRunTableConfig = ({
                 key: 'history',
                 onClick: onHistory,
             },
+            ...(onDisburse ? [{
+                key: 'disburse',
+                label: 'Disburse',
+                icon: 'solar:card-send-broken',
+                onClick: onDisburse,
+                visibleWhen: (row) => String(row.status || '').toUpperCase() === 'APPROVED',
+            }] : []),
         ],
-        [onView, onDelete, onHistory]
+        [onView, onDelete, onHistory, onDisburse]
     );
 
     return {

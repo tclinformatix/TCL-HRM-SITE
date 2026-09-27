@@ -13,6 +13,7 @@ import IconActionButton from '@/components/ui/buttons/IconActionButton'
 import { fmtInt, useChartHeight, useChartTheme } from '@/components/dashboard/dashboardHelpers'
 import useDashboardQuery from '@/hooks/useDashboardQuery'
 import WidgetBoundary from '../WidgetBoundary'
+import { safeHref } from '@/utils/safeNavigation'
 
 /**
  * My leave — what is left, where it went, and what is booked.
@@ -84,7 +85,7 @@ const UpcomingRow = ({ row }) => (
     </Badge>
     <IconActionButton
       as={Link}
-      href={row.deep_link}
+      href={safeHref(row.deep_link)}
       icon="solar:arrow-right-up-broken"
       variant="soft-secondary"
       label="Open this request"

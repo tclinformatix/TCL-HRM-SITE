@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, Col, Row, Spinner, Table } from 'react-bootstrap'
 import InfoAlert from '@/components/ui/InfoAlert'
-import KpiStat from '@/components/planning/KpiStat'
+import KpiStrip from '@/components/planning/KpiStrip'
+import { fmtMoney } from '@/components/planning/planningFormat'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
@@ -11,12 +12,12 @@ import useFetchList from '@/hooks/useFetchList'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import useLedgerTableConfig from './hooks/useLedgerTableConfig'
 import { showToast } from '@/utils/toast'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 import { wipApi } from '../../../utils/wipApi'
 import LedgerFilters from './components/LedgerFilters'
 
 const LedgerTab = ({ project, companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('wip-ledger')
+  const { loading: permissionsLoading, can } = useModulePermissions('wip')
   const { columns, actions } = useLedgerTableConfig()
 
   const dropdownConfig = useMemo(() => ({
@@ -194,40 +195,43 @@ const LedgerTab = ({ project, companyId }) => {
         </InfoAlert>
       )}
 
-      <Row className="g-2 mb-4">
-        <Col xs={6} md={3}>
-          <KpiStat
-            label="Capitalised"
-            value={formatAmount(summary.total_capitalized_base || summary.total_capitalized || 0)}
-            icon="solar:import-broken"
-            variant="primary"
-          />
-        </Col>
-        <Col xs={6} md={3}>
-          <KpiStat
-            label="Relieved"
-            value={formatAmount(summary.total_relieved_base || summary.total_relieved || 0)}
-            icon="solar:export-broken"
-            variant="success"
-          />
-        </Col>
-        <Col xs={6} md={3}>
-          <KpiStat
-            label="Outstanding"
-            value={formatAmount(summary.total_outstanding_base || summary.total_outstanding || 0)}
-            icon="solar:wallet-money-broken"
-            variant="warning"
-          />
-        </Col>
-        <Col xs={6} md={3}>
-          <KpiStat
-            label="Relief %"
-            value={summary.relief_pct != null ? `${summary.relief_pct}%` : '—'}
-            icon="solar:pie-chart-2-broken"
-            variant="info"
-          />
-        </Col>
-      </Row>
+      <KpiStrip
+        className="mb-4"
+        items={[
+          {
+            key: 'cap',
+            label: 'Capitalised',
+            value: fmtMoney(summary.total_capitalized_base || summary.total_capitalized || 0),
+            sub: 'Cost held in WIP',
+            icon: 'solar:import-broken',
+            variant: 'primary',
+          },
+          {
+            key: 'rel',
+            label: 'Relieved',
+            value: fmtMoney(summary.total_relieved_base || summary.total_relieved || 0),
+            sub: 'Released to cost of sales',
+            icon: 'solar:export-broken',
+            variant: 'success',
+          },
+          {
+            key: 'out',
+            label: 'Outstanding',
+            value: fmtMoney(summary.total_outstanding_base || summary.total_outstanding || 0),
+            sub: 'Still sitting on the balance sheet',
+            icon: 'solar:wallet-money-broken',
+            variant: 'warning',
+          },
+          {
+            key: 'pct',
+            label: 'Relief',
+            value: summary.relief_pct != null ? `${summary.relief_pct}%` : '—',
+            sub: 'Share of WIP already relieved',
+            icon: 'solar:pie-chart-2-broken',
+            variant: 'info',
+          },
+        ]}
+      />
 
       {showLoading && balances.length === 0 && ledger.length === 0 ? (
         <div className="text-center py-5 text-muted">
@@ -265,9 +269,9 @@ const LedgerTab = ({ project, companyId }) => {
                         <td className="small">{b.cost_center_name || '—'}</td>
                         <td className="small">{b.item_category_name || b.item_category__name || '—'}</td>
                         <td className="text-end font-monospace">{formatAmount(b.capitalized_base || b.capitalized || 0)}</td>
-                        <td className="text-end font-monospace">{formatAmount(b.relieved_base || b.relieved || 0)}</td>
+                        <td className="text-end font-monospace">{formatMoney(b.relieved_base || b.relieved || 0)}</td>
                         <td className="text-end font-monospace fw-semibold text-dark pe-3">
-                          {formatAmount(b.outstanding_base || b.outstanding || 0)}
+                          {formatMoney(b.outstanding_base || b.outstanding || 0)}
                         </td>
                       </tr>
                     ))}

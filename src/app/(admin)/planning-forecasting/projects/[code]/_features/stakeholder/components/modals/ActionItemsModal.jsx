@@ -117,7 +117,7 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
               <Form.Control
                 as="textarea"
                 rows={2}
-                value={form.description}
+                value={form.description ?? ''}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 placeholder="Describe action..."
               />
@@ -126,7 +126,7 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={employeeOptions}
-                value={form.owner}
+                value={form.owner ?? ''}
                 label="Owner"
                 placeholder="Select Owner"
                 onChange={(e) => setForm((f) => ({ ...f, owner: e.target.value }))}
@@ -137,7 +137,7 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
               <Form.Label>Due Date</Form.Label>
               <UniversalDatePicker
                 type="date"
-                value={form.due_date}
+                value={form.due_date ?? ''}
                 onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))}
               />
             </Col>
@@ -145,7 +145,7 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
             <Col md={4}>
               <UniversalSearchableDropdown
                 options={statusOptions}
-                value={form.status}
+                value={form.status ?? ''}
                 label="Status"
                 onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
                 showIcon={false}
@@ -155,7 +155,7 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
             <Col md={4}>
               <UniversalSearchableDropdown
                 options={riskOptions}
-                value={form.linked_risk}
+                value={form.linked_risk ?? ''}
                 label="Linked Risk"
                 placeholder="None"
                 onChange={(e) => setForm((f) => ({ ...f, linked_risk: e.target.value }))}
@@ -165,7 +165,7 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
             <Col md={4}>
               <UniversalSearchableDropdown
                 options={issueOptions}
-                value={form.linked_issue}
+                value={form.linked_issue ?? ''}
                 label="Linked Issue"
                 placeholder="None"
                 onChange={(e) => setForm((f) => ({ ...f, linked_issue: e.target.value }))}

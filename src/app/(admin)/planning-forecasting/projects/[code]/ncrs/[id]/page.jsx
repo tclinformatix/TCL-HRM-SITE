@@ -14,7 +14,7 @@ import { showToast } from '@/utils/toast'
 import AppButton from '@/components/ui/AppButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import { ncrApi } from '../../_features/quality/qualityApi'
 import DispositionModal from '../../_features/quality/components/modals/DispositionModal'
 import NcrModal from '../../_features/quality/components/modals/NcrModal'
@@ -45,7 +45,7 @@ export default function NcrDetailPage() {
   const closeConfirmModal = useModal()
   const editModal = useModal()
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-quality', [
+  const { loading: permissionsLoading, can } = useModulePermissions('quality-planning', [
     'view',
     'create',
     'update',
@@ -92,7 +92,7 @@ export default function NcrDetailPage() {
   }, [projectCode])
 
   const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}?tab=quality&subTab=ncrs`)
+    router.push(`/planning-forecasting/projects/${projectCode}?tab=quality&sub_tab=ncrs`)
   }
 
   const promptClose = () => {
@@ -184,7 +184,7 @@ export default function NcrDetailPage() {
   }
 
   return (
-    <PageAccessGuard featureName="project-quality" requiredAction="view">
+    <PageAccessGuard featureName='quality-planning' requiredAction="view">
       <ModuleStateGuard
         initLoading={permissionsLoading || detailLoading || utilsLoading}
         subName="Quality Management"
@@ -244,7 +244,7 @@ export default function NcrDetailPage() {
                   <DetailsField label="Raised By" value={detail.raised_by_name ? `${detail.raised_by_name} (${detail.raised_by})` : detail.raised_by} xl={3} lg={4} sm={6} />
                   <DetailsField label="Cost of Nonconformance" xl={3} lg={4} sm={6}>
                     {detail.cost_of_nonconformance != null
-                      ? formatAmount(detail.cost_of_nonconformance)
+                      ? formatMoney(detail.cost_of_nonconformance)
                       : '—'}
                   </DetailsField>
 

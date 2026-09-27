@@ -17,7 +17,7 @@ import { contractApi, contractMilestoneApi } from '../../utils/constructionApi'
 import MilestoneModal from '../../_features/contracts/modals/MilestoneModal'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
-import { formatAmount, ceilTo3Decimals } from '@/utils/numberFormatter'
+import { formatAmount, ceilTo3Decimals, formatMoney } from '@/utils/numberFormatter'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
@@ -34,7 +34,7 @@ export default function ContractDetailPage() {
     'delete',
     'audit-view',
     'audit-view-model',
-    'submit'
+    'approve'
   ])
 
   const [detail, setDetail] = useState(null)
@@ -338,6 +338,7 @@ export default function ContractDetailPage() {
               canUpdate={can.update && detail.status === 'draft'}
               canDelete={can.delete && detail.status === 'draft'}
               enableWorkflow={true}
+              canSubmit={can.approve}
               onWorkflowSuccess={() => {
                 loadDetail()
                 setRefreshKey((k) => k + 1)
@@ -455,8 +456,10 @@ export default function ContractDetailPage() {
                   <DetailsField label="Client Name" value={detail.client_name} />
                   <DetailsField label="Client Ref" value={detail.client_ref} fontMonospace />
                   <DetailsField label="Contract Type" value={staticUtils.contract_typer_choice[detail.contract_type] || detail.contract_type_display || detail.contract_type} />
-                  <DetailsField label="Contract Value" value={detail.contract_value != null ? `${formatAmount(detail.contract_value)} ${detail.currency_code || ''}` : '—'} fontMonospace />
-                  <DetailsField label="Original Value" value={detail.original_value != null ? `${formatAmount(detail.original_value)} ${detail.currency_code || ''}` : '—'} fontMonospace />
+                  <DetailsField label="Contract Value" value={detail.contract_value != null ? `${formatMoney(detail.contract_value)} ${detail.currency_code || ''}` : '—'} fontMonospace />
+                  {/* original_value is only stamped on first approval, so before that a
+                      zero is "not awarded yet", not "awarded for nothing". */}
+                  <DetailsField label="Original Value" value={Number(detail.original_value) ? `${formatMoney(detail.original_value)} ${detail.currency_code || ''}` : 'Set on approval'} fontMonospace />
                   <DetailsField label="Window" value={detail.start_date ? `${formatDate(detail.start_date)} → ${detail.completion_date ? formatDate(detail.completion_date) : '—'}` : '—'} />
                   <DetailsField label="Defect Liability" value={detail.defect_liability_days ? `${detail.defect_liability_days} days` : '—'} />
                   <DetailsField label="Approved By" value={detail.approved_by || '—'} />
@@ -542,10 +545,10 @@ export default function ContractDetailPage() {
                     </Form>
                   }
                 >
-                  <DetailsField label="Retention %" value={detail.retention_pct != null ? `${formatAmount(detail.retention_pct)}%` : '—'} fontMonospace />
-                  <DetailsField label="Retention Cap %" value={detail.retention_cap_pct != null ? `${formatAmount(detail.retention_cap_pct)}%` : '—'} fontMonospace />
-                  <DetailsField label="Advance %" value={detail.mobilization_advance_pct != null ? `${formatAmount(detail.mobilization_advance_pct)}%` : '—'} fontMonospace />
-                  <DetailsField label="Advance Recovery %" value={detail.advance_recovery_pct != null ? `${formatAmount(detail.advance_recovery_pct)}%` : '—'} fontMonospace />
+                  <DetailsField label="Retention %" value={detail.retention_pct != null ? `${formatMoney(detail.retention_pct)}%` : '—'} fontMonospace />
+                  <DetailsField label="Retention Cap %" value={detail.retention_cap_pct != null ? `${formatMoney(detail.retention_cap_pct)}%` : '—'} fontMonospace />
+                  <DetailsField label="Advance %" value={detail.mobilization_advance_pct != null ? `${formatMoney(detail.mobilization_advance_pct)}%` : '—'} fontMonospace />
+                  <DetailsField label="Advance Recovery %" value={detail.advance_recovery_pct != null ? `${formatMoney(detail.advance_recovery_pct)}%` : '—'} fontMonospace />
                   <DetailsField label="Price Escalation" value={detail.has_escalation ? 'Yes' : 'No'} />
                   {detail.has_escalation && (
                     <DetailsField

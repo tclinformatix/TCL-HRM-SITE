@@ -148,6 +148,13 @@ const EditWorkOrderModal = ({ show, onHide, detail, onSaved }) => {
       showToast('Team is required.', 'warning')
       return
     }
+    // On create a blank number is auto-generated; on edit the work order already
+    // has one, and `wo_no` is NOT NULL -- so blanking the box was a 400, not a
+    // request to re-generate.
+    if (!form.wo_no?.trim()) {
+      showToast('WO number is required.', 'warning')
+      return
+    }
     if (form.start_date && form.due_date) {
       const start = new Date(form.start_date)
       const due = new Date(form.due_date)
@@ -164,7 +171,7 @@ const EditWorkOrderModal = ({ show, onHide, detail, onSaved }) => {
         issued_to_type: form.issued_to_type,
         subcontractor: form.issued_to_type === 'subcontractor' ? form.subcontractor : null,
         team: form.issued_to_type === 'own_team' ? form.team : null,
-        wo_no: form.wo_no || null,
+        wo_no: form.wo_no.trim(),
         scope_description: form.scope_description || '',
         schedule_task: form.schedule_task || null,
         start_date: form.start_date || null,
@@ -190,7 +197,7 @@ const EditWorkOrderModal = ({ show, onHide, detail, onSaved }) => {
         <Modal.Body>
           <Row className="g-3">
             <Col md={6}>
-              <Form.Label>WO No</Form.Label>
+              <Form.Label>WO No <span className="text-danger">*</span></Form.Label>
               <Form.Control
                 value={form.wo_no || ''}
                 onChange={(e) => set('wo_no', e.target.value)}

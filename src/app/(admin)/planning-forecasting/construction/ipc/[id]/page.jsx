@@ -18,7 +18,7 @@ import StatusBadge from '@/components/ui/StatusBadge'
 import { ipcApi } from '../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import PostReceiptModal from '../../_features/billing/ipc/modals/PostReceiptModal'
@@ -60,12 +60,12 @@ export default function IpcDetailPage() {
   const router = useRouter()
   const id = params.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions('billing-ipc', [
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-billing', [
     'view',
     'create',
     'update',
     'delete',
-    'submit',
+    'certify',
     'post',
     'audit-view',
     'audit-view-model',
@@ -235,7 +235,7 @@ export default function IpcDetailPage() {
   )
 
   return (
-    <PageAccessGuard featureName="billing-ipc" requiredAction="view">
+    <PageAccessGuard featureName='construction-billing' requiredAction="view">
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
@@ -272,6 +272,7 @@ export default function IpcDetailPage() {
               submitting={submitting}
               canDelete={can.delete && ['draft', 'rejected'].includes(detail.status)}
               enableWorkflow={true}
+              canSubmit={can.certify}
               onWorkflowSuccess={() => {
                 loadDetail()
                 setRefreshKey((k) => k + 1)
@@ -288,14 +289,14 @@ export default function IpcDetailPage() {
                   isEditing={isEditing}
                   editContent={editContent}
                 >
-                  <DetailsField label="Gross Work Value" value={detail.gross_work_value != null ? formatAmount(detail.gross_work_value) : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="Escalation Value" value={detail.escalation_amount != null ? `+${formatAmount(detail.escalation_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="Retention Value" value={detail.retention_amount != null ? `−${formatAmount(detail.retention_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="Advance Recovery" value={detail.advance_recovery_amount != null ? `−${formatAmount(detail.advance_recovery_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="VAT Value" value={detail.vat_amount != null ? `+${formatAmount(detail.vat_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="Withholding Tax" value={detail.tax_amount != null ? `−${formatAmount(detail.tax_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="Net Certified Amount" value={detail.net_certified_amount != null ? formatAmount(detail.net_certified_amount) : '—'} fontMonospace className="fw-semibold text-primary" xl={3} lg={3} md={6} />
-                  <DetailsField label="Previous Cum. Value" value={detail.previous_cum_value != null ? formatAmount(detail.previous_cum_value) : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Gross Work Value" value={detail.gross_work_value != null ? formatMoney(detail.gross_work_value) : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Escalation Value" value={detail.escalation_amount != null ? `+${formatMoney(detail.escalation_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Retention Value" value={detail.retention_amount != null ? `−${formatMoney(detail.retention_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Advance Recovery" value={detail.advance_recovery_amount != null ? `−${formatMoney(detail.advance_recovery_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="VAT Value" value={detail.vat_amount != null ? `+${formatMoney(detail.vat_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Withholding Tax" value={detail.tax_amount != null ? `−${formatMoney(detail.tax_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Net Certified Amount" value={detail.net_certified_amount != null ? formatMoney(detail.net_certified_amount) : '—'} fontMonospace className="fw-semibold text-primary" xl={3} lg={3} md={6} />
+                  <DetailsField label="Previous Cum. Value" value={detail.previous_cum_value != null ? formatMoney(detail.previous_cum_value) : '—'} fontMonospace xl={3} lg={3} md={6} />
                   <DetailsField label="IPC Date" value={detail.created_at ? formatDate(detail.created_at) : '—'} xl={3} lg={3} md={6} />
                   <DetailsField label="Billing Period" value={detail.period_from ? `${formatDate(detail.period_from)} to ${detail.period_to ? formatDate(detail.period_to) : '—'}` : '—'} xl={3} lg={3} md={6} />
                   <DetailsField label="Journal Reference" value={detail.journal_doc_no || '—'} fontMonospace xl={3} lg={3} md={6} />

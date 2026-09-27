@@ -8,7 +8,7 @@ import InfoAlert from '@/components/ui/InfoAlert'
 import KpiStat from '@/components/planning/KpiStat'
 import TableView from '@/components/table/TableView'
 import { showToast } from '@/utils/toast'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import { forecastApi } from '../../utils/budgetApi'
 import { useForecastTableConfig } from '../../hooks/useForecastTableConfig'
 
@@ -76,7 +76,7 @@ export default function ForecastTab({
             <Col xs={6} md={3}>
               <KpiStat
                 label="BAC"
-                value={formatAmount(latestForecast.bac_base || 0)}
+                value={formatMoney(latestForecast.bac_base || 0)}
                 icon="solar:wallet-broken"
                 variant="primary"
               />
@@ -84,7 +84,7 @@ export default function ForecastTab({
             <Col xs={6} md={3}>
               <KpiStat
                 label="Actual"
-                value={formatAmount(latestForecast.actual_base || 0)}
+                value={formatMoney(latestForecast.actual_base || 0)}
                 icon="solar:bill-list-broken"
                 variant="info"
               />
@@ -100,7 +100,7 @@ export default function ForecastTab({
             <Col xs={6} md={3}>
               <KpiStat
                 label="EAC"
-                value={formatAmount(latestForecast.eac_base || 0)}
+                value={formatMoney(latestForecast.eac_base || 0)}
                 icon="solar:compass-broken"
                 variant="warning"
               />

@@ -25,84 +25,94 @@ const PowerInterestGrid = ({ rows = [] }) => {
     2: 'High'
   }
 
+  // The engine (engine_core/stakeholder/matrix.py) folds `medium` into the low
+  // half and answers one of four quadrants. That value is what the register
+  // table prints in its Quadrant column and what the dashboards roll up.
+  //
+  // This grid keeps three-level axes, because "medium" is worth seeing, but it
+  // colours every cell by the quadrant the engine would assign it. The two used
+  // to disagree on screen: a medium/medium stakeholder sat in an unlabelled
+  // middle cell while the table filed them under Monitor and the Monitor cell
+  // itself read "No low-priority stakeholders".
+  const HIGH = 2
+  const quadrantOf = (inf, intr) =>
+    inf === HIGH
+      ? (intr === HIGH ? 'manage_closely' : 'keep_satisfied')
+      : (intr === HIGH ? 'keep_informed' : 'monitor')
+
+  // Where a quadrant's label and empty state are drawn: the outermost cell of
+  // its band, so a band covering several cells is still announced exactly once.
+  const ANCHORS = {
+    manage_closely: '2-2',
+    keep_satisfied: '2-0',
+    keep_informed: '0-2',
+    monitor: '0-0'
+  }
+
+  const bandCounts = useMemo(() => {
+    const order = { high: 2, medium: 1, low: 0 }
+    const counts = { manage_closely: 0, keep_satisfied: 0, keep_informed: 0, monitor: 0 }
+    rows.forEach((s) => {
+      counts[quadrantOf(order[s.influence] ?? 0, order[s.interest] ?? 0)] += 1
+    })
+    return counts
+  }, [rows])
+
   const getCellConfig = (inf, intr) => {
-    // High-High: Manage Closely
-    if (inf === 2 && intr === 2) {
+    const quadrant = quadrantOf(inf, intr)
+    // High influence + high interest: Manage Closely
+    if (quadrant === 'manage_closely') {
       return {
         strategy: 'Manage Closely',
         subtitle: 'Key players: Focus efforts & update frequently',
-        bg: 'linear-gradient(135deg, rgba(239, 68, 68, 0.05) 0%, rgba(239, 68, 68, 0.01) 100%)',
-        border: 'rgba(239, 68, 68, 0.15)',
+        tint: '239, 68, 68', // rose
         color: '#e11d48', // rose-600
         badgeBg: 'rgba(255, 228, 230, 0.8)', // rose-100
         avatarBg: 'linear-gradient(135deg, #ffe4e6 0%, #fecaca 100%)',
         avatarText: '#9f1239',
         icon: 'solar:fire-bold-duotone',
-        emptyText: 'No critical key players',
-        activeBorder: 'rgba(225, 29, 72, 0.4)'
+        emptyText: 'No critical key players'
       }
     }
-    // High-Low: Keep Satisfied
-    if (inf === 2 && intr === 0) {
+    // High influence, anything short of high interest: Keep Satisfied
+    if (quadrant === 'keep_satisfied') {
       return {
         strategy: 'Keep Satisfied',
         subtitle: 'Meet their needs & avoid information overload',
-        bg: 'linear-gradient(135deg, rgba(245, 158, 11, 0.05) 0%, rgba(245, 158, 11, 0.01) 100%)',
-        border: 'rgba(245, 158, 11, 0.15)',
+        tint: '245, 158, 11', // amber
         color: '#d97706', // amber-600
         badgeBg: 'rgba(254, 243, 199, 0.8)', // amber-100
         avatarBg: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
         avatarText: '#78350f',
         icon: 'solar:crown-bold-duotone',
-        emptyText: 'No high-influence stakeholders',
-        activeBorder: 'rgba(245, 158, 11, 0.4)'
+        emptyText: 'No high-influence stakeholders'
       }
     }
-    // Low-High: Keep Informed
-    if (inf === 0 && intr === 2) {
+    // High interest without high influence: Keep Informed
+    if (quadrant === 'keep_informed') {
       return {
         strategy: 'Keep Informed',
         subtitle: 'Consult & show consideration; keep updated',
-        bg: 'linear-gradient(135deg, rgba(14, 165, 233, 0.05) 0%, rgba(14, 165, 233, 0.01) 100%)',
-        border: 'rgba(14, 165, 233, 0.15)',
+        tint: '14, 165, 233', // sky
         color: '#0284c7', // sky-600
         badgeBg: 'rgba(224, 242, 254, 0.8)', // sky-100
         avatarBg: 'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%)',
         avatarText: '#0369a1',
         icon: 'solar:bell-bing-bold-duotone',
-        emptyText: 'No high-interest stakeholders',
-        activeBorder: 'rgba(14, 165, 233, 0.4)'
+        emptyText: 'No high-interest stakeholders'
       }
     }
-    // Low-Low: Monitor
-    if (inf === 0 && intr === 0) {
-      return {
-        strategy: 'Monitor',
-        subtitle: 'Minimal effort; monitor periodically',
-        bg: 'linear-gradient(135deg, rgba(100, 116, 139, 0.05) 0%, rgba(100, 116, 139, 0.01) 100%)',
-        border: 'rgba(100, 116, 139, 0.15)',
-        color: '#475569', // slate-600
-        badgeBg: 'rgba(241, 245, 249, 0.8)', // slate-100
-        avatarBg: 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%)',
-        avatarText: '#334155',
-        icon: 'solar:eye-scan-bold-duotone',
-        emptyText: 'No low-priority stakeholders',
-        activeBorder: 'rgba(100, 116, 139, 0.4)'
-      }
-    }
-    // Neutral middle / other cells
+    // Everything else -- the low/medium block: Monitor
     return {
-      strategy: '',
-      subtitle: '',
-      bg: 'linear-gradient(135deg, rgba(248, 250, 252, 0.6) 0%, rgba(241, 245, 249, 0.3) 100%)',
-      border: 'rgba(226, 232, 240, 0.8)',
-      color: '#64748b',
-      badgeBg: 'transparent',
-      avatarBg: 'linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%)',
-      avatarText: '#4b5563',
-      icon: null,
-      emptyText: '',
-      activeBorder: 'rgba(203, 213, 225, 0.5)'
+      strategy: 'Monitor',
+      subtitle: 'Minimal effort; monitor periodically',
+      tint: '100, 116, 139', // slate
+      color: '#475569', // slate-600
+      badgeBg: 'rgba(241, 245, 249, 0.8)', // slate-100
+      avatarBg: 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%)',
+      avatarText: '#334155',
+      icon: 'solar:eye-scan-bold-duotone',
+      emptyText: 'No low-priority stakeholders'
     }
   }
 
@@ -120,15 +130,34 @@ const PowerInterestGrid = ({ rows = [] }) => {
           transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
           border-radius: 12px;
           position: relative;
+          /* A wash of the quadrant's own colour over whatever the card sits on,
+             never a fixed surface. The five neutral cells used to be painted a
+             literal near-white (rgba(248,250,252,.6)) from an inline style, so
+             in dark mode they came back as bright slabs that read louder than
+             the four quadrants that actually mean something. */
+          background: linear-gradient(135deg, rgba(var(--cell-tint), 0.05) 0%, rgba(var(--cell-tint), 0.01) 100%);
+          border-color: rgba(var(--cell-tint), 0.15) !important;
         }
         .grid-cell:hover {
           transform: translateY(-2px);
           box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.08), 0 4px 8px -2px rgba(0, 0, 0, 0.03);
-          border-color: var(--active-border) !important;
+          border-color: rgba(var(--cell-tint), 0.4) !important;
+        }
+        /* A 5%-alpha wash disappears against a dark card; these steps are what
+           make the grid legible as a grid in dark mode. */
+        [data-bs-theme="dark"] .grid-cell {
+          background: linear-gradient(135deg, rgba(var(--cell-tint), 0.16) 0%, rgba(var(--cell-tint), 0.05) 100%);
+          border-color: rgba(var(--cell-tint), 0.32) !important;
+        }
+        [data-bs-theme="dark"] .grid-cell:hover {
+          border-color: rgba(var(--cell-tint), 0.55) !important;
         }
         .dot-grid {
           background-image: radial-gradient(rgba(148, 163, 184, 0.08) 1.2px, transparent 1.2px);
           background-size: 14px 14px;
+        }
+        [data-bs-theme="dark"] .dot-grid {
+          background-image: radial-gradient(rgba(203, 213, 225, 0.10) 1.2px, transparent 1.2px);
         }
         .stakeholder-card {
           background: var(--bs-card-bg);
@@ -185,7 +214,7 @@ const PowerInterestGrid = ({ rows = [] }) => {
         .cell-description {
           font-size: 9px;
           font-weight: 500;
-          color: #64748b;
+          color: var(--bs-secondary-color);
           margin-top: 2px;
           opacity: 0.8;
         }
@@ -197,7 +226,7 @@ const PowerInterestGrid = ({ rows = [] }) => {
             <IconifyIcon icon="solar:tuning-square-2-bold-duotone" className="text-primary" style={{ fontSize: '20px' }} />
           </div>
           <div>
-            <h6 className="fw-bold mb-0" style={{ color: '#0f172a', fontSize: '15px', letterSpacing: '-0.2px' }}>
+            <h6 className="fw-bold mb-0 text-body" style={{ fontSize: '15px', letterSpacing: '-0.2px' }}>
               Power / Interest Matrix
             </h6>
             <span className="text-muted" style={{ fontSize: '11.5px' }}>Stakeholder classification & engagement strategy</span>
@@ -219,9 +248,8 @@ const PowerInterestGrid = ({ rows = [] }) => {
             writingMode: 'vertical-rl',
             transform: 'rotate(180deg)',
             paddingRight: '16px',
-            borderRight: '1.5px solid #f1f5f9',
-            marginRight: '12px',
-            color: '#64748b'
+            borderRight: '1.5px solid var(--bs-border-color)',
+            marginRight: '12px'
           }}
         >
           <span className="text-secondary" style={{ fontWeight: 700 }}>Influence</span>
@@ -243,7 +271,7 @@ const PowerInterestGrid = ({ rows = [] }) => {
                 {/* Y-Axis Row Headers */}
                 <div
                   className="d-flex align-items-center justify-content-end pe-3 text-muted fw-semibold select-none"
-                  style={{ fontSize: '11px', width: '60px', letterSpacing: '0.3px', color: '#64748b' }}
+                  style={{ fontSize: '11px', width: '60px', letterSpacing: '0.3px' }}
                 >
                   {influenceLabels[inf]}
                 </div>
@@ -251,22 +279,23 @@ const PowerInterestGrid = ({ rows = [] }) => {
                 {/* Grid Cells */}
                 {[0, 1, 2].map((intr) => {
                   const items = grid[`${inf}-${intr}`] || []
+                  const quadrant = quadrantOf(inf, intr)
                   const config = getCellConfig(inf, intr)
+                  const isAnchor = ANCHORS[quadrant] === `${inf}-${intr}`
                   const hasItems = items.length > 0
 
                   return (
                     <div
                       key={`${inf}-${intr}`}
                       className="grid-cell p-3 border dot-grid d-flex flex-column justify-content-start gap-3"
+                      title={`${config.strategy} — ${influenceLabels[inf].toLowerCase()} influence, ${interestLabels[intr].toLowerCase()} interest`}
                       style={{
-                        background: config.bg,
-                        borderColor: config.border,
                         minHeight: '145px',
-                        '--active-border': config.activeBorder
+                        '--cell-tint': config.tint
                       }}
                     >
-                      {/* Strategy Header */}
-                      {config.strategy && (
+                      {/* Strategy header: once per band, on its outer cell */}
+                      {isAnchor && (
                         <div className="d-flex flex-column">
                           <span
                             className="fw-bold text-uppercase select-none px-2 py-0.5 rounded d-inline-block align-self-start"
@@ -330,8 +359,9 @@ const PowerInterestGrid = ({ rows = [] }) => {
                           })}
                         </div>
                       ) : (
-                        // Empty states
-                        (config.strategy ? (
+                        // The empty state speaks for the whole band, so it is
+                        // drawn on the anchor and only while the band is empty.
+                        (isAnchor && bandCounts[quadrant] === 0 ? (
                           <div
                             className="d-flex flex-column align-items-center justify-content-center flex-grow-1 text-center py-3 px-2 rounded-3 select-none"
                             style={{
@@ -345,7 +375,7 @@ const PowerInterestGrid = ({ rows = [] }) => {
                               style={{ fontSize: '20px', color: config.color, opacity: 0.5 }}
                               className="mb-1.5"
                             />
-                            <span style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 500 }}>
+                            <span className="text-muted" style={{ fontSize: '10px', fontWeight: 500 }}>
                               {config.emptyText || 'No stakeholders'}
                             </span>
                           </div>
@@ -368,7 +398,7 @@ const PowerInterestGrid = ({ rows = [] }) => {
               <div
                 key={`col-label-${intr}`}
                 className="text-center text-muted fw-semibold pt-2 select-none"
-                style={{ fontSize: '11px', letterSpacing: '0.3px', color: '#64748b' }}
+                style={{ fontSize: '11px', letterSpacing: '0.3px' }}
               >
                 {interestLabels[intr]}
               </div>
@@ -382,9 +412,8 @@ const PowerInterestGrid = ({ rows = [] }) => {
               fontSize: '10px',
               textTransform: 'uppercase',
               letterSpacing: '1px',
-              borderTop: '1.5px solid #f1f5f9',
-              marginTop: '16px',
-              color: '#64748b'
+              borderTop: '1.5px solid var(--bs-border-color)',
+              marginTop: '16px'
             }}
           >
             <span className="text-secondary" style={{ fontWeight: 700 }}>Interest</span>

@@ -32,7 +32,7 @@ export default function AiInsightsHubView() {
   const projectCode = decodeURIComponent(params.code)
   const SCOPE_LEVEL = 'project'
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-ai-insights', ['view', 'run', 'update'])
+  const { loading: permissionsLoading, can } = useModulePermissions('pf-ai', ['view', 'run', 'configure'])
   const canRun = can.run
 
   const [summary, setSummary] = useState(null)
@@ -63,21 +63,21 @@ export default function AiInsightsHubView() {
     }
   }, [projectCode])
 
+  const loadSummary = useCallback(async () => {
+    const s = await insightApi.executiveSummary(SCOPE_LEVEL, projectCode).catch(() => null)
+    setSummary(s?.data || s)
+  }, [projectCode])
+
   const loadAll = useCallback(async () => {
     setLoading(true)
     try {
-      const [s] = await Promise.all([
-        insightApi.executiveSummary(SCOPE_LEVEL, projectCode).catch(() => null),
-        loadPredictions(),
-        loadInsights(),
-      ])
-      setSummary(s?.data || s)
+      await Promise.all([loadSummary(), loadPredictions(), loadInsights()])
     } catch (err) {
       showToast(err.message || 'Failed to load AI insights.', 'danger')
     } finally {
       setLoading(false)
     }
-  }, [projectCode, loadPredictions, loadInsights])
+  }, [loadSummary, loadPredictions, loadInsights])
 
   useEffect(() => {
     loadAll()
@@ -101,7 +101,16 @@ export default function AiInsightsHubView() {
           await loadPredictions()
           tries += 1
           if (tries < 5) poll()
-          else setRunning(null)
+          else {
+            setRunning(null)
+            // The summary counts the active forecasts and the inbox holds the
+            // early-warnings a prediction can trip, so both go stale the moment
+            // one runs. Polling refreshed only the prediction cards, leaving
+            // "No active forecasts for this project yet" sitting above nine of
+            // them until the page was reloaded by hand.
+            loadSummary()
+            loadInsights()
+          }
         }, 3000)
       }
       poll()
@@ -109,7 +118,7 @@ export default function AiInsightsHubView() {
       showToast(err.message || 'Failed to queue prediction.', 'danger')
       setRunning(null)
     }
-  }, [projectCode, loadPredictions])
+  }, [projectCode, loadPredictions, loadSummary, loadInsights])
 
   const openDetail = useCallback(async (id) => {
     setDetailLoading(true)

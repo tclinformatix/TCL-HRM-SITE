@@ -205,6 +205,14 @@ const UomConversionDetailsPage = () => {
           return 'Invalid chars'
         }
 
+        // The expression is evaluated below, so after the known names are
+        // removed only arithmetic may remain. Letters alone were not enough:
+        // []()!+ spell arbitrary code without any, and stored formulas are
+        // previewed by other users.
+        if (!/^[0-9\s.+\-*/%(),]*$/.test(sanitized)) {
+          return 'Invalid chars'
+        }
+
         let jsExpr = translateFloorDivision(expr)
 
         const varKeys = Object.keys(variableTypes || {})

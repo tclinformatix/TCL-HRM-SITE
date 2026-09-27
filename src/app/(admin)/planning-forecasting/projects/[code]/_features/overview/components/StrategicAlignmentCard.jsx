@@ -26,7 +26,7 @@ export default function StrategicAlignmentCard({
   const [goalHistoryOpen, setGoalHistoryOpen] = useState(false)
   const [goalModelHistoryOpen, setGoalModelHistoryOpen] = useState(false)
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-strategic-alignment')
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-portfolio')
 
   // Aligned goals state & fetch loader
   const [alignedGoals, setAlignedGoals] = useState([])

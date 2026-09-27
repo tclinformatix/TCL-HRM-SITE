@@ -20,7 +20,7 @@ import EditPackageModal from '../../_features/subcontracts/packages/modals/EditP
 import usePackageLinesTableConfig from '../../_features/subcontracts/packages/hooks/usePackageLinesTableConfig'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 
@@ -30,7 +30,7 @@ export default function SubcontractPackageDetailPage() {
   const searchParams = useSearchParams()
   const id = params.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions('subcontract-packages')
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-contract')
 
   const [detail, setDetail] = useState(null)
   const [lines, setLines] = useState([])
@@ -196,7 +196,7 @@ export default function SubcontractPackageDetailPage() {
 
 
   return (
-    <PageAccessGuard featureName="construction-subcontracts" requiredAction="view">
+    <PageAccessGuard featureName='construction-contract' requiredAction="view">
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
@@ -230,6 +230,7 @@ export default function SubcontractPackageDetailPage() {
               canUpdate={canEdit}
               canDelete={canDelete}
               enableWorkflow={false}
+              canSubmit={can.update}
               extraActions={
                 canAward && (
                   <AppButton
@@ -265,7 +266,7 @@ export default function SubcontractPackageDetailPage() {
                   )}
                   <DetailsField
                     label="Value"
-                    value={detail.package_value != null ? `${formatAmount(detail.package_value)} ${detail.currency_code || ''}` : '—'}
+                    value={detail.package_value != null ? `${formatMoney(detail.package_value)} ${detail.currency_code || ''}` : '—'}
                     fontMonospace
                     className="fw-semibold text-primary"
                   />

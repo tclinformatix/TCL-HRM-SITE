@@ -7,16 +7,21 @@ import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Toolti
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import KpiStat from '@/components/planning/KpiStat'
+import ChartPanel from '@/components/planning/ChartPanel'
 import StatusBadge from '@/components/planning/StatusBadge'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
+import { useChartTheme } from '@/components/dashboard/dashboardHelpers'
 import { forecastScheduleApi, simulationApi } from '../../utils/forecastApi'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend)
 
 const daysBetween = (a, b) => { if (!a || !b) return 0; return Math.round((new Date(b) - new Date(a)) / 86400000) }
 
-export default function MonteCarloTab({ scheduleId, can, triggerConfirm }) {
+export default function MonteCarloTab({ scheduleId, can, triggerConfirm, projectCode }) {
+  // Gridlines and tick labels were pinned to light-mode slate, so in dark mode
+  // the chart drew a near-white grid over a dark card.
+  const { gridColor, labelColor } = useChartTheme()
   const [sim, setSim] = useState(null)
   const [running, setRunning] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -136,7 +141,7 @@ export default function MonteCarloTab({ scheduleId, can, triggerConfirm }) {
         title: {
           display: true,
           text: 'days later than P10',
-          color: '#475569',
+          color: labelColor,
           font: {
             family: 'Inter, system-ui, -apple-system, sans-serif',
             size: 11,
@@ -144,13 +149,13 @@ export default function MonteCarloTab({ scheduleId, can, triggerConfirm }) {
           },
         },
         grid: {
-          color: '#f1f5f9',
+          color: gridColor,
         },
         border: {
           display: false,
         },
         ticks: {
-          color: '#64748b',
+          color: labelColor,
           font: {
             family: 'Inter, system-ui, -apple-system, sans-serif',
             size: 11,
@@ -169,7 +174,7 @@ export default function MonteCarloTab({ scheduleId, can, triggerConfirm }) {
           display: false,
         },
         ticks: {
-          color: '#64748b',
+          color: labelColor,
           font: {
             family: 'Inter, system-ui, -apple-system, sans-serif',
             size: 12,
@@ -179,7 +184,7 @@ export default function MonteCarloTab({ scheduleId, can, triggerConfirm }) {
         },
       },
     },
-  }), [])
+  }), [gridColor, labelColor])
 
   return (
     <>
@@ -200,7 +205,12 @@ export default function MonteCarloTab({ scheduleId, can, triggerConfirm }) {
             <Col xs={6} md={3}><KpiStat label="P90 finish" value={sim.p90_finish ? formatDate(sim.p90_finish) : '—'} icon="solar:calendar-broken" variant="danger" /></Col>
           </Row>
           <div className="text-muted small mb-2">Mean: {sim.mean_finish ? formatDate(sim.mean_finish) : '—'} · Std dev: {sim.std_dev_days ?? '—'} days · {sim.iterations} iterations</div>
-          <div style={{ minHeight: 280 }}><Bar data={chartData} options={options} height={280} /></div>
+          <ChartPanel
+            title="Monte Carlo — finish-date distribution"
+            subtitle={`${sim.iterations} iterations · P50 ${sim.p50_finish ? formatDate(sim.p50_finish) : '—'}`}
+            scope={projectCode}>
+            <div style={{ minHeight: 280 }}><Bar data={chartData} options={options} height={280} /></div>
+          </ChartPanel>
         </>
       )}
     </>

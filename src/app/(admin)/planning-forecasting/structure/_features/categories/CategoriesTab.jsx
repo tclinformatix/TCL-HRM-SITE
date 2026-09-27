@@ -17,7 +17,7 @@ import { useCategoriesTableConfig } from './hooks/useCategoriesTableConfig'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 export default function CategoriesTab({ companyId }) {
-  const { loading: permissionsLoading, can } = useModulePermissions('portfolio-categories')
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-portfolio')
 
   const {
     page,

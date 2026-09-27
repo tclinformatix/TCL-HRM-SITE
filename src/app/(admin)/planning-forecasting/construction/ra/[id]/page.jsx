@@ -17,7 +17,7 @@ import StatusBadge from '@/components/ui/StatusBadge'
 import { raBillApi } from '../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import PayRaModal from '../../_features/billing/ra/modals/PayRaModal'
@@ -62,12 +62,12 @@ export default function RaDetailPage() {
   const router = useRouter()
   const id = params.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions('billing-ra', [
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-billing', [
     'view',
     'create',
     'update',
     'delete',
-    'submit',
+    'certify',
     'post',
     'audit-view',
     'audit-view-model',
@@ -260,7 +260,7 @@ export default function RaDetailPage() {
   )
 
   return (
-    <PageAccessGuard featureName="billing-ra" requiredAction="view">
+    <PageAccessGuard featureName='construction-billing' requiredAction="view">
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
@@ -297,6 +297,7 @@ export default function RaDetailPage() {
               submitting={submitting}
               canDelete={can.delete && ['draft', 'rejected'].includes(detail.status)}
               enableWorkflow={true}
+              canSubmit={can.certify}
               onWorkflowSuccess={() => {
                 loadDetail()
                 setRefreshKey((k) => k + 1)
@@ -313,15 +314,15 @@ export default function RaDetailPage() {
                   isEditing={isEditing}
                   editContent={editContent}
                 >
-                  <DetailsField label="Gross Work Value" value={detail.gross_work_value != null ? formatAmount(detail.gross_work_value) : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="Escalation Value" value={detail.escalation_amount != null ? `+${formatAmount(detail.escalation_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="Material Recovery" value={detail.material_recovery_amount != null ? `−${formatAmount(detail.material_recovery_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="Retention Value" value={detail.retention_amount != null ? `−${formatAmount(detail.retention_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="Advance Recovery" value={detail.advance_recovery_amount != null ? `−${formatAmount(detail.advance_recovery_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="VAT Value" value={detail.vat_amount != null ? `+${formatAmount(detail.vat_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="AIT Value" value={detail.ait_amount != null ? `−${formatAmount(detail.ait_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
-                  <DetailsField label="Net Payable Amount" value={detail.net_payable_amount != null ? formatAmount(detail.net_payable_amount) : '—'} fontMonospace className="fw-semibold text-primary" xl={3} lg={3} md={6} />
-                  <DetailsField label="Previous Cum. Value" value={detail.previous_cum_value != null ? formatAmount(detail.previous_cum_value) : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Gross Work Value" value={detail.gross_work_value != null ? formatMoney(detail.gross_work_value) : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Escalation Value" value={detail.escalation_amount != null ? `+${formatMoney(detail.escalation_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Material Recovery" value={detail.material_recovery_amount != null ? `−${formatMoney(detail.material_recovery_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Retention Value" value={detail.retention_amount != null ? `−${formatMoney(detail.retention_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Advance Recovery" value={detail.advance_recovery_amount != null ? `−${formatMoney(detail.advance_recovery_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="VAT Value" value={detail.vat_amount != null ? `+${formatMoney(detail.vat_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="AIT Value" value={detail.ait_amount != null ? `−${formatMoney(detail.ait_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Net Payable Amount" value={detail.net_payable_amount != null ? formatMoney(detail.net_payable_amount) : '—'} fontMonospace className="fw-semibold text-primary" xl={3} lg={3} md={6} />
+                  <DetailsField label="Previous Cum. Value" value={detail.previous_cum_value != null ? formatMoney(detail.previous_cum_value) : '—'} fontMonospace xl={3} lg={3} md={6} />
                   <DetailsField label="RA Date" value={detail.created_at ? formatDate(detail.created_at) : '—'} xl={3} lg={3} md={6} />
                   <DetailsField label="Billing Period" value={detail.period_from ? `${formatDate(detail.period_from)} to ${detail.period_to ? formatDate(detail.period_to) : '—'}` : '—'} xl={3} lg={3} md={6} />
                   <DetailsField label="Journal Reference" value={detail.journal_doc_no || detail.ap_payable_ref || '—'} fontMonospace xl={3} lg={3} md={6} />

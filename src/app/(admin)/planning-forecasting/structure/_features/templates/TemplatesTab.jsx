@@ -21,7 +21,7 @@ import { useTemplatesTableConfig } from './hooks/useTemplatesTableConfig'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 export default function TemplatesTab({ companyId }) {
-  const { loading: permissionsLoading, can } = useModulePermissions('portfolio-templates')
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-portfolio')
 
   const {
     page,

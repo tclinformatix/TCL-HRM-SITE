@@ -23,7 +23,7 @@ export default function BaselineTab({
   statusOptions = [],
 }) {
   const router = useRouter()
-  const { loading: permissionsLoading, can } = useModulePermissions('project-baseline')
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-scope')
 
   // 1. Fetch Paginated List
   const {

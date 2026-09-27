@@ -119,7 +119,7 @@ const ReliefLineModal = ({ show, onHide, reliefId, companyId, line, onSaved }) =
           <Form.Label>Cost Center</Form.Label>
           <UniversalSearchableDropdown
             options={costCenterOptions}
-            value={form.cost_center}
+            value={form.cost_center ?? ''}
             onChange={(e) => set('cost_center', e.target.value)}
             placeholder="Select cost center (optional)"
             showIcon={false}
@@ -129,7 +129,7 @@ const ReliefLineModal = ({ show, onHide, reliefId, companyId, line, onSaved }) =
           <Form.Label>Item Category <span className="text-danger">*</span></Form.Label>
           <UniversalSearchableDropdown
             options={itemCategoryOptions}
-            value={form.item_category}
+            value={form.item_category ?? ''}
             onChange={(e) => set('item_category', e.target.value)}
             placeholder="Select item category"
             showIcon={false}
@@ -140,7 +140,7 @@ const ReliefLineModal = ({ show, onHide, reliefId, companyId, line, onSaved }) =
           <Form.Control
             type="number"
             step="0.001"
-            value={form.amount_base}
+            value={form.amount_base ?? ''}
             onChange={(e) => set('amount_base', e.target.value)}
             placeholder="0.000"
             required

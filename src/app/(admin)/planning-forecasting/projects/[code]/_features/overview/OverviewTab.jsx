@@ -16,7 +16,7 @@ export default function OverviewTab({
   noProfile,
   loadProfile,
 }) {
-  const { loading: permissionsLoading, can } = useModulePermissions('project-overview')
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-schedule')
 
   const {
     priority_levels,

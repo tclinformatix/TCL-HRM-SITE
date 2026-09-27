@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Col, Row, Spinner } from 'react-bootstrap'
+import { Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
-import KpiStat from '@/components/planning/KpiStat'
+import KpiStrip from '@/components/planning/KpiStrip'
+import { fmtMoney } from '@/components/planning/planningFormat'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
 import { showToast } from '@/utils/toast'
-import { formatAmount } from '@/utils/numberFormatter'
 import { qualityKpiApi } from '../../qualityApi'
 import useKpisTableConfig from '../../hooks/useKpisTableConfig'
 
@@ -91,58 +91,59 @@ const KpisTab = ({ projectCode, can }) => {
           ) : (
             <>
               {latest && (
-                <Row className="g-3 mb-4">
-                  <Col xl={2} lg={4} sm={6}>
-                    <KpiStat
-                      label="Non-conformance Cost"
-                      value={formatAmount(latest.cost_of_nonconformance)}
-                      icon="solar:bill-cross-broken"
-                      variant="danger"
-                    />
-                  </Col>
-                  <Col xl={2} lg={4} sm={6}>
-                    <KpiStat
-                      label="Defect Density"
-                      value={latest.defect_density}
-                      sub="per KLOC"
-                      icon="solar:bug-minimalistic-broken"
-                      variant="warning"
-                    />
-                  </Col>
-                  <Col xl={2} lg={4} sm={6}>
-                    <KpiStat
-                      label="First Pass Yield"
-                      value={`${latest.first_pass_yield}%`}
-                      icon="solar:verified-check-broken"
-                      variant="success"
-                    />
-                  </Col>
-                  <Col xl={2} lg={4} sm={6}>
-                    <KpiStat
-                      label="Inspection Pass Rate"
-                      value={`${latest.inspection_pass_rate}%`}
-                      icon="solar:checklist-minimalistic-broken"
-                      variant="info"
-                    />
-                  </Col>
-                  <Col xl={2} lg={4} sm={6}>
-                    <KpiStat
-                      label="NCR / CAPA Closure"
-                      value={`${latest.ncr_closure_rate}% / ${latest.capa_closure_rate}%`}
-                      icon="solar:clipboard-check-broken"
-                      variant="primary"
-                    />
-                  </Col>
-                  <Col xl={2} lg={4} sm={6}>
-                    <KpiStat
-                      label="Defects / NCRs"
-                      value={`${latest.open_defects} / ${latest.ncr_count}`}
-                      sub={`${latest.critical_defects} critical, ${latest.rework_pct}% rework`}
-                      icon="solar:shield-warning-broken"
-                      variant="secondary"
-                    />
-                  </Col>
-                </Row>
+                <KpiStrip
+                  className="mb-4"
+                  items={[
+                    {
+                      key: 'noncost',
+                      label: 'Cost of NC',
+                      value: fmtMoney(latest.cost_of_nonconformance),
+                      sub: 'Cost of non-conformance',
+                      icon: 'solar:bill-cross-broken',
+                      variant: 'danger',
+                    },
+                    {
+                      key: 'density',
+                      label: 'Defect density',
+                      value: latest.defect_density ?? '—',
+                      sub: 'Per unit of work',
+                      icon: 'solar:bug-minimalistic-broken',
+                      variant: 'warning',
+                    },
+                    {
+                      key: 'fpy',
+                      label: 'First pass yield',
+                      value: `${latest.first_pass_yield}%`,
+                      sub: 'Right the first time',
+                      icon: 'solar:verified-check-broken',
+                      variant: 'success',
+                    },
+                    {
+                      key: 'inspection',
+                      label: 'Inspection pass',
+                      value: `${latest.inspection_pass_rate}%`,
+                      sub: 'Checks that passed',
+                      icon: 'solar:checklist-minimalistic-broken',
+                      variant: 'info',
+                    },
+                    {
+                      key: 'closure',
+                      label: 'NCR / CAPA closed',
+                      value: `${latest.ncr_closure_rate}% / ${latest.capa_closure_rate}%`,
+                      sub: 'Raised issues closed out',
+                      icon: 'solar:clipboard-check-broken',
+                      variant: 'primary',
+                    },
+                    {
+                      key: 'open',
+                      label: 'Open def / NCR',
+                      value: `${latest.open_defects} / ${latest.ncr_count}`,
+                      sub: `${latest.critical_defects} critical · ${latest.rework_pct}% rework`,
+                      icon: 'solar:shield-warning-broken',
+                      variant: latest.critical_defects ? 'danger' : 'secondary',
+                    },
+                  ]}
+                />
               )}
 
               <SmartTableSection

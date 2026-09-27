@@ -19,7 +19,7 @@ import ViewReconciliationModal from './modals/ViewReconciliationModal'
 import { materialReconciliationApi } from '../utils/siteApi'
 
 const ReconciliationTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('site-reconciliation')
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-site')
 
   const {
     fields,

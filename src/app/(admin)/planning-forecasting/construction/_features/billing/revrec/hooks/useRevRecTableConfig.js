@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
@@ -44,7 +44,7 @@ export const useRevRecTableConfig = ({
       key: 'period_revenue',
       label: 'Period Revenue',
       align: 'end',
-      render: (v) => (v != null ? formatAmount(v) : '—'),
+      render: (v) => (v != null ? formatMoney(v) : '—'),
     },
     {
       key: 'unbilled_amount',
@@ -58,7 +58,7 @@ export const useRevRecTableConfig = ({
       label: 'Deferred',
       align: 'end',
       className: 'text-danger',
-      render: (v) => (v != null ? formatAmount(v) : '—'),
+      render: (v) => (v != null ? formatMoney(v) : '—'),
     },
     {
       key: 'status',

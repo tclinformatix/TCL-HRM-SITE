@@ -30,7 +30,7 @@ export default function EscalationDetailPage() {
 
   const editModal = useModal()
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-stakeholder', [
+  const { loading: permissionsLoading, can } = useModulePermissions('stakeholder-management', [
     'view',
     'create',
     'update',
@@ -84,7 +84,7 @@ export default function EscalationDetailPage() {
   }, [projectCode, detail?.linked_meeting])
 
   const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}?tab=stakeholders&subTab=escalations`)
+    router.push(`/planning-forecasting/projects/${projectCode}?tab=stakeholders&sub_tab=escalations`)
   }
 
   // Lookup human-readable values
@@ -156,7 +156,7 @@ export default function EscalationDetailPage() {
   }
 
   return (
-    <PageAccessGuard featureName="project-stakeholder" requiredAction="view">
+    <PageAccessGuard featureName='stakeholder-management' requiredAction="view">
       <ModuleStateGuard
         initLoading={permissionsLoading || detailLoading || utilsLoading}
         subName="Planning & Forecasting"

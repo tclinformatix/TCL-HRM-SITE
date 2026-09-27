@@ -177,6 +177,43 @@ const GLPreviewPanel = ({ lines = [], title = 'GL Preview', note }) => {
         .gl-preview-container .hover-highlight:hover {
           background-color: #f8fafc;
         }
+
+        /* Every colour above is a literal light value, so the whole panel stayed a
+           white slab on a dark page — with the ledger figures washed out to the point
+           of being unreadable. Restate them against the dark surface. */
+        [data-bs-theme="dark"] .gl-preview-container .gl-preview-card {
+          background: linear-gradient(145deg, #1c252e, #232d38);
+          border-color: #2e3a47;
+        }
+        [data-bs-theme="dark"] .gl-preview-container .gl-preview-header {
+          border-color: #2e3a47;
+        }
+        [data-bs-theme="dark"] .gl-preview-container .gl-badge-balanced {
+          background-color: rgba(16, 185, 129, 0.16);
+          color: #6ee7b7;
+          border-color: rgba(110, 231, 183, 0.35);
+        }
+        [data-bs-theme="dark"] .gl-preview-container .gl-badge-unbalanced {
+          background-color: rgba(220, 38, 38, 0.16);
+          color: #fca5a5;
+          border-color: rgba(252, 165, 165, 0.35);
+        }
+        [data-bs-theme="dark"] .gl-preview-container .gl-table-header-row,
+        [data-bs-theme="dark"] .gl-preview-container .gl-table-body {
+          border-bottom-color: #2e3a47;
+        }
+        [data-bs-theme="dark"] .gl-preview-container .gl-table-row {
+          border-bottom-color: #29333d;
+        }
+        [data-bs-theme="dark"] .gl-preview-container .gl-tfoot-row {
+          border-top-color: #3b4754;
+        }
+        [data-bs-theme="dark"] .gl-preview-container .gl-preview-footer {
+          border-color: #2e3a47;
+        }
+        [data-bs-theme="dark"] .gl-preview-container .hover-highlight:hover {
+          background-color: #29333d;
+        }
       `}</style>
     </div>
   )

@@ -6,14 +6,15 @@ import { Line } from 'react-chartjs-2'
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler } from 'chart.js'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
+import ChartPanel from '@/components/planning/ChartPanel'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 import { forecastScheduleApi } from '../../utils/forecastApi'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler)
 
-export default function BurnTab({ scheduleId, seriesOptions, periodOptions }) {
+export default function BurnTab({ scheduleId, seriesOptions, periodOptions, projectCode }) {
   const [type, setType] = useState('')
   const [period, setPeriod] = useState('')
   const [burn, setBurn] = useState(null)
@@ -198,7 +199,7 @@ export default function BurnTab({ scheduleId, seriesOptions, periodOptions }) {
           },
           callback: function (value) {
             return type === 'cost'
-              ? formatAmount(value)
+              ? formatMoney(value)
               : new Intl.NumberFormat('en-US').format(value)
           },
           padding: 8,
@@ -222,6 +223,8 @@ export default function BurnTab({ scheduleId, seriesOptions, periodOptions }) {
       },
     },
   }), [type])
+
+  const seriesLabel = seriesOptions?.find((o) => String(o.value) === String(type))?.label || 'Burn'
 
   return (
     <>
@@ -256,7 +259,15 @@ export default function BurnTab({ scheduleId, seriesOptions, periodOptions }) {
       {points.length === 0 ? (
         <InfoAlert variant="info" className="mb-0">No burn data. Run after logging progress on a baselined schedule.</InfoAlert>
       ) : (
-        <div style={{ minHeight: 340 }}><Line data={data} options={options} height={340} /></div>
+        <ChartPanel
+          // The panel is hardcoded no longer: the series dropdown chooses
+          // burn-down or burn-up, and a fixed "Burn-up" heading contradicted a
+          // "Burn Down" selection -- and named the exported PNG/PDF wrongly too.
+          title={`${seriesLabel} — planned vs actual`}
+          subtitle={burn?.velocity != null ? `Velocity ${burn.velocity} · ${points.length} points` : `${points.length} points`}
+          scope={projectCode}>
+          <div style={{ minHeight: 340 }}><Line data={data} options={options} height={340} /></div>
+        </ChartPanel>
       )}
     </>
   )

@@ -1,6 +1,5 @@
 'use client'
 
-import { SessionProvider } from 'next-auth/react';
 import { useEffect } from 'react';
 import { Toaster, ToastBar, toast } from 'react-hot-toast';
 import dynamic from 'next/dynamic';
@@ -247,7 +246,6 @@ const AppProvidersWrapper = ({ children }) => {
   }, []);
 
   return (
-    <SessionProvider>
       <BrandingProvider>
         <LayoutProvider>
           <NotificationProvider>
@@ -328,7 +326,6 @@ const AppProvidersWrapper = ({ children }) => {
           </NotificationProvider>
         </LayoutProvider>
       </BrandingProvider>
-    </SessionProvider>
   )
 }
 
