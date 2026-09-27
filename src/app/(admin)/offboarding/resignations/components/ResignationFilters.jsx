@@ -1,0 +1,106 @@
+'use client';
+
+import React from 'react';
+import { Row, Col } from 'react-bootstrap';
+import FilterContainer from '@/components/ui/FilterContainer';
+import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import CompanyFilter from '@/components/ui/CompanyFilter';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+
+const ResignationFilters = ({
+    companyOptions = [],
+    company = '',
+    onCompanyChange,
+    fields = [],
+    onFilterChange,
+    onResetFilters,
+    statusOptions = [],
+    activeFilterCount = 0,
+    appliedFilters = [],
+    canCreate = false,
+    canAuditViewModel = false,
+    onCreateClick,
+    onOpenHistory,
+}) => {
+    const handleRemoveFilter = (key) => {
+        onFilterChange(key, '');
+    };
+
+    const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
+    const statusField = fields.find((f) => f.queryParamKey === 'status');
+
+    return (
+        <FilterContainer
+            activeFilterCount={activeFilterCount}
+            appliedFilters={appliedFilters}
+            onRemoveFilter={handleRemoveFilter}
+            onClearAll={onResetFilters}
+            defaultCollapsed={false}
+        >
+            <Row className="align-items-end g-2">
+                {/* 1. Company Selector */}
+                <Col xs={12} xl={3} lg={4} md={6}>
+                    <CompanyFilter
+                        options={companyOptions}
+                        value={company}
+                        onChange={(e) => onCompanyChange(e.target.value)}
+                        valueKey="id"
+                        labelKey="name"
+                        placeholder="Select Company"
+                    />
+                </Col>
+
+                {/* 2. Employee Dropdown (Async / Searchable) */}
+                {employeeField && (
+                    <Col xs={12} xl={3} lg={4} md={6}>
+                        <UniversalSearchableDropdown
+                            label={employeeField.label}
+                            options={employeeField.options}
+                            fetchOptions={employeeField.fetchOptions}
+                            value={employeeField.value}
+                            onChange={(e) => onFilterChange('employee_id', e.target.value)}
+                            placeholder="All Employees"
+                            showIcon={false}
+                            disabled={employeeField.disabled || !company}
+                            valueKey="value"
+                            labelKey="label"
+                            hasMore={employeeField.hasMore}
+                            nextUrl={employeeField.nextUrl}
+                        />
+                    </Col>
+                )}
+
+                {/* 3. Status Dropdown (UniversalSearchableDropdown) */}
+                <Col xs={12} xl={3} lg={4} md={6}>
+                    <UniversalSearchableDropdown
+                        label="Status"
+                        options={statusField?.options?.length ? statusField.options : statusOptions}
+                        value={statusField ? statusField.value : ''}
+                        onChange={(e) => onFilterChange('status', e.target.value)}
+                        placeholder="All Statuses"
+                        showIcon={false}
+                        disabled={!company}
+                        valueKey="value"
+                        labelKey="label"
+                    />
+                </Col>
+            </Row>
+
+            {/* Filter Action Buttons strip extracted automatically by FilterContainer */}
+            <FilterActionButtons
+                showReset
+                onReset={onResetFilters}
+                resetDisabled={activeFilterCount === 0}
+                showCreate={canCreate}
+                onCreate={onCreateClick}
+                createLabel="Create Resignation"
+                createDisabled={!company}
+                showHistory={canAuditViewModel}
+                onHistory={onOpenHistory}
+                auditViewModelLabel="Model History"
+            />
+        </FilterContainer>
+    );
+};
+
+export default React.memo(ResignationFilters);

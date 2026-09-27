@@ -461,6 +461,19 @@ export const MENU_ITEMS = [
     ],
   },
   {
+    key: 'offboarding',
+    label: 'Offboarding',
+    icon: 'ri:user-unfollow-line',
+    children: [
+      {
+        key: 'employee-resignation-management',
+        label: 'Employee Resignation Management',
+        url: '/offboarding/resignations',
+        parentKey: 'offboarding',
+      },
+    ],
+  },
+  {
     key: 'mess-fooding',
     label: 'Mess Fooding',
     icon: 'ri:restaurant-2-line',
