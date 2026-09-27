@@ -40,6 +40,8 @@ export default function CreateEngineModal({
     const [formData, setFormData] = useState(EMPTY_FORM);
     const [validationErrors, setValidationErrors] = useState({});
 
+    const [selectedTaskTypeItem, setSelectedTaskTypeItem] = useState(null);
+
     // Reset/populate form state on open
     useEffect(() => {
         if (show) {
@@ -47,6 +49,7 @@ export default function CreateEngineModal({
                 ...EMPTY_FORM,
                 company: preselectedCompanyId || "",
             });
+            setSelectedTaskTypeItem(null);
             setValidationErrors({});
         }
     }, [show, preselectedCompanyId]);
@@ -80,7 +83,17 @@ export default function CreateEngineModal({
         { syncUrl: false }
     );
 
-    const handleChange = (field, value) => {
+    const handleChange = (field, value, selectedOption) => {
+        if (field === "task_content_type") {
+            const opt = selectedOption || options.task_content_type?.find(
+                (o) => String(o.value) === String(value) || String(o.id) === String(value) || String(o.task_type_id) === String(value)
+            );
+            setSelectedTaskTypeItem(opt || null);
+        }
+        if (field === "company") {
+            setSelectedTaskTypeItem(null);
+        }
+
         setFormData((prev) => {
             const updated = {
                 ...prev,
@@ -186,13 +199,19 @@ export default function CreateEngineModal({
 
     const handleSubmit = () => {
         if (validate()) {
-            const selectedTaskTypeOpt = options.task_content_type?.find(
+            const selectedOpt = selectedTaskTypeItem || options.task_content_type?.find(
                 (opt) => String(opt.value) === String(formData.task_content_type)
             );
+            const isHrm = selectedOpt?.task_type_id !== null && selectedOpt?.task_type_id !== undefined;
+
             const submissionData = { ...formData };
-            if (selectedTaskTypeOpt && selectedTaskTypeOpt.task_type_id !== null && selectedTaskTypeOpt.task_type_id !== undefined) {
-                submissionData.task_type = selectedTaskTypeOpt.task_type_id;
+            if (isHrm) {
+                submissionData.task_content_type = selectedOpt?.id ?? formData.task_content_type;
+                submissionData.task_type = selectedOpt.task_type_id;
+            } else if (selectedOpt) {
+                submissionData.task_content_type = selectedOpt.id;
             }
+
             onSubmit(submissionData);
         }
     };
@@ -241,7 +260,7 @@ export default function CreateEngineModal({
                                 options={options.task_content_type || []}
                                 fetchOptions={fetchers.task_content_type}
                                 value={formData.task_content_type}
-                                onChange={(e) => handleChange("task_content_type", e.target.value)}
+                                onChange={(e, selectedOpt) => handleChange("task_content_type", e.target.value, selectedOpt)}
                                 placeholder={formData.company ? "Select Task Type" : "Select company first"}
                                 showIcon={false}
                                 disabled={!formData.company}
