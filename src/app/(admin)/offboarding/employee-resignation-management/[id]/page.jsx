@@ -156,6 +156,7 @@ export default function ResignationDetailsPage() {
                 can={can}
                 api={resignationApi}
                 modelName="Resignation Request"
+                isHrm={true}
                 enableWorkflow={true}
                 onWorkflowSuccess={loadDetails}
                 setIsEditing={editModal.show}
@@ -302,8 +303,10 @@ export default function ResignationDetailsPage() {
                 {details?.signatory_details && (
                     <Col xl={12}>
                         <SignatoryCard
-                            signatoryDetails={details.signatory_details}
-                            signatoryHistory={details.signatory_history}
+                            signatory_details={details.signatory_details}
+                            signatory_history={details.signatory_history}
+                            isHrm={true}
+                            onActionSuccess={loadDetails}
                         />
                     </Col>
                 )}
