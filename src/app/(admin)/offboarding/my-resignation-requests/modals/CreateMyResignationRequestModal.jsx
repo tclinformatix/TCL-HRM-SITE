@@ -123,7 +123,7 @@ const CreateMyResignationRequestModal = ({
             title="Create Resignation Request"
             size="lg"
             onSubmit={handleSubmit}
-            submitLabel={submitting ? 'Submitting...' : 'Submit Request'}
+            submitLabel={submitting ? 'Creating...' : 'Create Request'}
             submitting={submitting}
             submitDisabled={submitting}
         >
