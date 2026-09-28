@@ -180,11 +180,8 @@ export default function MyResignationRequestsPage() {
                             columns={columns}
                             actions={actions}
                             can={can}
-                            searchPlaceholder="Search requests..."
                             pagination={pagination}
                             tableLoading={tableLoading}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
                             pageSize={pageSize}
                             onPageSizeChange={(size) =>
                                 patchUrl({
