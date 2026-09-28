@@ -13,6 +13,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
+import { getDownloadFilename, saveBlob } from '@/utils/downloadBlob';
 import AppButton from '@/components/ui/AppButton';
 
 import { myResignationRequestApi } from '../utils/myResignationRequestApi';
@@ -75,7 +76,33 @@ export default function MyResignationDetailsPage() {
         loadUtils();
     }, [loadDetails, loadUtils]);
 
-    // 4. Action Handlers (Edit)
+    const [downloading, setDownloading] = useState(false);
+
+    // 4. Action Handlers (Edit & Direct Download)
+    const handleDownloadLetter = async (fileUrl) => {
+        if (!fileUrl) return;
+        setDownloading(true);
+        try {
+            const res = await fetch(fileUrl);
+            if (!res.ok) throw new Error('Failed to fetch file');
+            const blob = await res.blob();
+            const fallback = `resignation_letter_${details?.employee_code || details?.id || 'document'}.pdf`;
+            const filename = getDownloadFilename(res, fallback) || fallback;
+            saveBlob(blob, filename);
+            showToast('Resignation letter downloaded successfully.', 'success');
+        } catch (err) {
+            // Fallback direct anchor download
+            const link = document.createElement('a');
+            link.href = fileUrl;
+            link.download = fileUrl.split('/').pop()?.split('?')[0] || 'resignation_letter.pdf';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        } finally {
+            setDownloading(false);
+        }
+    };
+
     const handleUpdate = async (formData) => {
         setSubmitting(true);
         try {
@@ -216,13 +243,12 @@ export default function MyResignationDetailsPage() {
                         >
                             {details?.resignation_letter ? (
                                 <AppButton
-                                    as="a"
-                                    href={details.resignation_letter}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
                                     variant="soft-primary"
                                     size="sm"
                                     icon="solar:file-download-broken"
+                                    loading={downloading}
+                                    disabled={downloading}
+                                    onClick={() => handleDownloadLetter(details.resignation_letter)}
                                 >
                                     Download Resignation Letter
                                 </AppButton>
