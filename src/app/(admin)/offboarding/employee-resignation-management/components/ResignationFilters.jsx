@@ -35,7 +35,6 @@ const ResignationFilters = ({
             appliedFilters={appliedFilters}
             onRemoveFilter={handleRemoveFilter}
             onClearAll={onResetFilters}
-            defaultCollapsed={false}
         >
             <Row className="align-items-end g-2">
                 {/* 1. Company Selector */}
