@@ -172,6 +172,7 @@ const EditResignationModal = ({
                                 placeholder="Select Notice Period Type..."
                                 name="notice_period_type"
                                 showIcon={false}
+                                isClearable={false}
                             />
                         </Form.Group>
                     </Col>
@@ -183,6 +184,7 @@ const EditResignationModal = ({
                             <UniversalDatePicker
                                 value={formData.notice_period_start_date}
                                 onChange={(e) => handleChange('notice_period_start_date', e.target.value)}
+                                min="today"
                             />
                         </Form.Group>
                     </Col>

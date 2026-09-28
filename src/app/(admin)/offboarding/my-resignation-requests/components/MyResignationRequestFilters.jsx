@@ -40,7 +40,7 @@ const MyResignationRequestFilters = ({
             <FilterActionButtons
                 showCreate={canCreate}
                 onCreate={onCreateClick}
-                createLabel="Submit Resignation Request"
+                createLabel="Create Resignation Request"
                 showReset={true}
                 onReset={onResetFilters}
                 resetDisabled={activeFilterCount === 0}

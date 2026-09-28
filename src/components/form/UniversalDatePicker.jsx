@@ -399,14 +399,20 @@ const UniversalDatePicker = ({
   }
 
   const isDateDisabled = (d, m, y) => {
-    const cellDate = new Date(y, m, d)
+    const cellDate = new Date(y, m, d, 0, 0, 0, 0)
     if (min) {
-      const minDate = parseDateString(min)
-      if (minDate && cellDate < minDate) return true
+      const minDate = min === 'today' ? new Date() : parseDateString(min)
+      if (minDate) {
+        minDate.setHours(0, 0, 0, 0)
+        if (cellDate < minDate) return true
+      }
     }
     if (max) {
-      const maxDate = parseDateString(max)
-      if (maxDate && cellDate > maxDate) return true
+      const maxDate = max === 'today' ? new Date() : parseDateString(max)
+      if (maxDate) {
+        maxDate.setHours(23, 59, 59, 999)
+        if (cellDate > maxDate) return true
+      }
     }
     return false
   }

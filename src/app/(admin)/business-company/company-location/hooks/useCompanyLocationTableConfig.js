@@ -11,6 +11,26 @@ export const useCompanyLocationTableConfig = ({
     const columns = useMemo(
         () => [
             {
+                key: 'location_code',
+                label: 'Location Code',
+                headerClassName: 'text-start',
+                className: 'text-start',
+                copyable: true,
+                render: (value, row) => {
+                    const code = value || row?.location_code;
+                    return code ? (
+                        <span
+                            className="badge bg-light text-dark font-monospace fs-11 px-2.5 py-1 rounded-pill text-wrap text-start"
+                            style={{ minWidth: '160px', maxWidth: '220px', wordBreak: 'break-word', display: 'inline-block', lineHeight: '1.35' }}
+                        >
+                            {code}
+                        </span>
+                    ) : (
+                        <span className="text-muted fs-12 font-monospace">—</span>
+                    );
+                },
+            },
+            {
                 key: 'name',
                 label: 'Location Name',
                 underlineOnHover: true,
@@ -29,26 +49,7 @@ export const useCompanyLocationTableConfig = ({
                     </div>
                 ),
             },
-            {
-                key: 'location_code',
-                label: 'Location Code',
-                headerClassName: 'text-start',
-                className: 'text-start',
-                copyable: true,
-                render: (value, row) => {
-                    const code = value || row?.location_code;
-                    return code ? (
-                        <span
-                            className="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace fs-11 px-2.5 py-1 rounded-pill text-wrap text-start"
-                            style={{ minWidth: '160px', maxWidth: '220px', wordBreak: 'break-word', display: 'inline-block', lineHeight: '1.35' }}
-                        >
-                            {code}
-                        </span>
-                    ) : (
-                        <span className="text-muted fs-12 font-monospace">—</span>
-                    );
-                },
-            },
+
             {
                 key: 'short_name',
                 label: 'Short Name',

@@ -10,6 +10,19 @@ export const useCompanyDepartmentTableConfig = ({
     const columns = useMemo(
         () => [
             {
+                key: 'department_code',
+                label: 'Code',
+                copyable: true,
+                headerClassName: 'text-center',
+                className: 'text-center',
+                minWidth: 140,
+                render: (value) => (
+                    <span className="badge bg-light text-dark border font-monospace fs-11 fw-normal px-2 py-1">
+                        {value || '—'}
+                    </span>
+                ),
+            },
+            {
                 key: 'name',
                 label: 'Department Name',
                 underlineOnHover: true,
@@ -30,19 +43,7 @@ export const useCompanyDepartmentTableConfig = ({
                     </div>
                 ),
             },
-            {
-                key: 'department_code',
-                label: 'Code',
-                align: 'center',
-                headerClassName: 'text-center',
-                className: 'text-center',
-                minWidth: 140,
-                render: (value) => (
-                    <span className="badge bg-light text-dark border font-monospace fs-11 fw-normal px-2 py-1">
-                        {value || '—'}
-                    </span>
-                ),
-            },
+
             {
                 key: 'department_id_prefix',
                 label: 'Prefix',

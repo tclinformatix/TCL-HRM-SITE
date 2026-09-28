@@ -120,7 +120,7 @@ const CreateMyResignationRequestModal = ({
         <AppModal
             show={show}
             onHide={onHide}
-            title="Submit Resignation Request"
+            title="Create Resignation Request"
             size="lg"
             onSubmit={handleSubmit}
             submitLabel={submitting ? 'Submitting...' : 'Submit Request'}
@@ -163,6 +163,7 @@ const CreateMyResignationRequestModal = ({
                                 placeholder="Select Notice Period Type..."
                                 name="notice_period_type"
                                 showIcon={false}
+                                isClearable={false}
                             />
                         </Form.Group>
                     </Col>
@@ -174,6 +175,7 @@ const CreateMyResignationRequestModal = ({
                             <UniversalDatePicker
                                 value={formData.notice_period_start_date}
                                 onChange={(e) => handleChange('notice_period_start_date', e.target.value)}
+                                min="today"
                             />
                         </Form.Group>
                     </Col>
