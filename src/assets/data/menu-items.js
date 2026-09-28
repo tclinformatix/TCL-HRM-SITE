@@ -465,6 +465,12 @@ export const MENU_ITEMS = [
         url: '/offboarding/employee-resignation-management',
         parentKey: 'offboarding',
       },
+      {
+        key: 'employee-resignation-request',
+        label: 'My Resignation Requests',
+        url: '/offboarding/my-resignation-requests',
+        parentKey: 'offboarding',
+      },
     ],
   },
   {

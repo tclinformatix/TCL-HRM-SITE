@@ -11,17 +11,11 @@
  *   python manage.py sync_menu_features --file=../TCL\ HRM\ SITE/menu-features.json
  *   python manage.py sync_menu_features --file=... --apply
  */
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { isPublicFeature } from '../src/assets/data/publicFeatures.js'
-
 const here = dirname(fileURLToPath(import.meta.url))
 const projectRoot = resolve(here, '..')
-
-// Menu keys everyone can reach without a grant; they are not permission features.
-// The list is shared with the sidebar filter and the permission hooks so all three agree.
-const isPublic = isPublicFeature
 
 /**
  * Flatten MENU_ITEMS into the shape sync_menu_features consumes:
@@ -31,6 +25,8 @@ const isPublic = isPublicFeature
  * this — one recursed and produced spurious top-level entries, the other only
  * went two levels — so the resulting hierarchy depended on which one ran.
  */
+let isPublic = () => false
+
 const toNode = (item) => {
   const children = (item.children ?? [])
     .filter((child) => !child.isTitle && !isPublic(child.key))
@@ -78,8 +74,21 @@ const countKeys = (tree) => {
 }
 
 const main = async () => {
+  const publicCode = readFileSync(
+    resolve(projectRoot, 'src/assets/data/publicFeatures.js'),
+    'utf8'
+  )
+  const publicModule = await import(
+    `data:text/javascript;base64,${Buffer.from(publicCode).toString('base64')}`
+  )
+  isPublic = publicModule.isPublicFeature || (() => false)
+
+  const menuCode = readFileSync(
+    resolve(projectRoot, 'src/assets/data/menu-items.js'),
+    'utf8'
+  )
   const menuModule = await import(
-    pathToFileURL(resolve(projectRoot, 'src/assets/data/menu-items.js')).href
+    `data:text/javascript;base64,${Buffer.from(menuCode).toString('base64')}`
   )
   const menuItems = menuModule.MENU_ITEMS
   if (!Array.isArray(menuItems)) {

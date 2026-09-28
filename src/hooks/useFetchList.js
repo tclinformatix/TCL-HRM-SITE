@@ -61,6 +61,7 @@ export function useFetchList(fetchApiFn, options = {}) {
     filters,
     passAsObject = false,
     autoFetch = true,
+    requireCompany = true,
   } = options
 
   // Use refs to make references 100% stable and avoid infinite rendering loops
@@ -104,7 +105,7 @@ export function useFetchList(fetchApiFn, options = {}) {
       const resolvedSize = size !== undefined ? size : pageSizeRef.current
       const resolvedFilters = activeFilters !== undefined ? activeFilters : (filtersRef.current || {})
 
-      if (!resolvedCompanyId || resolvedCompanyId === 'undefined') {
+      if (requireCompany && (!resolvedCompanyId || resolvedCompanyId === 'undefined')) {
         setDataList([])
         setPagination(EMPTY_PAGINATION)
         return
@@ -115,12 +116,15 @@ export function useFetchList(fetchApiFn, options = {}) {
       try {
         let data
         if (passAsObject) {
-          data = await fetchApiFnRef.current({
-            companyId: resolvedCompanyId,
+          const payload = {
             page: resolvedPage,
             pageSize: resolvedSize,
             ...resolvedFilters,
-          })
+          }
+          if (requireCompany && resolvedCompanyId) {
+            payload.companyId = resolvedCompanyId
+          }
+          data = await fetchApiFnRef.current(payload)
         } else {
           data = await fetchApiFnRef.current(resolvedCompanyId, resolvedSize, resolvedPage, resolvedFilters)
         }
@@ -144,17 +148,21 @@ export function useFetchList(fetchApiFn, options = {}) {
         }
       }
     },
-    [passAsObject]
+    [passAsObject, requireCompany]
   )
 
   const filtersStr = JSON.stringify(filters || {})
 
   useEffect(() => {
-    if (companyId && page !== undefined && pageSize !== undefined && autoFetch) {
+    const canFetch = requireCompany
+      ? (companyId && page !== undefined && pageSize !== undefined && autoFetch)
+      : (page !== undefined && pageSize !== undefined && autoFetch)
+
+    if (canFetch) {
       const parsedFilters = filtersStr ? JSON.parse(filtersStr) : {}
       fetchList(companyId, page, pageSize, parsedFilters)
     }
-  }, [companyId, page, pageSize, filtersStr, autoFetch, fetchList])
+  }, [companyId, page, pageSize, filtersStr, autoFetch, requireCompany, fetchList])
 
   return {
     dataList,
