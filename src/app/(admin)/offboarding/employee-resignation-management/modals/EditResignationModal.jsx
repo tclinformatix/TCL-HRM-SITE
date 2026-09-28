@@ -184,7 +184,6 @@ const EditResignationModal = ({
                             <UniversalDatePicker
                                 value={formData.notice_period_start_date}
                                 onChange={(e) => handleChange('notice_period_start_date', e.target.value)}
-                                min="today"
                             />
                         </Form.Group>
                     </Col>
