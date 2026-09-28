@@ -11,6 +11,7 @@ import EditButton from '@/components/ui/buttons/EditButton'
 import DeleteButton from '@/components/ui/buttons/DeleteButton'
 import ViewButton from '@/components/ui/buttons/ViewButton'
 import { useLayoutContext } from '@/context/useLayoutContext'
+import { TableSkeletonRows } from '@/components/ui/skeleton/TableSkeleton'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Standard Actions Definition
@@ -1047,12 +1048,15 @@ const TableView = ({
   const renderBody = () => {
     if (loading) {
       return (
-        <tr>
-          <td colSpan={colSpan} className="text-center py-5 border-0">
-            <Spinner animation="border" variant="primary" size="sm" className="me-2" />
-            <span className="text-muted">Loading records…</span>
-          </td>
-        </tr>
+        <TableSkeletonRows
+          rows={5}
+          columns={otherColumns}
+          showSerial={showSerial}
+          hasCheckbox={Boolean(checkboxCol)}
+          hasActions={hasActions}
+          asDropdown={asDropdown}
+          hasAnyInlineAction={hasAnyInlineAction}
+        />
       )
     }
 
