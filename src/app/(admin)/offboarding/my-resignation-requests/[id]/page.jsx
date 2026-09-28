@@ -9,7 +9,6 @@ import useModulePermissions from '@/hooks/useModulePermissions';
 import { useModal } from '@/hooks/useModalView';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import SignatoryCard from '@/components/signatory/SignatoryCard';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
@@ -234,15 +233,6 @@ export default function MyResignationDetailsPage() {
                     </DetailsCard>
                 </Col>
 
-                {/* 3. Signatory / Approvals Section */}
-                {details?.signatory_details && (
-                    <Col xl={12}>
-                        <SignatoryCard
-                            signatoryDetails={details.signatory_details}
-                            signatoryHistory={details.signatory_history}
-                        />
-                    </Col>
-                )}
             </Row>
 
             {/* Edit Resignation Modal */}
