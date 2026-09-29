@@ -120,6 +120,23 @@ export const employeeBenefitApi = {
     },
 
     /**
+     * Bulk create employee benefits
+     * POST /api/service_payroll/employee-allowances/bulk-create/
+     * Payload: { allowances: [ { employee: "EMP001", allowance_type: 3, effective_from: "2026-10-01", amount: 5000 } ] }
+     */
+    bulkCreate: async (payload) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/employee-allowances/bulk-create/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(payload),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Update employee benefit record
      * Payload: { allowance_type, amount, effective_from, effective_to, is_active, remarks }
      */

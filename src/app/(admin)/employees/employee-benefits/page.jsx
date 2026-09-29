@@ -20,6 +20,7 @@ import { employeeBenefitApi } from './utils/employeeBenefitApi';
 import EmployeeBenefitFilters from './components/EmployeeBenefitFilters';
 import { useEmployeeBenefitTableConfig } from './hooks/useEmployeeBenefitTableConfig';
 import CreateEmployeeBenefitModal from './modals/CreateEmployeeBenefitModal';
+import BulkCreateEmployeeBenefitModal from './modals/BulkCreateEmployeeBenefitModal';
 
 const FEATURE_NAME = 'employee-allowances';
 
@@ -117,7 +118,9 @@ export default function EmployeeBenefitsPage() {
 
     // 6. Modal Controllers
     const createModal = useModal();
+    const bulkCreateModal = useModal();
     const [submitting, setSubmitting] = useState(false);
+    const [bulkSubmitting, setBulkSubmitting] = useState(false);
 
     // 7. Record Actions (Row History, Model History, Delete)
     const recordActions = useRecordActions({
@@ -166,6 +169,21 @@ export default function EmployeeBenefitsPage() {
         }
     };
 
+    const handleBulkCreate = async (payload) => {
+        setBulkSubmitting(true);
+        try {
+            const res = await employeeBenefitApi.bulkCreate(payload);
+            const count = res?.created_count || payload?.allowances?.length || 0;
+            showToast(`Successfully created ${count} employee benefit${count === 1 ? '' : 's'}.`, 'success');
+            bulkCreateModal.hide();
+            fetchList(company, pageNo, pageSize, activeFilters);
+        } catch (err) {
+            showToast(err.message || 'Failed to bulk create employee benefits.', 'danger');
+        } finally {
+            setBulkSubmitting(false);
+        }
+    };
+
     const { columns, actions } = useEmployeeBenefitTableConfig({
         can,
         onView: handleView,
@@ -200,6 +218,7 @@ export default function EmployeeBenefitsPage() {
                             canCreate={can.create}
                             canAuditViewModel={can.auditViewModel}
                             onCreateClick={createModal.show}
+                            onBulkCreateClick={bulkCreateModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                         />
 
@@ -225,7 +244,7 @@ export default function EmployeeBenefitsPage() {
                     </Col>
                 </Row>
 
-                {/* Create Modal */}
+                {/* Single Create Modal */}
                 <CreateEmployeeBenefitModal
                     show={createModal.open}
                     onHide={createModal.hide}
@@ -234,6 +253,17 @@ export default function EmployeeBenefitsPage() {
                     preselectedCompany={company}
                     allowanceTypeOptions={allowanceTypeOptions}
                     submitting={submitting}
+                />
+
+                {/* Bulk Create Modal */}
+                <BulkCreateEmployeeBenefitModal
+                    show={bulkCreateModal.open}
+                    onHide={bulkCreateModal.hide}
+                    onSubmit={handleBulkCreate}
+                    companies={companies}
+                    preselectedCompany={company}
+                    allowanceTypeOptions={allowanceTypeOptions}
+                    submitting={bulkSubmitting}
                 />
 
                 {/* Shared Action Modals (History, Delete Confirm) */}

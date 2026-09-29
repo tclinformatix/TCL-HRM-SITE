@@ -6,6 +6,7 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import AppButton from '@/components/ui/AppButton';
 
 const STATUS_OPTIONS = [
     { value: 'true', label: 'Active' },
@@ -25,6 +26,7 @@ const EmployeeBenefitFilters = ({
     canCreate = false,
     canAuditViewModel = false,
     onCreateClick,
+    onBulkCreateClick,
     onOpenHistory,
 }) => {
     const handleRemoveFilter = (key) => {
@@ -99,7 +101,21 @@ const EmployeeBenefitFilters = ({
                 showHistory={canAuditViewModel}
                 onHistory={onOpenHistory}
                 auditViewModelLabel="Model History"
-            />
+            >
+                {canCreate && (
+                    <AppButton
+                        pill
+                        variant="soft-primary"
+                        size="sm"
+                        onClick={onBulkCreateClick}
+                        disabled={!company}
+                        icon="solar:users-group-two-rounded-broken"
+                        style={{ height: '34px', fontSize: '12.5px', fontWeight: '600' }}
+                    >
+                        Bulk Assign
+                    </AppButton>
+                )}
+            </FilterActionButtons>
         </FilterContainer>
     );
 };
