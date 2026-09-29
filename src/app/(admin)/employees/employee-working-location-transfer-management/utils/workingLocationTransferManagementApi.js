@@ -201,33 +201,6 @@ export const workingLocationTransferManagementApi = {
     },
 
     /**
-     * Helper to fetch paginated employees list.
-     */
-    getAllEmployees: async (companyId, maxPages = 20) => {
-        try {
-            let allEmployees = [];
-            let currentPage = 1;
-            let hasMore = true;
-
-            while (hasMore && currentPage <= maxPages) {
-                const res = await workingLocationTransferManagementApi.getEmployees(companyId, currentPage);
-                const empData = res?.employees;
-                const items = empData?.results || (Array.isArray(empData) ? empData : []);
-                allEmployees = [...allEmployees, ...items];
-                if (empData?.next && items.length > 0) {
-                    currentPage += 1;
-                } else {
-                    hasMore = false;
-                }
-            }
-            return allEmployees;
-        } catch (err) {
-            console.error('[workingLocationTransferManagementApi] Failed to fetch employees:', err);
-            return [];
-        }
-    },
-
-    /**
      * Helper to fetch single page of locations for a specific company.
      */
     getLocations: async (companyId, page = 1) => {
@@ -241,33 +214,6 @@ export const workingLocationTransferManagementApi = {
             { headers: getHeaders() }
         );
         return handleApiError(response);
-    },
-
-    /**
-     * Helper to fetch all paginated locations for a specific company.
-     */
-    getAllLocations: async (companyId) => {
-        try {
-            let allLocations = [];
-            let currentPage = 1;
-            let hasMore = true;
-
-            while (hasMore && currentPage <= 10) {
-                const res = await workingLocationTransferManagementApi.getLocations(companyId, currentPage);
-                const locData = res?.locations;
-                const items = locData?.results || (Array.isArray(locData) ? locData : []);
-                allLocations = [...allLocations, ...items];
-                if (locData?.next && items.length > 0) {
-                    currentPage += 1;
-                } else {
-                    hasMore = false;
-                }
-            }
-            return allLocations;
-        } catch (err) {
-            console.error('[workingLocationTransferManagementApi] Failed to fetch all locations:', err);
-            return [];
-        }
     },
 
     /**

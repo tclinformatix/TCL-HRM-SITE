@@ -49,10 +49,8 @@ export default function WorkingLocationTransferManagementPage() {
         return res?.companies || [];
     });
 
-    // 3. Static Utilities (Statuses) & Dynamic Company Options (Employees & Locations)
+    // 3. Static Utilities (Statuses)
     const [statusOptions, setStatusOptions] = useState([]);
-    const [employeeOptions, setEmployeeOptions] = useState([]);
-    const [locationOptions, setLocationOptions] = useState([]);
     const [staticLoading, setStaticLoading] = useState(true);
 
     useEffect(() => {
@@ -83,61 +81,6 @@ export default function WorkingLocationTransferManagementPage() {
         };
     }, []);
 
-    // Fetch employees and locations for the selected company to populate filter dropdowns
-    useEffect(() => {
-        let isCancelled = false;
-        const loadCompanyMetadata = async () => {
-            if (!company) {
-                setEmployeeOptions([]);
-                setLocationOptions([]);
-                return;
-            }
-
-            try {
-                const [emps, locs] = await Promise.all([
-                    workingLocationTransferManagementApi.getAllEmployees(company),
-                    workingLocationTransferManagementApi.getAllLocations(company),
-                ]);
-
-                if (!isCancelled) {
-                    const empOpts = emps.map((emp) => {
-                        const fullName = [
-                            emp.employee_first_name,
-                            emp.employee_middle_name,
-                            emp.employee_last_name,
-                        ]
-                            .filter(Boolean)
-                            .join(' ');
-                        return {
-                            value: emp.employee_id,
-                            label: `${fullName} (${emp.employee_id})`,
-                        };
-                    });
-
-                    const locOpts = locs.map((loc) => ({
-                        value: String(loc.id),
-                        label: loc.location_code ? `${loc.name} (${loc.location_code})` : loc.name,
-                    }));
-
-                    setEmployeeOptions(empOpts);
-                    setLocationOptions(locOpts);
-                }
-            } catch (err) {
-                console.error('[WorkingLocationTransferManagementPage] Failed to fetch company metadata:', err);
-                if (!isCancelled) {
-                    setEmployeeOptions([]);
-                    setLocationOptions([]);
-                }
-            }
-        };
-
-        loadCompanyMetadata();
-
-        return () => {
-            isCancelled = true;
-        };
-    }, [company]);
-
     // 4. Cascading Dropdown Filters & URL Synchronization
     const dropdownConfig = useMemo(
         () => ({
@@ -147,27 +90,43 @@ export default function WorkingLocationTransferManagementPage() {
             },
             employee: {
                 dependsOn: 'company',
-                apiKey: 'static',
+                apiKey: 'employee',
                 queryParamKey: 'employee_id',
+                responseKey: 'employees',
+                searchParam: 'employee_search',
+                pageParam: 'employees_page',
                 label: 'Employee',
-                options: employeeOptions,
-                isStatic: true,
+                valueKey: 'employee_id',
+                labelKey: (emp) => {
+                    const fullName = [
+                        emp.employee_first_name,
+                        emp.employee_middle_name,
+                        emp.employee_last_name,
+                    ]
+                        .filter(Boolean)
+                        .join(' ');
+                    return `${fullName} (${emp.employee_id})`;
+                },
             },
             current_location: {
                 dependsOn: 'company',
-                apiKey: 'static',
+                apiKey: 'location',
                 queryParamKey: 'current_location',
+                responseKey: 'locations',
+                pageParam: 'locations_page',
                 label: 'Current Location',
-                options: locationOptions,
-                isStatic: true,
+                valueKey: 'id',
+                labelKey: (loc) => (loc.location_code ? `${loc.name} (${loc.location_code})` : loc.name),
             },
             transferred_location: {
                 dependsOn: 'company',
-                apiKey: 'static',
+                apiKey: 'location',
                 queryParamKey: 'transferred_location',
+                responseKey: 'locations',
+                pageParam: 'locations_page',
                 label: 'Transferred Location',
-                options: locationOptions,
-                isStatic: true,
+                valueKey: 'id',
+                labelKey: (loc) => (loc.location_code ? `${loc.name} (${loc.location_code})` : loc.name),
             },
             status: {
                 apiKey: 'static',
@@ -177,7 +136,7 @@ export default function WorkingLocationTransferManagementPage() {
                 isStatic: true,
             },
         }),
-        [company, employeeOptions, locationOptions, statusOptions]
+        [company, statusOptions]
     );
 
     const {
@@ -276,8 +235,6 @@ export default function WorkingLocationTransferManagementPage() {
                             company={company}
                             onCompanyChange={handleCompanyChange}
                             fields={fields}
-                            employeeOptions={employeeOptions}
-                            locationOptions={locationOptions}
                             statusOptions={statusOptions}
                             onFilterChange={handleFilterChange}
                             onResetFilters={handleClearFilters}

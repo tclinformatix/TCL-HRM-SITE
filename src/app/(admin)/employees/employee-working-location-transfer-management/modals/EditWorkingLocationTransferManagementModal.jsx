@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Form, Spinner } from 'react-bootstrap';
+import { Row, Col, Form } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { workingLocationTransferManagementApi } from '../utils/workingLocationTransferManagementApi';
 
 const EditWorkingLocationTransferManagementModal = ({
@@ -20,8 +21,6 @@ const EditWorkingLocationTransferManagementModal = ({
         transfer_date: '',
         reason: '',
     });
-    const [locations, setLocations] = useState([]);
-    const [loadingLocations, setLoadingLocations] = useState(false);
     const [showValidationErrors, setShowValidationErrors] = useState(false);
 
     // Initialize from record
@@ -42,56 +41,33 @@ const EditWorkingLocationTransferManagementModal = ({
         }
     }, [show, record]);
 
-    // Fetch locations for the current company
-    useEffect(() => {
-        let isCancelled = false;
-
-        const fetchLocations = async () => {
-            if (!companyId) return;
-            setLoadingLocations(true);
-            try {
-                const list = await workingLocationTransferManagementApi.getAllLocations(companyId);
-                if (!isCancelled) {
-                    let merged = [...(list || [])];
-                    if (
-                        record?.transferred_location_details &&
-                        !merged.some((l) => l.id === record.transferred_location_details.id)
-                    ) {
-                        merged.push(record.transferred_location_details);
-                    }
-                    setLocations(merged);
-                }
-            } catch (err) {
-                console.error('[EditWorkingLocationTransferManagementModal] Failed to load locations:', err);
-                if (!isCancelled) {
-                    if (record?.transferred_location_details) {
-                        setLocations([record.transferred_location_details]);
-                    }
-                }
-            } finally {
-                if (!isCancelled) {
-                    setLoadingLocations(false);
-                }
-            }
-        };
-
-        if (show && companyId) {
-            fetchLocations();
-        }
-
-        return () => {
-            isCancelled = true;
-        };
-    }, [show, companyId, record]);
-
-    const locationOptions = useMemo(
-        () =>
-            locations.map((loc) => ({
-                value: String(loc.id),
-                label: loc.location_code ? `${loc.name} (${loc.location_code})` : loc.name,
-            })),
-        [locations]
+    // Dynamic Location Lookup using useDependencyDropdowns
+    const {
+        fields: modalFields,
+        handleFilterChange: handleModalFilterChange,
+    } = useDependencyDropdowns(
+        workingLocationTransferManagementApi.getUtils,
+        {
+            company: {
+                value: companyId,
+                queryParamKey: 'company_id',
+            },
+            transferred_location: {
+                value: formData.transferred_location,
+                dependsOn: 'company',
+                apiKey: 'location',
+                queryParamKey: 'transferred_location',
+                responseKey: 'locations',
+                pageParam: 'locations_page',
+                label: 'Transferred Location',
+                valueKey: 'id',
+                labelKey: (loc) => (loc.location_code ? `${loc.name} (${loc.location_code})` : loc.name),
+            },
+        },
+        { syncUrl: false }
     );
+
+    const locationField = modalFields.find((f) => f.queryParamKey === 'transferred_location');
 
     const handleChange = (field, value) => {
         setFormData((prev) => ({ ...prev, [field]: value }));
@@ -161,37 +137,46 @@ const EditWorkingLocationTransferManagementModal = ({
                     </Col>
 
                     {/* 1. Destination Working Location */}
-                    <Col md={8}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold d-flex justify-content-between align-items-center">
-                                <span>
+                    {locationField && (
+                        <Col md={8}>
+                            <Form.Group>
+                                <Form.Label className="fs-13 fw-semibold">
                                     Destination Working Location <span className="text-danger">*</span>
-                                </span>
-                                {loadingLocations && (
-                                    <span className="text-muted fs-11 d-flex align-items-center gap-1">
-                                        <Spinner animation="border" size="sm" />
-                                        Loading locations...
-                                    </span>
+                                </Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={locationField.options}
+                                    fetchOptions={locationField.fetchOptions}
+                                    value={formData.transferred_location}
+                                    initialOption={locationField.initialOption}
+                                    initialLabel={
+                                        locationField.initialLabel ||
+                                        (record?.transferred_location_details
+                                            ? `${record.transferred_location_details.name} (${record.transferred_location_details.location_code})`
+                                            : null)
+                                    }
+                                    onChange={(e, payload) => {
+                                        handleChange('transferred_location', e.target.value);
+                                        handleModalFilterChange('transferred_location', e.target.value, payload);
+                                    }}
+                                    placeholder="Select Target Location..."
+                                    name="transferred_location"
+                                    showIcon={false}
+                                    isClearable={true}
+                                    disabled={locationField.disabled || !companyId}
+                                    valueKey="value"
+                                    labelKey="label"
+                                    hasMore={locationField.hasMore}
+                                    nextUrl={locationField.nextUrl}
+                                    isInvalid={showValidationErrors && Boolean(validationErrors.transferred_location)}
+                                />
+                                {showValidationErrors && validationErrors.transferred_location && (
+                                    <div className="text-danger mt-1 small fw-semibold">
+                                        {validationErrors.transferred_location}
+                                    </div>
                                 )}
-                            </Form.Label>
-                            <UniversalSearchableDropdown
-                                options={locationOptions}
-                                value={formData.transferred_location}
-                                onChange={(e) => handleChange('transferred_location', e.target.value)}
-                                placeholder={loadingLocations ? 'Loading locations...' : 'Select Target Location...'}
-                                name="transferred_location"
-                                showIcon={false}
-                                isClearable={true}
-                                disabled={loadingLocations}
-                                isInvalid={showValidationErrors && Boolean(validationErrors.transferred_location)}
-                            />
-                            {showValidationErrors && validationErrors.transferred_location && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.transferred_location}
-                                </div>
-                            )}
-                        </Form.Group>
-                    </Col>
+                            </Form.Group>
+                        </Col>
+                    )}
 
                     {/* 2. Transfer Effective Date */}
                     <Col md={4}>

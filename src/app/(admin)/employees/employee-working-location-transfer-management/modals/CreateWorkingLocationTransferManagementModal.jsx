@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Form, Spinner } from 'react-bootstrap';
+import { Row, Col, Form } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { workingLocationTransferManagementApi } from '../utils/workingLocationTransferManagementApi';
 
 const getTodayDate = () => new Date().toISOString().split('T')[0];
@@ -27,9 +28,6 @@ const CreateWorkingLocationTransferManagementModal = ({
     submitting = false,
 }) => {
     const [formData, setFormData] = useState(INITIAL_FORM);
-    const [employees, setEmployees] = useState([]);
-    const [locations, setLocations] = useState([]);
-    const [loadingMetadata, setLoadingMetadata] = useState(false);
     const [showValidationErrors, setShowValidationErrors] = useState(false);
 
     // Initialize company and form state on modal open
@@ -48,77 +46,57 @@ const CreateWorkingLocationTransferManagementModal = ({
         }
     }, [show, preselectedCompany, companies]);
 
-    // Fetch employees and locations whenever company changes
-    useEffect(() => {
-        let isCancelled = false;
-
-        const fetchCompanyData = async () => {
-            if (!formData.company) {
-                setEmployees([]);
-                setLocations([]);
-                return;
-            }
-            setLoadingMetadata(true);
-            try {
-                const [empList, locList] = await Promise.all([
-                    workingLocationTransferManagementApi.getAllEmployees(formData.company),
-                    workingLocationTransferManagementApi.getAllLocations(formData.company),
-                ]);
-
-                if (!isCancelled) {
-                    setEmployees(empList || []);
-                    setLocations(locList || []);
-                }
-            } catch (err) {
-                console.error('[CreateWorkingLocationTransferManagementModal] Failed to load metadata:', err);
-                if (!isCancelled) {
-                    setEmployees([]);
-                    setLocations([]);
-                }
-            } finally {
-                if (!isCancelled) {
-                    setLoadingMetadata(false);
-                }
-            }
-        };
-
-        if (show && formData.company) {
-            fetchCompanyData();
-        }
-
-        return () => {
-            isCancelled = true;
-        };
-    }, [formData.company, show]);
-
-    const employeeOptions = useMemo(
-        () =>
-            employees.map((emp) => {
-                const fullName = [
-                    emp.employee_first_name,
-                    emp.employee_middle_name,
-                    emp.employee_last_name,
-                ]
-                    .filter(Boolean)
-                    .join(' ');
-                const dept = emp.employee_department__name ? ` - ${emp.employee_department__name}` : '';
-                const desig = emp.employee_designation__title ? ` (${emp.employee_designation__title})` : '';
-                return {
-                    value: emp.employee_id,
-                    label: `${fullName} [${emp.employee_id}]${dept}${desig}`,
-                };
-            }),
-        [employees]
+    // Dynamic Employee & Location Lookup using useDependencyDropdowns (only loads page 1, with async search/scroll)
+    const {
+        fields: modalFields,
+        handleFilterChange: handleModalFilterChange,
+    } = useDependencyDropdowns(
+        workingLocationTransferManagementApi.getUtils,
+        {
+            company: {
+                value: formData.company,
+                queryParamKey: 'company_id',
+            },
+            employee: {
+                value: formData.employee,
+                dependsOn: 'company',
+                apiKey: 'employee',
+                queryParamKey: 'employee_id',
+                responseKey: 'employees',
+                searchParam: 'employee_search',
+                pageParam: 'employees_page',
+                label: 'Employee',
+                valueKey: 'employee_id',
+                labelKey: (emp) => {
+                    const fullName = [
+                        emp.employee_first_name,
+                        emp.employee_middle_name,
+                        emp.employee_last_name,
+                    ]
+                        .filter(Boolean)
+                        .join(' ');
+                    const dept = emp.employee_department__name ? ` - ${emp.employee_department__name}` : '';
+                    const desig = emp.employee_designation__title ? ` (${emp.employee_designation__title})` : '';
+                    return `${fullName} [${emp.employee_id}]${dept}${desig}`;
+                },
+            },
+            transferred_location: {
+                value: formData.transferred_location,
+                dependsOn: 'company',
+                apiKey: 'location',
+                queryParamKey: 'transferred_location',
+                responseKey: 'locations',
+                pageParam: 'locations_page',
+                label: 'Transferred Location',
+                valueKey: 'id',
+                labelKey: (loc) => (loc.location_code ? `${loc.name} (${loc.location_code})` : loc.name),
+            },
+        },
+        { syncUrl: false }
     );
 
-    const locationOptions = useMemo(
-        () =>
-            locations.map((loc) => ({
-                value: String(loc.id),
-                label: loc.location_code ? `${loc.name} (${loc.location_code})` : loc.name,
-            })),
-        [locations]
-    );
+    const employeeField = modalFields.find((f) => f.queryParamKey === 'employee_id');
+    const locationField = modalFields.find((f) => f.queryParamKey === 'transferred_location');
 
     const handleChange = (field, value) => {
         setFormData((prev) => {
@@ -186,68 +164,87 @@ const CreateWorkingLocationTransferManagementModal = ({
                         <CompanyFilter
                             options={companies}
                             value={formData.company}
-                            onChange={(e) => handleChange('company', e.target.value)}
+                            onChange={(e) => {
+                                handleChange('company', e.target.value);
+                                handleModalFilterChange('company_id', e.target.value);
+                            }}
                             disabled={submitting}
                         />
                     </Col>
 
                     {/* 2. Employee Selection */}
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold d-flex justify-content-between align-items-center">
-                                <span>
+                    {employeeField && (
+                        <Col md={12}>
+                            <Form.Group>
+                                <Form.Label className="fs-13 fw-semibold">
                                     Target Employee <span className="text-danger">*</span>
-                                </span>
-                                {loadingMetadata && (
-                                    <span className="text-muted fs-11 d-flex align-items-center gap-1">
-                                        <Spinner animation="border" size="sm" />
-                                        Loading employees...
-                                    </span>
+                                </Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={employeeField.options}
+                                    fetchOptions={employeeField.fetchOptions}
+                                    value={formData.employee}
+                                    initialOption={employeeField.initialOption}
+                                    initialLabel={employeeField.initialLabel}
+                                    onChange={(e, payload) => {
+                                        handleChange('employee', e.target.value);
+                                        handleModalFilterChange('employee_id', e.target.value, payload);
+                                    }}
+                                    placeholder="Search & select employee..."
+                                    name="employee"
+                                    showIcon={false}
+                                    isClearable={true}
+                                    disabled={employeeField.disabled || !formData.company}
+                                    valueKey="value"
+                                    labelKey="label"
+                                    hasMore={employeeField.hasMore}
+                                    nextUrl={employeeField.nextUrl}
+                                    isInvalid={showValidationErrors && Boolean(validationErrors.employee)}
+                                />
+                                {showValidationErrors && validationErrors.employee && (
+                                    <div className="text-danger mt-1 small fw-semibold">
+                                        {validationErrors.employee}
+                                    </div>
                                 )}
-                            </Form.Label>
-                            <UniversalSearchableDropdown
-                                options={employeeOptions}
-                                value={formData.employee}
-                                onChange={(e) => handleChange('employee', e.target.value)}
-                                placeholder={loadingMetadata ? 'Loading employees...' : 'Search & select employee...'}
-                                name="employee"
-                                showIcon={false}
-                                isClearable={true}
-                                disabled={loadingMetadata || !formData.company}
-                                isInvalid={showValidationErrors && Boolean(validationErrors.employee)}
-                            />
-                            {showValidationErrors && validationErrors.employee && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.employee}
-                                </div>
-                            )}
-                        </Form.Group>
-                    </Col>
+                            </Form.Group>
+                        </Col>
+                    )}
 
                     {/* 3. Destination Working Location */}
-                    <Col md={8}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold">
-                                Destination Working Location <span className="text-danger">*</span>
-                            </Form.Label>
-                            <UniversalSearchableDropdown
-                                options={locationOptions}
-                                value={formData.transferred_location}
-                                onChange={(e) => handleChange('transferred_location', e.target.value)}
-                                placeholder={loadingMetadata ? 'Loading locations...' : 'Select destination location...'}
-                                name="transferred_location"
-                                showIcon={false}
-                                isClearable={true}
-                                disabled={loadingMetadata || !formData.company}
-                                isInvalid={showValidationErrors && Boolean(validationErrors.transferred_location)}
-                            />
-                            {showValidationErrors && validationErrors.transferred_location && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.transferred_location}
-                                </div>
-                            )}
-                        </Form.Group>
-                    </Col>
+                    {locationField && (
+                        <Col md={8}>
+                            <Form.Group>
+                                <Form.Label className="fs-13 fw-semibold">
+                                    Destination Working Location <span className="text-danger">*</span>
+                                </Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={locationField.options}
+                                    fetchOptions={locationField.fetchOptions}
+                                    value={formData.transferred_location}
+                                    initialOption={locationField.initialOption}
+                                    initialLabel={locationField.initialLabel}
+                                    onChange={(e, payload) => {
+                                        handleChange('transferred_location', e.target.value);
+                                        handleModalFilterChange('transferred_location', e.target.value, payload);
+                                    }}
+                                    placeholder="Select destination location..."
+                                    name="transferred_location"
+                                    showIcon={false}
+                                    isClearable={true}
+                                    disabled={locationField.disabled || !formData.company}
+                                    valueKey="value"
+                                    labelKey="label"
+                                    hasMore={locationField.hasMore}
+                                    nextUrl={locationField.nextUrl}
+                                    isInvalid={showValidationErrors && Boolean(validationErrors.transferred_location)}
+                                />
+                                {showValidationErrors && validationErrors.transferred_location && (
+                                    <div className="text-danger mt-1 small fw-semibold">
+                                        {validationErrors.transferred_location}
+                                    </div>
+                                )}
+                            </Form.Group>
+                        </Col>
+                    )}
 
                     {/* 4. Transfer Effective Date */}
                     <Col md={4}>

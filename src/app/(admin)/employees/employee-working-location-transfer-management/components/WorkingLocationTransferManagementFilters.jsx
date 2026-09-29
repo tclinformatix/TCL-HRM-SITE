@@ -12,8 +12,6 @@ const WorkingLocationTransferManagementFilters = ({
     company = '',
     onCompanyChange,
     fields = [],
-    employeeOptions = [],
-    locationOptions = [],
     statusOptions = [],
     onFilterChange,
     onResetFilters,
@@ -46,58 +44,79 @@ const WorkingLocationTransferManagementFilters = ({
                     />
                 </Col>
 
-                {/* 2. Employee Dropdown Filter */}
-                <Col xs={12} xl={3} lg={3} md={6}>
-                    <UniversalSearchableDropdown
-                        label="Employee"
-                        options={employeeOptions}
-                        value={employeeField?.value || ''}
-                        onChange={(e) => onFilterChange?.('employee_id', e.target.value)}
-                        placeholder="All Employees"
-                        showIcon={false}
-                        valueKey="value"
-                        labelKey="label"
-                        disabled={!company}
-                    />
-                </Col>
+                {/* 2. Employee Dropdown Filter (Async / Searchable via useDependencyDropdowns) */}
+                {employeeField && (
+                    <Col xs={12} xl={3} lg={3} md={6}>
+                        <UniversalSearchableDropdown
+                            label={employeeField.label}
+                            options={employeeField.options}
+                            fetchOptions={employeeField.fetchOptions}
+                            value={employeeField.value || ''}
+                            initialOption={employeeField.initialOption}
+                            initialLabel={employeeField.initialLabel}
+                            onChange={(e, payload) => onFilterChange?.('employee_id', e.target.value, payload)}
+                            placeholder="All Employees"
+                            showIcon={false}
+                            valueKey="value"
+                            labelKey="label"
+                            hasMore={employeeField.hasMore}
+                            nextUrl={employeeField.nextUrl}
+                            disabled={employeeField.disabled || !company}
+                        />
+                    </Col>
+                )}
 
                 {/* 3. Current Location Filter */}
-                <Col xs={12} xl={2} lg={2} md={6}>
-                    <UniversalSearchableDropdown
-                        label="Current Location"
-                        options={locationOptions}
-                        value={currentLocationField?.value || ''}
-                        onChange={(e) => onFilterChange?.('current_location', e.target.value)}
-                        placeholder="All Current"
-                        showIcon={false}
-                        valueKey="value"
-                        labelKey="label"
-                        disabled={!company}
-                    />
-                </Col>
+                {currentLocationField && (
+                    <Col xs={12} xl={2} lg={2} md={6}>
+                        <UniversalSearchableDropdown
+                            label={currentLocationField.label}
+                            options={currentLocationField.options}
+                            fetchOptions={currentLocationField.fetchOptions}
+                            value={currentLocationField.value || ''}
+                            initialOption={currentLocationField.initialOption}
+                            initialLabel={currentLocationField.initialLabel}
+                            onChange={(e, payload) => onFilterChange?.('current_location', e.target.value, payload)}
+                            placeholder="All Current"
+                            showIcon={false}
+                            valueKey="value"
+                            labelKey="label"
+                            hasMore={currentLocationField.hasMore}
+                            nextUrl={currentLocationField.nextUrl}
+                            disabled={currentLocationField.disabled || !company}
+                        />
+                    </Col>
+                )}
 
                 {/* 4. Transferred Location Filter */}
-                <Col xs={12} xl={2} lg={2} md={6}>
-                    <UniversalSearchableDropdown
-                        label="Transferred Location"
-                        options={locationOptions}
-                        value={transferredLocationField?.value || ''}
-                        onChange={(e) => onFilterChange?.('transferred_location', e.target.value)}
-                        placeholder="All Destination"
-                        showIcon={false}
-                        valueKey="value"
-                        labelKey="label"
-                        disabled={!company}
-                    />
-                </Col>
+                {transferredLocationField && (
+                    <Col xs={12} xl={2} lg={2} md={6}>
+                        <UniversalSearchableDropdown
+                            label={transferredLocationField.label}
+                            options={transferredLocationField.options}
+                            fetchOptions={transferredLocationField.fetchOptions}
+                            value={transferredLocationField.value || ''}
+                            initialOption={transferredLocationField.initialOption}
+                            initialLabel={transferredLocationField.initialLabel}
+                            onChange={(e, payload) => onFilterChange?.('transferred_location', e.target.value, payload)}
+                            placeholder="All Destination"
+                            showIcon={false}
+                            valueKey="value"
+                            labelKey="label"
+                            hasMore={transferredLocationField.hasMore}
+                            nextUrl={transferredLocationField.nextUrl}
+                            disabled={transferredLocationField.disabled || !company}
+                        />
+                    </Col>
+                )}
 
                 {/* 5. Status Filter */}
                 <Col xs={12} xl={2} lg={2} md={6}>
                     <UniversalSearchableDropdown
                         label="Status"
-                        options={statusOptions}
+                        options={statusOptions?.length ? statusOptions : statusField?.options || []}
                         value={statusField?.value || ''}
-                        onChange={(e) => onFilterChange?.('status', e.target.value)}
+                        onChange={(e, payload) => onFilterChange?.('status', e.target.value, payload)}
                         placeholder="All Statuses"
                         showIcon={false}
                         valueKey="value"
