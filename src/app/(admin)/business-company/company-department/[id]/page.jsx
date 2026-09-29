@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, useMemo } from 'react';
-import { Badge, Card, CardBody, CardHeader, Col, Row, Table } from 'react-bootstrap';
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Table } from 'react-bootstrap';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -14,6 +14,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import AppButton from '@/components/ui/AppButton';
 import StatusBadge from '@/components/ui/StatusBadge';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDateText from '@/utils/formatDateText';
 import { showToast } from '@/utils/toast';
@@ -43,6 +44,10 @@ export default function CompanyDepartmentDetailsPage() {
     const editModal = useModal();
     const assignModal = useModal();
     const bulkAssignModal = useModal();
+
+    // Employees selected for removal, and the list pending confirmation
+    const [selectedIds, setSelectedIds] = useState([]);
+    const [removeTargets, setRemoveTargets] = useState([]);
 
     // 3. Dropdown Utils for Edit & Assignment Modals
     const [companies, setCompanies] = useState([]);
@@ -114,6 +119,26 @@ export default function CompanyDepartmentDetailsPage() {
         }
     };
 
+    const handleRemoveEmployees = async () => {
+        if (removeTargets.length === 0) return;
+        setSubmitting(true);
+        try {
+            const res = await companyDepartmentApi.removeEmployees({
+                department_id: Number(departmentId),
+                employee_ids: removeTargets.map((emp) => emp.employee_id),
+            });
+            showToast(res?.message || 'Employees removed from department successfully.', 'success');
+            const removed = new Set(removeTargets.map((emp) => emp.employee_id));
+            setSelectedIds((prev) => prev.filter((id) => !removed.has(id)));
+            setRemoveTargets([]);
+            await loadDetails();
+        } catch (err) {
+            showToast(err.message || 'Failed to remove employees.', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     const recordActions = useRecordActions({
         modelName: 'Company Department',
         basePath: '/business-company/company-department',
@@ -138,6 +163,29 @@ export default function CompanyDepartmentDetailsPage() {
             return empId.includes(term) || name.includes(term) || des.includes(term) || loc.includes(term);
         });
     }, [details?.employees, searchTerm]);
+
+    const allVisibleSelected = filteredEmployees.length > 0
+        && filteredEmployees.every((emp) => selectedIds.includes(emp.employee_id));
+
+    const toggleSelectAll = () => {
+        const visibleIds = filteredEmployees.map((emp) => emp.employee_id);
+        setSelectedIds((prev) => (
+            allVisibleSelected
+                ? prev.filter((id) => !visibleIds.includes(id))
+                : Array.from(new Set([...prev, ...visibleIds]))
+        ));
+    };
+
+    const toggleSelect = (employeeId) => {
+        setSelectedIds((prev) => (
+            prev.includes(employeeId) ? prev.filter((id) => id !== employeeId) : [...prev, employeeId]
+        ));
+    };
+
+    const openBulkRemove = () => {
+        const list = Array.isArray(details?.employees) ? details.employees : [];
+        setRemoveTargets(list.filter((emp) => selectedIds.includes(emp.employee_id)));
+    };
 
     if (permissionsLoading || pageLoading || !details) {
         return (
@@ -230,6 +278,16 @@ export default function CompanyDepartmentDetailsPage() {
                                 )}
                                 {can.assign && (
                                     <>
+                                        {selectedIds.length > 0 && (
+                                            <AppButton
+                                                size="sm"
+                                                variant="outline-danger"
+                                                icon="solar:user-minus-broken"
+                                                onClick={openBulkRemove}
+                                            >
+                                                Remove Selected ({selectedIds.length})
+                                            </AppButton>
+                                        )}
                                         <AppButton
                                             size="sm"
                                             variant="outline-primary"
@@ -256,12 +314,25 @@ export default function CompanyDepartmentDetailsPage() {
                                     <Table hover className="align-middle mb-0 fs-13">
                                         <thead className="table-light text-uppercase fs-11 text-muted">
                                             <tr>
+                                                {can.assign && (
+                                                    <th scope="col" style={{ width: '40px' }}>
+                                                        <Form.Check
+                                                            type="checkbox"
+                                                            aria-label="Select all employees"
+                                                            checked={allVisibleSelected}
+                                                            onChange={toggleSelectAll}
+                                                        />
+                                                    </th>
+                                                )}
                                                 <th scope="col" style={{ width: '160px' }}>Employee ID</th>
                                                 <th scope="col">Employee Name</th>
                                                 <th scope="col">Designation</th>
                                                 <th scope="col">Working Location</th>
                                                 <th scope="col" style={{ width: '130px' }}>Status</th>
                                                 <th scope="col" style={{ width: '150px' }}>Joining Date</th>
+                                                {can.assign && (
+                                                    <th scope="col" className="text-end" style={{ width: '90px' }}>Action</th>
+                                                )}
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -269,6 +340,16 @@ export default function CompanyDepartmentDetailsPage() {
                                                 const fullName = emp.name || [emp.first_name, emp.last_name].filter(Boolean).join(' ') || '—';
                                                 return (
                                                     <tr key={emp.employee_id || index}>
+                                                        {can.assign && (
+                                                            <td>
+                                                                <Form.Check
+                                                                    type="checkbox"
+                                                                    aria-label={`Select ${fullName}`}
+                                                                    checked={selectedIds.includes(emp.employee_id)}
+                                                                    onChange={() => toggleSelect(emp.employee_id)}
+                                                                />
+                                                            </td>
+                                                        )}
                                                         <td>
                                                             <Link
                                                                 href={`/employees/${emp.employee_id}`}
@@ -296,6 +377,17 @@ export default function CompanyDepartmentDetailsPage() {
                                                         <td className="font-monospace text-muted fs-12">
                                                             {emp.joining_date ? formatDateText(emp.joining_date) : '—'}
                                                         </td>
+                                                        {can.assign && (
+                                                            <td className="text-end">
+                                                                <AppButton
+                                                                    size="sm"
+                                                                    variant="outline-danger"
+                                                                    icon="solar:user-minus-broken"
+                                                                    title="Remove from department"
+                                                                    onClick={() => setRemoveTargets([emp])}
+                                                                />
+                                                            </td>
+                                                        )}
                                                     </tr>
                                                 );
                                             })}
@@ -402,6 +494,29 @@ export default function CompanyDepartmentDetailsPage() {
                 companies={companies}
                 preselectedCompany={details?.company}
                 submitting={submitting}
+            />
+
+            {/* Remove Employee(s) Confirm Modal */}
+            <ActionConfirmModal
+                show={removeTargets.length > 0}
+                onHide={() => !submitting && setRemoveTargets([])}
+                onConfirm={handleRemoveEmployees}
+                actionName="Remove"
+                actionTimeName="Removing"
+                variant="danger"
+                icon="solar:user-minus-broken"
+                irreversible={false}
+                submitting={submitting}
+                message={
+                    removeTargets.length === 1
+                        ? `Remove this employee from ${details?.name}? They will be left without a department.`
+                        : `Remove ${removeTargets.length} employees from ${details?.name}? They will be left without a department.`
+                }
+                itemName={
+                    removeTargets.length === 1
+                        ? `${removeTargets[0].name || [removeTargets[0].first_name, removeTargets[0].last_name].filter(Boolean).join(' ')} (${removeTargets[0].employee_id})`
+                        : ''
+                }
             />
 
             {/* Global Action Modals (Delete Confirm / Record History / Model History) */}
