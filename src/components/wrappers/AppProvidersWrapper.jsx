@@ -28,6 +28,14 @@ const AppProvidersWrapper = ({ children }) => {
         if (!url) return true;
         if (typeof window !== 'undefined' && window.__suppressInterceptorToast) return true;
         const lowerUrl = url.toLowerCase();
+
+        // Nexora AI speaks for itself. Every turn of a conversation is a POST
+        // -- create the thread, stream the reply, upload an attachment -- so
+        // the generic rule below would pop "Action completed successfully"
+        // after each answer. The panel already shows the reply as it arrives
+        // and renders its own errors inline, so a toast on top is pure noise.
+        if (lowerUrl.includes('/api/nexora-ai/')) return true;
+
         return (
           lowerUrl.includes('/auth/') ||
           lowerUrl.includes('/permission-check/') ||

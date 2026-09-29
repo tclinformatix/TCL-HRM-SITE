@@ -4,6 +4,7 @@ import ProfileDropdown from './components/ProfileDropdown';
 import Notifications from './components/Notifications';
 import ThemeModeToggle from './components/ThemeModeToggle';
 import PageSearch from './components/PageSearch';
+import NexoraAIButton from '@/components/nexora-ai/NexoraAIButton';
 import Link from 'next/link';
 import { Container } from 'react-bootstrap';
 
@@ -28,6 +29,7 @@ const page = () => {
             </div>
             <div className="d-flex align-items-center gap-1">
               <PageSearch />
+              <NexoraAIButton />
               <ThemeModeToggle />
               <Notifications />
               <SettingsLink />

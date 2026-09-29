@@ -13,6 +13,7 @@
 import BaseURL from '@/components/utils/BaseURL'
 import { fetchWithTimeout } from '@/utils/fetchWithTimeout'
 import { handleSessionExpired } from '@/utils/secureTokenManager'
+import { registerCacheClearer } from '@/utils/sessionCache'
 
 export const PERMISSION_LOAD_FAILED_MESSAGE =
   "Couldn't load your permissions, so you have been signed out. Please sign in again."
@@ -23,11 +24,19 @@ const RETRY_DELAYS_MS = [1000, 3000]
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export class PermissionLoadError extends Error {
-  constructor(status) {
+  constructor(status, transient = false) {
     super(`Permissions could not be loaded (${status})`)
     this.status = status
+    // No answer (network, timeout, 5xx, 429) rather than a refusal.
+    this.transient = transient
   }
 }
+
+// Whether this tab has loaded permissions at least once this session.
+let loadedOnce = false
+registerCacheClearer(() => {
+  loadedOnce = false
+})
 
 /** Permission hooks do nothing on the sign-in / password pages. */
 export const isAuthRoute = () =>
@@ -45,22 +54,36 @@ export const permissionLoadFailed = () => {
 /**
  * GET/POST a permission endpoint and return its JSON. The global fetch
  * interceptor has already tried a token refresh on 401 by the time a response
- * gets here. Any failure that retrying cannot fix ends the session.
+ * gets here.
+ *
+ * A refusal ends the session, and so does a first load that never gets an
+ * answer. A *reload* that gets no answer (the backend restarting mid-session)
+ * only throws a transient PermissionLoadError: the tab keeps the answers it
+ * already has. It used to sign the user out, and reloads run every time the
+ * permission version moves.
  */
 export const fetchPermissionData = async (url, init = {}) => {
   let lastStatus = null
+  let transient = true
   for (let attempt = 0; ; attempt += 1) {
-    let transient = true
+    transient = true
     try {
       const response = await fetchWithTimeout(url, init)
-      if (response.ok) return await response.json()
+      if (response.ok) {
+        const data = await response.json()
+        loadedOnce = true
+        return data
+      }
       lastStatus = response.status
-      transient = response.status >= 500
+      transient = response.status >= 500 || response.status === 429
     } catch (e) {
       lastStatus = e?.name === 'TimeoutError' ? 'timeout' : 'network'
     }
     if (!transient || attempt >= RETRY_DELAYS_MS.length) break
     await sleep(RETRY_DELAYS_MS[attempt])
+  }
+  if (transient && loadedOnce) {
+    throw new PermissionLoadError(lastStatus, true)
   }
   permissionLoadFailed()
   throw new PermissionLoadError(lastStatus)
@@ -118,4 +141,5 @@ export const checkPermissionVersion = async () => {
 export const resetPermissionVersion = () => {
   knownVersion = null
   signingOut = false
+  loadedOnce = false
 }

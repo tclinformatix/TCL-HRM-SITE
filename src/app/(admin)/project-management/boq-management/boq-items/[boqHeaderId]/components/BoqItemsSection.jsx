@@ -19,6 +19,7 @@ import { showToast } from '@/utils/toast';
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 import BulkUploadModal from '@/components/bulk/BulkUploadModal';
 import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
+import { useBulkJobFocus } from '@/hooks/useBulkJobFocus';
 
 const EMPTY_PAGINATION = {
     currentPage: 1,
@@ -94,6 +95,11 @@ const BoqItemsSection = ({
     const recordHistory = useModal();
     const bulkUploadModal = useModal();
     const bulkHistoryModal = useModal();
+    // Nexora AI redirects here with `?bulk_job=<id>` after it hands ERP an
+    // import. The job is checked and waiting; opening the history modal on it
+    // is what turns "they are being checked in ERP" into a screen.
+    const jobFocus = useBulkJobFocus();
+
 
     // ── Export PDF (per BOQ item row) ─────────────────────────────────────────
     const [exportingRowId, setExportingRowId] = useState(null);
@@ -397,10 +403,12 @@ const BoqItemsSection = ({
             />
 
             <BulkJobHistoryModal
-                show={bulkHistoryModal.open}
-                onHide={bulkHistoryModal.hide}
+                show={bulkHistoryModal.open || Boolean(jobFocus.jobId)}
+                onHide={() => { bulkHistoryModal.hide(); jobFocus.clear(); }}
+                focusJobId={jobFocus.jobId}
                 api={boqLineItemBulkApi}
                 company={companyId}
+                onCompleted={() => fetchItems(pagination.currentPage, activeBackendSearch.current)}
                 title="BOQ Item Bulk Upload History"
             />
         </>

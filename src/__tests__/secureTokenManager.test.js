@@ -197,6 +197,41 @@ describe('fetch interceptor', () => {
   })
 })
 
+describe('refresh outcomes', () => {
+  it('keeps the session when HRM cannot be reached', async () => {
+    const { authManager } = await load()
+    const now = Math.floor(Date.now() / 1000)
+    authManager.setAuthTokens(jwt({ iat: now, exp: now + 60 }))
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.now() + 10 * 60 * 1000)
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    expect(await authManager.getValidAccessToken()).toBeNull()
+    expect(await authManager.ensureValidSession()).toBe(true)
+    expect(localStorage.getItem('auth_session')).toBe('1')
+    expect(window.location.href).not.toContain('/auth/sign-in')
+  })
+
+  it.each([429, 502])('keeps the session on %s', async (status) => {
+    const { authManager, refreshSession, REFRESH_UNAVAILABLE } = await load()
+    authManager.setAuthTokens(jwt({ exp: past() }))
+    fetchMock.mockResolvedValue(new Response('{}', { status }))
+
+    expect(await refreshSession()).toBe(REFRESH_UNAVAILABLE)
+    expect(localStorage.getItem('auth_session')).toBe('1')
+  })
+
+  it('judges expiry on the server clock', async () => {
+    const { authManager, isTokenExpired } = await load()
+    // This device runs an hour ahead of the server that issued the token.
+    const serverNow = Math.floor(Date.now() / 1000) - 3600
+    const access = jwt({ iat: serverNow, exp: serverNow + 1800 })
+    authManager.setAuthTokens(access)
+    expect(isTokenExpired(access)).toBe(false)
+    expect(authManager.getAccessToken()).toBe(access)
+  })
+})
+
 describe('handleSessionExpired', () => {
   it('revokes the server session when asked and leaves a notice', async () => {
     const { handleSessionExpired, authManager } = await load()
