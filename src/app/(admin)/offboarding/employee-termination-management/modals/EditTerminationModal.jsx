@@ -99,11 +99,12 @@ const EditTerminationModal = ({
         }));
     }, [policies]);
 
-    const handleChange = (field, value) => {
+    const handleChange = (field, valueOrEvent) => {
+        const val = valueOrEvent?.target ? valueOrEvent.target.value : valueOrEvent;
         setFormData((prev) => {
-            const next = { ...prev, [field]: value };
+            const next = { ...prev, [field]: val };
             if (field === 'notice_period_type') {
-                const matched = policies.find((p) => String(p.id) === String(value));
+                const matched = policies.find((p) => String(p.id) === String(val));
                 if (matched && matched.notice_period_days !== undefined) {
                     next.actual_notice_period_days = String(matched.notice_period_days);
                 }
@@ -315,7 +316,7 @@ const EditTerminationModal = ({
                                 label="Notice Period Start Date"
                                 required
                                 value={formData.notice_period_start_date}
-                                onChange={(val) => handleChange('notice_period_start_date', val)}
+                                onChange={(e) => handleChange('notice_period_start_date', e?.target ? e.target.value : e)}
                                 isInvalid={showValidationErrors && !!validationErrors.notice_period_start_date}
                             />
                             {showValidationErrors && validationErrors.notice_period_start_date && (
