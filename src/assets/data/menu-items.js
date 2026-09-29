@@ -477,6 +477,12 @@ export const MENU_ITEMS = [
         url: '/offboarding/resignation-policy',
         parentKey: 'offboarding',
       },
+      {
+        key: 'company-termination-policy-settings',
+        label: 'Termination Policy',
+        url: '/offboarding/termination-policy',
+        parentKey: 'offboarding',
+      },
     ],
   },
   {

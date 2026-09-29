@@ -207,6 +207,7 @@ export default function ResignationPolicyPage() {
                             columns={columns}
                             actions={actions}
                             can={can}
+                            isNavigation={false}
                             searchPlaceholder="search by notice period name"
                             pagination={pagination}
                             tableLoading={tableLoading}
