@@ -253,6 +253,12 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
+        key: 'employee-working-location-transfer-request',
+        label: 'My Working Location Transfer Requests',
+        url: '/employees/working-location-transfer-requests',
+        parentKey: 'employees',
+      },
+      {
         key: 'employee',
         label: 'Employee',
         parentKey: 'employees',
