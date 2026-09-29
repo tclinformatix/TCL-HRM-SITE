@@ -211,24 +211,6 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
-        key: 'company-termination',
-        label: 'Company Termination',
-        url: '/employees/company-termination',
-        parentKey: 'employees',
-      },
-      {
-        key: 'termination-approval',
-        label: 'Termination Approval',
-        url: '/employees/termination-approval',
-        parentKey: 'employees',
-      },
-      {
-        key: 'termination-signatory',
-        label: 'Termination Signatory',
-        url: '/employees/termination-signatory',
-        parentKey: 'employees',
-      },
-      {
         key: 'employee-allowances',
         label: 'Employee Allowances',
         url: '/employees/employee-allowances',

@@ -44,10 +44,7 @@ export const getMenuItemFromURL = (items, url) => {
     const excludeSubRoutes = [
       'employee-list',
       'add-employee',
-      'company-termination',
       'employee-resignation',
-      'termination-approval',
-      'termination-signatory',
       'employee-allowances',
       'employee-deductions',
       'employee-loan-request',

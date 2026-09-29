@@ -35,7 +35,7 @@
 export const EMPLOYEE_PAGE = '/employees/employee-list'
 export const EMPLOYEE_HIERARCHY = '/employees/employee-hierarchy'
 export const SALARY_STRUCTURE_PAGE = '/employees/employee-salary-structures'
-export const TERMINATION_PAGE = '/employees/termination-approval'
+export const TERMINATION_PAGE = '/offboarding/employee-termination-management'
 export const ATTENDANCE_PAGE = '/attendance/record-attendance'
 export const MANUAL_ATTENDANCE_PAGE = '/attendance/manual-attendance'
 export const REGULARIZATION_PAGE = '/attendance/employee-regularization'
