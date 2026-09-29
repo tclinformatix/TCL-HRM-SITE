@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form, Table, Card, Badge, Nav } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import AppButton from '@/components/ui/AppButton';
@@ -9,6 +9,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { employeeBenefitApi } from '../utils/employeeBenefitApi';
 
 const BulkCreateEmployeeBenefitModal = ({
@@ -36,6 +37,7 @@ const BulkCreateEmployeeBenefitModal = ({
         {
             id: 'row-1',
             employee: '',
+            employeeLabel: '',
             allowance_type: '',
             effective_from: new Date().toISOString().split('T')[0],
             amount: '',
@@ -43,118 +45,123 @@ const BulkCreateEmployeeBenefitModal = ({
     ]);
 
     const [validated, setValidated] = useState(false);
-    const [employeeOptions, setEmployeeOptions] = useState([]);
-    const [employeesLoading, setEmployeesLoading] = useState(false);
-    const [loadingMore, setLoadingMore] = useState(false);
-    const [employeesHasMore, setEmployeesHasMore] = useState(false);
-    const [employeesPage, setEmployeesPage] = useState(1);
-    const [employeesSearchTerm, setEmployeesSearchTerm] = useState('');
-    const [localAllowanceOptions, setLocalAllowanceOptions] = useState([]);
 
-    // Fetch employees with pagination and optional search query
-    const fetchEmployeesData = useCallback(async (companyId, page = 1, search = '', append = false) => {
-        if (!companyId) {
-            setEmployeeOptions([]);
-            setEmployeesHasMore(false);
-            return;
+    // Cascading Dependency Dropdowns via useDependencyDropdowns
+    const {
+        fields: modalFields,
+        handleClearFilters: handleModalClearFilters,
+    } = useDependencyDropdowns(
+        employeeBenefitApi.getUtils,
+        {
+            company: {
+                value: show ? preselectedCompany : '',
+                queryParamKey: 'company_id',
+            },
+            employee: {
+                dependsOn: 'company',
+                apiKey: 'employee',
+                queryParamKey: 'employee_id',
+                responseKey: 'employees',
+                searchParam: 'employee_search',
+                pageParam: 'employees_page',
+                label: 'Employee',
+                valueKey: 'employee_id',
+                labelKey: (emp) => {
+                    const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
+                        .filter(Boolean)
+                        .join(' ');
+                    const meta = [emp.employee_designation__title, emp.employee_department__name]
+                        .filter(Boolean)
+                        .join(' • ');
+                    return `${name} (${emp.employee_id})${meta ? ' — ' + meta : ''}`;
+                },
+            },
+            allowance_type: {
+                dependsOn: 'company',
+                apiKey: 'allowance_type',
+                queryParamKey: 'allowance_type_id',
+                responseKey: 'allowance_type',
+                label: 'Benefit Type',
+                valueKey: 'id',
+                labelKey: (item) => `${item.allowance_name} (${item.allowance_code})`,
+            },
+        },
+        { syncUrl: false }
+    );
+
+    const employeeField = modalFields.find((f) => f.queryParamKey === 'employee_id');
+    const allowanceTypeField = modalFields.find((f) => f.queryParamKey === 'allowance_type_id');
+
+    const resolvedAllowanceOptions = useMemo(() => {
+        if (allowanceTypeField?.options?.length) return allowanceTypeField.options;
+        if (allowanceTypeOptions?.length) return allowanceTypeOptions;
+        return [];
+    }, [allowanceTypeField?.options, allowanceTypeOptions]);
+
+    // Batch mode SearchableCheckboxList helpers
+    const [checkboxSearch, setCheckboxSearch] = useState('');
+    const [checkboxSearchResults, setCheckboxSearchResults] = useState(null);
+    const [checkboxPage, setCheckboxPage] = useState(1);
+    const [checkboxLoadingMore, setCheckboxLoadingMore] = useState(false);
+
+    const checkboxItems = useMemo(() => {
+        const rawOptions = employeeField?.options || [];
+        let sourceList = checkboxSearchResults || rawOptions;
+        if (checkboxSearchResults && selectedEmployeeIds.length > 0) {
+            const searchIds = new Set(sourceList.map((e) => String(e.employee_id || e.value || e.id)));
+            const selectedFromAll = rawOptions.filter((e) =>
+                selectedEmployeeIds.includes(String(e.employee_id || e.value || e.id)) &&
+                !searchIds.has(String(e.employee_id || e.value || e.id))
+            );
+            sourceList = [...selectedFromAll, ...sourceList];
         }
-
-        if (append) {
-            setLoadingMore(true);
-        } else {
-            setEmployeesLoading(true);
-        }
-
-        try {
-            const params = {
-                employee: 'true',
-                company_id: companyId,
-                employees_page: page,
+        return sourceList.map((emp) => {
+            const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
+                .filter(Boolean)
+                .join(' ');
+            const meta = [emp.employee_designation__title, emp.employee_department__name]
+                .filter(Boolean)
+                .join(' • ');
+            const idVal = String(emp.employee_id || emp.value || emp.id);
+            return {
+                id: idVal,
+                name: `${name} (${idVal})`,
+                subtitle: meta,
+                badgeText: idVal,
+                raw: emp,
             };
-            if (search) {
-                params.search = search;
-                params.employee_search = search;
-            }
+        });
+    }, [checkboxSearchResults, employeeField?.options, selectedEmployeeIds]);
 
-            const res = await employeeBenefitApi.getUtils(params);
-            const employeeData = res?.employees;
-            const rawList = employeeData?.results || (Array.isArray(employeeData) ? employeeData : []);
-            const hasNext = Boolean(employeeData?.next);
-
-            setEmployeesHasMore(hasNext);
-            setEmployeesPage(page);
-
-            const newOpts = rawList.map((emp) => {
-                const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
-                    .filter(Boolean)
-                    .join(' ');
-                const meta = [emp.employee_designation__title, emp.employee_department__name]
-                    .filter(Boolean)
-                    .join(' • ');
-                return {
-                    id: emp.employee_id,
-                    value: emp.employee_id,
-                    name: `${name} (${emp.employee_id})`,
-                    subtitle: meta,
-                    label: `${name} (${emp.employee_id})${meta ? ' — ' + meta : ''}`,
-                    badgeText: emp.employee_id,
-                    raw: emp,
-                };
-            });
-
-            setEmployeeOptions((prev) => {
-                if (!append) return newOpts;
-                const existingIds = new Set(prev.map((e) => String(e.id)));
-                const filteredNew = newOpts.filter((e) => !existingIds.has(String(e.id)));
-                return [...prev, ...filteredNew];
-            });
+    const handleCheckboxLoadMore = async () => {
+        if (checkboxLoadingMore || !employeeField?.hasMore) return;
+        setCheckboxLoadingMore(true);
+        try {
+            const nextPage = checkboxPage + 1;
+            await employeeField?.fetchOptions?.('', nextPage);
+            setCheckboxPage(nextPage);
         } catch (err) {
-            console.error('[BulkCreateEmployeeBenefitModal] Failed to load employees:', err);
-            if (!append) setEmployeeOptions([]);
+            console.error('[BulkCreateEmployeeBenefitModal] Failed to load more employees for checkbox list:', err);
         } finally {
-            setEmployeesLoading(false);
-            setLoadingMore(false);
-        }
-    }, []);
-
-    const handleLoadMoreEmployees = () => {
-        if (loadingMore || !employeesHasMore || !preselectedCompany) return;
-        const nextPage = employeesPage + 1;
-        fetchEmployeesData(preselectedCompany, nextPage, employeesSearchTerm, true);
-    };
-
-    const handleEmployeeSearchChange = (searchTerm) => {
-        setEmployeesSearchTerm(searchTerm);
-        setEmployeesPage(1);
-        if (preselectedCompany) {
-            fetchEmployeesData(preselectedCompany, 1, searchTerm, false);
+            setCheckboxLoadingMore(false);
         }
     };
 
-    // Load allowance types for company
-    const loadAllowanceTypes = useCallback(async (companyId) => {
-        if (!companyId) {
-            setLocalAllowanceOptions([]);
+    const handleCheckboxSearch = async (searchTerm) => {
+        setCheckboxSearch(searchTerm);
+        if (!searchTerm?.trim()) {
+            setCheckboxSearchResults(null);
             return;
         }
-        try {
-            const res = await employeeBenefitApi.getUtils({
-                allowance_type: 'true',
-                company_id: companyId,
-            });
-            const rawList =
-                res?.allowance_type?.results ||
-                (Array.isArray(res?.allowance_type) ? res.allowance_type : []);
-            const opts = rawList.map((item) => ({
-                value: String(item.id),
-                label: `${item.allowance_name} (${item.allowance_code})`,
-            }));
-            setLocalAllowanceOptions(opts);
-        } catch (err) {
-            console.error('[BulkCreateEmployeeBenefitModal] Failed to load allowance types:', err);
-            setLocalAllowanceOptions([]);
+        if (employeeField?.fetchOptions) {
+            try {
+                const res = await employeeField.fetchOptions(searchTerm.trim(), 1);
+                setCheckboxSearchResults(res?.results || []);
+            } catch (err) {
+                console.error('[BulkCreateEmployeeBenefitModal] Checkbox search error:', err);
+            }
         }
-    }, []);
+    };
 
     useEffect(() => {
         if (show) {
@@ -165,34 +172,21 @@ const BulkCreateEmployeeBenefitModal = ({
                 amount: '',
             });
             setSelectedEmployeeIds([]);
-            setEmployeesSearchTerm('');
-            setEmployeesPage(1);
+            setCheckboxSearch('');
+            setCheckboxSearchResults(null);
+            setCheckboxPage(1);
             setCustomRows([
                 {
                     id: 'row-1',
                     employee: '',
+                    employeeLabel: '',
                     allowance_type: '',
                     effective_from: new Date().toISOString().split('T')[0],
                     amount: '',
                 },
             ]);
-            if (preselectedCompany) {
-                fetchEmployeesData(preselectedCompany, 1, '', false);
-                if (!allowanceTypeOptions || allowanceTypeOptions.length === 0) {
-                    loadAllowanceTypes(preselectedCompany);
-                }
-            } else {
-                setEmployeeOptions([]);
-                setEmployeesHasMore(false);
-            }
         }
-    }, [show, preselectedCompany, fetchEmployeesData, loadAllowanceTypes, allowanceTypeOptions]);
-
-    const resolvedAllowanceOptions = useMemo(() => {
-        return allowanceTypeOptions && allowanceTypeOptions.length > 0
-            ? allowanceTypeOptions
-            : localAllowanceOptions;
-    }, [allowanceTypeOptions, localAllowanceOptions]);
+    }, [show]);
 
     // Handle Custom Line Items
     const handleAddRow = () => {
@@ -201,6 +195,7 @@ const BulkCreateEmployeeBenefitModal = ({
             {
                 id: `row-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
                 employee: '',
+                employeeLabel: '',
                 allowance_type: batchForm.allowance_type || (prev[prev.length - 1]?.allowance_type || ''),
                 effective_from: batchForm.effective_from || (prev[prev.length - 1]?.effective_from || new Date().toISOString().split('T')[0]),
                 amount: batchForm.amount || '',
@@ -215,9 +210,16 @@ const BulkCreateEmployeeBenefitModal = ({
         });
     };
 
-    const handleRowChange = (id, field, value) => {
+    const handleRowChange = (id, field, value, payload) => {
         setCustomRows((prev) =>
-            prev.map((r) => (r.id === id ? { ...r, [field]: value } : r))
+            prev.map((r) => {
+                if (r.id !== id) return r;
+                const updated = { ...r, [field]: value };
+                if (field === 'employee' && payload) {
+                    updated.employeeLabel = payload.label || payload.name || '';
+                }
+                return updated;
+            })
         );
     };
 
@@ -325,6 +327,7 @@ const BulkCreateEmployeeBenefitModal = ({
                                             setBatchForm((prev) => ({ ...prev, allowance_type: e.target.value }))
                                         }
                                         showIcon={false}
+                                        disabled={submitting || !preselectedCompany}
                                         isInvalid={validated && !batchForm.allowance_type}
                                     />
                                     {validated && !batchForm.allowance_type && (
@@ -378,7 +381,7 @@ const BulkCreateEmployeeBenefitModal = ({
                             </Form.Label>
 
                             <SearchableCheckboxList
-                                items={employeeOptions}
+                                items={checkboxItems}
                                 selectedIds={selectedEmployeeIds}
                                 onToggle={(id) => {
                                     const idStr = String(id);
@@ -400,11 +403,10 @@ const BulkCreateEmployeeBenefitModal = ({
                                         setSelectedEmployeeIds((prev) => prev.filter((x) => !removeSet.has(String(x))));
                                     }
                                 }}
-                                onSearchChange={handleEmployeeSearchChange}
-                                hasMore={employeesHasMore}
-                                onLoadMore={handleLoadMoreEmployees}
-                                loadMoreLoading={loadingMore}
-                                loading={employeesLoading}
+                                onSearchChange={handleCheckboxSearch}
+                                hasMore={employeeField?.hasMore}
+                                onLoadMore={handleCheckboxLoadMore}
+                                loadMoreLoading={checkboxLoadingMore}
                                 placeholder="Search active employees by name, ID, or designation..."
                                 searchPlaceholder="Search active employees by name, ID, or designation..."
                                 maxHeight="320px"
@@ -414,8 +416,6 @@ const BulkCreateEmployeeBenefitModal = ({
                                 emptyText={
                                     !preselectedCompany
                                         ? 'Select a company first to load active employees.'
-                                        : employeesLoading
-                                        ? 'Loading employees...'
                                         : 'No active employees found.'
                                 }
                             />
@@ -448,12 +448,18 @@ const BulkCreateEmployeeBenefitModal = ({
                                             <tr key={row.id}>
                                                 <td>
                                                     <UniversalSearchableDropdown
-                                                        placeholder="Select employee..."
-                                                        options={employeeOptions}
+                                                        placeholder={employeeField?.placeholder || 'Select employee...'}
+                                                        options={employeeField?.options || []}
+                                                        fetchOptions={employeeField?.fetchOptions}
                                                         value={row.employee}
-                                                        onChange={(e) => handleRowChange(row.id, 'employee', e.target.value)}
+                                                        initialLabel={row.employeeLabel}
+                                                        onChange={(e, payload) => handleRowChange(row.id, 'employee', e.target.value, payload)}
                                                         showIcon={false}
+                                                        size="sm"
                                                         isInvalid={validated && !row.employee}
+                                                        hasMore={employeeField?.hasMore}
+                                                        nextUrl={employeeField?.nextUrl}
+                                                        disabled={employeeField?.disabled || !preselectedCompany}
                                                     />
                                                 </td>
                                                 <td>
@@ -463,7 +469,9 @@ const BulkCreateEmployeeBenefitModal = ({
                                                         value={row.allowance_type}
                                                         onChange={(e) => handleRowChange(row.id, 'allowance_type', e.target.value)}
                                                         showIcon={false}
+                                                        size="sm"
                                                         isInvalid={validated && !row.allowance_type}
+                                                        disabled={!preselectedCompany}
                                                     />
                                                 </td>
                                                 <td>

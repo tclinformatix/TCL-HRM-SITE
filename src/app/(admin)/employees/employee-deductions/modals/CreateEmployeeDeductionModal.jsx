@@ -191,7 +191,7 @@ const CreateEmployeeDeductionModal = ({
                             disabled={!preselectedCompany || employeesLoading}
                             isInvalid={validated && !formData.employee}
                             feedback="Employee selection is required."
-                            loadOptions={fetchEmployeeOptions}
+                            fetchOptions={fetchEmployeeOptions}
                             hasMore={hasMoreEmployees}
                             nextUrl={nextEmployeeUrl}
                         />

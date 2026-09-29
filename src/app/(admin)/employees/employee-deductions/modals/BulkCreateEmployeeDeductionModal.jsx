@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form, Table, Card, Badge, Nav } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import AppButton from '@/components/ui/AppButton';
@@ -9,6 +9,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { employeeDeductionApi } from '../utils/employeeDeductionApi';
 
 const BulkCreateEmployeeDeductionModal = ({
@@ -36,6 +37,7 @@ const BulkCreateEmployeeDeductionModal = ({
         {
             id: 'row-1',
             employee: '',
+            employeeLabel: '',
             deduction_type: '',
             effective_from: new Date().toISOString().split('T')[0],
             amount: '',
@@ -43,122 +45,123 @@ const BulkCreateEmployeeDeductionModal = ({
     ]);
 
     const [validated, setValidated] = useState(false);
-    const [employeeOptions, setEmployeeOptions] = useState([]);
-    const [employeesLoading, setEmployeesLoading] = useState(false);
-    const [loadingMore, setLoadingMore] = useState(false);
-    const [employeesHasMore, setEmployeesHasMore] = useState(false);
-    const [employeesPage, setEmployeesPage] = useState(1);
-    const [employeesSearchTerm, setEmployeesSearchTerm] = useState('');
-    const [localDeductionOptions, setLocalDeductionOptions] = useState([]);
 
-    // Fetch employees with pagination and optional search query
-    const fetchEmployeesData = useCallback(async (companyId, page = 1, search = '', append = false) => {
-        if (!companyId) {
-            setEmployeeOptions([]);
-            setEmployeesHasMore(false);
-            return;
-        }
+    // 1. Cascading Dependency Dropdowns via useDependencyDropdowns
+    const {
+        fields: modalFields,
+        handleClearFilters: handleModalClearFilters,
+    } = useDependencyDropdowns(
+        employeeDeductionApi.getUtils,
+        {
+            company: {
+                value: show ? preselectedCompany : '',
+                queryParamKey: 'company_id',
+            },
+            employee: {
+                dependsOn: 'company',
+                apiKey: 'employee',
+                queryParamKey: 'employee_id',
+                responseKey: 'employees',
+                searchParam: 'employee_search',
+                pageParam: 'employees_page',
+                label: 'Employee',
+                valueKey: 'employee_id',
+                labelKey: (emp) => {
+                    const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
+                        .filter(Boolean)
+                        .join(' ');
+                    const meta = [emp.employee_designation__title, emp.employee_department__name]
+                        .filter(Boolean)
+                        .join(' • ');
+                    return `${name} (${emp.employee_id})${meta ? ' — ' + meta : ''}`;
+                },
+            },
+            deduction_type: {
+                dependsOn: 'company',
+                apiKey: 'deduction_type',
+                queryParamKey: 'deduction_type_id',
+                responseKey: 'deduction_type',
+                label: 'Deduction Type',
+                valueKey: 'id',
+                labelKey: (item) => `${item.deduction_name} (${item.deduction_code})`,
+            },
+        },
+        { syncUrl: false }
+    );
 
-        if (append) {
-            setLoadingMore(true);
-        } else {
-            setEmployeesLoading(true);
-        }
-
-        try {
-            const params = {
-                employee: 'true',
-                company_id: companyId,
-                employees_page: page,
-            };
-            if (search) {
-                params.search = search;
-                params.employee_search = search;
-            }
-
-            const res = await employeeDeductionApi.getUtils(params);
-            const employeeData = res?.employees;
-            const rawList = employeeData?.results || (Array.isArray(employeeData) ? employeeData : []);
-            const hasNext = Boolean(employeeData?.next);
-
-            setEmployeesHasMore(hasNext);
-            setEmployeesPage(page);
-
-            const newOpts = rawList.map((emp) => {
-                const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
-                    .filter(Boolean)
-                    .join(' ');
-                const meta = [emp.employee_designation__title, emp.employee_department__name]
-                    .filter(Boolean)
-                    .join(' • ');
-                return {
-                    id: emp.employee_id,
-                    value: emp.employee_id,
-                    name: `${name} (${emp.employee_id})`,
-                    subtitle: meta,
-                    label: `${name} (${emp.employee_id})${meta ? ' — ' + meta : ''}`,
-                    badgeText: emp.employee_id,
-                    raw: emp,
-                };
-            });
-
-            setEmployeeOptions((prev) => {
-                if (!append) return newOpts;
-                const existingIds = new Set(prev.map((e) => String(e.id)));
-                const filteredNew = newOpts.filter((e) => !existingIds.has(String(e.id)));
-                return [...prev, ...filteredNew];
-            });
-        } catch (err) {
-            console.error('[BulkCreateEmployeeDeductionModal] Failed to load employees:', err);
-            if (!append) setEmployeeOptions([]);
-        } finally {
-            setEmployeesLoading(false);
-            setLoadingMore(false);
-        }
-    }, []);
-
-    const handleLoadMoreEmployees = () => {
-        if (loadingMore || !employeesHasMore || !preselectedCompany) return;
-        const nextPage = employeesPage + 1;
-        fetchEmployeesData(preselectedCompany, nextPage, employeesSearchTerm, true);
-    };
-
-    const handleEmployeeSearchChange = (searchTerm) => {
-        setEmployeesSearchTerm(searchTerm);
-        setEmployeesPage(1);
-        if (preselectedCompany) {
-            fetchEmployeesData(preselectedCompany, 1, searchTerm, false);
-        }
-    };
-
-    // Load deduction types for company
-    const loadDeductionTypes = useCallback(async (companyId) => {
-        if (!companyId) {
-            setLocalDeductionOptions([]);
-            return;
-        }
-        try {
-            const res = await employeeDeductionApi.getUtils({
-                deduction_type: 'true',
-                company_id: companyId,
-            });
-            const rawList =
-                res?.deduction_type?.results ||
-                (Array.isArray(res?.deduction_type) ? res.deduction_type : []);
-            const opts = rawList.map((item) => ({
-                value: String(item.id),
-                label: `${item.deduction_name} (${item.deduction_code})`,
-            }));
-            setLocalDeductionOptions(opts);
-        } catch (err) {
-            console.error('[BulkCreateEmployeeDeductionModal] Failed to load deduction types:', err);
-        }
-    }, []);
+    const employeeField = modalFields.find((f) => f.queryParamKey === 'employee_id');
+    const deductionTypeField = modalFields.find((f) => f.queryParamKey === 'deduction_type_id');
 
     const effectiveDeductionOptions = useMemo(() => {
+        if (deductionTypeField?.options?.length) return deductionTypeField.options;
         if (deductionTypeOptions?.length) return deductionTypeOptions;
-        return localDeductionOptions;
-    }, [deductionTypeOptions, localDeductionOptions]);
+        return [];
+    }, [deductionTypeField?.options, deductionTypeOptions]);
+
+    // Batch mode SearchableCheckboxList helpers
+    const [checkboxSearch, setCheckboxSearch] = useState('');
+    const [checkboxSearchResults, setCheckboxSearchResults] = useState(null);
+    const [checkboxPage, setCheckboxPage] = useState(1);
+    const [checkboxLoadingMore, setCheckboxLoadingMore] = useState(false);
+
+    const checkboxItems = useMemo(() => {
+        const rawOptions = employeeField?.options || [];
+        let sourceList = checkboxSearchResults || rawOptions;
+        if (checkboxSearchResults && selectedEmployeeIds.length > 0) {
+            const searchIds = new Set(sourceList.map((e) => String(e.employee_id || e.value || e.id)));
+            const selectedFromAll = rawOptions.filter((e) =>
+                selectedEmployeeIds.includes(String(e.employee_id || e.value || e.id)) &&
+                !searchIds.has(String(e.employee_id || e.value || e.id))
+            );
+            sourceList = [...selectedFromAll, ...sourceList];
+        }
+        return sourceList.map((emp) => {
+            const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
+                .filter(Boolean)
+                .join(' ');
+            const meta = [emp.employee_designation__title, emp.employee_department__name]
+                .filter(Boolean)
+                .join(' • ');
+            const idVal = String(emp.employee_id || emp.value || emp.id);
+            return {
+                id: idVal,
+                name: `${name} (${idVal})`,
+                subtitle: meta,
+                badgeText: idVal,
+                raw: emp,
+            };
+        });
+    }, [checkboxSearchResults, employeeField?.options, selectedEmployeeIds]);
+
+    const handleCheckboxLoadMore = async () => {
+        if (checkboxLoadingMore || !employeeField?.hasMore) return;
+        setCheckboxLoadingMore(true);
+        try {
+            const nextPage = checkboxPage + 1;
+            await employeeField?.fetchOptions?.('', nextPage);
+            setCheckboxPage(nextPage);
+        } catch (err) {
+            console.error('[BulkCreateEmployeeDeductionModal] Failed to load more employees for checkbox list:', err);
+        } finally {
+            setCheckboxLoadingMore(false);
+        }
+    };
+
+    const handleCheckboxSearch = async (searchTerm) => {
+        setCheckboxSearch(searchTerm);
+        if (!searchTerm?.trim()) {
+            setCheckboxSearchResults(null);
+            return;
+        }
+        if (employeeField?.fetchOptions) {
+            try {
+                const res = await employeeField.fetchOptions(searchTerm.trim(), 1);
+                setCheckboxSearchResults(res?.results || []);
+            } catch (err) {
+                console.error('[BulkCreateEmployeeDeductionModal] Checkbox search error:', err);
+            }
+        }
+    };
 
     useEffect(() => {
         if (show) {
@@ -169,29 +172,21 @@ const BulkCreateEmployeeDeductionModal = ({
                 amount: '',
             });
             setSelectedEmployeeIds([]);
-            setEmployeesSearchTerm('');
-            setEmployeesPage(1);
+            setCheckboxSearch('');
+            setCheckboxSearchResults(null);
+            setCheckboxPage(1);
             setCustomRows([
                 {
                     id: 'row-1',
                     employee: '',
+                    employeeLabel: '',
                     deduction_type: '',
                     effective_from: new Date().toISOString().split('T')[0],
                     amount: '',
                 },
             ]);
-
-            if (preselectedCompany) {
-                fetchEmployeesData(preselectedCompany, 1, '', false);
-                if (!deductionTypeOptions?.length) {
-                    loadDeductionTypes(preselectedCompany);
-                }
-            } else {
-                setEmployeeOptions([]);
-                setEmployeesHasMore(false);
-            }
         }
-    }, [show, preselectedCompany, deductionTypeOptions, fetchEmployeesData, loadDeductionTypes]);
+    }, [show]);
 
     // Batch form change
     const handleBatchChange = (field, val) => {
@@ -205,6 +200,7 @@ const BulkCreateEmployeeDeductionModal = ({
             {
                 id: `row-${Date.now()}-${Math.random()}`,
                 employee: '',
+                employeeLabel: '',
                 deduction_type: batchForm.deduction_type || '',
                 effective_from: batchForm.effective_from || new Date().toISOString().split('T')[0],
                 amount: batchForm.amount || '',
@@ -217,9 +213,16 @@ const BulkCreateEmployeeDeductionModal = ({
         setCustomRows((prev) => prev.filter((r) => r.id !== rowId));
     };
 
-    const handleRowChange = (rowId, field, val) => {
+    const handleRowChange = (rowId, field, val, payload) => {
         setCustomRows((prev) =>
-            prev.map((r) => (r.id === rowId ? { ...r, [field]: val } : r))
+            prev.map((r) => {
+                if (r.id !== rowId) return r;
+                const updated = { ...r, [field]: val };
+                if (field === 'employee' && payload) {
+                    updated.employeeLabel = payload.label || payload.name || '';
+                }
+                return updated;
+            })
         );
     };
 
@@ -369,6 +372,7 @@ const BulkCreateEmployeeDeductionModal = ({
                                             value={batchForm.deduction_type}
                                             onChange={(e) => handleBatchChange('deduction_type', e.target.value)}
                                             placeholder="Select deduction type"
+                                            disabled={submitting || !preselectedCompany}
                                             isInvalid={validated && !batchForm.deduction_type}
                                             feedback="Deduction type is required."
                                         />
@@ -422,15 +426,14 @@ const BulkCreateEmployeeDeductionModal = ({
                                 </Card.Header>
                                 <Card.Body className="p-2">
                                     <SearchableCheckboxList
-                                        items={employeeOptions}
+                                        items={checkboxItems}
                                         selectedIds={selectedEmployeeIds}
                                         onToggle={handleToggleEmployee}
                                         onSelectAll={handleSelectAllEmployees}
-                                        onSearchChange={handleEmployeeSearchChange}
-                                        hasMore={employeesHasMore}
-                                        onLoadMore={handleLoadMoreEmployees}
-                                        loadMoreLoading={loadingMore}
-                                        loading={employeesLoading}
+                                        onSearchChange={handleCheckboxSearch}
+                                        hasMore={employeeField?.hasMore}
+                                        onLoadMore={handleCheckboxLoadMore}
+                                        loadMoreLoading={checkboxLoadingMore}
                                         placeholder="Search active employees by name, ID, department..."
                                         searchPlaceholder="Search active employees by name, ID, department..."
                                         maxHeight="320px"
@@ -440,8 +443,6 @@ const BulkCreateEmployeeDeductionModal = ({
                                         emptyText={
                                             !preselectedCompany
                                                 ? 'Select a company first to load active employees.'
-                                                : employeesLoading
-                                                ? 'Loading employees...'
                                                 : 'No active employees found.'
                                         }
                                     />
@@ -488,12 +489,17 @@ const BulkCreateEmployeeDeductionModal = ({
                                                 </td>
                                                 <td>
                                                     <UniversalSearchableDropdown
-                                                        options={employeeOptions}
+                                                        options={employeeField?.options || []}
+                                                        fetchOptions={employeeField?.fetchOptions}
                                                         value={row.employee}
-                                                        onChange={(e) => handleRowChange(row.id, 'employee', e.target.value)}
-                                                        placeholder="Select employee"
+                                                        initialLabel={row.employeeLabel}
+                                                        onChange={(e, payload) => handleRowChange(row.id, 'employee', e.target.value, payload)}
+                                                        placeholder={employeeField?.placeholder || 'Select employee'}
                                                         size="sm"
                                                         isInvalid={validated && !row.employee}
+                                                        hasMore={employeeField?.hasMore}
+                                                        nextUrl={employeeField?.nextUrl}
+                                                        disabled={employeeField?.disabled || !preselectedCompany}
                                                     />
                                                 </td>
                                                 <td>
@@ -504,6 +510,7 @@ const BulkCreateEmployeeDeductionModal = ({
                                                         placeholder="Select type"
                                                         size="sm"
                                                         isInvalid={validated && !row.deduction_type}
+                                                        disabled={!preselectedCompany}
                                                     />
                                                 </td>
                                                 <td>
