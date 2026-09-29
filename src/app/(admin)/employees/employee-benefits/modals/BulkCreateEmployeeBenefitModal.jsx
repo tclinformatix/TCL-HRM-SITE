@@ -45,23 +45,46 @@ const BulkCreateEmployeeBenefitModal = ({
     const [validated, setValidated] = useState(false);
     const [employeeOptions, setEmployeeOptions] = useState([]);
     const [employeesLoading, setEmployeesLoading] = useState(false);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [employeesHasMore, setEmployeesHasMore] = useState(false);
+    const [employeesPage, setEmployeesPage] = useState(1);
+    const [employeesSearchTerm, setEmployeesSearchTerm] = useState('');
     const [localAllowanceOptions, setLocalAllowanceOptions] = useState([]);
 
-    // Load employees for company
-    const loadEmployees = useCallback(async (companyId) => {
+    // Fetch employees with pagination and optional search query
+    const fetchEmployeesData = useCallback(async (companyId, page = 1, search = '', append = false) => {
         if (!companyId) {
             setEmployeeOptions([]);
+            setEmployeesHasMore(false);
             return;
         }
-        setEmployeesLoading(true);
+
+        if (append) {
+            setLoadingMore(true);
+        } else {
+            setEmployeesLoading(true);
+        }
+
         try {
-            const res = await employeeBenefitApi.getUtils({
+            const params = {
                 employee: 'true',
                 company_id: companyId,
-                employees_page: 1,
-            });
-            const raw = res?.employees?.results || [];
-            const opts = raw.map((emp) => {
+                employees_page: page,
+            };
+            if (search) {
+                params.search = search;
+                params.employee_search = search;
+            }
+
+            const res = await employeeBenefitApi.getUtils(params);
+            const employeeData = res?.employees;
+            const rawList = employeeData?.results || (Array.isArray(employeeData) ? employeeData : []);
+            const hasNext = Boolean(employeeData?.next);
+
+            setEmployeesHasMore(hasNext);
+            setEmployeesPage(page);
+
+            const newOpts = rawList.map((emp) => {
                 const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
                     .filter(Boolean)
                     .join(' ');
@@ -74,17 +97,39 @@ const BulkCreateEmployeeBenefitModal = ({
                     name: `${name} (${emp.employee_id})`,
                     subtitle: meta,
                     label: `${name} (${emp.employee_id})${meta ? ' — ' + meta : ''}`,
+                    badgeText: emp.employee_id,
                     raw: emp,
                 };
             });
-            setEmployeeOptions(opts);
+
+            setEmployeeOptions((prev) => {
+                if (!append) return newOpts;
+                const existingIds = new Set(prev.map((e) => String(e.id)));
+                const filteredNew = newOpts.filter((e) => !existingIds.has(String(e.id)));
+                return [...prev, ...filteredNew];
+            });
         } catch (err) {
             console.error('[BulkCreateEmployeeBenefitModal] Failed to load employees:', err);
-            setEmployeeOptions([]);
+            if (!append) setEmployeeOptions([]);
         } finally {
             setEmployeesLoading(false);
+            setLoadingMore(false);
         }
     }, []);
+
+    const handleLoadMoreEmployees = () => {
+        if (loadingMore || !employeesHasMore || !preselectedCompany) return;
+        const nextPage = employeesPage + 1;
+        fetchEmployeesData(preselectedCompany, nextPage, employeesSearchTerm, true);
+    };
+
+    const handleEmployeeSearchChange = (searchTerm) => {
+        setEmployeesSearchTerm(searchTerm);
+        setEmployeesPage(1);
+        if (preselectedCompany) {
+            fetchEmployeesData(preselectedCompany, 1, searchTerm, false);
+        }
+    };
 
     // Load allowance types for company
     const loadAllowanceTypes = useCallback(async (companyId) => {
@@ -120,6 +165,8 @@ const BulkCreateEmployeeBenefitModal = ({
                 amount: '',
             });
             setSelectedEmployeeIds([]);
+            setEmployeesSearchTerm('');
+            setEmployeesPage(1);
             setCustomRows([
                 {
                     id: 'row-1',
@@ -130,13 +177,16 @@ const BulkCreateEmployeeBenefitModal = ({
                 },
             ]);
             if (preselectedCompany) {
-                loadEmployees(preselectedCompany);
+                fetchEmployeesData(preselectedCompany, 1, '', false);
                 if (!allowanceTypeOptions || allowanceTypeOptions.length === 0) {
                     loadAllowanceTypes(preselectedCompany);
                 }
+            } else {
+                setEmployeeOptions([]);
+                setEmployeesHasMore(false);
             }
         }
-    }, [show, preselectedCompany, loadEmployees, loadAllowanceTypes, allowanceTypeOptions]);
+    }, [show, preselectedCompany, fetchEmployeesData, loadAllowanceTypes, allowanceTypeOptions]);
 
     const resolvedAllowanceOptions = useMemo(() => {
         return allowanceTypeOptions && allowanceTypeOptions.length > 0
@@ -331,17 +381,43 @@ const BulkCreateEmployeeBenefitModal = ({
                                 items={employeeOptions}
                                 selectedIds={selectedEmployeeIds}
                                 onToggle={(id) => {
+                                    const idStr = String(id);
                                     setSelectedEmployeeIds((prev) =>
-                                        prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+                                        prev.some((x) => String(x) === idStr)
+                                            ? prev.filter((x) => String(x) !== idStr)
+                                            : [...prev, id]
                                     );
                                 }}
                                 onSelectAll={(ids, selectAll) => {
-                                    setSelectedEmployeeIds(selectAll ? ids : []);
+                                    if (selectAll) {
+                                        setSelectedEmployeeIds((prev) => {
+                                            const existingSet = new Set(prev.map(String));
+                                            const newItems = ids.filter((id) => !existingSet.has(String(id)));
+                                            return [...prev, ...newItems];
+                                        });
+                                    } else {
+                                        const removeSet = new Set(ids.map(String));
+                                        setSelectedEmployeeIds((prev) => prev.filter((x) => !removeSet.has(String(x))));
+                                    }
                                 }}
-                                searchPlaceholder="Search employees by name, ID, or designation..."
-                                maxHeight="240px"
-                                emptyText={employeesLoading ? 'Loading employees...' : 'No employees found.'}
-                                showIdBadge={false}
+                                onSearchChange={handleEmployeeSearchChange}
+                                hasMore={employeesHasMore}
+                                onLoadMore={handleLoadMoreEmployees}
+                                loadMoreLoading={loadingMore}
+                                loading={employeesLoading}
+                                placeholder="Search active employees by name, ID, or designation..."
+                                searchPlaceholder="Search active employees by name, ID, or designation..."
+                                maxHeight="320px"
+                                dropdown={false}
+                                showIdBadge={true}
+                                disabled={employeesLoading || !preselectedCompany}
+                                emptyText={
+                                    !preselectedCompany
+                                        ? 'Select a company first to load active employees.'
+                                        : employeesLoading
+                                        ? 'Loading employees...'
+                                        : 'No active employees found.'
+                                }
                             />
                             {validated && selectedEmployeeIds.length === 0 && (
                                 <div className="text-danger fs-12 mt-1">
