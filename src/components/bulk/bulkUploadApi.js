@@ -116,6 +116,35 @@ export const createBulkApi = (basePath, baseUrl = ERP_BASE_URL) => {
       return handleApiError(response)
     },
 
+    /**
+     * The rejected rows, with the spec's columns and its reference lists.
+     *
+     * What makes correcting them possible rather than just visible: the same
+     * schema the JSON template publishes, and the same company data that backs
+     * the Excel dropdowns. See `bulk_operations/fixing.py`.
+     */
+    fixForm: async (jobId) => {
+      const response = await fetch(url(`/${jobId}/fix/`), { headers: jsonHeaders() })
+      return handleApiError(response)
+    },
+
+    /**
+     * Send corrected rows. Starts a **new** job that inherits this one's spec,
+     * company and params — none of which are sent from here, because
+     * correcting a row is not choosing a different place to put it.
+     */
+    submitFix: async (jobId, rows) => {
+      // A separate path from the GET, not the same one with another method:
+      // DRF routes actions by `url_path`, so two declaring `fix` collide and
+      // only the first is registered.
+      const response = await fetch(url(`/${jobId}/fix/submit/`), {
+        method: 'POST',
+        headers: jsonHeaders(),
+        body: JSON.stringify({ rows }),
+      })
+      return handleApiError(response)
+    },
+
     /** Import the validated rows. `skipInvalid: false` is strict mode. */
     commit: async (jobId, { skipInvalid = true } = {}) => {
       const response = await fetch(url(`/${jobId}/commit/`), {
