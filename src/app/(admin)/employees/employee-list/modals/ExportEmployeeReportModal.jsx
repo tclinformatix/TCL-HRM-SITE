@@ -8,9 +8,12 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
+import CustomColumnPicker from './CustomColumnPicker';
 import { employeeApi } from '../utils/employeeApi';
 import { downloadBlobResponse } from '@/utils/downloadBlob';
 import { showToast } from '@/utils/toast';
+
+const CUSTOM_REPORT_TYPE = 'employee_custom';
 
 const ExportEmployeeReportModal = ({
     show,
@@ -33,9 +36,11 @@ const ExportEmployeeReportModal = ({
     const [selectedStatuses, setSelectedStatuses] = useState([]);
     const [hiringStartDate, setHiringStartDate] = useState('');
     const [hiringEndDate, setHiringEndDate] = useState('');
+    const [customColumns, setCustomColumns] = useState([]);
 
     // Options from utils
     const [reportTypeOptions, setReportTypeOptions] = useState([]);
+    const [customColumnOptions, setCustomColumnOptions] = useState({ groups: [], fixed_columns: [], max_columns: 10 });
     const [locations, setLocations] = useState([]);
     const [departments, setDepartments] = useState([]);
     const [statuses, setStatuses] = useState([]);
@@ -69,6 +74,9 @@ const ExportEmployeeReportModal = ({
                     setReportType(opts[0].value);
                 } else {
                     setReportType('employee_summary');
+                }
+                if (reportTypesRes.value.export_custom_columns) {
+                    setCustomColumnOptions(reportTypesRes.value.export_custom_columns);
                 }
             }
 
@@ -150,6 +158,7 @@ const ExportEmployeeReportModal = ({
             setSelectedStatuses(parseIds(statusParam));
             setHiringStartDate(startParam);
             setHiringEndDate(endParam);
+            setCustomColumns([]);
             fetchModalUtils();
         }
     }, [show, searchParams, fetchModalUtils]);
@@ -165,6 +174,12 @@ const ExportEmployeeReportModal = ({
             return;
         }
 
+        const isCustom = reportType === CUSTOM_REPORT_TYPE;
+        if (isCustom && customColumns.length === 0) {
+            showToast('Please select at least one column for the custom report.', 'warning');
+            return;
+        }
+
         setSubmitting(true);
 
         try {
@@ -173,6 +188,10 @@ const ExportEmployeeReportModal = ({
                 report_type: reportType,
                 export_format: format,
             };
+
+            if (isCustom) {
+                params.columns = customColumns.join(',');
+            }
 
             if (selectedLocations.length > 0) {
                 params.location_ids = selectedLocations.join(',');
@@ -324,6 +343,19 @@ const ExportEmployeeReportModal = ({
                             />
                         </Form.Group>
                     </Col>
+
+                    {/* Custom report column picker */}
+                    {reportType === CUSTOM_REPORT_TYPE && (
+                        <Col xs={12}>
+                            <CustomColumnPicker
+                                groups={customColumnOptions.groups}
+                                fixedColumns={customColumnOptions.fixed_columns}
+                                maxColumns={customColumnOptions.max_columns}
+                                selected={customColumns}
+                                onChange={setCustomColumns}
+                            />
+                        </Col>
+                    )}
 
                     {/* Locations */}
                     <Col xs={12} md={6}>
