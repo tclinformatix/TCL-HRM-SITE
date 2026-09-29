@@ -15,9 +15,9 @@ export const useCompanyDepartmentTableConfig = ({
                 copyable: true,
                 headerClassName: 'text-center',
                 className: 'text-center',
-                minWidth: 140,
+                minWidth: '160px',
                 render: (value) => (
-                    <span className="badge bg-light text-dark border font-monospace fs-11 fw-normal px-2 py-1">
+                    <span className="text-primary font-monospace fs-11 px-2.5 py-1 rounded-pill text-wrap text-start">
                         {value || '—'}
                     </span>
                 ),
