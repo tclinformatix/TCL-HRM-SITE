@@ -111,7 +111,7 @@ export const myResignationRequestApi = {
         const response = await fetch(
             `${API_BASE_URL}/api/employee/employee/employee-resignation-requests/${id}/submit/`,
             {
-                method: 'PATCH',
+                method: 'POST',
                 headers: getHeaders(),
             }
         );

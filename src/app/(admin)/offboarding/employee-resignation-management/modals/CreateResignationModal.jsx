@@ -14,21 +14,13 @@ const INITIAL_FORM = {
     employee: '',
     resignation_reason: '',
     reason_details: '',
-    notice_period_type: 'standard',
+    notice_period_type: '',
     notice_period_days: 30,
     notice_period_start_date: new Date().toISOString().split('T')[0],
     payment_in_lieu_amount: '',
     employee_comments: '',
     resignation_letter: null,
 };
-
-const DEFAULT_NOTICE_PERIOD_OPTIONS = [
-    { value: 'standard', label: 'Standard Notice Period' },
-    { value: 'payment_in_lieu', label: 'Payment in Lieu of Notice' },
-    { value: 'immediate', label: 'Immediate Termination' },
-    { value: 'extended', label: 'Extended Notice Period' },
-    { value: 'negotiated', label: 'Negotiated Notice Period' },
-];
 
 const CreateResignationModal = ({
     show,
@@ -55,6 +47,19 @@ const CreateResignationModal = ({
                 });
                 const policyList = res?.resignation_policy?.results || (Array.isArray(res?.resignation_policy) ? res.resignation_policy : []);
                 setPolicies(policyList);
+
+                if (policyList.length > 0) {
+                    setFormData((prev) => {
+                        const hasValid = policyList.some((p) => String(p.id) === String(prev.notice_period_type));
+                        if (hasValid) return prev;
+                        const defaultPolicy = policyList[0];
+                        return {
+                            ...prev,
+                            notice_period_type: String(defaultPolicy.id),
+                            notice_period_days: defaultPolicy.notice_period_days ?? 30,
+                        };
+                    });
+                }
             } catch (err) {
                 console.error('[CreateResignationModal] Failed to fetch resignation policy:', err);
             }
@@ -95,24 +100,14 @@ const CreateResignationModal = ({
 
     const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
 
-    // Helper to find notice period days matching notice_period_type
-    const getDaysForType = (typeVal, policyList) => {
-        if (!policyList || policyList.length === 0) return 30;
-        const normalized = String(typeVal || '').toLowerCase().replace(/_/g, ' ').trim();
-        const matched = policyList.find((p) => {
-            const name = String(p.notice_period_name || '').toLowerCase().replace(/_/g, ' ').trim();
-            return name.includes(normalized) || normalized.includes(name);
-        });
-        return matched?.notice_period_days ?? 30;
-    };
-
     useEffect(() => {
         if (show) {
             handleClearFilters();
-            const initialDays = getDaysForType(INITIAL_FORM.notice_period_type, policies);
+            const defaultPolicy = policies.length > 0 ? policies[0] : null;
             setFormData({
                 ...INITIAL_FORM,
-                notice_period_days: initialDays,
+                notice_period_type: defaultPolicy ? String(defaultPolicy.id) : '',
+                notice_period_days: defaultPolicy ? (defaultPolicy.notice_period_days ?? 30) : 30,
                 notice_period_start_date: new Date().toISOString().split('T')[0],
             });
             setShowValidationErrors(false);
@@ -122,21 +117,44 @@ const CreateResignationModal = ({
     // Update notice_period_days when policies load if modal is open
     useEffect(() => {
         if (show && policies.length > 0) {
-            setFormData((prev) => ({
-                ...prev,
-                notice_period_days: getDaysForType(prev.notice_period_type, policies),
-            }));
+            setFormData((prev) => {
+                const hasValid = policies.some((p) => String(p.id) === String(prev.notice_period_type));
+                if (hasValid) return prev;
+                return {
+                    ...prev,
+                    notice_period_type: String(policies[0].id),
+                    notice_period_days: policies[0].notice_period_days ?? 30,
+                };
+            });
         }
     }, [policies, show]);
+
+    const noticePolicyOptions = useMemo(() => {
+        if (policies && policies.length > 0) {
+            return policies.map((p) => ({
+                value: String(p.id),
+                label: p.notice_period_name
+                    ? `${p.notice_period_name} (${p.notice_period_days ?? 30} Days)`
+                    : `Policy #${p.id} (${p.notice_period_days ?? 30} Days)`,
+            }));
+        }
+        if (noticePeriodOptions && noticePeriodOptions.length > 0) {
+            return noticePeriodOptions.map((opt) => ({
+                value: String(opt.value || opt.id),
+                label: opt.label || opt.name || `Policy #${opt.value || opt.id}`,
+            }));
+        }
+        return [];
+    }, [policies, noticePeriodOptions]);
 
     const handleChange = (field, value) => {
         setFormData((prev) => {
             const next = { ...prev, [field]: value };
             if (field === 'notice_period_type') {
-                if (value !== 'payment_in_lieu') {
-                    next.payment_in_lieu_amount = '';
+                const matched = policies.find((p) => String(p.id) === String(value));
+                if (matched && matched.notice_period_days !== undefined && matched.notice_period_days !== null) {
+                    next.notice_period_days = matched.notice_period_days;
                 }
-                next.notice_period_days = getDaysForType(value, policies);
             }
             return next;
         });
@@ -147,7 +165,11 @@ const CreateResignationModal = ({
         setFormData((prev) => ({ ...prev, resignation_letter: file }));
     };
 
-    const isPaymentInLieu = formData.notice_period_type === 'payment_in_lieu';
+    const selectedPolicy = policies.find((p) => String(p.id) === String(formData.notice_period_type));
+    const isPaymentInLieu = Boolean(
+        formData.notice_period_type === 'payment_in_lieu' ||
+        (selectedPolicy && String(selectedPolicy.notice_period_name || '').toLowerCase().includes('lieu'))
+    );
     const isOtherReason = String(formData.resignation_reason || '').toLowerCase() === 'other';
 
     // Calculate Last Working Day
@@ -166,6 +188,9 @@ const CreateResignationModal = ({
         if (!formData.resignation_reason) errors.resignation_reason = 'Resignation reason is required.';
         if (isOtherReason && !formData.reason_details?.trim()) {
             errors.reason_details = 'Reason details are required when reason is "Other".';
+        }
+        if (!formData.notice_period_type) {
+            errors.notice_period_type = 'Notice period policy is required.';
         }
         if (!formData.notice_period_start_date) {
             errors.notice_period_start_date = 'Notice start date is required.';
@@ -217,7 +242,7 @@ const CreateResignationModal = ({
         onSubmit?.(data);
     };
 
-    const resolvedNoticeOptions = noticePeriodOptions.length > 0 ? noticePeriodOptions : DEFAULT_NOTICE_PERIOD_OPTIONS;
+
 
     return (
         <AppModal
@@ -298,19 +323,27 @@ const CreateResignationModal = ({
                         </Form.Group>
                     </Col>
 
-                    {/* 4. Notice Period Type (UniversalSearchableDropdown) */}
+                    {/* 4. Notice Period Policy */}
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold">Notice Period Type</Form.Label>
+                            <Form.Label className="fs-13 fw-semibold">
+                                Notice Period Policy <span className="text-danger">*</span>
+                            </Form.Label>
                             <UniversalSearchableDropdown
-                                options={resolvedNoticeOptions}
+                                options={noticePolicyOptions}
                                 value={formData.notice_period_type}
                                 onChange={(e) => handleChange('notice_period_type', e.target.value)}
-                                placeholder="Select Notice Period Type..."
+                                placeholder="Select Notice Period Policy..."
                                 name="notice_period_type"
                                 showIcon={false}
                                 isClearable={false}
+                                isInvalid={showValidationErrors && Boolean(validationErrors.notice_period_type)}
                             />
+                            {showValidationErrors && validationErrors.notice_period_type && (
+                                <div className="text-danger mt-1 small fw-semibold">
+                                    {validationErrors.notice_period_type}
+                                </div>
+                            )}
                         </Form.Group>
                     </Col>
 

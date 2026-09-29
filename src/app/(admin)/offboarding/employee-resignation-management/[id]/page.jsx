@@ -67,13 +67,32 @@ export default function ResignationDetailsPage() {
                 value: val,
                 label: lbl,
             }));
-            const noticePeriodOptions = Object.entries(res?.notice_period || {}).map(([val, lbl]) => ({
-                value: val,
-                label: lbl,
-            }));
+            const companyId = details?.company || details?.company_id || details?.employee_details?.company || '';
+            let policyList = [];
+            if (companyId) {
+                try {
+                    const polRes = await resignationApi.getUtils({
+                        company_id: companyId,
+                        resignation_policy: 'true',
+                    });
+                    policyList = polRes?.resignation_policy?.results || (Array.isArray(polRes?.resignation_policy) ? polRes.resignation_policy : []);
+                } catch {}
+            }
+
+            const noticePeriodOptions = policyList.length > 0
+                ? policyList.map((p) => ({
+                      value: String(p.id),
+                      label: p.notice_period_name
+                          ? `${p.notice_period_name} (${p.notice_period_days ?? 30} Days)`
+                          : `Policy #${p.id} (${p.notice_period_days ?? 30} Days)`,
+                  }))
+                : Object.entries(res?.notice_period || {}).map(([val, lbl]) => ({
+                      value: val,
+                      label: lbl,
+                  }));
             setStaticUtils({ reasonOptions, noticePeriodOptions });
         } catch (_) { }
-    }, []);
+    }, [details]);
 
     useEffect(() => {
         loadDetails();

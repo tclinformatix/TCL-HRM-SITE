@@ -281,7 +281,7 @@ export default function ResignationManagementPage() {
                     companies={companies}
                     preselectedCompany={company}
                     reasonOptions={staticUtils.reasonOptions}
-                    noticePeriodOptions={staticUtils.noticePeriodOptions}
+                    noticePeriodOptions={noticePeriodPolicyOptions}
                     submitting={submitting}
                 />
 

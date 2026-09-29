@@ -7,14 +7,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import formatDateText from '@/utils/formatDateText';
 import { myResignationRequestApi } from '../utils/myResignationRequestApi';
-
-const DEFAULT_NOTICE_PERIOD_OPTIONS = [
-    { value: 'standard', label: 'Standard Notice Period' },
-    { value: 'payment_in_lieu', label: 'Payment in Lieu of Notice' },
-    { value: 'immediate', label: 'Immediate Termination' },
-    { value: 'extended', label: 'Extended Notice Period' },
-    { value: 'negotiated', label: 'Negotiated Notice Period' },
-];
+import { resignationPolicyApi } from '../../resignation-policy/utils/resignationPolicyApi';
 
 const EditMyResignationRequestModal = ({
     show,
@@ -28,7 +21,7 @@ const EditMyResignationRequestModal = ({
     const [formData, setFormData] = useState({
         resignation_reason: '',
         reason_details: '',
-        notice_period_type: 'standard',
+        notice_period_type: '',
         notice_period_days: 30,
         notice_period_start_date: '',
         payment_in_lieu_amount: '',
@@ -39,22 +32,61 @@ const EditMyResignationRequestModal = ({
     const [showValidationErrors, setShowValidationErrors] = useState(false);
     const [policies, setPolicies] = useState([]);
 
-    // Fetch resignation policy from utils with company_id
+    // Fetch resignation policy from utils with company_id or policy endpoint
     useEffect(() => {
         const fetchPolicy = async () => {
             try {
                 const recordCompany = record?.company || record?.company_id || record?.employee_details?.company || '';
                 let targetCompanyId = recordCompany;
                 if (!targetCompanyId) {
-                    const utilsRes = await myResignationRequestApi.getUtils({ static: 'true' });
+                    const utilsRes = await myResignationRequestApi.getUtils({ static: 'true' }).catch(() => ({}));
                     targetCompanyId = utilsRes?.company_id || utilsRes?.companies?.[0]?.id || '';
                 }
 
-                const res = await myResignationRequestApi.getUtils({
-                    ...(targetCompanyId ? { company_id: targetCompanyId } : {}),
-                    resignation_policy: 'true',
-                });
-                const policyList = res?.resignation_policy?.results || (Array.isArray(res?.resignation_policy) ? res.resignation_policy : []);
+                let policyList = [];
+
+                if (targetCompanyId) {
+                    try {
+                        const res = await myResignationRequestApi.getUtils({
+                            company_id: targetCompanyId,
+                            resignation_policy: 'true',
+                        });
+                        policyList = res?.resignation_policy?.results || (Array.isArray(res?.resignation_policy) ? res.resignation_policy : []);
+                    } catch (e) {
+                        console.warn('[EditMyResignationRequestModal] Policy fetch with company_id failed:', e);
+                    }
+                }
+
+                if (!policyList || policyList.length === 0) {
+                    try {
+                        const directRes = await myResignationRequestApi.getUtils({ resignation_policy: 'true' });
+                        policyList = directRes?.resignation_policy?.results || (Array.isArray(directRes?.resignation_policy) ? directRes.resignation_policy : []);
+                    } catch (e) {
+                        console.warn('[EditMyResignationRequestModal] Direct policy fetch failed:', e);
+                    }
+                }
+
+                if (!policyList || policyList.length === 0) {
+                    try {
+                        const polRes = await resignationPolicyApi.get({
+                            ...(targetCompanyId ? { company_id: targetCompanyId } : {}),
+                            pageSize: 100,
+                        });
+                        policyList = polRes?.results || (Array.isArray(polRes) ? polRes : []);
+                    } catch (e) {
+                        console.warn('[EditMyResignationRequestModal] resignationPolicyApi fallback failed:', e);
+                    }
+                }
+
+                if (!policyList || policyList.length === 0) {
+                    try {
+                        const polResAll = await resignationPolicyApi.get({ pageSize: 100 });
+                        policyList = polResAll?.results || (Array.isArray(polResAll) ? polResAll : []);
+                    } catch (e) {
+                        console.warn('[EditMyResignationRequestModal] resignationPolicyApi get all failed:', e);
+                    }
+                }
+
                 setPolicies(policyList);
             } catch (err) {
                 console.error('[EditMyResignationRequestModal] Failed to fetch resignation policy:', err);
@@ -66,24 +98,18 @@ const EditMyResignationRequestModal = ({
         }
     }, [show, record]);
 
-    // Helper to find notice period days matching notice_period_type
-    const getDaysForType = (typeVal, policyList) => {
-        if (!policyList || policyList.length === 0) return null;
-        const normalized = String(typeVal || '').toLowerCase().replace(/_/g, ' ').trim();
-        const matched = policyList.find((p) => {
-            const name = String(p.notice_period_name || '').toLowerCase().replace(/_/g, ' ').trim();
-            return name.includes(normalized) || normalized.includes(name);
-        });
-        return matched?.notice_period_days ?? null;
-    };
-
     useEffect(() => {
         if (show && record) {
+            const recTypeId = record?.notice_period_type?.id 
+                ? String(record.notice_period_type.id) 
+                : record?.notice_period_type 
+                    ? String(record.notice_period_type) 
+                    : '';
             const recordDays = record.notice_period_days ?? record.standard_notice_period_days ?? record.actual_notice_period_days ?? 30;
             setFormData({
                 resignation_reason: record.resignation_reason || '',
                 reason_details: record.reason_details || '',
-                notice_period_type: record.notice_period_type || 'standard',
+                notice_period_type: recTypeId,
                 notice_period_days: recordDays,
                 notice_period_start_date: record.notice_period_start_date || '',
                 payment_in_lieu_amount: record.payment_in_lieu_amount || '',
@@ -94,16 +120,45 @@ const EditMyResignationRequestModal = ({
         }
     }, [show, record]);
 
+    useEffect(() => {
+        if (show && policies.length > 0) {
+            setFormData((prev) => {
+                const hasValidSelected = policies.some((p) => String(p.id) === String(prev.notice_period_type));
+                if (hasValidSelected) return prev;
+                return {
+                    ...prev,
+                    notice_period_type: String(policies[0].id),
+                    notice_period_days: policies[0].notice_period_days ?? prev.notice_period_days ?? 30,
+                };
+            });
+        }
+    }, [policies, show]);
+
+    const noticePolicyOptions = useMemo(() => {
+        if (policies && policies.length > 0) {
+            return policies.map((p) => ({
+                value: String(p.id),
+                label: p.notice_period_name
+                    ? `${p.notice_period_name} (${p.notice_period_days ?? 30} Days)`
+                    : `Policy #${p.id} (${p.notice_period_days ?? 30} Days)`,
+            }));
+        }
+        if (noticePeriodOptions && noticePeriodOptions.length > 0) {
+            return noticePeriodOptions.map((opt) => ({
+                value: String(opt.value || opt.id),
+                label: opt.label || opt.name || `Policy #${opt.value || opt.id}`,
+            }));
+        }
+        return [];
+    }, [policies, noticePeriodOptions]);
+
     const handleChange = (field, value) => {
         setFormData((prev) => {
             const next = { ...prev, [field]: value };
             if (field === 'notice_period_type') {
-                if (value !== 'payment_in_lieu') {
-                    next.payment_in_lieu_amount = '';
-                }
-                const policyDays = getDaysForType(value, policies);
-                if (policyDays !== null) {
-                    next.notice_period_days = policyDays;
+                const matched = policies.find((p) => String(p.id) === String(value));
+                if (matched && matched.notice_period_days !== undefined && matched.notice_period_days !== null) {
+                    next.notice_period_days = matched.notice_period_days;
                 }
             }
             return next;
@@ -115,7 +170,11 @@ const EditMyResignationRequestModal = ({
         setFormData((prev) => ({ ...prev, resignation_letter: file }));
     };
 
-    const isPaymentInLieu = formData.notice_period_type === 'payment_in_lieu';
+    const selectedPolicy = policies.find((p) => String(p.id) === String(formData.notice_period_type));
+    const isPaymentInLieu = Boolean(
+        formData.notice_period_type === 'payment_in_lieu' ||
+        (selectedPolicy && String(selectedPolicy.notice_period_name || '').toLowerCase().includes('lieu'))
+    );
     const isOtherReason = String(formData.resignation_reason || '').toLowerCase() === 'other';
 
     // Calculate Last Working Day
@@ -133,6 +192,9 @@ const EditMyResignationRequestModal = ({
         if (!formData.resignation_reason) errors.resignation_reason = 'Resignation reason is required.';
         if (isOtherReason && !formData.reason_details?.trim()) {
             errors.reason_details = 'Reason details are required when reason is "Other".';
+        }
+        if (!formData.notice_period_type) {
+            errors.notice_period_type = 'Notice period policy is required.';
         }
         if (!formData.notice_period_start_date) {
             errors.notice_period_start_date = 'Notice start date is required.';
@@ -183,8 +245,6 @@ const EditMyResignationRequestModal = ({
         onSubmit?.(data);
     };
 
-    const resolvedNoticeOptions = noticePeriodOptions.length > 0 ? noticePeriodOptions : DEFAULT_NOTICE_PERIOD_OPTIONS;
-
     return (
         <AppModal
             show={show}
@@ -192,7 +252,7 @@ const EditMyResignationRequestModal = ({
             title="Edit Resignation Request"
             size="lg"
             onSubmit={handleSubmit}
-            submitLabel={submitting ? 'Saving...' : 'Save Changes'}
+            submitLabel={submitting ? 'Updating...' : 'Save Changes'}
             submitting={submitting}
             submitDisabled={submitting}
         >
@@ -221,19 +281,27 @@ const EditMyResignationRequestModal = ({
                         </Form.Group>
                     </Col>
 
-                    {/* 2. Notice Period Type */}
+                    {/* 2. Notice Period Policy */}
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold">Notice Period Type</Form.Label>
+                            <Form.Label className="fs-13 fw-semibold">
+                                Notice Period Policy <span className="text-danger">*</span>
+                            </Form.Label>
                             <UniversalSearchableDropdown
-                                options={resolvedNoticeOptions}
+                                options={noticePolicyOptions}
                                 value={formData.notice_period_type}
                                 onChange={(e) => handleChange('notice_period_type', e.target.value)}
-                                placeholder="Select Notice Period Type..."
+                                placeholder="Select Notice Period Policy..."
                                 name="notice_period_type"
                                 showIcon={false}
                                 isClearable={false}
+                                isInvalid={showValidationErrors && Boolean(validationErrors.notice_period_type)}
                             />
+                            {showValidationErrors && validationErrors.notice_period_type && (
+                                <div className="text-danger mt-1 small fw-semibold">
+                                    {validationErrors.notice_period_type}
+                                </div>
+                            )}
                         </Form.Group>
                     </Col>
 
