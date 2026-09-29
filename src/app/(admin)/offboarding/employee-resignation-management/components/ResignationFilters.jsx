@@ -15,6 +15,7 @@ const ResignationFilters = ({
     onFilterChange,
     onResetFilters,
     statusOptions = [],
+    noticePeriodTypeOptions = [],
     activeFilterCount = 0,
     appliedFilters = [],
     canCreate = false,
@@ -27,7 +28,11 @@ const ResignationFilters = ({
     };
 
     const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
+    const noticePeriodTypeField = fields.find((f) => f.queryParamKey === 'notice_period_type');
     const statusField = fields.find((f) => f.queryParamKey === 'status');
+    const resolvedNoticePeriodOptions = noticePeriodTypeOptions?.length
+        ? noticePeriodTypeOptions
+        : noticePeriodTypeField?.options || [];
 
     return (
         <FilterContainer
@@ -35,11 +40,10 @@ const ResignationFilters = ({
             appliedFilters={appliedFilters}
             onRemoveFilter={handleRemoveFilter}
             onClearAll={onResetFilters}
-            defaultCollapsed={false}
         >
             <Row className="align-items-end g-2">
                 {/* 1. Company Selector */}
-                <Col xs={12} xl={3} lg={4} md={6}>
+                <Col xs={12} xl={3} lg={3} md={6}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -52,7 +56,7 @@ const ResignationFilters = ({
 
                 {/* 2. Employee Dropdown (Async / Searchable) */}
                 {employeeField && (
-                    <Col xs={12} xl={3} lg={4} md={6}>
+                    <Col xs={12} xl={3} lg={3} md={6}>
                         <UniversalSearchableDropdown
                             label={employeeField.label}
                             options={employeeField.options}
@@ -72,8 +76,23 @@ const ResignationFilters = ({
                     </Col>
                 )}
 
-                {/* 3. Status Dropdown (UniversalSearchableDropdown) */}
-                <Col xs={12} xl={3} lg={4} md={6}>
+                {/* 3. Notice Period Type Dropdown */}
+                <Col xs={12} xl={3} lg={3} md={6}>
+                    <UniversalSearchableDropdown
+                        label="Notice Period Type"
+                        options={resolvedNoticePeriodOptions}
+                        value={noticePeriodTypeField ? noticePeriodTypeField.value : ''}
+                        onChange={(e, payload) => onFilterChange('notice_period_type', e.target.value, payload)}
+                        placeholder="All Notice Period Types"
+                        showIcon={false}
+                        disabled={!company}
+                        valueKey="value"
+                        labelKey="label"
+                    />
+                </Col>
+
+                {/* 4. Status Dropdown (UniversalSearchableDropdown) */}
+                <Col xs={12} xl={3} lg={3} md={6}>
                     <UniversalSearchableDropdown
                         label="Status"
                         options={statusOptions?.length ? statusOptions : (statusField?.options || [])}

@@ -50,10 +50,28 @@ export default function MyResignationRequestsPage() {
                     value: val,
                     label: lbl,
                 }));
-                const noticePeriodOptions = Object.entries(res?.notice_period || {}).map(([val, lbl]) => ({
-                    value: val,
-                    label: lbl,
-                }));
+                const userCompanyId = res?.company_id || res?.companies?.[0]?.id || '';
+                let policyList = [];
+                try {
+                    const polRes = await myResignationRequestApi.getUtils({
+                        ...(userCompanyId ? { company_id: userCompanyId } : {}),
+                        resignation_policy: 'true',
+                    });
+                    policyList = polRes?.resignation_policy?.results || (Array.isArray(polRes?.resignation_policy) ? polRes.resignation_policy : []);
+                } catch {}
+
+                const noticePeriodOptions = policyList.length > 0
+                    ? policyList.map((p) => ({
+                          value: String(p.id),
+                          label: p.notice_period_name
+                              ? `${p.notice_period_name} (${p.notice_period_days ?? 30} Days)`
+                              : `Policy #${p.id} (${p.notice_period_days ?? 30} Days)`,
+                      }))
+                    : Object.entries(res?.notice_period || {}).map(([val, lbl]) => ({
+                          value: val,
+                          label: lbl,
+                      }));
+
                 setStaticUtils({ reasonOptions, statusOptions, noticePeriodOptions });
             } catch (err) {
                 console.error('[MyResignationRequestsPage] Failed to fetch static utils:', err);
@@ -64,7 +82,7 @@ export default function MyResignationRequestsPage() {
         loadStaticUtils();
     }, []);
 
-    // 3. Status Filter & URL Synchronization
+    // 3. Dropdown Filters & URL Synchronization
     const dropdownConfig = useMemo(
         () => ({
             status: {

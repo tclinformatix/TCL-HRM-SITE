@@ -72,7 +72,6 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "company-location": "Company Location",
   "company-relationship": "Company Relationship",
   "company-salary-appraisal-settings": "Settings",
-  "company-termination": "Company Termination",
   "comparative-statement": "Comparative Statement",
   "construction-and-wip": "Construction & WIP",
   "construction-billing": "Construction Billing",
@@ -122,9 +121,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "employee-specific-holidays": "Employee Specific Holidays",
   "employee-work-experience": "Employee Work Experience",
   "employee-work-schedule": "Employee Work Schedule",
-  "employee-working-location-transfer": "Location Transfer Request",
-  "employee-working-location-transfer-approval": "Location Transfer Approval",
-  "employee-working-location-transfer-signatory": "Location Transfer Signatory",
+
   "employees": "Employees",
   "encashment-approval": "Encashment Approval",
   "encashment-signatory-layers": "Encashment Signatory Layers",
@@ -301,8 +298,6 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "tax-brackets": "Tax Brackets",
   "tax-management": "Tax Management",
   "tax-summary": "Tax Summary",
-  "termination-approval": "Termination Approval",
-  "termination-signatory": "Termination Signatory",
   "terms-and-conditions": "Terms & Conditions",
   "top-sheet": "Top Sheet",
   "unit-of-measurement": "Unit of Measurement",
@@ -1624,61 +1619,7 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
   // ====================================================
   // ---------- EMPLOYEE MODULE TABS --------------------
   // ====================================================
-  {
-    key: 'tab-pending-resignations',
-    label: 'Pending Employee Resignations',
-    url: '/employees/termination-approval?tab=pending-resignations',
-    module: 'Employees',
-    moduleKey: 'employees',
-    parentKey: 'termination-approval',
-    breadcrumbs: ['Employees', 'Termination Approval', 'Pending Resignations'],
-    icon: 'solar:document-text-broken',
-    searchTerms: 'pending employee resignations resignation requests notice period approvals'
-  },
-  {
-    key: 'tab-pending-terminations',
-    label: 'Pending Company Terminations',
-    url: '/employees/termination-approval?tab=pending-terminations',
-    module: 'Employees',
-    moduleKey: 'employees',
-    parentKey: 'termination-approval',
-    breadcrumbs: ['Employees', 'Termination Approval', 'Pending Terminations'],
-    icon: 'solar:buildings-broken',
-    searchTerms: 'pending company terminations separation exit process clearance'
-  },
-  {
-    key: 'tab-termination-approvals',
-    label: 'Termination & Resignation Approvals History',
-    url: '/employees/termination-approval?tab=approvals',
-    module: 'Employees',
-    moduleKey: 'employees',
-    parentKey: 'termination-approval',
-    breadcrumbs: ['Employees', 'Termination Approval', 'Approvals'],
-    icon: 'solar:check-circle-broken',
-    searchTerms: 'termination approvals history all approvals processed resignations'
-  },
-  {
-    key: 'tab-my-location-transfers',
-    label: 'My Location Transfer Requests',
-    url: '/employees/employee-working-location-transfer?tab=my-requests',
-    module: 'Employees',
-    moduleKey: 'employees',
-    parentKey: 'employee-working-location-transfer',
-    breadcrumbs: ['Employees', 'Location Transfer Request', 'My Requests'],
-    icon: 'solar:map-point-broken',
-    searchTerms: 'my location transfer requests apply branch transfer site relocate'
-  },
-  {
-    key: 'tab-location-transfer-history',
-    label: 'Location Transfer History',
-    url: '/employees/employee-working-location-transfer?tab=location-history',
-    module: 'Employees',
-    moduleKey: 'employees',
-    parentKey: 'employee-working-location-transfer',
-    breadcrumbs: ['Employees', 'Location Transfer Request', 'Location History'],
-    icon: 'solar:history-broken',
-    searchTerms: 'location transfer history employee movement past transfers postings'
-  },
+
 
   // ====================================================
   // ---------- BUSINESS & COMPANY MODULE TABS ----------

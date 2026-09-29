@@ -4,7 +4,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { findAllParent, findMenuItem, getMenuItemFromURL } from '@/helpers/Menu'
 import clsx from 'clsx'
 import { usePathname } from 'next/navigation'
-import { Fragment, useCallback, useEffect, useState, useRef } from 'react'
+import { Fragment, useCallback, useEffect, useState, useRef, useMemo } from 'react'
 import { Collapse } from 'react-bootstrap'
 
 // Helper to render nav text. Global automatic split:
@@ -48,8 +48,8 @@ const renderNavText = (label, key, item = {}) => {
 import ReactDOM from 'react-dom'
 import Link from 'next/link'
 
-const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName, activeMenuItems, toggleMenu }) => {
-  const [open, setOpen] = useState(activeMenuItems.includes(item.key))
+const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName, activeMenuItems, openMenuItems, toggleMenu }) => {
+  const [open, setOpen] = useState(openMenuItems?.includes(item.key) ?? false)
   const [isFlyoutOpen, setIsFlyoutOpen] = useState(false)
   const [flyoutStyle, setFlyoutStyle] = useState(null)
   const itemRef = useRef(null)
@@ -59,8 +59,8 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
   const isCondensed = typeof document !== 'undefined' && document.documentElement.getAttribute('data-menu-size') === 'condensed'
 
   useEffect(() => {
-    setOpen(activeMenuItems.includes(item.key))
-  }, [activeMenuItems, item.key])
+    setOpen(openMenuItems?.includes(item.key) ?? false)
+  }, [openMenuItems, item.key])
 
   // Automatically close flyout on route navigation
   useEffect(() => {
@@ -179,6 +179,7 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
                         item={child}
                         linkClassName={clsx('nav-link', getActiveClass(child))}
                         activeMenuItems={activeMenuItems}
+                        openMenuItems={openMenuItems}
                         className="sub-nav-item"
                         subMenuClassName="nav sub-navbar-nav"
                         toggleMenu={toggleMenu}
@@ -212,6 +213,7 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
                       item={child}
                       linkClassName={clsx('nav-link', getActiveClass(child))}
                       activeMenuItems={activeMenuItems}
+                      openMenuItems={openMenuItems}
                       className="sub-nav-item"
                       subMenuClassName="nav sub-navbar-nav"
                       toggleMenu={toggleMenu}
@@ -330,11 +332,28 @@ const MenuItemLink = ({ item, className }) => {
 const AppMenu = ({ menuItems }) => {
   const pathname = usePathname()
 
-  // Initialize from sessionStorage to maintain state across full reloads
-  const [activeMenuItems, setActiveMenuItems] = useState(() => {
+  // Derive active menu item keys directly and deterministically from current URL pathname
+  const activeMenuItems = useMemo(() => {
+    if (!menuItems || menuItems.length === 0) return []
+    const trimmedURL = pathname?.replace(/\/+$/, '') || '/'
+
+    try {
+      const matchingMenuItem = getMenuItemFromURL(menuItems, trimmedURL)
+      if (matchingMenuItem) {
+        const activeMt = findMenuItem(menuItems, matchingMenuItem.key)
+        if (activeMt) {
+          return [activeMt.key, ...findAllParent(menuItems, activeMt)]
+        }
+      }
+    } catch (e) {}
+    return []
+  }, [menuItems, pathname])
+
+  // Track expanded accordion keys independently from active route state
+  const [openMenuItems, setOpenMenuItems] = useState(() => {
     if (typeof window !== 'undefined') {
       try {
-        const saved = sessionStorage.getItem('activeMenuItems')
+        const saved = sessionStorage.getItem('openMenuItems') || sessionStorage.getItem('activeMenuItems')
         return saved ? JSON.parse(saved) : []
       } catch (e) {
         return []
@@ -342,35 +361,6 @@ const AppMenu = ({ menuItems }) => {
     }
     return []
   })
-
-  // Sync activeMenuItems to sessionStorage whenever it changes
-  useEffect(() => {
-    try {
-      sessionStorage.setItem('activeMenuItems', JSON.stringify(activeMenuItems))
-    } catch (e) {}
-  }, [activeMenuItems])
-
-  const toggleMenu = useCallback(
-    (menuItem, show) => {
-      if (menuItems) {
-        let newActiveItems
-        if (show) {
-          newActiveItems = [menuItem.key, ...findAllParent(menuItems, menuItem)]
-        } else {
-          newActiveItems = activeMenuItems.filter((key) => key !== menuItem.key)
-        }
-        setActiveMenuItems(newActiveItems)
-      }
-    },
-    [menuItems, activeMenuItems],
-  )
-
-  const getActiveClass = useCallback(
-    (item) => {
-      return activeMenuItems?.includes(item.key) ? 'active' : ''
-    },
-    [activeMenuItems],
-  )
 
   // Smooth scroll utility function
   const scrollToActiveItem = useCallback((trimmedURL) => {
@@ -409,53 +399,48 @@ const AppMenu = ({ menuItems }) => {
     }, 400)
   }, [])
 
-  // Update active menu items when URL path changes
+  // Whenever the active route changes, ensure its parent accordions are opened
   useEffect(() => {
-    // Skip if no menu items
-    if (!menuItems || menuItems.length === 0) {
-      return
+    if (activeMenuItems && activeMenuItems.length > 0) {
+      setOpenMenuItems((prevOpen) => {
+        const next = new Set([...prevOpen, ...activeMenuItems])
+        return Array.from(next)
+      })
+
+      const trimmedURL = pathname?.replace(/\/+$/, '') || '/'
+      scrollToActiveItem(trimmedURL)
     }
+  }, [activeMenuItems, pathname, scrollToActiveItem])
 
-    // Clean the pathname for comparison
-    const trimmedURL = pathname?.replace(/\/+$/, '') || '/'
-
+  // Sync openMenuItems and activeMenuItems to sessionStorage
+  useEffect(() => {
     try {
-      const matchingMenuItem = getMenuItemFromURL(menuItems, trimmedURL)
+      sessionStorage.setItem('openMenuItems', JSON.stringify(openMenuItems))
+      sessionStorage.setItem('activeMenuItems', JSON.stringify(activeMenuItems))
+    } catch (e) {}
+  }, [openMenuItems, activeMenuItems])
 
-      if (matchingMenuItem) {
-        const activeMt = findMenuItem(menuItems, matchingMenuItem.key)
-        if (activeMt) {
-          const newActiveItems = [activeMt.key, ...findAllParent(menuItems, activeMt)]
-          setActiveMenuItems(newActiveItems)
+  // Toggle accordion open/closed state independently without erasing active route keys
+  const toggleMenu = useCallback(
+    (menuItem, show) => {
+      setOpenMenuItems((prevOpen) => {
+        if (show) {
+          const toAdd = [menuItem.key, ...findAllParent(menuItems, menuItem)]
+          return Array.from(new Set([...prevOpen, ...toAdd]))
+        } else {
+          return prevOpen.filter((key) => key !== menuItem.key)
+        }
+      })
+    },
+    [menuItems],
+  )
 
-          // Scroll to active item
-          scrollToActiveItem(trimmedURL)
-        }
-      } else {
-        // Fallback: if it doesn't match any menu prefix, keep last active selection from sessionStorage
-        try {
-          const saved = sessionStorage.getItem('activeMenuItems')
-          if (saved) {
-            const parsed = JSON.parse(saved)
-            if (parsed && parsed.length > 0) {
-              setActiveMenuItems(parsed)
-            }
-          }
-        } catch (e) {}
-      }
-    } catch (error) {
-      // Restore on error as well
-      try {
-        const saved = sessionStorage.getItem('activeMenuItems')
-        if (saved) {
-          const parsed = JSON.parse(saved)
-          if (parsed && parsed.length > 0) {
-            setActiveMenuItems(parsed)
-          }
-        }
-      } catch (e) {}
-    }
-  }, [pathname, menuItems, scrollToActiveItem])
+  const getActiveClass = useCallback(
+    (item) => {
+      return activeMenuItems?.includes(item.key) ? 'active' : ''
+    },
+    [activeMenuItems],
+  )
 
   return (
     <ul className="navbar-nav" id="navbar-nav">
@@ -474,6 +459,7 @@ const AppMenu = ({ menuItems }) => {
                     linkClassName={clsx('nav-link menu-arrow', getActiveClass(item))}
                     subMenuClassName="nav sub-navbar-nav"
                     activeMenuItems={activeMenuItems}
+                    openMenuItems={openMenuItems}
                   />
                 ) : (
                   <MenuItem item={item} linkClassName={clsx('nav-link', getActiveClass(item))} className="nav-item" />

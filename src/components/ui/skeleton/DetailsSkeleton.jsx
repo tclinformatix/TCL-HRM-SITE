@@ -149,7 +149,7 @@ export const SignatoryCardSkeleton = ({ className = '' }) => {
 export const DetailsSkeleton = ({
   title = '',
   cards = 2,
-  showSignatory = true,
+  showSignatory = false,
 }) => {
   return (
     <div className="details-skeleton-animate">

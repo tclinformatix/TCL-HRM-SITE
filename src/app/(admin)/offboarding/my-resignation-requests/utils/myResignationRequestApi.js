@@ -20,7 +20,8 @@ export const myResignationRequestApi = {
         const queryParams = new URLSearchParams();
         Object.entries(params).forEach(([key, val]) => {
             if (val !== undefined && val !== null && val !== '') {
-                queryParams.append(key, val);
+                const apiKey = key === 'companyId' || key === 'company' ? 'company_id' : key === 'employeeId' ? 'employee' : key;
+                queryParams.append(apiKey, val);
             }
         });
 
@@ -31,13 +32,28 @@ export const myResignationRequestApi = {
         return handleApiError(response);
     },
 
-    get: async ({ status, search, page = 1, pageSize = 20, page_size } = {}) => {
+    get: async ({
+        status,
+        notice_period_type,
+        search,
+        page = 1,
+        pageSize = 20,
+        page_size,
+        ...rest
+    } = {}) => {
         const queryParams = new URLSearchParams();
         if (status) queryParams.append('status', status);
+        if (notice_period_type) queryParams.append('notice_period_type', notice_period_type);
         if (search) queryParams.append('search', search);
         if (page) queryParams.append('page', page);
         const resolvedPageSize = pageSize || page_size;
         if (resolvedPageSize) queryParams.append('page_size', resolvedPageSize);
+
+        Object.entries(rest).forEach(([k, v]) => {
+            if (v !== undefined && v !== null && v !== '') {
+                queryParams.append(k, v);
+            }
+        });
 
         const response = await fetch(
             `${API_BASE_URL}/api/employee/employee/employee-resignation-requests/fetch/?${queryParams.toString()}`,
@@ -95,7 +111,7 @@ export const myResignationRequestApi = {
         const response = await fetch(
             `${API_BASE_URL}/api/employee/employee/employee-resignation-requests/${id}/submit/`,
             {
-                method: 'PATCH',
+                method: 'POST',
                 headers: getHeaders(),
             }
         );

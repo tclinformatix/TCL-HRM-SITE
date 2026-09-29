@@ -11,12 +11,12 @@ import { useModal } from '@/hooks/useModalView';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import SignatoryCard from '@/components/signatory/SignatoryCard';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
+import { getDownloadFilename, saveBlob } from '@/utils/downloadBlob';
 import AppButton from '@/components/ui/AppButton';
 
 import { resignationApi } from '../utils/resignationApi';
@@ -67,20 +67,65 @@ export default function ResignationDetailsPage() {
                 value: val,
                 label: lbl,
             }));
-            const noticePeriodOptions = Object.entries(res?.notice_period || {}).map(([val, lbl]) => ({
-                value: val,
-                label: lbl,
-            }));
+            const companyId = details?.company || details?.company_id || details?.employee_details?.company || '';
+            let policyList = [];
+            if (companyId) {
+                try {
+                    const polRes = await resignationApi.getUtils({
+                        company_id: companyId,
+                        resignation_policy: 'true',
+                    });
+                    policyList = polRes?.resignation_policy?.results || (Array.isArray(polRes?.resignation_policy) ? polRes.resignation_policy : []);
+                } catch {}
+            }
+
+            const noticePeriodOptions = policyList.length > 0
+                ? policyList.map((p) => ({
+                      value: String(p.id),
+                      label: p.notice_period_name
+                          ? `${p.notice_period_name} (${p.notice_period_days ?? 30} Days)`
+                          : `Policy #${p.id} (${p.notice_period_days ?? 30} Days)`,
+                  }))
+                : Object.entries(res?.notice_period || {}).map(([val, lbl]) => ({
+                      value: val,
+                      label: lbl,
+                  }));
             setStaticUtils({ reasonOptions, noticePeriodOptions });
         } catch (_) { }
-    }, []);
+    }, [details]);
 
     useEffect(() => {
         loadDetails();
         loadUtils();
     }, [loadDetails, loadUtils]);
 
-    // 4. Action Handlers (Edit, Submit, Cancel)
+    const [downloading, setDownloading] = useState(false);
+
+    // 4. Action Handlers (Edit, Download, Submit, Cancel)
+    const handleDownloadLetter = async (fileUrl) => {
+        if (!fileUrl) return;
+        setDownloading(true);
+        try {
+            const res = await fetch(fileUrl);
+            if (!res.ok) throw new Error('Failed to fetch file');
+            const blob = await res.blob();
+            const fallback = `resignation_letter_${details?.employee_code || details?.id || 'document'}.pdf`;
+            const filename = getDownloadFilename(res, fallback) || fallback;
+            saveBlob(blob, filename);
+            showToast('Resignation letter downloaded successfully.', 'success');
+        } catch (err) {
+            // Fallback direct anchor download
+            const link = document.createElement('a');
+            link.href = fileUrl;
+            link.download = fileUrl.split('/').pop()?.split('?')[0] || 'resignation_letter.pdf';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        } finally {
+            setDownloading(false);
+        }
+    };
+
     const handleUpdate = async (formData) => {
         setSubmitting(true);
         try {
@@ -282,13 +327,12 @@ export default function ResignationDetailsPage() {
                         >
                             {details?.resignation_letter ? (
                                 <AppButton
-                                    as="a"
-                                    href={details.resignation_letter}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
                                     variant="soft-primary"
                                     size="sm"
                                     icon="solar:file-download-broken"
+                                    loading={downloading}
+                                    disabled={downloading}
+                                    onClick={() => handleDownloadLetter(details.resignation_letter)}
                                 >
                                     Download Resignation Letter
                                 </AppButton>
@@ -298,18 +342,6 @@ export default function ResignationDetailsPage() {
                         </DetailsField>
                     </DetailsCard>
                 </Col>
-
-                {/* 4. Signatory / Approvals Section */}
-                {details?.signatory_details && (
-                    <Col xl={12}>
-                        <SignatoryCard
-                            signatory_details={details.signatory_details}
-                            signatory_history={details.signatory_history}
-                            isHrm={true}
-                            onActionSuccess={loadDetails}
-                        />
-                    </Col>
-                )}
             </Row>
 
             {/* Edit Modal (Active exclusively on Details Page) */}

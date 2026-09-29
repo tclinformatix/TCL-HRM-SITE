@@ -43,12 +43,13 @@ export default function ResignationManagementPage() {
         return res?.companies || [];
     });
 
-    // 3. Static Utilities (Reasons, Statuses, Notice Types)
+    // 3. Static Utilities (Reasons, Statuses, Notice Types) & Policy Options
     const [staticUtils, setStaticUtils] = useState({
         reasonOptions: [],
         statusOptions: [],
         noticePeriodOptions: [],
     });
+    const [noticePeriodPolicyOptions, setNoticePeriodPolicyOptions] = useState([]);
 
     useEffect(() => {
         const loadStaticUtils = async () => {
@@ -74,6 +75,33 @@ export default function ResignationManagementPage() {
         loadStaticUtils();
     }, []);
 
+    useEffect(() => {
+        const fetchPolicies = async () => {
+            if (!company) {
+                setNoticePeriodPolicyOptions([]);
+                return;
+            }
+            try {
+                const res = await resignationApi.getUtils({
+                    company_id: company,
+                    resignation_policy: 'true',
+                });
+                const policyList =
+                    res?.resignation_policy?.results ||
+                    (Array.isArray(res?.resignation_policy) ? res.resignation_policy : []);
+                const opts = policyList.map((p) => ({
+                    value: String(p.id),
+                    label: p.notice_period_name || `Policy #${p.id}`,
+                }));
+                setNoticePeriodPolicyOptions(opts);
+            } catch (err) {
+                console.error('[ResignationManagementPage] Failed to fetch resignation policy:', err);
+                setNoticePeriodPolicyOptions([]);
+            }
+        };
+        fetchPolicies();
+    }, [company]);
+
     // 4. Cascading Dropdowns & URL Synchronization
     const dropdownConfig = useMemo(
         () => ({
@@ -94,6 +122,13 @@ export default function ResignationManagementPage() {
                     [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ') +
                     ' (' + emp.employee_id + ')',
             },
+            notice_period_type: {
+                apiKey: 'static',
+                queryParamKey: 'notice_period_type',
+                label: 'Notice Period Type',
+                options: noticePeriodPolicyOptions,
+                isStatic: true,
+            },
             status: {
                 apiKey: 'static',
                 queryParamKey: 'status',
@@ -102,7 +137,7 @@ export default function ResignationManagementPage() {
                 isStatic: true,
             },
         }),
-        [company, staticUtils.statusOptions]
+        [company, noticePeriodPolicyOptions, staticUtils.statusOptions]
     );
 
     const {
@@ -201,6 +236,7 @@ export default function ResignationManagementPage() {
                             onFilterChange={handleFilterChange}
                             onResetFilters={handleClearFilters}
                             statusOptions={staticUtils.statusOptions}
+                            noticePeriodTypeOptions={noticePeriodPolicyOptions}
                             activeFilterCount={activeFilterCount}
                             appliedFilters={appliedFilters}
                             canCreate={can.create}
@@ -245,7 +281,7 @@ export default function ResignationManagementPage() {
                     companies={companies}
                     preselectedCompany={company}
                     reasonOptions={staticUtils.reasonOptions}
-                    noticePeriodOptions={staticUtils.noticePeriodOptions}
+                    noticePeriodOptions={noticePeriodPolicyOptions}
                     submitting={submitting}
                 />
 

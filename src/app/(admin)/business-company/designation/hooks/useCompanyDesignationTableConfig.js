@@ -10,6 +10,17 @@ export const useCompanyDesignationTableConfig = ({
     const columns = useMemo(
         () => [
             {
+                key: 'designation_code',
+                label: 'Code',
+                copyable: true,
+                minWidth: 120,
+                render: (value) => (
+                    <span className="badge bg-light text-dark border font-monospace fs-11 fw-normal px-2 py-1">
+                        {value || '—'}
+                    </span>
+                ),
+            },
+            {
                 key: 'title',
                 label: 'Designation Title',
                 underlineOnHover: true,
@@ -30,19 +41,7 @@ export const useCompanyDesignationTableConfig = ({
                     </div>
                 ),
             },
-            {
-                key: 'designation_code',
-                label: 'Code',
-                align: 'center',
-                headerClassName: 'text-center',
-                className: 'text-center',
-                minWidth: 120,
-                render: (value) => (
-                    <span className="badge bg-light text-dark border font-monospace fs-11 fw-normal px-2 py-1">
-                        {value || '—'}
-                    </span>
-                ),
-            },
+
             {
                 key: 'designation_weight',
                 label: 'Weight',

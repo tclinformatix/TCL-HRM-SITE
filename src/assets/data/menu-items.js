@@ -211,24 +211,6 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
-        key: 'company-termination',
-        label: 'Company Termination',
-        url: '/employees/company-termination',
-        parentKey: 'employees',
-      },
-      {
-        key: 'termination-approval',
-        label: 'Termination Approval',
-        url: '/employees/termination-approval',
-        parentKey: 'employees',
-      },
-      {
-        key: 'termination-signatory',
-        label: 'Termination Signatory',
-        url: '/employees/termination-signatory',
-        parentKey: 'employees',
-      },
-      {
         key: 'employee-allowances',
         label: 'Employee Allowances',
         url: '/employees/employee-allowances',
@@ -262,24 +244,6 @@ export const MENU_ITEMS = [
         key: 'employee-hierarchy',
         label: 'Employee Hierarchy',
         url: '/employees/employee-hierarchy',
-        parentKey: 'employees',
-      },
-      {
-        key: 'employee-working-location-transfer',
-        label: 'Location Transfer Request',
-        url: '/employees/employee-working-location-transfer',
-        parentKey: 'employees',
-      },
-      {
-        key: 'employee-working-location-transfer-approval',
-        label: 'Location Transfer Approval',
-        url: '/employees/employee-working-location-transfer-approval',
-        parentKey: 'employees',
-      },
-      {
-        key: 'employee-working-location-transfer-signatory',
-        label: 'Location Transfer Signatory',
-        url: '/employees/employee-working-location-transfer-signatory',
         parentKey: 'employees',
       },
       {
@@ -465,10 +429,29 @@ export const MENU_ITEMS = [
         url: '/offboarding/employee-resignation-management',
         parentKey: 'offboarding',
       },
+
       {
         key: 'employee-resignation-request',
         label: 'My Resignation Requests',
         url: '/offboarding/my-resignation-requests',
+        parentKey: 'offboarding',
+      },
+      {
+        key: 'company-resignation-policy-settings',
+        label: 'Resignation Policy',
+        url: '/offboarding/resignation-policy',
+        parentKey: 'offboarding',
+      },
+      {
+        key: 'company-termination-policy-settings',
+        label: 'Termination Policy',
+        url: '/offboarding/termination-policy',
+        parentKey: 'offboarding',
+      },
+      {
+        key: 'employee-termination-management',
+        label: 'Employee Termination Management',
+        url: '/offboarding/employee-termination-management',
         parentKey: 'offboarding',
       },
     ],
