@@ -23,6 +23,8 @@ const isBrowser = typeof window !== 'undefined'
 
 const ACCESS_KEY = 'sec_access_token'
 const SESSION_HINT_KEY = 'auth_session'
+// Server time minus this device's time, learnt from each token's `iat`.
+const CLOCK_SKEW_KEY = 'auth_clock_skew_ms'
 const JWT_SHAPE = /^[\w-]+\.[\w-]+\.[\w-]+$/
 
 let memoryAccessToken = null
@@ -55,6 +57,30 @@ const parseJWT = (token) => {
 }
 
 /**
+ * Expiry is judged on the server's clock, not this device's. A device whose
+ * clock runs ahead of the server by more than the access lifetime saw every
+ * fresh token as already expired and refreshed before every request, until the
+ * refresh rate limit tripped and it was signed out.
+ */
+let clockSkewMs = null
+
+const readClockSkew = () => {
+  if (clockSkewMs === null) {
+    clockSkewMs = Number(safely(() => localStorage.getItem(CLOCK_SKEW_KEY))) || 0
+  }
+  return clockSkewMs
+}
+
+const learnClockSkew = (token) => {
+  const payload = parseJWT(token)
+  if (!payload || !payload.iat) return
+  clockSkewMs = payload.iat * 1000 - Date.now()
+  safely(() => localStorage.setItem(CLOCK_SKEW_KEY, String(clockSkewMs)))
+}
+
+const serverNow = () => Date.now() + readClockSkew()
+
+/**
  * Check if JWT token is expired (with 5-second grace buffer)
  */
 export const isTokenExpired = (token) => {
@@ -64,7 +90,7 @@ export const isTokenExpired = (token) => {
   if (!payload || !payload.exp) return true
 
   const expiryTime = payload.exp * 1000
-  const currentTime = Date.now()
+  const currentTime = serverNow()
   const buffer = 5000 // 5 seconds
 
   return currentTime >= expiryTime - buffer
@@ -94,6 +120,7 @@ export const secureTokenManager = {
   setToken: (key, value) => {
     if (!isBrowser || !value || key !== 'access_token') return false
     memoryAccessToken = value
+    learnClockSkew(value)
     safely(() => {
       sessionStorage.setItem(ACCESS_KEY, value)
       sessionStorage.setItem(`${ACCESS_KEY}_time`, Date.now().toString())
@@ -195,17 +222,31 @@ export const handleSessionExpired = (redirect = true, { message = null, revoke =
 }
 
 /**
- * Refresh the access token with the HttpOnly refresh cookie (deduplicated).
+ * Outcome of a refresh:
+ * - `ok`: a new access token is stored.
+ * - `ended`: HRM refused the cookie (expired, logged out, revoked, blocked);
+ *   the session has been ended here too.
+ * - `unavailable`: no answer (network, timeout, dev-server reload, 429, 5xx).
+ *   Says nothing about the session, so it is kept and asked again later.
+ *   Treating this as `ended` signed users out whenever the backend blinked.
  */
+export const REFRESH_OK = 'ok'
+export const REFRESH_ENDED = 'ended'
+export const REFRESH_UNAVAILABLE = 'unavailable'
+
 let refreshPromise = null
 
-export const refreshAccessToken = async () => {
+/**
+ * Refresh the access token with the HttpOnly refresh cookie (deduplicated).
+ * Resolves to one of the REFRESH_* outcomes.
+ */
+export const refreshSession = () => {
   if (refreshPromise) {
     return refreshPromise
   }
 
   refreshPromise = (async () => {
-    if (!isBrowser) return false
+    if (!isBrowser) return REFRESH_UNAVAILABLE
     try {
       const response = await fetchWithTimeout(`${BaseURL}/api/auth/token/refresh/`, {
         method: 'POST',
@@ -221,19 +262,20 @@ export const refreshAccessToken = async () => {
         const data = await response.json()
         if (data.access) {
           secureTokenManager.setToken('access_token', data.access)
-          return true
+          return REFRESH_OK
         }
-        return false
+        return REFRESH_UNAVAILABLE
       }
 
       // The login is over (expired, logged out elsewhere, revoked, blocked).
       if (response.status === 401 || response.status === 400 || response.status === 403) {
         handleSessionExpired(true)
+        return REFRESH_ENDED
       }
-      return false
+      return REFRESH_UNAVAILABLE
     } catch (error) {
       console.error('Token refresh request error:', error)
-      return false
+      return REFRESH_UNAVAILABLE
     } finally {
       refreshPromise = null
     }
@@ -241,6 +283,9 @@ export const refreshAccessToken = async () => {
 
   return refreshPromise
 }
+
+/** True when a new access token was obtained. */
+export const refreshAccessToken = async () => (await refreshSession()) === REFRESH_OK
 
 /**
  * Authentication Manager
@@ -332,37 +377,42 @@ export const authManager = {
 
   /**
    * True when a usable access token exists or could be obtained from the
-   * refresh cookie; otherwise ends the session and returns false.
+   * refresh cookie. False once HRM has refused the cookie (the session is then
+   * already ended). While HRM cannot be reached the session is presumed alive
+   * if this browser holds one: the next request asks again.
    */
   ensureValidSession: async () => {
     const rawAccessToken = authManager.getRawAccessToken()
     if (rawAccessToken && !isTokenExpired(rawAccessToken)) {
       return true
     }
-    if (await refreshAccessToken()) {
-      return true
-    }
-    handleSessionExpired(true)
+    const outcome = await refreshSession()
+    if (outcome === REFRESH_OK) return true
+    if (outcome === REFRESH_UNAVAILABLE && hasSessionHint()) return true
+    if (outcome === REFRESH_UNAVAILABLE) handleSessionExpired(true)
     return false
   },
 
   /**
-   * A non-expired access token, refreshing through the cookie when needed;
-   * null (and the session ended) when neither works.
+   * A non-expired access token, refreshing through the cookie when needed.
+   * Null when there is none right now: either the session has ended (and been
+   * cleared), or HRM could not be reached and the session is kept for later.
    */
   getValidAccessToken: async () => {
     const rawAccessToken = authManager.getRawAccessToken()
     if (rawAccessToken && !isTokenExpired(rawAccessToken)) {
       return rawAccessToken
     }
-    if (await refreshAccessToken()) {
+    const outcome = await refreshSession()
+    if (outcome === REFRESH_OK) {
       return authManager.getAccessToken() || authManager.getRawAccessToken()
     }
-    handleSessionExpired(true)
+    if (outcome === REFRESH_UNAVAILABLE && !hasSessionHint()) handleSessionExpired(true)
     return null
   },
 
   refreshAccessToken: () => refreshAccessToken(),
+  refreshSession: () => refreshSession(),
   handleSessionExpired: (redirect = true, options) => handleSessionExpired(redirect, options),
 }
 
@@ -377,7 +427,7 @@ export const proactiveTokenRefresh = async () => {
   const payload = parseJWT(accessToken)
   if (!payload || !payload.exp) return false
 
-  const timeUntilExpiry = payload.exp * 1000 - Date.now()
+  const timeUntilExpiry = payload.exp * 1000 - serverNow()
   const REFRESH_THRESHOLD = 30 * 1000 // 30 seconds
 
   if (timeUntilExpiry < REFRESH_THRESHOLD && timeUntilExpiry > 0) {

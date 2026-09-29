@@ -55,6 +55,30 @@ describe('fetchPermissionData', () => {
     expect(handleSessionExpired).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the session when a reload gets no answer', async () => {
+    vi.useFakeTimers()
+    const { fetchPermissionData } = await load()
+    fetchWithTimeout.mockResolvedValueOnce(ok({ results: [] }))
+    await fetchPermissionData('/x')
+
+    fetchWithTimeout.mockRejectedValue(new TypeError('Failed to fetch'))
+    const pending = fetchPermissionData('/x').catch((e) => e)
+    await vi.runAllTimersAsync()
+    const error = await pending
+    expect(error.transient).toBe(true)
+    expect(handleSessionExpired).not.toHaveBeenCalled()
+  })
+
+  it('still signs out when a reload is refused', async () => {
+    const { fetchPermissionData } = await load()
+    fetchWithTimeout.mockResolvedValueOnce(ok({ results: [] }))
+    await fetchPermissionData('/x')
+
+    fetchWithTimeout.mockResolvedValue(new Response('{}', { status: 403 }))
+    await expect(fetchPermissionData('/x')).rejects.toThrow()
+    expect(handleSessionExpired).toHaveBeenCalledTimes(1)
+  })
+
   it('recovers when a retry succeeds', async () => {
     vi.useFakeTimers()
     const { fetchPermissionData } = await load()

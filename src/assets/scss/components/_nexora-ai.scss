@@ -1,0 +1,1746 @@
+//
+// _nexora-ai.scss
+//
+// Styles for the Nexora AI panel.
+//
+// Built on Bootstrap's CSS custom properties (--bs-*) rather than fixed
+// colours, so the panel follows the theme the rest of the app is already
+// using. This project is Bootstrap, not Tailwind: utility-looking class names
+// from that world are inert here, so everything below is written out.
+//
+// Every animation is a transform or an opacity change. Animating width,
+// height or top would force layout on each frame, which is what makes a
+// sliding panel stutter on a busy page.
+//
+
+// The panel has two modes, and the difference is the whole point of it.
+//
+// DOCKED (wide screens): the panel takes a column of its own and the app
+// shrinks to make room. There is no scrim and nothing is blocked -- the user
+// can keep clicking through the app with the assistant open beside them, the
+// way an editor's side pane works. This is the default wherever there is
+// enough width for the app to still be usable after giving up a column.
+//
+// OVERLAY (narrow screens): below the docking threshold, shrinking the app
+// would leave a unusable sliver, so the panel covers it instead and a scrim
+// comes back. Same component, same markup -- only these rules differ.
+//
+// The topbar and .page-content already transition margin-right (see
+// structure/_topbar.scss and structure/_vertical.scss), so docking animates
+// without adding a single new transition to the app's own layout.
+
+$nexora-ai-z-panel: 1045;
+$nexora-ai-z-scrim: 1040;
+$nexora-ai-ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+// Where docking stops being kind to the app, measured rather than guessed.
+//
+// Bootstrap's grid keys off *viewport* width, not the width a column actually
+// has, so shrinking .page-content does not make the dashboard reflow -- it
+// just squeezes the same layout into less room. Below roughly 860px of content
+// that squeeze starts to bite: names wrap mid-word, the calendar card clips,
+// buttons fall off their row.
+//
+// 860px of content + 260px of sidebar + a 320px panel = 1440px. Above that,
+// dock. Below it, overlay, because a broken dashboard beside the assistant is
+// worse than an assistant in front of a whole one.
+//
+// (Making this dock on smaller laptops is a job for the dashboard widgets --
+// they would need to respond to their container rather than the window -- not
+// for this panel.)
+$nexora-ai-dock-breakpoint: 1440px;
+
+:root {
+  --nexora-ai-width: 400px;
+}
+
+// Narrow enough to leave the app its 860px at the threshold.
+@media (max-width: 1699.98px) {
+  :root { --nexora-ai-width: 320px; }
+}
+
+// =============================================================================
+// Topbar trigger
+// =============================================================================
+
+.nexora-ai-trigger {
+  position: relative;
+  overflow: visible;
+
+  .nexora-ai-trigger-icon {
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    transition: transform 0.25s $nexora-ai-ease;
+  }
+
+  &:hover .nexora-ai-trigger-icon,
+  &.is-active .nexora-ai-trigger-icon {
+    transform: scale(1.12) rotate(8deg);
+  }
+
+  &.is-active {
+    background-color: rgba(99, 102, 241, 0.12) !important;
+    border-color: rgba(99, 102, 241, 0.25) !important;
+  }
+
+  // Only until the feature has been opened once. A control that pulses
+  // forever stops meaning "new" and starts meaning "broken".
+  &.is-new .nexora-ai-trigger-icon {
+    animation: nexora-ai-pulse 2.4s ease-in-out infinite;
+  }
+}
+
+.nexora-ai-trigger-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ec4899;
+  box-shadow: 0 0 0 2px var(--bs-body-bg);
+}
+
+@keyframes nexora-ai-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%      { transform: scale(1.15); opacity: 0.78; }
+}
+
+// =============================================================================
+// Scrim and panel
+// =============================================================================
+
+.nexora-ai-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: $nexora-ai-z-scrim;
+  background: rgba(15, 23, 42, 0.32);
+  backdrop-filter: blur(2px);
+  animation: nexora-ai-fade-in 0.2s ease-out;
+}
+
+@keyframes nexora-ai-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.nexora-ai-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: $nexora-ai-z-panel;
+  display: flex;
+  flex-direction: column;
+  width: var(--nexora-ai-width);
+  max-width: 100%;
+  // `vh` first as the floor for anything that cannot do better, then `dvh`,
+  // which is the *current* viewport rather than the tallest one the browser
+  // could offer -- the difference is the browser's own chrome, and on a phone
+  // it is exactly the strip the composer was disappearing into.
+  height: 100vh;
+  height: 100dvh;
+  background: var(--bs-body-bg);
+  border-left: 1px solid var(--bs-border-color);
+  box-shadow: -18px 0 48px rgba(15, 23, 42, 0.12);
+
+  // Parked off-screen rather than unmounted, so the transcript survives a
+  // close and reopening is instant.
+  transform: translateX(100%);
+  transition: transform 0.34s $nexora-ai-ease;
+  will-change: transform;
+
+  &.is-open {
+    transform: translateX(0);
+  }
+
+  // Nothing inside an off-screen panel should be tabbable.
+  &[aria-hidden='true'] {
+    visibility: hidden;
+    transition: transform 0.34s $nexora-ai-ease, visibility 0s linear 0.34s;
+  }
+  &.is-open[aria-hidden='false'] {
+    visibility: visible;
+    transition: transform 0.34s $nexora-ai-ease;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// The resize handle
+//
+// `--nexora-ai-width` already drives both the panel and the margin the app
+// gives up, so `useNexoraAiWidth` only has to set that one variable and the
+// two move together. Nothing here computes a layout.
+//
+// A 7px grab area with a 1px line: the line is the affordance, the padding is
+// what makes it hittable. Sitting half outside the panel would put it over the
+// page content, where it would swallow clicks on whatever is behind it.
+// -----------------------------------------------------------------------------
+.nexora-ai-resizer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 9px;
+  height: 100%;
+  z-index: 2;
+  cursor: col-resize;
+  // Its own background is the grab area; the visible line is the ::after, so
+  // the two can be different widths.
+  background: transparent;
+  touch-action: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 4px;
+    width: 1px;
+    height: 100%;
+    background: transparent;
+    transition: background 0.15s ease;
+  }
+
+  &:hover::after,
+  &:focus-visible::after,
+  &.is-dragging::after {
+    background: var(--bs-primary, #6366f1);
+    width: 2px;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+// While the edge is being dragged, both the panel and the page content have to
+// track the pointer. Both animate their width/margin by default -- which is
+// right when the panel slides in and wrong here, where easing towards the
+// cursor reads as lag.
+body.nexora-ai-resizing {
+  // A drag that crosses the transcript must not select it.
+  user-select: none;
+  cursor: col-resize;
+
+  .nexora-ai-panel,
+  .topbar,
+  .page-content {
+    transition: none !important;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Docked mode: the app gives up a column instead of being covered.
+// -----------------------------------------------------------------------------
+@media (min-width: #{$nexora-ai-dock-breakpoint}) {
+  // Both already declare `transition: margin-right`, so this animates in step
+  // with the panel sliding in rather than snapping once it has arrived.
+  body.nexora-ai-docked {
+    .topbar,
+    .page-content {
+      margin-right: var(--nexora-ai-width);
+    }
+  }
+
+  // Nothing is covered, so nothing should be dimmed or click-blocked.
+  .nexora-ai-scrim {
+    display: none;
+  }
+
+  // Clear of the topbar's own shadow, since they now sit side by side rather
+  // than one over the other.
+  .nexora-ai-panel {
+    box-shadow: -1px 0 0 var(--bs-border-color);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Overlay mode: the panel covers the app.
+// -----------------------------------------------------------------------------
+@media (max-width: #{$nexora-ai-dock-breakpoint - 0.02px}) {
+  // What is actually on screen, measured by useVisualViewportBounds. This is
+  // the rule that keeps the composer above an open keyboard on iOS, where the
+  // keyboard covers the page instead of resizing it and even `dvh` reports a
+  // height nobody can see. The class is present only when those values were
+  // really measured, so the `dvh` above stands wherever they were not.
+  .nexora-ai-panel.has-visual-viewport {
+    top: var(--nexora-ai-viewport-top, 0px);
+    height: var(--nexora-ai-viewport-height, 100vh);
+    // Follows the keyboard's own animation rather than snapping to its final
+    // height a beat later.
+    transition:
+      transform 0.34s $nexora-ai-ease,
+      height 0.2s ease-out,
+      top 0.2s ease-out;
+  }
+
+  // The page behind must not scroll under a panel that is covering it --
+  // dragging the transcript and moving the dashboard instead is the single
+  // most obvious way for this to feel broken on a phone.
+  body.nexora-ai-open {
+    overflow: hidden;
+  }
+}
+
+// Full width on phones: 380px of a 390px screen is not a panel, it is a page.
+@media (max-width: 575.98px) {
+  // Pinned to the whole screen, so there is nothing to drag it away from.
+  .nexora-ai-resizer { display: none; }
+
+  .nexora-ai-panel {
+    width: 100%;
+    border-left: 0;
+    // Nothing behind it to cast a shadow onto.
+    box-shadow: none;
+    // Shorter than the desktop slide. The same 340ms that reads as considered
+    // on a wide screen reads as sluggish on a panel crossing a whole phone.
+    transition-duration: 0.26s;
+  }
+
+  // Clear of the notch and the home indicator. Applied to the header and the
+  // composer rather than the panel, so the transcript still scrolls edge to
+  // edge behind them.
+  .nexora-ai-header {
+    padding-top: calc(0.875rem + env(safe-area-inset-top));
+  }
+
+  .nexora-ai-composer {
+    padding-bottom: calc(0.875rem + env(safe-area-inset-bottom));
+  }
+
+  // A phone has less height to spend, and the transcript should get it.
+  .nexora-ai-messages {
+    padding: 0.875rem;
+    gap: 0.75rem;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Touch
+// -----------------------------------------------------------------------------
+// Keyed on the pointer, not on width: a tablet in landscape is wide enough to
+// dock and still has an on-screen keyboard and no hover.
+@media (pointer: coarse) {
+  // 16px is not a design choice. Safari zooms the page in on focusing any
+  // field under 16px and does not zoom back out, which leaves the panel
+  // oversized and the app scrolled sideways for the rest of the session.
+  .nexora-ai-textarea {
+    font-size: 16px;
+  }
+
+  // Advice about a keyboard nobody is using, costing a line of vertical space
+  // on the screen with the least of it.
+  .nexora-ai-composer-hint {
+    display: none;
+  }
+
+  // Comfortably tappable. 34px is fine for a cursor and small for a thumb.
+  .nexora-ai-composer-action,
+  .nexora-ai-send,
+  .nexora-ai-icon-button {
+    width: 40px;
+    height: 40px;
+  }
+
+  // No hover to reveal an action with, and a transform on tap that lingers
+  // after the finger has gone.
+  .nexora-ai-send:hover:not(:disabled) {
+    transform: none;
+  }
+
+  // A blurred full-screen backdrop is repainted on every frame of the slide,
+  // which on a mid-range phone is the difference between the panel arriving
+  // and the panel stuttering in. The dimming alone does the same job.
+  .nexora-ai-scrim {
+    backdrop-filter: none;
+    background: rgba(15, 23, 42, 0.42);
+  }
+}
+
+// Respect a user who has asked the OS for less motion.
+@media (prefers-reduced-motion: reduce) {
+  .nexora-ai-panel,
+  .nexora-ai-trigger .nexora-ai-trigger-icon {
+    transition-duration: 0.01ms;
+    animation: none;
+  }
+}
+
+// =============================================================================
+// Header
+// =============================================================================
+
+.nexora-ai-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--bs-border-color);
+  flex-shrink: 0;
+}
+
+.nexora-ai-header-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+    min-width: 0;
+  }
+}
+
+.nexora-ai-header-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: #fff;
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #ec4899 100%);
+  flex-shrink: 0;
+}
+
+.nexora-ai-header-title {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--bs-body-color);
+}
+
+.nexora-ai-header-subtitle {
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.nexora-ai-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  flex-shrink: 0;
+}
+
+.nexora-ai-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bs-secondary-color, #6c757d);
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+// =============================================================================
+// Body and transcript
+// =============================================================================
+
+.nexora-ai-body {
+  position: relative;
+  flex: 1 1 auto;
+  // min-height on a flex child is auto, which lets it grow past its parent
+  // and pushes the composer off the bottom of the screen. This is the fix.
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.nexora-ai-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  // Momentum, and a scroll that stops at this box instead of handing the
+  // leftover motion to the page behind it.
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  // Smooth for a jump the user asked for. The auto-scroll that follows
+  // streaming text passes `behavior: 'instant'` explicitly, because animating
+  // towards a bottom that moves with every token never arrives.
+  scroll-behavior: smooth;
+}
+
+.nexora-ai-loading {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.nexora-ai-turn {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  animation: nexora-ai-rise 0.28s $nexora-ai-ease;
+
+  &.is-user {
+    justify-content: flex-end;
+  }
+}
+
+@keyframes nexora-ai-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.nexora-ai-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  flex-shrink: 0;
+  margin-top: 2px;
+
+  img {
+    object-fit: contain;
+  }
+}
+
+.nexora-ai-bubble-wrap {
+  // Without this a long unbroken string makes the flex child wider than the
+  // panel instead of wrapping inside it.
+  min-width: 0;
+  max-width: 82%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  // 82% is a measure for *prose*: a reply that runs edge to edge reads as a
+  // wall, and the indent is what makes the transcript legible as a
+  // conversation. A panel is not prose. A BOQ table with a reference, an item,
+  // a quantity, a unit, a rate and a page has six columns to place, and giving
+  // 18% of a panel somebody has just dragged wider back to whitespace is
+  // exactly the width they dragged it for.
+  //
+  // So the cap stays on the bubble and comes off the turn once it carries a
+  // table or a form.
+  &.has-panel {
+    max-width: 100%;
+
+    .nexora-ai-bubble {
+      max-width: 82%;
+    }
+  }
+}
+
+.nexora-ai-bubble {
+  padding: 0.625rem 0.875rem;
+  border-radius: 14px;
+  font-size: 0.875rem;
+  line-height: 1.55;
+
+  &.is-failed {
+    border: 1px solid var(--bs-danger-border-subtle, rgba(220, 53, 69, 0.25));
+  }
+}
+
+.nexora-ai-bubble-text {
+  // The model's output is rendered as text, never as markup. Line breaks and
+  // paragraphs still survive, which is what the formatting is for.
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.is-assistant .nexora-ai-bubble {
+  background: var(--bs-tertiary-bg);
+  color: var(--bs-body-color);
+  border-bottom-left-radius: 4px;
+}
+
+.is-user .nexora-ai-bubble {
+  background: linear-gradient(135deg, #6366f1 0%, #7c3aed 100%);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.nexora-ai-turn-note {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color, #6c757d);
+
+  &.is-error {
+    color: var(--bs-danger, #dc3545);
+  }
+}
+
+// Three dots, offset so they rise in sequence rather than together.
+.nexora-ai-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0.75rem 0.875rem;
+  width: fit-content;
+  border-radius: 14px;
+  border-bottom-left-radius: 4px;
+  background: var(--bs-tertiary-bg);
+
+  span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--bs-secondary-color, #6c757d);
+    animation: nexora-ai-bounce 1.3s ease-in-out infinite;
+
+    &:nth-child(2) { animation-delay: 0.16s; }
+    &:nth-child(3) { animation-delay: 0.32s; }
+  }
+}
+
+@keyframes nexora-ai-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30%           { transform: translateY(-5px); opacity: 1; }
+}
+
+// =============================================================================
+// First-run introduction
+// =============================================================================
+
+.nexora-ai-intro {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.75rem 1.25rem 1.25rem;
+  text-align: center;
+  animation: nexora-ai-rise 0.4s $nexora-ai-ease;
+}
+
+.nexora-ai-intro-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 1rem;
+  border-radius: 22px;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+
+  img {
+    position: relative;
+    z-index: 1;
+    object-fit: contain;
+  }
+}
+
+.nexora-ai-intro-glow {
+  position: absolute;
+  inset: -6px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6, #ec4899);
+  opacity: 0.16;
+  filter: blur(10px);
+  animation: nexora-ai-glow 3.2s ease-in-out infinite;
+}
+
+@keyframes nexora-ai-glow {
+  0%, 100% { opacity: 0.14; transform: scale(1); }
+  50%      { opacity: 0.3; transform: scale(1.06); }
+}
+
+.nexora-ai-intro-title {
+  margin-bottom: 0.375rem;
+  font-weight: 700;
+  color: var(--bs-body-color);
+}
+
+.nexora-ai-intro-text {
+  margin-bottom: 1.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.nexora-ai-intro-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  text-align: left;
+}
+
+.nexora-ai-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 11px;
+  background: transparent;
+  color: var(--bs-body-color);
+  font-size: 0.8125rem;
+  text-align: left;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+
+  &:hover {
+    border-color: rgba(99, 102, 241, 0.4);
+    background: rgba(99, 102, 241, 0.06);
+    transform: translateX(2px);
+  }
+}
+
+.nexora-ai-intro-note {
+  margin-bottom: 1rem;
+  font-size: 0.6875rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+// =============================================================================
+// Conversation history overlay
+// =============================================================================
+
+.nexora-ai-history {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: var(--bs-body-bg);
+  animation: nexora-ai-slide-down 0.22s $nexora-ai-ease;
+}
+
+@keyframes nexora-ai-slide-down {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.nexora-ai-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.nexora-ai-history-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.nexora-ai-history-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
+.nexora-ai-history-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.nexora-ai-history-item {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+  border-radius: 10px;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: var(--bs-tertiary-bg);
+  }
+
+  &.is-active {
+    background: rgba(99, 102, 241, 0.1);
+  }
+}
+
+.nexora-ai-history-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0.625rem 0.75rem;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.nexora-ai-history-item-title {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--bs-body-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nexora-ai-history-item-meta {
+  font-size: 0.6875rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.nexora-ai-history-action {
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--bs-secondary-color, #6c757d);
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    color: var(--bs-body-color);
+  }
+}
+
+// Revealed on hover, and always on touch, where there is no hover to reveal it.
+// Archiving is the one destructive action in the list, so it is the one that
+// turns red on approach. It keeps the shared geometry and overrides only the
+// colour.
+.nexora-ai-history-archive:hover {
+  color: var(--bs-danger, #dc3545);
+}
+
+.nexora-ai-history-item:hover .nexora-ai-history-action,
+.nexora-ai-history-action:focus-visible {
+  opacity: 1;
+}
+
+// No hover to reveal them with. Showing both permanently is the only option
+// that leaves rename and archive reachable on a phone.
+@media (hover: none) {
+  .nexora-ai-history-action { opacity: 1; }
+}
+
+// -----------------------------------------------------------------------
+// Renaming in place
+// -----------------------------------------------------------------------
+// The editor replaces the row rather than sitting beside it, so the list does
+// not reflow while someone types and the name stays exactly where they were
+// already looking.
+
+.nexora-ai-history-item.is-editing {
+  background: var(--bs-tertiary-bg);
+}
+
+.nexora-ai-history-rename {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0.5rem 0.625rem;
+}
+
+.nexora-ai-history-rename-input {
+  width: 100%;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--bs-body-color);
+  background: var(--bs-body-bg);
+  border: 1px solid rgba(99, 102, 241, 0.55);
+  border-radius: 6px;
+
+  &:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+  }
+}
+
+.nexora-ai-history-rename-hint {
+  font-size: 0.6875rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+// =============================================================================
+// Error strip
+// =============================================================================
+
+.nexora-ai-error {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 1rem 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  color: var(--bs-danger-text-emphasis, #842029);
+  background: var(--bs-danger-bg-subtle, #f8d7da);
+  border: 1px solid var(--bs-danger-border-subtle, #f5c2c7);
+  animation: nexora-ai-rise 0.22s $nexora-ai-ease;
+
+  span { flex: 1 1 auto; min-width: 0; }
+}
+
+// =============================================================================
+// Composer
+// =============================================================================
+
+.nexora-ai-composer {
+  flex-shrink: 0;
+  padding: 0.75rem 1rem 0.875rem;
+  border-top: 1px solid var(--bs-border-color);
+  transition: background-color 0.18s ease;
+
+  &.is-dragging {
+    background: rgba(99, 102, 241, 0.07);
+    box-shadow: inset 0 0 0 2px rgba(99, 102, 241, 0.35);
+  }
+}
+
+.nexora-ai-composer-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+}
+
+.nexora-ai-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  max-width: 100%;
+  padding: 0.25rem 0.5rem;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  color: var(--bs-body-color);
+
+  &.is-uploading { opacity: 0.65; }
+
+  &.is-sent {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.24);
+    color: inherit;
+  }
+}
+
+.nexora-ai-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 150px;
+}
+
+.nexora-ai-file-size {
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+
+.nexora-ai-file-remove {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+
+  &:hover { opacity: 1; }
+}
+
+.nexora-ai-composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.375rem;
+  padding: 0.3125rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 14px;
+  background: var(--bs-body-bg);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+
+  &:focus-within {
+    border-color: rgba(99, 102, 241, 0.5);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+}
+
+.nexora-ai-textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: 140px;
+  padding: 0.4375rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--bs-body-color);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  resize: none;
+  outline: none;
+
+  &::placeholder {
+    color: var(--bs-secondary-color, #6c757d);
+    // The global rule capitalises every placeholder; this one is a sentence.
+    text-transform: none !important;
+  }
+}
+
+.nexora-ai-composer-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--bs-secondary-color, #6c757d);
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+  }
+}
+
+.nexora-ai-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: linear-gradient(135deg, #6366f1 0%, #7c3aed 100%);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+
+  &:hover:not(:disabled) { transform: scale(1.06); }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &.is-stop {
+    background: var(--bs-danger, #dc3545);
+  }
+}
+
+.nexora-ai-composer-hint {
+  margin: 0.4375rem 0 0;
+  font-size: 0.6875rem;
+  text-align: center;
+  color: var(--bs-secondary-color, #6c757d);
+
+  kbd {
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-size: 0.625rem;
+    background: var(--bs-tertiary-bg);
+    color: inherit;
+  }
+}
+
+.nexora-ai-spin {
+  animation: nexora-ai-rotate 0.9s linear infinite;
+}
+
+@keyframes nexora-ai-rotate {
+  to { transform: rotate(360deg); }
+}
+
+// =============================================================================
+// Dark mode
+//
+// Most of this file already follows the theme through --bs-* variables. What
+// is listed here is the handful of places that use a fixed colour because no
+// Bootstrap variable expresses it: the panel's shadow, the scrim, and the
+// tinted surfaces built from the gradient's indigo.
+// =============================================================================
+
+html
+// ---------------------------------------------------------------------------
+// Confirmation cards and reference links
+//
+// A card is the one thing in this panel that can change a record, so it is
+// styled to read as a distinct object rather than as more of the reply: its own
+// surface, its own border, sitting under the bubble rather than inside it.
+// The figures on it come from HRM, and they are given the weight that implies.
+// ---------------------------------------------------------------------------
+
+.nexora-ai-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.nexora-ai-card {
+  padding: 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 12px;
+  background: var(--bs-body-bg);
+  font-size: 0.8125rem;
+
+  // A settled card stays in the transcript -- it is the record of what was
+  // agreed to -- but it must not look answerable. Dimmed rather than removed,
+  // because scrolling back to find what you confirmed is a real thing people do.
+  &.is-settled {
+    opacity: 0.72;
+    border-style: dashed;
+  }
+}
+
+.nexora-ai-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.25rem;
+  color: var(--bs-body-color);
+}
+
+.nexora-ai-card-title {
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+
+.nexora-ai-card-summary {
+  margin: 0 0 0.5rem;
+  color: var(--bs-secondary-color, #6c757d);
+  font-size: 0.75rem;
+}
+
+.nexora-ai-card-facts {
+  margin: 0 0 0.5rem;
+  display: grid;
+  // Two columns where there is room, one when there is not. The panel is 400px
+  // docked and the whole screen on a phone, so this has to survive both.
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.375rem 0.75rem;
+
+  > div {
+    min-width: 0;
+  }
+
+  dt {
+    margin: 0;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    color: var(--bs-secondary-color, #6c757d);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.8125rem;
+    word-break: break-word;
+  }
+
+  // The number the decision turns on -- the days being used, usually.
+  .is-emphasis dd {
+    font-weight: 600;
+  }
+}
+
+.nexora-ai-card-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin: 0 0 0.375rem;
+  font-size: 0.75rem;
+  color: #b45309;
+
+  &.is-error {
+    color: var(--bs-danger, #dc3545);
+  }
+}
+
+.nexora-ai-card-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+  // Long queues are normal. Scrolling the list rather than the panel keeps the
+  // action button reachable without hunting for it.
+  max-height: 13rem;
+  overflow-y: auto;
+}
+
+.nexora-ai-card-pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(99, 102, 241, 0.06);
+  }
+
+  input {
+    margin-top: 0.125rem;
+    flex: none;
+  }
+}
+
+.nexora-ai-card-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+}
+
+.nexora-ai-card-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.625rem;
+}
+
+.nexora-ai-card-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+
+  .form-control {
+    font-size: 0.8125rem;
+  }
+}
+
+.nexora-ai-card-label {
+  font-size: 0.6875rem;
+  color: var(--bs-secondary-color, #6c757d);
+
+  em {
+    font-style: normal;
+    color: var(--bs-danger, #dc3545);
+  }
+}
+
+.nexora-ai-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+
+  .btn {
+    font-size: 0.75rem;
+  }
+}
+
+// Declining is a text button, not a filled one. It should be easy to find and
+// should not compete with the action the card is actually about.
+.nexora-ai-card-decline {
+  color: var(--bs-secondary-color, #6c757d);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--bs-body-color);
+  }
+}
+
+// The countdown beside a rate-limit message. Quieter than the error text it
+// follows -- the error says what happened, this says when it stops.
+.nexora-ai-error-wait {
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.nexora-ai-card-settled {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color, #6c757d);
+
+  // A write the far side refused. Coloured rather than merely worded, because
+  // the line it replaces was a grey tick reading "Confirmed." and somebody
+  // skimming the thread reads the tick, not the sentence.
+  &.is-error {
+    color: var(--bs-danger, #dc3545);
+  }
+}
+
+// What the lookup returned, beside what the assistant said about it. Quieter
+// than a card -- a card is a question and needs answering, this is an answer
+// and needs reading -- so it is marked with a rule down the side rather than a
+// full border.
+.nexora-ai-findings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+
+.nexora-ai-finding {
+  padding: 0.5rem 0.625rem;
+  border-left: 2px solid var(--bs-primary);
+  border-radius: 0 8px 8px 0;
+  background: var(--bs-tertiary-bg);
+}
+
+.nexora-ai-finding-body {
+  // Same rule as the bubble: server-computed text, still rendered as text.
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--bs-body-color);
+}
+
+.nexora-ai-finding-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+
+  &:hover {
+    color: var(--bs-primary);
+  }
+}
+
+// The turn's own figures, read back out of evidence -- see FactsPanel's own
+// docstring. A chip row, like references below, since each fact is a single
+// label/value pair meant to be read at a glance rather than as prose.
+.nexora-ai-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+
+.nexora-ai-fact {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 8px;
+  background: var(--bs-tertiary-bg);
+  font-size: 0.75rem;
+}
+
+.nexora-ai-fact-label {
+  color: var(--bs-secondary-color);
+}
+
+.nexora-ai-fact-value {
+  color: var(--bs-body-color);
+  font-weight: 600;
+}
+
+.nexora-ai-references {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+
+.nexora-ai-reference {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bs-body-color);
+  font-size: 0.6875rem;
+  text-decoration: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+
+  &:hover {
+    border-color: rgba(99, 102, 241, 0.4);
+    background: rgba(99, 102, 241, 0.06);
+    color: var(--bs-body-color);
+  }
+}
+
+[data-bs-theme='dark'] {
+  .nexora-ai-panel {
+    background: #11141d;
+    border-left-color: rgba(255, 255, 255, 0.07);
+    box-shadow: -18px 0 48px rgba(0, 0, 0, 0.5);
+  }
+
+  @media (min-width: #{$nexora-ai-dock-breakpoint}) {
+    .nexora-ai-panel {
+      box-shadow: -1px 0 0 rgba(255, 255, 255, 0.07);
+    }
+  }
+
+  .nexora-ai-scrim {
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  .nexora-ai-header,
+  .nexora-ai-composer,
+  .nexora-ai-history-head {
+    border-color: rgba(255, 255, 255, 0.07);
+  }
+
+  .nexora-ai-history,
+  .nexora-ai-intro-badge {
+    background: #11141d;
+  }
+
+  .nexora-ai-avatar,
+  .nexora-ai-suggestion,
+  .nexora-ai-file-chip,
+  .nexora-ai-composer-row,
+  .nexora-ai-intro-badge,
+  .nexora-ai-card,
+  .nexora-ai-reference,
+  .nexora-ai-fact {
+    border-color: rgba(255, 255, 255, 0.09);
+  }
+
+  .nexora-ai-card {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .nexora-ai-finding,
+  .nexora-ai-fact {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  // Amber is unreadable on the dark ground the panel uses.
+  .nexora-ai-card-warning {
+    color: #fbbf24;
+  }
+
+  .nexora-ai-card-pick:hover,
+  .nexora-ai-reference:hover {
+    background: rgba(99, 102, 241, 0.14);
+    border-color: rgba(129, 140, 248, 0.45);
+  }
+
+  .is-assistant .nexora-ai-bubble,
+  .nexora-ai-typing,
+  .nexora-ai-avatar {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .nexora-ai-composer-row {
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .nexora-ai-history-item.is-active {
+    background: rgba(99, 102, 241, 0.2);
+  }
+
+  .nexora-ai-history-item.is-editing {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .nexora-ai-history-rename-input {
+    background: #0d1017;
+    border-color: rgba(129, 140, 248, 0.6);
+  }
+
+  .nexora-ai-suggestion:hover {
+    border-color: rgba(129, 140, 248, 0.45);
+    background: rgba(99, 102, 241, 0.12);
+  }
+
+  .nexora-ai-trigger-dot {
+    box-shadow: 0 0 0 2px #11141d;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Reading a BOQ out of an attached document
+//
+// Built on Bootstrap's own CSS variables throughout (`--bs-body-color`,
+// `--bs-tertiary-bg`, `--bs-danger`), which is what makes this work in both
+// themes without a single duplicated colour: the variables are already
+// swapped by the theme, so nothing here has to know which one is on.
+// ---------------------------------------------------------------------------
+
+.nexora-ai-boq-block {
+  margin-top: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  background: var(--bs-tertiary-bg);
+  font-size: 0.8125rem;
+
+  &.is-done,
+  &.is-error {
+    display: flex;
+    // The done line can now carry a sentence plus a link, which wraps on a
+    // docked panel. Top-aligned so the tick stays beside the first line
+    // rather than floating to the middle of two.
+    align-items: flex-start;
+    gap: 0.375rem;
+    color: var(--bs-secondary-color);
+
+    > span { flex: 1 1 auto; min-width: 0; }
+  }
+
+  &.is-error {
+    border-color: var(--bs-danger-border-subtle);
+    color: var(--bs-danger-text-emphasis);
+  }
+}
+
+.nexora-ai-boq-progress-head {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--bs-body-color);
+}
+
+.nexora-ai-boq-bar {
+  height: 4px;
+  margin-top: 0.5rem;
+  border-radius: 999px;
+  background: var(--bs-secondary-bg);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--bs-primary);
+    // Eases toward the next real page rather than animating on a timer. A bar
+    // that moves while nothing is happening is a bar nobody believes later.
+    transition: width 0.4s ease;
+  }
+}
+
+.nexora-ai-boq-note {
+  margin-top: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+
+  &.is-muted { opacity: 0.75; }
+  &.is-error { color: var(--bs-danger-text-emphasis); }
+}
+
+.nexora-ai-boq-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+}
+
+.nexora-ai-boq-total {
+  color: var(--bs-secondary-color);
+}
+
+.nexora-ai-boq-count {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--bs-warning-bg-subtle);
+  color: var(--bs-warning-text-emphasis);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.nexora-ai-boq-warnings {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--bs-warning-text-emphasis);
+  }
+}
+
+// The table is the one thing allowed to scroll sideways -- see the panel width.
+.nexora-ai-boq-scroll {
+  overflow-x: auto;
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 8px;
+}
+
+.nexora-ai-boq-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+
+  th,
+  td {
+    padding: 0.375rem 0.5rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bs-secondary-bg);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child td { border-bottom: 0; }
+}
+
+.nexora-ai-boq-num { text-align: right; white-space: nowrap; }
+.nexora-ai-boq-ref,
+.nexora-ai-boq-unit,
+.nexora-ai-boq-page { white-space: nowrap; color: var(--bs-secondary-color); }
+.nexora-ai-boq-pick { width: 1.5rem; }
+
+.nexora-ai-boq-name {
+  min-width: 14rem;
+  // Model output reading an untrusted document -- rendered as text, and
+  // allowed to break anywhere rather than widening the table.
+  overflow-wrap: anywhere;
+}
+
+.nexora-ai-boq-title { color: var(--bs-body-color); }
+
+// A flagged row has to survive being skimmed, so it is marked twice: a tint on
+// the row and a sentence under the name. Colour alone would not reach somebody
+// who cannot distinguish it.
+.nexora-ai-boq-row.is-flagged {
+  background: var(--bs-warning-bg-subtle);
+}
+
+.nexora-ai-boq-flag {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin-top: 0.125rem;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  color: var(--bs-warning-text-emphasis);
+
+  &.is-note { color: var(--bs-secondary-color); }
+}
+
+.nexora-ai-boq-more {
+  padding: 0;
+  font-size: 0.75rem;
+}
+
+// Choosing the BOQ. Sits directly above the actions because it is the last
+// thing that has to be true before Import means anything -- and the button is
+// disabled until it is, so the two belong together.
+// A flagged row's editable cells. Deliberately quiet: an input that looks like
+// an input in every row would make the table read as a form, when the point is
+// that most rows are fine and only these few want touching.
+.nexora-ai-boq-edit {
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom-color: var(--bs-border-color);
+  border-radius: 4px;
+  padding: 0.0625rem 0.25rem;
+  font-size: 0.75rem;
+  color: var(--bs-body-color);
+  max-width: 100%;
+
+  &:hover {
+    border-color: var(--bs-border-color);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--bs-primary, #6366f1);
+    background: var(--bs-body-bg);
+  }
+}
+
+.nexora-ai-boq-target {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
+
+  > span { flex: 0 0 auto; }
+  > select { flex: 1 1 auto; min-width: 0; }
+}
+
+@media (max-width: 575.98px) {
+  // A flagged row's editable cells. Deliberately quiet: an input that looks like
+// an input in every row would make the table read as a form, when the point is
+// that most rows are fine and only these few want touching.
+.nexora-ai-boq-edit {
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom-color: var(--bs-border-color);
+  border-radius: 4px;
+  padding: 0.0625rem 0.25rem;
+  font-size: 0.75rem;
+  color: var(--bs-body-color);
+  max-width: 100%;
+
+  &:hover {
+    border-color: var(--bs-border-color);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--bs-primary, #6366f1);
+    background: var(--bs-body-bg);
+  }
+}
+
+.nexora-ai-boq-target {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+}
+
+.nexora-ai-boq-actions {
+  display: flex;
+  align-items: center;
+  // Destructive/neutral left, forward action rightmost -- the same ordering
+  // `ModalActions` enforces everywhere else in the app.
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+}
+
+@media (max-width: 575.98px) {
+  .nexora-ai-boq-scroll { max-height: 260px; }
+  .nexora-ai-boq-name { min-width: 10rem; }
+}

@@ -23,6 +23,7 @@ import { formatNumber } from '@/utils/numberFormatter'
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 import BulkUploadModal from '@/components/bulk/BulkUploadModal';
 import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
+import { useBulkJobFocus } from '@/hooks/useBulkJobFocus';
 import BudgetBulkUploadSettings from '../../components/BudgetBulkUploadSettings';
 
 const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
@@ -141,6 +142,11 @@ const BudgetItemsSection = ({
     const consumptionModal = useModal();
     const bulkUploadModal = useModal();
     const bulkHistoryModal = useModal();
+    // Nexora AI redirects here with `?bulk_job=<id>` after it hands ERP an
+    // import. The job is checked and waiting; opening the history modal on it
+    // is what turns "they are being checked in ERP" into a screen.
+    const jobFocus = useBulkJobFocus();
+
     const [bulkMode, setBulkMode] = useState('');
 
     useEffect(() => {
@@ -662,11 +668,16 @@ const BudgetItemsSection = ({
             />
 
             <BulkJobHistoryModal
-                show={bulkHistoryModal.open}
-                onHide={bulkHistoryModal.hide}
+                show={bulkHistoryModal.open || Boolean(jobFocus.jobId)}
+                onHide={() => { bulkHistoryModal.hide(); jobFocus.clear(); }}
+                focusJobId={jobFocus.jobId}
                 api={boqBudgetingLineBulkApi}
                 company={companyId}
                 title="Budget Item Bulk Upload History"
+                onCompleted={() => {
+                    fetchItems(pagination.currentPage, activeBackendSearch.current);
+                    if (onRefresh) onRefresh();
+                }}
             />
 
         </>

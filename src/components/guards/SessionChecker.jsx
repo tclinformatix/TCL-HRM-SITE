@@ -77,14 +77,11 @@ const SessionChecker = () => {
                 return;
             }
 
-            // 2. If access token is missing or expired, refresh with the HttpOnly refresh cookie
-            const refreshed = await authManager.refreshAccessToken();
-            if (refreshed) {
-                return;
-            }
-
-            // 3. Finally if neither is found or refresh fails, redirect user to login page
-            authManager.handleSessionExpired(true);
+            // 2. If access token is missing or expired, refresh with the HttpOnly refresh cookie.
+            // A refused cookie has already ended the session; an unanswered refresh
+            // (backend restarting, network blip) is retried on the next tick instead
+            // of signing the user out.
+            await authManager.refreshSession();
         } catch (error) {
             console.error('❌ Token refresh error:', error);
             if (error?.response?.status === 401 || error?.response?.status === 403) {

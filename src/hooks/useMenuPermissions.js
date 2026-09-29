@@ -31,6 +31,10 @@ export const useMenuPermissions = () => {
 
     // Use ref to prevent multiple concurrent loads
     const loadingRef = useRef(false);
+    // A reload asked for while one was running; run it once that one ends.
+    const reloadPendingRef = useRef(false);
+    // Set once a menu has been shown. Reloads after that are silent.
+    const loadedRef = useRef(false);
 
     /**
      * Check if a menu item is public (accessible to everyone)
@@ -125,7 +129,15 @@ export const useMenuPermissions = () => {
         return baseMap;
     }, []);
 
+    // Signature of the map last applied. A reload that returns the same grants
+    // changes nothing: a new menu array re-runs AppMenu's path effect, which
+    // re-collapses the sidebar and scrolls it back to the active item.
+    const appliedSignatureRef = useRef(null);
+
     const applyPermissionMap = useCallback((permissionMap) => {
+        const signature = JSON.stringify(Object.keys(permissionMap).sort().map((key) => [key, permissionMap[key]]));
+        if (signature === appliedSignatureRef.current) return;
+        appliedSignatureRef.current = signature;
         setMenuPermissions(permissionMap);
         setFilteredMenuItems(filterMenuItemsHierarchical(MENU_ITEMS, permissionMap));
     }, [filterMenuItemsHierarchical]);
@@ -139,7 +151,10 @@ export const useMenuPermissions = () => {
      * user out): the menu and page guards cannot work without them.
      */
     const loadMenuPermissions = useCallback(async () => {
-        if (loadingRef.current) return;
+        if (loadingRef.current) {
+            reloadPendingRef.current = true;
+            return;
+        }
 
         const basePermissions = createBasePermissionMap();
 
@@ -152,9 +167,15 @@ export const useMenuPermissions = () => {
             return;
         }
 
+        // Only the first load shows "Loading menu...". Reloads (the permission
+        // version moved) swap the new menu in when it arrives; blanking the
+        // sidebar for them collapsed open sections and flashed a spinner every
+        // time anyone's grants changed.
+        const background = loadedRef.current;
+
         try {
             loadingRef.current = true;
-            setLoading(true);
+            if (!background) setLoading(true);
             setError(null);
 
             // Superusers see every item; the flag comes from the signed token.
@@ -172,6 +193,7 @@ export const useMenuPermissions = () => {
                 };
                 extractAllKeys(MENU_ITEMS);
                 applyPermissionMap(allPermissions);
+                loadedRef.current = true;
                 setInitialized(true);
                 return;
             }
@@ -190,16 +212,24 @@ export const useMenuPermissions = () => {
 
             const apiPermissionMap = parseFeaturePermissions(data.feature_permissions || {});
             applyPermissionMap({ ...basePermissions, ...apiPermissionMap });
+            loadedRef.current = true;
             setInitialized(true);
         } catch (error) {
-            // fetchPermissionData has signed the user out; show only public items
-            // until the redirect lands.
             setError(error.message);
-            applyPermissionMap(basePermissions);
+            // A reload that got no answer keeps the menu already shown. Otherwise
+            // fetchPermissionData has signed the user out; show only public
+            // items until the redirect lands.
+            if (!(background && error?.transient)) {
+                applyPermissionMap(basePermissions);
+            }
             setInitialized(true);
         } finally {
             setLoading(false);
             loadingRef.current = false;
+            if (reloadPendingRef.current) {
+                reloadPendingRef.current = false;
+                loadMenuPermissions();
+            }
         }
     }, [getUserId, parseFeaturePermissions, createBasePermissionMap, applyPermissionMap]);
 
