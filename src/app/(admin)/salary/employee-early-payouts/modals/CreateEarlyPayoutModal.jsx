@@ -7,6 +7,21 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { earlyPayoutApi } from '../utils/earlyPayoutApi';
 
+const toEmployeeOption = (item) => {
+    const name = [
+        item.employee__employee_first_name,
+        item.employee__employee_middle_name,
+        item.employee__employee_last_name,
+    ]
+        .filter(Boolean)
+        .map((s) => s.trim())
+        .join(' ');
+    return {
+        value: String(item.employee__employee_id),
+        label: `${item.employee__employee_id} - ${name}`,
+    };
+};
+
 const CreateEarlyPayoutModal = ({
     show,
     onHide,
@@ -22,6 +37,7 @@ const CreateEarlyPayoutModal = ({
     const [payrollRuns, setPayrollRuns] = useState([]);
     const [payrollRunId, setPayrollRunId] = useState('');
     const [employees, setEmployees] = useState([]);
+    const [employeesNext, setEmployeesNext] = useState(null);
     const [employeeId, setEmployeeId] = useState('');
     const [reason, setReason] = useState('');
     const [remarks, setRemarks] = useState('');
@@ -77,6 +93,7 @@ const CreateEarlyPayoutModal = ({
     useEffect(() => {
         if (!show || !companyId || !payrollRunId) {
             setEmployees([]);
+            setEmployeesNext(null);
             return;
         }
 
@@ -99,28 +116,18 @@ const CreateEarlyPayoutModal = ({
                     const match = await earlyPayoutApi.getUtils({ ...baseParams, employee_search: wantedEmployeeId });
                     list = [...(match?.employee?.results || []).filter(isListed), ...list];
                 }
-                return list;
+                return { list, next: res?.employee?.next || null };
             })
-            .then((list) => {
+            .then(({ list, next }) => {
                 if (!isMounted) return;
-                const options = list.map((item) => {
-                    const parts = [
-                        item.employee__employee_first_name,
-                        item.employee__employee_middle_name,
-                        item.employee__employee_last_name,
-                    ]
-                        .filter(Boolean)
-                        .map((s) => s.trim());
-                    const name = parts.join(' ');
-                    return {
-                        value: String(item.employee__employee_id),
-                        label: `${item.employee__employee_id} - ${name}`,
-                    };
-                });
-                setEmployees(options);
+                setEmployees(list.map(toEmployeeOption));
+                setEmployeesNext(next);
             })
             .catch(() => {
-                if (isMounted) setEmployees([]);
+                if (isMounted) {
+                    setEmployees([]);
+                    setEmployeesNext(null);
+                }
             })
             .finally(() => {
                 if (isMounted) setLoadingEmployees(false);
@@ -130,6 +137,26 @@ const CreateEarlyPayoutModal = ({
             isMounted = false;
         };
     }, [show, companyId, payrollRunId, prefill]);
+
+    // Server-side search + paging for the employee picker; the utils endpoint
+    // returns 20 per page, so client-side filtering alone misses most employees.
+    const fetchEmployeeOptions = useCallback(
+        async (search, page) => {
+            if (!companyId || !payrollRunId) return { results: [], next: null };
+            const res = await earlyPayoutApi.getUtils({
+                company_id: companyId,
+                payroll_run_id: payrollRunId,
+                employee: 'true',
+                employee_search: (search || '').trim(),
+                employee_page: page,
+            });
+            return {
+                results: (res?.employee?.results || []).map(toEmployeeOption),
+                next: res?.employee?.next || null,
+            };
+        },
+        [companyId, payrollRunId]
+    );
 
     const handleSubmit = (e) => {
         if (e?.preventDefault) e.preventDefault();
@@ -200,6 +227,9 @@ const CreateEarlyPayoutModal = ({
                             </span>
                         }
                         options={employees}
+                        fetchOptions={fetchEmployeeOptions}
+                        hasMore={Boolean(employeesNext)}
+                        nextUrl={employeesNext}
                         value={employeeId}
                         onChange={(e) => setEmployeeId(e.target.value)}
                         placeholder={
