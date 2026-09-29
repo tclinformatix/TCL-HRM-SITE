@@ -1,4 +1,34 @@
-const BaseURL = process.env.NEXT_PUBLIC_BACKEND_API_URL || process.env.BACKEND_API_URL || 'http://192.168.11.93:8000';
+// On a dev network, HRM follows the host the app was opened from.
+//
+// The refresh token is a SameSite=Lax cookie, which the browser only stores
+// and sends between pages and APIs of the same site. Opening the app at
+// localhost:3000 while HRM is configured as 192.168.x.x:8000 (or the other way
+// round) makes them different sites: the cookie never arrives, every refresh
+// fails, and the user is signed out whenever the 30-minute access token runs
+// out or a new tab opens. Only loopback/private addresses are rewritten, so a
+// real hostname (production) is never touched. Set
+// NEXT_PUBLIC_BACKEND_API_FOLLOW_HOST=false to pin the configured address.
+const LOCAL_HOST = /^(localhost|127(\.\d{1,3}){3}|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2})$/;
+
+const followPageHost = (url) => {
+  if (typeof window === 'undefined' || !window.location?.hostname) return url;
+  if (process.env.NEXT_PUBLIC_BACKEND_API_FOLLOW_HOST === 'false') return url;
+  try {
+    const parsed = new URL(url);
+    const pageHost = window.location.hostname;
+    if (parsed.hostname === pageHost || !LOCAL_HOST.test(parsed.hostname) || !LOCAL_HOST.test(pageHost)) {
+      return url;
+    }
+    parsed.hostname = pageHost;
+    return `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`;
+  } catch (e) {
+    return url;
+  }
+};
+
+const BaseURL = followPageHost(
+  process.env.NEXT_PUBLIC_BACKEND_API_URL || process.env.BACKEND_API_URL || 'http://192.168.11.93:8000',
+);
 
 export default BaseURL;
 

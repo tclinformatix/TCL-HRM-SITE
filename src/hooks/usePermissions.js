@@ -51,6 +51,11 @@ const claimCacheFor = (userId) => {
     globalCacheOwner = userId;
 };
 
+// Answers from before the last permission-version change. Used only when the
+// re-ask gets no answer (backend restarting), so an open page keeps what it
+// had instead of flipping to "Access Denied".
+let previousAnswers = {};
+
 const dropAllAnswers = () => {
     forgetPermissions();
     globalOngoingRequests.clear();
@@ -59,16 +64,22 @@ const dropAllAnswers = () => {
 };
 
 // Sign-in, logout and session expiry drop every cached answer.
-registerCacheClearer(dropAllAnswers);
+registerCacheClearer(() => {
+    previousAnswers = {};
+    dropAllAnswers();
+});
 // So does any change to anyone's permissions in HRM; mounted hooks then ask again.
-subscribePermissionChanges(dropAllAnswers);
+subscribePermissionChanges(() => {
+    previousAnswers = { ...previousAnswers, ...globalPermissionsCache };
+    dropAllAnswers();
+});
 
 const denyAll = (actionNames) => actionNames.reduce((acc, action) => ({ ...acc, [action]: false }), {});
 
 /** Wait for another hook's in-flight request for `permissionKey`. */
 const awaitInflight = (permissionKey) => {
     const pending = globalInflight.get(permissionKey);
-    const settle = () => globalPermissionsCache[permissionKey] || false;
+    const settle = () => globalPermissionsCache[permissionKey] ?? previousAnswers[permissionKey] === true;
     return pending ? pending.then(settle, settle) : Promise.resolve(settle());
 };
 
@@ -233,11 +244,13 @@ export const usePermissions = () => {
                     }));
                 }
             } catch (err) {
-                // Unanswered: fetchPermissionData has ended the session. Deny
-                // meanwhile, and cache nothing.
+                // A refusal (or a first load with no answer) has ended the
+                // session: deny meanwhile. A reload with no answer keeps the
+                // previous answer. Either way, cache nothing.
                 setError(err.message);
                 missingActions.forEach(actionName => {
-                    results[actionName] = false;
+                    const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
+                    results[actionName] = err?.transient ? previousAnswers[permissionKey] === true : false;
                 });
             } finally {
                 // Remove from ongoing
@@ -372,10 +385,11 @@ export const usePermissions = () => {
                     }));
                 }
             } catch (err) {
-                // Unanswered: fetchPermissionData has ended the session.
+                // As in checkMultiplePermissions: deny, unless a reload went unanswered.
                 setError(err.message);
                 missingChecks.forEach(({ featureName, actionName }) => {
-                    results[featureName][actionName] = false;
+                    const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
+                    results[featureName][actionName] = err?.transient ? previousAnswers[permissionKey] === true : false;
                 });
             } finally {
                 missingKeys.forEach(permissionKey => {
