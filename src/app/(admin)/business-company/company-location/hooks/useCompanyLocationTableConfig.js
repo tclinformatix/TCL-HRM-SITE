@@ -13,22 +13,11 @@ export const useCompanyLocationTableConfig = ({
             {
                 key: 'location_code',
                 label: 'Location Code',
+                isCode: true,
+                copyable: true,
                 headerClassName: 'text-start',
                 className: 'text-start',
-                copyable: true,
-                render: (value, row) => {
-                    const code = value || row?.location_code;
-                    return code ? (
-                        <span
-                            className="text-primary font-monospace fs-11 px-2.5 py-1 rounded-pill text-wrap text-start"
-                            style={{ minWidth: '160px', maxWidth: '220px', wordBreak: 'break-word', display: 'inline-block', lineHeight: '1.35' }}
-                        >
-                            {code}
-                        </span>
-                    ) : (
-                        <span className="text-muted fs-12 font-monospace">—</span>
-                    );
-                },
+                minWidth: 160,
             },
             {
                 key: 'name',

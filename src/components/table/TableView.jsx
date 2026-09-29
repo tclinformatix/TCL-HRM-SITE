@@ -7,6 +7,7 @@ import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import CopyButton from '@/components/ui/CopyButton'
 import StatusBadge from '@/components/ui/StatusBadge'
+import CodeBadge from '@/components/ui/CodeBadge'
 import EditButton from '@/components/ui/buttons/EditButton'
 import DeleteButton from '@/components/ui/buttons/DeleteButton'
 import ViewButton from '@/components/ui/buttons/ViewButton'
@@ -1139,7 +1140,14 @@ const TableView = ({
           {otherColumns.map((col, colIdx) => {
             const value = col.key != null ? record[col.key] : undefined
             let cellContent
-            if (typeof col.render === 'function') {
+            if (col.isCode) {
+              const rawVal = typeof col.render === 'function' ? col.render(value, record) : value
+              if (rawVal != null && typeof rawVal === 'object' && rawVal.$$typeof) {
+                cellContent = rawVal
+              } else {
+                cellContent = <CodeBadge value={rawVal} />
+              }
+            } else if (typeof col.render === 'function') {
               cellContent = col.render(value, record)
             } else if (
               col.key &&

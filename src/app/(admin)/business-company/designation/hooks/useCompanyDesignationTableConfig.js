@@ -12,13 +12,9 @@ export const useCompanyDesignationTableConfig = ({
             {
                 key: 'designation_code',
                 label: 'Code',
+                isCode: true,
                 copyable: true,
                 minWidth: 120,
-                render: (value) => (
-                    <span className="text-primary font-monospace fs-11 px-2.5 py-1 rounded-pill text-wrap text-start">
-                        {value || '—'}
-                    </span>
-                ),
             },
             {
                 key: 'title',

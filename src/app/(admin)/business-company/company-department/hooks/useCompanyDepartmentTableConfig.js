@@ -12,15 +12,11 @@ export const useCompanyDepartmentTableConfig = ({
             {
                 key: 'department_code',
                 label: 'Code',
+                isCode: true,
                 copyable: true,
                 headerClassName: 'text-center',
                 className: 'text-center',
                 minWidth: '160px',
-                render: (value) => (
-                    <span className="text-primary font-monospace fs-11 px-2.5 py-1 rounded-pill text-wrap text-start">
-                        {value || '—'}
-                    </span>
-                ),
             },
             {
                 key: 'name',

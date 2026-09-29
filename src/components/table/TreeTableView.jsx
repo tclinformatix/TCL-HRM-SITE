@@ -5,6 +5,7 @@ import EditButton from '@/components/ui/buttons/EditButton';
 import DeleteButton from '@/components/ui/buttons/DeleteButton';
 import ViewButton from '@/components/ui/buttons/ViewButton';
 import { RowActionsDropdown } from '@/components/table/TableView';
+import CodeBadge from '@/components/ui/CodeBadge';
 
 /**
  * TreeTableView renders a list of items hierarchically as a tree grid.
@@ -122,7 +123,10 @@ const TreeTableView = ({
                                     const isTreeCol = col.key === treeKey;
                                     const cellPaddingLeft = isTreeCol ? `${indent + 10}px` : undefined;
 
-                                    const content = col.render ? col.render(row[col.key], row) : row[col.key];
+                                    const rawVal = col.render ? col.render(row[col.key], row) : row[col.key];
+                                    const content = col.isCode
+                                        ? ((rawVal != null && typeof rawVal === 'object' && rawVal.$$typeof) ? rawVal : <CodeBadge value={rawVal} />)
+                                        : rawVal;
 
                                     return (
                                         <td
