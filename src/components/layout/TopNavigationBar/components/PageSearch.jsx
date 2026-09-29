@@ -89,6 +89,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "electronic-banking": "Electronic Banking",
   "employee": "Employee",
   "employee-allowances": "Employee Benefits",
+  "employee-deductions": "Employee Deductions",
   "employee-bank-information": "Employee Bank Information",
   "employee-contact-information": "Employee Contact Information",
   "employee-educational-information": "Employee Educational Information",

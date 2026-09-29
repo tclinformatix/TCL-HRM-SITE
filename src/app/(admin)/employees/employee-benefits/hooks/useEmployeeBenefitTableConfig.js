@@ -8,7 +8,6 @@ export const useEmployeeBenefitTableConfig = ({
     can = {},
     onView,
     onHistory,
-    onDelete,
 } = {}) => {
     const columns = useMemo(
         () => [
@@ -138,20 +137,8 @@ export const useEmployeeBenefitTableConfig = ({
                 visible: can.auditView !== false || can.auditViewModel !== false,
                 onClick: (row) => onHistory?.(row),
             },
-            ...(onDelete
-                ? [
-                      {
-                          key: 'delete',
-                          label: 'Delete',
-                          icon: 'solar:trash-bin-trash-broken',
-                          variant: 'soft-danger',
-                          visible: can.delete !== false,
-                          onClick: (row) => onDelete?.(row),
-                      },
-                  ]
-                : []),
         ],
-        [can, onView, onHistory, onDelete]
+        [can, onView, onHistory]
     );
 
     return { columns, actions };

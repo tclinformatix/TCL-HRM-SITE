@@ -259,6 +259,12 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
+        key: 'employee-deductions',
+        label: 'Employee Deductions',
+        url: '/employees/employee-deductions',
+        parentKey: 'employees',
+      },
+      {
         key: 'employee',
         label: 'Employee',
         parentKey: 'employees',

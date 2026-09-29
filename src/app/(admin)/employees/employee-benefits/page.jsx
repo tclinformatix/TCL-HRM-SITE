@@ -272,7 +272,6 @@ export default function EmployeeBenefitsPage() {
         can,
         onView: handleView,
         onHistory: recordActions.recordHistoryModal.show,
-        onDelete: recordActions.deleteConfirmModal.show,
     });
 
     return (
