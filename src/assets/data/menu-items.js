@@ -211,18 +211,6 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
-        key: 'employee-allowances',
-        label: 'Employee Allowances',
-        url: '/employees/employee-allowances',
-        parentKey: 'employees',
-      },
-      {
-        key: 'employee-deductions',
-        label: 'Employee Deductions',
-        url: '/employees/employee-deductions',
-        parentKey: 'employees',
-      },
-      {
         key: 'employee-salary-management',
         label: 'Employee Salary Management',
         url: '/employees/employee-salary-management',
@@ -250,6 +238,30 @@ export const MENU_ITEMS = [
         key: 'employee-reports',
         label: 'Employee Reports',
         url: '/employees/employee-reports',
+        parentKey: 'employees',
+      },
+      {
+        key: 'employee-working-location-transfer-management',
+        label: 'Employee Working Location Transfer Management',
+        url: '/employees/employee-working-location-transfer-management',
+        parentKey: 'employees',
+      },
+      {
+        key: 'employee-working-location-transfer-request',
+        label: 'My Working Location Transfer Requests',
+        url: '/employees/working-location-transfer-requests',
+        parentKey: 'employees',
+      },
+      {
+        key: 'employee-allowances',
+        label: 'Employee Benefits',
+        url: '/employees/employee-benefits',
+        parentKey: 'employees',
+      },
+      {
+        key: 'employee-deductions',
+        label: 'Employee Deductions',
+        url: '/employees/employee-deductions',
         parentKey: 'employees',
       },
       {

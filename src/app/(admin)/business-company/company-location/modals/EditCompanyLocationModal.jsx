@@ -143,7 +143,9 @@ const EditCompanyLocationModal = ({
             newErrors.location_type = 'Location Type is required.';
         }
 
-        if (formData.location_id_prefix !== '' && formData.location_id_prefix !== null && formData.location_id_prefix !== undefined) {
+        if (formData.location_id_prefix === '' || formData.location_id_prefix === null || formData.location_id_prefix === undefined || !String(formData.location_id_prefix).trim()) {
+            newErrors.location_id_prefix = 'Location ID prefix is required.';
+        } else {
             const num = Number(formData.location_id_prefix);
             if (!/^\d+$/.test(String(formData.location_id_prefix).trim()) || num <= 0 || !Number.isInteger(num)) {
                 newErrors.location_id_prefix = 'Location ID prefix must be a positive integer.';
@@ -290,7 +292,9 @@ const EditCompanyLocationModal = ({
 
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fs-12 fw-semibold text-dark">Location ID Prefix</Form.Label>
+                                <Form.Label className="fs-12 fw-semibold text-dark">
+                                    Location ID Prefix <span className="text-danger">*</span>
+                                </Form.Label>
                                 <Form.Control
                                     type="number"
                                     min="1"
@@ -306,7 +310,7 @@ const EditCompanyLocationModal = ({
                                     </Form.Control.Feedback>
                                 ) : (
                                     <Form.Text className="text-muted fs-11">
-                                        Optional positive integer prefix for location employee IDs.
+                                        Positive integer prefix for location employee IDs.
                                     </Form.Text>
                                 )}
                             </Form.Group>

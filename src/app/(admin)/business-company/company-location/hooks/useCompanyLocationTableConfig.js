@@ -20,7 +20,7 @@ export const useCompanyLocationTableConfig = ({
                     const code = value || row?.location_code;
                     return code ? (
                         <span
-                            className="badge bg-light text-dark font-monospace fs-11 px-2.5 py-1 rounded-pill text-wrap text-start"
+                            className="text-primary font-monospace fs-11 px-2.5 py-1 rounded-pill text-wrap text-start"
                             style={{ minWidth: '160px', maxWidth: '220px', wordBreak: 'break-word', display: 'inline-block', lineHeight: '1.35' }}
                         >
                             {code}

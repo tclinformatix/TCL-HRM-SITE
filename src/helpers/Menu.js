@@ -45,16 +45,34 @@ export const getMenuItemFromURL = (items, url) => {
       'employee-list',
       'add-employee',
       'employee-resignation',
-      'employee-allowances',
-      'employee-deductions',
       'employee-loan-request',
       'employee-salary-management',
       'employee-salary-structures',
       'employee-investment',
       'employee-hierarchy',
-      'employee-salary-advance-request'
+      'employee-salary-advance-request',
+      'employee-reports',
+      'employee-working-location-transfer-management',
+      'working-location-transfer-requests',
+      'employee-benefits',
+      'employee-allowances',
+      'employee-deductions',
     ];
-    if (!excludeSubRoutes.includes(segment)) {
+
+    const hasExactMenuRoute = (menuList) => {
+      if (!menuList) return false;
+      for (const item of menuList) {
+        if (item.url && (item.url === `/employees/${segment}` || item.url.startsWith(`/employees/${segment}/`))) {
+          return true;
+        }
+        if (item.children && hasExactMenuRoute(item.children)) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    if (!excludeSubRoutes.includes(segment) && !hasExactMenuRoute(items)) {
       cleanUrl = '/employees/employee-list';
     }
   }

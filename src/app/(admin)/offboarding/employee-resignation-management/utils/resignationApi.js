@@ -70,9 +70,17 @@ export const resignationApi = {
         return handleApiError(response);
     },
 
-    getById: async (id) => {
+    getById: async (id, params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
+                const apiKey = key === 'companyId' || key === 'company' ? 'company_id' : key;
+                queryParams.append(apiKey, val);
+            }
+        });
+        const query = queryParams.toString();
         const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-resignation-management/${id}/details/`,
+            `${API_BASE_URL}/api/employee/employee/employee-resignation-management/${id}/details/${query ? '?' + query : ''}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
