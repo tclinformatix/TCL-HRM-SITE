@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Col, Row, Badge } from 'react-bootstrap';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
@@ -27,7 +27,9 @@ const FEATURE_NAME = 'employee-resignation-management';
 export default function ResignationDetailsPage() {
     const params = useParams();
     const router = useRouter();
+    const searchParams = useSearchParams();
     const recordId = params?.id;
+    const companyQuery = searchParams.get('company') || searchParams.get('company_id') || '';
 
     // 1. RBAC Permissions
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
@@ -37,6 +39,7 @@ export default function ResignationDetailsPage() {
     // 2. States & Modals
     const [details, setDetails] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
+    const [fetchError, setFetchError] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [actionLoading, setActionLoading] = useState(false);
     const editModal = useModal();
@@ -50,15 +53,18 @@ export default function ResignationDetailsPage() {
     const loadDetails = useCallback(async () => {
         if (!recordId) return;
         setPageLoading(true);
+        setFetchError(null);
         try {
-            const data = await resignationApi.getById(recordId);
+            const queryParams = companyQuery ? { company_id: companyQuery } : {};
+            const data = await resignationApi.getById(recordId, queryParams);
             setDetails(data);
         } catch (err) {
+            setFetchError(err.message || 'Failed to load resignation details.');
             showToast(err.message || 'Failed to load resignation details.', 'danger');
         } finally {
             setPageLoading(false);
         }
-    }, [recordId]);
+    }, [recordId, companyQuery]);
 
     const loadUtils = useCallback(async () => {
         try {
@@ -67,32 +73,13 @@ export default function ResignationDetailsPage() {
                 value: val,
                 label: lbl,
             }));
-            const companyId = details?.company || details?.company_id || details?.employee_details?.company || '';
-            let policyList = [];
-            if (companyId) {
-                try {
-                    const polRes = await resignationApi.getUtils({
-                        company_id: companyId,
-                        resignation_policy: 'true',
-                    });
-                    policyList = polRes?.resignation_policy?.results || (Array.isArray(polRes?.resignation_policy) ? polRes.resignation_policy : []);
-                } catch {}
-            }
-
-            const noticePeriodOptions = policyList.length > 0
-                ? policyList.map((p) => ({
-                      value: String(p.id),
-                      label: p.notice_period_name
-                          ? `${p.notice_period_name} (${p.notice_period_days ?? 30} Days)`
-                          : `Policy #${p.id} (${p.notice_period_days ?? 30} Days)`,
-                  }))
-                : Object.entries(res?.notice_period || {}).map(([val, lbl]) => ({
-                      value: val,
-                      label: lbl,
-                  }));
+            const noticePeriodOptions = Object.entries(res?.notice_period || {}).map(([val, lbl]) => ({
+                value: val,
+                label: lbl,
+            }));
             setStaticUtils({ reasonOptions, noticePeriodOptions });
-        } catch (_) { }
-    }, [details]);
+        } catch (_) {}
+    }, []);
 
     useEffect(() => {
         loadDetails();
@@ -175,13 +162,30 @@ export default function ResignationDetailsPage() {
             row?.employee_details?.employee_full_name || row?.employee_details?.name || 'Resignation Request',
     });
 
-    if (permissionsLoading || pageLoading || !details) {
+    if (permissionsLoading || pageLoading) {
         return (
             <LoadingComponent
                 subName="Offboarding"
                 title="Resignation Details"
                 message="Loading resignation details..."
             />
+        );
+    }
+
+    if (fetchError || !details) {
+        return (
+            <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+                <div className="card my-3">
+                    <div className="card-body text-center py-5">
+                        <IconifyIcon icon="solar:danger-triangle-broken" className="text-warning mb-3" style={{ fontSize: '48px' }} />
+                        <h5>Resignation Record Not Found</h5>
+                        <p className="text-muted">{fetchError || 'The requested resignation record could not be loaded.'}</p>
+                        <AppButton variant="primary" onClick={() => router.push('/offboarding/employee-resignation-management')}>
+                            Back to Resignation List
+                        </AppButton>
+                    </div>
+                </div>
+            </PageAccessGuard>
         );
     }
 
