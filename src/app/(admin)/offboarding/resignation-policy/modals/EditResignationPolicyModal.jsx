@@ -97,7 +97,7 @@ const EditResignationPolicyModal = ({
                                 onChange={(e) => handleChange('company', e.target.value)}
                                 valueKey="id"
                                 labelKey="name"
-                                label="Company *"
+                                label="Company"
                                 placeholder="Select Company"
                                 isInvalid={validated && !formData.company}
                             />

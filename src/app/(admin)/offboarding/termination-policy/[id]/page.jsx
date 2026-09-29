@@ -89,7 +89,7 @@ export default function TerminationPolicyDetailsPage() {
                     name: details?.notice_period_name,
                 }}
                 title={details?.notice_period_name || 'Termination Policy'}
-                subTitle={`Company: ${details?.company_name || '—'} | Policy ID: #${details?.id || '—'}`}
+                subTitle={`Company: ${details?.company_name || '—'}`}
                 can={can}
                 api={terminationPolicyApi}
                 modelName="Termination Policy"
