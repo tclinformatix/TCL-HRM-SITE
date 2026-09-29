@@ -183,7 +183,7 @@ const InteractionCard = ({ card, disabled, onRespond }) => {
                 {field.label}
                 {field.required && <em aria-hidden="true"> *</em>}
               </span>
-              {field.type === 'textarea' ? (
+              {field.type === 'textarea' && (
                 <textarea
                   className="form-control"
                   rows={2}
@@ -192,7 +192,33 @@ const InteractionCard = ({ card, disabled, onRespond }) => {
                   disabled={locked}
                   onChange={(event) => setValue(field.name, event.target.value)}
                 />
-              ) : (
+              )}
+
+              {/* A select carries options the server fetched from ERP, and its
+                  values are ids -- a project type is a UUID. Falling through
+                  to a text input here rendered a required field nobody could
+                  possibly fill: the person would have had to type a UUID they
+                  have never seen. The options are the whole point of the
+                  field, so they must be rendered as options. */}
+              {field.type === 'select' && (
+                <select
+                  className="form-select"
+                  value={values[field.name] ?? ''}
+                  disabled={locked}
+                  onChange={(event) => setValue(field.name, event.target.value)}
+                >
+                  <option value="">
+                    {field.placeholder || 'Choose one…'}
+                  </option>
+                  {(field.options || []).map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {field.type !== 'textarea' && field.type !== 'select' && (
                 <input
                   className="form-control"
                   type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}

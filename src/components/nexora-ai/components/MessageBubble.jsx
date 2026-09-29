@@ -21,6 +21,8 @@ import Image from 'next/image';
 import logoSm from '@/assets/images/logo-sm.png';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
+import BoqIngestBlock from './BoqIngestBlock';
+import FactsPanel from './FactsPanel';
 import FindingsPanel from './FindingsPanel';
 import InteractionCard from './InteractionCard';
 import ReferenceChips from './ReferenceChips';
@@ -32,10 +34,20 @@ const formatSize = (bytes) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-const MessageBubble = ({ message, onRespond, busy }) => {
+const MessageBubble = ({ message, onRespond, onAsk, busy }) => {
   const isUser = message.role === 'user';
   const failed = message.status === 'failed';
   const cancelled = message.status === 'cancelled';
+
+  // A turn carrying a table or a form is not prose and should not keep prose's
+  // 82% measure — see `.nexora-ai-bubble-wrap.has-panel`. The reply text above
+  // it still does, so the conversation still reads as one.
+  const hasPanel = Boolean(
+    message.blocks?.boq_ingest
+    || message.blocks?.findings?.length
+    || message.blocks?.facts?.length
+    || message.interactions?.length,
+  );
 
   return (
     <div className={`nexora-ai-turn ${isUser ? 'is-user' : 'is-assistant'}`}>
@@ -45,7 +57,7 @@ const MessageBubble = ({ message, onRespond, busy }) => {
         </div>
       )}
 
-      <div className="nexora-ai-bubble-wrap">
+      <div className={`nexora-ai-bubble-wrap ${hasPanel ? 'has-panel' : ''}`}>
         {/* No bubble at all when there is nothing in it. A turn that failed
             before producing a word used to render an empty rounded box above
             the explanation of why -- which reads as the assistant having
@@ -84,6 +96,24 @@ const MessageBubble = ({ message, onRespond, busy }) => {
           <FindingsPanel items={message.blocks.findings} />
         )}
 
+        {/* The turn's own figures, server-computed from evidence -- see
+            FactsPanel's own docstring for why this is data, not the model's
+            retelling of it. */}
+        {!!message.blocks?.facts?.length && (
+          <FactsPanel items={message.blocks.facts} />
+        )}
+
+        {/* Reading a document sits between the findings and the cards for the
+            same reason the findings do: it is the answer taking shape, and the
+            card below it is what to do about the answer. */}
+        {!!message.blocks?.boq_ingest && (
+          <BoqIngestBlock
+            extractionId={message.blocks.boq_ingest.extraction_id}
+            companyId={message.blocks.boq_ingest.company_id}
+            onAskForWork={onAsk}
+          />
+        )}
+
         {!!message.interactions?.length && (
           <div className="nexora-ai-cards">
             {message.interactions.map((card) => (
@@ -99,6 +129,17 @@ const MessageBubble = ({ message, onRespond, busy }) => {
 
         {!!message.blocks?.references?.length && (
           <ReferenceChips items={message.blocks.references} />
+        )}
+
+        {/* The fields the interpreter assumed rather than asked about --
+            server-computed field names, never the model's own wording. See
+            `agent.intent.policy.Decision.assumed` (AI repo) for what sets
+            this. */}
+        {!!message.blocks?.assumed?.length && (
+          <div className="nexora-ai-turn-note">
+            <IconifyIcon icon="ri:information-line" className="fs-14" />
+            Assumed: {message.blocks.assumed.join(', ')}
+          </div>
         )}
 
         {failed && (

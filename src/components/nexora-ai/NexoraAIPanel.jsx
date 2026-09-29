@@ -27,6 +27,7 @@ import { useEffect, useRef, useState } from 'react';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useNexoraAI } from '@/context/NexoraAIContext';
 import { useNexoraAIAccess } from '@/hooks/useNexoraAIAccess';
+import { useNexoraAiWidth } from '@/hooks/useNexoraAiWidth';
 import { useVisualViewportBounds } from '@/hooks/useVisualViewportBounds';
 
 import Composer from './components/Composer';
@@ -101,6 +102,31 @@ const NexoraAIPanel = () => {
   // why `dvh` alone is not enough on iOS.
   useVisualViewportBounds(panelRef, isOpen);
 
+  // Drag the left edge to make it wider, and the app narrows to match. The
+  // cards in the transcript are tables; 320px is the right default and the
+  // wrong ceiling. See the hook for what sets the limits.
+  //
+  // Off on phones, where the panel is the whole screen and there is nothing to
+  // drag it away from — the media query at 575.98px in `_nexora-ai.scss` pins
+  // it to 100% regardless, so a handle there would be a control that does
+  // nothing.
+  const [resizable, setResizable] = useState(false);
+  useEffect(() => {
+    const check = () => setResizable(window.innerWidth >= 576);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+  const size = useNexoraAiWidth(resizable && isOpen);
+
+  // While dragging, the panel must track the pointer rather than easing
+  // towards it — and so must the page content, which animates its own
+  // margin. One class on <body>, because they are siblings.
+  useEffect(() => {
+    document.body.classList.toggle('nexora-ai-resizing', size.dragging);
+    return () => document.body.classList.remove('nexora-ai-resizing');
+  }, [size.dragging]);
+
   // Drives the docking rules in _nexora-ai.scss. Set on <body> rather than on
   // a wrapper because the topbar and the page content are siblings, and both
   // have to move together.
@@ -168,6 +194,23 @@ const NexoraAIPanel = () => {
         aria-hidden={!isOpen}
         aria-label="Nexora AI"
       >
+        {/* A `separator`, not decoration: it is operable, so it is announced
+            and it takes arrow keys (Home resets). Double-click also resets,
+            which is what a split pane does everywhere else. */}
+        {resizable && (
+          <div
+            className={`nexora-ai-resizer ${size.dragging ? 'is-dragging' : ''}`}
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize the assistant panel"
+            tabIndex={0}
+            onPointerDown={size.onPointerDown}
+            onKeyDown={size.onKeyDown}
+            onDoubleClick={size.reset}
+            title="Drag to resize · double-click to reset"
+          />
+        )}
+
         <header className="nexora-ai-header">
           <div className="nexora-ai-header-identity">
             <span className="nexora-ai-header-mark" aria-hidden="true">
@@ -244,6 +287,11 @@ const NexoraAIPanel = () => {
                   messages={messages}
                   isStreaming={isStreaming}
                   onRespond={respondTo}
+                  // A panel affordance that needs the assistant to act sends
+                  // the sentence a person would have typed, so the reply is
+                  // an ordinary turn with an ordinary confirmation card —
+                  // the browser never names a tool.
+                  onAsk={send}
                 />
               )}
             </>

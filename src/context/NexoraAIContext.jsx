@@ -12,6 +12,7 @@
  * The conversation list is loaded lazily, on first open. Nobody should pay for
  * this feature on every page load if they never click the button.
  */
+import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
@@ -30,7 +31,15 @@ const NexoraAIContext = createContext(null);
 const LAST_CONVERSATION_KEY = 'nexora_ai_last_conversation';
 const INTRO_SEEN_KEY = 'nexora_ai_intro_seen';
 
+// The width at which the panel docks beside the app instead of covering it --
+// `$nexora-ai-dock-breakpoint` in `_nexora-ai.scss`, where the reasoning for
+// the number lives. Mirrored here because a redirect *below* it would land the
+// user on a page hidden behind the panel, which looks exactly like nothing
+// having happened.
+const DOCK_BREAKPOINT = 1440;
+
 export function NexoraAIProvider({ children }) {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [hasSeenIntro, setHasSeenIntro] = useState(true);
 
@@ -61,6 +70,11 @@ export function NexoraAIProvider({ children }) {
   // controller, and a re-render is not wanted when it changes.
   const abortRef = useRef(null);
   const loadedRef = useRef(false);
+  // The pending redirect's timer, so leaving the page or answering another
+  // card cancels a jump that is no longer wanted.
+  const navigateRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(navigateRef.current), []);
 
   useEffect(() => {
     try {
@@ -145,6 +159,28 @@ export function NexoraAIProvider({ children }) {
   }, [bootstrap]);
 
   const close = useCallback(() => setIsOpen(false), []);
+
+  /**
+   * Take the user somewhere, the way the assistant's own redirects do it.
+   *
+   * Exposed on the context because the BOQ review panel needs the identical
+   * behaviour -- same-origin check, same dock handling -- for a destination it
+   * gets from its own HTTP response rather than from the stream, and two
+   * copies of an open-redirect guard is one copy too many.
+   */
+  const goTo = useCallback((href, delayMs = 0) => {
+    const target = typeof href === 'string' ? href : '';
+    if (!target.startsWith('/') || target.startsWith('//')) return;
+    clearTimeout(navigateRef.current);
+    navigateRef.current = setTimeout(() => {
+      // Below the dock breakpoint the panel covers the app, so arriving at
+      // the new page behind it looks like nothing happened at all.
+      if (typeof window !== 'undefined' && window.innerWidth < DOCK_BREAKPOINT) {
+        close();
+      }
+      router.push(target);
+    }, Math.max(0, Number(delayMs) || 0));
+  }, [close, router]);
   const toggle = useCallback(() => (isOpen ? close() : open()), [isOpen, open, close]);
 
   const startNewConversation = useCallback(async () => {
@@ -359,11 +395,51 @@ export function NexoraAIProvider({ children }) {
       return;
     }
 
+    // A document has started being read. The payload is only the id of the
+    // extraction row -- everything about it is polled from the server, so a
+    // reload, a closed panel or a four-minute wait all recover on their own.
+    if (event === 'boq_ingest') {
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === ctx.assistantId()
+            ? { ...message, blocks: { ...(message.blocks || {}), boq_ingest: data } }
+            : message,
+        ),
+      );
+      return;
+    }
+
     if (event === 'references') {
       setMessages((current) =>
         current.map((message) =>
           message.id === ctx.assistantId()
             ? { ...message, blocks: { ...(message.blocks || {}), references: data.items } }
+            : message,
+        ),
+      );
+      return;
+    }
+
+    // The turn's own figures, server-computed from evidence. Same merge as
+    // findings/references above -- see FactsPanel for the rendering side.
+    if (event === 'facts') {
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === ctx.assistantId()
+            ? { ...message, blocks: { ...(message.blocks || {}), facts: data.items } }
+            : message,
+        ),
+      );
+      return;
+    }
+
+    // Field names the interpreter assumed rather than asked about -- never
+    // the model's own wording. See MessageBubble's "Assumed: ..." note.
+    if (event === 'assumed') {
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === ctx.assistantId()
+            ? { ...message, blocks: { ...(message.blocks || {}), assumed: data.fields } }
             : message,
         ),
       );
@@ -376,6 +452,22 @@ export function NexoraAIProvider({ children }) {
           message.id === ctx.assistantId() ? { ...message, status: 'complete' } : message,
         ),
       );
+      return;
+    }
+
+    // Something was created and the page showing it is somewhere the user has
+    // never been. Arrives after `done`, so the reply and its reference chip
+    // are on screen first and the jump reads as a consequence rather than an
+    // interruption -- and the chip stays in the transcript, which is how the
+    // user gets back if they did not want to go.
+    //
+    // The href is built in Python (`agent/links.py`) from an id ERP returned;
+    // the model never writes one. The guard below is still here because
+    // "server-authored" is a property of today's code and `router.push` to an
+    // absolute URL would be an open redirect -- a same-origin path is the only
+    // thing this will follow.
+    if (event === 'navigate') {
+      goTo(data?.href, data?.delay_ms);
       return;
     }
 
@@ -397,7 +489,7 @@ export function NexoraAIProvider({ children }) {
         ),
       );
     }
-  }, []);
+  }, [goTo]);
 
   const send = useCallback(async (text) => {
     const content = (text || '').trim();
@@ -548,20 +640,38 @@ export function NexoraAIProvider({ children }) {
   }, [conversationId, isStreaming, handleStreamEvent]);
 
   const value = useMemo(() => ({
-    isOpen, open, close, toggle,
-    hasSeenIntro, dismissIntro,
-    conversations, conversationId, messages,
-    isLoadingThread, isStreaming, error, retryAt,
-    pendingFiles, showHistory, setShowHistory,
-    openThread, startNewConversation, archive, rename,
-    attachFiles, removePendingFile,
-    send, stop, respondTo,
+    isOpen,
+open,
+close,
+toggle,
+    hasSeenIntro,
+dismissIntro,
+    conversations,
+conversationId,
+messages,
+    isLoadingThread,
+isStreaming,
+error,
+retryAt,
+    pendingFiles,
+showHistory,
+setShowHistory,
+    openThread,
+startNewConversation,
+archive,
+rename,
+    attachFiles,
+removePendingFile,
+    send,
+stop,
+respondTo,
+goTo,
     clearError: () => { setError(null); setRetryAt(null); },
   }), [
     isOpen, open, close, toggle, hasSeenIntro, dismissIntro,
     conversations, conversationId, messages, isLoadingThread, isStreaming,
     error, retryAt, pendingFiles, showHistory, openThread, startNewConversation,
-    archive, rename, attachFiles, removePendingFile, send, stop, respondTo,
+    archive, rename, attachFiles, removePendingFile, send, stop, respondTo, goTo,
   ]);
 
   return <NexoraAIContext.Provider value={value}>{children}</NexoraAIContext.Provider>;

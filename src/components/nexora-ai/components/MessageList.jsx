@@ -27,7 +27,7 @@ import TypingIndicator from './TypingIndicator';
 
 const AT_BOTTOM_SLACK_PX = 80;
 
-const MessageList = ({ messages, isStreaming, onRespond }) => {
+const MessageList = ({ messages, isStreaming, onRespond, onAsk }) => {
   const containerRef = useRef(null);
   const [pinnedToBottom, setPinnedToBottom] = useState(true);
 
@@ -76,6 +76,7 @@ const MessageList = ({ messages, isStreaming, onRespond }) => {
           key={message.id}
           message={message}
           onRespond={onRespond}
+          onAsk={onAsk}
           busy={isStreaming}
         />
       ))}

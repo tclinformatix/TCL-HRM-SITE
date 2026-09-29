@@ -280,3 +280,66 @@ function readRetryAfter(response) {
   const seconds = Number(raw);
   return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
 }
+
+// ---------------------------------------------------------------------------
+// Reading a BOQ out of an attached document
+//
+// Polling rather than streaming, and that is the right shape here rather than
+// a shortcut. An 18-page scan takes minutes, so there is nothing to stream --
+// the interesting events are one per page, seconds apart. A poll also survives
+// what a stream does not: the panel being closed and reopened, a reload, or
+// the user walking away and coming back, all of which happen over minutes and
+// none of which should cost the document.
+// ---------------------------------------------------------------------------
+
+export const getBoqExtractionStatus = (id, signal) =>
+  request(`/boq-extractions/${id}/status/`, { signal });
+
+export const getBoqExtraction = (id, signal) =>
+  request(`/boq-extractions/${id}/`, { signal });
+
+export const discardBoqExtraction = (id) =>
+  request(`/boq-extractions/${id}/`, { method: 'DELETE' });
+
+/**
+ * Where these line items go: the projects, or one project's works.
+ *
+ * Called twice, because the question is asked in two steps. Without `project`
+ * it lists the company's projects; with one it lists that project's works,
+ * each carrying the BOQ it already has or `null` when it has none — which is
+ * the normal case, since importing a BOQ document is what creates the BOQ.
+ *
+ * ERP's own lists, scoped server-side by the company stored on the extraction.
+ * Nothing about which company is asked of the browser -- see the view's
+ * docstring, where that is the whole point.
+ */
+export const getBoqExtractionTargets = (id, project, signal) =>
+  request(
+    `/boq-extractions/${id}/targets/${project ? `?project=${encodeURIComponent(project)}` : ''}`,
+    { signal },
+  );
+
+/**
+ * Send the approved rows to ERP.
+ *
+ * `rows` is what the person left in the table, edits included. It is a
+ * proposal: the server re-runs the arithmetic check over it and ERP validates
+ * every row again afterwards, so an edit changes what is offered and never
+ * what is trusted. The company is not sent at all: the server uses the one it
+ * stored when the read started.
+ */
+export const commitBoqExtraction = (
+  id, { projectCode, projectWorkId, boqTitle, rows, includeFlagged = false },
+) =>
+  request(`/boq-extractions/${id}/commit/`, {
+    method: 'POST',
+    body: {
+      // The work, not the BOQ: the server finds the BOQ that work already has
+      // or creates one. A BOQ code from here could point at another project.
+      project_code: projectCode,
+      project_work_id: projectWorkId,
+      boq_title: boqTitle,
+      rows,
+      include_flagged: includeFlagged,
+    },
+  });
