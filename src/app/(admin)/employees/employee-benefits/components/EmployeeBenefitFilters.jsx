@@ -24,9 +24,11 @@ const EmployeeBenefitFilters = ({
     activeFilterCount = 0,
     appliedFilters = [],
     canCreate = false,
+    canBulkUpload = false,
     canAuditViewModel = false,
     onCreateClick,
     onBulkCreateClick,
+    onBulkUploadClick,
     onOpenHistory,
 }) => {
     const handleRemoveFilter = (key) => {
@@ -113,6 +115,19 @@ const EmployeeBenefitFilters = ({
                         style={{ height: '34px', fontSize: '12.5px', fontWeight: '600' }}
                     >
                         Bulk Assign
+                    </AppButton>
+                )}
+                {canBulkUpload && (
+                    <AppButton
+                        pill
+                        variant="soft-success"
+                        size="sm"
+                        onClick={onBulkUploadClick}
+                        disabled={!company}
+                        icon="solar:cloud-upload-broken"
+                        style={{ height: '34px', fontSize: '12.5px', fontWeight: '600' }}
+                    >
+                        Bulk Upload (Excel)
                     </AppButton>
                 )}
             </FilterActionButtons>

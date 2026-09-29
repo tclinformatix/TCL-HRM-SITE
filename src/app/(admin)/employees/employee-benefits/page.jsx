@@ -21,8 +21,24 @@ import EmployeeBenefitFilters from './components/EmployeeBenefitFilters';
 import { useEmployeeBenefitTableConfig } from './hooks/useEmployeeBenefitTableConfig';
 import CreateEmployeeBenefitModal from './modals/CreateEmployeeBenefitModal';
 import BulkCreateEmployeeBenefitModal from './modals/BulkCreateEmployeeBenefitModal';
+import BulkUploadModal from '@/components/ui/BulkUploadModal';
 
 const FEATURE_NAME = 'employee-allowances';
+
+const parseErrorMessage = (err) => {
+    if (!err) return '';
+    try {
+        const parsed = JSON.parse(err.message || err);
+        if (typeof parsed === 'string') return parsed;
+        if (typeof parsed === 'object') {
+            const first = parsed.error || parsed.detail || parsed.message || Object.values(parsed)[0];
+            return Array.isArray(first) ? first[0] : String(first);
+        }
+    } catch {
+        // Not JSON
+    }
+    return err.message || String(err);
+};
 
 export default function EmployeeBenefitsPage() {
     const router = useRouter();
@@ -35,7 +51,11 @@ export default function EmployeeBenefitsPage() {
         'delete',
         'audit-view',
         'audit-view-model',
+        'bulk_upload',
+        'bulk-upload',
     ]);
+
+    const canBulkUpload = Boolean(can?.bulk_upload || can?.bulkUpload);
 
     // 2. Global Company Filter Context
     const {
@@ -119,8 +139,12 @@ export default function EmployeeBenefitsPage() {
     // 6. Modal Controllers
     const createModal = useModal();
     const bulkCreateModal = useModal();
+    const bulkUploadModal = useModal();
     const [submitting, setSubmitting] = useState(false);
     const [bulkSubmitting, setBulkSubmitting] = useState(false);
+    const [bulkUploading, setBulkUploading] = useState(false);
+    const [bulkDownloading, setBulkDownloading] = useState(false);
+    const [bulkUploadError, setBulkUploadError] = useState('');
 
     // 7. Record Actions (Row History, Model History, Delete)
     const recordActions = useRecordActions({
@@ -184,6 +208,66 @@ export default function EmployeeBenefitsPage() {
         }
     };
 
+    const handleOpenBulkUpload = () => {
+        if (!canBulkUpload) {
+            showToast('You do not have permission to bulk upload employee benefits.', 'danger');
+            return;
+        }
+        setBulkUploadError('');
+        bulkUploadModal.show();
+    };
+
+    const handleDownloadTemplate = async () => {
+        if (!canBulkUpload) {
+            showToast('You do not have permission to download the upload template.', 'danger');
+            return;
+        }
+        try {
+            setBulkDownloading(true);
+            setBulkUploadError('');
+            await employeeBenefitApi.downloadTemplate(company);
+            showToast('Template downloaded successfully.', 'success');
+        } catch (err) {
+            const errMsg = parseErrorMessage(err) || 'Failed to download template.';
+            setBulkUploadError(errMsg);
+            showToast(errMsg, 'danger');
+        } finally {
+            setBulkDownloading(false);
+        }
+    };
+
+    const handleBulkUpload = async (file) => {
+        if (!canBulkUpload) {
+            showToast('You do not have permission to perform bulk upload.', 'danger');
+            return;
+        }
+        if (!company) {
+            showToast('Please select a company before uploading.', 'warning');
+            return;
+        }
+        try {
+            setBulkUploading(true);
+            setBulkUploadError('');
+            const res = await employeeBenefitApi.bulkCreateFromExcel(company, file);
+
+            if (typeof window !== 'undefined' && window.__pendingInterceptorToasts) {
+                window.__pendingInterceptorToasts.forEach((t) => t.cancel());
+                window.__pendingInterceptorToasts = [];
+            }
+
+            const message = res?.message || 'Bulk upload completed successfully.';
+            showToast(message, 'success');
+            bulkUploadModal.hide();
+            fetchList(company, pageNo, pageSize, activeFilters);
+        } catch (err) {
+            const errMsg = parseErrorMessage(err) || 'Failed to upload file.';
+            setBulkUploadError(errMsg);
+            showToast(errMsg, 'danger');
+        } finally {
+            setBulkUploading(false);
+        }
+    };
+
     const { columns, actions } = useEmployeeBenefitTableConfig({
         can,
         onView: handleView,
@@ -216,9 +300,11 @@ export default function EmployeeBenefitsPage() {
                             activeFilterCount={activeFilterCount}
                             appliedFilters={appliedFilters}
                             canCreate={can.create}
+                            canBulkUpload={canBulkUpload}
                             canAuditViewModel={can.auditViewModel}
                             onCreateClick={createModal.show}
                             onBulkCreateClick={bulkCreateModal.show}
+                            onBulkUploadClick={handleOpenBulkUpload}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                         />
 
@@ -264,6 +350,20 @@ export default function EmployeeBenefitsPage() {
                     preselectedCompany={company}
                     allowanceTypeOptions={allowanceTypeOptions}
                     submitting={bulkSubmitting}
+                />
+
+                {/* Bulk Upload Excel Modal */}
+                <BulkUploadModal
+                    show={bulkUploadModal.open}
+                    onHide={bulkUploadModal.hide}
+                    onDownloadTemplate={handleDownloadTemplate}
+                    onUpload={handleBulkUpload}
+                    submitting={bulkUploading}
+                    downloading={bulkDownloading}
+                    error={bulkUploadError}
+                    title="Bulk Upload Employee Benefits"
+                    step1Description="Download the Excel template with employee and allowance data structure, fill in the details, and upload it here."
+                    step2Description="Select the completed Excel file (.xlsx, .xls) to upload and import employee benefits."
                 />
 
                 {/* Shared Action Modals (History, Delete Confirm) */}
