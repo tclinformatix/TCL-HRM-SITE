@@ -52,9 +52,6 @@ export const getMenuItemFromURL = (items, url) => {
       'employee-salary-structures',
       'employee-investment',
       'employee-hierarchy',
-      'employee-working-location-transfer',
-      'employee-working-location-transfer-approval',
-      'employee-working-location-transfer-signatory',
       'employee-salary-advance-request'
     ];
     if (!excludeSubRoutes.includes(segment)) {

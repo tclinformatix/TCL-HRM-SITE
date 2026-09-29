@@ -247,24 +247,6 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
-        key: 'employee-working-location-transfer',
-        label: 'Location Transfer Request',
-        url: '/employees/employee-working-location-transfer',
-        parentKey: 'employees',
-      },
-      {
-        key: 'employee-working-location-transfer-approval',
-        label: 'Location Transfer Approval',
-        url: '/employees/employee-working-location-transfer-approval',
-        parentKey: 'employees',
-      },
-      {
-        key: 'employee-working-location-transfer-signatory',
-        label: 'Location Transfer Signatory',
-        url: '/employees/employee-working-location-transfer-signatory',
-        parentKey: 'employees',
-      },
-      {
         key: 'employee-reports',
         label: 'Employee Reports',
         url: '/employees/employee-reports',

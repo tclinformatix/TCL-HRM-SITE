@@ -121,9 +121,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "employee-specific-holidays": "Employee Specific Holidays",
   "employee-work-experience": "Employee Work Experience",
   "employee-work-schedule": "Employee Work Schedule",
-  "employee-working-location-transfer": "Location Transfer Request",
-  "employee-working-location-transfer-approval": "Location Transfer Approval",
-  "employee-working-location-transfer-signatory": "Location Transfer Signatory",
+
   "employees": "Employees",
   "encashment-approval": "Encashment Approval",
   "encashment-signatory-layers": "Encashment Signatory Layers",
@@ -1621,28 +1619,7 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
   // ====================================================
   // ---------- EMPLOYEE MODULE TABS --------------------
   // ====================================================
-  {
-    key: 'tab-my-location-transfers',
-    label: 'My Location Transfer Requests',
-    url: '/employees/employee-working-location-transfer?tab=my-requests',
-    module: 'Employees',
-    moduleKey: 'employees',
-    parentKey: 'employee-working-location-transfer',
-    breadcrumbs: ['Employees', 'Location Transfer Request', 'My Requests'],
-    icon: 'solar:map-point-broken',
-    searchTerms: 'my location transfer requests apply branch transfer site relocate'
-  },
-  {
-    key: 'tab-location-transfer-history',
-    label: 'Location Transfer History',
-    url: '/employees/employee-working-location-transfer?tab=location-history',
-    module: 'Employees',
-    moduleKey: 'employees',
-    parentKey: 'employee-working-location-transfer',
-    breadcrumbs: ['Employees', 'Location Transfer Request', 'Location History'],
-    icon: 'solar:history-broken',
-    searchTerms: 'location transfer history employee movement past transfers postings'
-  },
+
 
   // ====================================================
   // ---------- BUSINESS & COMPANY MODULE TABS ----------
