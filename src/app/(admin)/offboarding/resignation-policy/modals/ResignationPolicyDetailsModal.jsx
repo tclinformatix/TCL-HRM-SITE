@@ -1,9 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Row, Col, Badge, Card } from 'react-bootstrap';
+import { Row, Col, Badge } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
-import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDateText from '@/utils/formatDateText';
 
@@ -11,58 +10,10 @@ const ResignationPolicyDetailsModal = ({
     show,
     onHide,
     detail,
-    can = {},
-    onEdit,
-    onDelete,
-    onHistory,
 }) => {
     if (!detail) return null;
 
     const count = Number(detail.resignation_count) || 0;
-
-    const extraRight = (
-        <div className="d-flex align-items-center gap-2">
-            {can.auditView !== false && (
-                <AppButton
-                    variant="soft-secondary"
-                    size="sm"
-                    icon="solar:history-broken"
-                    onClick={() => {
-                        onHide();
-                        onHistory?.(detail);
-                    }}
-                >
-                    History
-                </AppButton>
-            )}
-            {can.delete !== false && (
-                <AppButton
-                    variant="soft-danger"
-                    size="sm"
-                    icon="solar:trash-bin-trash-broken"
-                    onClick={() => {
-                        onHide();
-                        onDelete?.(detail);
-                    }}
-                >
-                    Delete
-                </AppButton>
-            )}
-            {can.update !== false && (
-                <AppButton
-                    variant="primary"
-                    size="sm"
-                    icon="solar:pen-new-square-broken"
-                    onClick={() => {
-                        onHide();
-                        onEdit?.(detail);
-                    }}
-                >
-                    Edit Policy
-                </AppButton>
-            )}
-        </div>
-    );
 
     return (
         <AppModal
@@ -80,9 +31,6 @@ const ResignationPolicyDetailsModal = ({
                         <div className="fs-15 fw-bold text-dark">
                             {detail.notice_period_name || 'Resignation Policy'}
                         </div>
-                        <div className="fs-11 text-muted font-monospace">
-                            Policy ID: #{detail.id}
-                        </div>
                     </div>
                 </div>
             }
@@ -91,7 +39,6 @@ const ResignationPolicyDetailsModal = ({
             showSubmit={false}
             cancelLabel="Close"
             cancelVariant="secondary"
-            extraRight={extraRight}
         >
             <div className="d-flex flex-column gap-3">
                 {/* Highlight Cards */}

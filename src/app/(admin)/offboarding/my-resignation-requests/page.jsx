@@ -54,6 +54,7 @@ export default function MyResignationRequestsPage() {
                     value: val,
                     label: lbl,
                 }));
+
                 setStaticUtils({ reasonOptions, statusOptions, noticePeriodOptions });
             } catch (err) {
                 console.error('[MyResignationRequestsPage] Failed to fetch static utils:', err);
@@ -64,7 +65,7 @@ export default function MyResignationRequestsPage() {
         loadStaticUtils();
     }, []);
 
-    // 3. Status Filter & URL Synchronization
+    // 3. Dropdown Filters & URL Synchronization
     const dropdownConfig = useMemo(
         () => ({
             status: {

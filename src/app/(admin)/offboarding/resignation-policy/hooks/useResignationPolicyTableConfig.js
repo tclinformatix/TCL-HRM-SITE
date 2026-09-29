@@ -19,22 +19,10 @@ export const useResignationPolicyTableConfig = ({
                 headerClassName: 'text-start',
                 className: 'text-start',
                 render: (val, row) => (
-                    <div className="d-flex align-items-center gap-2">
-                        <div
-                            className="d-flex align-items-center justify-content-center rounded-2 bg-light border text-primary flex-shrink-0"
-                            style={{ width: '32px', height: '32px' }}
-                        >
-                            <IconifyIcon icon="solar:document-text-bold-duotone" className="fs-18" />
-                        </div>
-                        <div className="d-flex flex-column">
-                            <span className="fw-semibold text-dark fs-13">
-                                {val || row?.name || '—'}
-                            </span>
-                            <span className="text-muted fs-11">
-                                Policy ID: #{row?.id}
-                            </span>
-                        </div>
-                    </div>
+                    <span className="fw-semibold text-dark fs-13">
+                        {val || row?.name || '—'}
+                    </span>
+
                 ),
             },
             {
@@ -49,17 +37,7 @@ export const useResignationPolicyTableConfig = ({
                     </span>
                 ),
             },
-            {
-                key: 'company_name',
-                label: 'Company',
-                headerClassName: 'text-start',
-                className: 'text-start',
-                render: (val) => (
-                    <span className="text-dark fs-13">
-                        {val || '—'}
-                    </span>
-                ),
-            },
+
             {
                 key: 'resignation_count',
                 label: 'Linked Resignations',
@@ -96,20 +74,7 @@ export const useResignationPolicyTableConfig = ({
                     </span>
                 ),
             },
-            {
-                key: 'updated_at',
-                label: 'Last Updated',
-                headerClassName: 'text-center',
-                className: 'text-center',
-                render: (val, row) => {
-                    const dateVal = val || row?.created_at;
-                    return (
-                        <span className="text-muted fs-12 font-monospace">
-                            {dateVal ? formatDateText(dateVal) : '—'}
-                        </span>
-                    );
-                },
-            },
+
         ],
         []
     );

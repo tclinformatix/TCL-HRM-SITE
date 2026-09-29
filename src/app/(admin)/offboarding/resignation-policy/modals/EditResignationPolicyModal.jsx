@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import CompanyFilter from '@/components/ui/CompanyFilter';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const EditResignationPolicyModal = ({
@@ -10,9 +11,11 @@ const EditResignationPolicyModal = ({
     onHide,
     onSubmit,
     record = null,
+    companies = [],
     submitting = false,
 }) => {
     const [formData, setFormData] = useState({
+        company: '',
         notice_period_name: '',
         notice_period_days: 30,
         description: '',
@@ -22,6 +25,7 @@ const EditResignationPolicyModal = ({
     useEffect(() => {
         if (show && record) {
             setFormData({
+                company: record.company ? String(record.company) : '',
                 notice_period_name: record.notice_period_name || '',
                 notice_period_days:
                     record.notice_period_days !== undefined && record.notice_period_days !== null
@@ -44,14 +48,16 @@ const EditResignationPolicyModal = ({
         if (e?.preventDefault) e.preventDefault();
         setValidated(true);
 
+        const companyId = formData.company;
         const name = (formData.notice_period_name || '').trim();
         const days = Number(formData.notice_period_days);
 
-        if (!name || isNaN(days) || days < 0) {
+        if (!companyId || !name || isNaN(days) || days < 0) {
             return;
         }
 
         const payload = {
+            company: Number(companyId),
             notice_period_name: name,
             notice_period_days: days,
             description: (formData.description || '').trim() || null,
@@ -82,19 +88,23 @@ const EditResignationPolicyModal = ({
         >
             <Form noValidate validated={validated} onSubmit={handleSubmit}>
                 <Row className="g-3">
-                    {/* Read-only Company Info */}
+                    {/* Company */}
                     <Col xs={12}>
-                        <div className="p-2.5 rounded-2 bg-light border d-flex align-items-center justify-content-between">
-                            <div className="d-flex flex-column">
-                                <span className="text-muted fs-11 text-uppercase fw-semibold">Company</span>
-                                <span className="text-dark fw-medium fs-13">
-                                    {record.company_name || `Company #${record.company}`}
-                                </span>
-                            </div>
-                            <span className="badge bg-secondary-subtle text-secondary border font-monospace fs-11">
-                                Policy #{record.id}
-                            </span>
-                        </div>
+                        <Form.Group controlId="edit_policy_company">
+                            <CompanyFilter
+                                options={companies}
+                                value={formData.company}
+                                onChange={(e) => handleChange('company', e.target.value)}
+                                valueKey="id"
+                                labelKey="name"
+                                label="Company *"
+                                placeholder="Select Company"
+                                isInvalid={validated && !formData.company}
+                            />
+                            {validated && !formData.company && (
+                                <div className="text-danger fs-11 mt-1">Company is required.</div>
+                            )}
+                        </Form.Group>
                     </Col>
 
                     {/* Notice Period Name */}

@@ -244,6 +244,7 @@ export default function ResignationPolicyPage() {
                     onHide={editModal.hide}
                     onSubmit={handleUpdate}
                     record={selectedPolicy}
+                    companies={companies}
                     submitting={submitting}
                 />
 
@@ -252,10 +253,6 @@ export default function ResignationPolicyPage() {
                     show={detailsModal.open}
                     onHide={detailsModal.hide}
                     detail={selectedPolicy}
-                    can={can}
-                    onEdit={handleEdit}
-                    onDelete={handleDelete}
-                    onHistory={handleHistory}
                 />
 
                 {/* Action Modals (Delete Confirm, Record History, Model History) */}
