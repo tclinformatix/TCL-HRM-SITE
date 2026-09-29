@@ -169,6 +169,11 @@ const BulkCreateDepartmentModal = ({
                 isValid = false;
             }
 
+            if (!Array.isArray(r.department_type) || r.department_type.length === 0) {
+                rowErr.department_type = `Department #${idx + 1}: At least one Department Type is required.`;
+                isValid = false;
+            }
+
             if (Object.keys(rowErr).length > 0) {
                 newErrors[r.id] = rowErr;
             }
@@ -195,7 +200,7 @@ const BulkCreateDepartmentModal = ({
         onSubmit({ departments });
     };
 
-    const hasAnyInvalidRow = rows.some((r) => !r.name?.trim());
+    const hasAnyInvalidRow = rows.some((r) => !r.name?.trim() || !r.department_type?.length);
 
     return (
         <AppModal
@@ -340,6 +345,7 @@ const BulkCreateDepartmentModal = ({
                                         <Col md={6}>
                                             <SearchableCheckboxList
                                                 label="Department Types"
+                                                required={true}
                                                 items={lookups.departmentTypes}
                                                 selectedIds={row.department_type.map(String)}
                                                 onToggle={(typeId) => handleDepartmentTypeToggle(row.id, typeId)}
@@ -364,6 +370,9 @@ const BulkCreateDepartmentModal = ({
                                                 dropdown={true}
                                                 disabled={submitting || lookupLoading}
                                             />
+                                            {errors[row.id]?.department_type && (
+                                                <small className="text-danger d-block mt-1">{errors[row.id].department_type}</small>
+                                            )}
                                         </Col>
 
                                         {/* Description */}

@@ -110,7 +110,7 @@ export default function WorkingLocationTransferManagementDetailsPage() {
             <DetailsPageHeader
                 record={details}
                 title="Working Location Transfer"
-                subTitle={`Employee: ${details?.employee_details?.employee_full_name || '—'} (${details?.employee_details?.employee_id || '—'}) | Effective Date: ${details?.transfer_date ? formatDateText(details.transfer_date) : '—'} | Status: ${details?.status_display || details?.status || '—'}`}
+                subTitle={`Employee: ${details?.employee_details?.employee_full_name || '—'} (${details?.employee_details?.employee_id || '—'}) | Effective Date: ${details?.transfer_date ? formatDateText(details.transfer_date) : '—'}`}
                 can={can}
                 api={workingLocationTransferManagementApi}
                 modelName="Working Location Transfer"
@@ -139,17 +139,10 @@ export default function WorkingLocationTransferManagementDetailsPage() {
                             <StatusBadge value={details?.status_display || details?.status} />
                         </DetailsField>
 
-                        <DetailsField label="Transfer Applied">
-                            {details?.transfer_applied ? (
-                                <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 fs-12">
-                                    Applied
-                                </span>
-                            ) : (
-                                <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1 fs-12">
-                                    Pending / Not Applied
-                                </span>
-                            )}
-                        </DetailsField>
+                        <DetailsField
+                            label="Transfer Applied"
+                            value={details?.transfer_applied ? 'Yes' : 'No'}
+                        />
 
                         <DetailsField
                             label="Transfer Effective Date"
@@ -177,7 +170,7 @@ export default function WorkingLocationTransferManagementDetailsPage() {
                         <DetailsField label="Destination Location">
                             {details?.transferred_location_details ? (
                                 <div>
-                                    <div className="fw-semibold text-primary">
+                                    <div className="fw-semibold">
                                         {details.transferred_location_details.name}
                                     </div>
                                     {details.transferred_location_details.location_code && (

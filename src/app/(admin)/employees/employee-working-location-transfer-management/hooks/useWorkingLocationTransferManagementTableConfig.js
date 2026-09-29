@@ -43,11 +43,7 @@ export const useWorkingLocationTransferManagementTableConfig = ({
                         <span className="fw-medium text-dark fs-13">
                             {row?.current_location_details?.name || '—'}
                         </span>
-                        {row?.current_location_details?.location_code && (
-                            <span className="text-muted fs-11 font-monospace">
-                                {row.current_location_details.location_code}
-                            </span>
-                        )}
+
                     </div>
                 ),
             },
@@ -61,11 +57,7 @@ export const useWorkingLocationTransferManagementTableConfig = ({
                         <span className="fw-semibold text-primary fs-13">
                             {row?.transferred_location_details?.name || '—'}
                         </span>
-                        {row?.transferred_location_details?.location_code && (
-                            <span className="text-muted fs-11 font-monospace">
-                                {row.transferred_location_details.location_code}
-                            </span>
-                        )}
+
                     </div>
                 ),
             },
@@ -85,16 +77,7 @@ export const useWorkingLocationTransferManagementTableConfig = ({
                 label: 'Applied',
                 headerClassName: 'text-center',
                 className: 'text-center',
-                render: (val) =>
-                    val ? (
-                        <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 fs-11">
-                            Applied
-                        </span>
-                    ) : (
-                        <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1 fs-11">
-                            Pending
-                        </span>
-                    ),
+                render: (val) => (val ? 'Yes' : 'No'),
             },
             {
                 key: 'status',

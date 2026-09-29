@@ -179,7 +179,13 @@ export default function CompanyDesignationManagementPage() {
             showToast(res?.message || 'Employee assigned to designation successfully.', 'success');
             assignModal.hide();
             setSelectedDesignationForAction(null);
-            fetchDesignations(company, pageNo, pageSize, activeFilters);
+            const targetId = payload?.designation_id || res?.data?.designation || res?.designation_id;
+            if (targetId) {
+                const companyQuery = company ? `?company=${company}` : '';
+                router.push(`/business-company/designation/${targetId}${companyQuery}`);
+            } else {
+                fetchDesignations(company, pageNo, pageSize, activeFilters);
+            }
         } catch (err) {
             showToast(err.message || 'Failed to assign employee.', 'danger');
         } finally {
@@ -194,7 +200,13 @@ export default function CompanyDesignationManagementPage() {
             showToast(res?.message || 'Employees assigned to designation successfully.', 'success');
             bulkAssignModal.hide();
             setSelectedDesignationForAction(null);
-            fetchDesignations(company, pageNo, pageSize, activeFilters);
+            const targetId = payload?.designation_id || res?.data?.designation || res?.designation_id;
+            if (targetId) {
+                const companyQuery = company ? `?company=${company}` : '';
+                router.push(`/business-company/designation/${targetId}${companyQuery}`);
+            } else {
+                fetchDesignations(company, pageNo, pageSize, activeFilters);
+            }
         } catch (err) {
             showToast(err.message || 'Failed to bulk assign employees.', 'danger');
         } finally {

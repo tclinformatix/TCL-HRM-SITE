@@ -103,8 +103,8 @@ export default function WorkingLocationTransferRequestDetailsPage() {
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <DetailsPageHeader
                 record={details}
-                title="Working Location Transfer Request"
-                subTitle={`Effective Date: ${details?.transfer_date ? formatDateText(details.transfer_date) : '—'} | Status: ${details?.status_display || details?.status || '—'}`}
+                title="My Working Location Transfer Request"
+                subTitle={`Effective Date: ${details?.transfer_date ? formatDateText(details.transfer_date) : '—'}`}
                 can={can}
                 api={workingLocationTransferRequestApi}
                 modelName="Working Location Transfer Request"
@@ -133,17 +133,10 @@ export default function WorkingLocationTransferRequestDetailsPage() {
                             <StatusBadge value={details?.status_display || details?.status} />
                         </DetailsField>
 
-                        <DetailsField label="Transfer Applied">
-                            {details?.transfer_applied ? (
-                                <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 fs-12">
-                                    Applied
-                                </span>
-                            ) : (
-                                <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1 fs-12">
-                                    Pending / Not Applied
-                                </span>
-                            )}
-                        </DetailsField>
+                        <DetailsField
+                            label="Transfer Applied"
+                            value={details?.transfer_applied ? 'Yes' : 'No'}
+                        />
 
                         <DetailsField
                             label="Transfer Effective Date"
@@ -171,7 +164,7 @@ export default function WorkingLocationTransferRequestDetailsPage() {
                         <DetailsField label="Destination Location">
                             {details?.transferred_location_details ? (
                                 <div>
-                                    <div className="fw-semibold text-primary">
+                                    <div className="fw-semibold">
                                         {details.transferred_location_details.name}
                                     </div>
                                     {details.transferred_location_details.location_code && (

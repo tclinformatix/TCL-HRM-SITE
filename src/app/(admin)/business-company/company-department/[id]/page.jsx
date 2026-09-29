@@ -97,7 +97,12 @@ export default function CompanyDepartmentDetailsPage() {
             const res = await companyDepartmentApi.assignEmployee(payload);
             showToast(res?.message || 'Employee assigned to department successfully.', 'success');
             assignModal.hide();
-            await loadDetails();
+            const targetId = payload?.department_id;
+            if (targetId && String(targetId) !== String(departmentId)) {
+                router.push(`/business-company/company-department/${targetId}`);
+            } else {
+                await loadDetails();
+            }
         } catch (err) {
             showToast(err.message || 'Failed to assign employee.', 'danger');
         } finally {
@@ -111,7 +116,12 @@ export default function CompanyDepartmentDetailsPage() {
             const res = await companyDepartmentApi.bulkAssignEmployees(payload);
             showToast(res?.message || 'Employees assigned to department successfully.', 'success');
             bulkAssignModal.hide();
-            await loadDetails();
+            const targetId = payload?.department_id;
+            if (targetId && String(targetId) !== String(departmentId)) {
+                router.push(`/business-company/company-department/${targetId}`);
+            } else {
+                await loadDetails();
+            }
         } catch (err) {
             showToast(err.message || 'Failed to bulk assign employees.', 'danger');
         } finally {
