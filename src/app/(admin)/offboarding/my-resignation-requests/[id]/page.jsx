@@ -149,7 +149,7 @@ export default function MyResignationDetailsPage() {
             <DetailsPageHeader
                 record={details}
                 title="My Resignation Request"
-                subTitle={`Submitted: ${details?.submission_date ? formatDateText(details.submission_date) : '—'} | Status: ${details?.status_display || details?.status || '—'}`}
+                subTitle={`Submitted: ${details?.submission_date ? formatDateText(details.submission_date) : '—'}`}
                 can={can}
                 api={myResignationRequestApi}
                 modelName="Resignation Request"

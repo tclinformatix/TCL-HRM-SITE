@@ -189,7 +189,13 @@ export default function CompanyDepartmentManagementPage() {
             showToast(res?.message || 'Employee assigned to department successfully.', 'success');
             assignModal.hide();
             setSelectedDepartmentForAction(null);
-            fetchDepartments(company, pageNo, pageSize, activeFilters);
+            const targetId = payload?.department_id || res?.data?.department || res?.department_id;
+            if (targetId) {
+                const companyQuery = company ? `?company=${company}` : '';
+                router.push(`/business-company/company-department/${targetId}${companyQuery}`);
+            } else {
+                fetchDepartments(company, pageNo, pageSize, activeFilters);
+            }
         } catch (err) {
             showToast(err.message || 'Failed to assign employee.', 'danger');
         } finally {
@@ -204,7 +210,13 @@ export default function CompanyDepartmentManagementPage() {
             showToast(res?.message || 'Employees assigned to department successfully.', 'success');
             bulkAssignModal.hide();
             setSelectedDepartmentForAction(null);
-            fetchDepartments(company, pageNo, pageSize, activeFilters);
+            const targetId = payload?.department_id || res?.data?.department || res?.department_id;
+            if (targetId) {
+                const companyQuery = company ? `?company=${company}` : '';
+                router.push(`/business-company/company-department/${targetId}${companyQuery}`);
+            } else {
+                fetchDepartments(company, pageNo, pageSize, activeFilters);
+            }
         } catch (err) {
             showToast(err.message || 'Failed to bulk assign employees.', 'danger');
         } finally {

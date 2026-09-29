@@ -63,16 +63,7 @@ export const useWorkingLocationTransferRequestTableConfig = ({
                 label: 'Applied',
                 headerClassName: 'text-center',
                 className: 'text-center',
-                render: (val) =>
-                    val ? (
-                        <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 fs-11">
-                            Applied
-                        </span>
-                    ) : (
-                        <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1 fs-11">
-                            Pending
-                        </span>
-                    ),
+                render: (val) => (val ? 'Yes' : 'No'),
             },
             {
                 key: 'created_at',

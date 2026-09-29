@@ -124,6 +124,10 @@ const BulkCreateDesignationModal = ({
             size="xl"
             centered
             title="Bulk Create Designations (Manual Batch)"
+            onSubmit={handleSubmit}
+            submitLabel={submitting ? 'Creating Designations...' : `Create ${rows.length} Designation${rows.length === 1 ? '' : 's'}`}
+            submitting={submitting}
+            submitDisabled={submitting || !selectedCompany}
         >
             <Form onSubmit={handleSubmit}>
                 <Row className="g-3 mb-3 align-items-center">
@@ -245,21 +249,6 @@ const BulkCreateDesignationModal = ({
                             })}
                         </tbody>
                     </Table>
-                </div>
-
-                <div className="d-flex align-items-center justify-content-between pt-2 border-top">
-                    <AppButton variant="outline-secondary" size="sm" onClick={onHide} disabled={submitting}>
-                        Cancel
-                    </AppButton>
-                    <AppButton
-                        variant="primary"
-                        size="sm"
-                        type="submit"
-                        disabled={submitting || !selectedCompany}
-                        icon={submitting ? undefined : 'solar:documents-minimalistic-broken'}
-                    >
-                        {submitting ? 'Creating Designations...' : `Create ${rows.length} Designation${rows.length === 1 ? '' : 's'}`}
-                    </AppButton>
                 </div>
             </Form>
         </AppModal>

@@ -121,6 +121,13 @@ const EditCompanyDepartmentModal = ({
             const updated = exists ? current.filter((id) => id !== idNum) : [...current, idNum];
             return { ...prev, department_type: updated };
         });
+        if (errors.department_type) {
+            setErrors((prev) => {
+                const next = { ...prev };
+                delete next.department_type;
+                return next;
+            });
+        }
     };
 
     const validate = () => {
@@ -136,6 +143,10 @@ const EditCompanyDepartmentModal = ({
             newErrors.department_id_prefix = 'Department ID prefix is required.';
         } else if (!/^\d+$/.test(String(formData.department_id_prefix).trim())) {
             newErrors.department_id_prefix = 'Department ID prefix must be a positive integer or 0.';
+        }
+
+        if (!Array.isArray(formData.department_type) || formData.department_type.length === 0) {
+            newErrors.department_type = 'At least one Department Type is required.';
         }
 
         setErrors(newErrors);
@@ -169,7 +180,7 @@ const EditCompanyDepartmentModal = ({
             onSubmit={handleSubmit}
             submitLabel="Save Changes"
             submitting={submitting || lookupLoading}
-            submitDisabled={!formData.name?.trim()}
+            submitDisabled={!formData.name?.trim() || !formData.department_type?.length}
         >
             <Form onSubmit={handleSubmit}>
                 <Row className="g-3">
@@ -258,6 +269,7 @@ const EditCompanyDepartmentModal = ({
                     <Col md={6}>
                         <SearchableCheckboxList
                             label="Department Types"
+                            required={true}
                             items={lookups.departmentTypes}
                             selectedIds={formData.department_type.map(String)}
                             onToggle={(id) => handleDepartmentTypeToggle(id)}
@@ -272,6 +284,13 @@ const EditCompanyDepartmentModal = ({
                                         return { ...prev, department_type: current.filter((idVal) => !idsNum.includes(idVal)) };
                                     }
                                 });
+                                if (select && errors.department_type) {
+                                    setErrors((prev) => {
+                                        const next = { ...prev };
+                                        delete next.department_type;
+                                        return next;
+                                    });
+                                }
                             }}
                             placeholder="Search department types..."
                             emptyText="No department types available."
@@ -279,6 +298,9 @@ const EditCompanyDepartmentModal = ({
                             dropdown={true}
                             disabled={submitting || lookupLoading}
                         />
+                        {errors.department_type && (
+                            <small className="text-danger d-block mt-1">{errors.department_type}</small>
+                        )}
                     </Col>
 
                     {/* Description */}
