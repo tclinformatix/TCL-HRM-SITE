@@ -436,7 +436,7 @@ const BulkCreateEmployeeDeductionModal = ({
                                         maxHeight="320px"
                                         dropdown={false}
                                         showIdBadge={true}
-                                        disabled={employeesLoading || !preselectedCompany}
+                                        disabled={submitting || !preselectedCompany}
                                         emptyText={
                                             !preselectedCompany
                                                 ? 'Select a company first to load active employees.'
