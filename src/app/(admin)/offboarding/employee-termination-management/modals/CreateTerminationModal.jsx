@@ -7,6 +7,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import formatDateText from '@/utils/formatDateText';
 import { terminationApi } from '../utils/terminationApi';
 
 const INITIAL_FORM = {
@@ -147,6 +148,18 @@ const CreateTerminationModal = ({
         ['mutual_agreement', 'early_retirement', 'voluntary_redundancy'].includes(formData.termination_type) ||
         String(formData.termination_type || '').toLowerCase().includes('mutual');
 
+    const isOtherReason = String(formData.termination_reason || '').toLowerCase() === 'other';
+
+    // Calculate Last Working Day from Notice Period Start Date + Actual Notice Period (Days)
+    const calculatedLastWorkingDay = useMemo(() => {
+        if (!formData.notice_period_start_date) return null;
+        const days = Number(formData.actual_notice_period_days) || 0;
+        const start = new Date(formData.notice_period_start_date);
+        if (isNaN(start.getTime())) return null;
+        start.setDate(start.getDate() + days);
+        return start.toISOString().split('T')[0];
+    }, [formData.notice_period_start_date, formData.actual_notice_period_days]);
+
     const validationErrors = useMemo(() => {
         const errors = {};
         if (!formData.employee) errors.employee = 'Employee selection is required.';
@@ -155,6 +168,10 @@ const CreateTerminationModal = ({
         if (!formData.initiated_by) errors.initiated_by = 'Initiated by selection is required.';
         if (!formData.notice_period_type) errors.notice_period_type = 'Notice period policy is required.';
         if (!formData.notice_period_start_date) errors.notice_period_start_date = 'Start date is required.';
+
+        if (isOtherReason && !formData.reason_details?.trim()) {
+            errors.reason_details = 'Reason details are required when termination reason is Other.';
+        }
 
         if (isMutualType) {
             if (
@@ -171,7 +188,7 @@ const CreateTerminationModal = ({
         }
 
         return errors;
-    }, [formData, isMutualType]);
+    }, [formData, isMutualType, isOtherReason]);
 
     const isFormValid = Object.keys(validationErrors).length === 0;
 
@@ -192,6 +209,9 @@ const CreateTerminationModal = ({
         }
         if (formData.actual_notice_period_days !== '') {
             data.append('actual_notice_period_days', formData.actual_notice_period_days);
+        }
+        if (calculatedLastWorkingDay) {
+            data.append('last_working_day', calculatedLastWorkingDay);
         }
         if (formData.payment_in_lieu_amount !== '') {
             data.append('payment_in_lieu_amount', formData.payment_in_lieu_amount);
@@ -358,6 +378,12 @@ const CreateTerminationModal = ({
                                 onChange={(e) => handleChange('notice_period_start_date', e?.target ? e.target.value : e)}
                                 isInvalid={showValidationErrors && !!validationErrors.notice_period_start_date}
                             />
+                            {calculatedLastWorkingDay ? (
+                                <div className="text-info fs-11 mt-1 d-flex align-items-center gap-1">
+                                    <span className="fw-semibold">Last Working Day:</span>
+                                    <span className="font-monospace fw-bold">{formatDateText(calculatedLastWorkingDay)}</span>
+                                </div>
+                            ) : null}
                             {showValidationErrors && validationErrors.notice_period_start_date && (
                                 <div className="text-danger fs-11 mt-1">{validationErrors.notice_period_start_date}</div>
                             )}
@@ -446,7 +472,7 @@ const CreateTerminationModal = ({
                     <Col xs={12} md={6}>
                         <Form.Group controlId="termination_create_reason_details">
                             <Form.Label className="fs-12 fw-semibold text-dark mb-1">
-                                Reason Details <span className="text-muted fw-normal">(Optional)</span>
+                                Reason Details {isOtherReason ? <span className="text-danger">*</span> : <span className="text-muted fw-normal">(Optional)</span>}
                             </Form.Label>
                             <Form.Control
                                 as="textarea"
@@ -455,7 +481,11 @@ const CreateTerminationModal = ({
                                 value={formData.reason_details}
                                 onChange={(e) => handleChange('reason_details', e.target.value)}
                                 className="fs-13"
+                                isInvalid={showValidationErrors && !!validationErrors.reason_details}
                             />
+                            {showValidationErrors && validationErrors.reason_details && (
+                                <div className="text-danger fs-11 mt-1">{validationErrors.reason_details}</div>
+                            )}
                         </Form.Group>
                     </Col>
 
