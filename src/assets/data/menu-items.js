@@ -253,6 +253,12 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
+        key: 'employee-allowances',
+        label: 'Employee Benefits',
+        url: '/employees/employee-benefits',
+        parentKey: 'employees',
+      },
+      {
         key: 'employee',
         label: 'Employee',
         parentKey: 'employees',

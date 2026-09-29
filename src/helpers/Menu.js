@@ -54,6 +54,8 @@ export const getMenuItemFromURL = (items, url) => {
       'employee-reports',
       'employee-working-location-transfer-management',
       'working-location-transfer-requests',
+      'employee-benefits',
+      'employee-allowances',
     ];
 
     const hasExactMenuRoute = (menuList) => {
