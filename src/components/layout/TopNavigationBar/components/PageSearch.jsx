@@ -115,7 +115,6 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "employee-salary-advance": "Employee Salary Advance",
   "employee-salary-advance-request": "Employee Advance Requests",
   "employee-salary-increment-request": "Increment Request",
-  "employee-salary-management": "Employee Salary Management",
   "employee-salary-structures": "Employee Salary Structures",
   "employee-specific-holiday": "Employee Specific Holiday",
   "employee-specific-holidays": "Employee Specific Holidays",
