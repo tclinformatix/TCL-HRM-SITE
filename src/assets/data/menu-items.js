@@ -420,7 +420,7 @@ export const MENU_ITEMS = [
   },
   {
     key: 'offboarding',
-    label: 'Offboarding',
+    label: 'Employee Offboarding',
     icon: 'ri:user-unfollow-line',
     children: [
       {
