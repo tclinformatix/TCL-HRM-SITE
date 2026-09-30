@@ -48,7 +48,6 @@ export const getMenuItemFromURL = (items, url) => {
       'employee-loan-request',
       'employee-salary-management',
       'employee-salary-structures',
-      'employee-investment',
       'employee-hierarchy',
       'employee-salary-advance-request',
       'employee-reports',
