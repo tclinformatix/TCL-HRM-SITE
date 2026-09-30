@@ -175,7 +175,7 @@ export default function EmployeeInvestmentManagementDetailsPage() {
                 showDelete={false}
                 fallbackUrl="/investment-management/employee-investment-management"
                 asDropdown={true}
-                showSignatory={false}
+                showSignatory={true}
                 historyFetchData={() => employeeInvestmentManagementApi.getHistory(recordId)}
             />
 
