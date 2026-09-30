@@ -723,6 +723,12 @@ export const MENU_ITEMS = [
     icon: 'ri:funds-line',
     children: [
       {
+        key: 'employee-investment-management',
+        label: 'Employee Investment Management',
+        url: '/investment-management/employee-investment-management',
+        parentKey: 'investment-management',
+      },
+      {
         key: 'employee-investment-request',
         label: 'My Investment Requests',
         url: '/investment-management/employee-investment-requests',

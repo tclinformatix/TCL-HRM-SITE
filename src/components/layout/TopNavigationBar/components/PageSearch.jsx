@@ -97,6 +97,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "employee-encashment": "Employee Encashment",
   "employee-hierarchy": "Employee Hierarchy",
   "employee-id-settings": "Employee Id Settings",
+  "employee-investment-management": "Employee Investment Management",
   "employee-investment-request": "My Investment Requests",
   "employee-leave": "Employee Leave Request",
   "employee-leave-management": "Employee Leave Management",
