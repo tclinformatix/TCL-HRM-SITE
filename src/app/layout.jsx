@@ -8,6 +8,7 @@ import '@/assets/scss/app.scss';
 import { DEFAULT_PAGE_TITLE } from '@/context/constants';
 import DynamicFaviconLoader from '@/components/utils/DynamicFaviconLoader';
 import SessionChecker from '@/components/guards/SessionChecker';
+import GlobalNavigationLoader from '@/components/utils/GlobalNavigationLoader';
 
 const figtree = Figtree({
   subsets: ['latin'],
@@ -86,6 +87,7 @@ window.Apex.legend.onItemHover = { highlightDataSeries: false };`}
           />
         </div>
         <NextTopLoader color="#604ae3" showSpinner={false} crawlSpeed={200} height={3} />
+        <GlobalNavigationLoader />
         <div id="__next_splash">
           <AppProvidersWrapper>
             <DynamicFaviconLoader />
