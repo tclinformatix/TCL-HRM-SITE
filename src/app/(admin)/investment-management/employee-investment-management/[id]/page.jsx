@@ -17,6 +17,7 @@ import { showToast } from '@/utils/toast';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DocumentDownloadButton from '@/components/ui/DocumentDownloadButton';
+import InfoAlert from '@/components/ui/InfoAlert';
 
 import { employeeInvestmentManagementApi } from '../utils/employeeInvestmentManagementApi';
 import EditEmployeeInvestmentManagementModal from '../modals/EditEmployeeInvestmentManagementModal';
@@ -175,7 +176,7 @@ export default function EmployeeInvestmentManagementDetailsPage() {
                 showDelete={false}
                 fallbackUrl="/investment-management/employee-investment-management"
                 asDropdown={true}
-                showSignatory={false}
+                showSignatory={true}
                 historyFetchData={() => employeeInvestmentManagementApi.getHistory(recordId)}
             />
 
@@ -292,7 +293,15 @@ export default function EmployeeInvestmentManagementDetailsPage() {
                                     label="Download Supporting Document"
                                 />
                             ) : (
-                                <span className="text-muted fs-12">No document attached</span>
+                                <InfoAlert
+                                    variant="secondary"
+                                    icon="solar:file-remove-broken"
+                                    className="mb-0 py-2 px-3 border border-secondary-subtle"
+                                >
+                                    <span className="fs-12 text-muted">
+                                        No supporting document attached to this investment declaration.
+                                    </span>
+                                </InfoAlert>
                             )}
                         </DetailsField>
                     </DetailsCard>

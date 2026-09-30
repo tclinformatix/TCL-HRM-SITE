@@ -15,6 +15,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 import AppButton from '@/components/ui/AppButton';
 import DocumentDownloadButton from '@/components/ui/DocumentDownloadButton';
+import InfoAlert from '@/components/ui/InfoAlert';
 import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard';
 
 import { employeeInvestmentRequestApi } from '../utils/employeeInvestmentRequestApi';
@@ -258,7 +259,15 @@ export default function MyInvestmentRequestDetailsPage() {
                                     label="Download Supporting Document"
                                 />
                             ) : (
-                                <span className="text-muted fs-12">No document attached</span>
+                                <InfoAlert
+                                    variant="secondary"
+                                    icon="solar:file-remove-broken"
+                                    className="mb-0 py-2 px-3 border border-secondary-subtle"
+                                >
+                                    <span className="fs-12 text-muted">
+                                        No supporting document attached to this investment request.
+                                    </span>
+                                </InfoAlert>
                             )}
                         </DetailsField>
                     </DetailsCard>

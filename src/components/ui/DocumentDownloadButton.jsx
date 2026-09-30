@@ -49,6 +49,10 @@ const DocumentDownloadButton = ({
         try {
             const response = await fetch(fileUrl);
             if (!response.ok) {
+                if (response.status === 404) {
+                    showToast('The requested file was not found on the server (404).', 'warning');
+                    return;
+                }
                 throw new Error(`Failed to fetch file (${response.status})`);
             }
 
@@ -67,7 +71,7 @@ const DocumentDownloadButton = ({
                 link.click();
                 link.remove();
             } catch (fallbackErr) {
-                showToast('Failed to download document. Please try again.', 'danger');
+                showToast('Failed to download document. File may be unavailable.', 'danger');
             }
         } finally {
             setDownloading(false);
