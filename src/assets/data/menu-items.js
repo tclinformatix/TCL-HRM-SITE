@@ -211,12 +211,6 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
-        key: 'employee-salary-management',
-        label: 'Employee Salary Management',
-        url: '/employees/employee-salary-management',
-        parentKey: 'employees',
-      },
-      {
         key: 'employee-salary-structures',
         label: 'Employee Salary Structures',
         url: '/employees/employee-salary-structures',
