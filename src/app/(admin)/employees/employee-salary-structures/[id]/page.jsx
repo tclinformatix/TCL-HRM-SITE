@@ -128,8 +128,9 @@ export default function EmployeeSalaryStructureDetailsPage() {
 
     const emp = details?.employee_details || {};
     const struct = details?.salary_structure_details || {};
-    const fullName = emp?.employee_full_name || details?.employee || 'Employee';
-    const employeeId = emp?.employee_id || details?.employee || '';
+    const fullName = details?.employee_full_name || emp?.employee_full_name || details?.employee || 'Employee';
+    const employeeId = details?.employee_code || emp?.employee_id || details?.employee || '';
+    const structureName = details?.structure_name || struct?.structure_name || 'Salary Structure';
     const breakdown = details?.salary_breakdown || {};
     const totals = breakdown?.totals || {};
     const allowances = breakdown?.allowances || [];
@@ -139,7 +140,7 @@ export default function EmployeeSalaryStructureDetailsPage() {
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <DetailsPageHeader
                 record={normalizedRecord}
-                title={`${fullName} - ${struct?.structure_name || 'Salary Structure'}`}
+                title={`${fullName} - ${structureName}`}
                 subTitle={`ID: ${employeeId} | Effective: ${details?.effective_from ? formatDateText(details.effective_from) : '—'}`}
                 can={can}
                 api={employeeSalaryStructureApi}
@@ -178,7 +179,7 @@ export default function EmployeeSalaryStructureDetailsPage() {
                         <DetailsField label="Assignment Status">
                             <StatusBadge value={details?.is_active ? 'active' : 'inactive'} />
                         </DetailsField>
-                        <DetailsField label="Structure Name" value={struct?.structure_name || '—'} />
+                        <DetailsField label="Structure Name" value={structureName || '—'} />
                         <DetailsField label="Salary Grade" value={struct?.salary_grade_name || '—'} />
                         <DetailsField
                             label="Salary Type"

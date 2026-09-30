@@ -18,8 +18,8 @@ export const useEmployeeSalaryStructureTableConfig = ({
                 className: 'text-start',
                 render: (_, row) => {
                     const emp = row?.employee_details || {};
-                    const fullName = emp?.employee_full_name || row?.employee || '—';
-                    const employeeId = emp?.employee_id || row?.employee || '';
+                    const fullName = row?.employee_full_name || emp?.employee_full_name || row?.employee || '—';
+                    const employeeId = row?.employee_code || emp?.employee_id || row?.employee || '';
                     const department = emp?.department || '';
                     const designation = emp?.designation || '';
 
@@ -43,7 +43,7 @@ export const useEmployeeSalaryStructureTableConfig = ({
                 className: 'text-start',
                 render: (_, row) => {
                     const struct = row?.salary_structure_details || {};
-                    const structureName = struct?.structure_name || (typeof row?.salary_structure === 'string' ? row.salary_structure : `Structure #${row?.salary_structure || '—'}`);
+                    const structureName = row?.structure_name || struct?.structure_name || (typeof row?.salary_structure === 'string' ? row.salary_structure : `Structure #${row?.salary_structure || '—'}`);
                     const gradeName = struct?.salary_grade_name || '';
                     const salaryType = row?.salary_type || struct?.salary_type || 'BASE_SALARY';
 

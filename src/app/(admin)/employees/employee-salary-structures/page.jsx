@@ -128,10 +128,11 @@ export default function EmployeeSalaryStructuresPage() {
         selectedCompany: company,
         historyApiFn: employeeSalaryStructureApi.getHistory,
         modelHistoryApiFn: employeeSalaryStructureApi.getModelHistory,
-        recordLabel: (row) =>
-            row?.employee_details?.employee_full_name
-                ? `${row.employee_details.employee_full_name} (${row.salary_structure_details?.structure_name || 'Salary Structure'})`
-                : 'Employee Salary Structure',
+        recordLabel: (row) => {
+            const empName = row?.employee_full_name || row?.employee_details?.employee_full_name || row?.employee;
+            const structName = row?.structure_name || row?.salary_structure_details?.structure_name || 'Salary Structure';
+            return empName ? `${empName} (${structName})` : 'Employee Salary Structure';
+        },
     });
 
     // 6. Table Configuration (Only View Details & Record Audit History - NO inline edit or delete)
