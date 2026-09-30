@@ -717,7 +717,19 @@ export const MENU_ITEMS = [
   //       parentKey: 'salary-advance',
   //     },
   //   ],
-  // },
+  {
+    key: 'investment-management',
+    label: 'Investment Management',
+    icon: 'ri:funds-line',
+    children: [
+      {
+        key: 'employee-investment-request',
+        label: 'My Investment Requests',
+        url: '/investment-management/employee-investment-requests',
+        parentKey: 'investment-management',
+      },
+    ],
+  },
   {
     key: 'loan',
     label: 'Loan',
