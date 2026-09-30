@@ -146,6 +146,16 @@ export const companyDepartmentApi = {
         return await handleApiError(response);
     },
 
+    removeEmployees: async (data) => {
+        const url = `${API_BASE_URL}/api/business_company/company-department/remove-employees/`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: getJsonHeaders(),
+            body: JSON.stringify(data),
+        });
+        return await handleApiError(response);
+    },
+
     update: async (id, data) => {
         const url = `${API_BASE_URL}/api/business_company/company-department/${id}/update/`;
         const response = await fetch(url, {

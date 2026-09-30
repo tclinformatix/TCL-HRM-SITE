@@ -1,7 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
-import { downloadBlobResponse } from '@/utils/downloadBlob';
+import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 
 const API_BASE_URL = BaseURL;
 
@@ -138,41 +138,6 @@ export const employeeBenefitApi = {
     },
 
     /**
-     * Download Excel template for bulk upload
-     * GET /api/service_payroll/employee-allowances/download-template/
-     */
-    downloadTemplate: async (companyId = null) => {
-        const query = companyId ? `?company_id=${companyId}` : '';
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/employee-allowances/download-template/${query}`,
-            { headers: getHeaders() }
-        );
-        return downloadBlobResponse(response, 'employee-benefit-template.xlsx');
-    },
-
-    /**
-     * Bulk create employee benefits from Excel file
-     * POST /api/service_payroll/employee-allowances/bulk-create-from-excel/
-     * Form-data: { file: File, company_id: string }
-     */
-    bulkCreateFromExcel: async (companyId, file) => {
-        const formData = new FormData();
-        formData.append('file', file);
-        if (companyId) {
-            formData.append('company_id', String(companyId));
-        }
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/employee-allowances/bulk-create-from-excel/`,
-            {
-                method: 'POST',
-                headers: getHeaders(true),
-                body: formData,
-            }
-        );
-        return handleApiError(response);
-    },
-
-    /**
      * Update employee benefit record
      * Payload: { allowance_type, amount, effective_from, effective_to, is_active, remarks }
      */
@@ -243,3 +208,9 @@ export const employeeBenefitApi = {
 
 export const employeeAllowanceApi = employeeBenefitApi;
 export default employeeBenefitApi;
+
+/**
+ * Bulk upload client (shared bulk engine: Excel / CSV / JSON templates, async
+ * validation, commit, history) for employee benefits.
+ */
+export const employeeBenefitBulkApi = createBulkApi('/api/service_payroll/employee-allowances/bulk', BaseURL);

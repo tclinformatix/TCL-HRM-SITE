@@ -7,6 +7,7 @@ import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import AppButton from '@/components/ui/AppButton';
+import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 
 const STATUS_OPTIONS = [
     { value: 'true', label: 'Active' },
@@ -24,11 +25,12 @@ const EmployeeBenefitFilters = ({
     activeFilterCount = 0,
     appliedFilters = [],
     canCreate = false,
-    canBulkUpload = false,
+    can = {},
     canAuditViewModel = false,
     onCreateClick,
     onBulkCreateClick,
-    onBulkUploadClick,
+    onBulkUpload,
+    onBulkHistory,
     onOpenHistory,
 }) => {
     const handleRemoveFilter = (key) => {
@@ -117,19 +119,12 @@ const EmployeeBenefitFilters = ({
                         Bulk Assign
                     </AppButton>
                 )}
-                {canBulkUpload && (
-                    <AppButton
-                        pill
-                        variant="soft-success"
-                        size="sm"
-                        onClick={onBulkUploadClick}
-                        disabled={!company}
-                        icon="solar:cloud-upload-broken"
-                        style={{ height: '34px', fontSize: '12.5px', fontWeight: '600' }}
-                    >
-                        Bulk Upload (Excel)
-                    </AppButton>
-                )}
+                <BulkActionsDropdown
+                    can={can}
+                    onUpload={onBulkUpload}
+                    onHistory={onBulkHistory}
+                    disabled={!company}
+                />
             </FilterActionButtons>
         </FilterContainer>
     );
