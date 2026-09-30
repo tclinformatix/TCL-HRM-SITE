@@ -217,6 +217,12 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
+        key: 'employee-salary-structures',
+        label: 'Employee Salary Structures',
+        url: '/employees/employee-salary-structures',
+        parentKey: 'employees',
+      },
+      {
         key: 'employee-hierarchy',
         label: 'Employee Hierarchy',
         url: '/employees/employee-hierarchy',
