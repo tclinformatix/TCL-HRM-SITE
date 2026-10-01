@@ -8,6 +8,7 @@ import PageTitle from '@/components/ui/PageTitle'
 import AppButton from '@/components/ui/AppButton'
 import BackButton from '@/components/ui/BackButton'
 import CardTabs from '@/components/ui/CardTabs'
+import ClampedText from '@/components/ui/ClampedText'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import { ModuleStateGuard } from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -113,12 +114,14 @@ const RoleDetailPage = () => {
 
         <Card className="mb-3 border-0 shadow-sm">
           <CardBody className="py-3">
-            <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
-              <div className="d-flex align-items-center gap-3">
+            <div className="d-flex align-items-start justify-content-between flex-wrap gap-3">
+              {/* min-w-0 + a flex basis: a long description shrinks and wraps
+                  inside its own column instead of shoving the actions onto a new row. */}
+              <div className="d-flex align-items-start gap-3 min-w-0" style={{ flex: '1 1 320px' }}>
                 <BackButton onClick={() => router.push('/permissions/role-management')} />
-                <div>
-                  <div className="d-flex align-items-center gap-2">
-                    <span className="fw-semibold fs-16 text-dark">{role?.name}</span>
+                <div className="min-w-0 flex-grow-1">
+                  <div className="d-flex align-items-center flex-wrap gap-2">
+                    <span className="fw-semibold fs-16 text-dark text-break">{role?.name}</span>
                     {role?.is_system_role && (
                       <Badge bg="warning" className="bg-opacity-10 text-warning fs-11 fw-normal">
                         System role
@@ -131,12 +134,21 @@ const RoleDetailPage = () => {
                     </Badge>
                   </div>
                   {role?.description && (
-                    <div className="text-muted fs-12 mt-1">{role.description}</div>
+                    <div className="mt-1">
+                      <ClampedText
+                        key={role.id}
+                        text={role.description}
+                        lines={2}
+                        maxWidth={720}
+                        expandable
+                        className="text-muted fs-12"
+                      />
+                    </div>
                   )}
                 </div>
               </div>
 
-              <div className="d-flex align-items-center gap-2">
+              <div className="d-flex align-items-center gap-2 flex-shrink-0">
                 {bulkCan?.grantAll && (
                   <AppButton
                     variant="soft-success"

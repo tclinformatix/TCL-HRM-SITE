@@ -3,6 +3,10 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 
+import ClampedText from '@/components/ui/ClampedText'
+
+const ROLE_CELL_MAX_WIDTH = 380
+
 /**
  * Column and row-action definitions for the role list.
  *
@@ -18,11 +22,16 @@ export default function useRoleTableConfig({ onView, onEdit, onDelete, onHistory
         width: '26%',
         underlineOnHover: true,
         render: (value, record) => (
-          <div className="overflow-hidden">
-            <div className="fw-semibold text-dark fs-13 text-truncate">{value}</div>
-            {record.description && (
-              <div className="text-muted fs-11 text-truncate">{record.description}</div>
-            )}
+          // The cell is `nowrap`, so without a cap the column grows to fit the
+          // longest description. Cap it here; the rest is one hover away.
+          <div style={{ maxWidth: ROLE_CELL_MAX_WIDTH }}>
+            <ClampedText text={value} className="fw-semibold text-dark fs-13" />
+            <ClampedText
+              text={record.description}
+              lines={2}
+              popoverTitle={value}
+              className="text-muted fs-11"
+            />
           </div>
         ),
       },
