@@ -389,13 +389,13 @@ export const MENU_ITEMS = [
       {
         key: 'employee-encashment',
         label: 'My Encashment Requests',
-        url: '/leave-management/employee-encashment',
+        url: '/leave-management/my-encashment-requests',
         parentKey: 'leave-management',
       },
       {
         key: 'hr-encashment',
         label: 'Employee Encashment Management',
-        url: '/leave-management/hr-encashment',
+        url: '/leave-management/employee-encashment',
         parentKey: 'leave-management',
       },
 
@@ -708,13 +708,13 @@ export const MENU_ITEMS = [
       {
         key: 'employee-investment-management',
         label: 'Employee Investment Management',
-        url: '/investment-management/employee-investment-management',
+        url: '/investment/employee-investment-management',
         parentKey: 'investment-management',
       },
       {
         key: 'employee-investment-request',
         label: 'My Investment Requests',
-        url: '/investment-management/employee-investment-requests',
+        url: '/investment/my-investment-requests',
         parentKey: 'investment-management',
       },
     ],

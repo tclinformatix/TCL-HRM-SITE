@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
@@ -14,18 +14,20 @@ import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 
-import { employeeEncashmentApi } from '../utils/employeeEncashmentApi';
-import EditEncashmentRequestModal from '../modals/EditEncashmentRequestModal';
+import { hrEncashmentApi } from '../utils/hrEncashmentApi';
+import EditHREncashmentModal from '../modals/EditHREncashmentModal';
 
-const FEATURE_NAME = 'employee-encashment';
+const FEATURE_NAME = 'hr-encashment';
 
-export default function EncashmentRequestDetailsPage() {
+export default function HREncashmentDetailsPage() {
     const params = useParams();
+    const searchParams = useSearchParams();
     const recordId = params?.id;
+    const companyQuery = searchParams.get('company') || searchParams.get('company_id') || '';
 
     // 1. RBAC Permissions
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'cancel', 'submit',
+        'view', 'create', 'update', 'cancel', 'submit', 'audit-view',
     ]);
 
     // 2. States & Modals
@@ -39,32 +41,38 @@ export default function EncashmentRequestDetailsPage() {
         if (!recordId) return;
         setPageLoading(true);
         try {
-            const data = await employeeEncashmentApi.getById(recordId);
+            const queryParams = companyQuery ? { company_id: companyQuery } : {};
+            const data = await hrEncashmentApi.getById(recordId, queryParams);
             setDetails(data);
+
+            // Fetch employee's current encashable calculations for edit modal
+            const empId = data?.employee_details?.employee_id;
+            const compId = companyQuery || data?.company_id || data?.company;
+            if (empId) {
+                try {
+                    const encRes = await hrEncashmentApi.getEncashable({
+                        company_id: compId,
+                        employee_id: empId,
+                    });
+                    setEncashable(encRes?.encashable || null);
+                } catch (_) {}
+            }
         } catch (err) {
             showToast(err.message || 'Failed to load encashment details.', 'danger');
         } finally {
             setPageLoading(false);
         }
-    }, [recordId]);
-
-    const loadEncashable = useCallback(async () => {
-        try {
-            const res = await employeeEncashmentApi.getEncashable().catch(() => ({}));
-            setEncashable(res?.encashable || null);
-        } catch (_) { }
-    }, []);
+    }, [recordId, companyQuery]);
 
     useEffect(() => {
         loadDetails();
-        loadEncashable();
-    }, [loadDetails, loadEncashable]);
+    }, [loadDetails]);
 
     // 3. Edit Handler (Lifecycle updates live on Details page header)
     const handleUpdate = async (formData) => {
         setSubmitting(true);
         try {
-            await employeeEncashmentApi.update(recordId, formData);
+            await hrEncashmentApi.update(recordId, formData);
             showToast('Encashment request updated successfully.', 'success');
             editModal.hide();
             await loadDetails();
@@ -90,7 +98,7 @@ export default function EncashmentRequestDetailsPage() {
         return (
             <LoadingComponent
                 subName="Leave Management"
-                title="Encashment Request Details"
+                title="Employee Encashment Details"
                 message="Loading encashment request details..."
             />
         );
@@ -100,13 +108,13 @@ export default function EncashmentRequestDetailsPage() {
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            {/* Header with Back button, Status badge, Submit, Cancel, and Edit Actions */}
+            {/* Standard Header with Back button, Status badge, Submit, Cancel, Edit, and Audit History */}
             <DetailsPageHeader
                 record={details}
                 title={`Encashment Request #${details?.id}`}
-                subTitle={`Requested: ${details?.created_at ? formatDateText(details.created_at) : '—'}`}
+                subTitle={`Employee: ${employee.employee_full_name || '—'} (${employee.employee_id || ''}) • Requested: ${details?.created_at ? formatDateText(details.created_at) : '—'}`}
                 can={can}
-                api={employeeEncashmentApi}
+                api={hrEncashmentApi}
                 modelName="Encashment Request"
                 isHrm={true}
                 enableWorkflow={true}
@@ -116,6 +124,7 @@ export default function EncashmentRequestDetailsPage() {
                 canSubmit={Boolean(details?.can_submit && can?.submit !== false)}
                 canCancel={Boolean(details?.can_cancel && can?.cancel !== false)}
                 canUpdate={Boolean(details?.can_edit && can?.update !== false)}
+                historyFetchData={() => hrEncashmentApi.getHistory(recordId)}
                 showDelete={false}
             />
 
@@ -211,14 +220,14 @@ export default function EncashmentRequestDetailsPage() {
                     </DetailsCard>
                 </Col>
 
-                {/* 3. Employee Remarks & Comments Card */}
+                {/* 3. Remarks & Comments Card */}
                 <Col xl={12}>
                     <DetailsCard
-                        title="Employee Comments & Remarks"
+                        title="Remarks & Comments"
                         titleIcon="solar:document-text-broken"
                     >
                         <DetailsField
-                            label="Employee Comments"
+                            label="Comments / Notes"
                             xl={12}
                             lg={12}
                             md={12}
@@ -236,8 +245,8 @@ export default function EncashmentRequestDetailsPage() {
                 </Col>
             </Row>
 
-            {/* Edit Modal (Controlled via DetailsPageHeader Edit Action) */}
-            <EditEncashmentRequestModal
+            {/* Edit Modal (Triggered via DetailsPageHeader Edit Action) */}
+            <EditHREncashmentModal
                 show={editModal.open}
                 onHide={editModal.hide}
                 onSubmit={handleUpdate}

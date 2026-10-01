@@ -99,9 +99,16 @@ export const hrEncashmentApi = {
     /**
      * Fetch full details for a single encashment request
      */
-    getById: async (id) => {
+    getById: async (id, params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
+                queryParams.append(key, val);
+            }
+        });
+        const query = queryParams.toString();
         const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-management/${id}/details/`,
+            `${API_BASE_URL}/api/service_leave_management/leave-encashment-management/${id}/details/${query ? '?' + query : ''}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);

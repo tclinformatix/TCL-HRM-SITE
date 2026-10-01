@@ -1,13 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Col, Row, Badge } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { useModal } from '@/hooks/useModalView';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import StatusBadge from '@/components/ui/StatusBadge';
@@ -15,16 +14,15 @@ import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DocumentDownloadButton from '@/components/ui/DocumentDownloadButton';
 import InfoAlert from '@/components/ui/InfoAlert';
 
-import { employeeInvestmentManagementApi } from '../utils/employeeInvestmentManagementApi';
-import EditEmployeeInvestmentManagementModal from '../modals/EditEmployeeInvestmentManagementModal';
+import { employeeInvestmentRequestApi } from '../utils/employeeInvestmentRequestApi';
+import EditEmployeeInvestmentRequestModal from '../modals/EditEmployeeInvestmentRequestModal';
 
-const FEATURE_NAME = 'employee-investment-management';
+const FEATURE_NAME = 'employee-investment-request';
 
-export default function EmployeeInvestmentManagementDetailsPage() {
+export default function MyInvestmentRequestDetailsPage() {
     const params = useParams();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -33,13 +31,12 @@ export default function EmployeeInvestmentManagementDetailsPage() {
 
     // 1. RBAC Permissions
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'cancel', 'submit', 'audit-view',
+        'view', 'update', 'cancel', 'submit',
     ]);
 
     // 2. States & Modals
     const [details, setDetails] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
-    const [fetchError, setFetchError] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const editModal = useModal();
 
@@ -59,14 +56,12 @@ export default function EmployeeInvestmentManagementDetailsPage() {
     const loadDetails = useCallback(async () => {
         if (!recordId) return;
         setPageLoading(true);
-        setFetchError(null);
         try {
             const queryParams = companyQuery ? { company_id: companyQuery } : {};
-            const data = await employeeInvestmentManagementApi.getById(recordId, queryParams);
+            const data = await employeeInvestmentRequestApi.getById(recordId, queryParams);
             setDetails(data);
         } catch (err) {
-            setFetchError(err.message || 'Failed to load investment details.');
-            showToast(err.message || 'Failed to load investment details.', 'danger');
+            showToast(err.message || 'Failed to load investment request details.', 'danger');
         } finally {
             setPageLoading(false);
         }
@@ -74,13 +69,13 @@ export default function EmployeeInvestmentManagementDetailsPage() {
 
     const loadUtils = useCallback(async () => {
         try {
-            const res = await employeeInvestmentManagementApi.getUtils({ static: 'true' }).catch(() => ({}));
+            const res = await employeeInvestmentRequestApi.getUtils({ static: 'true' }).catch(() => ({}));
             const investmentTypeOptions = Object.entries(res?.investment_type || {}).map(([val, lbl]) => ({
                 value: val,
                 label: lbl,
             }));
             setStaticUtils({ investmentTypeOptions });
-        } catch (_) {}
+        } catch (_) { }
     }, []);
 
     useEffect(() => {
@@ -88,19 +83,14 @@ export default function EmployeeInvestmentManagementDetailsPage() {
         loadUtils();
     }, [loadDetails, loadUtils]);
 
-    // Normalized record for DetailsPageHeader to auto-resolve action visibility (edit, cancel, submit)
+    // Normalized record for DetailsPageHeader and action auto-calculation
     const normalizedRecord = useMemo(() => {
         if (!details) return null;
-        const empName = details.employee_details?.employee_full_name || details.employee_details?.name || 'Employee';
-        const typeName = details.investment_type_display || details.investment_type || 'Investment';
         return {
             ...details,
-            name: `${empName} - ${typeName}`,
+            name: `${details.investment_type_display || details.investment_type || 'Investment'} (${details.fiscal_year || '—'})`,
             status: details.declaration_status,
             status_display: details.declaration_status_display,
-            can_edit: details.can_edit,
-            can_cancel: details.can_cancel,
-            can_submit: details.can_submit,
         };
     }, [details]);
 
@@ -108,105 +98,50 @@ export default function EmployeeInvestmentManagementDetailsPage() {
     const handleUpdate = async (formData) => {
         setSubmitting(true);
         try {
-            await employeeInvestmentManagementApi.update(recordId, formData);
-            showToast('Investment record updated successfully.', 'success');
+            await employeeInvestmentRequestApi.update(recordId, formData);
+            showToast('Investment request updated successfully.', 'success');
             editModal.hide();
             await loadDetails();
         } catch (err) {
-            showToast(err.message || 'Failed to update investment record.', 'danger');
+            showToast(err.message || 'Failed to update investment request.', 'danger');
         } finally {
             setSubmitting(false);
         }
     };
 
-    const recordActions = useRecordActions({
-        modelName: 'Employee Investment',
-        basePath: '/investment-management/employee-investment-management',
-        historyApiFn: employeeInvestmentManagementApi.getHistory,
-        recordLabel: (row) =>
-            row?.employee_details?.employee_full_name
-                ? `${row.employee_details.employee_full_name} (${row.investment_type_display || row.investment_type || 'Investment'})`
-                : 'Employee Investment',
-    });
-
-    if (permissionsLoading || pageLoading) {
+    if (permissionsLoading || pageLoading || !details) {
         return (
             <LoadingComponent
                 subName="Investment Management"
-                title="Investment Details"
+                title="Investment Request Details"
                 message="Loading investment details..."
             />
         );
     }
 
-    if (fetchError || !details) {
-        return (
-            <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-                <div className="card my-3">
-                    <div className="card-body text-center py-5">
-                        <IconifyIcon icon="solar:danger-triangle-broken" className="text-warning mb-3" style={{ fontSize: '48px' }} />
-                        <h5>Investment Record Not Found</h5>
-                        <p className="text-muted">{fetchError || 'The requested investment record could not be loaded.'}</p>
-                        <AppButton variant="primary" onClick={() => router.push('/investment-management/employee-investment-management')}>
-                            Back to Investment List
-                        </AppButton>
-                    </div>
-                </div>
-            </PageAccessGuard>
-        );
-    }
-
-    const employee = details?.employee_details || {};
-    const fullName = employee?.employee_full_name || employee?.name || 'Employee';
-    const employeeId = employee?.employee_id || '';
-
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <DetailsPageHeader
                 record={normalizedRecord}
-                title={`${fullName} - Investment Details`}
+                title="My Investment Request"
                 subTitle={`Fiscal Year: ${details?.fiscal_year || '—'} | Declared: ${details?.declaration_date ? formatDateText(details.declaration_date) : '—'}`}
                 can={can}
-                api={employeeInvestmentManagementApi}
-                modelName="Employee Investment"
+                api={employeeInvestmentRequestApi}
+                modelName="Investment Request"
                 isHrm={true}
                 enableWorkflow={true}
                 onWorkflowSuccess={loadDetails}
                 setIsEditing={editModal.show}
                 showDelete={false}
-                fallbackUrl="/investment-management/employee-investment-management"
+                fallbackUrl="/investment/my-investment-requests"
                 asDropdown={true}
-                showSignatory={true}
-                historyFetchData={() => employeeInvestmentManagementApi.getHistory(recordId)}
             />
 
             <Row className="g-3">
-                {/* 1. Employee Profile Summary Card */}
+                {/* 1. Investment Overview & Financial Terms Card */}
                 <Col xl={12}>
                     <DetailsCard
-                        title="Employee Profile"
-                        titleIcon="solar:user-id-broken"
-                    >
-                        <DetailsField label="Full Name" value={fullName} />
-                        <DetailsField label="Employee ID" value={employeeId} fontMonospace />
-                        <DetailsField label="Department" value={employee?.employee_department_name || employee?.department || '—'} />
-                        <DetailsField label="Designation" value={employee?.employee_designation_name || employee?.designation || '—'} />
-                        <DetailsField label="Employment Status">
-                            <Badge bg="info" className="badge-soft-info fs-11 fw-medium px-2 py-0.5 rounded-pill">
-                                {employee?.employee_status || 'Active'}
-                            </Badge>
-                        </DetailsField>
-                        <DetailsField
-                            label="Declaration Origin"
-                            value={details?.created_by_hr ? 'Declared by HR' : 'Employee Self-Service'}
-                        />
-                    </DetailsCard>
-                </Col>
-
-                {/* 2. Investment Overview & Financial Terms Card */}
-                <Col xl={12}>
-                    <DetailsCard
-                        title="Investment Overview & Financial Terms"
+                        title="Investment Overview & Terms"
                         titleIcon="solar:wallet-money-broken"
                     >
                         <DetailsField label="Declaration Status">
@@ -257,7 +192,40 @@ export default function EmployeeInvestmentManagementDetailsPage() {
                     </DetailsCard>
                 </Col>
 
-                {/* 3. Statement & Supporting Document Card */}
+                {/* 2. Employee Information Card */}
+                <Col xl={12}>
+                    <DetailsCard
+                        title="Employee Information"
+                        titleIcon="solar:user-id-broken"
+                    >
+                        <DetailsField
+                            label="Employee ID"
+                            value={details?.employee_details?.employee_id || '—'}
+                            fontMonospace
+                        />
+                        <DetailsField
+                            label="Employee Name"
+                            value={details?.employee_details?.employee_full_name || '—'}
+                        />
+                        <DetailsField
+                            label="Department"
+                            value={details?.employee_details?.employee_department_name || '—'}
+                        />
+                        <DetailsField
+                            label="Designation"
+                            value={details?.employee_details?.employee_designation_name || '—'}
+                        />
+                        <DetailsField label="Employment Status">
+                            <StatusBadge value={details?.employee_details?.employee_status || 'Active'} />
+                        </DetailsField>
+                        <DetailsField
+                            label="Declaration Origin"
+                            value={details?.created_by_hr ? 'Declared by HR' : 'Employee Self-Service'}
+                        />
+                    </DetailsCard>
+                </Col>
+
+                {/* 3. Description & Supporting Document Card */}
                 <Col xl={12}>
                     <DetailsCard
                         title="Statement & Supporting Documentation"
@@ -289,7 +257,7 @@ export default function EmployeeInvestmentManagementDetailsPage() {
                             {details?.investment_document ? (
                                 <DocumentDownloadButton
                                     fileUrl={details.investment_document}
-                                    fileName={`investment_doc_${employeeId || 'emp'}_${details?.fiscal_year || 'year'}_${details?.id || 'file'}`}
+                                    fileName={`investment_doc_${details?.fiscal_year || 'request'}_${details?.id || 'file'}`}
                                     label="Download Supporting Document"
                                 />
                             ) : (
@@ -299,17 +267,19 @@ export default function EmployeeInvestmentManagementDetailsPage() {
                                     className="mb-0 py-2 px-3 border border-secondary-subtle"
                                 >
                                     <span className="fs-12 text-muted">
-                                        No supporting document attached to this investment declaration.
+                                        No supporting document attached to this investment request.
                                     </span>
                                 </InfoAlert>
                             )}
                         </DetailsField>
                     </DetailsCard>
                 </Col>
+
+
             </Row>
 
             {/* Edit Investment Modal */}
-            <EditEmployeeInvestmentManagementModal
+            <EditEmployeeInvestmentRequestModal
                 show={editModal.open}
                 onHide={editModal.hide}
                 onSubmit={handleUpdate}
@@ -318,9 +288,6 @@ export default function EmployeeInvestmentManagementDetailsPage() {
                 fiscalYearOptions={fiscalYearOptions}
                 submitting={submitting}
             />
-
-            {/* Global Record History Modals */}
-            <ModuleActionModals recordActions={recordActions} />
         </PageAccessGuard>
     );
 }

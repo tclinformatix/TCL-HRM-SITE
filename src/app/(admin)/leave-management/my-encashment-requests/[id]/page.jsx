@@ -14,18 +14,18 @@ import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 
-import { hrEncashmentApi } from '../utils/hrEncashmentApi';
-import EditHREncashmentModal from '../modals/EditHREncashmentModal';
+import { employeeEncashmentApi } from '../utils/employeeEncashmentApi';
+import EditEncashmentRequestModal from '../modals/EditEncashmentRequestModal';
 
-const FEATURE_NAME = 'hr-encashment';
+const FEATURE_NAME = 'employee-encashment';
 
-export default function HREncashmentDetailsPage() {
+export default function EncashmentRequestDetailsPage() {
     const params = useParams();
     const recordId = params?.id;
 
     // 1. RBAC Permissions
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'cancel', 'submit', 'audit-view',
+        'view', 'create', 'update', 'cancel', 'submit',
     ]);
 
     // 2. States & Modals
@@ -39,21 +39,8 @@ export default function HREncashmentDetailsPage() {
         if (!recordId) return;
         setPageLoading(true);
         try {
-            const data = await hrEncashmentApi.getById(recordId);
+            const data = await employeeEncashmentApi.getById(recordId);
             setDetails(data);
-
-            // Fetch employee's current encashable calculations for edit modal
-            const empId = data?.employee_details?.employee_id;
-            const compId = data?.company_id || data?.company;
-            if (empId) {
-                try {
-                    const encRes = await hrEncashmentApi.getEncashable({
-                        company_id: compId,
-                        employee_id: empId,
-                    });
-                    setEncashable(encRes?.encashable || null);
-                } catch (_) {}
-            }
         } catch (err) {
             showToast(err.message || 'Failed to load encashment details.', 'danger');
         } finally {
@@ -61,15 +48,23 @@ export default function HREncashmentDetailsPage() {
         }
     }, [recordId]);
 
+    const loadEncashable = useCallback(async () => {
+        try {
+            const res = await employeeEncashmentApi.getEncashable().catch(() => ({}));
+            setEncashable(res?.encashable || null);
+        } catch (_) { }
+    }, []);
+
     useEffect(() => {
         loadDetails();
-    }, [loadDetails]);
+        loadEncashable();
+    }, [loadDetails, loadEncashable]);
 
     // 3. Edit Handler (Lifecycle updates live on Details page header)
     const handleUpdate = async (formData) => {
         setSubmitting(true);
         try {
-            await hrEncashmentApi.update(recordId, formData);
+            await employeeEncashmentApi.update(recordId, formData);
             showToast('Encashment request updated successfully.', 'success');
             editModal.hide();
             await loadDetails();
@@ -95,7 +90,7 @@ export default function HREncashmentDetailsPage() {
         return (
             <LoadingComponent
                 subName="Leave Management"
-                title="Employee Encashment Details"
+                title="Encashment Request Details"
                 message="Loading encashment request details..."
             />
         );
@@ -105,23 +100,22 @@ export default function HREncashmentDetailsPage() {
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            {/* Standard Header with Back button, Status badge, Submit, Cancel, Edit, and Audit History */}
+            {/* Header with Back button, Status badge, Submit, Cancel, and Edit Actions */}
             <DetailsPageHeader
                 record={details}
                 title={`Encashment Request #${details?.id}`}
-                subTitle={`Employee: ${employee.employee_full_name || '—'} (${employee.employee_id || ''}) • Requested: ${details?.created_at ? formatDateText(details.created_at) : '—'}`}
+                subTitle={`Requested: ${details?.created_at ? formatDateText(details.created_at) : '—'}`}
                 can={can}
-                api={hrEncashmentApi}
+                api={employeeEncashmentApi}
                 modelName="Encashment Request"
                 isHrm={true}
                 enableWorkflow={true}
                 onWorkflowSuccess={loadDetails}
                 setIsEditing={editModal.show}
-                fallbackUrl="/leave-management/hr-encashment"
+                fallbackUrl="/leave-management/my-encashment-requests"
                 canSubmit={Boolean(details?.can_submit && can?.submit !== false)}
                 canCancel={Boolean(details?.can_cancel && can?.cancel !== false)}
                 canUpdate={Boolean(details?.can_edit && can?.update !== false)}
-                historyFetchData={() => hrEncashmentApi.getHistory(recordId)}
                 showDelete={false}
             />
 
@@ -217,14 +211,14 @@ export default function HREncashmentDetailsPage() {
                     </DetailsCard>
                 </Col>
 
-                {/* 3. Remarks & Comments Card */}
+                {/* 3. Employee Remarks & Comments Card */}
                 <Col xl={12}>
                     <DetailsCard
-                        title="Remarks & Comments"
+                        title="Employee Comments & Remarks"
                         titleIcon="solar:document-text-broken"
                     >
                         <DetailsField
-                            label="Comments / Notes"
+                            label="Employee Comments"
                             xl={12}
                             lg={12}
                             md={12}
@@ -242,8 +236,8 @@ export default function HREncashmentDetailsPage() {
                 </Col>
             </Row>
 
-            {/* Edit Modal (Triggered via DetailsPageHeader Edit Action) */}
-            <EditHREncashmentModal
+            {/* Edit Modal (Controlled via DetailsPageHeader Edit Action) */}
+            <EditEncashmentRequestModal
                 show={editModal.open}
                 onHide={editModal.hide}
                 onSubmit={handleUpdate}

@@ -128,7 +128,7 @@ const EncashableSummaryBanner = ({ encashable, loading = false }) => {
                             </span>
                         </div>
                         <Link
-                            href={`/leave-management/employee-encashment/${open_request_id}`}
+                            href={`/leave-management/my-encashment-requests/${open_request_id}`}
                             className="btn btn-sm btn-link p-0 text-decoration-none fw-semibold"
                         >
                             View Request →
