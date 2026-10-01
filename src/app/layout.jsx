@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import logoDark from '@/assets/images/logo-dark.png';
 import AppProvidersWrapper from '@/components/wrappers/AppProvidersWrapper';
 import { Figtree } from 'next/font/google';
@@ -93,7 +94,9 @@ window.Apex.legend.onItemHover = { highlightDataSeries: false };`}
             <DynamicFaviconLoader />
             {/* Monitor and maintain authentication session */}
             <SessionChecker />
-            {children}
+            <Suspense fallback={null}>
+              {children}
+            </Suspense>
           </AppProvidersWrapper>
         </div>
       </body>
