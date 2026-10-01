@@ -392,6 +392,12 @@ export const MENU_ITEMS = [
         url: '/leave-management/employee-encashment',
         parentKey: 'leave-management',
       },
+      {
+        key: 'hr-encashment',
+        label: 'Employee Encashment Management',
+        url: '/leave-management/hr-encashment',
+        parentKey: 'leave-management',
+      },
 
       {
         key: 'leave-reports',

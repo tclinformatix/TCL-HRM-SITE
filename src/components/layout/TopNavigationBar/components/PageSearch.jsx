@@ -130,6 +130,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "holiday": "Holiday",
   "hr-analytics": "HR Analytics",
   "hr-dashboard": "HR Dashboard",
+  "hr-encashment": "Employee Encashment Management",
   "hr-leave-requests": "HR Leave Requests",
   "hr-salary-appraisal": "HR Salary Appraisal",
   "industry": "Industry",
