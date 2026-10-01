@@ -16,6 +16,7 @@
  */
 import { getNexoraAiBaseUrl } from '@/components/utils/BaseURL';
 import { authManager } from '@/utils/secureTokenManager';
+import { parseFrame, readErrorMessage } from '@/utils/nexoraAiHelpers';
 
 const apiRoot = () => `${getNexoraAiBaseUrl()}/api/nexora-ai`;
 
@@ -40,10 +41,9 @@ async function request(path, { method = 'GET', body, signal } = {}) {
   });
 
   if (!response.ok) {
-    let detail = `Request failed (${response.status})`;
+    let detail = 'That request could not be completed. Please try again.';
     try {
-      const payload = await response.json();
-      detail = payload.error || payload.detail || detail;
+      detail = readErrorMessage(await response.json(), detail);
     } catch {
       /* a non-JSON error body is not worth surfacing verbatim */
     }
@@ -113,6 +113,35 @@ export async function uploadAttachment(conversationId, file, signal) {
 }
 
 /**
+ * A file the user attached, as a Blob.
+ *
+ * Fetched rather than linked to: the endpoint needs the Authorization header,
+ * which a plain `<a href>` cannot carry. The Blob is typed from the row the
+ * server already described, not from whatever the response claims.
+ */
+export async function fetchAttachmentBlob(file, signal) {
+  const response = await fetch(`${apiRoot()}/attachments/${file.id}/file/`, {
+    headers: await authHeaders(),
+    signal,
+  });
+
+  if (!response.ok) {
+    let detail = 'This file could not be opened. Please try again.';
+    try {
+      detail = readErrorMessage(await response.json(), detail);
+    } catch {
+      /* ignore */
+    }
+    const error = new Error(detail);
+    error.status = response.status;
+    throw error;
+  }
+
+  const bytes = await response.arrayBuffer();
+  return new Blob([bytes], { type: file.content_type || 'application/octet-stream' });
+}
+
+/**
  * Send a message and stream the reply.
  *
  * Calls `handlers.onEvent(name, data)` for each SSE frame as it arrives. The
@@ -134,11 +163,11 @@ export async function streamMessage(
   });
 
   if (!response.ok || !response.body) {
-    let detail = `The assistant could not be reached (${response.status})`;
+    let detail = 'The assistant could not be reached. Please try again.';
     let retryAfter = null;
     try {
       const body = await response.json();
-      detail = body.error || body.detail || detail;
+      detail = readErrorMessage(body, detail);
       retryAfter = body.retry_after ?? null;
     } catch {
       /* ignore */
@@ -188,9 +217,9 @@ export async function respondToInteraction(
   );
 
   if (!response.ok) {
-    let detail = `That could not be completed (${response.status})`;
+    let detail = 'That could not be completed, and nothing was changed. Please try again.';
     try {
-      detail = (await response.json()).error || detail;
+      detail = readErrorMessage(await response.json(), detail);
     } catch {
       /* ignore */
     }
@@ -249,22 +278,6 @@ async function consumeStream(response, onEvent) {
   }
 }
 
-function parseFrame(frame) {
-  let event = 'message';
-  const dataLines = [];
-
-  for (const line of frame.split('\n')) {
-    if (line.startsWith('event:')) event = line.slice(6).trim();
-    else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
-  }
-
-  if (!dataLines.length) return null;
-  try {
-    return { event, data: JSON.parse(dataLines.join('\n')) };
-  } catch {
-    return null;
-  }
-}
 
 
 /**

@@ -21,18 +21,13 @@ import Image from 'next/image';
 import logoSm from '@/assets/images/logo-sm.png';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
+import AttachmentChip from './AttachmentChip';
 import BoqIngestBlock from './BoqIngestBlock';
 import FactsPanel from './FactsPanel';
 import FindingsPanel from './FindingsPanel';
+import { visibleFindings } from '@/utils/nexoraAiHelpers';
 import InteractionCard from './InteractionCard';
 import ReferenceChips from './ReferenceChips';
-
-const formatSize = (bytes) => {
-  if (!bytes) return '';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
 
 const MessageBubble = ({ message, onRespond, onAsk, busy }) => {
   const isUser = message.role === 'user';
@@ -42,9 +37,10 @@ const MessageBubble = ({ message, onRespond, onAsk, busy }) => {
   // A turn carrying a table or a form is not prose and should not keep prose's
   // 82% measure — see `.nexora-ai-bubble-wrap.has-panel`. The reply text above
   // it still does, so the conversation still reads as one.
+  const findings = visibleFindings(message.blocks?.findings);
   const hasPanel = Boolean(
     message.blocks?.boq_ingest
-    || message.blocks?.findings?.length
+    || findings.length
     || message.blocks?.facts?.length
     || message.interactions?.length,
   );
@@ -79,11 +75,7 @@ const MessageBubble = ({ message, onRespond, onAsk, busy }) => {
           {!!message.attachments?.length && (
             <div className="nexora-ai-bubble-files">
               {message.attachments.map((file) => (
-                <span key={file.id || file.localId} className="nexora-ai-file-chip is-sent">
-                  <IconifyIcon icon="ri:attachment-2" className="fs-14" />
-                  <span className="nexora-ai-file-name">{file.original_name}</span>
-                  <span className="nexora-ai-file-size">{formatSize(file.size_bytes)}</span>
-                </span>
+                <AttachmentChip key={file.id || file.localId} file={file} className="is-sent" />
               ))}
             </div>
           )}
@@ -92,9 +84,7 @@ const MessageBubble = ({ message, onRespond, onAsk, busy }) => {
 
         {/* Before the cards and the links: this is the answer, and those are
             what to do about it. */}
-        {!!message.blocks?.findings?.length && (
-          <FindingsPanel items={message.blocks.findings} />
-        )}
+        {!!findings.length && <FindingsPanel items={findings} />}
 
         {/* The turn's own figures, server-computed from evidence -- see
             FactsPanel's own docstring for why this is data, not the model's

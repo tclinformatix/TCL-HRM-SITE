@@ -29,6 +29,10 @@ export const USER_LOCAL_KEYS = [
   'access_token',
   'refresh_token',
   'tcl_recent_page_searches',
+  // Which Nexora AI thread this person was in. Forgetting it on sign-in is
+  // what makes the panel open on a new chat, and stops the next person on
+  // this browser being handed the previous one's thread id.
+  'nexora_ai_last_conversation',
   // Left behind by the old token storage (XOR "encryption" + localStorage backups).
   'sec_stable_fp',
   '_backup_sec_access_token',

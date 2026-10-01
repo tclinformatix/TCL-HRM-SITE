@@ -88,7 +88,7 @@ const NexoraAIPanel = () => {
     pendingFiles, showHistory, setShowHistory,
     openThread, startNewConversation, archive, rename,
     attachFiles, removePendingFile,
-    send, stop, respondTo,
+    send, stop, respondTo, scrollSignal,
   } = useNexoraAI();
 
   const { canUseNexoraAI } = useNexoraAIAccess();
@@ -287,6 +287,7 @@ const NexoraAIPanel = () => {
                   messages={messages}
                   isStreaming={isStreaming}
                   onRespond={respondTo}
+                  scrollSignal={scrollSignal}
                   // A panel affordance that needs the assistant to act sends
                   // the sentence a person would have typed, so the reply is
                   // an ordinary turn with an ordinary confirmation card —
