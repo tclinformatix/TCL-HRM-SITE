@@ -91,7 +91,7 @@ const EmployeeAccessDetailPage = () => {
 
   const tabs = useMemo(
     () => [
-      { eventKey: 'effective', label: 'Effective Access', icon: 'solar:shield-user-broken' },
+      { eventKey: 'effective', label: 'Summary', icon: 'solar:clipboard-list-broken' },
       { eventKey: 'roles', label: 'Roles', icon: 'solar:users-group-rounded-broken' },
       { eventKey: 'overrides', label: 'Direct Overrides', icon: 'solar:shield-plus-broken' },
       { eventKey: 'scope', label: 'Data Scope', icon: 'solar:map-point-broken' },

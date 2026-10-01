@@ -1,1086 +1,263 @@
 'use client';
 
-import PageTitle from '@/components/ui/PageTitle';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { usePagePermissions } from '@/hooks/usePermissions';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+import PageTitle from '@/components/ui/PageTitle';
+import { useModal } from '@/hooks/useModalView';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import useCompanyFilter from '@/hooks/useCompanyFilter';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import useFetchList from '@/hooks/useFetchList';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import { showToast } from '@/utils/toast';
 
-const HREncashmentPage = () => {
-    const API_BASE_URL = BaseURL;
-    const API_TOKEN = secureTokenManager.getToken('access_token');
+// Module-Specific API, Components, Modals, and Table Config
+import { hrEncashmentApi } from './utils/hrEncashmentApi';
+import HREncashmentFilters from './components/HREncashmentFilters';
+import { useHREncashmentTableConfig } from './hooks/useHREncashmentTableConfig';
+import CreateHREncashmentModal from './modals/CreateHREncashmentModal';
 
-    // ✅ PERMISSIONS: Hook for hr-encashment permissions
+const FEATURE_NAME = 'hr-encashment';
+
+export default function HREncashmentManagementPage() {
+    const router = useRouter();
+
+    // 1. RBAC Permissions
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+        'view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model',
+    ]);
+
+    // 2. Global Company Filter Context
     const {
-        permissions,
-        loading: permissionsLoading,
-        hasPermission,
-        hasAnyPermission,
-        isSuperUser
-    } = usePagePermissions('hr-encashment', ['view', 'create', 'update', 'delete']);
-
-    // ✅ PERMISSIONS: UI permissions object
-    const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
-        isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
-
-    // State Management
-    const [companies, setCompanies] = useState([]);
-    const [employees, setEmployees] = useState([]);
-    const [encashmentRequests, setEncashmentRequests] = useState([]);
-    const [filteredRequests, setFilteredRequests] = useState([]);
-    const [modalDataLoading, setModalDataLoading] = useState(false);
-    const [showConfirmModal, setShowConfirmModal] = useState(false);
-    const [confirmAction, setConfirmAction] = useState(null);
-
-    // Loading states
-    const [loading, setLoading] = useState(true);
-    const [submitting, setSubmitting] = useState(false);
-
-    // Filter States
-    const [selectedCompany, setSelectedCompany] = useState('');
-    const [selectedStatus, setSelectedStatus] = useState('');
-    const [selectedEmployee, setSelectedEmployee] = useState('');
-    const [searchTerm, setSearchTerm] = useState('');
-    const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
-
-    // Modal States
-    const [showModal, setShowModal] = useState(false);
-    const [showDetailsModal, setShowDetailsModal] = useState(false);
-    const [modalMode, setModalMode] = useState('create'); // 'create', 'edit', 'view'
-    const [selectedRequest, setSelectedRequest] = useState(null);
-    const [modalError, setModalError] = useState('');
-    const [filteredEmployees, setFilteredEmployees] = useState([]);
-    const [validationErrors, setValidationErrors] = useState({});
-
-    // Form States
-    const [formData, setFormData] = useState({
-        employee: '',
-        number_of_days_requested: '',
-        status: 'Pending'
+        companies,
+        companyId: company,
+        loading: companyLoading,
+        handleCompanyChange,
+    } = useCompanyFilter(async () => {
+        const res = await hrEncashmentApi.getUtils({ static: 'true' });
+        return res?.companies || [];
     });
 
-    // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    // 3. Static Utilities (Statuses, etc.)
+    const [staticUtils, setStaticUtils] = useState({
+        statusOptions: [],
+    });
+    const [utilsLoading, setUtilsLoading] = useState(true);
 
-    // Status options
-    const statusOptions = [
-        { value: '', label: 'All Status' },
-        { value: 'Pending', label: 'Pending' },
-        { value: 'Approved', label: 'Approved' },
-        { value: 'Rejected', label: 'Rejected' },
-        { value: 'Cancelled', label: 'Cancelled' }
-    ];
-
-    // Helper Functions
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    useEffect(() => {
+        const loadStaticUtils = async () => {
+            try {
+                const res = await hrEncashmentApi.getUtils({ static: 'true' });
+                const statusOptions = Object.entries(res?.status || {}).map(([val, lbl]) => ({
+                    value: val,
+                    label: lbl,
+                }));
+                setStaticUtils({ statusOptions });
+            } catch (err) {
+                console.error('[HREncashmentManagementPage] Failed to fetch static utils:', err);
+            } finally {
+                setUtilsLoading(false);
+            }
+        };
+        loadStaticUtils();
     }, []);
 
-    // Confirmation Modal Handlers
-    const handleConfirmAction = (action, request) => {
-        setConfirmAction({ type: action, request });
-        setShowConfirmModal(true);
-    };
-
-    const handleConfirmCancel = () => {
-        setShowConfirmModal(false);
-        setConfirmAction(null);
-    };
-
-    const executeConfirmAction = () => {
-        if (!confirmAction) return;
-
-        switch (confirmAction.type) {
-            case 'delete':
-                handleDeleteRequest(confirmAction.request.id);
-                break;
-            default:
-                break;
-        }
-        setShowConfirmModal(false);
-        setConfirmAction(null);
-    };
-
-    // Generate year options (current year and previous 5 years)
-    const yearOptions = useMemo(() => {
-        const currentYear = new Date().getFullYear();
-        const years = [];
-        for (let i = 0; i <= 5; i++) {
-            years.push({
-                value: (currentYear - i).toString(),
-                label: (currentYear - i).toString()
-            });
-        }
-        return years;
-    }, []);
-
-    // API Calls
-    const fetchEmployees = useCallback(async () => {
-        try {
-            const url = `${API_BASE_URL}/api/service_leave_management/encashment/hr/fetch-employees/`;
-
-            const response = await fetch(url, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                }
-            });
-            const data = await response.json();
-            if (response.ok) {
-                setEmployees(data || []);
-            }
-        } catch (error) {
-            console.error('Error fetching employees:', error);
-        }
-    }, [API_BASE_URL, API_TOKEN]);
-
-    const fetchEncashmentRequests = useCallback(async () => {
-        try {
-            setLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment/hr/fetch/?encashment_year=${selectedYear}`, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                }
-            });
-            const data = await response.json();
-            if (response.ok) {
-                setEncashmentRequests(data.encashemnts || []);
-                setFilteredRequests(data.encashemnts || []);
-            } else {
-                showAlert(data.error || 'Failed to fetch encashment requests', 'danger');
-            }
-        } catch (error) {
-            console.error('Error fetching encashment requests:', error);
-            showAlert('Error fetching encashment requests', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    }, [API_BASE_URL, API_TOKEN, showAlert, selectedYear]);
-
-    // Initial data fetch
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchEmployees();
-            fetchEncashmentRequests();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchEncashmentRequests]);
-
-    // Filtering Logic
-    useEffect(() => {
-        let filtered = [...encashmentRequests];
-
-        // Filter by employee
-        if (selectedEmployee) {
-            filtered = filtered.filter(req => req.employee === selectedEmployee);
-        }
-
-        // Filter by status
-        if (selectedStatus) {
-            filtered = filtered.filter(req => req.status === selectedStatus);
-        }
-
-        // Filter by search term
-        if (searchTerm) {
-            filtered = filtered.filter(req =>
-                req.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                req.employee?.toLowerCase().includes(searchTerm.toLowerCase())
-            );
-        }
-
-        setFilteredRequests(filtered);
-    }, [selectedCompany, selectedEmployee, selectedStatus, searchTerm, encashmentRequests]);
-
-    // Employee filtering for modal
-    useEffect(() => {
-        setFilteredEmployees(employees);
-    }, [employees]);
-
-    const SearchableEmployeeDropdown = ({
-        employees,
-        value,
-        onChange,
-        placeholder = "Select Employee",
-        isInvalid = false,
-        name = "employee",
-        disabled = false
-    }) => {
-        const [isOpen, setIsOpen] = useState(false);
-        const [searchTerm, setSearchTerm] = useState('');
-        const [selectedEmployee, setSelectedEmployee] = useState(null);
-
-        useEffect(() => {
-            if (value) {
-                // Match by employee_id string for API compatibility
-                const employee = employees.find(emp =>
-                    emp.employee_id?.toString() === value.toString() ||
-                    emp.id?.toString() === value.toString()
-                );
-                setSelectedEmployee(employee);
-            } else {
-                setSelectedEmployee(null);
-            }
-        }, [value, employees]);
-
-        const filteredEmployees = useMemo(() => {
-            if (!searchTerm) return employees;
-            return employees.filter(employee =>
-                `${employee.employee_full_name}`
-                    .toLowerCase().includes(searchTerm.toLowerCase()) ||
-                employee.employee_id?.toString().includes(searchTerm)
-            );
-        }, [employees, searchTerm]);
-
-        const handleSelect = (employee) => {
-            setSelectedEmployee(employee);
-            onChange({
-                target: {
-                    name: name,
-                    value: employee.employee_id
-                }
-            });
-            setIsOpen(false);
-            setSearchTerm('');
-        };
-
-        return (
-            <div className="position-relative">
-                <div
-                    className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
-                    style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
-                    onClick={() => !disabled && setIsOpen(!isOpen)}
-                >
-                    <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
-                        {selectedEmployee ?
-                            `${selectedEmployee.employee_full_name} (ID: ${selectedEmployee.employee_id})` :
-                            placeholder
-                        }
-                    </span>
-                    <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
-                </div>
-
-                {isOpen && !disabled && (
-                    <div
-                        className="dropdown-menu show w-100 shadow-lg"
-                        style={{
-                            position: 'absolute',
-                            top: '100%',
-                            left: 0,
-                            right: 0,
-                            zIndex: 1050,
-                            maxHeight: '350px',
-                            overflow: 'auto'
-                        }}
-                    >
-                        <div className="p-2">
-                            <input
-                                type="text"
-                                className="form-control form-control-sm"
-                                placeholder="Search employees by name or ID..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                autoFocus
-                            />
-                        </div>
-
-                        {filteredEmployees.length === 0 ? (
-                            <div className="dropdown-item-text text-muted text-center py-3">
-                                No employees found for this company
-                            </div>
-                        ) : (
-                            filteredEmployees.map(employee => (
-                                <button
-                                    key={employee.employee_id}
-                                    type="button"
-                                    className="dropdown-item d-flex align-items-center"
-                                    onClick={() => handleSelect(employee)}
-                                >
-                                    <div className="me-2">
-                                        <div className="avatar-xs bg-light rounded-circle d-flex align-items-center justify-content-center">
-                                            <IconifyIcon icon="solar:user-broken" className="text-muted fs-12" />
-                                        </div>
-                                    </div>
-                                    <div className="flex-grow-1">
-                                        <div className="fw-medium">
-                                            {employee.employee_full_name}
-                                        </div>
-                                        <small className="text-muted">ID: {employee.employee_id}</small>
-                                    </div>
-                                </button>
-                            ))
-                        )}
-                    </div>
-                )}
-            </div>
-        );
-    };
-
-    // Form Handlers
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
-        // Clear validation error for this field
-        if (validationErrors[name]) {
-            setValidationErrors(prev => ({
-                ...prev,
-                [name]: ''
-            }));
-        }
-    };
-
-    const handleEmployeeSelect = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
-        // Clear validation error for this field
-        if (validationErrors[name]) {
-            setValidationErrors(prev => ({
-                ...prev,
-                [name]: ''
-            }));
-        }
-    };
-
-    const validateForm = () => {
-        const errors = {};
-
-        if (!formData.employee) {
-            errors.employee = 'Employee is required';
-        }
-        if (!formData.number_of_days_requested || formData.number_of_days_requested <= 0) {
-            errors.number_of_days_requested = 'Number of days must be greater than 0';
-        }
-
-        setValidationErrors(errors);
-        return Object.keys(errors).length === 0;
-    };
-
-    const resetForm = () => {
-        setFormData({
-            employee: '',
-            number_of_days_requested: '',
-            status: 'Pending'
-        });
-        setValidationErrors({});
-        setModalError('');
-        setSelectedRequest(null);
-    };
-
-    const handleOpenModal = (mode, request = null) => {
-        setModalMode(mode);
-        if (request) {
-            setSelectedRequest(request);
-            setFormData({
-                employee: request.employee || '', // This is employee_id string
-                number_of_days_requested: request.number_of_days_requested || '',
-                status: request.status || 'Pending'
-            });
-        } else {
-            resetForm();
-        }
-        setShowModal(true);
-    };
-
-    const handleCloseModal = () => {
-        setShowModal(false);
-        setModalError('');
-        resetForm();
-    };
-
-    const handleCreateRequest = async () => {
-        if (!validateForm()) {
-            setModalError('Please fill all required fields correctly');
-            return;
-        }
-
-        try {
-            setSubmitting(true);
-            setModalError(''); // Clear previous errors
-
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment/hr/create/`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
+    // 4. Cascading Dropdown Schema & URL Sync
+    const dropdownConfig = useMemo(
+        () => ({
+            company: {
+                value: company,
+                queryParamKey: 'company_id',
+            },
+            employee: {
+                dependsOn: 'company',
+                apiKey: 'employee',
+                queryParamKey: 'employee_id',
+                responseKey: 'employees',
+                searchParam: 'employee_search',
+                pageParam: 'employees_page',
+                label: 'Employee',
+                valueKey: 'employee_id',
+                labelKey: (emp) => {
+                    const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
+                        .filter(Boolean)
+                        .join(' ');
+                    return `${name || emp.employee_id} (${emp.employee_id})`;
                 },
-                body: JSON.stringify({
-                    employee: formData.employee,
-                    number_of_days_requested: parseInt(formData.number_of_days_requested)
-                })
-            });
+            },
+            status: {
+                apiKey: 'static',
+                queryParamKey: 'status',
+                label: 'Status',
+                options: staticUtils.statusOptions,
+                isStatic: true,
+            },
+            year: {
+                apiKey: 'static',
+                queryParamKey: 'year',
+                label: 'Year',
+                isStatic: true,
+            },
+        }),
+        [company, staticUtils.statusOptions]
+    );
 
-            const data = await response.json();
+    const {
+        appliedFilters,
+        fields,
+        handleFilterChange,
+        handleClearFilters,
+        searchText,
+        setSearchText,
+        pageNo,
+        pageSize,
+        activeFilters,
+        activeFilterCount,
+        patchUrl,
+    } = useDependencyDropdowns(hrEncashmentApi.getUtils, dropdownConfig, {
+        defaultPageSize: 20,
+    });
 
-            if (response.ok) {
-                showAlert('Encashment request created successfully', 'success');
-                handleCloseModal();
-                fetchEncashmentRequests();
-            } else {
-                // Handle different error formats
-                let errorMessage = 'Failed to create encashment request';
+    // 5. Paginated List Fetching
+    const {
+        dataList: requests,
+        pagination,
+        loading: tableLoading,
+        apiError,
+        setApiError,
+        fetchList,
+    } = useFetchList(hrEncashmentApi.get, {
+        companyId: company,
+        page: pageNo,
+        pageSize: pageSize,
+        filters: activeFilters,
+        passAsObject: true,
+        autoFetch: Boolean(company) && !companyLoading,
+        errorMessage: 'Failed to fetch encashment records.',
+    });
 
-                if (data.error) {
-                    // Handle {error: "message"} format
-                    if (typeof data.error === 'string') {
-                        errorMessage = data.error;
-                    } else if (data.error.non_field_errors) {
-                        // Handle {error: {non_field_errors: ["message"]}} format
-                        errorMessage = Array.isArray(data.error.non_field_errors)
-                            ? data.error.non_field_errors.join(', ')
-                            : data.error.non_field_errors;
-                    }
-                } else if (data.non_field_errors) {
-                    // Handle {non_field_errors: ["message"]} format
-                    errorMessage = Array.isArray(data.non_field_errors)
-                        ? data.non_field_errors.join(', ')
-                        : data.non_field_errors;
-                }
+    // 6. Record Actions (View Navigation, Record Audit History, Model History)
+    const createModal = useModal();
+    const [submitting, setSubmitting] = useState(false);
 
-                setModalError(errorMessage);
-            }
-        } catch (error) {
-            console.error('Error creating encashment request:', error);
-            setModalError('Error creating encashment request. Please try again.');
-        } finally {
-            setSubmitting(false);
-        }
-    };
+    const recordActions = useRecordActions({
+        modelName: 'Encashment Request',
+        basePath: '/leave-management/hr-encashment',
+        selectedCompany: company,
+        historyApiFn: hrEncashmentApi.getHistory,
+        modelHistoryApiFn: hrEncashmentApi.getModelHistory,
+        recordLabel: (row) =>
+            row?.employee_details?.employee_full_name
+                ? `${row.employee_details.employee_full_name} (Request #${row.id})`
+                : `Request #${row?.id}`,
+    });
 
-    const handleUpdateRequest = async () => {
-        if (!validateForm()) {
-            setModalError('Please fill all required fields correctly');
-            return;
-        }
+    // 7. Table Configuration (Only View Details & Record Audit History on list page)
+    const { columns, actions } = useHREncashmentTableConfig({
+        can,
+        onView: recordActions.handleView,
+        onHistory: recordActions.recordHistoryModal.show,
+    });
 
+    // 8. Create Handler
+    const handleCreate = async (formData) => {
+        setSubmitting(true);
         try {
-            setSubmitting(true);
-            setModalError(''); // Clear previous errors
-
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment/hr/${selectedRequest.id}/update/`, {
-                method: 'PUT',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    employee: formData.employee,
-                    number_of_days_requested: parseInt(formData.number_of_days_requested)
-                })
-            });
-
-            const data = await response.json();
-
-            if (response.ok) {
-                showAlert('Encashment request updated successfully', 'success');
-                handleCloseModal();
-                fetchEncashmentRequests();
+            const res = await hrEncashmentApi.create(formData);
+            showToast('Encashment request created successfully.', 'success');
+            createModal.hide();
+            if (res && res.id) {
+                router.push(`/leave-management/hr-encashment/${res.id}`);
             } else {
-                // Handle different error formats
-                let errorMessage = 'Failed to update encashment request';
-
-                if (data.error) {
-                    // Handle {error: "message"} format
-                    if (typeof data.error === 'string') {
-                        errorMessage = data.error;
-                    } else if (data.error.non_field_errors) {
-                        // Handle {error: {non_field_errors: ["message"]}} format
-                        errorMessage = Array.isArray(data.error.non_field_errors)
-                            ? data.error.non_field_errors.join(', ')
-                            : data.error.non_field_errors;
-                    }
-                } else if (data.non_field_errors) {
-                    // Handle {non_field_errors: ["message"]} format
-                    errorMessage = Array.isArray(data.non_field_errors)
-                        ? data.non_field_errors.join(', ')
-                        : data.non_field_errors;
-                }
-
-                setModalError(errorMessage);
+                fetchList(company, pageNo, pageSize, activeFilters);
             }
-        } catch (error) {
-            console.error('Error updating encashment request:', error);
-            setModalError('Error updating encashment request. Please try again.');
+        } catch (err) {
+            let errorText = err.message || 'Failed to create encashment request.';
+            try {
+                const parsed = JSON.parse(err.message);
+                if (parsed.non_field_errors) {
+                    errorText = Array.isArray(parsed.non_field_errors)
+                        ? parsed.non_field_errors.join('; ')
+                        : parsed.non_field_errors;
+                } else if (parsed.detail || parsed.error) {
+                    errorText = parsed.detail || parsed.error;
+                }
+            } catch (_) {}
+            showToast(errorText, 'danger');
         } finally {
             setSubmitting(false);
         }
     };
-
-    const handleDeleteRequest = async (requestId) => {
-        try {
-            setSubmitting(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment/hr/${requestId}/delete/`, {
-                method: 'DELETE',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                }
-            });
-
-            const data = await response.json();
-
-            if (response.ok) {
-                showAlert('Encashment request deleted successfully', 'success');
-                fetchEncashmentRequests();
-            } else {
-                showAlert(data.error || 'Failed to delete encashment request', 'danger');
-            }
-        } catch (error) {
-            console.error('Error deleting encashment request:', error);
-            showAlert('Error deleting encashment request', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    const handleViewDetails = (request) => {
-        setSelectedRequest(request);
-        setShowDetailsModal(true);
-    };
-
-    // Status badge helper
-    const getStatusBadge = (status) => {
-        const statusConfig = {
-            'Pending': { bg: 'warning', icon: 'solar:clock-circle-broken' },
-            'Approved': { bg: 'success', icon: 'solar:check-circle-broken' },
-            'Rejected': { bg: 'danger', icon: 'solar:close-circle-broken' },
-            'Cancelled': { bg: 'secondary', icon: 'solar:forbidden-circle-broken' }
-        };
-
-        const config = statusConfig[status] || statusConfig['Pending'];
-
-        return (
-            <Badge bg={config.bg} className="d-flex align-items-center gap-1" style={{ width: 'fit-content' }}>
-                <IconifyIcon icon={config.icon} />
-                {status}
-            </Badge>
-        );
-    };
-
-    // Calculate statistics
-    const statistics = useMemo(() => {
-        const stats = {
-            total: filteredRequests.length,
-            pending: filteredRequests.filter(r => r.status === 'Pending').length,
-            approved: filteredRequests.filter(r => r.status === 'Approved').length,
-            rejected: filteredRequests.filter(r => r.status === 'Rejected').length,
-            totalDays: filteredRequests.reduce((sum, r) => sum + (r.number_of_days_requested || 0), 0),
-            totalAmount: filteredRequests.reduce((sum, r) => sum + parseFloat(r.total_amount_encashed || 0), 0)
-        };
-        return stats;
-    }, [filteredRequests]);
 
     return (
-        <PageAccessGuard featureName="hr-encashment" requiredAction="view">
-            <>
-                <PageTitle title="HR Encashment Management" />
+        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+            <ModuleStateGuard
+                apiError={apiError}
+                setApiError={setApiError}
+                initLoading={permissionsLoading || companyLoading || utilsLoading}
+                subName="Leave Management"
+                title="Employee Encashment Management"
+            >
+                <PageTitle title="Employee Encashment Management" subName="Leave Management" />
 
-                {/* Alert */}
-                {alert.show && (
-                    <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                        <div className="d-flex align-items-center">
-                            <IconifyIcon
-                                icon={alert.type === 'success' ? 'solar:check-circle-broken' : 'solar:danger-circle-broken'}
-                                className="me-2"
-                            />
-                            {alert.message}
-                        </div>
-                    </Alert>
-                )}
+                <Row>
+                    <Col xl={12}>
+                        {/* High-Density Cascading Filter Bar */}
+                        <HREncashmentFilters
+                            companyOptions={companies}
+                            company={company}
+                            onCompanyChange={handleCompanyChange}
+                            fields={fields}
+                            onFilterChange={handleFilterChange}
+                            onResetFilters={handleClearFilters}
+                            statusOptions={staticUtils.statusOptions}
+                            year={activeFilters.year || ''}
+                            activeFilterCount={activeFilterCount}
+                            appliedFilters={appliedFilters}
+                            canCreate={can.create}
+                            canAuditViewModel={can.auditViewModel !== false}
+                            onCreateClick={createModal.show}
+                            onOpenHistory={recordActions.modelHistoryModal.show}
+                        />
 
-                {/* Statistics Cards */}
-                <Row className="mb-4">
-                    <Col lg={3} md={6} className="mb-3">
-                        <Card className="border-0 shadow-sm">
-                            <CardBody>
-                                <div className="d-flex align-items-center justify-content-between">
-                                    <div>
-                                        <p className="text-muted mb-1 small">Total Requests</p>
-                                        <h3 className="mb-0">{statistics.total}</h3>
-                                    </div>
-                                    <div className="bg-primary bg-opacity-10 p-3 rounded">
-                                        <IconifyIcon icon="solar:document-text-broken" className="text-primary" fontSize="24px" />
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col lg={3} md={6} className="mb-3">
-                        <Card className="border-0 shadow-sm">
-                            <CardBody>
-                                <div className="d-flex align-items-center justify-content-between">
-                                    <div>
-                                        <p className="text-muted mb-1 small">Pending</p>
-                                        <h3 className="mb-0">{statistics.pending}</h3>
-                                    </div>
-                                    <div className="bg-warning bg-opacity-10 p-3 rounded">
-                                        <IconifyIcon icon="solar:clock-circle-broken" className="text-warning" fontSize="24px" />
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col lg={3} md={6} className="mb-3">
-                        <Card className="border-0 shadow-sm">
-                            <CardBody>
-                                <div className="d-flex align-items-center justify-content-between">
-                                    <div>
-                                        <p className="text-muted mb-1 small">Total Days</p>
-                                        <h3 className="mb-0">{statistics.totalDays}</h3>
-                                    </div>
-                                    <div className="bg-info bg-opacity-10 p-3 rounded">
-                                        <IconifyIcon icon="solar:calendar-broken" className="text-info" fontSize="24px" />
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col lg={3} md={6} className="mb-3">
-                        <Card className="border-0 shadow-sm">
-                            <CardBody>
-                                <div className="d-flex align-items-center justify-content-between">
-                                    <div>
-                                        <p className="text-muted mb-1 small">Total Amount</p>
-                                        <h3 className="mb-0">৳{statistics.totalAmount.toFixed(2)}</h3>
-                                    </div>
-                                    <div className="bg-success bg-opacity-10 p-3 rounded">
-                                        <IconifyIcon icon="solar:dollar-broken" className="text-success" fontSize="24px" />
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
+                        {/* Paginated Data Grid */}
+                        <SmartTableSection
+                            data={requests}
+                            columns={columns}
+                            actions={actions}
+                            can={can}
+                            pagination={pagination}
+                            tableLoading={tableLoading}
+                            searchText={searchText}
+                            onSearchChange={setSearchText}
+                            searchPlaceholder="Search by name, employee id..."
+                            pageSize={pageSize}
+                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageChange={(p) => patchUrl({ page: String(p) })}
+                            company={company}
+                            onRowClick={recordActions.handleView}
+                            emptyMessage="No encashment records found for the selected company and filters."
+                        />
                     </Col>
                 </Row>
 
-                {/* Filters and Actions */}
-                <Card className="border-0 shadow-sm mb-4">
-                    <CardBody>
-                        <Row className="g-3">
-                            {/* Search */}
-                            <Col lg={3} md={6}>
-                                <Form.Group>
-                                    <Form.Label className="mb-1">
-                                        <IconifyIcon icon="solar:magnifer-broken" className="me-1" />
-                                        Search
-                                    </Form.Label>
-                                    <InputGroup>
-                                        <InputGroup.Text className="bg-white">
-                                            <IconifyIcon icon="solar:magnifer-broken" />
-                                        </InputGroup.Text>
-                                        <Form.Control
-                                            placeholder="Search by employee name or ID"
-                                            value={searchTerm}
-                                            onChange={(e) => setSearchTerm(e.target.value)}
-                                        />
-                                    </InputGroup>
-                                </Form.Group>
-                            </Col>
+                {/* Create Encashment Modal */}
+                <CreateHREncashmentModal
+                    show={createModal.open}
+                    onHide={createModal.hide}
+                    onSubmit={handleCreate}
+                    companies={companies}
+                    preselectedCompany={company}
+                    submitting={submitting}
+                />
 
-                            {/* Year Filter */}
-                            <Col lg={2} md={4} sm={6}>
-                                <Form.Group>
-                                    <Form.Label className="mb-1">
-                                        <IconifyIcon icon="solar:calendar-broken" className="me-1" />
-                                        Year
-                                    </Form.Label>
-                                    <Form.Select
-                                        value={selectedYear}
-                                        onChange={(e) => setSelectedYear(e.target.value)}
-                                    >
-                                        {yearOptions.map(year => (
-                                            <option key={year.value} value={year.value}>{year.label}</option>
-                                        ))}
-                                    </Form.Select>
-                                </Form.Group>
-                            </Col>
-
-                            {/* Status Filter */}
-                            <Col lg={2} md={4} sm={6}>
-                                <Form.Group>
-                                    <Form.Label className="mb-1">
-                                        <IconifyIcon icon="solar:filter-broken" className="me-1" />
-                                        Status
-                                    </Form.Label>
-                                    <Form.Select
-                                        value={selectedStatus}
-                                        onChange={(e) => setSelectedStatus(e.target.value)}
-                                    >
-                                        {statusOptions.map(status => (
-                                            <option key={status.value} value={status.value}>{status.label}</option>
-                                        ))}
-                                    </Form.Select>
-                                </Form.Group>
-                            </Col>
-
-                            {/* Create Button */}
-                            {uiPermissions.canCreate && (
-                                <Col md={2} className="d-flex align-items-end">
-                                    <AppButton
-                                        variant="primary"
-                                        className="w-100"
-                                        onClick={() => handleOpenModal('create')}
-                                    >
-                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                        Create
-                                    </AppButton>
-                                </Col>
-                            )}
-                        </Row>
-                    </CardBody>
-                </Card>
-
-                {/* Table */}
-                <Card className="border-0 shadow-sm">
-                    <CardBody className="p-0">
-                        {loading ? (
-                            <div className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-3 text-muted">Loading encashment requests...</p>
-                            </div>
-                        ) : filteredRequests.length === 0 ? (
-                            <div className="text-center py-5">
-                                <IconifyIcon icon="solar:inbox-broken" fontSize="48px" className="text-muted mb-3" />
-                                <p className="text-muted">No encashment requests found</p>
-                            </div>
-                        ) : (
-                            <div className="table-responsive">
-                                <Table hover className="mb-0">
-                                    <thead className="bg-light">
-                                        <tr>
-                                            <th className="border-0 small">#</th>
-                                            <th className="border-0 small">Employee</th>
-                                            <th className="border-0 small">Days Requested</th>
-                                            <th className="border-0 small">Amount</th>
-                                            <th className="border-0 small">Status</th>
-                                            <th className="border-0 small">Created At</th>
-                                            <th className="border-0 small text-center">Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {filteredRequests.map((request, index) => (
-                                            <tr key={request.id}>
-                                                <td className="small">{index + 1}</td>
-                                                <td className="small">
-                                                    <div>
-                                                        <div className="fw-semibold">{request.employee_name}</div>
-                                                        <small className="text-muted">{request.employee}</small>
-                                                    </div>
-                                                </td>
-                                                <td className="small">{request.number_of_days_requested}</td>
-                                                <td className="small">৳{parseFloat(request.total_amount_encashed || 0).toFixed(2)}</td>
-                                                <td className="small">{getStatusBadge(request.status)}</td>
-                                                <td className="small">
-                                                    {new Date(request.created_at).toLocaleDateString('en-US', {
-                                                        year: 'numeric',
-                                                        month: 'short',
-                                                        day: 'numeric'
-                                                    })}
-                                                </td>
-                                                <td className="small">
-                                                    <div className="d-flex gap-2 justify-content-center">
-                                                        <AppButton
-                                                            variant="outline-info"
-                                                            size="sm"
-                                                            onClick={() => handleViewDetails(request)}
-                                                            title="View Details"
-                                                        >
-                                                            <IconifyIcon icon="solar:eye-broken" />
-                                                        </AppButton>
-                                                        {uiPermissions.canUpdate && request.status === 'Pending' && (
-                                                            <AppButton
-                                                                variant="outline-warning"
-                                                                size="sm"
-                                                                onClick={() => handleOpenModal('edit', request)}
-                                                                title="Edit"
-                                                            >
-                                                                <IconifyIcon icon="solar:pen-broken" />
-                                                            </AppButton>
-                                                        )}
-                                                        {uiPermissions.canDelete && request.status === 'Pending' && (
-                                                            <AppButton
-                                                                variant="outline-danger"
-                                                                size="sm"
-                                                                onClick={() => handleConfirmAction('delete', request)}
-                                                                title="Delete"
-                                                            >
-                                                                <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                            </AppButton>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </Table>
-                            </div>
-                        )}
-                    </CardBody>
-                </Card>
-
-                {/* Create/Edit Modal */}
-                <Modal show={showModal} onHide={handleCloseModal} size="lg" centered>
-                    <Modal.Header closeButton className="border-0 pb-0">
-                        <Modal.Title>
-                            <div className="d-flex align-items-center">
-                                <IconifyIcon
-                                    icon={modalMode === 'create' ? 'solar:add-circle-broken' : 'solar:pen-broken'}
-                                    className="me-2 text-primary"
-                                    fontSize="24px"
-                                />
-                                {modalMode === 'create' ? 'Create Encashment Request' : 'Edit Encashment Request'}
-                            </div>
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        {/* Error Alert */}
-                        {modalError && (
-                            <Alert variant="danger" dismissible onClose={() => setModalError('')} className="mb-3">
-                                <div className="d-flex align-items-start">
-                                    <IconifyIcon icon="solar:danger-circle-broken" className="me-2 mt-1" />
-                                    <div>{modalError}</div>
-                                </div>
-                            </Alert>
-                        )}
-
-                        <Form>
-                            <Row>
-                                {/* Employee Selection with SearchableDropdown */}
-                                <Col md={6} className="mb-3">
-                                    <Form.Group>
-                                        <Form.Label className="d-flex align-items-center">
-                                            <IconifyIcon icon="solar:user-broken" className="me-2" />
-                                            Employee <span className="text-danger ms-1">*</span>
-                                        </Form.Label>
-                                        <SearchableEmployeeDropdown
-                                            employees={filteredEmployees}
-                                            value={formData.employee}
-                                            onChange={handleEmployeeSelect}
-                                            placeholder="Select Employee"
-                                            isInvalid={!!validationErrors.employee}
-                                            name="employee"
-                                            disabled={modalMode === 'edit'}
-                                        />
-                                        {validationErrors.employee && (
-                                            <div className="invalid-feedback d-block">
-                                                {validationErrors.employee}
-                                            </div>
-                                        )}
-                                    </Form.Group>
-                                </Col>
-
-                                {/* Number of Days */}
-                                <Col md={6} className="mb-3">
-                                    <Form.Group>
-                                        <Form.Label className="d-flex align-items-center">
-                                            <IconifyIcon icon="solar:calendar-broken" className="me-2" />
-                                            Number of Days <span className="text-danger ms-1">*</span>
-                                        </Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            name="number_of_days_requested"
-                                            value={formData.number_of_days_requested}
-                                            onChange={handleInputChange}
-                                            isInvalid={!!validationErrors.number_of_days_requested}
-                                            placeholder="Enter number of days"
-                                            min="1"
-                                        />
-                                        <Form.Control.Feedback type="invalid">
-                                            {validationErrors.number_of_days_requested}
-                                        </Form.Control.Feedback>
-                                    </Form.Group>
-                                </Col>
-
-                                {/* Status (for edit mode) */}
-                                {modalMode === 'edit' && (
-                                    <Col md={6} className="mb-3">
-                                        <Form.Group>
-                                            <Form.Label className="d-flex align-items-center">
-                                                <IconifyIcon icon="solar:flag-broken" className="me-2" />
-                                                Status
-                                            </Form.Label>
-                                            <Form.Control
-                                                type="text"
-                                                value={formData.status}
-                                                disabled
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                )}
-                            </Row>
-                        </Form>
-                    </Modal.Body>
-                    <Modal.Footer className="border-0 pt-0">
-                        <AppButton variant="outline-secondary" onClick={handleCloseModal} disabled={submitting}>
-                            <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
-                            Cancel
-                        </AppButton>
-                        <AppButton
-                            variant="primary"
-                            onClick={modalMode === 'create' ? handleCreateRequest : handleUpdateRequest}
-                            disabled={submitting}
-                        >
-                            {submitting ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="me-2" />
-                                    {modalMode === 'create' ? 'Creating...' : 'Updating...'}
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon={modalMode === 'create' ? 'solar:add-circle-broken' : 'solar:diskette-broken'} className="me-2" />
-                                    {modalMode === 'create' ? 'Create Request' : 'Update Request'}
-                                </>
-                            )}
-                        </AppButton>
-                    </Modal.Footer>
-                </Modal>
-
-                {/* Details Modal */}
-                <Modal show={showDetailsModal} onHide={() => setShowDetailsModal(false)} size="lg" centered>
-                    <Modal.Header closeButton className="border-0 pb-0">
-                        <Modal.Title>
-                            <div className="d-flex align-items-center">
-                                <IconifyIcon icon="solar:document-text-broken" className="me-2 text-info" fontSize="24px" />
-                                Encashment Request Details
-                            </div>
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        {selectedRequest && (
-                            <div>
-                                <Row className="mb-3">
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <small className="text-muted d-flex align-items-center mb-1">
-                                                <IconifyIcon icon="solar:user-broken" className="me-2" />
-                                                Employee
-                                            </small>
-                                            <div className="fw-semibold">{selectedRequest.employee_name}</div>
-                                            <small className="text-muted">{selectedRequest.employee}</small>
-                                        </div>
-                                    </Col>
-                                </Row>
-
-                                <Row className="mb-3">
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <small className="text-muted d-flex align-items-center mb-1">
-                                                <IconifyIcon icon="solar:calendar-broken" className="me-2" />
-                                                Days Requested
-                                            </small>
-                                            <div className="fw-semibold">{selectedRequest.number_of_days_requested} days</div>
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <small className="text-muted d-flex align-items-center mb-1">
-                                                <IconifyIcon icon="solar:dollar-broken" className="me-2" />
-                                                Total Amount
-                                            </small>
-                                            <div className="fw-semibold">৳{parseFloat(selectedRequest.total_amount_encashed || 0).toFixed(2)}</div>
-                                        </div>
-                                    </Col>
-                                </Row>
-
-                                <Row className="mb-3">
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <small className="text-muted d-flex align-items-center mb-1">
-                                                <IconifyIcon icon="solar:flag-broken" className="me-2" />
-                                                Status
-                                            </small>
-                                            <div>{getStatusBadge(selectedRequest.status)}</div>
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <small className="text-muted d-flex align-items-center mb-1">
-                                                <IconifyIcon icon="solar:calendar-mark-broken" className="me-2" />
-                                                Created At
-                                            </small>
-                                            <div className="fw-semibold">
-                                                {new Date(selectedRequest.created_at).toLocaleDateString('en-US', {
-                                                    year: 'numeric',
-                                                    month: 'long',
-                                                    day: 'numeric',
-                                                    hour: '2-digit',
-                                                    minute: '2-digit'
-                                                })}
-                                            </div>
-                                        </div>
-                                    </Col>
-                                </Row>
-                            </div>
-                        )}
-                    </Modal.Body>
-                    <Modal.Footer className="border-0 pt-0">
-                        <AppButton variant="outline-secondary" onClick={() => setShowDetailsModal(false)}>
-                            <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
-                            Close
-                        </AppButton>
-                    </Modal.Footer>
-                </Modal>
-
-                {/* Confirmation Modal */}
-                <Modal show={showConfirmModal} onHide={handleConfirmCancel} centered>
-                    <Modal.Header closeButton className="border-0 pb-0">
-                        <Modal.Title>
-                            <div className="d-flex align-items-center">
-                                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2 text-warning" fontSize="24px" />
-                                Confirm Action
-                            </div>
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        {confirmAction && (
-                            <p>
-                                Are you sure you want to {confirmAction.type} this encashment request for{' '}
-                                <strong>{confirmAction.request?.employee_name}</strong> ({confirmAction.request?.employee})?
-                            </p>
-                        )}
-                    </Modal.Body>
-                    <Modal.Footer className="border-0 pt-0">
-                        <AppButton variant="outline-secondary" onClick={handleConfirmCancel} disabled={submitting}>
-                            Cancel
-                        </AppButton>
-                        <AppButton
-                            variant={confirmAction?.type === 'delete' ? 'danger' : 'primary'}
-                            onClick={executeConfirmAction}
-                            disabled={submitting}
-                        >
-                            {submitting ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="me-2" />
-                                    Processing...
-                                </>
-                            ) : (
-                                <>Confirm</>
-                            )}
-                        </AppButton>
-                    </Modal.Footer>
-                </Modal>
-            </>
-        </PageAccessGuard >
+                {/* Record and Model Audit History Modals */}
+                <ModuleActionModals recordActions={recordActions} />
+            </ModuleStateGuard>
+        </PageAccessGuard>
     );
-};
-
-export default HREncashmentPage;
+}

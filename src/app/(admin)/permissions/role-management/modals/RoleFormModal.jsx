@@ -36,14 +36,15 @@ const RoleFormModal = ({ show, onHide, role, onSaved }) => {
     setSubmitting(true)
     setError('')
     try {
+      let saved
       if (isEdit) {
-        await roleApi.update(role.id, form)
+        saved = await roleApi.update(role.id, form)
         showToast('Role updated successfully.', 'success')
       } else {
-        await roleApi.create(form)
-        showToast('Role created successfully.', 'success')
+        saved = await roleApi.create(form)
+        showToast('Role created. Now choose what it can do.', 'success')
       }
-      onSaved?.()
+      onSaved?.(saved, { created: !isEdit })
       onHide()
     } catch (err) {
       setError(err.message || 'Failed to save role.')

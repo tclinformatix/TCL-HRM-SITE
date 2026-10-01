@@ -19,6 +19,7 @@ import { defaultPermissionApi } from '../utils/permissionApi'
 import AccessStatTiles from '../components/AccessStatTiles'
 import BulkOperationsLog from '../components/BulkOperationsLog'
 import PermissionMatrix from '../components/PermissionMatrix'
+import RoleAccessSummary from '../components/RoleAccessSummary'
 import usePermissionMatrix from '../hooks/usePermissionMatrix'
 
 const FEATURE_NAME = 'default-permissions'
@@ -26,6 +27,8 @@ const PAGE_SIZE = 25
 
 // The server pins this grid to the default employee role, so the id the hook
 // passes along only keys its state.
+const fetchDefaultMatrix = () => defaultPermissionApi.getMatrix({ compact: 1 })
+
 const DEFAULT_MATRIX_API = {
   get: (_scope, _id, params) => defaultPermissionApi.getMatrix(params),
   set: (payload) => defaultPermissionApi.setMatrix(payload),
@@ -52,7 +55,7 @@ const DefaultPermissionsPage = () => {
   const [applying, setApplying] = useState(false)
   const [operationsKey, setOperationsKey] = useState(0)
 
-  const [activeTab, setActiveTab] = useActiveTab('tab', 'permissions')
+  const [activeTab, setActiveTab] = useActiveTab('tab', 'summary')
 
   const loadSummary = useCallback(async () => {
     try {
@@ -167,6 +170,7 @@ const DefaultPermissionsPage = () => {
 
   const tabs = useMemo(
     () => [
+      { eventKey: 'summary', label: 'Summary', icon: 'solar:clipboard-list-broken' },
       { eventKey: 'permissions', label: 'Permissions', icon: 'solar:shield-check-broken', badge: summary?.permissions_count },
       { eventKey: 'coverage', label: 'Coverage', icon: 'solar:users-group-rounded-broken', badge: summary?.missing || undefined },
       { eventKey: 'history', label: 'History', icon: 'solar:history-broken' },
@@ -246,6 +250,16 @@ const DefaultPermissionsPage = () => {
 
         <Row className="mt-3">
           <Col xl={12}>
+            {activeTab === 'summary' && role && (
+              <RoleAccessSummary
+                roleId={role.id}
+                fetchMatrix={fetchDefaultMatrix}
+                refreshKey={operationsKey}
+                subjectLabel="The default role"
+                onEdit={can?.update ? () => setActiveTab('permissions') : undefined}
+              />
+            )}
+
             {activeTab === 'permissions' && role && (
               <PermissionMatrix
                 scope="role"

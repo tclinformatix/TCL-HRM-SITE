@@ -20,6 +20,7 @@ const ModalFooter = ({
   showCancel = true,
   extraRight = null,
   children,
+  submitType = 'submit',
 }) => {
   return (
     <Modal.Footer className={`gap-2 ${className}`}>
@@ -44,7 +45,7 @@ const ModalFooter = ({
             disabled={submitting || submitDisabled}
             loading={submitting}
             icon={submitIcon}
-            type={onSubmit ? 'button' : 'submit'}
+            type={submitType}
           >
             {submitLabel}
           </AppButton>
