@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, Suspense } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import NProgress from 'nprogress';
 
-export default function GlobalNavigationLoader() {
+function NavigationEvents() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -12,6 +12,11 @@ export default function GlobalNavigationLoader() {
   useEffect(() => {
     NProgress.done();
   }, [pathname, searchParams]);
+
+  return null;
+}
+
+export default function GlobalNavigationLoader() {
 
   useEffect(() => {
     // Intercept pushState & replaceState so router.push / router.replace triggers NProgress
@@ -41,5 +46,9 @@ export default function GlobalNavigationLoader() {
     };
   }, []);
 
-  return null;
+  return (
+    <Suspense fallback={null}>
+      <NavigationEvents />
+    </Suspense>
+  );
 }
