@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useRef, useCallback } from 'react'
 import { Modal, Form, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import ModalFooter from './ModalFooter'
@@ -37,6 +37,60 @@ const AppModal = ({
   onRefresh = null,
   refreshing = false,
 }) => {
+  const isSubmittingRef = useRef(false)
+
+  const handleFormSubmit = useCallback(
+    (e) => {
+      if (e && typeof e.preventDefault === 'function') {
+        e.preventDefault()
+      }
+      if (submitting || submitDisabled || loading) {
+        return
+      }
+      if (isSubmittingRef.current) return
+      isSubmittingRef.current = true
+      setTimeout(() => {
+        isSubmittingRef.current = false
+      }, 400)
+
+      if (typeof onSubmit === 'function') {
+        onSubmit(e)
+      }
+    },
+    [onSubmit, submitting, submitDisabled, loading]
+  )
+
+  const handleKeyDown = useCallback(
+    (e) => {
+      if (e.key === 'Enter') {
+        const target = e.target
+        const tagName = target?.tagName?.toLowerCase()
+
+        // Allow Enter inside textarea for multi-line inputs; don't hijack button/link clicks
+        if (tagName === 'textarea' || tagName === 'button' || tagName === 'a') {
+          return
+        }
+
+        // If the event was already prevented (e.g. dropdown selection, datepicker)
+        if (e.defaultPrevented) {
+          return
+        }
+
+        // If submit is disabled or currently processing, prevent enter from doing anything
+        if (submitting || submitDisabled || loading) {
+          e.preventDefault()
+          return
+        }
+
+        if (typeof onSubmit === 'function') {
+          e.preventDefault()
+          handleFormSubmit(e)
+        }
+      }
+    },
+    [handleFormSubmit, submitDisabled, submitting, loading, onSubmit]
+  )
+
   const modalBody = (
     <Modal.Body className={bodyClassName}>
       {loading ? (
@@ -59,7 +113,7 @@ const AppModal = ({
   const modalFooter = showFooter && (
     <ModalFooter
       onCancel={onHide}
-      onSubmit={onSubmit}
+      onSubmit={handleFormSubmit}
       submitLabel={submitLabel}
       cancelLabel={cancelLabel}
       submitting={submitting}
@@ -71,6 +125,7 @@ const AppModal = ({
       showSubmit={showSubmit && !loading}
       showCancel={showCancel}
       extraRight={extraRight}
+      submitType="submit"
     >
       {extraFooterContent}
     </ModalFooter>
@@ -112,15 +167,15 @@ const AppModal = ({
         </Modal.Title>
       </Modal.Header>
       {onSubmit ? (
-        <Form onSubmit={onSubmit}>
+        <Form onSubmit={handleFormSubmit} onKeyDown={handleKeyDown}>
           {modalBody}
           {modalFooter}
         </Form>
       ) : (
-        <>
+        <div onKeyDown={handleKeyDown}>
           {modalBody}
           {modalFooter}
-        </>
+        </div>
       )}
     </Modal>
   )
