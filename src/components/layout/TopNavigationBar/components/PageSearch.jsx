@@ -94,6 +94,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "employee-contact-information": "Employee Contact Information",
   "employee-educational-information": "Employee Educational Information",
   "employee-emergency-contact-information": "Employee Emergency Contact Information",
+  "employee-encashment": "My Encashment Requests",
   "employee-hierarchy": "Employee Hierarchy",
   "employee-id-settings": "Employee Id Settings",
   "employee-investment-management": "Employee Investment Management",
