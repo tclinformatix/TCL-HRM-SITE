@@ -386,30 +386,7 @@ export const MENU_ITEMS = [
         url: '/leave-management/my-leave-requests',
         parentKey: 'leave-management',
       },
-      {
-        key: 'encashment-signatory-layers',
-        label: 'Encashment Signatory Layers',
-        url: '/leave-management/encashment-signatory-layers',
-        parentKey: 'leave-management',
-      },
-      {
-        key: 'employee-encashment',
-        label: 'Employee Encashment',
-        url: '/leave-management/employee-encashment',
-        parentKey: 'leave-management',
-      },
-      {
-        key: 'encashment-approval',
-        label: 'Encashment Approval',
-        url: '/leave-management/encashment-approval',
-        parentKey: 'leave-management',
-      },
-      {
-        key: 'hr-encashment',
-        label: 'Encashment by HR',
-        url: '/leave-management/hr-encashment',
-        parentKey: 'leave-management',
-      },
+
       {
         key: 'leave-reports',
         label: 'Leave Reports',
