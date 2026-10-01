@@ -48,7 +48,7 @@ const getNotificationStyle = (type, title = '') => {
 const getTimeGroup = (timeAgo) => {
   if (!timeAgo) return 'Earlier';
   const lower = timeAgo.toLowerCase();
-  if (lower.includes('just now') || lower.includes('second') || lower.includes('minute')) return 'Just Now';
+  if (lower.includes('just now') || lower.includes('second') || lower.includes('minute')) return 'Recent';
   if (lower.includes('hour')) return 'Today';
   if (lower.includes('1 day') || lower.includes('yesterday')) return 'Yesterday';
   if (lower.includes('day') || lower.includes('week')) return 'This Week';
@@ -295,7 +295,7 @@ const Notifications = () => {
     grouped[group].push(n);
   });
 
-  const groupOrder = ['Just Now', 'Today', 'Yesterday', 'This Week', 'Earlier'];
+  const groupOrder = ['Recent', 'Today', 'Yesterday', 'This Week', 'Earlier'];
   const sortedGroups = groupOrder.filter((g) => grouped[g]);
 
   return (
