@@ -25,6 +25,7 @@ import {
   streamMessage,
   uploadAttachment,
 } from '@/utils/nexoraAiApi';
+import { conversationToOpen, newIdempotencyKey } from '@/utils/nexoraAiHelpers';
 
 const NexoraAIContext = createContext(null);
 
@@ -64,6 +65,9 @@ export function NexoraAIProvider({ children }) {
   }, []);
 
   const [pendingFiles, setPendingFiles] = useState([]);
+  // Bumped whenever the user acts -- sends, or answers a card. The transcript
+  // jumps to the bottom on it, even if they had scrolled up to read.
+  const [scrollSignal, setScrollSignal] = useState(0);
   const [showHistory, setShowHistory] = useState(false);
 
   // Held in a ref, not state: the stop button must reach the *current*
@@ -127,7 +131,7 @@ export function NexoraAIProvider({ children }) {
     }
   }, [rememberConversation]);
 
-  /** Load the sidebar and resume the last thread. Runs once per session. */
+  /** Load the sidebar and decide which thread to show. Runs once per page load. */
   const bootstrap = useCallback(async () => {
     if (loadedRef.current) return;
     loadedRef.current = true;
@@ -144,10 +148,10 @@ export function NexoraAIProvider({ children }) {
         /* ignore */
       }
 
-      // Prefer the thread they were last in; otherwise the most recent one.
-      // Only fall back to a blank panel when there is genuinely nothing.
-      const resume = rows.find((row) => row.id === remembered) || rows[0];
-      if (resume) await openThread(resume.id);
+      // A new chat after signing in; the thread in progress after a reload.
+      // See `conversationToOpen` -- the remembered id is cleared on sign-in.
+      const resume = conversationToOpen(rows, remembered);
+      if (resume) await openThread(resume);
     } catch (err) {
       setError(err.message);
     }
@@ -507,6 +511,7 @@ export function NexoraAIProvider({ children }) {
     setError(null);
     setPendingFiles([]);
     setRetryAt(null);
+    setScrollSignal((current) => current + 1);
 
     // The user's own bubble appears at once. Its id is provisional until the
     // server's `user_message` frame arrives with the real one.
@@ -578,6 +583,7 @@ export function NexoraAIProvider({ children }) {
     if (!conversationId || isStreaming) return;
 
     setError(null);
+    setScrollSignal((current) => current + 1);
     setMessages((current) =>
       current.map((message) => {
         const cards = message.interactions || [];
@@ -603,7 +609,7 @@ export function NexoraAIProvider({ children }) {
         values,
         // Per click, not per card: a retry of this click replays, while a
         // genuine second click on a still-open card is a new request.
-        idempotencyKey: `${interactionId}-${optionId}-${Date.now()}`,
+        idempotencyKey: newIdempotencyKey(),
         signal: controller.signal,
         onEvent: (event, data) => handleStreamEvent(event, data, {
           provisionalId: null,
@@ -666,12 +672,14 @@ removePendingFile,
 stop,
 respondTo,
 goTo,
+scrollSignal,
     clearError: () => { setError(null); setRetryAt(null); },
   }), [
     isOpen, open, close, toggle, hasSeenIntro, dismissIntro,
     conversations, conversationId, messages, isLoadingThread, isStreaming,
     error, retryAt, pendingFiles, showHistory, openThread, startNewConversation,
     archive, rename, attachFiles, removePendingFile, send, stop, respondTo, goTo,
+    scrollSignal,
   ]);
 
   return <NexoraAIContext.Provider value={value}>{children}</NexoraAIContext.Provider>;

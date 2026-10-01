@@ -15,15 +15,14 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { showToast } from '@/utils/toast';
 
-// Module-Specific API, Components, Modals, and Table Config
-import { hrEncashmentApi } from './utils/hrEncashmentApi';
-import HREncashmentFilters from './components/HREncashmentFilters';
-import { useHREncashmentTableConfig } from './hooks/useHREncashmentTableConfig';
-import CreateHREncashmentModal from './modals/CreateHREncashmentModal';
+import { employeeInvestmentManagementApi } from './utils/employeeInvestmentManagementApi';
+import EmployeeInvestmentManagementFilters from './components/EmployeeInvestmentManagementFilters';
+import { useEmployeeInvestmentManagementTableConfig } from './hooks/useEmployeeInvestmentManagementTableConfig';
+import CreateEmployeeInvestmentManagementModal from './modals/CreateEmployeeInvestmentManagementModal';
 
-const FEATURE_NAME = 'hr-encashment';
+const FEATURE_NAME = 'employee-investment-management';
 
-export default function HREncashmentManagementPage() {
+export default function EmployeeInvestmentManagementPage() {
     const router = useRouter();
 
     // 1. RBAC Permissions
@@ -38,35 +37,45 @@ export default function HREncashmentManagementPage() {
         loading: companyLoading,
         handleCompanyChange,
     } = useCompanyFilter(async () => {
-        const res = await hrEncashmentApi.getUtils({ static: 'true' });
+        const res = await employeeInvestmentManagementApi.getUtils({ static: 'true' });
         return res?.companies || [];
     });
 
-    // 3. Static Utilities (Statuses, etc.)
+    // 3. Static Utilities (Investment Types, Declaration Statuses) & Fiscal Years
     const [staticUtils, setStaticUtils] = useState({
+        investmentTypeOptions: [],
         statusOptions: [],
     });
-    const [utilsLoading, setUtilsLoading] = useState(true);
+
+    const fiscalYearOptions = useMemo(() => {
+        const currentYear = new Date().getFullYear();
+        return Array.from({ length: 7 }, (_, i) => {
+            const year = String(currentYear - 3 + i);
+            return { value: year, label: year };
+        });
+    }, []);
 
     useEffect(() => {
         const loadStaticUtils = async () => {
             try {
-                const res = await hrEncashmentApi.getUtils({ static: 'true' });
-                const statusOptions = Object.entries(res?.status || {}).map(([val, lbl]) => ({
+                const res = await employeeInvestmentManagementApi.getUtils({ static: 'true' });
+                const investmentTypeOptions = Object.entries(res?.investment_type || {}).map(([val, lbl]) => ({
                     value: val,
                     label: lbl,
                 }));
-                setStaticUtils({ statusOptions });
+                const statusOptions = Object.entries(res?.declaration_status || {}).map(([val, lbl]) => ({
+                    value: val,
+                    label: lbl,
+                }));
+                setStaticUtils({ investmentTypeOptions, statusOptions });
             } catch (err) {
-                console.error('[HREncashmentManagementPage] Failed to fetch static utils:', err);
-            } finally {
-                setUtilsLoading(false);
+                console.error('[EmployeeInvestmentManagementPage] Failed to fetch static utils:', err);
             }
         };
         loadStaticUtils();
     }, []);
 
-    // 4. Cascading Dropdown Schema & URL Sync
+    // 4. Cascading Dropdowns & URL Synchronization
     const dropdownConfig = useMemo(
         () => ({
             company: {
@@ -82,28 +91,26 @@ export default function HREncashmentManagementPage() {
                 pageParam: 'employees_page',
                 label: 'Employee',
                 valueKey: 'employee_id',
-                labelKey: (emp) => {
-                    const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
-                        .filter(Boolean)
-                        .join(' ');
-                    return `${name || emp.employee_id} (${emp.employee_id})`;
-                },
+                labelKey: (emp) =>
+                    [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ') +
+                    ' (' + emp.employee_id + ')',
+            },
+            fiscal_year: {
+                apiKey: 'static',
+                queryParamKey: 'fiscal_year',
+                label: 'Fiscal Year',
+                options: fiscalYearOptions,
+                isStatic: true,
             },
             status: {
                 apiKey: 'static',
                 queryParamKey: 'status',
-                label: 'Status',
+                label: 'Declaration Status',
                 options: staticUtils.statusOptions,
                 isStatic: true,
             },
-            year: {
-                apiKey: 'static',
-                queryParamKey: 'year',
-                label: 'Year',
-                isStatic: true,
-            },
         }),
-        [company, staticUtils.statusOptions]
+        [company, fiscalYearOptions, staticUtils.statusOptions]
     );
 
     const {
@@ -118,46 +125,46 @@ export default function HREncashmentManagementPage() {
         activeFilters,
         activeFilterCount,
         patchUrl,
-    } = useDependencyDropdowns(hrEncashmentApi.getUtils, dropdownConfig, {
+    } = useDependencyDropdowns(employeeInvestmentManagementApi.getUtils, dropdownConfig, {
         defaultPageSize: 20,
     });
 
     // 5. Paginated List Fetching
     const {
-        dataList: requests,
+        dataList: investments,
         pagination,
         loading: tableLoading,
         apiError,
         setApiError,
         fetchList,
-    } = useFetchList(hrEncashmentApi.get, {
+    } = useFetchList(employeeInvestmentManagementApi.get, {
         companyId: company,
         page: pageNo,
         pageSize: pageSize,
         filters: activeFilters,
         passAsObject: true,
         autoFetch: Boolean(company) && !companyLoading,
-        errorMessage: 'Failed to fetch encashment records.',
+        errorMessage: 'Failed to fetch investment records.',
     });
 
-    // 6. Record Actions (View Navigation, Record Audit History, Model History)
+    // 6. Record Actions (View Navigation, Record History, Model History)
     const createModal = useModal();
     const [submitting, setSubmitting] = useState(false);
 
     const recordActions = useRecordActions({
-        modelName: 'Encashment Request',
-        basePath: '/leave-management/hr-encashment',
+        modelName: 'Employee Investment',
+        basePath: '/investment/employee-investment-management',
         selectedCompany: company,
-        historyApiFn: hrEncashmentApi.getHistory,
-        modelHistoryApiFn: hrEncashmentApi.getModelHistory,
+        historyApiFn: employeeInvestmentManagementApi.getHistory,
+        modelHistoryApiFn: employeeInvestmentManagementApi.getModelHistory,
         recordLabel: (row) =>
             row?.employee_details?.employee_full_name
-                ? `${row.employee_details.employee_full_name} (Request #${row.id})`
-                : `Request #${row?.id}`,
+                ? `${row.employee_details.employee_full_name} (${row.investment_type_display || row.investment_type || 'Investment'})`
+                : 'Employee Investment',
     });
 
-    // 7. Table Configuration (Only View Details & Record Audit History on list page)
-    const { columns, actions } = useHREncashmentTableConfig({
+    // 7. Table Configuration (Only View Details & Record Audit History - NO inline edit/cancel/submit)
+    const { columns, actions } = useEmployeeInvestmentManagementTableConfig({
         can,
         onView: recordActions.handleView,
         onHistory: recordActions.recordHistoryModal.show,
@@ -167,27 +174,17 @@ export default function HREncashmentManagementPage() {
     const handleCreate = async (formData) => {
         setSubmitting(true);
         try {
-            const res = await hrEncashmentApi.create(formData);
-            showToast('Encashment request created successfully.', 'success');
+            const res = await employeeInvestmentManagementApi.create(formData);
+            showToast('Employee investment declared successfully.', 'success');
             createModal.hide();
             if (res && res.id) {
-                router.push(`/leave-management/hr-encashment/${res.id}`);
+                const companyParam = company ? `?company=${company}` : '';
+                router.push(`/investment/employee-investment-management/${res.id}${companyParam}`);
             } else {
                 fetchList(company, pageNo, pageSize, activeFilters);
             }
         } catch (err) {
-            let errorText = err.message || 'Failed to create encashment request.';
-            try {
-                const parsed = JSON.parse(err.message);
-                if (parsed.non_field_errors) {
-                    errorText = Array.isArray(parsed.non_field_errors)
-                        ? parsed.non_field_errors.join('; ')
-                        : parsed.non_field_errors;
-                } else if (parsed.detail || parsed.error) {
-                    errorText = parsed.detail || parsed.error;
-                }
-            } catch (_) {}
-            showToast(errorText, 'danger');
+            showToast(err.message || 'Failed to create employee investment.', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -198,16 +195,16 @@ export default function HREncashmentManagementPage() {
             <ModuleStateGuard
                 apiError={apiError}
                 setApiError={setApiError}
-                initLoading={permissionsLoading || companyLoading || utilsLoading}
-                subName="Leave Management"
-                title="Employee Encashment Management"
+                initLoading={permissionsLoading || companyLoading}
+                selectedCompany={company}
+                subName="Investment Management"
+                title="Employee Investment Management"
             >
-                <PageTitle title="Employee Encashment Management" subName="Leave Management" />
+                <PageTitle title="Employee Investment Management" />
 
                 <Row>
                     <Col xl={12}>
-                        {/* High-Density Cascading Filter Bar */}
-                        <HREncashmentFilters
+                        <EmployeeInvestmentManagementFilters
                             companyOptions={companies}
                             company={company}
                             onCompanyChange={handleCompanyChange}
@@ -215,47 +212,56 @@ export default function HREncashmentManagementPage() {
                             onFilterChange={handleFilterChange}
                             onResetFilters={handleClearFilters}
                             statusOptions={staticUtils.statusOptions}
-                            year={activeFilters.year || ''}
+                            fiscalYearOptions={fiscalYearOptions}
                             activeFilterCount={activeFilterCount}
                             appliedFilters={appliedFilters}
                             canCreate={can.create}
-                            canAuditViewModel={can.auditViewModel !== false}
+                            canAuditViewModel={can.auditViewModel}
                             onCreateClick={createModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                         />
 
-                        {/* Paginated Data Grid */}
                         <SmartTableSection
-                            data={requests}
+                            title="Employee Investment Declarations"
+                            titleIcon="solar:wallet-money-broken"
+                            data={investments}
                             columns={columns}
                             actions={actions}
                             can={can}
+                            searchPlaceholder="search by employee name, id"
                             pagination={pagination}
                             tableLoading={tableLoading}
                             searchText={searchText}
                             onSearchChange={setSearchText}
-                            searchPlaceholder="Search by name, employee id..."
                             pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageSizeChange={(size) =>
+                                patchUrl({
+                                    page_size: String(size),
+                                    page: '1',
+                                })
+                            }
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={recordActions.handleView}
-                            emptyMessage="No encashment records found for the selected company and filters."
+                            rowClassName="entity-list-row cursor-pointer"
+                            emptyText="No investment declarations found."
                         />
                     </Col>
                 </Row>
 
-                {/* Create Encashment Modal */}
-                <CreateHREncashmentModal
+                {/* Create Investment Modal */}
+                <CreateEmployeeInvestmentManagementModal
                     show={createModal.open}
                     onHide={createModal.hide}
                     onSubmit={handleCreate}
                     companies={companies}
                     preselectedCompany={company}
+                    investmentTypeOptions={staticUtils.investmentTypeOptions}
+                    fiscalYearOptions={fiscalYearOptions}
                     submitting={submitting}
                 />
 
-                {/* Record and Model Audit History Modals */}
+                {/* Global Action Modals (Record History & Model History) */}
                 <ModuleActionModals recordActions={recordActions} />
             </ModuleStateGuard>
         </PageAccessGuard>

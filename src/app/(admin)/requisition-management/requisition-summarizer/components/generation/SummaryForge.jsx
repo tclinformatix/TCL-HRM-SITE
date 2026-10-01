@@ -12,6 +12,7 @@ const MODE_CHIPS = {
   gpu: { icon: 'solar:bolt-bold-duotone', label: 'GPU accelerated', tone: 'success' },
   hybrid: { icon: 'solar:cpu-bolt-bold-duotone', label: 'GPU + CPU', tone: 'info' },
   cpu: { icon: 'solar:cpu-bold-duotone', label: 'CPU mode', tone: 'warning' },
+  hosted: { icon: 'solar:cloud-bolt-bold-duotone', label: 'Hosted model', tone: 'success' },
   configured: { icon: 'solar:settings-bold-duotone', label: 'Fixed concurrency', tone: 'secondary' },
   offline: { icon: 'solar:shield-check-bold-duotone', label: 'Exact template mode', tone: 'secondary' },
 }

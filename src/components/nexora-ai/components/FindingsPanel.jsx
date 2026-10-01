@@ -1,74 +1,135 @@
 'use client';
 
 /**
- * What the lookup actually returned.
+ * The rows behind the assistant's answer.
  *
- * The assistant's sentence above this is the model's retelling of a tool
- * result. The panel is the result.
+ * One answer, not two. The sentence in the bubble says what was asked; when
+ * the lookup returned a list, its rows sit under that sentence as a plain
+ * table -- part of the same message, not a second card repeating it. Cards are
+ * for things the user can act on.
  *
- * That distinction is the whole reason this component exists. The handlers in
- * `agent/tools/catalog/` compute and format their answers in Python on purpose
- * -- the totals are added up there, the leave types named there, the day counts
- * taken from HRM's own preview -- so that none of it depends on a language
- * model doing arithmetic or copying a table. But the result still had to reach
- * the user *through* the model, and a small one relays a four-row balance
- * faithfully about half the time. The rest of the time it is right but partial
- * ("18 days remaining"), or right but vague ("you have a mix of leave types").
- * Nothing is false; the answer just is not there.
+ * The server decides what is worth showing (`visibleFindings`): a result laid
+ * out as `display` becomes a table, and a result the model was told to relay
+ * in full (`show: false`) is not rendered at all. Older messages, stored
+ * before either field existed, keep the text block they were written with.
  *
- * So the data is rendered from the data. The model's sentence stays -- it reads
- * the question and says something useful about it -- but it is no longer the
- * only path by which a number reaches the screen.
- *
- * Rendered as plain text in a `pre-wrap` block, exactly like the bubble above,
- * and for a different reason than usual: this text came from Python rather than
- * from the model, but treating it as markup would still be interpreting a
- * string that has HRM's own content (leave type names, reasons people typed)
- * inside it. Same policy, no exceptions.
+ * Every cell is a string formatted in Python and rendered as text. The totals
+ * are added up there so that no figure depends on a language model copying a
+ * table, and none of it is treated as markup: it has HRM's and ERP's own
+ * content (names, reasons people typed) inside it.
  */
 import { useState } from 'react';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { visibleFindings } from '@/utils/nexoraAiHelpers';
 
 // Long answers collapse. A list of twenty pending approvals is worth having on
 // screen, and is not worth pushing the conversation out of view.
-const LONG = 6;
+const LONG_LINES = 6;
+const LONG_ROWS = 8;
+
+const More = ({ open, onToggle, label }) => (
+  <button type="button" className="nexora-ai-finding-more" onClick={onToggle}>
+    <IconifyIcon
+      icon={open ? 'ri:arrow-up-s-line' : 'ri:arrow-down-s-line'}
+      className="fs-14"
+    />
+    <span>{open ? 'Show less' : label}</span>
+  </button>
+);
+
+const FindingTable = ({ display }) => {
+  const [open, setOpen] = useState(false);
+  const { title, facts = [], columns = [], align = [], rows = [], notes = [] } = display;
+  const long = rows.length > LONG_ROWS;
+  const shown = long && !open ? rows.slice(0, LONG_ROWS) : rows;
+  const side = (index) => (align[index] === 'right' ? 'text-end' : undefined);
+
+  return (
+    <div className="nexora-ai-result">
+      {title && <div className="nexora-ai-result-title">{title}</div>}
+      {!!facts.length && (
+        <dl className="nexora-ai-result-facts">
+          {facts.map((fact) => (
+            <div key={fact.label}>
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <div className="nexora-ai-result-scroll">
+        <table className="nexora-ai-result-table">
+          {!!columns.length && (
+            <thead>
+              <tr>
+                {columns.map((column, index) => (
+                  <th key={column} className={side(index)}>{column}</th>
+                ))}
+              </tr>
+            </thead>
+          )}
+          <tbody>
+            {shown.map((row, rowIndex) => (
+              // eslint-disable-next-line react/no-array-index-key
+              <tr key={rowIndex}>
+                {row.map((cell, index) => (
+                  // eslint-disable-next-line react/no-array-index-key
+                  <td key={index} className={side(index)}>{cell}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {long && (
+        <More
+          open={open}
+          onToggle={() => setOpen((value) => !value)}
+          label={`Show all ${rows.length} rows`}
+        />
+      )}
+      {notes.map((note) => (
+        <div className="nexora-ai-result-note" key={note}>{note}</div>
+      ))}
+    </div>
+  );
+};
+
+const FindingText = ({ text }) => {
+  const [open, setOpen] = useState(false);
+  const lines = text.split('\n');
+  const long = lines.length > LONG_LINES;
+
+  return (
+    <div className="nexora-ai-finding">
+      <div className="nexora-ai-finding-body">
+        {long && !open ? lines.slice(0, LONG_LINES).join('\n') : text}
+      </div>
+      {long && (
+        <More
+          open={open}
+          onToggle={() => setOpen((value) => !value)}
+          label={`Show all ${lines.length} lines`}
+        />
+      )}
+    </div>
+  );
+};
 
 const FindingsPanel = ({ items }) => {
-  const [openAll, setOpenAll] = useState(false);
-  if (!items?.length) return null;
+  const findings = visibleFindings(items);
+  if (!findings.length) return null;
 
   return (
     <div className="nexora-ai-findings">
-      {items.map((finding, index) => {
-        const text = (finding?.text || '').trim();
-        if (!text) return null;
-
-        const lines = text.split('\n');
-        const long = lines.length > LONG;
-        const shown = long && !openAll ? lines.slice(0, LONG).join('\n') : text;
-
-        return (
-          <div className="nexora-ai-finding" key={`${finding.tool}-${index}`}>
-            <div className="nexora-ai-finding-body">{shown}</div>
-            {long && (
-              <button
-                type="button"
-                className="nexora-ai-finding-more"
-                onClick={() => setOpenAll((value) => !value)}
-              >
-                <IconifyIcon
-                  icon={openAll ? 'ri:arrow-up-s-line' : 'ri:arrow-down-s-line'}
-                  className="fs-14"
-                />
-                <span>
-                  {openAll ? 'Show less' : `Show all ${lines.length} lines`}
-                </span>
-              </button>
-            )}
-          </div>
-        );
-      })}
+      {findings.map((finding, index) => (
+        finding.display
+          // eslint-disable-next-line react/no-array-index-key
+          ? <FindingTable key={`${finding.tool}-${index}`} display={finding.display} />
+          // eslint-disable-next-line react/no-array-index-key
+          : <FindingText key={`${finding.tool}-${index}`} text={finding.text} />
+      ))}
     </div>
   );
 };

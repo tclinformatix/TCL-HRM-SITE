@@ -139,7 +139,7 @@ export default function MyInvestmentRequestsPage() {
 
     const recordActions = useRecordActions({
         modelName: 'Investment Request',
-        basePath: '/investment-management/employee-investment-requests',
+        basePath: '/investment/my-investment-requests',
         recordLabel: (row) => row?.investment_type_display || 'Investment Request',
     });
 
@@ -157,7 +157,7 @@ export default function MyInvestmentRequestsPage() {
             showToast('Investment request submitted successfully.', 'success');
             createModal.hide();
             if (res && res.id) {
-                router.push(`/investment-management/employee-investment-requests/${res.id}`);
+                router.push(`/investment/my-investment-requests/${res.id}`);
             } else {
                 fetchList(null, pageNo, pageSize, activeFilters);
             }

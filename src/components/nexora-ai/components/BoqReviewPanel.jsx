@@ -23,10 +23,18 @@
  * **Every value is rendered as text, never as markup**, exactly like the chat
  * bubble above it. These strings came out of a language model reading an
  * untrusted document; they are the *most* untrusted input in the panel.
+ *
+ * One more thing the panel asks for: **a work type and work breakdown for
+ * every line.** The BOQ screen will not save a line without them, and ERP
+ * itself does not check (the field is optional there so old data can be
+ * migrated), so an import that skipped them was a way to create lines the
+ * screen never would. One choice can be applied to every line; a line that
+ * belongs elsewhere is changed on its own row.
  */
 import { useMemo, useState } from 'react';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { missingWorkBreakdowns, withWorkBreakdowns } from '@/utils/nexoraAiHelpers';
 
 const FLAG_LABEL = {
   amount_mismatch: "Doesn't add up",
@@ -78,7 +86,28 @@ const EditableCell = ({ value, onChange, align, width }) => (
   />
 )
 
-const Row = ({ row, selected, onToggle, selectable, onEdit }) => {
+/** The work breakdown picker for one row, or for all of them. */
+const BreakdownSelect = ({ value, onChange, options, disabled, placeholder, label }) => (
+  <select
+    className="form-select form-select-sm nexora-ai-boq-breakdown"
+    value={value || ''}
+    onChange={(event) => onChange(event.target.value)}
+    disabled={disabled}
+    aria-label={label}
+  >
+    <option value="">{placeholder}</option>
+    {options.map((entry) => (
+      <option key={entry.code} value={entry.code}>
+        {entry.work_type ? `${entry.work_type} › ` : ''}{entry.name}
+      </option>
+    ))}
+  </select>
+);
+
+const Row = ({
+  row, selected, onToggle, selectable, onEdit,
+  breakdowns, onChooseBreakdown, disabled,
+}) => {
   const flagged = row.flag && row.flag !== 'ok';
   return (
     <tr className={flagged ? 'nexora-ai-boq-row is-flagged' : 'nexora-ai-boq-row'}>
@@ -142,6 +171,16 @@ const Row = ({ row, selected, onToggle, selectable, onEdit }) => {
           <td className="nexora-ai-boq-num">{money(row.rate)}</td>
         </>
       )}
+      <td className="nexora-ai-boq-breakdown-cell">
+        <BreakdownSelect
+          value={row.work_breakdown_code}
+          onChange={onChooseBreakdown}
+          options={breakdowns}
+          disabled={disabled || !breakdowns.length}
+          placeholder="Choose…"
+          label={`Work breakdown for ${row.item_name}`}
+        />
+      </td>
       <td className="nexora-ai-boq-page">p{row.page}</td>
     </tr>
   );
@@ -149,7 +188,7 @@ const Row = ({ row, selected, onToggle, selectable, onEdit }) => {
 
 const BoqReviewPanel = ({
   detail, onCommit, onDiscard, committing,
-  projects, works, worksLoading, targetsError,
+  projects, works, workBreakdowns, worksLoading, targetsError,
   project, onChooseProject,
   work, onChooseWork,
   boqTitle, onChangeBoqTitle, onAskForWork,
@@ -183,6 +222,12 @@ const BoqReviewPanel = ({
   // discard and look.
   const [fixes, setFixes] = useState({});
 
+  // The work breakdown each line falls under: one choice for every line, and
+  // any row's own choice over it.
+  const breakdowns = useMemo(() => workBreakdowns || [], [workBreakdowns]);
+  const [breakdownForAll, setBreakdownForAll] = useState('');
+  const [breakdownByRow, setBreakdownByRow] = useState({});
+
   const toggle = (key) => setIncluded((current) => {
     const next = new Set(current);
     if (next.has(key)) next.delete(key); else next.add(key);
@@ -198,17 +243,44 @@ const BoqReviewPanel = ({
   /** A flagged row as the person has left it. */
   const corrected = (row, index) => ({ ...row, ...(fixes[rowKey(row, index)] || {}) });
 
+  // Clean and flagged rows are indexed separately, so their keys are too.
+  const cleanKey = (row, index) => `c-${rowKey(row, index)}`;
+  const flaggedKey = (row, index) => `f-${rowKey(row, index)}`;
+
+  const chooseBreakdown = (key, code) => setBreakdownByRow((current) => ({
+    ...current, [key]: code,
+  }));
+
+  // A choice only counts if it is one of this project's breakdowns: changing
+  // project must not carry the previous project's codes along.
+  const known = useMemo(() => new Set(breakdowns.map((entry) => entry.code)), [breakdowns]);
+  const validForAll = known.has(breakdownForAll) ? breakdownForAll : '';
+  const validByRow = useMemo(() => Object.fromEntries(
+    Object.entries(breakdownByRow).filter(([, code]) => known.has(code)),
+  ), [breakdownByRow, known]);
+
+  const cleanRows = useMemo(
+    () => withWorkBreakdowns(clean, cleanKey, validByRow, validForAll),
+    [clean, validByRow, validForAll],
+  );
+  const flaggedRows = useMemo(
+    () => withWorkBreakdowns(
+      flagged.map((row, index) => corrected(row, index)),
+      flaggedKey, validByRow, validForAll,
+    ),
+    [flagged, fixes, validByRow, validForAll],
+  );
+
   const sending = useMemo(() => [
-    ...clean,
-    ...flagged
-      .map((row, index) => (included.has(rowKey(row, index))
-        ? corrected(row, index) : null))
-      .filter(Boolean),
-  ], [clean, flagged, included, fixes]);
+    ...cleanRows,
+    ...flaggedRows.filter((row, index) => included.has(rowKey(flagged[index], index))),
+  ], [cleanRows, flaggedRows, flagged, included]);
+
+  const missingBreakdown = missingWorkBreakdowns(sending);
 
   if (!detail) return null;
 
-  const shownClean = showAllClean ? clean : clean.slice(0, PREVIEW_CLEAN);
+  const shownClean = showAllClean ? cleanRows : cleanRows.slice(0, PREVIEW_CLEAN);
 
   return (
     <div className="nexora-ai-boq-review">
@@ -260,6 +332,7 @@ const BoqReviewPanel = ({
               <th className="nexora-ai-boq-num">Qty</th>
               <th>Unit</th>
               <th className="nexora-ai-boq-num">Rate</th>
+              <th>Work breakdown</th>
               <th>Page</th>
             </tr>
           </thead>
@@ -267,15 +340,27 @@ const BoqReviewPanel = ({
             {flagged.map((row, index) => (
               <Row
                 key={rowKey(row, index)}
-                row={corrected(row, index)}
+                row={flaggedRows[index]}
                 selectable
                 selected={included.has(rowKey(row, index))}
                 onToggle={() => toggle(rowKey(row, index))}
                 onEdit={(field, value) => edit(rowKey(row, index), field, value)}
+                breakdowns={breakdowns}
+                onChooseBreakdown={(code) => chooseBreakdown(flaggedKey(row, index), code)}
+                disabled={committing}
               />
             ))}
             {shownClean.map((row, index) => (
-              <Row key={`clean-${rowKey(row, index)}`} row={row} selectable={!!flagged.length} selected onToggle={() => {}} />
+              <Row
+                key={`clean-${rowKey(row, index)}`}
+                row={row}
+                selectable={!!flagged.length}
+                selected
+                onToggle={() => {}}
+                breakdowns={breakdowns}
+                onChooseBreakdown={(code) => chooseBreakdown(cleanKey(row, index), code)}
+                disabled={committing}
+              />
             ))}
           </tbody>
         </table>
@@ -373,6 +458,39 @@ const BoqReviewPanel = ({
         </label>
       )}
 
+      {/* Work type and work breakdown: mandatory on every line. One choice
+          covers the usual case -- a document is normally one kind of work --
+          and any row can be set differently in the table above. */}
+      {!!project && !worksLoading && (
+        <label className="nexora-ai-boq-target">
+          <span>Work breakdown for all lines</span>
+          <BreakdownSelect
+            value={validForAll}
+            onChange={setBreakdownForAll}
+            options={breakdowns}
+            disabled={committing || !breakdowns.length}
+            placeholder={breakdowns.length ? 'Choose a work type › breakdown…' : 'None set up'}
+            label="Work breakdown for all lines"
+          />
+        </label>
+      )}
+
+      {!!project && !worksLoading && !breakdowns.length && (
+        <div className="nexora-ai-boq-note is-error">
+          This project has no work type or work breakdown yet, and every BOQ
+          line needs one. Create them in Project Management, then come back
+          to this import.
+        </div>
+      )}
+
+      {!!breakdowns.length && !!sending.length && missingBreakdown > 0 && (
+        <div className="nexora-ai-boq-note is-muted">
+          {missingBreakdown} line{missingBreakdown === 1 ? '' : 's'} still
+          {missingBreakdown === 1 ? ' needs' : ' need'} a work breakdown before
+          this can be imported.
+        </div>
+      )}
+
       {!!targetsError && (
         <div className="nexora-ai-boq-note is-error">{targetsError}</div>
       )}
@@ -422,7 +540,7 @@ const BoqReviewPanel = ({
           type="button"
           className="btn btn-primary btn-sm"
           onClick={() => onCommit(sending)}
-          disabled={committing || !sending.length || !work || blocked}
+          disabled={committing || !sending.length || !work || blocked || missingBreakdown > 0}
         >
           {committing
             ? 'Sending…'

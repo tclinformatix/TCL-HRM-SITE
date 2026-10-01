@@ -64,6 +64,8 @@ const BoqIngestBlock = ({
   // "loading" rather than "none".
   const [projects, setProjects] = useState(null);
   const [works, setWorks] = useState(null);
+  // The chosen project's work breakdowns. Every line item needs one.
+  const [workBreakdowns, setWorkBreakdowns] = useState([]);
   const [worksLoading, setWorksLoading] = useState(false);
   const [targetsError, setTargetsError] = useState('');
   const [chosenProject, setChosenProject] = useState('');
@@ -90,16 +92,20 @@ const BoqIngestBlock = ({
   // one big list because ERP's work list is per project and capped -- see
   // `BOQExtractionTargetsView`.
   useEffect(() => {
-    if (!chosenProject) { setWorks(null); return undefined; }
+    if (!chosenProject) { setWorks(null); setWorkBreakdowns([]); return undefined; }
     const controller = new AbortController();
     setWorksLoading(true);
     setTargetsError('');
     getBoqExtractionTargets(extractionId, chosenProject, controller.signal)
-      .then((payload) => setWorks(payload?.data?.works || []))
+      .then((payload) => {
+        setWorks(payload?.data?.works || []);
+        setWorkBreakdowns(payload?.data?.work_breakdowns || []);
+      })
       .catch((caught) => {
         if (caught.name === 'AbortError') return;
         setTargetsError(caught.message || 'That project\u2019s works could not be loaded.');
         setWorks([]);
+        setWorkBreakdowns([]);
       })
       .finally(() => {
         if (!controller.signal.aborted) setWorksLoading(false);
@@ -285,6 +291,7 @@ const BoqIngestBlock = ({
           onDiscard={discard}
           projects={projects}
           works={works}
+          workBreakdowns={workBreakdowns}
           worksLoading={worksLoading}
           targetsError={targetsError}
           project={chosenProject}
