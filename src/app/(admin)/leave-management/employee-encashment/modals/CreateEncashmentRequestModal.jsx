@@ -186,14 +186,32 @@ const CreateEncashmentRequestModal = ({
                 {/* Number of Days Requested */}
                 <Col md={6}>
                     <Form.Group>
-                        <Form.Label className="fs-13 fw-semibold">
-                            Number of Days Requested <span className="text-danger">*</span>
-                        </Form.Label>
+                        <div className="d-flex align-items-center justify-content-between mb-1">
+                            <Form.Label className="fs-13 fw-semibold mb-0">
+                                Number of Days Requested <span className="text-danger">*</span>
+                            </Form.Label>
+                            {maxDays > 0 && (
+                                <span
+                                    className="badge fs-11 px-2 py-1 fw-bold"
+                                    style={
+                                        Number(formData.number_of_days_requested) > maxDays
+                                            ? { backgroundColor: '#dc2626', color: '#ffffff' }
+                                            : { backgroundColor: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.3)' }
+                                    }
+                                >
+                                    Max Allowed: {maxDays} {maxDays === 1 ? 'day' : 'days'}
+                                </span>
+                            )}
+                        </div>
                         <Form.Control
                             type="number"
                             min="1"
                             max={maxDays > 0 ? maxDays : undefined}
                             step="1"
+                            isInvalid={Boolean(
+                                (maxDays > 0 && Number(formData.number_of_days_requested) > maxDays) ||
+                                (formData.number_of_days_requested && Number(formData.number_of_days_requested) <= 0)
+                            )}
                             value={formData.number_of_days_requested}
                             onChange={(e) => {
                                 setErrorMsg('');
@@ -204,11 +222,40 @@ const CreateEncashmentRequestModal = ({
                             }}
                             required
                         />
-                        <Form.Text className="text-muted fs-11">
-                            {maxDays > 0
-                                ? `You can request up to ${maxDays} day(s).`
-                                : 'Enter the number of earned leave days to encash.'}
-                        </Form.Text>
+
+                        {maxDays > 0 && Number(formData.number_of_days_requested) > maxDays ? (
+                            <div
+                                className="mt-1 p-2 rounded-2 d-flex align-items-center gap-1 fs-12 fw-semibold"
+                                style={{
+                                    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                                    color: '#f87171',
+                                    border: '1px solid rgba(239, 68, 68, 0.35)',
+                                }}
+                            >
+                                <IconifyIcon icon="solar:danger-triangle-bold" className="flex-shrink-0" width={16} height={16} />
+                                <span>
+                                    Limit exceeded! You can only request up to <strong>{maxDays} {maxDays === 1 ? 'day' : 'days'}</strong>.
+                                </span>
+                            </div>
+                        ) : maxDays > 0 ? (
+                            <div
+                                className="mt-1 p-1 px-2 rounded-2 d-flex align-items-center gap-1 fs-11"
+                                style={{
+                                    backgroundColor: 'rgba(56, 189, 248, 0.12)',
+                                    color: '#38bdf8',
+                                    border: '1px solid rgba(56, 189, 248, 0.25)',
+                                }}
+                            >
+                                <IconifyIcon icon="solar:info-circle-bold" className="flex-shrink-0" width={14} height={14} />
+                                <span>
+                                    Policy limit: You can request up to <strong>{maxDays} {maxDays === 1 ? 'day(s)' : 'days'}</strong> based on your current earned balance.
+                                </span>
+                            </div>
+                        ) : (
+                            <Form.Text className="text-muted fs-11">
+                                Enter the number of earned leave days to encash.
+                            </Form.Text>
+                        )}
                     </Form.Group>
                 </Col>
 
