@@ -1797,16 +1797,29 @@ export const MENU_ITEMS = [
         parentKey: 'permissions',
       },
       {
+        // Role assignment moved onto the employee detail page's Roles tab (and
+        // bulk assign onto the employee list), so this route only redirects to
+        // Employee Permissions. Hidden rather than removed: Feature rows come
+        // from this tree alone, and `employee-role-assign:create` is what
+        // guards `user-role/add-roles`, `remove-roles` and `bulk-assign` --
+        // dropping the entry would orphan the feature and strand every grant
+        // of it. A link that lands on the neighbouring menu item is clutter.
         key: 'employee-role-assign',
         label: 'Employee Role Assign',
         url: '/permissions/employee-role-assign',
         parentKey: 'permissions',
+        hideInMenu: true,
       },
       {
+        // Same story: the permission grid is the Permissions tab of a role's
+        // detail page, reached from Role Management. `role-permissions` still
+        // gates that grid, its data scope and grant-all / revoke-all, so the
+        // entry stays for its Feature row and for old bookmarks.
         key: 'role-permissions',
         label: 'Role Permissions',
         url: '/permissions/role-permissions',
         parentKey: 'permissions',
+        hideInMenu: true,
       },
       {
         key: 'employee-permissions',

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { Card, CardBody, Col, Placeholder, Row } from 'react-bootstrap'
+import { Badge, Col, Placeholder, Row } from 'react-bootstrap'
 
 import PageTitle from '@/components/ui/PageTitle'
 import AppButton from '@/components/ui/AppButton'
@@ -119,55 +119,51 @@ const EmployeeAccessDetailPage = () => {
         initLoading={permissionsLoading}
         subName="Access Control"
         title="Employee Access">
-        <PageTitle title={displayName} subName="Access Control" />
-
-        <Card className="mb-3 border-0 shadow-sm">
-          <CardBody className="py-3">
-            <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
-              <div className="d-flex align-items-center gap-3">
-                <BackButton onClick={() => router.push('/permissions/employee-permissions')} />
-                <div>
-                  <div className="fw-semibold fs-16 text-dark">{displayName}</div>
-                  {loading && !employee ? (
-                    <Placeholder as="div" animation="glow" className="fs-12">
-                      <Placeholder xs={12} style={{ width: 220 }} />
-                    </Placeholder>
-                  ) : (
-                    <div className="text-muted fs-12">
-                      {employee?.employee_id ? `${employee.employee_id} · ` : ''}
-                      {employee?.department || '—'}
-                      {employee?.company ? ` · ${employee.company}` : ''}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="d-flex align-items-center gap-2">
-                {can?.grantAll && (
-                  <AppButton
-                    variant="soft-success"
-                    size="sm"
-                    icon="solar:shield-check-broken"
-                    onClick={() => setBulkMode('grant')}>
-                    Grant all
-                  </AppButton>
-                )}
-                {can?.revokeAll && (
-                  <AppButton
-                    variant="soft-danger"
-                    size="sm"
-                    icon="solar:shield-cross-broken"
-                    onClick={() => setBulkMode('revoke')}>
-                    Revoke all
-                  </AppButton>
-                )}
-                <AppButton variant="soft-secondary" size="sm" icon="solar:refresh-broken" onClick={refreshAccess}>
-                  Refresh
+        <PageTitle
+          title={displayName}
+          leading={<BackButton onClick={() => router.push('/permissions/employee-permissions')} />}
+          titleExtra={
+            employee?.is_superuser ? (
+              <Badge bg="warning" className="bg-opacity-10 text-warning fs-11 fw-normal">
+                Superuser
+              </Badge>
+            ) : null
+          }
+          subtitle={
+            loading && !employee ? (
+              <Placeholder as="div" animation="glow">
+                <Placeholder xs={12} style={{ width: 220 }} />
+              </Placeholder>
+            ) : (
+              [employee?.employee_id, employee?.designation, employee?.department, employee?.company]
+                .filter(Boolean)
+                .join(' · ') || 'Employee'
+            )
+          }
+          actions={
+            <>
+              {can?.grantAll && (
+                <AppButton
+                  variant="soft-success"
+                  icon="solar:shield-check-broken"
+                  onClick={() => setBulkMode('grant')}>
+                  Grant all
                 </AppButton>
-              </div>
-            </div>
-          </CardBody>
-        </Card>
+              )}
+              {can?.revokeAll && (
+                <AppButton
+                  variant="soft-danger"
+                  icon="solar:shield-cross-broken"
+                  onClick={() => setBulkMode('revoke')}>
+                  Revoke all
+                </AppButton>
+              )}
+              <AppButton variant="soft-secondary" icon="solar:refresh-broken" onClick={refreshAccess}>
+                Refresh
+              </AppButton>
+            </>
+          }
+        />
 
         <CardTabs tabs={tabs} activeKey={activeTab} onSelect={setActiveTab} />
 
