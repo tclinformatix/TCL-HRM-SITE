@@ -241,6 +241,17 @@ const RoleManagementPage = () => {
     fetchRoles()
   }
 
+  // A new role grants nothing, so the next thing anyone does is open it and
+  // tick permissions. Go straight there instead of leaving them to find the
+  // new row in the list. An edit stays on the list.
+  const afterSave = (saved, { created } = {}) => {
+    if (created && saved?.id) {
+      router.push(`/permissions/role-management/${saved.id}?tab=permissions`)
+      return
+    }
+    fetchRoles()
+  }
+
   const afterDelete = () => {
     selection.clear()
     fetchRoles()
@@ -421,7 +432,7 @@ const RoleManagementPage = () => {
           show={formOpen}
           onHide={() => setFormOpen(false)}
           role={editingRole}
-          onSaved={fetchRoles}
+          onSaved={afterSave}
         />
 
         <RoleDeleteModal
