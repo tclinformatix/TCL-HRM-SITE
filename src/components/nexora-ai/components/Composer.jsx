@@ -150,7 +150,9 @@ const Composer = ({ value, onChange, onSend, onStop, onAttach, onRemoveFile, fil
             // Cleared so selecting the same file twice in a row still fires.
             event.target.value = '';
           }}
-          accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.png,.jpg,.jpeg,.webp"
+          // No `accept`: any document can be picked, and the server decides
+          // from the bytes what it will take -- see `conversations/uploads.py`.
+          // A list here would only be a second, weaker opinion.
         />
 
         <textarea

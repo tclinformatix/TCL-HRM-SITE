@@ -6,7 +6,8 @@
  * Auto-scrolls as tokens arrive, but only when the reader is already at the
  * bottom. Yanking the view down while someone is reading an earlier answer is
  * one of the most irritating things a chat UI can do, so scrolling up pins the
- * view until they come back down.
+ * view until they come back down -- or until they send something themselves,
+ * which brings the view to their new message and the reply to it.
  *
  * Two details that only show up on a phone:
  *
@@ -27,7 +28,7 @@ import TypingIndicator from './TypingIndicator';
 
 const AT_BOTTOM_SLACK_PX = 80;
 
-const MessageList = ({ messages, isStreaming, onRespond, onAsk }) => {
+const MessageList = ({ messages, isStreaming, onRespond, onAsk, scrollSignal = 0 }) => {
   const containerRef = useRef(null);
   const [pinnedToBottom, setPinnedToBottom] = useState(true);
 
@@ -41,6 +42,16 @@ const MessageList = ({ messages, isStreaming, onRespond, onAsk }) => {
     if (!pinnedToBottom) return;
     scrollToBottom('instant');
   }, [messages, pinnedToBottom, scrollToBottom]);
+
+  // The user just sent something or answered a card. That is them asking to
+  // see what happens next, so the pin they set by scrolling up is released --
+  // otherwise the reply to a question typed from halfway up the thread
+  // arrives off-screen and the chat looks like it did nothing.
+  useEffect(() => {
+    if (!scrollSignal) return;
+    setPinnedToBottom(true);
+    scrollToBottom('instant');
+  }, [scrollSignal, scrollToBottom]);
 
   // The on-screen keyboard. It resizes what is visible without touching the
   // document, so nothing else here would notice.
