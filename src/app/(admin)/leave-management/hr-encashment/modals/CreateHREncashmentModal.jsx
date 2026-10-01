@@ -69,10 +69,7 @@ const CreateHREncashmentModal = ({
                         emp.employee_last_name,
                     ].filter(Boolean);
                     const name = nameParts.length ? nameParts.join(' ') : emp.employee_id;
-                    const dept = emp.employee_department__name || '';
-                    const desig = emp.employee_designation__title || '';
-                    const meta = [dept, desig].filter(Boolean).join(' • ');
-                    return `${name} (${emp.employee_id})${meta ? ' — ' + meta : ''}`;
+                    return `${name} (${emp.employee_id})`;
                 },
             },
         }),
@@ -107,21 +104,15 @@ const CreateHREncashmentModal = ({
 
                 if (enc) {
                     const max = enc.max_encashable_days ?? 0;
+                    const canEncash =
+                        enc.can_encash !== false &&
+                        !enc.open_request_id &&
+                        (enc.requests_remaining === undefined || enc.requests_remaining > 0) &&
+                        max > 0;
                     setFormData((prev) => ({
                         ...prev,
-                        number_of_days_requested: max > 0 ? 1 : 1,
+                        number_of_days_requested: canEncash ? 1 : 0,
                     }));
-
-                    if (enc.open_request_id) {
-                        setErrorMsg(`Employee already has an active encashment request in progress (#${enc.open_request_id}).`);
-                    } else if (enc.requests_remaining !== undefined && enc.requests_remaining <= 0) {
-                        setErrorMsg('Employee has reached the maximum allowed encashment requests for this year.');
-                    } else if (enc.can_encash === false) {
-                        const reasonsText = enc.reasons && enc.reasons.length > 0
-                            ? enc.reasons.join(' ')
-                            : 'Employee is not eligible for leave encashment under current policy.';
-                        setErrorMsg(reasonsText);
-                    }
                 }
             } catch (err) {
                 console.error('[CreateHREncashmentModal] Failed to fetch encashable metrics:', err);
@@ -136,24 +127,39 @@ const CreateHREncashmentModal = ({
     const handleEmployeeChange = (e) => {
         const empId = e?.target?.value || '';
         setSelectedEmployee(empId);
+        setErrorMsg('');
         loadEmployeeEncashable(empId, selectedCompany);
     };
 
     const maxDays = encashable?.max_encashable_days ?? 0;
     const salaryPerDay = encashable?.salary_per_day ?? 0;
-    const isIneligible = Boolean(
-        encashable && (
-            encashable.can_encash === false ||
-            encashable.open_request_id ||
-            (encashable.requests_remaining !== undefined && encashable.requests_remaining <= 0) ||
-            maxDays <= 0
-        )
-    );
+
+    const policyErrorMsg = useMemo(() => {
+        if (!encashable) return '';
+        if (encashable.open_request_id) {
+            return `Employee already has an active encashment request in progress (#${encashable.open_request_id}).`;
+        }
+        if (encashable.requests_remaining !== undefined && encashable.requests_remaining <= 0) {
+            return 'Employee has reached the maximum allowed encashment requests for this year.';
+        }
+        if (encashable.can_encash === false) {
+            return encashable.reasons && encashable.reasons.length > 0
+                ? encashable.reasons.join(' ')
+                : 'Employee is not eligible for leave encashment under current policy.';
+        }
+        if (maxDays <= 0) {
+            return 'Not enough earned leave balance to encash under the company policy.';
+        }
+        return '';
+    }, [encashable, maxDays]);
+
+    const isIneligible = Boolean(encashable && policyErrorMsg);
 
     const estimatedAmount = useMemo(() => {
+        if (isIneligible) return 0;
         const days = Number(formData.number_of_days_requested) || 0;
         return days * salaryPerDay;
-    }, [formData.number_of_days_requested, salaryPerDay]);
+    }, [isIneligible, formData.number_of_days_requested, salaryPerDay]);
 
     const handleSubmit = (e) => {
         if (e?.preventDefault) e.preventDefault();
@@ -164,22 +170,9 @@ const CreateHREncashmentModal = ({
             return;
         }
 
-        if (encashable) {
-            if (encashable.open_request_id) {
-                setErrorMsg(`Employee already has an active encashment request in progress (#${encashable.open_request_id}).`);
-                return;
-            }
-            if (encashable.requests_remaining !== undefined && encashable.requests_remaining <= 0) {
-                setErrorMsg('Employee has reached the maximum allowed encashment requests for this year.');
-                return;
-            }
-            if (encashable.can_encash === false) {
-                const reasonsText = encashable.reasons && encashable.reasons.length > 0
-                    ? encashable.reasons.join(' ')
-                    : 'Employee is currently not eligible for leave encashment under the company policy.';
-                setErrorMsg(reasonsText);
-                return;
-            }
+        if (isIneligible) {
+            setErrorMsg(policyErrorMsg || 'Employee is not eligible for leave encashment.');
+            return;
         }
 
         const days = Number(formData.number_of_days_requested);
@@ -190,11 +183,6 @@ const CreateHREncashmentModal = ({
 
         if (maxDays > 0 && days > maxDays) {
             setErrorMsg(`Requested days cannot exceed the maximum encashable limit (${maxDays} days).`);
-            return;
-        }
-
-        if (encashable && maxDays <= 0) {
-            setErrorMsg('Not enough earned leave balance to encash under the company policy.');
             return;
         }
 
@@ -330,10 +318,10 @@ const CreateHREncashmentModal = ({
                 )}
 
                 {/* Error Banner */}
-                {errorMsg && (
+                {(policyErrorMsg || errorMsg) && (
                     <Col xs={12}>
                         <Alert variant="danger" className="py-2 px-3 fs-12 mb-0">
-                            {errorMsg}
+                            {policyErrorMsg || errorMsg}
                         </Alert>
                     </Col>
                 )}
@@ -345,7 +333,7 @@ const CreateHREncashmentModal = ({
                             <Form.Label className="fs-13 fw-semibold mb-0">
                                 Number of Days Requested <span className="text-danger">*</span>
                             </Form.Label>
-                            {maxDays > 0 && (
+                            {!isIneligible && maxDays > 0 && (
                                 <span
                                     className="badge fs-11 px-2 py-1 fw-bold"
                                     style={
@@ -361,13 +349,15 @@ const CreateHREncashmentModal = ({
                         <Form.Control
                             type="number"
                             min="1"
-                            max={maxDays > 0 ? maxDays : undefined}
+                            max={maxDays > 0 ? maxDays : 0}
                             step="1"
                             isInvalid={Boolean(
-                                (maxDays > 0 && Number(formData.number_of_days_requested) > maxDays) ||
-                                (formData.number_of_days_requested && Number(formData.number_of_days_requested) <= 0)
+                                !isIneligible && (
+                                    (maxDays > 0 && Number(formData.number_of_days_requested) > maxDays) ||
+                                    (formData.number_of_days_requested && Number(formData.number_of_days_requested) <= 0)
+                                )
                             )}
-                            value={formData.number_of_days_requested}
+                            value={isIneligible ? 0 : formData.number_of_days_requested}
                             onChange={(e) => {
                                 setErrorMsg('');
                                 setFormData((prev) => ({
@@ -375,11 +365,23 @@ const CreateHREncashmentModal = ({
                                     number_of_days_requested: e.target.value,
                                 }));
                             }}
-                            disabled={!selectedEmployee || encashableLoading}
+                            disabled={!selectedEmployee || encashableLoading || isIneligible}
                             required
                         />
 
-                        {maxDays > 0 && Number(formData.number_of_days_requested) > maxDays ? (
+                        {isIneligible ? (
+                            <div
+                                className="mt-1 p-1 px-2 rounded-2 d-flex align-items-center gap-1 fs-11"
+                                style={{
+                                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                                    color: '#f87171',
+                                    border: '1px solid rgba(239, 68, 68, 0.25)',
+                                }}
+                            >
+                                <IconifyIcon icon="solar:forbidden-circle-bold" className="flex-shrink-0" width={14} height={14} />
+                                <span>Employee cannot request leave encashment under policy limits.</span>
+                            </div>
+                        ) : maxDays > 0 && Number(formData.number_of_days_requested) > maxDays ? (
                             <div
                                 className="mt-1 p-2 rounded-2 d-flex align-items-center gap-1 fs-12 fw-semibold"
                                 style={{
@@ -445,7 +447,11 @@ const CreateHREncashmentModal = ({
                         <Form.Control
                             as="textarea"
                             rows={3}
-                            placeholder="Add notes or administrative comments regarding this encashment request..."
+                            placeholder={
+                                isIneligible
+                                    ? 'Encashment request is locked due to policy ineligibility.'
+                                    : 'Add notes or administrative comments regarding this encashment request...'
+                            }
                             value={formData.employee_comments}
                             onChange={(e) =>
                                 setFormData((prev) => ({
@@ -453,6 +459,7 @@ const CreateHREncashmentModal = ({
                                     employee_comments: e.target.value,
                                 }))
                             }
+                            disabled={!selectedEmployee || encashableLoading || isIneligible}
                         />
                     </Form.Group>
                 </Col>

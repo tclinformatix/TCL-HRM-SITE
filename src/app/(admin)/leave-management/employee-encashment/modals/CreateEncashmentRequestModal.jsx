@@ -22,46 +22,49 @@ const CreateEncashmentRequestModal = ({
 
     useEffect(() => {
         if (show) {
-            const initialDays = encashable?.max_encashable_days && encashable.max_encashable_days > 0 ? 1 : 1;
+            const max = encashable?.max_encashable_days ?? 0;
+            const canEncash =
+                encashable?.can_encash !== false &&
+                !encashable?.open_request_id &&
+                (encashable?.requests_remaining === undefined || encashable?.requests_remaining > 0) &&
+                max > 0;
             setFormData({
-                number_of_days_requested: initialDays,
+                number_of_days_requested: canEncash ? 1 : 0,
                 employee_comments: '',
             });
-
-            if (encashable) {
-                if (encashable.open_request_id) {
-                    setErrorMsg(`You already have an active encashment request in progress (#${encashable.open_request_id}).`);
-                } else if (encashable.requests_remaining !== undefined && encashable.requests_remaining <= 0) {
-                    setErrorMsg('You have reached the maximum allowed encashment requests for this year.');
-                } else if (encashable.can_encash === false) {
-                    const reasonsText = encashable.reasons && encashable.reasons.length > 0
-                        ? encashable.reasons.join(' ')
-                        : 'Not eligible for leave encashment under the company policy.';
-                    setErrorMsg(reasonsText);
-                } else {
-                    setErrorMsg('');
-                }
-            } else {
-                setErrorMsg('');
-            }
+            setErrorMsg('');
         }
     }, [show, encashable]);
 
     const maxDays = encashable?.max_encashable_days ?? 0;
     const salaryPerDay = encashable?.salary_per_day ?? 0;
-    const isIneligible = Boolean(
-        encashable && (
-            encashable.can_encash === false ||
-            encashable.open_request_id ||
-            (encashable.requests_remaining !== undefined && encashable.requests_remaining <= 0) ||
-            maxDays <= 0
-        )
-    );
+
+    const policyErrorMsg = useMemo(() => {
+        if (!encashable) return '';
+        if (encashable.open_request_id) {
+            return `You already have an active encashment request in progress (#${encashable.open_request_id}). Please wait until it is processed.`;
+        }
+        if (encashable.requests_remaining !== undefined && encashable.requests_remaining <= 0) {
+            return 'You have reached the maximum allowed encashment requests for this year.';
+        }
+        if (encashable.can_encash === false) {
+            return encashable.reasons && encashable.reasons.length > 0
+                ? encashable.reasons.join(' ')
+                : 'Not eligible for leave encashment under the company policy.';
+        }
+        if (maxDays <= 0) {
+            return 'Not enough earned leave balance to encash under the company policy.';
+        }
+        return '';
+    }, [encashable, maxDays]);
+
+    const isIneligible = Boolean(encashable && policyErrorMsg);
 
     const estimatedAmount = useMemo(() => {
+        if (isIneligible) return 0;
         const days = Number(formData.number_of_days_requested) || 0;
         return days * salaryPerDay;
-    }, [formData.number_of_days_requested, salaryPerDay]);
+    }, [isIneligible, formData.number_of_days_requested, salaryPerDay]);
 
     const handleSubmit = (e) => {
         if (e?.preventDefault) e.preventDefault();
@@ -175,10 +178,10 @@ const CreateEncashmentRequestModal = ({
                     </Col>
                 )}
 
-                {errorMsg && (
+                {(policyErrorMsg || errorMsg) && (
                     <Col xs={12}>
                         <Alert variant="danger" className="py-2 px-3 fs-12 mb-0">
-                            {errorMsg}
+                            {policyErrorMsg || errorMsg}
                         </Alert>
                     </Col>
                 )}
@@ -190,7 +193,7 @@ const CreateEncashmentRequestModal = ({
                             <Form.Label className="fs-13 fw-semibold mb-0">
                                 Number of Days Requested <span className="text-danger">*</span>
                             </Form.Label>
-                            {maxDays > 0 && (
+                            {maxDays > 0 && !isIneligible && (
                                 <span
                                     className="badge fs-11 px-2 py-1 fw-bold"
                                     style={
@@ -208,11 +211,14 @@ const CreateEncashmentRequestModal = ({
                             min="1"
                             max={maxDays > 0 ? maxDays : undefined}
                             step="1"
+                            disabled={isIneligible}
                             isInvalid={Boolean(
-                                (maxDays > 0 && Number(formData.number_of_days_requested) > maxDays) ||
-                                (formData.number_of_days_requested && Number(formData.number_of_days_requested) <= 0)
+                                !isIneligible && (
+                                    (maxDays > 0 && Number(formData.number_of_days_requested) > maxDays) ||
+                                    (formData.number_of_days_requested && Number(formData.number_of_days_requested) <= 0)
+                                )
                             )}
-                            value={formData.number_of_days_requested}
+                            value={isIneligible ? 0 : formData.number_of_days_requested}
                             onChange={(e) => {
                                 setErrorMsg('');
                                 setFormData((prev) => ({
@@ -223,7 +229,19 @@ const CreateEncashmentRequestModal = ({
                             required
                         />
 
-                        {maxDays > 0 && Number(formData.number_of_days_requested) > maxDays ? (
+                        {isIneligible ? (
+                            <div
+                                className="mt-1 p-1 px-2 rounded-2 d-flex align-items-center gap-1 fs-11"
+                                style={{
+                                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                    color: '#f87171',
+                                    border: '1px solid rgba(239, 68, 68, 0.25)',
+                                }}
+                            >
+                                <IconifyIcon icon="solar:forbidden-circle-bold" className="flex-shrink-0" width={14} height={14} />
+                                <span>You cannot request leave encashment under policy limits.</span>
+                            </div>
+                        ) : maxDays > 0 && Number(formData.number_of_days_requested) > maxDays ? (
                             <div
                                 className="mt-1 p-2 rounded-2 d-flex align-items-center gap-1 fs-12 fw-semibold"
                                 style={{
@@ -288,6 +306,7 @@ const CreateEncashmentRequestModal = ({
                             rows={3}
                             placeholder="Add any specific comments or reason for your encashment request..."
                             value={formData.employee_comments}
+                            disabled={isIneligible}
                             onChange={(e) =>
                                 setFormData((prev) => ({
                                     ...prev,
