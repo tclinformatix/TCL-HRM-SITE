@@ -16,7 +16,6 @@ import { showToast } from '@/utils/toast';
 import AppButton from '@/components/ui/AppButton';
 import DocumentDownloadButton from '@/components/ui/DocumentDownloadButton';
 import InfoAlert from '@/components/ui/InfoAlert';
-import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard';
 
 import { employeeInvestmentRequestApi } from '../utils/employeeInvestmentRequestApi';
 import EditEmployeeInvestmentRequestModal from '../modals/EditEmployeeInvestmentRequestModal';
@@ -273,17 +272,7 @@ export default function MyInvestmentRequestDetailsPage() {
                     </DetailsCard>
                 </Col>
 
-                {/* 4. Signatory Layers & Audit Trail (if present) */}
-                {hasSignatoryData(details?.signatory_details) && (
-                    <Col xl={12}>
-                        <SignatoryCard
-                            signatory_details={details.signatory_details}
-                            signatory_history={details.signatory_history}
-                            status={details.declaration_status}
-                            isHrm={true}
-                        />
-                    </Col>
-                )}
+
             </Row>
 
             {/* Edit Investment Modal */}
