@@ -28,7 +28,7 @@ jobs:
             export NVM_DIR="$HOME/.nvm"
             [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
  
-            cd /root/hrm.tclinformatix
+            cd /root/app/nexora/frontend/hrm.tclinformatix
  
             # Retry only the network step (git pull), not the build
             MAX_RETRIES=3
