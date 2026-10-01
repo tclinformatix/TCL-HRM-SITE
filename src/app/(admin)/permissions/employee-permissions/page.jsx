@@ -58,6 +58,8 @@ const EmployeePermissionsPage = () => {
   const [filters, setFilters] = useState({ company: '', location: '', department: '' })
   const [page, setPage] = useState(1)
   const [selectedIds, setSelectedIds] = useState([])
+  // '' | 'with' | 'without' — set from the stat strip.
+  const [roleFilter, setRoleFilter] = useState('')
   const [bulkOpen, setBulkOpen] = useState(false)
   const [bulkAccess, setBulkAccess] = useState(null)
   const [operationsKey, setOperationsKey] = useState(0)
@@ -87,6 +89,8 @@ const EmployeePermissionsPage = () => {
       if (filters.company && String(row.company_id) !== String(filters.company)) return false
       if (filters.location && String(row.location_id) !== String(filters.location)) return false
       if (filters.department && String(row.department_id) !== String(filters.department)) return false
+      if (roleFilter === 'with' && row.roles.length === 0) return false
+      if (roleFilter === 'without' && row.roles.length > 0) return false
       if (!term) return true
       return (
         row.name.toLowerCase().includes(term) ||
@@ -95,7 +99,7 @@ const EmployeePermissionsPage = () => {
         row.roles.some((role) => role.toLowerCase().includes(term))
       )
     })
-  }, [rows, filters, searchText])
+  }, [rows, filters, searchText, roleFilter])
 
   const paged = useMemo(
     () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
@@ -233,25 +237,43 @@ const EmployeePermissionsPage = () => {
     [goToDetail, recordActions.recordHistoryModal.show],
   )
 
+  const toggleRoleFilter = useCallback((value) => {
+    setRoleFilter((current) => (current === value ? '' : value))
+    setPage(1)
+  }, [])
+
   const stats = useMemo(
     () => [
-      { label: 'Employees', value: rows.length, icon: 'solar:users-group-rounded-broken', variant: 'primary' },
+      {
+        label: 'Employees',
+        value: rows.length,
+        icon: 'solar:users-group-rounded-broken',
+        variant: 'primary',
+        hint: 'Show everyone',
+        active: !roleFilter,
+        onClick: () => toggleRoleFilter(''),
+      },
       {
         label: 'With a role',
         value: rows.filter((r) => r.roles.length > 0).length,
         icon: 'solar:user-check-broken',
         variant: 'success',
+        hint: 'Show only people who hold a role',
+        active: roleFilter === 'with',
+        onClick: () => toggleRoleFilter('with'),
       },
       {
         label: 'No role assigned',
         value: rows.filter((r) => r.roles.length === 0).length,
         icon: 'solar:user-cross-broken',
         variant: 'warning',
-        hint: 'These people can only do what a direct grant allows',
+        hint: 'These people can only do what a direct grant allows. Click to list them.',
+        active: roleFilter === 'without',
+        onClick: () => toggleRoleFilter('without'),
       },
       { label: 'Matching filters', value: filtered.length, icon: 'solar:filter-broken', variant: 'info' },
     ],
-    [rows, filtered.length],
+    [rows, filtered.length, roleFilter, toggleRoleFilter],
   )
 
   const canBulkAccess = Boolean(can?.grantAll || can?.revokeAll)
@@ -274,7 +296,34 @@ const EmployeePermissionsPage = () => {
         initLoading={permissionsLoading}
         subName="Access Control"
         title="Employee Permissions">
-        <PageTitle title="Employee Permissions" subName="Access Control" />
+        <PageTitle
+          title="Employee Permissions"
+          subtitle="Who can do what: the roles each person holds, plus any access granted or denied to them directly."
+          actions={
+            <>
+              <ModelHistoryButton
+                show={Boolean(can?.auditViewModel)}
+                onClick={recordActions.modelHistoryModal.show}
+              />
+              {can?.grantAll && (
+                <AppButton
+                  variant="soft-success"
+                  icon="solar:shield-check-broken"
+                  onClick={() => setBulkAccess({ mode: 'grant', targetAll: true })}>
+                  Grant all
+                </AppButton>
+              )}
+              {can?.revokeAll && (
+                <AppButton
+                  variant="soft-danger"
+                  icon="solar:shield-cross-broken"
+                  onClick={() => setBulkAccess({ mode: 'revoke', targetAll: true })}>
+                  Revoke all
+                </AppButton>
+              )}
+            </>
+          }
+        />
 
         <Row>
           <Col xl={12}>
@@ -348,32 +397,6 @@ const EmployeePermissionsPage = () => {
                     </AppButton>
                   </div>
                 ) : null
-              }
-              headerActions={
-                <>
-                  <ModelHistoryButton
-                    show={Boolean(can?.auditViewModel)}
-                    onClick={recordActions.modelHistoryModal.show}
-                  />
-                  {can?.grantAll && (
-                    <AppButton
-                      variant="soft-success"
-                      size="sm"
-                      icon="solar:shield-check-broken"
-                      onClick={() => setBulkAccess({ mode: 'grant', targetAll: true })}>
-                      Grant all
-                    </AppButton>
-                  )}
-                  {can?.revokeAll && (
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      icon="solar:shield-cross-broken"
-                      onClick={() => setBulkAccess({ mode: 'revoke', targetAll: true })}>
-                      Revoke all
-                    </AppButton>
-                  )}
-                </>
               }
             />
 

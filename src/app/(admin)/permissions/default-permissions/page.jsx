@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Card, CardBody, Col, Form, Row } from 'react-bootstrap'
+import { Badge, Col, Form, Row } from 'react-bootstrap'
 
 import PageTitle from '@/components/ui/PageTitle'
 import AppButton from '@/components/ui/AppButton'
@@ -201,44 +201,39 @@ const DefaultPermissionsPage = () => {
         initLoading={permissionsLoading}
         subName="Access Control"
         title="Default Permissions">
-        <PageTitle title="Default Permissions" subName="Access Control" />
+        <PageTitle
+          title="Default Permissions"
+          titleExtra={
+            role && (
+              <>
+                <Badge bg="primary" className="bg-opacity-10 text-primary fs-11 fw-normal">
+                  {role.name}
+                </Badge>
+                {role.is_system_role && (
+                  <Badge bg="warning" className="bg-opacity-10 text-warning fs-11 fw-normal">
+                    System role
+                  </Badge>
+                )}
+              </>
+            )
+          }
+          subtitle={
+            <span className="d-block" style={{ maxWidth: 760 }}>
+              Every employee receives these permissions when their account is created — their workspace,
+              attendance, leave, loans, advances and payslips. Revoking all access keeps them unless you
+              choose otherwise.
+            </span>
+          }
+          actions={
+            can?.update && (summary?.missing ?? 0) > 0 ? (
+              <AppButton variant="primary" icon="solar:user-plus-broken" onClick={() => setApplyOpen(true)}>
+                Apply to {summary.missing} missing
+              </AppButton>
+            ) : null
+          }
+        />
 
         <AccessStatTiles stats={stats} />
-
-        <Card className="mb-3 border-0 shadow-sm">
-          <CardBody className="py-3">
-            <div className="d-flex align-items-center justify-content-between flex-wrap gap-3">
-              <div className="d-flex align-items-start gap-3">
-                <div
-                  className="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
-                  style={{ width: 40, height: 40, backgroundColor: 'rgba(var(--bs-primary-rgb), 0.12)' }}>
-                  <IconifyIcon icon="solar:user-id-broken" className="fs-20 text-primary" />
-                </div>
-                <div>
-                  <div className="d-flex align-items-center gap-2 flex-wrap">
-                    <span className="fw-semibold fs-15 text-dark">{role?.name || 'Default employee role'}</span>
-                    {role?.is_system_role && (
-                      <Badge bg="warning" className="bg-opacity-10 text-warning fs-11 fw-normal">
-                        System role
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="text-muted fs-12 mt-1">
-                    Every employee receives these permissions when their account is created — their workspace,
-                    attendance, leave, loans, advances and payslips. Revoking all access keeps them unless you
-                    choose otherwise.
-                  </div>
-                </div>
-              </div>
-
-              {can?.update && (summary?.missing ?? 0) > 0 && (
-                <AppButton variant="primary" icon="solar:user-plus-broken" onClick={() => setApplyOpen(true)}>
-                  Apply to {summary.missing} missing
-                </AppButton>
-              )}
-            </div>
-          </CardBody>
-        </Card>
 
         {!loading && !role && (
           <div className="alert alert-warning fs-13 d-flex align-items-center gap-2 py-2">

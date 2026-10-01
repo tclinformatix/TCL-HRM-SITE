@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Card, CardBody, CardHeader, Spinner, Row, Col } from 'react-bootstrap'
 
 import AppButton from '@/components/ui/AppButton'
+import InfoAlert from '@/components/ui/InfoAlert'
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -42,31 +43,33 @@ const ScopeEditor = ({
   const [selectedCompanyIds, setSelectedCompanyIds] = useState([])
   const [selectedLocationIds, setSelectedLocationIds] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [companyData, locationData, scopeData] = await Promise.all([
-        directoryApi.getCompanies(),
-        directoryApi.getLocations(),
-        loadScope(),
-      ])
+      const [options, scopeData] = await Promise.all([directoryApi.getScopeOptions(), loadScope()])
 
-      setCompanies(Array.isArray(companyData) ? companyData : (companyData?.results ?? []))
-      setLocations(Array.isArray(locationData) ? locationData : (locationData?.results ?? []))
+      setCompanies(options?.companies ?? [])
+      setLocations(options?.locations ?? [])
+      setLoadError('')
 
       const rows = Array.isArray(scopeData) ? scopeData : (scopeData?.results ?? [])
-      const currentCompanies = rows.flatMap((row) => (row.companies || []).map(String))
-      const currentLocations = rows.flatMap((row) => (row.locations || []).map(String))
+      // A subject can have more than one scope row; the same id in two of them
+      // must not be sent twice.
+      const currentCompanies = [...new Set(rows.flatMap((row) => (row.companies || []).map(String)))]
+      const currentLocations = [...new Set(rows.flatMap((row) => (row.locations || []).map(String)))]
 
       setOriginalCompanyIds(currentCompanies)
       setOriginalLocationIds(currentLocations)
       setSelectedCompanyIds(currentCompanies)
       setSelectedLocationIds(currentLocations)
     } catch (err) {
-      showToast(err.message || 'Failed to load data scope.', 'danger')
+      // Stay on an explicit error rather than two empty lists: empty reads as
+      // "no scope set", and saving from that state would be a guess.
+      setLoadError(err.message || 'Failed to load data scope.')
     } finally {
       setLoading(false)
     }
@@ -90,9 +93,21 @@ const ScopeEditor = ({
     [companies, protectedCompanyIds],
   )
 
+  // Offer the locations of the ticked companies. A location that is already
+  // selected always stays listed, so narrowing the companies can never hide a
+  // tick that is about to be saved.
+  const visibleLocations = useMemo(() => {
+    if (!selectedCompanyIds.length) return locations
+    return locations.filter(
+      (location) =>
+        selectedCompanyIds.includes(String(location.company_id)) ||
+        selectedLocationIds.includes(String(location.id)),
+    )
+  }, [locations, selectedCompanyIds, selectedLocationIds])
+
   const locationItems = useMemo(
     () =>
-      locations.map((location) => ({
+      visibleLocations.map((location) => ({
         id: String(location.id),
         name: location.name,
         subtitle: location.company_name || '',
@@ -101,7 +116,7 @@ const ScopeEditor = ({
           : undefined,
         badgeVariant: 'muted',
       })),
-    [locations, protectedLocationIds],
+    [visibleLocations, protectedLocationIds],
   )
 
   const diff = useMemo(() => {
@@ -182,6 +197,19 @@ const ScopeEditor = ({
     )
   }
 
+  if (loadError) {
+    return (
+      <InfoAlert variant="danger" icon="solar:danger-triangle-broken">
+        <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <span>{loadError}</span>
+          <AppButton variant="soft-danger" size="sm" icon="solar:refresh-broken" onClick={load}>
+            Try again
+          </AppButton>
+        </div>
+      </InfoAlert>
+    )
+  }
+
   return (
     <>
       <Card className="border-0 shadow-sm">
@@ -242,7 +270,11 @@ const ScopeEditor = ({
 
             <Col md={6}>
               <SearchableCheckboxList
-                label="Locations"
+                label={
+                  selectedCompanyIds.length && visibleLocations.length < locations.length
+                    ? 'Locations in the selected companies'
+                    : 'Locations'
+                }
                 items={locationItems}
                 selectedIds={selectedLocationIds}
                 onToggle={toggle(setSelectedLocationIds)}
@@ -265,6 +297,8 @@ const ScopeEditor = ({
         actionName="Apply"
         variant="primary"
         submitting={submitting}
+        // Scope can be ticked back on; claiming otherwise devalues the warning.
+        irreversible={false}
         message="Update data scope?">
         <div className="mt-3 fs-13">
           {(diff.companiesToAdd.length > 0 || diff.locationsToAdd.length > 0) && (
