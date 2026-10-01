@@ -72,7 +72,7 @@ const EmployeeAccessFilters = ({ filters, onChange, options = {} }) => {
             label="Company"
             options={companyOptions}
             value={filters.company}
-            onChange={(value) => set('company', value ?? '')}
+            onChange={(event) => set('company', event?.target?.value ?? '')}
             placeholder="All companies"
             isClearable
           />
@@ -82,7 +82,7 @@ const EmployeeAccessFilters = ({ filters, onChange, options = {} }) => {
             label="Location"
             options={locationOptions}
             value={filters.location}
-            onChange={(value) => set('location', value ?? '')}
+            onChange={(event) => set('location', event?.target?.value ?? '')}
             placeholder="All locations"
             isClearable
           />
@@ -92,7 +92,7 @@ const EmployeeAccessFilters = ({ filters, onChange, options = {} }) => {
             label="Department"
             options={departmentOptions}
             value={filters.department}
-            onChange={(value) => set('department', value ?? '')}
+            onChange={(event) => set('department', event?.target?.value ?? '')}
             placeholder="All departments"
             isClearable
           />

@@ -15,21 +15,80 @@ const getHeaders = () => {
   }
 }
 
+const STATUS_MESSAGES = {
+  401: 'Your session has expired. Please sign in again.',
+  403: 'You do not have permission to do this.',
+  404: 'This record no longer exists. It may have been deleted.',
+  409: 'This conflicts with a newer change. Refresh and try again.',
+  429: 'Too many requests. Please wait a moment and try again.',
+}
+
+/** Read a body that may be empty (204) or not JSON at all (a proxy's HTML error page). */
+const readBody = async (response) => {
+  if (response.status === 204 || response.status === 205) return null
+  const text = await response.text().catch(() => '')
+  if (!text) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The most useful sentence in an error body.
+ *
+ * `error` / `detail` when the endpoint wrote one, otherwise the first field
+ * error of a serializer response (`{ name: ['role with this name already exists.'] }`),
+ * which used to surface as a bare "API request failed".
+ */
+const messageFrom = (body, status) => {
+  if (body && typeof body === 'object' && !Array.isArray(body)) {
+    const direct = body.error || body.detail || body.message
+    if (typeof direct === 'string' && direct) return direct
+
+    for (const [field, value] of Object.entries(body)) {
+      const first = Array.isArray(value) ? value[0] : null
+      if (typeof first === 'string' && first) {
+        const text = first.charAt(0).toUpperCase() + first.slice(1)
+        return field === 'non_field_errors' ? text : `${field.replace(/_/g, ' ')}: ${text}`
+      }
+    }
+  }
+  if (STATUS_MESSAGES[status]) return STATUS_MESSAGES[status]
+  return status >= 500 ? 'The server ran into a problem. Please try again.' : 'API request failed'
+}
+
 /**
  * Normalize API responses and throw on non-2xx.
  *
  * The thrown error carries `status` and the parsed body as `data`, so callers
  * can act on structured refusals (an undo conflict, a confirmation phrase).
+ * A success with no body resolves to `null` rather than throwing on the parse.
  */
 const handleApiError = async (response) => {
+  const body = await readBody(response)
   if (!response.ok) {
-    const body = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    const error = new Error(body.error || body.detail || 'API request failed')
+    const error = new Error(messageFrom(body, response.status))
     error.status = response.status
-    error.data = body
+    error.data = body ?? {}
     throw error
   }
-  return response.json()
+  return body
+}
+
+/** `fetch` that reports a dropped connection as a sentence instead of "Failed to fetch". */
+const request = async (url, init) => {
+  try {
+    return await fetch(url, init)
+  } catch (cause) {
+    if (cause?.name === 'AbortError') throw cause
+    const error = new Error('Could not reach the server. Check your connection and try again.')
+    error.status = 0
+    error.data = {}
+    error.cause = cause
+    throw error
+  }
 }
 
 const qs = (params = {}) => {
@@ -46,7 +105,7 @@ const qs = (params = {}) => {
   return str ? `?${str}` : ''
 }
 
-const fetchJson = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
+const fetchJson = (url) => request(url, { headers: getHeaders() }).then(handleApiError)
 
 /** Cached GET. Pass `{ cache: false }` for feeds that must always be live. */
 const get = (path, params, { cache = true } = {}) => {
@@ -58,7 +117,7 @@ const get = (path, params, { cache = true } = {}) => {
 const peek = (path, params) => peekCache(`${API_BASE_URL}${path}${qs(params)}`)
 
 const send = async (method, path, body) => {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await request(`${API_BASE_URL}${path}`, {
     method,
     headers: getHeaders(),
     ...(body === undefined ? {} : { body: JSON.stringify(body ?? {}) }),
@@ -76,8 +135,24 @@ const del = (path) => send('DELETE', path)
 // ==================== ROLES ====================
 
 export const roleApi = {
-  getAll: () => get('/role/fetch-all/'),
-  peekAll: () => peek('/role/fetch-all/'),
+  /**
+   * Every active role as a plain array, A–Z — what the role pickers read.
+   * `{ include_inactive: true }` adds switched-off roles; `{ search }` filters.
+   */
+  getAll: (params) => get('/role/fetch-all/', params),
+  peekAll: (params) => peek('/role/fetch-all/', params),
+
+  /**
+   * One page of roles for the management screen, inactive ones included.
+   *
+   * @param {Object} params - { page, page_size, search, status: 'active'|'inactive', type: 'system'|'custom' }
+   * @returns {{ count, page, page_size, total_pages, results, summary }}
+   */
+  list: (params = {}) => get('/role/fetch-all/', { page: 1, ...params }),
+  peekList: (params = {}) => peek('/role/fetch-all/', { page: 1, ...params }),
+
+  /** Who loses which permissions if this role is deleted. Reads only. */
+  getDeleteImpact: (id) => get(`/role/${id}/delete-impact/`, undefined, { cache: false }),
   create: (payload) => post('/role/create/', payload),
   update: (id, payload) => put(`/role/${id}/update/`, payload),
   delete: (id) => del(`/role/${id}/delete/`),
@@ -238,6 +313,15 @@ export const directoryApi = {
   peekPermissionDirectory: () => peek('/permission/directory/'),
   getPermissionDirectoryEntry: (employeeId) =>
     get(`/permission/directory/${encodeURIComponent(employeeId)}/`),
+
+  /**
+   * Every company and location a data scope can name:
+   * `{ companies: [{id,name}], locations: [{id,name,company_id,company_name}] }`.
+   *
+   * Use this for scope pickers, not `getCompanies` / `getLocations` — those are
+   * paginated list screens, and the location one needs a `company_id`.
+   */
+  getScopeOptions: () => get('/permission/scope-options/'),
 
   getEmployees: (params = {}) => hrmGet('/api/employee/employees/fetch-all/', params),
   getCompanies: (params = {}) => hrmGet('/api/business_company/company/fetch-all/', params),

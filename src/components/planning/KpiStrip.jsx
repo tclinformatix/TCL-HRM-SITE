@@ -14,7 +14,10 @@ import { resolveEntityRoute } from './planningRoutes'
  * back at the same height. Identity comes from the tinted icon chip, not from a
  * box per number.
  *
- * @param {{key,label,value,sub,icon,variant,to,onClick}[]} items
+ * A cell with `onClick` can act as a filter toggle: `active` marks the one in
+ * force, and it is reachable and operable from the keyboard.
+ *
+ * @param {{key,label,value,sub,icon,variant,to,onClick,active,hint}[]} items
  * @param {number} [minWidth] - px basis per cell before the strip wraps
  */
 const KpiStrip = ({ items = [], minWidth = 150, className = '' }) => (
@@ -32,7 +35,7 @@ const KpiStrip = ({ items = [], minWidth = 150, className = '' }) => (
 )
 
 const KpiCell = ({ item, minWidth }) => {
-  const { label, value, sub, icon, variant = 'primary', to, onClick } = item
+  const { label, value, sub, icon, variant = 'primary', to, onClick, active = false, hint } = item
   const href = to ? resolveEntityRoute(to) : null
   const interactive = Boolean(href || onClick)
 
@@ -44,7 +47,10 @@ const KpiCell = ({ item, minWidth }) => {
         minWidth: 0,
         // Dividers rather than gaps: the eye reads a continuous instrument
         // panel, and no horizontal space is lost to card edges.
-        boxShadow: 'inset 1px 0 0 var(--bs-border-color), inset 0 1px 0 var(--bs-border-color)',
+        boxShadow: active
+          ? `inset 1px 0 0 var(--bs-border-color), inset 0 1px 0 var(--bs-border-color), inset 0 -2px 0 var(--bs-${variant})`
+          : 'inset 1px 0 0 var(--bs-border-color), inset 0 1px 0 var(--bs-border-color)',
+        backgroundColor: active ? `rgba(var(--bs-${variant}-rgb), 0.06)` : undefined,
         cursor: interactive ? 'pointer' : 'default',
       }}>
       <span
@@ -59,7 +65,7 @@ borderRadius: '9px',
       </span>
       <span className="min-w-0 flex-grow-1">
         <span className="d-block text-muted text-uppercase fw-semibold text-truncate"
-          style={{ fontSize: '0.62rem', letterSpacing: '0.07em', lineHeight: 1.3 }} title={label}>
+          style={{ fontSize: '0.62rem', letterSpacing: '0.07em', lineHeight: 1.3 }} title={hint || label}>
           {label}
         </span>
         {/* nowrap keeps a number on one line; the ellipsis stops a long
@@ -86,7 +92,25 @@ borderRadius: '9px',
   )
 
   if (href) return <Link href={href} className="text-decoration-none d-flex" style={{ flex: `1 1 ${minWidth}px`, minWidth: 0 }}>{body}</Link>
-  if (onClick) return <div role="button" onClick={onClick} className="d-flex" style={{ flex: `1 1 ${minWidth}px`, minWidth: 0 }}>{body}</div>
+  if (onClick) {
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        aria-pressed={item.active === undefined ? undefined : active}
+        onClick={onClick}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            onClick(event)
+          }
+        }}
+        className="d-flex"
+        style={{ flex: `1 1 ${minWidth}px`, minWidth: 0 }}>
+        {body}
+      </div>
+    )
+  }
   return body
 }
 
