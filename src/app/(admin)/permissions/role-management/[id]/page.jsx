@@ -20,6 +20,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { roleApi } from '../../utils/permissionApi'
 import AccessStatTiles from '../../components/AccessStatTiles'
 import PermissionMatrix from '../../components/PermissionMatrix'
+import RoleAccessSummary from '../../components/RoleAccessSummary'
 import RecordHistoryPanel from '../../components/RecordHistoryPanel'
 import RoleMembersTab from '../components/RoleMembersTab'
 import RoleScopeTab from '../components/RoleScopeTab'
@@ -58,9 +59,10 @@ const RoleDetailPage = () => {
   const [apiError, setApiError] = useState(null)
   const [search, setSearch] = useState('')
   const [bulkMode, setBulkMode] = useState(null)
+  const [summaryKey, setSummaryKey] = useState(0)
 
   // useActiveTab returns a tuple and takes (paramName, defaultTab).
-  const [activeTab, setActiveTab] = useActiveTab('tab', 'permissions')
+  const [activeTab, setActiveTab] = useActiveTab('tab', 'summary')
 
   const matrixController = usePermissionMatrix('role', roleId, {
     search,
@@ -91,11 +93,14 @@ const RoleDetailPage = () => {
 
   const tabs = useMemo(
     () => [
+      { eventKey: 'summary', label: 'Summary', icon: 'solar:clipboard-list-broken' },
       {
         eventKey: 'permissions',
         label: 'Permissions',
         icon: 'solar:shield-check-broken',
-        badge: matrixController.matrix?.totals?.granted,
+        // The grid only loads once its tab is opened; until then the role's
+        // own count keeps the badge from being blank.
+        badge: matrixController.matrix?.totals?.granted ?? role?.permissions_count,
       },
       { eventKey: 'members', label: 'Members', icon: 'solar:users-group-rounded-broken', badge: role?.users_count },
       { eventKey: 'scope', label: 'Data Scope', icon: 'solar:map-point-broken' },
@@ -200,6 +205,7 @@ const RoleDetailPage = () => {
                 onClick={() => {
                   fetchRole()
                   matrixController.reload()
+                  setSummaryKey((key) => key + 1)
                 }}>
                 Refresh
               </AppButton>
@@ -213,6 +219,14 @@ const RoleDetailPage = () => {
 
         <Row className="mt-3">
           <Col xl={12}>
+            {activeTab === 'summary' && (
+              <RoleAccessSummary
+                roleId={roleId}
+                refreshKey={summaryKey}
+                onEdit={can?.update || can?.create ? () => setActiveTab('permissions') : undefined}
+              />
+            )}
+
             {activeTab === 'permissions' && (
               <>
                 {role?.is_system_role && (
@@ -260,6 +274,7 @@ const RoleDetailPage = () => {
           onDone={() => {
             fetchRole()
             matrixController.reload()
+            setSummaryKey((key) => key + 1)
           }}
         />
       </ModuleStateGuard>

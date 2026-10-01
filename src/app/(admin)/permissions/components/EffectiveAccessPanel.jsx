@@ -6,6 +6,12 @@ import { Badge, Card, CardBody, CardHeader, Form, Spinner } from 'react-bootstra
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { userPermissionApi } from '../utils/permissionApi'
 import AccessStatTiles from './AccessStatTiles'
+import AccessSummaryView from './AccessSummaryView'
+
+const humanise = (slug) => {
+  const text = String(slug || '').replace(/[-_]+/g, ' ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
 
 const SOURCE_CONFIG = {
   role: { label: 'Role', variant: 'primary', icon: 'solar:users-group-rounded-bold' },
@@ -67,15 +73,41 @@ const EffectiveAccessPanel = ({ userId, companyId, onJumpToHistory }) => {
       )
     })
 
-    const byFeature = new Map()
+    // Module -> feature -> chips, the same shape the role summary uses. A
+    // feature's module is its top ancestor; a root feature is its own module.
+    const byModule = new Map()
     filtered.forEach((entry) => {
-      if (!byFeature.has(entry.feature)) {
-        byFeature.set(entry.feature, { feature: entry.feature, label: entry.feature_label, entries: [] })
+      const root = entry.feature_path?.[0]
+      const moduleKey = root?.name || entry.feature
+      if (!byModule.has(moduleKey)) {
+        byModule.set(moduleKey, {
+          key: moduleKey,
+          label: root?.label || entry.feature_label || entry.feature,
+          held: 0,
+          features: new Map(),
+        })
       }
-      byFeature.get(entry.feature).entries.push(entry)
+      const module = byModule.get(moduleKey)
+      if (!module.features.has(entry.feature)) {
+        module.features.set(entry.feature, { name: entry.feature, label: entry.feature_label || entry.feature, chips: [] })
+      }
+      if (entry.allowed) module.held += 1
+
+      const config = SOURCE_CONFIG[entry.source] || SOURCE_CONFIG.role
+      module.features.get(entry.feature).chips.push({
+        key: entry.action,
+        label: humanise(entry.action),
+        variant: config.variant,
+        struck: !entry.allowed,
+        title: `${config.label} — ${entry.source_detail}`,
+        onClick: onJumpToHistory ? () => onJumpToHistory(entry) : undefined,
+      })
     })
-    return Array.from(byFeature.values())
-  }, [data, search, sourceFilter])
+
+    return Array.from(byModule.values())
+      .map((module) => ({ ...module, features: Array.from(module.features.values()) }))
+      .sort((a, b) => a.label.localeCompare(b.label))
+  }, [data, search, sourceFilter, onJumpToHistory])
 
   const stats = useMemo(
     () => [
@@ -120,7 +152,7 @@ const EffectiveAccessPanel = ({ userId, companyId, onJumpToHistory }) => {
           <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
             <span className="fw-semibold text-dark fs-14 d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:shield-user-broken" className="fs-18 text-primary" />
-              Effective Access
+              Access Summary
             </span>
             <div className="d-flex align-items-center gap-2">
               <Form.Select
@@ -146,74 +178,35 @@ const EffectiveAccessPanel = ({ userId, companyId, onJumpToHistory }) => {
         </CardHeader>
 
         <CardBody className="p-0">
-          {grouped.length === 0 ? (
-            <div className="text-muted text-center py-5 d-flex flex-column align-items-center">
-              <IconifyIcon icon="solar:shield-cross-broken" className="fs-32 mb-2 text-muted-30" />
-              <span className="fs-13">
-                {data?.permissions?.length
-                  ? 'Nothing matches these filters.'
-                  : 'This person has no access at all — assign a role or grant permissions directly.'}
+          <div className="d-flex align-items-center flex-wrap gap-3 px-3 py-2 border-bottom bg-light-subtle fs-12 text-muted">
+            <span className="fw-semibold text-uppercase fs-11">Where it comes from</span>
+            {Object.entries(SOURCE_CONFIG).map(([key, config]) => (
+              <span key={key} className="d-inline-flex align-items-center gap-1">
+                <IconifyIcon icon={config.icon} className={`fs-14 text-${config.variant}`} />
+                {config.label}
               </span>
-            </div>
-          ) : (
-            <div className="effective-list">
-              {grouped.map((group) => (
-                <div key={group.feature} className="effective-group">
-                  <div className="effective-group-header">
-                    <span className="fw-semibold fs-13 text-dark">{group.label}</span>
-                    <span className="text-muted fs-11 font-monospace ms-2">{group.feature}</span>
-                  </div>
-                  <div className="d-flex flex-wrap gap-2 px-3 pb-3">
-                    {group.entries.map((entry) => {
-                      const config = SOURCE_CONFIG[entry.source] || SOURCE_CONFIG.role
-                      return (
-                        <button
-                          key={`${entry.feature}-${entry.action}`}
-                          type="button"
-                          className={`effective-chip border-${config.variant}-subtle bg-${config.variant}-subtle text-${config.variant}`}
-                          title={entry.source_detail}
-                          onClick={() => onJumpToHistory?.(entry)}>
-                          <IconifyIcon icon={config.icon} className="fs-13" />
-                          <span className="fw-semibold">{entry.action}</span>
-                          <span className="effective-chip-source">{config.label}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+            ))}
+            <span className="ms-auto d-none d-md-inline">Hover a permission for its source; click it to see its history.</span>
+          </div>
+
+          <AccessSummaryView
+            modules={grouped}
+            forceOpen={Boolean(search.trim()) || sourceFilter !== 'all'}
+            emptyState={
+              <div className="text-muted text-center py-5 d-flex flex-column align-items-center">
+                <IconifyIcon icon="solar:shield-cross-broken" className="fs-32 mb-2 text-muted-30" />
+                <span className="fs-13">
+                  {data?.permissions?.length
+                    ? 'Nothing matches these filters.'
+                    : 'This person has no access at all — assign a role or grant permissions directly.'}
+                </span>
+              </div>
+            }
+          />
         </CardBody>
       </Card>
 
       <style jsx global>{`
-        .effective-group + .effective-group {
-          border-top: 1px solid var(--bs-border-color);
-        }
-        .effective-group-header {
-          padding: 10px 16px 6px;
-        }
-        .effective-chip {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 4px 10px;
-          border-radius: 999px;
-          border: 1px solid;
-          font-size: 12px;
-          transition: all 0.15s ease;
-        }
-        .effective-chip:hover {
-          transform: translateY(-1px);
-          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-        }
-        .effective-chip-source {
-          font-size: 10.5px;
-          opacity: 0.75;
-          text-transform: uppercase;
-          letter-spacing: 0.03em;
-        }
         .text-muted-30 {
           color: #cbd5e1 !important;
         }
