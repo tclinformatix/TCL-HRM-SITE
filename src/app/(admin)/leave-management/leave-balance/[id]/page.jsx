@@ -229,12 +229,22 @@ const LeaveBalanceDetailsPage = () => {
                             <DetailsCard title="Leave Balance Metrics">
                                 {/* This year's allocation, not the remaining balance:
                                     `leave_balance` is the stored remainder, so showing it
-                                    here made "allocated" and "available" the same number. */}
-                                <DetailsField label="Annual Entitlement" xl={3} lg={3} md={6} sm={12}>
-                                    <span className="font-monospace fs-13 fw-semibold text-primary">
-                                        {details?.leave_policy?.leave_days_per_year ?? 0} Days
-                                    </span>
-                                </DetailsField>
+                                    here made "allocated" and "available" the same number.
+                                    Earned leave has no yearly allowance; it shows what
+                                    attendance has earned so far this year, before the cap. */}
+                                {details?.leave_policy?.include_earned_leave ? (
+                                    <DetailsField label="Earned This Year" xl={3} lg={3} md={6} sm={12}>
+                                        <span className="font-monospace fs-13 fw-semibold text-primary">
+                                            {details.earned_days ?? 0} Days
+                                        </span>
+                                    </DetailsField>
+                                ) : (
+                                    <DetailsField label="Annual Entitlement" xl={3} lg={3} md={6} sm={12}>
+                                        <span className="font-monospace fs-13 fw-semibold text-primary">
+                                            {details?.leave_policy?.leave_days_per_year ?? 0} Days
+                                        </span>
+                                    </DetailsField>
+                                )}
                                 <DetailsField label="Carried Over From Previous Year" xl={3} lg={3} md={6} sm={12}>
                                     <span className="font-monospace fs-13 fw-medium text-info">
                                         {details.carry_forward_balance ?? 0} Days
