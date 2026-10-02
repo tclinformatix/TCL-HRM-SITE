@@ -258,6 +258,9 @@ const ScopeEditor = ({
     [companies, protectedCompanyIds],
   )
 
+  // Locations are fetched per company, so the list has nothing to offer until one is ticked.
+  const hasCompaniesSelected = selectedCompanyIds.length > 0
+
   // Offer the locations of the ticked companies. A location that is already
   // selected always stays listed, so narrowing the companies can never hide a
   // tick that is about to be saved.
