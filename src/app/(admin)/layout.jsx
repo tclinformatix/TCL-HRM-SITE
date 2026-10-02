@@ -26,7 +26,11 @@ const AdminLayout = ({
         </Suspense>
         <VerticalNavigationBar />
         <div className="page-content">
-          <Container fluid>{children}</Container>
+          <Container fluid>
+            <Suspense fallback={null}>
+              {children}
+            </Suspense>
+          </Container>
           <Footer />
         </div>
         <NexoraAIPanel />
