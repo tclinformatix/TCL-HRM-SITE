@@ -67,7 +67,7 @@ export const useMessFoodingCollectionTableConfig = ({
               label: 'Edit',
               icon: 'solar:pen-2-broken',
               variant: 'soft-primary',
-              visible: Boolean(can?.update),
+              visible: (row) => Boolean(can?.update && (row?.can_edit ?? true)),
               onClick: onEdit,
             },
           ]
@@ -79,7 +79,7 @@ export const useMessFoodingCollectionTableConfig = ({
               label: 'Delete',
               icon: 'solar:trash-bin-trash-broken',
               variant: 'soft-danger',
-              visible: Boolean(can?.delete),
+              visible: (row) => Boolean(can?.delete && (row?.can_delete ?? true)),
               onClick: onDelete,
             },
           ]

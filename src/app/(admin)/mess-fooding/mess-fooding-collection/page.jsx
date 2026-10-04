@@ -13,9 +13,11 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import useFetchList from '@/hooks/useFetchList'
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
 import SmartTableSection from '@/components/table/SmartTableSection'
+import StatusBadge from '@/components/ui/StatusBadge'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 import BulkUploadModal from '@/components/ui/BulkUploadModal'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 // Module imports
@@ -198,6 +200,9 @@ const MessFoodingDebitedPage = () => {
     debited: 0,
     collected: 0,
     currentPageDebited: 0,
+    canSubmitHeader: false,
+    canFinalizeHeader: false,
+    headerStatus: '',
   })
 
   const {
@@ -221,6 +226,9 @@ const MessFoodingDebitedPage = () => {
           debited: data.grand_total_debited || 0,
           collected: data.grand_total_collected_by_payroll || 0,
           currentPageDebited: data.total_debited_current_page || 0,
+          canSubmitHeader: Boolean(data.can_submit_header),
+          canFinalizeHeader: Boolean(data.can_finalize_header),
+          headerStatus: data.mess_fooding_header_status || '',
         })
       }
       return Array.isArray(data) ? data : data?.results || []
@@ -236,10 +244,13 @@ const MessFoodingDebitedPage = () => {
     modelName: 'Mess Fooding Debited',
   })
 
-  // 6. Edit Modal State
+  // 6. Edit Modal & Header Workflow State
   const editModal = useModal()
   const [selectedRecord, setSelectedRecord] = useState(null)
   const [submittingEdit, setSubmittingEdit] = useState(false)
+  const [submittingAction, setSubmittingAction] = useState('')
+  const [showSubmitModal, setShowSubmitModal] = useState(false)
+  const [showFinalizeModal, setShowFinalizeModal] = useState(false)
 
   const handleOpenEdit = (record) => {
     setSelectedRecord(record)
@@ -260,6 +271,44 @@ const MessFoodingDebitedPage = () => {
       showToast(err.message || 'Failed to update debited record.', 'danger')
     } finally {
       setSubmittingEdit(false)
+    }
+  }
+
+  const selectedHeaderId = activeFilters?.mess_fooding_header_id
+
+  const handleConfirmSubmitHeader = async () => {
+    if (!selectedHeaderId) {
+      showToast('Please filter or select a specific Mess Fooding Header to submit.', 'warning')
+      return
+    }
+    setSubmittingAction('submit')
+    try {
+      await messFoodingDebitedApi.submitMessFoodingHeader(selectedHeaderId)
+      showToast('Mess fooding header submitted successfully.', 'success')
+      setShowSubmitModal(false)
+      fetchList(company, pageNo, pageSize, activeFilters)
+    } catch (err) {
+      showToast(err.message || 'Failed to submit mess fooding header.', 'danger')
+    } finally {
+      setSubmittingAction('')
+    }
+  }
+
+  const handleConfirmFinalizeHeader = async () => {
+    if (!selectedHeaderId) {
+      showToast('Please filter or select a specific Mess Fooding Header to finalize.', 'warning')
+      return
+    }
+    setSubmittingAction('finalize')
+    try {
+      await messFoodingDebitedApi.finalizeMessFoodingHeader(selectedHeaderId)
+      showToast('Mess fooding header finalized successfully.', 'success')
+      setShowFinalizeModal(false)
+      fetchList(company, pageNo, pageSize, activeFilters)
+    } catch (err) {
+      showToast(err.message || 'Failed to finalize mess fooding header.', 'danger')
+    } finally {
+      setSubmittingAction('')
     }
   }
 
@@ -424,7 +473,10 @@ const MessFoodingDebitedPage = () => {
         title="Mess Fooding Debited"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
       >
-        <PageTitle title="Mess Fooding Debited" />
+        <PageTitle
+          title="Mess Fooding Debited"
+          titleExtra={summaryStats.headerStatus ? <StatusBadge value={summaryStats.headerStatus} /> : null}
+        />
 
         {/* Financial Metrics Summary Bar */}
         {company && (
@@ -453,6 +505,11 @@ const MessFoodingDebitedPage = () => {
               canCreate={false}
               canBulkUpload={Boolean(can.bulkUpload || can.bulk_upload || can['bulk-upload'] || true)}
               canExport={can.export}
+              canSubmit={Boolean((can?.submit ?? true) && summaryStats.canSubmitHeader)}
+              canFinalize={Boolean((can?.finalize ?? true) && summaryStats.canFinalizeHeader)}
+              onSubmit={() => setShowSubmitModal(true)}
+              onFinalize={() => setShowFinalizeModal(true)}
+              submittingAction={submittingAction}
               canAuditViewModel={true}
               onOpenHistory={recordActions.modelHistoryModal.show}
               onBulkUploadClick={bulkUploadModal.show}
@@ -502,6 +559,32 @@ const MessFoodingDebitedPage = () => {
           onSubmit={handleUpdate}
           record={selectedRecord}
           submitting={submittingEdit}
+        />
+
+        {/* Submit Header Confirmation Modal */}
+        <ActionConfirmModal
+          show={showSubmitModal}
+          onHide={() => setShowSubmitModal(false)}
+          onConfirm={handleConfirmSubmitHeader}
+          actionName="Submit"
+          itemName="Mess Fooding Header"
+          message="Are you sure you want to submit this mess fooding header for approval?"
+          submitting={submittingAction === 'submit'}
+          variant="success"
+          icon="solar:check-circle-broken"
+        />
+
+        {/* Finalize Header Confirmation Modal */}
+        <ActionConfirmModal
+          show={showFinalizeModal}
+          onHide={() => setShowFinalizeModal(false)}
+          onConfirm={handleConfirmFinalizeHeader}
+          actionName="Finalize"
+          itemName="Mess Fooding Header"
+          message="Are you sure you want to finalize this mess fooding header? Once finalized, entries cannot be modified."
+          submitting={submittingAction === 'finalize'}
+          variant="success"
+          icon="solar:shield-check-bold-duotone"
         />
 
         {/* Bulk Upload Modal */}

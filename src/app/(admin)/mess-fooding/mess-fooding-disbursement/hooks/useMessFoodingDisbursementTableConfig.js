@@ -6,7 +6,7 @@ import formatDate from '@/utils/formatDate'
 
 export const useMessFoodingDisbursementTableConfig = ({
   can = {},
-  onView,
+  onEdit,
   onHistory,
   onDelete,
 }) => {
@@ -48,25 +48,24 @@ export const useMessFoodingDisbursementTableConfig = ({
           </span>
         ),
       },
-      {
-        key: 'header_status',
-        label: 'Status',
-        render: (val, record) => <StatusBadge value={val || record?.status} />,
-      },
     ],
     [],
   )
 
   const actions = useMemo(
     () => [
-      {
-        key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: true,
-        onClick: onView,
-      },
+      ...(onEdit
+        ? [
+          {
+            key: 'edit',
+            label: 'Edit',
+            icon: 'solar:pen-2-broken',
+            variant: 'soft-primary',
+            visible: (row) => Boolean(can?.update && (row?.can_edit ?? true)),
+            onClick: onEdit,
+          },
+        ]
+        : []),
       {
         key: 'history',
         label: 'Record Audit History',
@@ -75,16 +74,20 @@ export const useMessFoodingDisbursementTableConfig = ({
         visible: true,
         onClick: (row) => onHistory?.(row),
       },
-      {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: Boolean(can?.delete),
-        onClick: onDelete,
-      },
+      ...(onDelete
+        ? [
+          {
+            key: 'delete',
+            label: 'Delete',
+            icon: 'solar:trash-bin-minimalistic-broken',
+            variant: 'soft-danger',
+            visible: (row) => Boolean(can?.delete && (row?.can_delete ?? true)),
+            onClick: onDelete,
+          },
+        ]
+        : []),
     ],
-    [can?.delete, onView, onHistory, onDelete],
+    [can?.update, can?.delete, onEdit, onHistory, onDelete],
   )
 
   return { columns, actions }

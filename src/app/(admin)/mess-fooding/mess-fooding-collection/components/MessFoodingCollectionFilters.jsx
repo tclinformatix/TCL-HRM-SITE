@@ -24,6 +24,11 @@ const MessFoodingCollectionFilters = ({
   canCreate = false,
   canBulkUpload = false,
   canExport = false,
+  canSubmit = false,
+  canFinalize = false,
+  onSubmit,
+  onFinalize,
+  submittingAction = '',
   onCreateClick,
   onOpenHistory,
   onBulkUploadClick,
@@ -52,7 +57,7 @@ const MessFoodingCollectionFilters = ({
           />
         </Col>
 
-        {/* 2. Dynamic Cascading Dropdown Fields (Pay Period, Mess Fooding Header, Location, Employee, Status) */}
+        {/* 2. Dynamic Cascading Dropdown Fields (Pay Period, Mess Fooding Header, Location, Employee) */}
         {fieldsArray.map((field) => (
           <Col xs={12} xl={3} lg={3} md={6} key={field.queryParamKey || field.label}>
             <UniversalSearchableDropdown
@@ -147,6 +152,34 @@ const MessFoodingCollectionFilters = ({
             size="sm"
             pill
           />
+        )}
+        {canSubmit && onSubmit && (
+          <AppButton
+            variant="success"
+            size="sm"
+            pill
+            icon="solar:check-circle-broken"
+            onClick={onSubmit}
+            disabled={!company || Boolean(submittingAction)}
+            loading={submittingAction === 'submit'}
+            style={{ height: '34px' }}
+          >
+            Submit
+          </AppButton>
+        )}
+        {canFinalize && onFinalize && (
+          <AppButton
+            variant="success"
+            size="sm"
+            pill
+            icon="solar:shield-check-bold-duotone"
+            onClick={onFinalize}
+            disabled={!company || Boolean(submittingAction)}
+            loading={submittingAction === 'finalize'}
+            style={{ height: '34px' }}
+          >
+            Finalize
+          </AppButton>
         )}
       </FilterActionButtons>
     </FilterContainer>

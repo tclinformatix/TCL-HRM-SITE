@@ -13,6 +13,7 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import useFetchList from '@/hooks/useFetchList'
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
 import SmartTableSection from '@/components/table/SmartTableSection'
+import StatusBadge from '@/components/ui/StatusBadge'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 
@@ -21,6 +22,7 @@ import { messFoodingDisbursementApi } from './utils/messFoodingDisbursementApi'
 import MessFoodingDisbursementFilters from './components/MessFoodingDisbursementFilters'
 import { useMessFoodingDisbursementTableConfig } from './hooks/useMessFoodingDisbursementTableConfig'
 import CreateMessFoodingDisbursementModal from './modals/CreateMessFoodingDisbursementModal'
+import EditMessFoodingDisbursementModal from './modals/EditMessFoodingDisbursementModal'
 
 const FEATURE_NAME = 'mess-fooding-disbursement'
 
@@ -92,14 +94,6 @@ const MessFoodingDisbursementPage = () => {
         valueKey: 'id',
         labelKey: (item) => (item.location_code ? `${item.location_code} - ${item.name}` : item.name),
       },
-      status: {
-        apiKey: 'static',
-        responseKey: 'status',
-        queryParamKey: 'status',
-        label: 'Status',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
       start_date: {
         queryParamKey: 'start_date',
         label: 'Start Date',
@@ -168,7 +162,7 @@ const MessFoodingDisbursementPage = () => {
     const currentPayPeriod = activeFilters?.pay_period_id
     patchUrl(
       currentPayPeriod ? { pay_period_id: String(currentPayPeriod), page: '1' } : { page: '1' },
-      ['location_id', 'mess_fooding_header_id', 'status', 'start_date', 'end_date', 'search'],
+      ['location_id', 'mess_fooding_header_id', 'start_date', 'end_date', 'search'],
     )
   }, [activeFilters?.pay_period_id, patchUrl, setSearchText])
 
@@ -183,7 +177,9 @@ const MessFoodingDisbursementPage = () => {
     [visibleAppliedFilters, searchText],
   )
 
-  // 4. Data Fetching via useFetchList
+  // 4. Data Fetching via useFetchList with Header Status tracking
+  const [headerStatus, setHeaderStatus] = useState('')
+
   const {
     dataList: records,
     pagination,
@@ -198,11 +194,16 @@ const MessFoodingDisbursementPage = () => {
     filters: activeFilters,
     passAsObject: true,
     requireCompany: true,
+    mapData: (data) => {
+      if (data) {
+        setHeaderStatus(data.mess_fooding_header_status || '')
+      }
+      return Array.isArray(data) ? data : data?.results || []
+    },
   })
 
   // 5. Standardized Record Actions Orchestrator
   const recordActions = useRecordActions({
-    basePath: '/mess-fooding/mess-fooding-disbursement',
     deleteApiFn: messFoodingDisbursementApi.delete,
     historyApiFn: messFoodingDisbursementApi.getHistory,
     modelHistoryApiFn: messFoodingDisbursementApi.getModelHistory,
@@ -210,21 +211,20 @@ const MessFoodingDisbursementPage = () => {
     modelName: 'Mess Fooding Disbursement',
   })
 
-  // 6. Create Modal State
+  // 6. Create & Edit Modal State
   const createModal = useModal()
+  const editModal = useModal()
+  const [selectedRecord, setSelectedRecord] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const [submittingEdit, setSubmittingEdit] = useState(false)
 
   const handleCreate = async (payload) => {
     setSubmitting(true)
     try {
-      const res = await messFoodingDisbursementApi.create(payload)
+      await messFoodingDisbursementApi.create(payload)
       showToast('Disbursement record created successfully.', 'success')
       createModal.hide()
-      if (res?.pk || res?.id) {
-        router.push(`/mess-fooding/mess-fooding-disbursement/${res.pk || res.id}`)
-      } else {
-        fetchList(company, pageNo, pageSize, activeFilters)
-      }
+      fetchList(company, pageNo, pageSize, activeFilters)
     } catch (err) {
       showToast(err.message || 'Failed to create disbursement record.', 'danger')
     } finally {
@@ -232,10 +232,32 @@ const MessFoodingDisbursementPage = () => {
     }
   }
 
+  const handleOpenEdit = (record) => {
+    setSelectedRecord(record)
+    editModal.show()
+  }
+
+  const handleUpdate = async (payload) => {
+    const recordId = selectedRecord?.pk || selectedRecord?.id
+    if (!recordId) return
+    setSubmittingEdit(true)
+    try {
+      await messFoodingDisbursementApi.update(recordId, payload)
+      showToast('Disbursement record updated successfully.', 'success')
+      editModal.hide()
+      setSelectedRecord(null)
+      fetchList(company, pageNo, pageSize, activeFilters)
+    } catch (err) {
+      showToast(err.message || 'Failed to update disbursement record.', 'danger')
+    } finally {
+      setSubmittingEdit(false)
+    }
+  }
+
   // 7. Table Configuration
   const { columns, actions } = useMessFoodingDisbursementTableConfig({
     can,
-    onView: recordActions.handleView,
+    onEdit: handleOpenEdit,
     onHistory: (row) => recordActions.openHistory(row),
     onDelete: (row) => recordActions.openDelete(row),
   })
@@ -250,7 +272,10 @@ const MessFoodingDisbursementPage = () => {
         title="Mess Fooding Disbursement"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
       >
-        <PageTitle title="Mess Fooding Disbursement" />
+        <PageTitle
+          title="Mess Fooding Disbursement"
+          titleExtra={headerStatus ? <StatusBadge value={headerStatus} /> : null}
+        />
 
         <Row>
           <Col xl={12}>
@@ -280,7 +305,7 @@ const MessFoodingDisbursementPage = () => {
               columns={columns}
               actions={actions}
               can={can}
-              isNavigation={true}
+              isNavigation={false}
               searchPlaceholder="search using company name, location name and pay period name"
               pagination={pagination}
               tableLoading={tableLoading}
@@ -296,8 +321,6 @@ const MessFoodingDisbursementPage = () => {
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
               requireCompany={true}
-              onRowClick={recordActions.handleView}
-              rowClassName="entity-list-row cursor-pointer"
               emptyText="No disbursement records found."
               selectCompanyText="Select a company to load disbursement records."
             />
@@ -315,6 +338,15 @@ const MessFoodingDisbursementPage = () => {
           companies={companies}
           preselectedCompany={company}
           submitting={submitting}
+        />
+
+        {/* Edit Modal */}
+        <EditMessFoodingDisbursementModal
+          show={editModal.open}
+          onHide={editModal.hide}
+          onSubmit={handleUpdate}
+          record={selectedRecord}
+          submitting={submittingEdit}
         />
       </ModuleStateGuard>
     </PageAccessGuard>
