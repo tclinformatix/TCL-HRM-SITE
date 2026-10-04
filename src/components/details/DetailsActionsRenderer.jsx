@@ -86,14 +86,19 @@ export default function DetailsActionsRenderer({
 
   // Custom permission and visibility overrides
   canSubmit,
+  canFinalize,
   canUpdate,
   canDelete,
   canHistory,
   showDelete = true,
   showHistory = true,
 
+  submitLabel = 'Submit',
   submitIcon = 'solar:check-circle-broken',
+  resubmitLabel = 'Resubmit',
   resubmitIcon = 'solar:check-circle-broken',
+  finalizeLabel = 'Finalize',
+  finalizeIcon = 'solar:shield-check-bold-duotone',
 
   // When true, "Export PDF" opens the PDF in a new browser tab instead of
   // triggering an immediate file download. Opt-in per page; defaults to download.
@@ -109,7 +114,7 @@ export default function DetailsActionsRenderer({
   onExportPdf,
   onExportExcel,
 }) {
-  const targetId = id || record?.id
+  const targetId = id || record?.id || record?.pk
   const resolvedModelName = modelName || 'Record'
 
   // Modals & Action Loaders States
@@ -163,7 +168,7 @@ export default function DetailsActionsRenderer({
   const resolvedCanReverse = (can?.reverse || false) && resolvedEnableWorkflow
   const resolvedCanPublish = (can?.publish !== undefined ? can.publish : true) && record?.can_publish
   const resolvedCanCancel = (can?.cancel !== undefined ? can.cancel : true) && record?.can_cancel
-  const resolvedCanFinalize = (can?.finalize !== undefined ? can.finalize : true) && (record?.can_finalize ?? false)
+  const resolvedCanFinalize = (canFinalize !== undefined ? canFinalize : (can?.finalize !== undefined ? can.finalize : true)) && (canFinalize !== undefined ? canFinalize : (record?.can_finalize ?? false))
   const resolvedCanExport = can?.export !== undefined ? can.export : true
   const resolvedCanExcelExport = can?.excelExport || can?.excel_export || can?.exportExcel || false
   const resolvedStatus = (record?.status || record?.status_display || record?.comparison_status || record?.requisition_status || '').toUpperCase()
@@ -624,7 +629,7 @@ export default function DetailsActionsRenderer({
             onClick={() => setShowSubmitModal(true)}
             loading={localSubmitting && activeAction === 'submit'}
             icon={submitIcon}
-            label="Submit"
+            label={submitLabel}
           />
         )
 
@@ -1018,7 +1023,7 @@ export default function DetailsActionsRenderer({
           loading={localSubmitting && activeAction === 'submit'}
           disabled={isAnyActionRunning}
           icon={submitIcon}
-          label="Submit"
+          label={submitLabel}
           className="d-inline-flex align-items-center text-nowrap gap-1"
         />
       )}
@@ -1075,10 +1080,10 @@ export default function DetailsActionsRenderer({
           onClick={() => setShowFinalizeModal(true)}
           loading={localSubmitting && activeAction === 'finalize'}
           disabled={isAnyActionRunning}
-          icon="solar:shield-check-bold-duotone"
+          icon={finalizeIcon}
           className="d-inline-flex align-items-center text-nowrap gap-1"
         >
-          <span>Finalize</span>
+          <span>{finalizeLabel}</span>
         </AppButton>
       )}
 
@@ -1271,7 +1276,7 @@ export default function DetailsActionsRenderer({
           show={showSubmitModal}
           onHide={() => !localSubmitting && setShowSubmitModal(false)}
           onConfirm={handleConfirmSubmit}
-          actionName="Submit"
+          actionName={submitLabel}
           variant="success"
           message={`Are you sure you want to submit this ${resolvedModelName.toLowerCase()} for approval?`}
           icon={submitIcon}
@@ -1397,10 +1402,10 @@ export default function DetailsActionsRenderer({
           show={showFinalizeModal}
           onHide={() => !localSubmitting && setShowFinalizeModal(false)}
           onConfirm={handleFinalizeConfirm}
-          actionName="Finalize"
+          actionName={finalizeLabel}
           variant="info"
           message={`Are you sure you want to finalize this ${resolvedModelName.toLowerCase()}?`}
-          icon="solar:shield-check-bold-duotone"
+          icon={finalizeIcon}
           submitting={localSubmitting && activeAction === 'finalize'}
         />
       )}

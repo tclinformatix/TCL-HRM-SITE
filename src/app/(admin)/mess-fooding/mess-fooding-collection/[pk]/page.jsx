@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState, useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Col, Row, Table } from 'react-bootstrap'
 import Link from 'next/link'
@@ -12,7 +12,6 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import StatusBadge from '@/components/ui/StatusBadge'
 import AppButton from '@/components/ui/AppButton'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -46,11 +45,24 @@ export default function MessFoodingDebitedDetailsPage() {
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState(null)
   const [submittingEdit, setSubmittingEdit] = useState(false)
-  const [submittingAction, setSubmittingAction] = useState(false)
-  const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false)
-  const [finalizeConfirmOpen, setFinalizeConfirmOpen] = useState(false)
+  const [payPeriodOptions, setPayPeriodOptions] = useState([])
 
   const editModal = useModal()
+
+  useEffect(() => {
+    let active = true
+    messFoodingDebitedApi
+      .getUtils({ static: 'true' })
+      .then((res) => {
+        if (active && res?.pay_period) {
+          setPayPeriodOptions(res.pay_period)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
 
   // 3. Load Details
   const loadDetails = useCallback(async () => {
@@ -88,38 +100,64 @@ export default function MessFoodingDebitedDetailsPage() {
     }
   }
 
-  // 5. Header Actions (Submit & Finalize)
-  const headerPk = record?.mess_fooding_header_information?.pk
+  const employeeInfo = record?.employee_information || {}
+  const headerInfo = record?.mess_fooding_header_information || {}
+  const collections = headerInfo.payroll_collections || []
+  const headerPk = headerInfo.pk
 
-  const handleSubmitHeader = async () => {
-    if (!headerPk) return
-    setSubmittingAction(true)
-    try {
-      await messFoodingDebitedApi.submitMessFoodingHeader(headerPk)
-      showToast('Mess fooding header submitted successfully.', 'success')
-      setSubmitConfirmOpen(false)
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to submit header.', 'danger')
-    } finally {
-      setSubmittingAction(false)
-    }
-  }
+  const headerStatus = String(headerInfo.status || record?.status || '').toUpperCase()
+  const isDraft = !headerStatus || headerStatus === 'DRAFT'
+  const isSubmitted = headerStatus === 'SUBMITTED'
 
-  const handleFinalizeHeader = async () => {
-    if (!headerPk) return
-    setSubmittingAction(true)
-    try {
-      await messFoodingDebitedApi.finalizeMessFoodingHeader(headerPk)
-      showToast('Mess fooding header finalized successfully.', 'success')
-      setFinalizeConfirmOpen(false)
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to finalize header.', 'danger')
-    } finally {
-      setSubmittingAction(false)
-    }
-  }
+  // Auto-calculated permissions based on details action renderer conventions
+  const can = useMemo(
+    () => ({
+      ...moduleCan,
+      update: Boolean(moduleCan?.update && (record?.can_edit ?? isDraft)),
+      delete: Boolean(moduleCan?.delete && (record?.can_delete ?? isDraft)),
+      submit: Boolean(
+        (moduleCan?.submit ?? true) &&
+        (record?.can_submit ?? headerInfo.can_submit ?? isDraft) &&
+        isDraft &&
+        headerPk
+      ),
+      finalize: Boolean(
+        (moduleCan?.finalize ?? true) &&
+        (record?.can_finalize ?? headerInfo.can_finalize ?? isSubmitted) &&
+        isSubmitted &&
+        headerPk
+      ),
+    }),
+    [moduleCan, record, headerInfo, isDraft, isSubmitted, headerPk],
+  )
+
+  const canSubmit = can.submit
+  const canFinalize = can.finalize
+
+  // Specialized workflow API mapped to the associated header endpoints
+  const headerWorkflowApi = useMemo(
+    () => ({
+      ...messFoodingDebitedApi,
+      submit: async () => {
+        if (!headerPk) return
+        return messFoodingDebitedApi.submitMessFoodingHeader(headerPk)
+      },
+      submitMessFoodingHeader: async () => {
+        if (!headerPk) return
+        return messFoodingDebitedApi.submitMessFoodingHeader(headerPk)
+      },
+      finalize: async () => {
+        if (!headerPk) return
+        return messFoodingDebitedApi.finalizeMessFoodingHeader(headerPk)
+      },
+      finalizeMessFoodingHeader: async () => {
+        if (!headerPk) return
+        return messFoodingDebitedApi.finalizeMessFoodingHeader(headerPk)
+      },
+      delete: async () => messFoodingDebitedApi.delete(pk),
+    }),
+    [headerPk, pk],
+  )
 
   if (permissionsLoading || loading) {
     return (
@@ -157,20 +195,6 @@ export default function MessFoodingDebitedDetailsPage() {
     )
   }
 
-  // Auto-calculated permissions based on details API and user permissions
-  const can = {
-    ...moduleCan,
-    update: Boolean(moduleCan?.update && record.can_edit),
-    delete: Boolean(moduleCan?.delete && record.can_delete),
-  }
-
-  const canSubmit = Boolean(moduleCan?.submit && record.can_submit && headerPk)
-  const canFinalize = Boolean(moduleCan?.finalize && record.can_finalize && headerPk)
-
-  const employeeInfo = record.employee_information || {}
-  const headerInfo = record.mess_fooding_header_information || {}
-  const collections = headerInfo.payroll_collections || []
-
   const titleText = `Debited Entry #${record.pk || pk}`
   const subTitleText = [
     employeeInfo.employee_full_name ? `${employeeInfo.employee_full_name} (${employeeInfo.employee_id})` : '',
@@ -185,42 +209,29 @@ export default function MessFoodingDebitedDetailsPage() {
 
       {/* Standard Details Page Header */}
       <DetailsPageHeader
-        record={record}
+        record={{
+          ...record,
+          id: pk,
+          pk: pk,
+          status: headerInfo.status,
+          can_submit: canSubmit,
+          can_finalize: canFinalize,
+        }}
         title={titleText}
         subTitle={subTitleText}
         can={can}
+        canSubmit={canSubmit}
+        canFinalize={canFinalize}
         canHistory={true}
-        api={messFoodingDebitedApi}
+        api={headerWorkflowApi}
         modelName="Mess Fooding Debited"
         setIsEditing={editModal.show}
         fallbackUrl="/mess-fooding/mess-fooding-collection"
+        onDelete={() => messFoodingDebitedApi.delete(pk)}
         onDeleteSuccess={() => router.push('/mess-fooding/mess-fooding-collection')}
         historyFetchData={() => messFoodingDebitedApi.getHistory(pk)}
-        enableWorkflow={false}
-        extraActions={
-          <>
-            {canSubmit && (
-              <AppButton
-                variant="soft-success"
-                icon="solar:check-circle-broken"
-                onClick={() => setSubmitConfirmOpen(true)}
-                disabled={submittingAction}
-              >
-                Submit Header
-              </AppButton>
-            )}
-            {canFinalize && (
-              <AppButton
-                variant="soft-warning"
-                icon="solar:lock-broken"
-                onClick={() => setFinalizeConfirmOpen(true)}
-                disabled={submittingAction}
-              >
-                Finalize Header
-              </AppButton>
-            )}
-          </>
-        }
+        enableWorkflow={true}
+        onWorkflowSuccess={loadDetails}
       />
 
       <Row className="g-3">
@@ -369,30 +380,6 @@ export default function MessFoodingDebitedDetailsPage() {
         onSubmit={handleUpdate}
         record={record}
         submitting={submittingEdit}
-      />
-
-      {/* Submit Confirmation Modal */}
-      <ActionConfirmModal
-        show={submitConfirmOpen}
-        onHide={() => setSubmitConfirmOpen(false)}
-        onConfirm={handleSubmitHeader}
-        title="Submit Mess Fooding Header"
-        message={`Are you sure you want to submit the associated header #${headerPk}? This will transition the header to Submitted.`}
-        confirmText="Submit Header"
-        confirmVariant="success"
-        loading={submittingAction}
-      />
-
-      {/* Finalize Confirmation Modal */}
-      <ActionConfirmModal
-        show={finalizeConfirmOpen}
-        onHide={() => setFinalizeConfirmOpen(false)}
-        onConfirm={handleFinalizeHeader}
-        title="Finalize Mess Fooding Header"
-        message={`Are you sure you want to finalize the associated header #${headerPk}? Finalized headers cannot be edited or modified.`}
-        confirmText="Finalize Header"
-        confirmVariant="warning"
-        loading={submittingAction}
       />
     </PageAccessGuard>
   )

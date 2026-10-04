@@ -188,6 +188,10 @@ const DetailsPageHeader = ({
   showHistory = true,
 
   canSubmit,
+  canFinalize,
+  submitLabel,
+  finalizeLabel,
+  finalizeIcon,
   deleteLabel = 'Delete',
   historyLabel = 'Record Audit History',
   deleteVariant = 'soft-danger',
@@ -347,7 +351,7 @@ const DetailsPageHeader = ({
                     record={record}
                     can={can}
                     api={api}
-                    id={record?.id}
+                    id={record?.id || record?.pk}
                     modelName={modelName}
                     actions={actions}
                     onWorkflowSuccess={onWorkflowSuccess}
@@ -374,6 +378,10 @@ const DetailsPageHeader = ({
                     historyLabel={historyLabel}
                     historyVariant={historyVariant}
                     canSubmit={canSubmit}
+                    canFinalize={canFinalize}
+                    submitLabel={submitLabel}
+                    finalizeLabel={finalizeLabel}
+                    finalizeIcon={finalizeIcon}
                     canUpdate={resolvedCanUpdate}
                     canDelete={resolvedCanDelete}
                     canHistory={resolvedCanHistory}

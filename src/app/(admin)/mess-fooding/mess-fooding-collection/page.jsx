@@ -25,6 +25,7 @@ import MessFoodingCollectionSummary from './components/MessFoodingCollectionSumm
 import { useMessFoodingCollectionTableConfig } from './hooks/useMessFoodingCollectionTableConfig'
 import CreateMessFoodingDebitedModal from './modals/CreateMessFoodingDebitedModal'
 import MessFoodingDisbursementSummaryModal from './modals/MessFoodingDisbursementSummaryModal'
+import MessFoodingExportPdfModal from './modals/MessFoodingExportPdfModal'
 
 const FEATURE_NAME = 'mess-fooding-collection'
 
@@ -382,37 +383,10 @@ const MessFoodingDebitedPage = () => {
     }
   }
 
-  // 8. PDF Export Handler
-  const [exportFormat, setExportFormat] = useState(null)
-  const handleExport = async (format = 'pdf') => {
-    setExportFormat(format)
-    const exportParams = {
-      company_id: company,
-      pay_period_id: activeFilters?.pay_period_id,
-      mess_fooding_header_id: activeFilters?.mess_fooding_header_id,
-      employee_id: activeFilters?.employee_id,
-      status: activeFilters?.status,
-      start_date: activeFilters?.start_date,
-      end_date: activeFilters?.end_date,
-      search: searchText,
-    }
-
-    try {
-      const { blob, filename } = await messFoodingDebitedApi.exportPdf(exportParams)
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename || 'mess_fooding_debited.pdf'
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
-      showToast('PDF exported successfully.', 'success')
-    } catch (err) {
-      showToast(err.message || 'Failed to export PDF.', 'danger')
-    } finally {
-      setExportFormat(null)
-    }
+  // 8. PDF Export Modal & Handler
+  const exportPdfModal = useModal()
+  const handleExport = () => {
+    exportPdfModal.show()
   }
 
   // 9. Disbursement Summary Modal State
@@ -488,7 +462,8 @@ const MessFoodingDebitedPage = () => {
               onOpenHistory={recordActions.modelHistoryModal.show}
               onBulkUploadClick={bulkUploadModal.show}
               onExport={handleExport}
-              exportFormat={exportFormat}
+              onExportPdfClick={exportPdfModal.show}
+              exportFormat={null}
               onSummaryClick={handleOpenSummary}
             />
 
@@ -598,6 +573,16 @@ const MessFoodingDebitedPage = () => {
           onHide={summaryModal.hide}
           data={summaryData}
           loading={loadingSummary}
+        />
+
+        {/* Export PDF Modal */}
+        <MessFoodingExportPdfModal
+          show={exportPdfModal.open}
+          onHide={exportPdfModal.hide}
+          company={company}
+          payPeriodOptions={options.pay_period || []}
+          defaultPayPeriod={activeFilters?.pay_period_id}
+          defaultHeader={activeFilters?.mess_fooding_header_id}
         />
       </ModuleStateGuard>
     </PageAccessGuard>

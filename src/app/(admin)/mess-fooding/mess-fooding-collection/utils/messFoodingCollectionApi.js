@@ -151,8 +151,24 @@ export const messFoodingDebitedApi = {
     return handleApiError(response)
   },
 
+  submit: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/${id}/submit/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
   finalizeMessFoodingHeader: async (headerPk) => {
     const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/${headerPk}/finalize/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  finalize: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/${id}/finalize/`, {
       method: 'PATCH',
       headers: getHeaders(),
     })
