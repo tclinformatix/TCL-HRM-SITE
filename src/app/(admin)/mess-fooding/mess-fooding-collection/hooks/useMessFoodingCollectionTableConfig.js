@@ -5,8 +5,8 @@ import formatDate from '@/utils/formatDate'
 
 export const useMessFoodingCollectionTableConfig = ({
   can = {},
-  onView,
   onEdit,
+  onDelete,
   onHistory,
 }) => {
   const columns = useMemo(
@@ -60,14 +60,6 @@ export const useMessFoodingCollectionTableConfig = ({
 
   const actions = useMemo(
     () => [
-      {
-        key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: true,
-        onClick: onView,
-      },
       ...(onEdit
         ? [
             {
@@ -80,6 +72,18 @@ export const useMessFoodingCollectionTableConfig = ({
             },
           ]
         : []),
+      ...(onDelete
+        ? [
+            {
+              key: 'delete',
+              label: 'Delete',
+              icon: 'solar:trash-bin-trash-broken',
+              variant: 'soft-danger',
+              visible: Boolean(can?.delete),
+              onClick: onDelete,
+            },
+          ]
+        : []),
       {
         key: 'history',
         label: 'Record Audit History',
@@ -89,7 +93,7 @@ export const useMessFoodingCollectionTableConfig = ({
         onClick: (row) => onHistory?.(row),
       },
     ],
-    [can?.update, onView, onEdit, onHistory],
+    [can?.update, can?.delete, onEdit, onDelete, onHistory],
   )
 
   return { columns, actions }

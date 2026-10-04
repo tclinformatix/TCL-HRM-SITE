@@ -23,7 +23,7 @@ import { messFoodingDebitedApi } from './utils/messFoodingCollectionApi'
 import MessFoodingCollectionFilters from './components/MessFoodingCollectionFilters'
 import MessFoodingCollectionSummary from './components/MessFoodingCollectionSummary'
 import { useMessFoodingCollectionTableConfig } from './hooks/useMessFoodingCollectionTableConfig'
-import CreateMessFoodingDebitedModal from './modals/CreateMessFoodingDebitedModal'
+import EditMessFoodingDebitedModal from './modals/EditMessFoodingDebitedModal'
 import MessFoodingDisbursementSummaryModal from './modals/MessFoodingDisbursementSummaryModal'
 import MessFoodingExportPdfModal from './modals/MessFoodingExportPdfModal'
 
@@ -110,14 +110,6 @@ const MessFoodingDebitedPage = () => {
           (emp.employee_id || emp.id) +
           ')',
       },
-      status: {
-        apiKey: 'static',
-        responseKey: 'mess_fooding_header_status',
-        queryParamKey: 'status',
-        label: 'Status',
-        valueKey: 'id',
-        labelKey: 'name',
-      },
       start_date: {
         queryParamKey: 'start_date',
         label: 'Start Date',
@@ -153,7 +145,6 @@ const MessFoodingDebitedPage = () => {
   useEffect(() => {
     const payPeriodOpts = options?.pay_period || []
     if (!company || payPeriodOpts.length === 0) return
-
     const currentSelected = activeFilters?.pay_period_id
     const exists = payPeriodOpts.some((p) => String(p.value) === String(currentSelected))
 
@@ -186,7 +177,7 @@ const MessFoodingDebitedPage = () => {
     const currentPayPeriod = activeFilters?.pay_period_id
     patchUrl(
       currentPayPeriod ? { pay_period_id: String(currentPayPeriod), page: '1' } : { page: '1' },
-      ['location_id', 'mess_fooding_header_id', 'employee_id', 'status', 'start_date', 'end_date', 'search'],
+      ['location_id', 'mess_fooding_header_id', 'employee_id', 'start_date', 'end_date', 'search'],
     )
   }, [activeFilters?.pay_period_id, patchUrl, setSearchText])
 
@@ -238,7 +229,6 @@ const MessFoodingDebitedPage = () => {
 
   // 5. Standardized Record Actions Orchestrator
   const recordActions = useRecordActions({
-    basePath: '/mess-fooding/mess-fooding-collection',
     deleteApiFn: messFoodingDebitedApi.delete,
     historyApiFn: messFoodingDebitedApi.getHistory,
     modelHistoryApiFn: messFoodingDebitedApi.getModelHistory,
@@ -246,25 +236,30 @@ const MessFoodingDebitedPage = () => {
     modelName: 'Mess Fooding Debited',
   })
 
-  // 6. Create Modal State
-  const createModal = useModal()
-  const [submittingCreate, setSubmittingCreate] = useState(false)
+  // 6. Edit Modal State
+  const editModal = useModal()
+  const [selectedRecord, setSelectedRecord] = useState(null)
+  const [submittingEdit, setSubmittingEdit] = useState(false)
 
-  const handleCreate = async (payload) => {
-    setSubmittingCreate(true)
+  const handleOpenEdit = (record) => {
+    setSelectedRecord(record)
+    editModal.show()
+  }
+
+  const handleUpdate = async (payload) => {
+    const recordId = selectedRecord?.pk || selectedRecord?.id
+    if (!recordId) return
+    setSubmittingEdit(true)
     try {
-      const res = await messFoodingDebitedApi.create(payload)
-      showToast('Debited record created successfully.', 'success')
-      createModal.hide()
-      if (res?.pk || res?.id) {
-        router.push(`/mess-fooding/mess-fooding-collection/${res.pk || res.id}`)
-      } else {
-        fetchList(company, pageNo, pageSize, activeFilters)
-      }
+      await messFoodingDebitedApi.update(recordId, payload)
+      showToast('Debited record updated successfully.', 'success')
+      editModal.hide()
+      setSelectedRecord(null)
+      fetchList(company, pageNo, pageSize, activeFilters)
     } catch (err) {
-      showToast(err.message || 'Failed to create debited record.', 'danger')
+      showToast(err.message || 'Failed to update debited record.', 'danger')
     } finally {
-      setSubmittingCreate(false)
+      setSubmittingEdit(false)
     }
   }
 
@@ -414,7 +409,8 @@ const MessFoodingDebitedPage = () => {
   // 10. Table Configuration
   const { columns, actions } = useMessFoodingCollectionTableConfig({
     can,
-    onView: recordActions.handleView,
+    onEdit: handleOpenEdit,
+    onDelete: (row) => recordActions.openDeleteModal(row),
     onHistory: (row) => recordActions.openHistory(row),
   })
 
@@ -454,11 +450,10 @@ const MessFoodingDebitedPage = () => {
               onResetFilters={handleResetFilters}
               activeFilterCount={customActiveFilterCount}
               appliedFilters={visibleAppliedFilters}
-              canCreate={can.create}
+              canCreate={false}
               canBulkUpload={Boolean(can.bulkUpload || can.bulk_upload || can['bulk-upload'] || true)}
               canExport={can.export}
               canAuditViewModel={true}
-              onCreateClick={createModal.show}
               onOpenHistory={recordActions.modelHistoryModal.show}
               onBulkUploadClick={bulkUploadModal.show}
               onExport={handleExport}
@@ -475,7 +470,7 @@ const MessFoodingDebitedPage = () => {
               columns={columns}
               actions={actions}
               can={can}
-              isNavigation={true}
+              isNavigation={false}
               searchPlaceholder="search using employee id, name, pay period name"
               pagination={pagination}
               tableLoading={tableLoading}
@@ -491,8 +486,6 @@ const MessFoodingDebitedPage = () => {
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
               requireCompany={true}
-              onRowClick={recordActions.handleView}
-              rowClassName="entity-list-row cursor-pointer"
               emptyText="No debited records found."
               selectCompanyText="Select a company to load debited records."
             />
@@ -502,14 +495,13 @@ const MessFoodingDebitedPage = () => {
         {/* Global Action Modals (Delete Confirmation, Record History, Model History) */}
         <ModuleActionModals recordActions={recordActions} />
 
-        {/* Create Modal */}
-        <CreateMessFoodingDebitedModal
-          show={createModal.open}
-          onHide={createModal.hide}
-          onSubmit={handleCreate}
-          companies={companies}
-          preselectedCompany={company}
-          submitting={submittingCreate}
+        {/* Edit Modal */}
+        <EditMessFoodingDebitedModal
+          show={editModal.open}
+          onHide={editModal.hide}
+          onSubmit={handleUpdate}
+          record={selectedRecord}
+          submitting={submittingEdit}
         />
 
         {/* Bulk Upload Modal */}

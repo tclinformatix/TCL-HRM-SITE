@@ -138,6 +138,12 @@ export default function MessFoodingDebitedDetailsPage() {
   const headerWorkflowApi = useMemo(
     () => ({
       ...messFoodingDebitedApi,
+      exportPdf: null,
+      getExport: null,
+      export: null,
+      exportExcel: null,
+      getExportExcel: null,
+      excelExport: null,
       submit: async () => {
         if (!headerPk) return
         return messFoodingDebitedApi.submitMessFoodingHeader(headerPk)
@@ -195,7 +201,7 @@ export default function MessFoodingDebitedDetailsPage() {
     )
   }
 
-  const titleText = `Debited Entry #${record.pk || pk}`
+  const titleText = 'Debited Entry'
   const subTitleText = [
     employeeInfo.employee_full_name ? `${employeeInfo.employee_full_name} (${employeeInfo.employee_id})` : '',
     headerInfo.mess_fooding_location,
@@ -319,7 +325,7 @@ export default function MessFoodingDebitedDetailsPage() {
                   className="fw-semibold text-primary d-inline-flex align-items-center gap-1"
                 >
                   <IconifyIcon icon="solar:link-broken" className="fs-14" />
-                  Header #{headerInfo.pk}
+                  {headerInfo.pay_period_name || (headerInfo.mess_fooding_location ? `${headerInfo.mess_fooding_location} Header` : 'View Header')}
                 </Link>
               ) : (
                 '—'
