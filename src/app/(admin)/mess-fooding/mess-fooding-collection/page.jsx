@@ -26,6 +26,7 @@ import MessFoodingCollectionFilters from './components/MessFoodingCollectionFilt
 import MessFoodingCollectionSummary from './components/MessFoodingCollectionSummary'
 import { useMessFoodingCollectionTableConfig } from './hooks/useMessFoodingCollectionTableConfig'
 import EditMessFoodingDebitedModal from './modals/EditMessFoodingDebitedModal'
+import CreateMessFoodingDebitedModal from './modals/CreateMessFoodingDebitedModal'
 import MessFoodingDisbursementSummaryModal from './modals/MessFoodingDisbursementSummaryModal'
 import MessFoodingExportPdfModal from './modals/MessFoodingExportPdfModal'
 
@@ -178,25 +179,68 @@ const MessFoodingDebitedPage = () => {
     }
   }, [options?.pay_period, company, activeFilters?.pay_period_id, patchUrl])
 
-  // Auto-sync start_date and end_date whenever pay_period_id changes
+  // Track last synced pay period to prevent overwriting manual start_date / end_date adjustments
+  const lastSyncedPayPeriodRef = React.useRef(null)
+
+  // Auto-sync start_date and end_date ONLY when pay_period_id changes
   useEffect(() => {
     const payPeriodOpts = options?.pay_period || []
     const currentSelected = activeFilters?.pay_period_id
     if (!currentSelected || payPeriodOpts.length === 0) return
 
-    const selectedPeriod = payPeriodOpts.find((p) => String(p.value) === String(currentSelected))
-    if (selectedPeriod?.start_date && selectedPeriod?.end_date) {
-      if (
-        activeFilters?.start_date !== selectedPeriod.start_date ||
-        activeFilters?.end_date !== selectedPeriod.end_date
-      ) {
+    if (lastSyncedPayPeriodRef.current !== currentSelected) {
+      lastSyncedPayPeriodRef.current = currentSelected
+      const selectedPeriod = payPeriodOpts.find((p) => String(p.value) === String(currentSelected))
+      if (selectedPeriod?.start_date && selectedPeriod?.end_date) {
         patchUrl({
           start_date: selectedPeriod.start_date,
           end_date: selectedPeriod.end_date,
         })
       }
     }
-  }, [options?.pay_period, activeFilters?.pay_period_id, activeFilters?.start_date, activeFilters?.end_date, patchUrl])
+  }, [options?.pay_period, activeFilters?.pay_period_id, patchUrl])
+
+  // Custom filter change handler to validate start_date and end_date against pay period range and start <= end
+  const handleDateFilterChange = useCallback(
+    (key, value, payload) => {
+      const payPeriodOpts = options?.pay_period || []
+      const currentSelected = activeFilters?.pay_period_id
+      const selectedPeriod = payPeriodOpts.find((p) => String(p.value) === String(currentSelected))
+
+      if (key === 'start_date' && value) {
+        if (selectedPeriod?.start_date && value < selectedPeriod.start_date) {
+          showToast(`Start date cannot be earlier than pay period start (${selectedPeriod.start_date}).`, 'warning')
+          return
+        }
+        if (selectedPeriod?.end_date && value > selectedPeriod.end_date) {
+          showToast(`Start date cannot be later than pay period end (${selectedPeriod.end_date}).`, 'warning')
+          return
+        }
+        if (activeFilters?.end_date && value > activeFilters.end_date) {
+          showToast('Start date cannot be after end date.', 'warning')
+          return
+        }
+      }
+
+      if (key === 'end_date' && value) {
+        if (selectedPeriod?.start_date && value < selectedPeriod.start_date) {
+          showToast(`End date cannot be earlier than pay period start (${selectedPeriod.start_date}).`, 'warning')
+          return
+        }
+        if (selectedPeriod?.end_date && value > selectedPeriod.end_date) {
+          showToast(`End date cannot be later than pay period end (${selectedPeriod.end_date}).`, 'warning')
+          return
+        }
+        if (activeFilters?.start_date && value < activeFilters.start_date) {
+          showToast('End date cannot be before start date.', 'warning')
+          return
+        }
+      }
+
+      handleFilterChange(key, value, payload)
+    },
+    [options?.pay_period, activeFilters?.pay_period_id, activeFilters?.start_date, activeFilters?.end_date, handleFilterChange],
+  )
 
   // Custom filter reset: reset optional filters while preserving mandatory pay period
   const handleResetFilters = useCallback(() => {
@@ -228,6 +272,7 @@ const MessFoodingDebitedPage = () => {
     canSubmitHeader: false,
     canFinalizeHeader: false,
     headerStatus: '',
+    canUpdate: true,
   })
 
   const {
@@ -254,6 +299,7 @@ const MessFoodingDebitedPage = () => {
           canSubmitHeader: Boolean(data.can_submit_header),
           canFinalizeHeader: Boolean(data.can_finalize_header),
           headerStatus: data.mess_fooding_header_status || '',
+          canUpdate: data.can_update !== undefined ? Boolean(data.can_update) : true,
         })
       }
       return Array.isArray(data) ? data : data?.results || []
@@ -269,10 +315,12 @@ const MessFoodingDebitedPage = () => {
     modelName: 'Mess Fooding Debited',
   })
 
-  // 6. Edit Modal & Header Workflow State
+  // 6. Edit & Create Modals & Header Workflow State
   const editModal = useModal()
+  const createModal = useModal()
   const [selectedRecord, setSelectedRecord] = useState(null)
   const [submittingEdit, setSubmittingEdit] = useState(false)
+  const [submittingCreate, setSubmittingCreate] = useState(false)
   const [submittingAction, setSubmittingAction] = useState('')
   const [showSubmitModal, setShowSubmitModal] = useState(false)
   const [showFinalizeModal, setShowFinalizeModal] = useState(false)
@@ -280,6 +328,20 @@ const MessFoodingDebitedPage = () => {
   const handleOpenEdit = (record) => {
     setSelectedRecord(record)
     editModal.show()
+  }
+
+  const handleCreate = async (payload) => {
+    setSubmittingCreate(true)
+    try {
+      await messFoodingDebitedApi.create(payload)
+      showToast('Debited record added successfully.', 'success')
+      fetchList(company, pageNo, pageSize, activeFilters)
+    } catch (err) {
+      showToast(err.message || 'Failed to add debited record.', 'danger')
+      throw err
+    } finally {
+      setSubmittingCreate(false)
+    }
   }
 
   const handleUpdate = async (payload) => {
@@ -482,7 +544,12 @@ const MessFoodingDebitedPage = () => {
 
   // 10. Table Configuration
   const { columns, actions } = useMessFoodingCollectionTableConfig({
-    can,
+    can: {
+      ...can,
+      update: Boolean(can.update && summaryStats.canUpdate),
+      delete: Boolean(can.delete && summaryStats.canUpdate),
+    },
+    canUpdate: summaryStats.canUpdate,
     onEdit: handleOpenEdit,
     onDelete: (row) => recordActions.openDeleteModal(row),
     onHistory: (row) => recordActions.openHistory(row),
@@ -523,11 +590,14 @@ const MessFoodingDebitedPage = () => {
               fields={fields.filter((f) => f.queryParamKey !== 'start_date' && f.queryParamKey !== 'end_date')}
               startDate={activeFilters?.start_date || ''}
               endDate={activeFilters?.end_date || ''}
-              onFilterChange={handleFilterChange}
+              minDate={options?.pay_period?.find((p) => String(p.value) === String(activeFilters?.pay_period_id))?.start_date || ''}
+              maxDate={options?.pay_period?.find((p) => String(p.value) === String(activeFilters?.pay_period_id))?.end_date || ''}
+              onFilterChange={handleDateFilterChange}
               onResetFilters={handleResetFilters}
               activeFilterCount={customActiveFilterCount}
               appliedFilters={visibleAppliedFilters}
-              canCreate={false}
+              canCreate={Boolean((can?.create ?? true) && summaryStats.canUpdate)}
+              onCreateClick={createModal.show}
               canBulkUpload={Boolean(can.bulkUpload || can.bulk_upload || can['bulk-upload'] || true)}
               canExport={can.export}
               canSubmit={Boolean((can?.submit ?? true) && summaryStats.canSubmitHeader)}
@@ -576,6 +646,19 @@ const MessFoodingDebitedPage = () => {
 
         {/* Global Action Modals (Delete Confirmation, Record History, Model History) */}
         <ModuleActionModals recordActions={recordActions} />
+
+        {/* Create Modal */}
+        <CreateMessFoodingDebitedModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          onSubmit={handleCreate}
+          companies={companies}
+          preselectedCompany={company}
+          initialHeader={activeFilters?.mess_fooding_header_id}
+          initialPayPeriod={activeFilters?.pay_period_id}
+          payPeriodOptions={options?.pay_period || []}
+          submitting={submittingCreate}
+        />
 
         {/* Edit Modal */}
         <EditMessFoodingDebitedModal

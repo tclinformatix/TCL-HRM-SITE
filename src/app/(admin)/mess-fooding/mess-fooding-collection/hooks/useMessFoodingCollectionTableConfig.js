@@ -5,6 +5,7 @@ import formatDate from '@/utils/formatDate'
 
 export const useMessFoodingCollectionTableConfig = ({
   can = {},
+  canUpdate = true,
   onEdit,
   onDelete,
   onHistory,
@@ -67,7 +68,7 @@ export const useMessFoodingCollectionTableConfig = ({
               label: 'Edit',
               icon: 'solar:pen-2-broken',
               variant: 'soft-primary',
-              visible: (row) => Boolean(can?.update && (row?.can_edit ?? true)),
+              visible: () => Boolean(can?.update && canUpdate),
               onClick: onEdit,
             },
           ]
@@ -79,7 +80,7 @@ export const useMessFoodingCollectionTableConfig = ({
               label: 'Delete',
               icon: 'solar:trash-bin-trash-broken',
               variant: 'soft-danger',
-              visible: (row) => Boolean(can?.delete && (row?.can_delete ?? true)),
+              visible: () => Boolean(can?.delete && canUpdate),
               onClick: onDelete,
             },
           ]
@@ -93,7 +94,7 @@ export const useMessFoodingCollectionTableConfig = ({
         onClick: (row) => onHistory?.(row),
       },
     ],
-    [can?.update, can?.delete, onEdit, onDelete, onHistory],
+    [can?.update, can?.delete, canUpdate, onEdit, onDelete, onHistory],
   )
 
   return { columns, actions }

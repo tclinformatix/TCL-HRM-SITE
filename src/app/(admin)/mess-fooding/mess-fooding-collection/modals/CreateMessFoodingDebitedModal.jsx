@@ -1,14 +1,40 @@
 'use client'
 
 import React, { useState, useEffect, useCallback } from 'react'
-import { Col, Form, Row } from 'react-bootstrap'
+import { Col, Form, Row, Table, Button, Card } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { messFoodingDebitedApi } from '../utils/messFoodingCollectionApi'
 
-const getTodayString = () => new Date().toISOString().split('T')[0]
+const getFormattedDate = (date) => {
+  const d = new Date(date)
+  if (isNaN(d.getTime())) return ''
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+const getDefaultDateForPeriod = (period) => {
+  const today = new Date()
+  const todayStr = getFormattedDate(today)
+
+  if (period?.start_date && period?.end_date) {
+    const startDate = new Date(period.start_date)
+    const endDate = new Date(period.end_date)
+    if (today >= startDate && today <= endDate) {
+      return todayStr
+    }
+    if (today.getFullYear() === startDate.getFullYear() && today.getMonth() === startDate.getMonth()) {
+      return todayStr
+    }
+    return period.start_date
+  }
+  return todayStr
+}
 
 const toEmployeeOption = (emp) => {
   if (!emp) return { value: '', label: '' }
@@ -23,51 +49,87 @@ const toEmployeeOption = (emp) => {
   }
 }
 
-const INITIAL_FORM = {
-  company: '',
-  mess_fooding_header: '',
-  employee: '',
-  date: getTodayString(),
-  amount: '',
-}
-
 const CreateMessFoodingDebitedModal = ({
   show,
   onHide,
   onSubmit,
   companies = [],
   preselectedCompany = '',
+  initialHeader = '',
+  initialPayPeriod = '',
+  payPeriodOptions = [],
   submitting = false,
 }) => {
-  const [formData, setFormData] = useState(INITIAL_FORM)
+  // Context state
+  const [context, setContext] = useState({
+    company: '',
+    pay_period: '',
+    mess_fooding_header: '',
+  })
+
+  // Table rows for batch/line-by-line entry
+  const [rows, setRows] = useState([])
   const [validated, setValidated] = useState(false)
+
+  // API option utils
   const [headers, setHeaders] = useState([])
   const [headersLoading, setHeadersLoading] = useState(false)
   const [employees, setEmployees] = useState([])
   const [employeesLoading, setEmployeesLoading] = useState(false)
   const [employeesHasMore, setEmployeesHasMore] = useState(false)
   const [employeesNext, setEmployeesNext] = useState(null)
+  const [savingRowIdx, setSavingRowIdx] = useState(null)
+  const [savedCount, setSavedCount] = useState(0)
 
+  // Find active pay period object
+  const activePayPeriod = payPeriodOptions.find(
+    (p) => String(p.value || p.id) === String(context.pay_period || initialPayPeriod),
+  )
+
+  // Initialize on modal open
   useEffect(() => {
     if (show) {
-      setFormData({
+      const selectedPeriod =
+        payPeriodOptions.find((p) => String(p.value || p.id) === String(initialPayPeriod)) ||
+        payPeriodOptions[0]
+      const defaultDate = getDefaultDateForPeriod(selectedPeriod)
+
+      const initialPayPeriodId = initialPayPeriod
+        ? String(initialPayPeriod)
+        : selectedPeriod
+          ? String(selectedPeriod.value || selectedPeriod.id)
+          : ''
+
+      setContext({
         company: preselectedCompany ? String(preselectedCompany) : '',
-        mess_fooding_header: '',
-        employee: '',
-        date: getTodayString(),
-        amount: '',
+        pay_period: initialPayPeriodId,
+        mess_fooding_header: initialHeader ? String(initialHeader) : '',
       })
+
+      // Default with 1 clean row
+      setRows([
+        {
+          id: 1,
+          employee: '',
+          date: defaultDate,
+          amount: '',
+          saved: false,
+          error: '',
+        },
+      ])
       setValidated(false)
+      setSavedCount(0)
+      setSavingRowIdx(null)
       setEmployees([])
       setEmployeesNext(null)
       setEmployeesHasMore(false)
     }
-  }, [show, preselectedCompany])
+  }, [show, preselectedCompany, initialHeader, initialPayPeriod, payPeriodOptions])
 
-  // Load Mess Fooding Headers and Employees (Page 1) for selected company
+  // Fetch Headers and Employees when Company or Pay Period changes
   useEffect(() => {
     let active = true
-    const activeCompany = formData.company || preselectedCompany
+    const activeCompany = context.company || preselectedCompany
 
     if (!show || !activeCompany) {
       setHeaders([])
@@ -81,11 +143,16 @@ const CreateMessFoodingDebitedModal = ({
       setHeadersLoading(true)
       setEmployeesLoading(true)
       try {
+        const headerParams = {
+          mess_fooding_header: 'true',
+          company_id: activeCompany,
+        }
+        if (context.pay_period) {
+          headerParams.pay_period_id = context.pay_period
+        }
+
         const [headersRes, employeesRes] = await Promise.all([
-          messFoodingDebitedApi.getUtils({
-            mess_fooding_header: 'true',
-            company_id: activeCompany,
-          }),
+          messFoodingDebitedApi.getUtils(headerParams),
           messFoodingDebitedApi.getUtils({
             employee: 'true',
             company_id: activeCompany,
@@ -98,11 +165,28 @@ const CreateMessFoodingDebitedModal = ({
             : headersRes?.mess_fooding_header?.results || []
           setHeaders(rawHeaders)
 
+          // Auto-select header if only 1 exists or if current is invalid
+          setContext((prev) => {
+            const exists = rawHeaders.some(
+              (h) => String(h.id || h.pk) === String(prev.mess_fooding_header),
+            )
+            if (!exists) {
+              return {
+                ...prev,
+                mess_fooding_header:
+                  rawHeaders.length === 1 ? String(rawHeaders[0].id || rawHeaders[0].pk) : '',
+              }
+            }
+            return prev
+          })
+
           const empData = employeesRes?.employees || employeesRes?.employee || {}
           const rawEmployees = Array.isArray(empData) ? empData : empData?.results || []
           setEmployees(rawEmployees.map(toEmployeeOption))
           setEmployeesNext(empData?.next || null)
-          setEmployeesHasMore(Boolean(empData?.next || (empData?.count && empData.count > rawEmployees.length)))
+          setEmployeesHasMore(
+            Boolean(empData?.next || (empData?.count && empData.count > rawEmployees.length)),
+          )
         }
       } catch (err) {
         console.error('[CreateMessFoodingDebitedModal] Error loading utils:', err)
@@ -124,12 +208,12 @@ const CreateMessFoodingDebitedModal = ({
     return () => {
       active = false
     }
-  }, [show, formData.company, preselectedCompany])
+  }, [show, context.company, context.pay_period, preselectedCompany])
 
-  // Server-side search & pagination fetcher for employees
+  // Server-side search & pagination for employee dropdown
   const fetchEmployeeOptions = useCallback(
     async (search, page, nextUrl) => {
-      const activeCompany = formData.company || preselectedCompany
+      const activeCompany = context.company || preselectedCompany
       if (!activeCompany) return { results: [], next: null }
 
       const params = {
@@ -139,7 +223,10 @@ const CreateMessFoodingDebitedModal = ({
 
       if (nextUrl) {
         try {
-          const urlObj = new URL(nextUrl, typeof window !== 'undefined' ? window.location.origin : undefined)
+          const urlObj = new URL(
+            nextUrl,
+            typeof window !== 'undefined' ? window.location.origin : undefined,
+          )
           urlObj.searchParams.forEach((val, k) => {
             params[k] = val
           })
@@ -162,10 +249,8 @@ const CreateMessFoodingDebitedModal = ({
         const empData = res?.employees || res?.employee || {}
         const rawList = Array.isArray(empData) ? empData : empData?.results || []
 
-        const formatted = rawList.map(toEmployeeOption)
-
         return {
-          results: formatted,
+          results: rawList.map(toEmployeeOption),
           next: empData?.next || null,
         }
       } catch (err) {
@@ -173,22 +258,138 @@ const CreateMessFoodingDebitedModal = ({
         return { results: [], next: null }
       }
     },
-    [formData.company, preselectedCompany],
+    [context.company, preselectedCompany],
   )
 
-  const handleChange = (field, value) => {
-    setFormData((prev) => {
+  const handleContextChange = (field, value) => {
+    setContext((prev) => {
       const next = { ...prev, [field]: value }
       if (field === 'company') {
+        next.pay_period = ''
         next.mess_fooding_header = ''
-        next.employee = ''
+      }
+      if (field === 'pay_period') {
+        next.mess_fooding_header = ''
+        const selectedPeriod = payPeriodOptions.find((p) => String(p.value || p.id) === String(value))
+        const defaultDate = getDefaultDateForPeriod(selectedPeriod)
+        // Update un-saved row dates to match new period
+        setRows((prevRows) =>
+          prevRows.map((r) => (!r.saved ? { ...r, date: defaultDate } : r)),
+        )
       }
       return next
     })
-    if (field === 'company') {
-      setEmployees([])
-      setEmployeesNext(null)
-      setEmployeesHasMore(false)
+  }
+
+  // Row operations
+  const handleAddRow = () => {
+    const defaultDate = getDefaultDateForPeriod(activePayPeriod)
+    setRows((prev) => [
+      ...prev,
+      {
+        id: Date.now() + Math.random(),
+        employee: '',
+        date: defaultDate,
+        amount: '',
+        saved: false,
+        error: '',
+      },
+    ])
+  }
+
+  const handleRemoveRow = (index) => {
+    if (rows.length === 1) {
+      const defaultDate = getDefaultDateForPeriod(activePayPeriod)
+      setRows([
+        {
+          id: Date.now(),
+          employee: '',
+          date: defaultDate,
+          amount: '',
+          saved: false,
+          error: '',
+        },
+      ])
+      return
+    }
+    setRows((prev) => prev.filter((_, idx) => idx !== index))
+  }
+
+  const handleRowChange = (index, field, value) => {
+    setRows((prev) => {
+      const next = [...prev]
+      next[index] = { ...next[index], [field]: value, error: '' }
+      return next
+    })
+  }
+
+  // Save single row
+  const handleSaveRow = async (index) => {
+    const row = rows[index]
+    if (!context.company || !context.pay_period || !context.mess_fooding_header) {
+      setValidated(true)
+      return
+    }
+
+    if (!row.employee || !row.date || !row.amount || Number(row.amount) <= 0) {
+      setRows((prev) => {
+        const next = [...prev]
+        next[index] = { ...next[index], error: 'Please select an employee and valid amount.' }
+        return next
+      })
+      return
+    }
+
+    setSavingRowIdx(index)
+    try {
+      await onSubmit({
+        mess_fooding_header: Number(context.mess_fooding_header),
+        employee: row.employee,
+        date: row.date,
+        amount: String(row.amount),
+      })
+
+      // Mark row as saved
+      setRows((prev) => {
+        const next = [...prev]
+        next[index] = { ...next[index], saved: true, error: '' }
+        return next
+      })
+      setSavedCount((c) => c + 1)
+
+      // If it is the last row, automatically append a fresh row for quick input
+      if (index === rows.length - 1) {
+        handleAddRow()
+      }
+    } catch (err) {
+      setRows((prev) => {
+        const next = [...prev]
+        next[index] = { ...next[index], error: err.message || 'Failed to save row' }
+        return next
+      })
+    } finally {
+      setSavingRowIdx(null)
+    }
+  }
+
+  // Save all unsaved rows at once
+  const handleSaveAll = async () => {
+    if (!context.company || !context.pay_period || !context.mess_fooding_header) {
+      setValidated(true)
+      return
+    }
+
+    const unsavedIndices = rows
+      .map((r, idx) => ({ ...r, idx }))
+      .filter((r) => !r.saved && (r.employee || r.amount))
+
+    if (unsavedIndices.length === 0) {
+      onHide()
+      return
+    }
+
+    for (const item of unsavedIndices) {
+      await handleSaveRow(item.idx)
     }
   }
 
@@ -196,125 +397,222 @@ const CreateMessFoodingDebitedModal = ({
     const loc = item.mess_fooding__location__name || item.mess_fooding_location || ''
     const period = item.pay_period__period_name || item.pay_period_name || ''
     const status = item.status ? ` [${item.status}]` : ''
-    const label = loc && period ? `${loc} - ${period}${status}` : loc || period || `Header #${item.id || item.pk}`
+    const label =
+      loc && period ? `${loc} - ${period}${status}` : loc || period || `Header #${item.id || item.pk}`
     return {
       value: String(item.id || item.pk),
       label,
     }
   })
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    setValidated(true)
-
-    if (
-      !formData.company ||
-      !formData.mess_fooding_header ||
-      !formData.employee ||
-      !formData.date ||
-      !formData.amount ||
-      Number(formData.amount) <= 0
-    ) {
-      return
-    }
-
-    onSubmit({
-      mess_fooding_header: Number(formData.mess_fooding_header),
-      employee: formData.employee,
-      date: formData.date,
-      amount: String(formData.amount),
-    })
-  }
-
   return (
     <AppModal
       show={show}
       onHide={onHide}
-      title="Add Debited Record"
+      title="Add Debited Records"
       icon="solar:card-send-broken"
-      size="lg"
-      submitText="Save Record"
-      submitting={submitting}
-      onSubmit={handleSubmit}
+      size="xl"
+      showFooter={false}
     >
-      <Form noValidate validated={validated} onSubmit={handleSubmit}>
-        <Row className="g-3">
-          {/* Company */}
-          <Col md={12}>
+      {/* 1. Context Information */}
+      <div className="p-3 mb-3 border rounded-3 bg-light-subtle">
+        <Row className="g-2 align-items-end">
+          <Col md={4} sm={12}>
             <CompanyFilter
               options={companies}
-              value={formData.company}
-              onChange={(e) => handleChange('company', e.target.value)}
+              value={context.company}
+              onChange={(e) => handleContextChange('company', e.target.value)}
               required
               disabled={Boolean(preselectedCompany)}
             />
           </Col>
-
-          {/* Mess Fooding Header */}
-          <Col md={6}>
+          <Col md={4} sm={12}>
+            <UniversalSearchableDropdown
+              label="Pay Period"
+              required
+              options={payPeriodOptions}
+              value={context.pay_period}
+              onChange={(e) =>
+                handleContextChange(
+                  'pay_period',
+                  e?.target?.value !== undefined ? e.target.value : e,
+                )
+              }
+              placeholder="Select Pay Period..."
+              disabled={!context.company}
+              showIcon={false}
+              isClearable={false}
+            />
+          </Col>
+          <Col md={4} sm={12}>
             <UniversalSearchableDropdown
               label="Mess Fooding Header"
               required
               options={headerOptions}
-              value={formData.mess_fooding_header}
-              onChange={(e) => handleChange('mess_fooding_header', e?.target?.value !== undefined ? e.target.value : e)}
+              value={context.mess_fooding_header}
+              onChange={(e) =>
+                handleContextChange(
+                  'mess_fooding_header',
+                  e?.target?.value !== undefined ? e.target.value : e,
+                )
+              }
               placeholder={headersLoading ? 'Loading headers...' : 'Select Mess Fooding Header...'}
-              disabled={!formData.company || headersLoading}
+              disabled={!context.company || !context.pay_period || headersLoading}
               showIcon={false}
             />
-          </Col>
-
-          {/* Employee with Server Search & Pagination */}
-          <Col md={6}>
-            <UniversalSearchableDropdown
-              label="Employee"
-              required
-              options={employees}
-              fetchOptions={fetchEmployeeOptions}
-              hasMore={employeesHasMore}
-              nextUrl={employeesNext}
-              value={formData.employee}
-              onChange={(e) => handleChange('employee', e?.target?.value !== undefined ? e.target.value : e)}
-              placeholder={employeesLoading ? 'Loading employees...' : 'Select Employee...'}
-              disabled={!formData.company || employeesLoading}
-              showIcon={false}
-              searchable={true}
-            />
-          </Col>
-
-          {/* Disbursement Date */}
-          <Col md={6}>
-            <UniversalDatePicker
-              label="Date"
-              required
-              value={formData.date}
-              onChange={(e) => handleChange('date', e.target.value)}
-            />
-          </Col>
-
-          {/* Amount */}
-          <Col md={6}>
-            <Form.Group>
-              <Form.Label className="fs-13 fw-bold text-dark">
-                Amount <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                type="number"
-                step="0.01"
-                min="0.01"
-                required
-                placeholder="0.00"
-                value={formData.amount}
-                onChange={(e) => handleChange('amount', e.target.value)}
-                isInvalid={validated && (!formData.amount || Number(formData.amount) <= 0)}
-              />
-              <Form.Control.Feedback type="invalid">
-                Please enter a valid amount greater than 0.
-              </Form.Control.Feedback>
-            </Form.Group>
           </Col>
         </Row>
-      </Form>
+      </div>
+
+      {/* 2. Row by Row Header & Add Row Button */}
+      <div className="d-flex align-items-center justify-content-between mb-2">
+        <div className="d-flex align-items-center gap-2">
+          <span className="fs-12 fw-bold text-uppercase text-muted">
+            Enter Records Line by Line
+          </span>
+          {savedCount > 0 && (
+            <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 fs-11">
+              ✓ {savedCount} Saved
+            </span>
+          )}
+        </div>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={handleAddRow}
+          disabled={!context.mess_fooding_header}
+          className="d-flex align-items-center gap-1 px-2.5 py-1"
+        >
+          <IconifyIcon icon="solar:add-circle-bold" className="fs-16" />
+          Add Row
+        </Button>
+      </div>
+
+      {/* Row by Row Entry Table */}
+      <div className="table-responsive border rounded-3 mb-3 custom-scrollbar" style={{ maxHeight: '380px' }}>
+        <Table hover className="align-middle mb-0 text-nowrap table-sm">
+          <thead className="table-light sticky-top" style={{ zIndex: 10 }}>
+            <tr className="fs-12 text-muted text-uppercase">
+              <th style={{ width: '40px' }} className="text-center">#</th>
+              <th style={{ minWidth: '280px' }}>Employee *</th>
+              <th style={{ width: '180px' }}>Date *</th>
+              <th style={{ width: '160px' }}>Amount (৳) *</th>
+              <th style={{ width: '140px' }} className="text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, idx) => (
+              <tr key={row.id} className={row.saved ? 'table-success bg-opacity-10' : ''}>
+                {/* Index */}
+                <td className="text-center fw-medium text-muted fs-12">{idx + 1}</td>
+
+                {/* Employee dropdown */}
+                <td>
+                  <UniversalSearchableDropdown
+                    options={employees}
+                    fetchOptions={fetchEmployeeOptions}
+                    hasMore={employeesHasMore}
+                    nextUrl={employeesNext}
+                    value={row.employee}
+                    onChange={(e) =>
+                      handleRowChange(
+                        idx,
+                        'employee',
+                        e?.target?.value !== undefined ? e.target.value : e,
+                      )
+                    }
+                    placeholder={employeesLoading ? 'Loading employees...' : 'Select Employee...'}
+                    disabled={row.saved || !context.company || employeesLoading}
+                    showIcon={false}
+                    searchable={true}
+                    size="sm"
+                  />
+                  {row.error && <small className="text-danger d-block mt-1">{row.error}</small>}
+                </td>
+
+                {/* Date Picker */}
+                <td>
+                  <UniversalDatePicker
+                    value={row.date}
+                    min={activePayPeriod?.start_date || ''}
+                    max={activePayPeriod?.end_date || ''}
+                    onChange={(e) => handleRowChange(idx, 'date', e.target.value)}
+                    disabled={row.saved || !context.company}
+                    size="sm"
+                  />
+                </td>
+
+                {/* Amount */}
+                <td>
+                  <Form.Control
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    size="sm"
+                    placeholder="0.00"
+                    value={row.amount}
+                    onChange={(e) => handleRowChange(idx, 'amount', e.target.value)}
+                    disabled={row.saved}
+                    isInvalid={validated && (!row.amount || Number(row.amount) <= 0)}
+                  />
+                </td>
+
+                {/* Actions per row */}
+                <td className="text-center">
+                  <div className="d-flex align-items-center justify-content-center gap-1">
+                    {row.saved ? (
+                      <span className="badge bg-success text-white px-2 py-1 fs-12 d-flex align-items-center gap-1">
+                        <IconifyIcon icon="solar:check-circle-bold" className="fs-14" />
+                        Saved
+                      </span>
+                    ) : (
+                      <Button
+                        variant="success"
+                        size="sm"
+                        className="d-flex align-items-center gap-1 px-2.5 fw-medium"
+                        onClick={() => handleSaveRow(idx)}
+                        disabled={savingRowIdx === idx || submitting || !context.mess_fooding_header}
+                      >
+                        {savingRowIdx === idx ? (
+                          <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+                        ) : (
+                          'Save'
+                        )}
+                      </Button>
+                    )}
+
+                    <Button
+                      variant="outline-danger"
+                      size="sm"
+                      className="px-2"
+                      onClick={() => handleRemoveRow(idx)}
+                      disabled={savingRowIdx === idx}
+                      title="Remove row"
+                    >
+                      <IconifyIcon icon="solar:trash-bin-trash-bold" className="fs-14" />
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </div>
+
+      {/* Single Clean Bottom Bar */}
+      <div className="d-flex align-items-center justify-content-between pt-3 border-top">
+        <div className="text-muted fs-12">
+          {!context.mess_fooding_header ? (
+            <span className="text-warning">⚠ Please select Mess Fooding Header first.</span>
+          ) : (
+            <span>Auto-attaching header <strong>#{context.mess_fooding_header}</strong> to every row.</span>
+          )}
+        </div>
+
+        <Button variant="light" size="sm" onClick={onHide} disabled={submitting}>
+          {savedCount > 0 ? 'Done' : 'Close'}
+        </Button>
+      </div>
     </AppModal>
   )
 }

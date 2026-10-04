@@ -161,25 +161,68 @@ const MessFoodingDisbursementPage = () => {
     }
   }, [options?.pay_period, company, activeFilters?.pay_period_id, patchUrl])
 
-  // Auto-sync start_date and end_date whenever pay_period_id changes
+  // Track last synced pay period to prevent overwriting manual start_date / end_date adjustments
+  const lastSyncedPayPeriodRef = React.useRef(null)
+
+  // Auto-sync start_date and end_date ONLY when pay_period_id changes
   useEffect(() => {
     const payPeriodOpts = options?.pay_period || []
     const currentSelected = activeFilters?.pay_period_id
     if (!currentSelected || payPeriodOpts.length === 0) return
 
-    const selectedPeriod = payPeriodOpts.find((p) => String(p.value) === String(currentSelected))
-    if (selectedPeriod?.start_date && selectedPeriod?.end_date) {
-      if (
-        activeFilters?.start_date !== selectedPeriod.start_date ||
-        activeFilters?.end_date !== selectedPeriod.end_date
-      ) {
+    if (lastSyncedPayPeriodRef.current !== currentSelected) {
+      lastSyncedPayPeriodRef.current = currentSelected
+      const selectedPeriod = payPeriodOpts.find((p) => String(p.value) === String(currentSelected))
+      if (selectedPeriod?.start_date && selectedPeriod?.end_date) {
         patchUrl({
           start_date: selectedPeriod.start_date,
           end_date: selectedPeriod.end_date,
         })
       }
     }
-  }, [options?.pay_period, activeFilters?.pay_period_id, activeFilters?.start_date, activeFilters?.end_date, patchUrl])
+  }, [options?.pay_period, activeFilters?.pay_period_id, patchUrl])
+
+  // Custom filter change handler to validate start_date and end_date against pay period range and start <= end
+  const handleDateFilterChange = useCallback(
+    (key, value, payload) => {
+      const payPeriodOpts = options?.pay_period || []
+      const currentSelected = activeFilters?.pay_period_id
+      const selectedPeriod = payPeriodOpts.find((p) => String(p.value) === String(currentSelected))
+
+      if (key === 'start_date' && value) {
+        if (selectedPeriod?.start_date && value < selectedPeriod.start_date) {
+          showToast(`Start date cannot be earlier than pay period start (${selectedPeriod.start_date}).`, 'warning')
+          return
+        }
+        if (selectedPeriod?.end_date && value > selectedPeriod.end_date) {
+          showToast(`Start date cannot be later than pay period end (${selectedPeriod.end_date}).`, 'warning')
+          return
+        }
+        if (activeFilters?.end_date && value > activeFilters.end_date) {
+          showToast('Start date cannot be after end date.', 'warning')
+          return
+        }
+      }
+
+      if (key === 'end_date' && value) {
+        if (selectedPeriod?.start_date && value < selectedPeriod.start_date) {
+          showToast(`End date cannot be earlier than pay period start (${selectedPeriod.start_date}).`, 'warning')
+          return
+        }
+        if (selectedPeriod?.end_date && value > selectedPeriod.end_date) {
+          showToast(`End date cannot be later than pay period end (${selectedPeriod.end_date}).`, 'warning')
+          return
+        }
+        if (activeFilters?.start_date && value < activeFilters.start_date) {
+          showToast('End date cannot be before start date.', 'warning')
+          return
+        }
+      }
+
+      handleFilterChange(key, value, payload)
+    },
+    [options?.pay_period, activeFilters?.pay_period_id, activeFilters?.start_date, activeFilters?.end_date, handleFilterChange],
+  )
 
   // Custom filter reset: reset optional filters while preserving mandatory pay period
   const handleResetFilters = useCallback(() => {
@@ -312,7 +355,9 @@ const MessFoodingDisbursementPage = () => {
               fields={fields.filter((f) => f.queryParamKey !== 'start_date' && f.queryParamKey !== 'end_date')}
               startDate={activeFilters?.start_date || ''}
               endDate={activeFilters?.end_date || ''}
-              onFilterChange={handleFilterChange}
+              minDate={options?.pay_period?.find((p) => String(p.value) === String(activeFilters?.pay_period_id))?.start_date || ''}
+              maxDate={options?.pay_period?.find((p) => String(p.value) === String(activeFilters?.pay_period_id))?.end_date || ''}
+              onFilterChange={handleDateFilterChange}
               onResetFilters={handleResetFilters}
               activeFilterCount={customActiveFilterCount}
               appliedFilters={visibleAppliedFilters}

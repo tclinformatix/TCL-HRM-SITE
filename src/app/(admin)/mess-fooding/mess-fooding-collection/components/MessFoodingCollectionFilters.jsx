@@ -17,6 +17,8 @@ const MessFoodingCollectionFilters = ({
   fields = [],
   startDate = '',
   endDate = '',
+  minDate = '',
+  maxDate = '',
   onFilterChange,
   onResetFilters,
   activeFilterCount = 0,
@@ -87,6 +89,8 @@ const MessFoodingCollectionFilters = ({
           <UniversalDatePicker
             label="Start Date"
             value={startDate}
+            min={minDate}
+            max={endDate || maxDate}
             onChange={(e) => onFilterChange('start_date', e.target.value)}
             disabled={!company}
           />
@@ -96,6 +100,8 @@ const MessFoodingCollectionFilters = ({
           <UniversalDatePicker
             label="End Date"
             value={endDate}
+            min={startDate || minDate}
+            max={maxDate}
             onChange={(e) => onFilterChange('end_date', e.target.value)}
             disabled={!company}
           />
