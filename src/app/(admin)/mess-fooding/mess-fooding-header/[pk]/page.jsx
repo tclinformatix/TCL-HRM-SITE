@@ -160,6 +160,7 @@ export default function MessFoodingHeaderDetailsPage() {
         fallbackUrl="/mess-fooding/mess-fooding-header"
         onDeleteSuccess={() => router.push('/mess-fooding/mess-fooding-header')}
         historyFetchData={() => messFoodingHeaderApi.getHistory(pk)}
+        canHistory={true}
         enableWorkflow={false}
       />
 

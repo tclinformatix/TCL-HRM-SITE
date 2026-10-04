@@ -105,6 +105,8 @@ const MessFoodingPage = () => {
     selectedCompany: company,
     urlCompanyKey: 'company',
     deleteApiFn: messFoodingApi.delete,
+    historyApiFn: messFoodingApi.getHistory,
+    modelHistoryApiFn: messFoodingApi.getModelHistory,
     recordLabel: (row) => row?.location_name || 'Mess Fooding Configuration',
     onDeleteSuccess: () => {
       fetchList(company, pageNo, pageSize, activeFilters)
@@ -150,6 +152,7 @@ const MessFoodingPage = () => {
     can,
     onEdit: handleEdit,
     onDelete: (row) => recordActions.openDelete(row),
+    onHistory: (row) => recordActions.openHistory(row),
   })
 
   return (
@@ -177,7 +180,7 @@ const MessFoodingPage = () => {
               activeFilterCount={activeFilterCount}
               appliedFilters={appliedFilters}
               canCreate={can.create}
-              canAuditViewModel={can.auditViewModel}
+              canAuditViewModel={true}
               onCreateClick={createModal.show}
               onOpenHistory={recordActions.modelHistoryModal.show}
             />

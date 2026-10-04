@@ -118,28 +118,19 @@ export const messFoodingHeaderApi = {
     return handleApiError(response)
   },
 
-  getHistory: async (id) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-header/${id}/history/`, {
-        headers: getHeaders(),
-      })
-      if (!response.ok) return []
-      return await response.json()
-    } catch {
-      return []
-    }
+  getHistory: async (pk) => {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-header/${pk}/history/`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
   },
 
   getModelHistory: async (params = {}) => {
-    try {
-      const query = new URLSearchParams(params).toString()
-      const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-header/history/${query ? `?${query}` : ''}`, {
-        headers: getHeaders(),
-      })
-      if (!response.ok) return []
-      return await response.json()
-    } catch {
-      return []
-    }
+    const query = typeof params === 'object' && params !== null ? new URLSearchParams(params).toString() : ''
+    const response = await fetch(
+      `${API_BASE_URL}/api/mess-fooding/mess-fooding-header/model-history/${query ? `?${query}` : ''}`,
+      { headers: getHeaders() }
+    )
+    return handleApiError(response)
   },
 }

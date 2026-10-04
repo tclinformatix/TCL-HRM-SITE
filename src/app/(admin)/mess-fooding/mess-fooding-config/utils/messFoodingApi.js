@@ -104,4 +104,20 @@ export const messFoodingApi = {
     })
     return handleApiError(response)
   },
+
+  getHistory: async (pk) => {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding/${pk}/history/`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  getModelHistory: async (params = {}) => {
+    const query = typeof params === 'object' && params !== null ? new URLSearchParams(params).toString() : ''
+    const response = await fetch(
+      `${API_BASE_URL}/api/mess-fooding/mess-fooding/model-history/${query ? `?${query}` : ''}`,
+      { headers: getHeaders() }
+    )
+    return handleApiError(response)
+  },
 }

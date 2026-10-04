@@ -4,6 +4,7 @@ export const useMessFoodingTableConfig = ({
   can = {},
   onEdit,
   onDelete,
+  onHistory,
 }) => {
   const columns = useMemo(
     () => [
@@ -33,6 +34,15 @@ export const useMessFoodingTableConfig = ({
         onClick: onEdit,
       },
       {
+        key: 'history',
+        label: 'Record Audit History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: true,
+        isNavigation: false,
+        onClick: (row) => onHistory?.(row),
+      },
+      {
         key: 'delete',
         label: 'Delete',
         icon: 'solar:trash-bin-minimalistic-broken',
@@ -42,7 +52,7 @@ export const useMessFoodingTableConfig = ({
         onClick: onDelete,
       },
     ],
-    [can?.update, can?.delete, onEdit, onDelete],
+    [can?.update, can?.delete, can?.auditView, onEdit, onHistory, onDelete],
   )
 
   return { columns, actions }

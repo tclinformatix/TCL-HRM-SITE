@@ -181,7 +181,9 @@ const MessFoodingHeaderPage = () => {
 
   // 8. Table Configuration
   const { columns, actions } = useMessFoodingHeaderTableConfig({
+    can,
     onView: recordActions.handleView,
+    onHistory: (row) => recordActions.openHistory(row),
   })
 
   return (
@@ -209,7 +211,7 @@ const MessFoodingHeaderPage = () => {
               activeFilterCount={activeFilterCount}
               appliedFilters={appliedFilters}
               canCreate={can.create}
-              canAuditViewModel={can.auditViewModel}
+              canAuditViewModel={true}
               onCreateClick={createModal.show}
               onOpenHistory={recordActions.modelHistoryModal.show}
             />

@@ -6,8 +6,7 @@ import StatusBadge from '@/components/ui/StatusBadge'
 export const useMessFoodingHeaderTableConfig = ({
   can = {},
   onView,
-  onEdit,
-  onDelete,
+  onHistory,
 }) => {
   const columns = useMemo(
     () => [
@@ -74,8 +73,16 @@ export const useMessFoodingHeaderTableConfig = ({
         visible: true,
         onClick: onView,
       },
+      {
+        key: 'history',
+        label: 'Record Audit History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: true,
+        onClick: (row) => onHistory?.(row),
+      },
     ],
-    [onView],
+    [onView, onHistory],
   )
 
   return { columns, actions }
