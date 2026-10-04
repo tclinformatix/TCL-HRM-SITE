@@ -145,7 +145,7 @@ export default function DetailsActionsRenderer({
   const hasCancelApi = api && typeof api.cancel === 'function'
   const hasExportPdfApi = onExportPdf || (api && (typeof api.exportPdf === 'function' || typeof api.getExport === 'function' || typeof api.export === 'function'))
   const hasExportExcelApi = onExportExcel || (api && (typeof api.exportExcel === 'function' || typeof api.getExportExcel === 'function' || typeof api.excelExport === 'function'))
-  const apiDelete = onDelete || (api && (api.delete || api.deleteRecord || api.deleteCategory || api.deleteTransfer || api.deleteItem || api.deleteIssue))
+  const apiDelete = onDelete || (api && (api.delete || api.deleteRecord || api.deleteCategory || api.deleteTransfer || api.deleteItem || api.deleteIssue || api.deleteAdjustment || api.deleteStock))
   const apiHistory = historyFetchData || (api && (api.getHistory || api.getPoHistory || api.getTransferHistory || api.getAdjustmentHistory || api.getHistoryList))
   const apiRevise = api && (api.revise || api.resubmitAfterApproved || api.reviseBudget || api.reviseHeader)
 

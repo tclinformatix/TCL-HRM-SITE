@@ -155,7 +155,7 @@ export const stockAdjustmentApi = {
     return handleApiError(response)
   },
 
-  deleteAdjustment: async (id) => {
+  delete: async (id) => {
     const response = await fetch(
       `${API_BASE_URL}/api/inventory-management/adjustment/stock-adjustment/${id}/delete/`,
       {
@@ -164,6 +164,10 @@ export const stockAdjustmentApi = {
       }
     )
     return handleApiError(response)
+  },
+
+  deleteAdjustment: async (id) => {
+    return stockAdjustmentApi.delete(id)
   },
 
   addLine: async (id, data) => {
