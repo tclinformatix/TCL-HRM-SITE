@@ -23,6 +23,7 @@ const CreateMessFoodingDisbursementModal = ({
   onSubmit,
   companies = [],
   preselectedCompany = '',
+  initialHeader = '',
   submitting = false,
 }) => {
   const [formData, setFormData] = useState(INITIAL_FORM)
@@ -34,13 +35,13 @@ const CreateMessFoodingDisbursementModal = ({
     if (show) {
       setFormData({
         company: preselectedCompany ? String(preselectedCompany) : '',
-        mess_fooding_header: '',
+        mess_fooding_header: initialHeader ? String(initialHeader) : '',
         date: getTodayString(),
         amount: '',
       })
       setValidated(false)
     }
-  }, [show, preselectedCompany])
+  }, [show, preselectedCompany, initialHeader])
 
   // Load Mess Fooding Headers for selected company
   useEffect(() => {

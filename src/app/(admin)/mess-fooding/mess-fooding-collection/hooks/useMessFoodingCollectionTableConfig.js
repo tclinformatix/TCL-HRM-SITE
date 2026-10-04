@@ -90,11 +90,11 @@ export const useMessFoodingCollectionTableConfig = ({
         label: 'Record Audit History',
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
-        visible: true,
+        visible: () => Boolean(can?.auditView ?? can?.['audit-view'] ?? true),
         onClick: (row) => onHistory?.(row),
       },
     ],
-    [can?.update, can?.delete, canUpdate, onEdit, onDelete, onHistory],
+    [can?.update, can?.delete, can?.auditView, can?.['audit-view'], canUpdate, onEdit, onDelete, onHistory],
   )
 
   return { columns, actions }

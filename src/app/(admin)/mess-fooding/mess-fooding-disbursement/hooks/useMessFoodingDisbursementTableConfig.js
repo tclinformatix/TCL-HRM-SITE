@@ -6,6 +6,7 @@ import formatDate from '@/utils/formatDate'
 
 export const useMessFoodingDisbursementTableConfig = ({
   can = {},
+  canUpdate = true,
   onEdit,
   onHistory,
   onDelete,
@@ -61,7 +62,7 @@ export const useMessFoodingDisbursementTableConfig = ({
             label: 'Edit',
             icon: 'solar:pen-2-broken',
             variant: 'soft-primary',
-            visible: (row) => Boolean(can?.update && (row?.can_edit ?? true)),
+            visible: (row) => Boolean(can?.update && canUpdate && (row?.can_edit ?? true)),
             onClick: onEdit,
           },
         ]
@@ -71,7 +72,7 @@ export const useMessFoodingDisbursementTableConfig = ({
         label: 'Record Audit History',
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
-        visible: true,
+        visible: (row) => Boolean(can?.auditView ?? can?.['audit-view'] ?? true),
         onClick: (row) => onHistory?.(row),
       },
       ...(onDelete
@@ -81,13 +82,13 @@ export const useMessFoodingDisbursementTableConfig = ({
             label: 'Delete',
             icon: 'solar:trash-bin-minimalistic-broken',
             variant: 'soft-danger',
-            visible: (row) => Boolean(can?.delete && (row?.can_delete ?? true)),
+            visible: (row) => Boolean(can?.delete && canUpdate && (row?.can_delete ?? true)),
             onClick: onDelete,
           },
         ]
         : []),
     ],
-    [can?.update, can?.delete, onEdit, onHistory, onDelete],
+    [can?.update, can?.delete, can?.auditView, can?.['audit-view'], canUpdate, onEdit, onHistory, onDelete],
   )
 
   return { columns, actions }
