@@ -1,85 +1,61 @@
+'use client'
+
 import { useMemo } from 'react'
-import { Form, Button, InputGroup } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import formatDate from '@/utils/formatDate'
 
 export const useMessFoodingCollectionTableConfig = ({
-  can,
-  setSelected,
-  setDeleteError,
-  deleteConfirmModal,
-  messFoodingCollectionModal,
-  setModalMode,
-  router,
-  // Inline edit props
-  editingId,
-  setEditingId,
-  editingAmount,
-  setEditingAmount,
-  onSaveInline,
-  submittingInline,
-  onOpenDetails,
+  can = {},
+  onView,
+  onEdit,
+  onHistory,
 }) => {
   const columns = useMemo(
     () => [
       {
         key: 'employee_name',
         label: 'Employee',
-        render: (val, item) => (
-          <div
-            className="cursor-pointer"
-            onClick={(e) => {
-              e.stopPropagation()
-              onOpenDetails(item, 'view')
-            }}>
-            <div className="fw-medium text-body text-underline-hover">{val || 'N/A'}</div>
-            <div className="fs-12 text-muted">{item.employee_id_display}</div>
+        render: (val, record) => (
+          <div>
+            <span className="fw-semibold text-body d-block">
+              {val || record?.employee_id_display || '—'}
+            </span>
+            {record?.employee_id_display && (
+              <span className="fs-12 text-muted font-monospace">
+                {record.employee_id_display}
+              </span>
+            )}
           </div>
         ),
       },
       {
         key: 'pay_period_name',
         label: 'Pay Period',
-        render: (val) => <div className="fw-medium text-body">{val || 'N/A'}</div>,
+        render: (val) => (
+          <span className="fw-medium text-body">
+            {val || '—'}
+          </span>
+        ),
       },
       {
         key: 'date',
         label: 'Date',
-        render: (val) => <div className="fw-medium text-body">{formatDate(val) || 'N/A'}</div>,
+        render: (val) => (
+          <span className="text-body font-monospace">
+            {formatDate(val) || '—'}
+          </span>
+        ),
       },
       {
         key: 'amount',
         label: 'Amount',
-        width: 160,
-        render: (val, item) => {
-          if (editingId === item.pk) {
-            return (
-              <div onClick={(e) => e.stopPropagation()}>
-                <InputGroup size="sm" style={{ width: '120px' }}>
-                  <Form.Control
-                    type="number"
-                    className="bg-white border-primary"
-                    style={{ fontSize: '12px' }}
-                    value={editingAmount}
-                    onChange={(e) => setEditingAmount(e.target.value)}
-                    autoFocus
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') onSaveInline(item.pk)
-                      if (e.key === 'Escape') setEditingId(null)
-                    }}
-                  />
-                  <Button variant="primary" disabled={submittingInline} onClick={() => onSaveInline(item.pk)} title="Save">
-                    <IconifyIcon icon="solar:check-read-bold" width={16} />
-                  </Button>
-                </InputGroup>
-              </div>
-            )
-          }
-          return <div className="fw-bold text-danger">{val ? Number(val).toLocaleString(undefined, { minimumFractionDigits: 2 }) : '0.00'}</div>
-        },
+        render: (val) => (
+          <span className="fw-bold text-danger font-monospace">
+            {val ? Number(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'}
+          </span>
+        ),
       },
     ],
-    [editingId, editingAmount, setEditingAmount, onSaveInline, setEditingId, onOpenDetails, submittingInline],
+    [],
   )
 
   const actions = useMemo(
@@ -89,37 +65,31 @@ export const useMessFoodingCollectionTableConfig = ({
         label: 'View Details',
         icon: 'solar:eye-broken',
         variant: 'soft-info',
-        onClick: (item) => onOpenDetails(item, 'view'),
+        visible: true,
+        onClick: onView,
       },
+      ...(onEdit
+        ? [
+            {
+              key: 'edit',
+              label: 'Edit',
+              icon: 'solar:pen-2-broken',
+              variant: 'soft-primary',
+              visible: Boolean(can?.update),
+              onClick: onEdit,
+            },
+          ]
+        : []),
       {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-new-square-broken',
-        variant: 'soft-primary',
-        visible: (item) => can.update,
-        onClick: (item) => {
-          if (editingId === item.pk) {
-            setEditingId(null)
-          } else {
-            setEditingId(item.pk)
-            setEditingAmount(item.amount)
-          }
-        },
-      },
-      {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: (item) => can.delete,
-        onClick: (item) => {
-          setSelected(item)
-          setDeleteError('')
-          deleteConfirmModal.show()
-        },
+        key: 'history',
+        label: 'Record Audit History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: true,
+        onClick: (row) => onHistory?.(row),
       },
     ],
-    [can, deleteConfirmModal, setSelected, setDeleteError, onOpenDetails, setEditingId, setEditingAmount, editingId],
+    [can?.update, onView, onEdit, onHistory],
   )
 
   return { columns, actions }

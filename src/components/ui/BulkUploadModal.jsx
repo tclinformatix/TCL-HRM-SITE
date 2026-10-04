@@ -24,6 +24,10 @@ const BulkUploadModal = ({
   accept = '.xlsx, .xls',
   allowedExtensions = ['xlsx', 'xls'],
   maxSizeMB = 10,
+  downloadDisabled = false,
+  uploadDisabled = false,
+  size = 'lg',
+  children,
 }) => {
   const [file, setFile] = useState(null)
   const [localError, setLocalError] = useState('')
@@ -117,10 +121,10 @@ const BulkUploadModal = ({
       submitLabel={uploadBtnLabel}
       cancelLabel="Cancel"
       submitting={submitting}
-      submitDisabled={!file || submitting}
+      submitDisabled={!file || submitting || uploadDisabled}
       submitIcon="solar:cloud-upload-broken"
       cancelIcon="solar:close-circle-broken"
-      size="md"
+      size={size}
     >
       {displayError && (
         <Alert variant="danger" className="py-2 fs-13 mb-3 d-flex align-items-center gap-2">
@@ -128,6 +132,8 @@ const BulkUploadModal = ({
           {displayError}
         </Alert>
       )}
+
+      {children}
 
       {/* Step 1 Card */}
       <div className="d-flex align-items-start gap-3 p-3 mb-3 border border-light-subtle rounded-3 bg-light-subtle">
@@ -145,7 +151,7 @@ const BulkUploadModal = ({
             className="d-inline-flex align-items-center gap-2"
             onClick={onDownloadTemplate}
             loading={downloading}
-            disabled={downloading}
+            disabled={downloading || downloadDisabled}
           >
             <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-18" />
             {downloadBtnLabel}

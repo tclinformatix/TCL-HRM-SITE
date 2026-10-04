@@ -1,83 +1,49 @@
+'use client'
+
 import React from 'react'
-import { Col, Row, Form } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { Col, Row } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
+import AppButton from '@/components/ui/AppButton'
+import ExportDropdown from '@/components/ui/ExportDropdown'
 
 const MessFoodingCollectionFilters = ({
   companyOptions = [],
-  company,
+  company = '',
   onCompanyChange,
-  payPeriodOptions = [],
-  payPeriod,
-  onPayPeriodChange,
-  headerOptions = [],
-  header,
-  onHeaderChange,
-  employeeOptions = [],
-  employee,
-  onEmployeeChange,
-  startDate,
-  onStartDateChange,
-  endDate,
-  onEndDateChange,
-  onResetFilter,
-  canResetFilter,
-  canBulkUpload,
-  onBulkUpload,
-  isBulkSubmitting,
-  isFiltersSelected,
-  headerStatus,
-  canSubmitHeader,
-  canFinalizeHeader,
-  onSubmitHeader,
-  onFinalizeHeader,
-  isStatusSubmitting,
+  fields = [],
+  startDate = '',
+  endDate = '',
+  onFilterChange,
+  onResetFilters,
+  activeFilterCount = 0,
+  appliedFilters = [],
+  canCreate = false,
+  canBulkUpload = false,
+  canExport = false,
+  onCreateClick,
+  onOpenHistory,
+  onBulkUploadClick,
+  onExportPdfClick,
   onExport,
-  canExport,
+  onSummaryClick,
+  exportingPdf = false,
+  exportFormat = null,
 }) => {
-  const activeFilterCount = React.useMemo(() => {
-    let count = 0
-    if (payPeriod) count++
-    if (header) count++
-    if (employee) count++
-    if (startDate) count++
-    if (endDate) count++
-    return count
-  }, [payPeriod, header, employee, startDate, endDate])
-
-  const getStatusBadge = (status) => {
-    if (!status) return null
-    let variant = 'warning'
-    let icon = 'solar:info-circle-broken'
-
-    if (status === 'Draft') {
-      variant = 'warning'
-      icon = 'solar:pen-new-square-broken'
-    } else if (status === 'Submitted') {
-      variant = 'info'
-      icon = 'solar:document-add-broken'
-    } else if (status === 'Finalized') {
-      variant = 'success'
-      icon = 'solar:check-circle-broken'
-    }
-
-    return (
-      <div className={`d-inline-flex align-items-center bg-${variant} text-white fs-12 px-2 py-1 rounded-pill shadow-sm animate__animated animate__fadeIn`}>
-        <IconifyIcon icon={icon} className="me-1 fs-14" />
-        <span className="fw-bold text-uppercase" style={{ letterSpacing: '0.5px' }}>{status}</span>
-      </div>
-    )
-  }
+  const fieldsArray = Array.isArray(fields) ? fields : []
 
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
-      <Row className="align-items-end g-2 mb-2">
-        <Col md={4}>
+    <FilterContainer
+      activeFilterCount={activeFilterCount}
+      appliedFilters={appliedFilters}
+      onClearFilter={onFilterChange}
+    >
+      <Row className="align-items-end g-2">
+        {/* 1. Mandatory Company Filter */}
+        <Col xs={12} xl={3} lg={3} md={6}>
           <CompanyFilter
             options={companyOptions}
             value={company}
@@ -85,134 +51,104 @@ const MessFoodingCollectionFilters = ({
             placeholder="Select Company"
           />
         </Col>
-        <Col md={4}>
-          <UniversalSearchableDropdown
-            label="Pay Period"
-            required
-            options={payPeriodOptions}
-            value={payPeriod}
-            onChange={(e) => onPayPeriodChange(e.target.value)}
-            placeholder="Select Pay Period"
-            showIcon={false}
+
+        {/* 2. Dynamic Cascading Dropdown Fields (Pay Period, Mess Fooding Header, Location, Employee, Status) */}
+        {fieldsArray.map((field) => (
+          <Col xs={12} xl={3} lg={3} md={6} key={field.queryParamKey || field.label}>
+            <UniversalSearchableDropdown
+              label={field.label}
+              options={field.options || []}
+              fetchOptions={field.fetchOptions}
+              value={field.value || ''}
+              onChange={(e, payload) => {
+                const val = e?.target?.value !== undefined ? e.target.value : e
+                if (field.queryParamKey === 'pay_period_id' && !val) return
+                onFilterChange(field.queryParamKey, val, payload)
+              }}
+              placeholder={field.placeholder || (field.queryParamKey === 'pay_period_id' ? 'Select Pay Period' : `All ${field.label}`)}
+              showIcon={false}
+              disabled={field.disabled || !company}
+              valueKey="value"
+              labelKey="label"
+              hasMore={field.hasMore}
+              nextUrl={field.nextUrl}
+              isClearable={field.queryParamKey !== 'pay_period_id'}
+            />
+          </Col>
+        ))}
+
+        {/* 3. Date Range Filters */}
+        <Col xs={12} xl={3} lg={3} md={6}>
+          <UniversalDatePicker
+            label="Start Date"
+            value={startDate}
+            onChange={(e) => onFilterChange('start_date', e.target.value)}
             disabled={!company}
           />
         </Col>
-        <Col md={4}>
-          <UniversalSearchableDropdown
-            label="Mess Fooding Header"
-            options={headerOptions}
-            value={header}
-            onChange={(e) => onHeaderChange(e.target.value)}
-            placeholder="Select Header"
-            showIcon={false}
+
+        <Col xs={12} xl={3} lg={3} md={6}>
+          <UniversalDatePicker
+            label="End Date"
+            value={endDate}
+            onChange={(e) => onFilterChange('end_date', e.target.value)}
             disabled={!company}
           />
         </Col>
       </Row>
 
-      <Row className="align-items-end g-2">
-        <Col md={4}>
-          <UniversalSearchableDropdown
-            label="Employee"
-            options={employeeOptions}
-            value={employee}
-            onChange={(e) => onEmployeeChange(e.target.value)}
-            placeholder="Select Employee"
-            showIcon={false}
+      <FilterActionButtons
+        className="mt-2"
+        showCreate={canCreate}
+        onCreate={onCreateClick}
+        createLabel="Add Debited Record"
+        createDisabled={!company}
+        showReset={true}
+        onReset={onResetFilters}
+        resetDisabled={activeFilterCount === 0}
+        showHistory={Boolean(onOpenHistory)}
+        onHistory={onOpenHistory}
+      >
+        {onSummaryClick && (
+          <AppButton
+            variant="soft-info"
+            size="sm"
+            pill
+            icon="solar:chart-square-broken"
+            onClick={onSummaryClick}
             disabled={!company}
-          />
-        </Col>
-        <Col md={4}>
-          <Row className="g-2">
-            <Col xs={6}>
-              <UniversalDatePicker
-                label="Start Date"
-                value={startDate}
-                onChange={(e) => onStartDateChange(e.target.value)}
-              />
-            </Col>
-            <Col xs={6}>
-              <UniversalDatePicker
-                label="End Date"
-                value={endDate}
-                onChange={(e) => onEndDateChange(e.target.value)}
-                min={startDate}
-              />
-            </Col>
-          </Row>
-        </Col>
-      </Row>
-
-      <Row className="mt-2">
-        <Col xs={12} className="d-flex align-items-center justify-content-between pb-1 flex-wrap gap-2">
-          <div>
-            {headerStatus && getStatusBadge(headerStatus)}
-          </div>
-          <FilterActionButtons
-            className="d-flex gap-2 p-0 m-0"
-            showReset={true}
-            onReset={onResetFilter}
-            resetDisabled={!canResetFilter}
+            style={{ height: '34px' }}
           >
-            {headerStatus === 'Draft' && canSubmitHeader && (
-              <AppButton
-                variant="info"
-                size="sm"
-                className="d-inline-flex align-items-center gap-1 text-nowrap text-white"
-                onClick={onSubmitHeader}
-                disabled={isStatusSubmitting}
-              >
-                {isStatusSubmitting ? (
-                  <><span className="spinner-border spinner-border-sm" role="status"></span>Submitting...</>
-                ) : (
-                  <><IconifyIcon icon="solar:document-add-broken" className="fs-16" /> Submit</>
-                )}
-              </AppButton>
-            )}
-            {headerStatus === 'Submitted' && canFinalizeHeader && (
-              <AppButton
-                variant="success"
-                size="sm"
-                className="d-inline-flex align-items-center gap-1 text-nowrap"
-                onClick={onFinalizeHeader}
-                disabled={isStatusSubmitting}
-              >
-                {isStatusSubmitting ? (
-                  <><span className="spinner-border spinner-border-sm" role="status"></span>Finalizing...</>
-                ) : (
-                  <><IconifyIcon icon="solar:check-circle-broken" className="fs-16" /> Finalize</>
-                )}
-              </AppButton>
-            )}
-            {canExport && onExport && (
-              <AppButton
-                variant="danger"
-                size="sm"
-                className="d-inline-flex align-items-center gap-1 text-nowrap"
-                onClick={onExport}
-                disabled={!payPeriod}
-              >
-                <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" /> Export
-              </AppButton>
-            )}
-            {canBulkUpload && (
-              <AppButton
-                variant="primary"
-                size="sm"
-                className="d-inline-flex align-items-center gap-1 text-nowrap"
-                onClick={onBulkUpload}
-                disabled={!isFiltersSelected || isBulkSubmitting}
-              >
-                {isBulkSubmitting ? (
-                  <><span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>Uploading...</>
-                ) : (
-                  <><IconifyIcon icon="solar:upload-minimalistic-broken" className="fs-16" /> Bulk Upload</>
-                )}
-              </AppButton>
-            )}
-          </FilterActionButtons>
-        </Col>
-      </Row>
+            Disbursement Summary
+          </AppButton>
+        )}
+        {canBulkUpload && onBulkUploadClick && (
+          <AppButton
+            variant="soft-primary"
+            size="sm"
+            pill
+            icon="solar:upload-track-broken"
+            onClick={onBulkUploadClick}
+            disabled={!company}
+            style={{ height: '34px' }}
+          >
+            Bulk Upload
+          </AppButton>
+        )}
+        {canExport && (
+          <ExportDropdown
+            onExport={onExport || ((fmt) => {
+              if (fmt === 'pdf' && onExportPdfClick) onExportPdfClick()
+            })}
+            can={{ export: true, excel_export: false }}
+            exportFormat={exportFormat || (exportingPdf ? 'pdf' : null)}
+            disabled={!company || Boolean(exportFormat || exportingPdf)}
+            variant="soft-secondary"
+            size="sm"
+            pill
+          />
+        )}
+      </FilterActionButtons>
     </FilterContainer>
   )
 }
