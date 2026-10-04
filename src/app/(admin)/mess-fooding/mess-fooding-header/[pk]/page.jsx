@@ -13,8 +13,6 @@ import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import CardTabs from '@/components/ui/CardTabs'
 import SmartTableSection from '@/components/table/SmartTableSection'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import BulkUploadModal from '@/components/ui/BulkUploadModal'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
@@ -89,13 +87,7 @@ export default function MessFoodingHeaderDetailsPage() {
   const [companies, setCompanies] = useState([])
   const [submittingEditHeader, setSubmittingEditHeader] = useState(false)
 
-  // Workflow states
-  const [submittingAction, setSubmittingAction] = useState('')
-  const [showSubmitHeaderModal, setShowSubmitHeaderModal] = useState(false)
-  const [showFinalizeHeaderModal, setShowFinalizeHeaderModal] = useState(false)
-
   const editHeaderModal = useModal()
-  const headerModelHistoryModal = useModal()
 
   // 3. Summary stats from collection list endpoint
   const [summaryStats, setSummaryStats] = useState({
@@ -526,38 +518,12 @@ export default function MessFoodingHeaderDetailsPage() {
     }
   }
 
-  // 13. Header Workflow Handlers
-  const handleConfirmSubmitHeader = async () => {
-    setSubmittingAction('submit')
-    try {
-      await messFoodingHeaderApi.submit(pk)
-      showToast('Mess fooding header submitted successfully.', 'success')
-      setShowSubmitHeaderModal(false)
-      await loadDetails()
-      if (collectionCan?.view) await loadDebitedData()
-      if (disbursementCan?.view) await loadDisbursementData()
-    } catch (err) {
-      showToast(err.message || 'Failed to submit header.', 'danger')
-    } finally {
-      setSubmittingAction('')
-    }
-  }
-
-  const handleConfirmFinalizeHeader = async () => {
-    setSubmittingAction('finalize')
-    try {
-      await messFoodingHeaderApi.finalize(pk)
-      showToast('Mess fooding header finalized successfully.', 'success')
-      setShowFinalizeHeaderModal(false)
-      await loadDetails()
-      if (collectionCan?.view) await loadDebitedData()
-      if (disbursementCan?.view) await loadDisbursementData()
-    } catch (err) {
-      showToast(err.message || 'Failed to finalize header.', 'danger')
-    } finally {
-      setSubmittingAction('')
-    }
-  }
+  // 13. Header Workflow Handler
+  const handleWorkflowSuccess = useCallback(async () => {
+    await loadDetails()
+    if (collectionCan?.view) await loadDebitedData()
+    if (disbursementCan?.view) await loadDisbursementData()
+  }, [loadDetails, collectionCan?.view, loadDebitedData, disbursementCan?.view, loadDisbursementData])
 
   // 14. Tab Navigation Configuration with Permission Guards
   const tabsConfig = useMemo(
@@ -668,49 +634,10 @@ export default function MessFoodingHeaderDetailsPage() {
         canHistory={headerCan.auditView}
         canUpdate={headerCan.update && effectiveCanUpdate}
         canDelete={headerCan.delete && effectiveCanUpdate}
-        enableWorkflow={false}
-        extraActions={
-          <>
-            {/* Header Model Audit History */}
-            {Boolean(headerCan.auditViewModel || headerCan['audit-view-model'] || headerCan.auditView) && (
-              <AppButton
-                variant="soft-secondary"
-                size="sm"
-                pill
-                onClick={headerModelHistoryModal.show}
-              >
-                <IconifyIcon icon="solar:history-line-duotone" className="me-1" />
-                Feature Audit History
-              </AppButton>
-            )}
-
-            {/* Submit Header button */}
-            {headerCan.submit && (record?.can_submit ?? (isDraft || summaryStats.canSubmitHeader)) && (
-              <AppButton
-                variant="success"
-                size="sm"
-                pill
-                onClick={() => setShowSubmitHeaderModal(true)}
-              >
-                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                Submit Header
-              </AppButton>
-            )}
-
-            {/* Finalize Header button */}
-            {headerCan.finalize && (record?.can_finalize ?? (isSubmitted || summaryStats.canFinalizeHeader)) && (
-              <AppButton
-                variant="primary"
-                size="sm"
-                pill
-                onClick={() => setShowFinalizeHeaderModal(true)}
-              >
-                <IconifyIcon icon="solar:shield-check-bold-duotone" className="me-1" />
-                Finalize Header
-              </AppButton>
-            )}
-          </>
-        }
+        enableWorkflow={true}
+        onWorkflowSuccess={handleWorkflowSuccess}
+        canSubmit={headerCan.submit && (record?.can_submit !== undefined ? record.can_submit : (isDraft || summaryStats.canSubmitHeader))}
+        canFinalize={headerCan.finalize && (record?.can_finalize !== undefined ? record.can_finalize : (isSubmitted || summaryStats.canFinalizeHeader))}
       />
 
       {/* Financial Summary Card (Only rendered if user has collectionCan.view) */}
@@ -817,19 +744,6 @@ export default function MessFoodingHeaderDetailsPage() {
                   totalRecords={debitedPagination.totalRecords}
                   headerActions={
                     <div className="d-flex align-items-center gap-2">
-                      {/* Feature Audit History */}
-                      {Boolean(collectionCan.auditViewModel || collectionCan['audit-view-model'] || collectionCan.auditView) && (
-                        <AppButton
-                          variant="soft-secondary"
-                          size="sm"
-                          pill
-                          onClick={debitedRecordActions.modelHistoryModal.show}
-                        >
-                          <IconifyIcon icon="solar:history-line-duotone" className="me-1" />
-                          Feature Audit History
-                        </AppButton>
-                      )}
-
                       {/* Export PDF Button */}
                       {collectionCan.export && (
                         <AppButton
@@ -960,19 +874,6 @@ export default function MessFoodingHeaderDetailsPage() {
                   totalRecords={disbursementPagination.totalRecords}
                   headerActions={
                     <div className="d-flex align-items-center gap-2">
-                      {/* Feature Audit History */}
-                      {Boolean(disbursementCan.auditViewModel || disbursementCan['audit-view-model'] || disbursementCan.auditView) && (
-                        <AppButton
-                          variant="soft-secondary"
-                          size="sm"
-                          pill
-                          onClick={disbursementRecordActions.modelHistoryModal.show}
-                        >
-                          <IconifyIcon icon="solar:history-line-duotone" className="me-1" />
-                          Feature Audit History
-                        </AppButton>
-                      )}
-
                       {/* Add Disbursement Button */}
                       {disbursementCan.create && effectiveCanUpdate && (
                         <AppButton
@@ -1086,38 +987,6 @@ export default function MessFoodingHeaderDetailsPage() {
       {/* Record Action Modals (Delete confirmation & Row history) */}
       <ModuleActionModals recordActions={debitedRecordActions} />
       <ModuleActionModals recordActions={disbursementRecordActions} />
-
-      {/* Header Model Audit History Modal */}
-      <HistoryViewModal
-        show={headerModelHistoryModal.open}
-        onHide={headerModelHistoryModal.hide}
-        fetchData={messFoodingHeaderApi.getModelHistory}
-        modelName="Mess Fooding Header"
-      />
-
-      {/* Header Submit Confirmation Modal */}
-      <ActionConfirmModal
-        show={showSubmitHeaderModal}
-        onHide={() => setShowSubmitHeaderModal(false)}
-        onConfirm={handleConfirmSubmitHeader}
-        actionName="Submit"
-        variant="success"
-        title="Submit Mess Fooding Header"
-        message="Are you sure you want to submit this mess fooding header? After submission, it will be awaiting finalization."
-        submitting={submittingAction === 'submit'}
-      />
-
-      {/* Header Finalize Confirmation Modal */}
-      <ActionConfirmModal
-        show={showFinalizeHeaderModal}
-        onHide={() => setShowFinalizeHeaderModal(false)}
-        onConfirm={handleConfirmFinalizeHeader}
-        actionName="Finalize"
-        variant="primary"
-        title="Finalize Mess Fooding Header"
-        message="Are you sure you want to finalize this mess fooding header? Once finalized, the ledger will be locked and no further disbursements or debits can be added or edited."
-        submitting={submittingAction === 'finalize'}
-      />
     </PageAccessGuard>
   )
 }
