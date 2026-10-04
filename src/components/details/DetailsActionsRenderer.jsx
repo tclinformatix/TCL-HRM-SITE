@@ -27,7 +27,7 @@ import { openPdfPreview } from '@/utils/openPdfPreview'
  */
 
 // Canonical render order for flat button fallback mode
-const ACTION_ORDER = ['signatory', 'history', 'export', 'edit', 'cancel', 'reverse', 'delete', 'reopen', 'resubmit', 'submit', 'publish', 'revise']
+const ACTION_ORDER = ['signatory', 'history', 'export', 'edit', 'cancel', 'reverse', 'delete', 'reopen', 'resubmit', 'submit', 'publish', 'revise', 'finalize']
 
 export default function DetailsActionsRenderer({
   record,
@@ -35,7 +35,7 @@ export default function DetailsActionsRenderer({
   api,
   id,
   modelName = '',
-  actions = ['history', 'exportPdf', 'exportExcel', 'edit', 'cancel', 'reverse', 'delete', 'reopen', 'resubmit', 'submit', 'publish', 'revise'],
+  actions = ['history', 'exportPdf', 'exportExcel', 'edit', 'cancel', 'reverse', 'delete', 'reopen', 'resubmit', 'submit', 'publish', 'revise', 'finalize'],
 
   // Dropdown mode props
   asDropdown = true,
@@ -118,13 +118,14 @@ export default function DetailsActionsRenderer({
   const [showReverseModal, setShowReverseModal] = useState(false)
   const [showPublishModal, setShowPublishModal] = useState(false)
   const [showCancelModal, setShowCancelModal] = useState(false)
+  const [showFinalizeModal, setShowFinalizeModal] = useState(false)
   const [showReviseModal, setShowReviseModal] = useState(false)
   const [showReopenModal, setShowReopenModal] = useState(false)
   const [showSignatoryModal, setShowSignatoryModal] = useState(false)
   const [childModalOpen, setChildModalOpen] = useState(false)
 
   const [localSubmitting, setLocalSubmitting] = useState(false)
-  const [activeAction, setActiveAction] = useState(null) // 'submit', 'resubmit', 'reopen', 'reverse', 'publish', 'cancel'
+  const [activeAction, setActiveAction] = useState(null) // 'submit', 'resubmit', 'reopen', 'reverse', 'publish', 'cancel', 'finalize'
   const [reversalReason, setReversalReason] = useState('')
 
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -148,6 +149,7 @@ export default function DetailsActionsRenderer({
   const apiDelete = onDelete || (api && (api.delete || api.deleteRecord || api.deleteCategory || api.deleteTransfer || api.deleteItem || api.deleteIssue || api.deleteAdjustment || api.deleteStock))
   const apiHistory = historyFetchData || (api && (api.getHistory || api.getPoHistory || api.getTransferHistory || api.getAdjustmentHistory || api.getHistoryList))
   const apiRevise = api && (api.revise || api.resubmitAfterApproved || api.reviseBudget || api.reviseHeader)
+  const apiFinalize = api && (api.finalize || api.finalizeHeader || api.finalizeMessFoodingHeader)
 
   // Workflow Resolver
   const resolvedEnableWorkflow = enableWorkflow !== undefined ? enableWorkflow : !!onWorkflowSuccess
@@ -161,6 +163,7 @@ export default function DetailsActionsRenderer({
   const resolvedCanReverse = (can?.reverse || false) && resolvedEnableWorkflow
   const resolvedCanPublish = (can?.publish !== undefined ? can.publish : true) && record?.can_publish
   const resolvedCanCancel = (can?.cancel !== undefined ? can.cancel : true) && record?.can_cancel
+  const resolvedCanFinalize = (can?.finalize !== undefined ? can.finalize : true) && (record?.can_finalize ?? false)
   const resolvedCanExport = can?.export !== undefined ? can.export : true
   const resolvedCanExcelExport = can?.excelExport || can?.excel_export || can?.exportExcel || false
   const resolvedStatus = (record?.status || record?.status_display || record?.comparison_status || record?.requisition_status || '').toUpperCase()
@@ -308,6 +311,22 @@ export default function DetailsActionsRenderer({
       if (onWorkflowSuccess) await onWorkflowSuccess(res?.data || res)
     } catch (err) {
       showToast(err.message || `Failed to cancel ${resolvedModelName.toLowerCase()}.`, 'danger')
+    } finally {
+      setLocalSubmitting(false)
+      setActiveAction(null)
+    }
+  }
+
+  const handleFinalizeConfirm = async () => {
+    setLocalSubmitting(true)
+    setActiveAction('finalize')
+    try {
+      const res = await apiFinalize(targetId)
+      showToast(`${resolvedModelName} finalized successfully.`, 'success')
+      setShowFinalizeModal(false)
+      if (onWorkflowSuccess) await onWorkflowSuccess(res?.data || res)
+    } catch (err) {
+      showToast(err.message || `Failed to finalize ${resolvedModelName.toLowerCase()}.`, 'danger')
     } finally {
       setLocalSubmitting(false)
       setActiveAction(null)
@@ -897,6 +916,7 @@ export default function DetailsActionsRenderer({
   const canShowStandalonePublish = actionsList.includes('publish') && hasPublishApi && resolvedCanPublish && !isEditing
   const canShowStandaloneReverse = (actionsList.includes('reverse') || actionsList.includes('workflow')) && resolvedCanReverse && resolvedCanReverseDetail && apiReverse && !isEditing
   const canShowStandaloneCancel = actionsList.includes('cancel') && hasCancelApi && resolvedCanCancel && !isEditing
+  const canShowStandaloneFinalize = (actionsList.includes('finalize') || actionsList.includes('workflow')) && apiFinalize && resolvedCanFinalize && !isEditing
 
   // Dropdown should only show spinning / loading if an action inside the dropdown is running (e.g. export, delete, reopen)
   const isAnyDropdownActionRunning = deleting || exportingPdf || exportingExcel || (localSubmitting && activeAction === 'reopen')
@@ -1044,6 +1064,22 @@ export default function DetailsActionsRenderer({
           label="Cancel"
           className="d-inline-flex align-items-center text-nowrap gap-1"
         />
+      )}
+
+      {/* Standalone Finalize Button */}
+      {canShowStandaloneFinalize && (
+        <AppButton
+          key="action-finalize"
+          variant="soft-info"
+          size={size}
+          onClick={() => setShowFinalizeModal(true)}
+          loading={localSubmitting && activeAction === 'finalize'}
+          disabled={isAnyActionRunning}
+          icon="solar:shield-check-bold-duotone"
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        >
+          <span>Finalize</span>
+        </AppButton>
       )}
 
       {asDropdown ? (
@@ -1352,6 +1388,20 @@ export default function DetailsActionsRenderer({
           message={`Are you sure you want to cancel this ${resolvedModelName.toLowerCase()}?`}
           icon="solar:close-circle-broken"
           submitting={localSubmitting && activeAction === 'cancel'}
+        />
+      )}
+
+      {/* Finalize Confirmation Modal */}
+      {showFinalizeModal && (
+        <ActionConfirmModal
+          show={showFinalizeModal}
+          onHide={() => !localSubmitting && setShowFinalizeModal(false)}
+          onConfirm={handleFinalizeConfirm}
+          actionName="Finalize"
+          variant="info"
+          message={`Are you sure you want to finalize this ${resolvedModelName.toLowerCase()}?`}
+          icon="solar:shield-check-bold-duotone"
+          submitting={localSubmitting && activeAction === 'finalize'}
         />
       )}
 

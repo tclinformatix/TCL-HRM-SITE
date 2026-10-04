@@ -1,36 +1,37 @@
+'use client'
+
 import React from 'react'
 import { Col, Row } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const MessFoodingHeaderFilters = ({
   companyOptions = [],
-  company,
+  company = '',
   onCompanyChange,
-  messFoodingOptions = [],
-  messFooding,
-  onMessFoodingChange,
-  payPeriodOptions = [],
-  payPeriod,
-  onPayPeriodChange,
-  onResetFilter,
-  canResetFilter,
-  canCreate,
-  onCreateRecord,
+  fields = [],
+  onFilterChange,
+  onResetFilters,
+  activeFilterCount = 0,
+  appliedFilters = [],
+  canCreate = false,
+  canAuditViewModel = false,
+  onCreateClick,
+  onOpenHistory,
 }) => {
-  const activeFilterCount = React.useMemo(() => {
-    let count = 0
-    if (messFooding) count++
-    if (payPeriod) count++
-    return count
-  }, [messFooding, payPeriod])
+  const fieldsArray = Array.isArray(fields) ? fields : []
 
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer
+      activeFilterCount={activeFilterCount}
+      appliedFilters={appliedFilters}
+      onClearFilter={onFilterChange}
+    >
       <Row className="align-items-end g-2">
-        <Col md={4}>
+        {/* Mandatory Company Filter */}
+        <Col xs={12} xl={3} lg={3} md={6}>
           <CompanyFilter
             options={companyOptions}
             value={company}
@@ -38,42 +39,45 @@ const MessFoodingHeaderFilters = ({
             placeholder="Select Company"
           />
         </Col>
-        <Col md={4}>
-          <UniversalSearchableDropdown
-            label="Mess Fooding Setup"
-            options={messFoodingOptions}
-            value={messFooding}
-            onChange={(e) => onMessFoodingChange(e.target.value)}
-            placeholder="Select Setup"
-            showIcon={false}
-            disabled={!company}
-          />
-        </Col>
-        <Col md={4}>
-          <UniversalSearchableDropdown
-            label="Pay Period"
-            options={payPeriodOptions}
-            value={payPeriod}
-            onChange={(e) => onPayPeriodChange(e.target.value)}
-            placeholder="Select Period"
-            showIcon={false}
-            disabled={!company}
-          />
-        </Col>
+
+        {/* Dynamic & Static Fields (Mess Fooding Setup, Pay Period, Status) */}
+        {fieldsArray.map((field) => (
+          <Col xs={12} xl={3} lg={3} md={6} key={field.queryParamKey || field.label}>
+            <UniversalSearchableDropdown
+              label={field.label}
+              options={field.options || []}
+              fetchOptions={field.fetchOptions}
+              value={field.value || ''}
+              onChange={(e, payload) => {
+                const val = e?.target?.value !== undefined ? e.target.value : e
+                onFilterChange(field.queryParamKey, val, payload)
+              }}
+              placeholder={field.placeholder || `All ${field.label}`}
+              showIcon={false}
+              disabled={field.disabled || !company}
+              valueKey="value"
+              labelKey="label"
+              hasMore={field.hasMore}
+              nextUrl={field.nextUrl}
+            />
+          </Col>
+        ))}
       </Row>
 
       <FilterActionButtons
         className="mt-2"
         showCreate={canCreate}
-        onCreate={onCreateRecord}
+        onCreate={onCreateClick}
         createLabel="Create Header"
         createDisabled={!company}
         showReset={true}
-        onReset={onResetFilter}
-        resetDisabled={!canResetFilter}
+        onReset={onResetFilters}
+        resetDisabled={activeFilterCount === 0}
+        showHistory={canAuditViewModel && Boolean(onOpenHistory)}
+        onHistory={onOpenHistory}
       />
     </FilterContainer>
   )
 }
 
-export default MessFoodingHeaderFilters
+export default React.memo(MessFoodingHeaderFilters)

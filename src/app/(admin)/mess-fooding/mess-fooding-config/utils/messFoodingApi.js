@@ -25,94 +25,52 @@ const handleApiError = async (response) => {
 }
 
 export const messFoodingApi = {
-  getUtils: async (paramsOrCompanyId = {}) => {
-    const params = new URLSearchParams()
-
-    if (!paramsOrCompanyId) {
-      params.set('static', 'true')
-    } else if (typeof paramsOrCompanyId === 'string' || typeof paramsOrCompanyId === 'number') {
-      params.set('company_id', String(paramsOrCompanyId))
-      params.set('location', 'true')
-    } else if (typeof paramsOrCompanyId === 'object') {
-      const keys = Object.keys(paramsOrCompanyId)
-      if (keys.length === 0) {
-        params.set('static', 'true')
-      } else {
-        Object.entries(paramsOrCompanyId).forEach(([key, value]) => {
-          if (value === undefined || value === null || value === '') return
-          const paramKey = key === 'company' || key === 'companyId' ? 'company_id' : key
-          params.set(paramKey, String(value))
-        })
-      }
+  getUtils: async (params = {}) => {
+    const query = new URLSearchParams()
+    if (typeof params === 'string' || typeof params === 'number') {
+      query.set('company_id', String(params))
+      query.set('location', 'true')
+    } else if (params && typeof params === 'object') {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          const apiKey = key === 'company' || key === 'companyId' ? 'company_id' : key
+          query.set(apiKey, String(value))
+        }
+      })
     }
 
-    const query = params.toString()
-    const url = `${API_BASE_URL}/api/mess-fooding/mess-fooding-util/util/${query ? `?${query}` : ''}`
+    const url = `${API_BASE_URL}/api/mess-fooding/mess-fooding-util/util/${query.toString() ? `?${query.toString()}` : ''}`
     const response = await fetch(url, { headers: getHeaders() })
     return handleApiError(response)
   },
 
-  get: async (firstArg, page = 1, filters = {}) => {
-    const params = new URLSearchParams()
+  get: async ({
+    companyId,
+    company_id,
+    location_id,
+    search,
+    page = 1,
+    pageSize = 20,
+    page_size,
+  } = {}) => {
+    const queryParams = new URLSearchParams()
 
-    if (firstArg && typeof firstArg === 'object') {
-      // Called with passAsObject: true from useFetchList: { companyId, page, pageSize, filters, search }
-      const {
-        companyId,
-        company_id,
-        page: p = 1,
-        pageSize: ps = 20,
-        page_size,
-        search,
-        filters: filterObj = {},
-      } = firstArg
+    const resolvedCompanyId = companyId || company_id
+    if (resolvedCompanyId) queryParams.append('company_id', resolvedCompanyId)
 
-      const resolvedCompany = companyId || company_id
-      if (resolvedCompany) params.set('company_id', String(resolvedCompany))
+    if (location_id) queryParams.append('location_id', location_id)
+    if (search) queryParams.append('search', search)
+    if (page) queryParams.append('page', page)
 
-      params.set('page', String(p))
-      params.set('page_size', String(page_size || ps))
+    const resolvedPageSize = pageSize || page_size
+    if (resolvedPageSize) queryParams.append('page_size', resolvedPageSize)
 
-      if (search) params.set('search', String(search))
-
-      Object.entries(filterObj).forEach(([k, v]) => {
-        if (v !== undefined && v !== null && v !== '') {
-          params.set(k, String(v))
-        }
-      })
-    } else {
-      // Positional call support
-      let resolvedPageSize = 20
-      let resolvedPage = 1
-      let resolvedFilters = {}
-
-      if (typeof firstArg === 'number' && firstArg > 100) {
-        params.set('company_id', String(firstArg))
-        resolvedPageSize = typeof page === 'number' ? page : 20
-        resolvedPage = typeof filters === 'number' ? filters : 1
-      } else {
-        resolvedPageSize = firstArg || 20
-        resolvedPage = page || 1
-        resolvedFilters = filters || {}
-      }
-
-      params.set('page_size', String(resolvedPageSize))
-      params.set('page', String(resolvedPage))
-
-      Object.entries(resolvedFilters).forEach(([key, value]) => {
-        if (value === undefined || value === null || value === '') return
-        params.set(key, String(value))
-      })
-    }
-
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding/list/?${params.toString()}`, {
-      headers: getHeaders(),
-    })
-
+    const response = await fetch(
+      `${API_BASE_URL}/api/mess-fooding/mess-fooding/list/?${queryParams.toString()}`,
+      { headers: getHeaders() }
+    )
     return handleApiError(response)
   },
-
-  list: async (...args) => messFoodingApi.get(...args),
 
   getDetail: async (id) => {
     const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding/${id}/details/`, {
