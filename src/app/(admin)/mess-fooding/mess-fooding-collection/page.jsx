@@ -168,10 +168,35 @@ const MessFoodingDebitedPage = () => {
         }) || payPeriodOpts[0]
 
       if (matched?.value) {
-        handleFilterChange('pay_period_id', String(matched.value))
+        const patchData = {
+          pay_period_id: String(matched.value),
+        }
+        if (matched.start_date) patchData.start_date = matched.start_date
+        if (matched.end_date) patchData.end_date = matched.end_date
+        patchUrl(patchData)
       }
     }
-  }, [options?.pay_period, company, activeFilters?.pay_period_id, handleFilterChange])
+  }, [options?.pay_period, company, activeFilters?.pay_period_id, patchUrl])
+
+  // Auto-sync start_date and end_date whenever pay_period_id changes
+  useEffect(() => {
+    const payPeriodOpts = options?.pay_period || []
+    const currentSelected = activeFilters?.pay_period_id
+    if (!currentSelected || payPeriodOpts.length === 0) return
+
+    const selectedPeriod = payPeriodOpts.find((p) => String(p.value) === String(currentSelected))
+    if (selectedPeriod?.start_date && selectedPeriod?.end_date) {
+      if (
+        activeFilters?.start_date !== selectedPeriod.start_date ||
+        activeFilters?.end_date !== selectedPeriod.end_date
+      ) {
+        patchUrl({
+          start_date: selectedPeriod.start_date,
+          end_date: selectedPeriod.end_date,
+        })
+      }
+    }
+  }, [options?.pay_period, activeFilters?.pay_period_id, activeFilters?.start_date, activeFilters?.end_date, patchUrl])
 
   // Custom filter reset: reset optional filters while preserving mandatory pay period
   const handleResetFilters = useCallback(() => {
