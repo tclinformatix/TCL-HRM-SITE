@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
+import { guideAnchor } from '@/guidance/anchor';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 
@@ -50,6 +51,7 @@ const CreateIndustryModal = ({
 
     return (
         <AppModal
+            guideId="industry.create"
             show={show}
             onHide={onHide}
             title="Create Industry"
@@ -60,7 +62,7 @@ const CreateIndustryModal = ({
             submitDisabled={!formData.name.trim() || !formData.industry_type}
         >
             <Row className="g-3">
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('industry.create.field.name')}>
                     <Form.Group>
                         <Form.Label>
                             Industry Name <span className="text-danger">*</span>
@@ -68,6 +70,7 @@ const CreateIndustryModal = ({
                         <Form.Control
                             type="text"
                             value={formData.name}
+                            maxLength={100}
                             onChange={(e) => handleChange('name', e.target.value)}
                             placeholder="Enter industry name"
                             required
@@ -75,7 +78,7 @@ const CreateIndustryModal = ({
                     </Form.Group>
                 </Col>
 
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('industry.create.field.industry_type')}>
                     <UniversalSearchableDropdown
                         label="Industry Type"
                         required
@@ -86,7 +89,7 @@ const CreateIndustryModal = ({
                     />
                 </Col>
 
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('industry.create.field.description')}>
                     <Form.Group>
                         <Form.Label>Description</Form.Label>
                         <Form.Control

@@ -5,6 +5,7 @@ import { Col, Row } from 'react-bootstrap';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
+import { guideAnchor } from '@/guidance/anchor';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import AppButton from '@/components/ui/AppButton';
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
@@ -67,7 +68,7 @@ const CompanyDepartmentFilters = ({
         >
             <Row className="g-2 align-items-stretch">
                 {/* Global Company Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={4} lg={3} className="d-flex" {...guideAnchor('company-department.filter.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -79,7 +80,7 @@ const CompanyDepartmentFilters = ({
                 </Col>
 
                 {/* Location Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={4} lg={3} className="d-flex" {...guideAnchor('company-department.filter.location')}>
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Location"
@@ -93,7 +94,7 @@ const CompanyDepartmentFilters = ({
                 </Col>
 
                 {/* Department Type Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={4} lg={3} className="d-flex" {...guideAnchor('company-department.filter.department_type')}>
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Department Type"
@@ -111,6 +112,7 @@ const CompanyDepartmentFilters = ({
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
+                        guideId="company-department.filters"
                         showCreate={canCreate}
                         onCreate={onCreateClick}
                         createLabel="Create Department"
@@ -126,6 +128,7 @@ const CompanyDepartmentFilters = ({
                                 variant="outline-primary"
                                 size="sm"
                                 onClick={onBulkCreateClick}
+                                {...guideAnchor('company-department.bulk-create-button')}
                                 disabled={utilsLoading || !company}
                                 icon="solar:documents-minimalistic-broken"
                             >
@@ -143,6 +146,7 @@ const CompanyDepartmentFilters = ({
                                 variant="outline-info"
                                 size="sm"
                                 onClick={onBulkAssignClick}
+                                {...guideAnchor('company-department.bulk-assign-button')}
                                 disabled={utilsLoading || !company}
                                 icon="solar:users-group-two-rounded-broken"
                             >

@@ -5,6 +5,7 @@ import { Col, Row } from 'react-bootstrap';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
+import { guideAnchor } from '@/guidance/anchor';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 
 const CompanyLocationFilters = ({
@@ -50,7 +51,7 @@ const CompanyLocationFilters = ({
         >
             <Row className="g-2 align-items-stretch">
                 {/* Global Company Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={4} lg={3} className="d-flex" {...guideAnchor('company-location.filter.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -62,7 +63,7 @@ const CompanyLocationFilters = ({
                 </Col>
 
                 {/* Location Type Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={4} lg={3} className="d-flex" {...guideAnchor('company-location.filter.location_type')}>
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Location Type"
@@ -80,6 +81,7 @@ const CompanyLocationFilters = ({
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
+                        guideId="company-location.filters"
                         showCreate={canCreate}
                         onCreate={onCreateClick}
                         createLabel="Create Location"

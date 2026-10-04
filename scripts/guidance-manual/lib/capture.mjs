@@ -69,8 +69,30 @@ async function settle(page) {
   await page.waitForTimeout(400)
 }
 
-async function freshPage(page, route) {
-  await page.goto(route)
+/**
+ * Opens the guide's page. A guide with `entry` lives on an `[id]` route: go to
+ * the list, click its first row (navigation only, no side effect) and let the
+ * app route there. The resolved URL is cached so later screens and flows skip
+ * the list round-trip.
+ */
+const entryUrls = new Map()
+
+async function freshPage(page, guide) {
+  const entry = guide.entry
+  if (entry && entryUrls.has(guide.key)) {
+    await page.goto(entryUrls.get(guide.key))
+  } else if (entry) {
+    const listUrl = entry.route || guide.route
+    await page.goto(listUrl)
+    const row = page.locator(`${sel(entry.row)} tbody tr:first-child`).first()
+    await row.waitFor({ state: 'visible', timeout: 20000 })
+    const before = page.url()
+    await row.click()
+    await page.waitForURL((u) => u.toString() !== before, { timeout: 20000 })
+    entryUrls.set(guide.key, page.url())
+  } else {
+    await page.goto(guide.route)
+  }
   await page.evaluate(() => document.documentElement.setAttribute('data-bs-theme', 'light'))
   await page.addStyleTag({ content: CLEAN_CSS })
   await settle(page)
@@ -200,7 +222,7 @@ export async function captureGuide(page, guide, outDir, log = console.log) {
   const explained = []
   for (const screen of screens) {
     try {
-      await freshPage(page, guide.route)
+      await freshPage(page, guide)
       for (const anchor of screen.open || []) await clickAnchor(page, anchor)
       const legend = await drawCallouts(page, items, { skip: explained })
       explained.push(...legend.map((l) => l.anchor))
@@ -214,7 +236,7 @@ export async function captureGuide(page, guide, outDir, log = console.log) {
   }
 
   for (const flow of guide.flows || []) {
-    await freshPage(page, guide.route)
+    await freshPage(page, guide)
     const shots = []
     for (const [i, step] of flow.steps.entries()) {
       let image = null

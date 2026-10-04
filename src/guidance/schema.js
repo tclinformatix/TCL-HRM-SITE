@@ -57,12 +57,18 @@
  *   state from a fresh page load (open a modal, switch a tab). Same rule as
  *   `next: 'click'`: never anything that saves, deletes or sends.
  *
+ * @typedef {Object} GuideEntry   How the PDF builder reaches a page that has no URL of its own
+ *   (an `[id]` detail page): open `route`, click the first row of the list table, wait for navigation.
+ * @property {string} [route]     - list page URL; defaults to the guide's route (the menu item's url)
+ * @property {string} row         - anchor of the list table (e.g. `company.list`); must share the menu key
+ *
  * @typedef {Object} Guide
  * @property {string} key         - MENU_ITEMS key, or `<menuKey>/<view>` for sub-views
  * @property {number} version     - bump when the content changes meaningfully
  * @property {string} title
  * @property {string} module      - top-level menu label, used to group the manual
  * @property {string} [route]     - URL the PDF builder opens; defaults to the menu item's url
+ * @property {GuideEntry} [entry] - for `<menuKey>/detail` guides: how to reach the page
  * @property {string} summary
  * @property {string} [audience]
  * @property {GuideSection[]} [sections]
@@ -111,6 +117,17 @@ export function validateGuide(guide) {
   }
 
   const prefix = `${key}.`
+  if (guide.entry !== undefined) {
+    const { entry } = guide
+    if (!entry || typeof entry !== 'object') errors.push('entry must be an object')
+    else {
+      if (!nonEmpty(entry.row)) errors.push('entry.row is required')
+      else if (entry.row.split('.')[0] !== String(key).split('/')[0]) {
+        errors.push(`entry.row "${entry.row}" must start with the menu key "${String(key).split('/')[0]}."`)
+      }
+      if (entry.route !== undefined && !nonEmpty(entry.route)) errors.push('entry.route must be a non-empty string')
+    }
+  }
   const seen = new Set()
   const checkAnchor = (anchor, where) => {
     if (!nonEmpty(anchor)) return errors.push(`${where}: anchor is required`)

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form, Badge, Card, Alert } from 'react-bootstrap';
+import { guideAnchor } from '@/guidance/anchor';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
@@ -196,6 +197,7 @@ const CreateEmployeeIdSettingsModal = ({
 
     return (
         <AppModal
+            guideId="employee-id-settings.create"
             show={show}
             onHide={onHide}
             title="Create Employee ID Settings"
@@ -207,7 +209,7 @@ const CreateEmployeeIdSettingsModal = ({
         >
             <Row className="g-3">
                 {/* 1. Company */}
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('employee-id-settings.create.field.company')}>
                     <CompanyFilter
                         options={companies}
                         value={formData.company}
@@ -218,7 +220,7 @@ const CreateEmployeeIdSettingsModal = ({
                 </Col>
 
                 {/* 2. Interactive Live Preview Banner */}
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('employee-id-settings.create.field.preview')}>
                     <div
                         className="p-3 rounded-3 border"
                         style={{
@@ -288,7 +290,7 @@ const CreateEmployeeIdSettingsModal = ({
                 )}
 
                 {/* 3. Prefix Segments Selection */}
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('employee-id-settings.create.field.prefixes')}>
                     <Form.Label className="fs-13 fw-semibold text-body-emphasis mb-1">
                         Prefix Segments to Include
                     </Form.Label>
@@ -321,7 +323,7 @@ const CreateEmployeeIdSettingsModal = ({
                 </Col>
 
                 {/* 4. ID Format Template */}
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('employee-id-settings.create.field.id_format')}>
                     <UniversalSearchableDropdown
                         label="ID Format Template"
                         required={true}
@@ -348,7 +350,7 @@ const CreateEmployeeIdSettingsModal = ({
                 </Col>
 
                 {/* 5. Numeric Configuration */}
-                <Col md={6} sm={6}>
+                <Col md={6} sm={6} {...guideAnchor('employee-id-settings.create.field.id_length')}>
                     <Form.Group>
                         <Form.Label className="fs-13 fw-semibold">
                             Numeric Length (1 - 10)
@@ -366,7 +368,7 @@ const CreateEmployeeIdSettingsModal = ({
                     </Form.Group>
                 </Col>
 
-                <Col md={6} sm={6}>
+                <Col md={6} sm={6} {...guideAnchor('employee-id-settings.create.field.padding_type')}>
                     <UniversalSearchableDropdown
                         label="Padding Style"
                         options={PADDING_CHOICES}
@@ -376,7 +378,7 @@ const CreateEmployeeIdSettingsModal = ({
                     />
                 </Col>
 
-                <Col md={4} sm={6}>
+                <Col md={4} sm={6} {...guideAnchor('employee-id-settings.create.field.starting_number')}>
                     <Form.Group>
                         <Form.Label className="fs-13 fw-semibold">
                             Starting Number
@@ -392,7 +394,7 @@ const CreateEmployeeIdSettingsModal = ({
                     </Form.Group>
                 </Col>
 
-                <Col md={4} sm={6}>
+                <Col md={4} sm={6} {...guideAnchor('employee-id-settings.create.field.separator')}>
                     <Form.Group>
                         <Form.Label className="fs-13 fw-semibold">
                             Separator (Optional)
@@ -408,7 +410,7 @@ const CreateEmployeeIdSettingsModal = ({
                     </Form.Group>
                 </Col>
 
-                <Col md={4} sm={12}>
+                <Col md={4} sm={12} {...guideAnchor('employee-id-settings.create.field.case_format')}>
                     <UniversalSearchableDropdown
                         label="Prefix Case"
                         options={CASE_FORMAT_CHOICES}
@@ -419,7 +421,7 @@ const CreateEmployeeIdSettingsModal = ({
                 </Col>
 
                 {/* 6. Behavior Toggles */}
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('employee-id-settings.create.field.toggles')}>
                     <div className="p-3 rounded-3 bg-body-tertiary border d-flex flex-column gap-3">
                         <Form.Check
                             type="switch"

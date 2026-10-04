@@ -70,9 +70,9 @@ describe('user guide book (src/guidance/book.js)', () => {
   it('reports a chapter position with neighbours', () => {
     const pos = workflowPosition('company')
     expect(pos.part.id).toBe('organisation')
-    expect(pos.step).toBe(3)
-    expect(pos.previous).toBe('company-group')
-    expect(pos.next).toBe('company-location')
+    expect(pos.step).toBe(4)
+    expect(pos.previous).toBe('company-group/detail')
+    expect(pos.next).toBe('company/detail')
     expect(workflowPosition('not-in-book')).toBeNull()
   })
 })
@@ -95,7 +95,11 @@ describe.each(keys)('guide %s', (key) => {
     // Shared components derive sub-anchors from a guideId prop.
     for (const [, id] of source.matchAll(/guideId=["']([^"']+)["']/g)) {
       derived.add(id)
-      for (const part of ['create', 'reset', 'more', 'search', 'pagination', 'submit', 'cancel']) derived.add(`${id}.${part}`)
+      for (const part of ['create', 'reset', 'more', 'search', 'pagination', 'submit', 'cancel', 'actions']) derived.add(`${id}.${part}`)
+    }
+    // Modals shared between pages take a guideId and call subAnchor(guideId, 'field.x').
+    for (const [, part] of source.matchAll(/subAnchor\(guideId,\s*'([^']+)'\)/g)) {
+      for (const id of [...derived]) if (!id.split('.').slice(-1)[0].match(/^(create|reset|more|search|pagination|submit|cancel|actions)$/)) derived.add(`${id}.${part}`)
     }
     const missing = [...new Set(referencedAnchors(guide))].filter(
       (a) => !derived.has(a) && !source.includes(`'${a}'`) && !source.includes(`"${a}"`)
@@ -124,6 +128,12 @@ describe('validateGuide', () => {
     expect(errors.join('\n')).toMatch(/must start with "x\."/)
     expect(errors.join('\n')).toMatch(/duplicate anchor "x\.a"/)
     expect(errors.join('\n')).toMatch(/not declared/)
+  })
+
+  it('validates entry for detail guides', () => {
+    expect(validateGuide({ ...base, key: 'x/detail', entry: { row: 'x.list' } })).toEqual([])
+    expect(validateGuide({ ...base, key: 'x/detail', entry: {} }).join()).toMatch(/entry\.row is required/)
+    expect(validateGuide({ ...base, key: 'x/detail', entry: { row: 'y.list' } }).join()).toMatch(/must start with the menu key/)
   })
 
   it('requires an anchor for next: click', () => {

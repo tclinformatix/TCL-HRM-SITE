@@ -6,6 +6,8 @@ import AppButton from '@/components/ui/AppButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsActionsRenderer from '@/components/details/DetailsActionsRenderer'
 import StatusBadge from '@/components/ui/StatusBadge'
+import GuideButton from '@/guidance/components/GuideButton'
+import { guideAnchor } from '@/guidance/anchor'
 
 /**
  * Recursively extracts action objects and interactive button configurations from React nodes / JSX fragments,
@@ -162,6 +164,10 @@ const DetailsPageHeader = ({
   postActions,
   saveDisabled = false,
 
+  // Guidance: `guideKey` shows the "?" for a detail sub-guide; `guideId` anchors the header
+  guideKey,
+  guideId,
+
   // Workflow props
   enableWorkflow,
   workflowType = 'submit-reverse', // 'submit-reverse' or 'submit-resubmit'
@@ -302,7 +308,10 @@ const DetailsPageHeader = ({
     <>
       <Row className="pt-3 mb-3">
         <Col xl={12}>
-          <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3">
+          <div
+            className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3"
+            {...guideAnchor(guideId)}
+          >
             {/* Left section: Back navigation & Title area */}
             <div className="d-flex align-items-center gap-2 gap-sm-3" style={{ minWidth: 0, flex: '1 1 auto' }}>
               {onBack !== false && (
@@ -316,6 +325,7 @@ const DetailsPageHeader = ({
                   {displayTitle && (
                     <h5 className="mb-0 text-wrap">{displayTitle}</h5>
                   )}
+                  {guideKey && <GuideButton guideKey={guideKey} />}
                   {recordStatus && (
                     <StatusBadge value={recordStatus} status_display={record?.status_display} />
                   )}
@@ -391,6 +401,7 @@ const DetailsPageHeader = ({
                     actionsDropdownLabel={actionsDropdownLabel}
                     actionsDropdownIcon={actionsDropdownIcon}
                     actionsDropdownVariant={actionsDropdownVariant}
+                    guideId={guideId}
                     extraDropdownItems={combinedExtraDropdownItems}
                     signatory_details={signatory_details}
                     signatory_history={signatory_history}

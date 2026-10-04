@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form, Tab, Tabs } from 'react-bootstrap';
+import { guideAnchor } from '@/guidance/anchor';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
@@ -212,6 +213,7 @@ const CreateCompanyLocationModal = ({
 
     return (
         <AppModal
+            guideId="company-location.create"
             show={show}
             onHide={onHide}
             title="Create Company Location"
@@ -226,9 +228,9 @@ const CreateCompanyLocationModal = ({
                 className="mb-3 nav-tabs-custom"
             >
                 {/* 1. General Information */}
-                <Tab eventKey="general" title="General Information">
+                <Tab eventKey="general" title={<span {...guideAnchor('company-location.create.tab.general')}>General Information</span>}>
                     <Row className="g-3">
-                        <Col md={12}>
+                        <Col md={12} {...guideAnchor('company-location.create.field.company')}>
                             <UniversalSearchableDropdown
                                 label="Affiliated Company"
                                 options={companyDropdownOptions}
@@ -243,7 +245,7 @@ const CreateCompanyLocationModal = ({
                             )}
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company-location.create.field.name')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">
                                     Location Name <span className="text-danger">*</span>
@@ -263,19 +265,20 @@ const CreateCompanyLocationModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company-location.create.field.short_name')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Short Name</Form.Label>
                                 <Form.Control
                                     type="text"
                                     value={formData.short_name}
+                                    maxLength={10}
                                     onChange={(e) => handleChange('short_name', e.target.value)}
                                     placeholder="e.g. HQ, SITE-04"
                                 />
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company-location.create.field.location_type')}>
                             <UniversalSearchableDropdown
                                 label="Location Type"
                                 options={locationTypeOptions}
@@ -290,7 +293,7 @@ const CreateCompanyLocationModal = ({
                             )}
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company-location.create.field.location_id_prefix')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">
                                     Location ID Prefix <span className="text-danger">*</span>
@@ -316,7 +319,7 @@ const CreateCompanyLocationModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company-location.create.field.opening_date')}>
                             <UniversalDatePicker
                                 label="Opening Date"
                                 value={formData.opening_date}
@@ -325,7 +328,7 @@ const CreateCompanyLocationModal = ({
                             />
                         </Col>
 
-                        <Col md={6} className="d-flex align-items-center pt-3">
+                        <Col md={6} className="d-flex align-items-center pt-3" {...guideAnchor('company-location.create.field.is_active')}>
                             <Form.Group className="mb-0">
                                 <Form.Check
                                     type="switch"
@@ -343,9 +346,9 @@ const CreateCompanyLocationModal = ({
                 </Tab>
 
                 {/* 2. Address & Contact */}
-                <Tab eventKey="address" title="Address & Contact">
+                <Tab eventKey="address" title={<span {...guideAnchor('company-location.create.tab.address')}>Address & Contact</span>}>
                     <Row className="g-3">
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company-location.create.field.country')}>
                             <UniversalSearchableDropdown
                                 label="Country"
                                 options={COUNTRY_OPTIONS}
@@ -360,7 +363,7 @@ const CreateCompanyLocationModal = ({
                             )}
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company-location.create.field.city')}>
                             {cityOptions.length > 0 && !manualCityMode ? (
                                 <div className="position-relative">
                                     <UniversalSearchableDropdown
@@ -417,7 +420,7 @@ const CreateCompanyLocationModal = ({
                             )}
                         </Col>
 
-                        <Col md={12}>
+                        <Col md={12} {...guideAnchor('company-location.create.field.address_line1')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">
                                     Address Line 1 <span className="text-danger">*</span>
@@ -437,7 +440,7 @@ const CreateCompanyLocationModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={12}>
+                        <Col md={12} {...guideAnchor('company-location.create.field.address_line2')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Address Line 2</Form.Label>
                                 <Form.Control
@@ -449,7 +452,7 @@ const CreateCompanyLocationModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company-location.create.field.state_province')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">State / Province</Form.Label>
                                 <Form.Control
@@ -461,7 +464,7 @@ const CreateCompanyLocationModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company-location.create.field.postal_code')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Postal Code</Form.Label>
                                 <Form.Control
@@ -473,7 +476,7 @@ const CreateCompanyLocationModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company-location.create.field.phone')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Phone Number</Form.Label>
                                 <Form.Control
@@ -491,7 +494,7 @@ const CreateCompanyLocationModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company-location.create.field.email')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Email Address</Form.Label>
                                 <Form.Control

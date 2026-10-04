@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
+import { guideAnchor } from '@/guidance/anchor';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 
@@ -90,6 +91,7 @@ const EditCompanyDesignationModal = ({
 
     return (
         <AppModal
+            guideId="designation/detail.edit"
             show={show}
             onHide={onHide}
             title={`Edit Designation: ${record?.title || ''}`}
@@ -102,7 +104,7 @@ const EditCompanyDesignationModal = ({
             <Form onSubmit={handleSubmit}>
                 <Row className="g-3">
                     {/* Company (Read-Only) */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('designation/detail.edit.field.company')}>
                         <CompanyFilter
                             options={companies}
                             value={formData.company}
@@ -112,7 +114,7 @@ const EditCompanyDesignationModal = ({
                     </Col>
 
                     {/* Designation Title */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('designation/detail.edit.field.title')}>
                         <Form.Group>
                             <Form.Label>
                                 Designation Title <span className="text-danger">*</span>
@@ -121,6 +123,7 @@ const EditCompanyDesignationModal = ({
                                 type="text"
                                 placeholder="e.g. Lead Software Architect"
                                 value={formData.title}
+                                maxLength={100}
                                 onChange={(e) => handleChange('title', e.target.value)}
                                 isInvalid={!!errors.title}
                                 disabled={submitting}
@@ -133,7 +136,7 @@ const EditCompanyDesignationModal = ({
                     </Col>
 
                     {/* Designation Weight */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('designation/detail.edit.field.designation_weight')}>
                         <Form.Group>
                             <Form.Label>Hierarchy Weight</Form.Label>
                             <Form.Control
@@ -155,7 +158,7 @@ const EditCompanyDesignationModal = ({
                     </Col>
 
                     {/* Management & Executive Switches */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('designation/detail.edit.field.roles')}>
                         <Form.Group className="d-flex flex-column">
                             <Form.Label>Roles</Form.Label>
                             <div className="d-flex align-items-center gap-4" style={{ height: '38px' }}>
@@ -180,7 +183,7 @@ const EditCompanyDesignationModal = ({
                     </Col>
 
                     {/* Description */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('designation/detail.edit.field.description')}>
                         <Form.Group>
                             <Form.Label>Description / Job Responsibilities</Form.Label>
                             <Form.Control

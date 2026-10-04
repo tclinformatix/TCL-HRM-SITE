@@ -16,7 +16,22 @@
  * The vitest suite (src/__tests__/guidance.test.js) checks both halves.
  */
 export const GUIDE_LOADERS = {
+  industry: () => import('./content/business-company/industry.guide.js'),
+  'company-group': () => import('./content/business-company/company-group.guide.js'),
+  'company-group/detail': () => import('./content/business-company/company-group.detail.guide.js'),
   company: () => import('./content/business-company/company.guide.js'),
+  'company-location': () => import('./content/business-company/company-location.guide.js'),
+  'company-location/detail': () => import('./content/business-company/company-location.detail.guide.js'),
+  'company-department-type': () => import('./content/business-company/company-department-type.guide.js'),
+  'company-department': () => import('./content/business-company/company-department.guide.js'),
+  'company-department/detail': () => import('./content/business-company/company-department.detail.guide.js'),
+  designation: () => import('./content/business-company/designation.guide.js'),
+  'designation/detail': () => import('./content/business-company/designation.detail.guide.js'),
+  'employee-id-settings': () => import('./content/business-company/employee-id-settings.guide.js'),
+  'employee-id-settings/detail': () => import('./content/business-company/employee-id-settings.detail.guide.js'),
+  'company-relationship': () => import('./content/business-company/company-relationship.guide.js'),
+  'company-relationship/detail': () => import('./content/business-company/company-relationship.detail.guide.js'),
+  'company/detail': () => import('./content/business-company/company.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

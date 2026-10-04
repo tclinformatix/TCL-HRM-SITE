@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form, Tab, Tabs } from 'react-bootstrap';
+import { guideAnchor } from '@/guidance/anchor';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
@@ -253,6 +254,7 @@ const EditCompanyModal = ({
 
     return (
         <AppModal
+            guideId="company/detail.edit"
             show={show}
             onHide={onHide}
             title="Edit Company"
@@ -267,9 +269,9 @@ const EditCompanyModal = ({
                 className="mb-3 nav-tabs-custom"
             >
                 {/* 1. General & Legal Information */}
-                <Tab eventKey="general" title="General & Legal">
+                <Tab eventKey="general" title={<span {...guideAnchor('company/detail.edit.tab.general')}>General & Legal</span>}>
                     <Row className="g-3">
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company/detail.edit.field.name')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">
                                     Company Name <span className="text-danger">*</span>
@@ -289,7 +291,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company/detail.edit.field.legal_name')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Legal Name</Form.Label>
                                 <Form.Control
@@ -301,7 +303,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company/detail.edit.field.trading_name')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Trading Name</Form.Label>
                                 <Form.Control
@@ -313,7 +315,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company/detail.edit.field.short_name')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Short Name</Form.Label>
                                 <Form.Control
@@ -325,7 +327,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company/detail.edit.field.employee_id_prefix')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Employee ID Prefix</Form.Label>
                                 <Form.Control
@@ -337,7 +339,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company/detail.edit.field.company_type')}>
                             <UniversalSearchableDropdown
                                 label="Company Type"
                                 options={companyTypeOptions}
@@ -352,7 +354,7 @@ const EditCompanyModal = ({
                             )}
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company/detail.edit.field.company_group')}>
                             <UniversalSearchableDropdown
                                 label="Company Group"
                                 options={companyGroupOptions}
@@ -363,7 +365,7 @@ const EditCompanyModal = ({
                             />
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company/detail.edit.field.status')}>
                             <UniversalSearchableDropdown
                                 label="Status"
                                 options={statusOptions}
@@ -373,7 +375,7 @@ const EditCompanyModal = ({
                             />
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company/detail.edit.field.registration_number')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Registration Number</Form.Label>
                                 <Form.Control
@@ -385,7 +387,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company/detail.edit.field.tax_id')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Tax ID / TIN / BIN</Form.Label>
                                 <Form.Control
@@ -397,7 +399,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company/detail.edit.field.founded_date')}>
                             <UniversalDatePicker
                                 label="Founded Date"
                                 value={formData.founded_date}
@@ -406,7 +408,7 @@ const EditCompanyModal = ({
                             />
                         </Col>
 
-                        <Col md={12}>
+                        <Col md={12} {...guideAnchor('company/detail.edit.field.is_parent_company')}>
                             <Form.Group className="mb-2">
                                 <Form.Check
                                     type="switch"
@@ -422,7 +424,7 @@ const EditCompanyModal = ({
                         </Col>
 
                         {/* Industries Multi-Select */}
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company/detail.edit.field.industries')}>
                             <SearchableCheckboxList
                                 label="Associated Industries"
                                 items={industryOptions.map((ind) => ({
@@ -454,9 +456,9 @@ const EditCompanyModal = ({
                 </Tab>
 
                 {/* 2. Contact & Address */}
-                <Tab eventKey="contact" title="Contact & Location">
+                <Tab eventKey="contact" title={<span {...guideAnchor('company/detail.edit.tab.contact')}>Contact & Location</span>}>
                     <Row className="g-3">
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company/detail.edit.field.email')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Email Address</Form.Label>
                                 <Form.Control
@@ -474,7 +476,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company/detail.edit.field.phone')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Phone Number</Form.Label>
                                 <Form.Control
@@ -486,7 +488,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company/detail.edit.field.website')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Official Website</Form.Label>
                                 <Form.Control
@@ -504,7 +506,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company/detail.edit.field.address_line1')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Address Line 1</Form.Label>
                                 <Form.Control
@@ -516,7 +518,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company/detail.edit.field.address_line2')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Address Line 2</Form.Label>
                                 <Form.Control
@@ -528,7 +530,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company/detail.edit.field.country')}>
                             <UniversalSearchableDropdown
                                 label="Country"
                                 options={COUNTRY_OPTIONS}
@@ -538,7 +540,7 @@ const EditCompanyModal = ({
                             />
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company/detail.edit.field.city')}>
                             {cityOptions.length > 0 && !manualCityMode ? (
                                 <div className="position-relative">
                                     <UniversalSearchableDropdown
@@ -582,7 +584,7 @@ const EditCompanyModal = ({
                             )}
                         </Col>
 
-                        <Col md={2}>
+                        <Col md={2} {...guideAnchor('company/detail.edit.field.state_province')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">State / Province</Form.Label>
                                 <Form.Control
@@ -594,7 +596,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={2}>
+                        <Col md={2} {...guideAnchor('company/detail.edit.field.postal_code')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Postal Code</Form.Label>
                                 <Form.Control
@@ -609,9 +611,9 @@ const EditCompanyModal = ({
                 </Tab>
 
                 {/* 3. Corporate Statements */}
-                <Tab eventKey="statements" title="Statements & Narrative">
+                <Tab eventKey="statements" title={<span {...guideAnchor('company/detail.edit.tab.statements')}>Statements & Narrative</span>}>
                     <Row className="g-3">
-                        <Col md={12}>
+                        <Col md={12} {...guideAnchor('company/detail.edit.field.tag_line')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Tagline</Form.Label>
                                 <Form.Control
@@ -623,7 +625,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={12}>
+                        <Col md={12} {...guideAnchor('company/detail.edit.field.description')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Company Description</Form.Label>
                                 <Form.Control
@@ -636,7 +638,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company/detail.edit.field.mission_statement')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Mission Statement</Form.Label>
                                 <Form.Control
@@ -649,7 +651,7 @@ const EditCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company/detail.edit.field.vision_statement')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Vision Statement</Form.Label>
                                 <Form.Control
@@ -665,12 +667,14 @@ const EditCompanyModal = ({
                 </Tab>
 
                 {/* 4. Brand & Logo Assets */}
-                <Tab eventKey="brand" title="Brand Assets">
+                <Tab eventKey="brand" title={<span {...guideAnchor('company/detail.edit.tab.brand')}>Brand Assets</span>}>
+                    <div {...guideAnchor('company/detail.edit.field.brand_assets')}>
                     <CompanyBrandAssetGrid
                         previews={previews}
                         onFileChange={handleFileChange}
                         onRemoveFile={handleRemoveFile}
                     />
+                    </div>
                 </Tab>
             </Tabs>
         </AppModal>

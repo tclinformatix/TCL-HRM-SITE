@@ -12,6 +12,7 @@ import { useModal } from '@/hooks/useModalView';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import { guideAnchor } from '@/guidance/anchor';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from '@/components/ui/StatusBadge';
 import AppButton from '@/components/ui/AppButton';
@@ -128,6 +129,8 @@ export default function CompanyRelationshipDetailsPage() {
                 api={companyRelationshipApi}
                 modelName="Company Relationship"
                 setIsEditing={editModal.show}
+                guideKey="company-relationship/detail"
+                guideId="company-relationship/detail.header"
                 fallbackUrl="/business-company/company-relationship"
                 showDelete={can.delete}
                 onDeleteSuccess={() => router.push('/business-company/company-relationship')}
@@ -136,7 +139,7 @@ export default function CompanyRelationshipDetailsPage() {
 
             <Row className="g-3">
                 {/* 1. Corporate Relationship Flow Hero Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('company-relationship/detail.flow')}>
                     <Card className="border shadow-none overflow-hidden mb-0">
                         <Card.Header className="bg-body-tertiary border-bottom py-2.5 px-3.5 d-flex align-items-center justify-content-between flex-wrap gap-2">
                             <div className="d-flex align-items-center gap-2">
@@ -261,7 +264,7 @@ export default function CompanyRelationshipDetailsPage() {
                 </Col>
 
                 {/* 2. Relationship Specifications Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('company-relationship/detail.specs')}>
                     <DetailsCard title="Relationship Specifications">
                         <DetailsField label="Source Company">
                             <Link href={`/business-company/company/${details.from_company}`} className="text-primary text-decoration-none fw-semibold">
@@ -337,7 +340,7 @@ export default function CompanyRelationshipDetailsPage() {
                 </Col>
 
                 {/* 3. Corporate Hierarchy & Inter-Company Network */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('company-relationship/detail.network')}>
                     <Card className="border shadow-none mb-0">
                         <Card.Header className="bg-body-tertiary border-bottom d-flex align-items-center justify-content-between py-2.5 px-3.5">
                             <div className="d-flex align-items-center gap-2">

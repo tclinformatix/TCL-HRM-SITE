@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form, Badge, Alert } from 'react-bootstrap';
+import { guideAnchor } from '@/guidance/anchor';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
@@ -85,6 +86,7 @@ const EditCompanyRelationshipModal = ({
 
     return (
         <AppModal
+            guideId="company-relationship.edit"
             show={show}
             onHide={onHide}
             title="Edit Company Relationship"
@@ -96,7 +98,7 @@ const EditCompanyRelationshipModal = ({
         >
             <Row className="g-3">
                 {/* 1. Visual Connection Flow Banner */}
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('company-relationship.edit.field.preview')}>
                     <div
                         className="p-3.5 rounded-3 border"
                         style={{
@@ -169,7 +171,7 @@ const EditCompanyRelationshipModal = ({
                 )}
 
                 {/* 2. Relationship Type & Ownership % */}
-                <Col md={6} sm={12}>
+                <Col md={6} sm={12} {...guideAnchor('company-relationship.edit.field.relationship_type')}>
                     <UniversalSearchableDropdown
                         label="Relationship Type"
                         options={RELATIONSHIP_TYPES}
@@ -181,7 +183,7 @@ const EditCompanyRelationshipModal = ({
                     />
                 </Col>
 
-                <Col md={6} sm={12}>
+                <Col md={6} sm={12} {...guideAnchor('company-relationship.edit.field.ownership_percentage')}>
                     <Form.Group>
                         <Form.Label className="fs-13 fw-semibold text-dark">
                             Ownership Percentage (%) {formData.relationship_type === 'SUBSIDIARY' && <span className="text-primary fs-11">(Recommended for Subsidiary)</span>}
@@ -200,7 +202,7 @@ const EditCompanyRelationshipModal = ({
                 </Col>
 
                 {/* 3. Effective Period */}
-                <Col md={6} sm={6}>
+                <Col md={6} sm={6} {...guideAnchor('company-relationship.edit.field.start_date')}>
                     <UniversalDatePicker
                         label="Start Date"
                         value={formData.start_date}
@@ -209,7 +211,7 @@ const EditCompanyRelationshipModal = ({
                     />
                 </Col>
 
-                <Col md={6} sm={6}>
+                <Col md={6} sm={6} {...guideAnchor('company-relationship.edit.field.end_date')}>
                     <UniversalDatePicker
                         label="End Date"
                         value={formData.end_date}
@@ -219,7 +221,7 @@ const EditCompanyRelationshipModal = ({
                 </Col>
 
                 {/* 4. Description / Contractual Notes */}
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('company-relationship.edit.field.description')}>
                     <Form.Group>
                         <Form.Label className="fs-13 fw-semibold text-dark">
                             Relationship Notes / Agreement Details

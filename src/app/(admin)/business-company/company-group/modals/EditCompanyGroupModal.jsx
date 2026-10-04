@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
+import { guideAnchor } from '@/guidance/anchor';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
@@ -143,6 +144,7 @@ const EditCompanyGroupModal = ({
 
     return (
         <AppModal
+            guideId="company-group/detail.edit"
             show={show}
             onHide={onHide}
             title="Edit Company Group"
@@ -153,7 +155,7 @@ const EditCompanyGroupModal = ({
         >
             <Row className="g-3">
                 {/* General Information */}
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('company-group/detail.edit.field.name')}>
                     <Form.Group>
                         <Form.Label className="fs-12 fw-semibold text-dark">
                             Company Group Name <span className="text-danger">*</span>
@@ -173,7 +175,7 @@ const EditCompanyGroupModal = ({
                     </Form.Group>
                 </Col>
 
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('company-group/detail.edit.field.website')}>
                     <Form.Group>
                         <Form.Label className="fs-12 fw-semibold text-dark">Website</Form.Label>
                         <Form.Control
@@ -191,7 +193,7 @@ const EditCompanyGroupModal = ({
                     </Form.Group>
                 </Col>
 
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('company-group/detail.edit.field.founded_date')}>
                     <UniversalDatePicker
                         label="Founded Date"
                         value={formData.founded_date}
@@ -200,7 +202,7 @@ const EditCompanyGroupModal = ({
                     />
                 </Col>
 
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('company-group/detail.edit.field.headquarters_country')}>
                     <UniversalSearchableDropdown
                         label="Headquarters Country"
                         options={COUNTRY_OPTIONS}
@@ -210,7 +212,7 @@ const EditCompanyGroupModal = ({
                     />
                 </Col>
 
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('company-group/detail.edit.field.headquarters_city')}>
                     {cityOptions.length > 0 && !manualCityMode ? (
                         <div className="position-relative">
                             <UniversalSearchableDropdown
@@ -254,7 +256,7 @@ const EditCompanyGroupModal = ({
                     )}
                 </Col>
 
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('company-group/detail.edit.field.description')}>
                     <Form.Group>
                         <Form.Label className="fs-12 fw-semibold text-dark">Description</Form.Label>
                         <Form.Control
@@ -268,7 +270,7 @@ const EditCompanyGroupModal = ({
                 </Col>
 
                 {/* Brand & Logo Assets Grid */}
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('company-group/detail.edit.field.brand_assets')}>
                     <BrandAssetUploadGrid
                         previews={previews}
                         onFileChange={handleFileChange}

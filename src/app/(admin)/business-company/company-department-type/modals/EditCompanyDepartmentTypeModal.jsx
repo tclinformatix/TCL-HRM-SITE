@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
+import { guideAnchor } from '@/guidance/anchor';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { showToast } from '@/utils/toast';
@@ -90,6 +91,7 @@ const EditCompanyDepartmentTypeModal = ({
 
     return (
         <AppModal
+            guideId="company-department-type.edit"
             show={show}
             onHide={onHide}
             title="Edit Department Type"
@@ -99,7 +101,7 @@ const EditCompanyDepartmentTypeModal = ({
             submitting={submitting}
         >
             <Row className="g-3">
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('company-department-type.edit.field.company')}>
                     <UniversalSearchableDropdown
                         label="Affiliated Company"
                         options={companyDropdownOptions}
@@ -114,7 +116,7 @@ const EditCompanyDepartmentTypeModal = ({
                     )}
                 </Col>
 
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('company-department-type.edit.field.department_type')}>
                     <Form.Group>
                         <Form.Label className="fs-12 fw-semibold text-dark">
                             Department Type <span className="text-danger">*</span>
@@ -122,6 +124,7 @@ const EditCompanyDepartmentTypeModal = ({
                         <Form.Control
                             type="text"
                             value={formData.department_type}
+                            maxLength={50}
                             onChange={(e) => handleChange('department_type', e.target.value)}
                             placeholder="e.g. Engineering, Finance & Accounts"
                             isInvalid={Boolean(errors.department_type)}
@@ -134,7 +137,7 @@ const EditCompanyDepartmentTypeModal = ({
                     </Form.Group>
                 </Col>
 
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('company-department-type.edit.field.description')}>
                     <Form.Group>
                         <Form.Label className="fs-12 fw-semibold text-dark">Description</Form.Label>
                         <Form.Control

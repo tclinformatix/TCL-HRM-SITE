@@ -6,7 +6,7 @@ import { defineGuide } from '../../schema.js'
  */
 export default defineGuide({
   key: 'company',
-  version: 1,
+  version: 2,
   updated: '2026-10-04',
   module: 'Business & Company',
   title: 'Company Management',
@@ -22,6 +22,10 @@ export default defineGuide({
     {
       title: 'What the list shows',
       body: 'One row per company you have access to, with its type, group, location, creation date and status. Click a row to open the company.',
+    },
+    {
+      title: 'After you save a company',
+      body: 'The company is sent to ERP automatically, so ERP modules can use it. Next: add its **Locations**, give roles access to it under **Role Management** (non-administrators do not see a new company until their role scope includes it), and set up its **Accounting Configuration** in ERP.',
     },
   ],
   actions: [
@@ -126,7 +130,7 @@ export default defineGuide({
       anchor: 'company.create.field.short_name',
       group: 'General & Legal',
       label: 'Short Name',
-      meaning: 'A short code for the company, used where space is tight and when Employee IDs are generated.',
+      meaning: 'A short label for the company, used where space is tight. It is **not** used to build Employee IDs — that is the Employee ID Prefix below.',
       format: 'Up to 50 characters.',
       example: 'TCL',
     },
@@ -134,7 +138,7 @@ export default defineGuide({
       anchor: 'company.create.field.employee_id_prefix',
       group: 'General & Legal',
       label: 'Employee ID Prefix',
-      meaning: 'The text every Employee ID in this company starts with.',
+      meaning: 'The text every Employee ID in this company starts with. If you leave it empty, the first three letters of the company name are used.',
       format: 'Up to 10 characters.',
       example: 'TCL-',
       rules: 'Employee bulk upload rejects any Employee ID that does not start with this prefix. Decide on it before adding employees.',
@@ -404,5 +408,5 @@ export default defineGuide({
       a: 'Create it first under **Business & Company › Company Group** or **Industry**, then reopen the form.',
     },
   ],
-  related: ['company-group', 'industry', 'company-location'],
+  related: ['company-group', 'industry', 'company/detail', 'company-location'],
 })
