@@ -15,6 +15,7 @@ const MessFoodingExportPdfModal = ({
   payPeriodOptions = [],
   defaultPayPeriod = '',
   defaultHeader = '',
+  lockSelection = false,
   onExportSuccess,
 }) => {
   const [payPeriodId, setPayPeriodId] = useState('')
@@ -176,7 +177,7 @@ const MessFoodingExportPdfModal = ({
               value={payPeriodId}
               onChange={handlePayPeriodChange}
               placeholder="Select Pay Period..."
-              disabled={!company || submitting}
+              disabled={lockSelection || !company || submitting}
               showIcon={false}
               isClearable={false}
               isInvalid={validated && !payPeriodId}
@@ -198,9 +199,9 @@ const MessFoodingExportPdfModal = ({
                     ? 'Loading headers...'
                     : 'Select Mess Fooding Header (optional or specific)...'
               }
-              disabled={!company || !payPeriodId || headersLoading || submitting}
+              disabled={lockSelection || !company || !payPeriodId || headersLoading || submitting}
               showIcon={false}
-              isClearable={true}
+              isClearable={!lockSelection}
             />
             {payPeriodId && !headersLoading && headerOptions.length === 0 && (
               <small className="text-muted mt-1 d-block">

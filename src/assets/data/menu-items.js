@@ -462,18 +462,6 @@ export const MENU_ITEMS = [
         url: '/mess-fooding/mess-fooding-header',
         parentKey: 'mess-fooding',
       },
-      {
-        key: 'mess-fooding-disbursement',
-        label: 'Mess Fooding Disbursement',
-        url: '/mess-fooding/mess-fooding-disbursement',
-        parentKey: 'mess-fooding',
-      },
-      {
-        key: 'mess-fooding-collection',
-        label: 'Mess Fooding Collection',
-        url: '/mess-fooding/mess-fooding-collection',
-        parentKey: 'mess-fooding',
-      },
     ],
   },
   {

@@ -6,14 +6,42 @@ import AppModal from '@/components/ui/AppModal'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+import { showToast } from '@/utils/toast'
 import { messFoodingDisbursementApi } from '../utils/messFoodingDisbursementApi'
 
-const getTodayString = () => new Date().toISOString().split('T')[0]
+const getFormattedDate = (date) => {
+  const d = new Date(date)
+  if (isNaN(d.getTime())) return ''
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+const getInitialDisbursementDate = (period) => {
+  const today = new Date()
+  const todayStr = getFormattedDate(today)
+
+  if (period?.start_date && period?.end_date) {
+    const startDate = new Date(period.start_date)
+    const endDate = new Date(period.end_date)
+    if (today >= startDate && today <= endDate) {
+      return todayStr
+    }
+    // If current month matches the period's month and year
+    if (today.getFullYear() === startDate.getFullYear() && today.getMonth() === startDate.getMonth()) {
+      return todayStr
+    }
+    // Not current month: auto-select 1st day of that month (start_date)
+    return period.start_date
+  }
+  return todayStr
+}
 
 const INITIAL_FORM = {
   company: '',
   mess_fooding_header: '',
-  date: getTodayString(),
+  date: '',
   amount: '',
 }
 
@@ -24,6 +52,7 @@ const CreateMessFoodingDisbursementModal = ({
   companies = [],
   preselectedCompany = '',
   initialHeader = '',
+  payPeriod = null,
   submitting = false,
 }) => {
   const [formData, setFormData] = useState(INITIAL_FORM)
@@ -31,17 +60,28 @@ const CreateMessFoodingDisbursementModal = ({
   const [headers, setHeaders] = useState([])
   const [headersLoading, setHeadersLoading] = useState(false)
 
+  // Find active header from headers list if payPeriod is not directly passed
+  const activeHeaderObj = headers.find(
+    (h) => String(h.id || h.pk) === String(formData.mess_fooding_header || initialHeader),
+  )
+
+  const effectivePayPeriod = payPeriod || (activeHeaderObj?.pay_period_information ? activeHeaderObj.pay_period_information : {
+    start_date: activeHeaderObj?.pay_period__start_date || activeHeaderObj?.pay_period_start_date,
+    end_date: activeHeaderObj?.pay_period__end_date || activeHeaderObj?.pay_period_end_date,
+  })
+
   useEffect(() => {
     if (show) {
+      const initialDate = getInitialDisbursementDate(effectivePayPeriod)
       setFormData({
         company: preselectedCompany ? String(preselectedCompany) : '',
         mess_fooding_header: initialHeader ? String(initialHeader) : '',
-        date: getTodayString(),
+        date: initialDate,
         amount: '',
       })
       setValidated(false)
     }
-  }, [show, preselectedCompany, initialHeader])
+  }, [show, preselectedCompany, initialHeader, effectivePayPeriod?.start_date, effectivePayPeriod?.end_date])
 
   // Load Mess Fooding Headers for selected company
   useEffect(() => {
@@ -112,6 +152,16 @@ const CreateMessFoodingDisbursementModal = ({
       return
     }
 
+    if (effectivePayPeriod?.start_date && formData.date < effectivePayPeriod.start_date) {
+      showToast(`Disbursement date cannot be before ${effectivePayPeriod.start_date}.`, 'warning')
+      return
+    }
+
+    if (effectivePayPeriod?.end_date && formData.date > effectivePayPeriod.end_date) {
+      showToast(`Disbursement date cannot be after ${effectivePayPeriod.end_date}.`, 'warning')
+      return
+    }
+
     onSubmit({
       mess_fooding_header: Number(formData.mess_fooding_header),
       date: formData.date,
@@ -141,6 +191,7 @@ const CreateMessFoodingDisbursementModal = ({
               value={formData.company}
               onChange={(e) => handleChange('company', e.target.value)}
               placeholder="Select Company"
+              disabled={Boolean(preselectedCompany)}
             />
             {validated && !formData.company && (
               <div className="text-danger fs-12 mt-1">Company is required.</div>
@@ -156,8 +207,9 @@ const CreateMessFoodingDisbursementModal = ({
               value={formData.mess_fooding_header}
               onChange={(e) => handleChange('mess_fooding_header', e.target.value)}
               placeholder={headersLoading ? 'Loading headers...' : 'Select Mess Fooding Header'}
-              disabled={headersLoading || !formData.company}
+              disabled={Boolean(initialHeader) || headersLoading || !formData.company}
               showIcon={false}
+              isClearable={!initialHeader}
             />
             {validated && !formData.mess_fooding_header && (
               <div className="text-danger fs-12 mt-1">Mess Fooding Header is required.</div>
@@ -170,6 +222,8 @@ const CreateMessFoodingDisbursementModal = ({
               label="Disbursement Date"
               required
               value={formData.date}
+              min={effectivePayPeriod?.start_date || ''}
+              max={effectivePayPeriod?.end_date || ''}
               onChange={(e) => handleChange('date', e.target.value)}
             />
             {validated && !formData.date && (

@@ -8,7 +8,6 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import StatusBadge from '@/components/ui/StatusBadge'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -16,6 +15,8 @@ import CardTabs from '@/components/ui/CardTabs'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import BulkUploadModal from '@/components/ui/BulkUploadModal'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -25,7 +26,6 @@ import { showToast } from '@/utils/toast'
 
 // Header imports
 import { messFoodingHeaderApi } from '../utils/messFoodingHeaderApi'
-import PayrollCollectionCard from '../components/PayrollCollectionCard'
 import EditMessFoodingHeaderModal from '../modals/EditMessFoodingHeaderModal'
 
 // Collection (Debited) imports
@@ -64,7 +64,17 @@ export default function MessFoodingHeaderDetailsPage() {
 
   const { loading: collectionPermsLoading, can: collectionCan } = useModulePermissions(
     'mess-fooding-collection',
-    ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+    [
+      'view',
+      'create',
+      'update',
+      'delete',
+      'audit-view',
+      'audit-view-model',
+      'bulk_upload',
+      'bulk-upload',
+      'export',
+    ],
   )
 
   const { loading: disbursementPermsLoading, can: disbursementCan } = useModulePermissions(
@@ -103,6 +113,8 @@ export default function MessFoodingHeaderDetailsPage() {
   const [debitedPage, setDebitedPage] = useState(1)
   const [debitedPageSize, setDebitedPageSize] = useState(20)
   const [debitedSearch, setDebitedSearch] = useState('')
+  const [debitedStartDate, setDebitedStartDate] = useState('')
+  const [debitedEndDate, setDebitedEndDate] = useState('')
   const [debitedPagination, setDebitedPagination] = useState({
     currentPage: 1,
     totalPages: 1,
@@ -116,12 +128,20 @@ export default function MessFoodingHeaderDetailsPage() {
   const createDebitedModal = useModal()
   const editDebitedModal = useModal()
 
+  // Bulk Upload & Export for Debited records
+  const bulkUploadModal = useModal()
+  const [uploadingBulk, setUploadingBulk] = useState(false)
+  const [downloadingTemplate, setDownloadingTemplate] = useState(false)
+  const [exportFormat, setExportFormat] = useState(null)
+
   // 5. Disbursement Data State
   const [disbursementRecords, setDisbursementRecords] = useState([])
   const [disbursementLoading, setDisbursementLoading] = useState(false)
   const [disbursementPage, setDisbursementPage] = useState(1)
   const [disbursementPageSize, setDisbursementPageSize] = useState(20)
   const [disbursementSearch, setDisbursementSearch] = useState('')
+  const [disbursementStartDate, setDisbursementStartDate] = useState('')
+  const [disbursementEndDate, setDisbursementEndDate] = useState('')
   const [disbursementPagination, setDisbursementPagination] = useState({
     currentPage: 1,
     totalPages: 1,
@@ -137,7 +157,7 @@ export default function MessFoodingHeaderDetailsPage() {
 
   // 6. Navigation Tabs synchronized with URL parameter
   const [activeTab, setActiveTab] = useTabState('tab', 'debited', {
-    validTabs: ['debited', 'disbursement', 'payroll', 'details'],
+    validTabs: ['debited', 'disbursement'],
   })
 
   // Derive contextual header identity info
@@ -147,8 +167,11 @@ export default function MessFoodingHeaderDetailsPage() {
   const isFinalized = (record?.status || '').toLowerCase() === 'finalized'
   const isDraft = (record?.status || '').toLowerCase() === 'draft'
   const isSubmitted = (record?.status || '').toLowerCase() === 'submitted'
+
   // can_update solely depends on backend response `can_update`
-  const effectiveCanUpdate = Boolean(record?.can_update !== undefined ? record.can_update : summaryStats.canUpdate)
+  const effectiveCanUpdate = Boolean(
+    record?.can_update !== undefined ? record.can_update : summaryStats.canUpdate,
+  )
 
   // 7. Load Details
   const loadDetails = useCallback(async () => {
@@ -200,6 +223,8 @@ export default function MessFoodingHeaderDetailsPage() {
         page: debitedPage,
         page_size: debitedPageSize,
         search: debitedSearch || undefined,
+        start_date: debitedStartDate || undefined,
+        end_date: debitedEndDate || undefined,
       })
 
       const results = Array.isArray(res) ? res : res?.results || []
@@ -232,7 +257,8 @@ export default function MessFoodingHeaderDetailsPage() {
     debitedPage,
     debitedPageSize,
     debitedSearch,
-    isFinalized,
+    debitedStartDate,
+    debitedEndDate,
   ])
 
   // 9. Load Disbursements - only if user has disbursementCan.view
@@ -247,6 +273,8 @@ export default function MessFoodingHeaderDetailsPage() {
         page: disbursementPage,
         page_size: disbursementPageSize,
         search: disbursementSearch || undefined,
+        start_date: disbursementStartDate || undefined,
+        end_date: disbursementEndDate || undefined,
       })
 
       const results = Array.isArray(res) ? res : res?.results || []
@@ -270,6 +298,8 @@ export default function MessFoodingHeaderDetailsPage() {
     disbursementPage,
     disbursementPageSize,
     disbursementSearch,
+    disbursementStartDate,
+    disbursementEndDate,
   ])
 
   // Trigger sub-collection loads when details & permissions are ready
@@ -288,10 +318,11 @@ export default function MessFoodingHeaderDetailsPage() {
   const debitedRecordActions = useRecordActions({
     deleteApiFn: messFoodingDebitedApi.delete,
     historyApiFn: messFoodingDebitedApi.getHistory,
-    modelHistoryApiFn: () => messFoodingDebitedApi.getModelHistory({
-      company_id: companyId,
-      mess_fooding_header_id: pk,
-    }),
+    modelHistoryApiFn: () =>
+      messFoodingDebitedApi.getModelHistory({
+        company_id: companyId,
+        mess_fooding_header_id: pk,
+      }),
     onDeleteSuccess: () => {
       loadDebitedData()
       loadDetails()
@@ -302,10 +333,11 @@ export default function MessFoodingHeaderDetailsPage() {
   const disbursementRecordActions = useRecordActions({
     deleteApiFn: messFoodingDisbursementApi.delete,
     historyApiFn: messFoodingDisbursementApi.getHistory,
-    modelHistoryApiFn: () => messFoodingDisbursementApi.getModelHistory({
-      company_id: companyId,
-      mess_fooding_header_id: pk,
-    }),
+    modelHistoryApiFn: () =>
+      messFoodingDisbursementApi.getModelHistory({
+        company_id: companyId,
+        mess_fooding_header_id: pk,
+      }),
     onDeleteSuccess: () => {
       loadDisbursementData()
       if (collectionCan?.view) loadDebitedData()
@@ -380,6 +412,79 @@ export default function MessFoodingHeaderDetailsPage() {
       showToast(err.message || 'Failed to update debited record.', 'danger')
     } finally {
       setSubmittingEditDebited(false)
+    }
+  }
+
+  // Bulk Upload & Download Template Handlers
+  const handleDownloadTemplate = async () => {
+    setDownloadingTemplate(true)
+    try {
+      const { blob, filename } = await messFoodingDebitedApi.bulkDownloadTemplate({
+        company_id: companyId,
+        pay_period_id: payPeriodInfo?.id,
+        mess_fooding_header_id: pk,
+      })
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename || 'mess_fooding_debited_template.xlsx'
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+      showToast('Template downloaded successfully.', 'success')
+    } catch (err) {
+      showToast(err.message || 'Failed to download template.', 'danger')
+    } finally {
+      setDownloadingTemplate(false)
+    }
+  }
+
+  const handleBulkUpload = async (file) => {
+    setUploadingBulk(true)
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('company_id', companyId)
+      formData.append('pay_period_id', payPeriodInfo?.id)
+      formData.append('mess_fooding_header_id', pk)
+
+      await messFoodingDebitedApi.bulkUpload(formData)
+      showToast('Debited records imported successfully.', 'success')
+      bulkUploadModal.hide()
+      await loadDebitedData()
+      await loadDetails()
+    } catch (err) {
+      showToast(err.message || 'Failed to import records.', 'danger')
+      throw err
+    } finally {
+      setUploadingBulk(false)
+    }
+  }
+
+  // PDF Export Handler
+  const handleExportPdf = async () => {
+    setExportFormat('pdf')
+    try {
+      const { blob, filename } = await messFoodingDebitedApi.exportPdf({
+        company_id: companyId || undefined,
+        pay_period_id: payPeriodInfo?.id,
+        mess_fooding_header_id: pk,
+      })
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename || `mess_fooding_debited_${pk}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+      showToast('Debited records exported to PDF successfully.', 'success')
+    } catch (err) {
+      console.error('[handleExportPdf] Error:', err)
+      showToast(err.message || 'Failed to export to PDF.', 'danger')
+    } finally {
+      setExportFormat(null)
     }
   }
 
@@ -471,26 +576,12 @@ export default function MessFoodingHeaderDetailsPage() {
         badge: disbursementPagination?.totalRecords ?? 0,
         visible: Boolean(disbursementCan?.view),
       },
-      {
-        eventKey: 'payroll',
-        label: 'Payroll Collections',
-        icon: 'solar:card-transfer-broken',
-        badge: record?.payroll_collections?.length ?? 0,
-        visible: true,
-      },
-      {
-        eventKey: 'details',
-        label: 'Identity & Scope',
-        icon: 'solar:info-circle-broken',
-        visible: true,
-      },
     ],
     [
       collectionCan?.view,
       disbursementCan?.view,
       debitedPagination?.totalRecords,
       disbursementPagination?.totalRecords,
-      record?.payroll_collections?.length,
     ],
   )
 
@@ -500,7 +591,7 @@ export default function MessFoodingHeaderDetailsPage() {
     if (visibleKeys.length > 0 && !visibleKeys.includes(activeTab)) {
       setActiveTab(visibleKeys[0])
     }
-  }, [tabsConfig, activeTab])
+  }, [tabsConfig, activeTab, setActiveTab])
 
   // Pay Period options for the Debited Create modal
   const payPeriodOptions = useMemo(() => {
@@ -544,6 +635,7 @@ export default function MessFoodingHeaderDetailsPage() {
             </p>
             <AppButton
               variant="primary"
+              pill
               onClick={() => router.push('/mess-fooding/mess-fooding-header')}
             >
               Back to Header List
@@ -584,6 +676,7 @@ export default function MessFoodingHeaderDetailsPage() {
               <AppButton
                 variant="soft-secondary"
                 size="sm"
+                pill
                 onClick={headerModelHistoryModal.show}
               >
                 <IconifyIcon icon="solar:history-line-duotone" className="me-1" />
@@ -596,6 +689,7 @@ export default function MessFoodingHeaderDetailsPage() {
               <AppButton
                 variant="success"
                 size="sm"
+                pill
                 onClick={() => setShowSubmitHeaderModal(true)}
               >
                 <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
@@ -608,6 +702,7 @@ export default function MessFoodingHeaderDetailsPage() {
               <AppButton
                 variant="primary"
                 size="sm"
+                pill
                 onClick={() => setShowFinalizeHeaderModal(true)}
               >
                 <IconifyIcon icon="solar:shield-check-bold-duotone" className="me-1" />
@@ -632,17 +727,6 @@ export default function MessFoodingHeaderDetailsPage() {
         </div>
       )}
 
-      {/* Finalized Banner Notification */}
-      {isFinalized && (
-        <div className="alert alert-light border border-secondary-subtle d-flex align-items-center gap-2 py-2 px-3 mb-3 text-secondary">
-          <IconifyIcon icon="solar:lock-bold-duotone" className="text-secondary fs-18" />
-          <span className="fs-13">
-            <strong>Header Finalized:</strong> This mess fooding ledger is finalized. All debited
-            and disbursement entries are locked.
-          </span>
-        </div>
-      )}
-
       {/* Master Tabbed Section */}
       <Tab.Container activeKey={activeTab} onSelect={(k) => k && setActiveTab(k)}>
         <Card className="mb-3 overflow-hidden shadow-sm border-0">
@@ -652,6 +736,65 @@ export default function MessFoodingHeaderDetailsPage() {
             {/* Tab 1: Debited Records (Employees) */}
             {collectionCan?.view && (
               <Tab.Pane eventKey="debited" mountOnEnter unmountOnExit>
+                {/* Date Range Sub-Filter Row */}
+                <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
+                  <div className="d-flex flex-wrap align-items-center gap-2">
+                    <span className="fs-12 fw-semibold text-muted text-uppercase me-1">
+                      Filter Dates:
+                    </span>
+                    <div style={{ width: '155px' }}>
+                      <UniversalDatePicker
+                        placeholder="Start Date"
+                        value={debitedStartDate}
+                        min={payPeriodInfo?.start_date}
+                        max={debitedEndDate || payPeriodInfo?.end_date}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          if (debitedEndDate && val > debitedEndDate) {
+                            showToast('Start date cannot be after end date.', 'warning')
+                            return
+                          }
+                          setDebitedStartDate(val)
+                          setDebitedPage(1)
+                        }}
+                      />
+                    </div>
+                    <div style={{ width: '155px' }}>
+                      <UniversalDatePicker
+                        placeholder="End Date"
+                        value={debitedEndDate}
+                        min={debitedStartDate || payPeriodInfo?.start_date}
+                        max={payPeriodInfo?.end_date}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          if (debitedStartDate && val < debitedStartDate) {
+                            showToast('End date cannot be before start date.', 'warning')
+                            return
+                          }
+                          setDebitedEndDate(val)
+                          setDebitedPage(1)
+                        }}
+                      />
+                    </div>
+                    {(debitedStartDate || debitedEndDate || debitedSearch) && (
+                      <AppButton
+                        variant="soft-danger"
+                        size="sm"
+                        pill
+                        onClick={() => {
+                          setDebitedStartDate('')
+                          setDebitedEndDate('')
+                          setDebitedSearch('')
+                          setDebitedPage(1)
+                        }}
+                      >
+                        <IconifyIcon icon="solar:restart-broken" className="me-1" />
+                        Reset
+                      </AppButton>
+                    )}
+                  </div>
+                </div>
+
                 <SmartTableSection
                   title="Debited Records (Employees)"
                   icon="solar:users-group-two-rounded-broken"
@@ -674,20 +817,53 @@ export default function MessFoodingHeaderDetailsPage() {
                   totalRecords={debitedPagination.totalRecords}
                   headerActions={
                     <div className="d-flex align-items-center gap-2">
+                      {/* Feature Audit History */}
                       {Boolean(collectionCan.auditViewModel || collectionCan['audit-view-model'] || collectionCan.auditView) && (
                         <AppButton
                           variant="soft-secondary"
                           size="sm"
+                          pill
                           onClick={debitedRecordActions.modelHistoryModal.show}
                         >
                           <IconifyIcon icon="solar:history-line-duotone" className="me-1" />
                           Feature Audit History
                         </AppButton>
                       )}
+
+                      {/* Export PDF Button */}
+                      {collectionCan.export && (
+                        <AppButton
+                          variant="soft-secondary"
+                          size="sm"
+                          pill
+                          onClick={handleExportPdf}
+                          disabled={debitedLoading || debitedRecords.length === 0 || exportFormat === 'pdf'}
+                          loading={exportFormat === 'pdf'}
+                        >
+                          <IconifyIcon icon="solar:file-text-broken" className="me-1 text-danger" />
+                          Export PDF
+                        </AppButton>
+                      )}
+
+                      {/* Bulk Upload Button */}
+                      {(collectionCan.bulk_upload || collectionCan['bulk-upload']) && effectiveCanUpdate && (
+                        <AppButton
+                          variant="soft-primary"
+                          size="sm"
+                          pill
+                          onClick={bulkUploadModal.show}
+                        >
+                          <IconifyIcon icon="solar:upload-track-broken" className="me-1" />
+                          Bulk Upload
+                        </AppButton>
+                      )}
+
+                      {/* Add Record Button */}
                       {collectionCan.create && effectiveCanUpdate && (
                         <AppButton
                           variant="primary"
                           size="sm"
+                          pill
                           onClick={createDebitedModal.show}
                         >
                           <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
@@ -703,6 +879,65 @@ export default function MessFoodingHeaderDetailsPage() {
             {/* Tab 2: Disbursements (Credited) */}
             {disbursementCan?.view && (
               <Tab.Pane eventKey="disbursement" mountOnEnter unmountOnExit>
+                {/* Date Range Sub-Filter Row */}
+                <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
+                  <div className="d-flex flex-wrap align-items-center gap-2">
+                    <span className="fs-12 fw-semibold text-muted text-uppercase me-1">
+                      Filter Dates:
+                    </span>
+                    <div style={{ width: '155px' }}>
+                      <UniversalDatePicker
+                        placeholder="Start Date"
+                        value={disbursementStartDate}
+                        min={payPeriodInfo?.start_date}
+                        max={disbursementEndDate || payPeriodInfo?.end_date}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          if (disbursementEndDate && val > disbursementEndDate) {
+                            showToast('Start date cannot be after end date.', 'warning')
+                            return
+                          }
+                          setDisbursementStartDate(val)
+                          setDisbursementPage(1)
+                        }}
+                      />
+                    </div>
+                    <div style={{ width: '155px' }}>
+                      <UniversalDatePicker
+                        placeholder="End Date"
+                        value={disbursementEndDate}
+                        min={disbursementStartDate || payPeriodInfo?.start_date}
+                        max={payPeriodInfo?.end_date}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          if (disbursementStartDate && val < disbursementStartDate) {
+                            showToast('End date cannot be before start date.', 'warning')
+                            return
+                          }
+                          setDisbursementEndDate(val)
+                          setDisbursementPage(1)
+                        }}
+                      />
+                    </div>
+                    {(disbursementStartDate || disbursementEndDate || disbursementSearch) && (
+                      <AppButton
+                        variant="soft-danger"
+                        size="sm"
+                        pill
+                        onClick={() => {
+                          setDisbursementStartDate('')
+                          setDisbursementEndDate('')
+                          setDisbursementSearch('')
+                          setDisbursementPage(1)
+                        }}
+                      >
+                        <IconifyIcon icon="solar:restart-broken" className="me-1" />
+                        Reset
+                      </AppButton>
+                    )}
+                  </div>
+                </div>
+
                 <SmartTableSection
                   title="Disbursements (Credited)"
                   icon="solar:wallet-money-broken"
@@ -725,20 +960,25 @@ export default function MessFoodingHeaderDetailsPage() {
                   totalRecords={disbursementPagination.totalRecords}
                   headerActions={
                     <div className="d-flex align-items-center gap-2">
+                      {/* Feature Audit History */}
                       {Boolean(disbursementCan.auditViewModel || disbursementCan['audit-view-model'] || disbursementCan.auditView) && (
                         <AppButton
                           variant="soft-secondary"
                           size="sm"
+                          pill
                           onClick={disbursementRecordActions.modelHistoryModal.show}
                         >
                           <IconifyIcon icon="solar:history-line-duotone" className="me-1" />
                           Feature Audit History
                         </AppButton>
                       )}
+
+                      {/* Add Disbursement Button */}
                       {disbursementCan.create && effectiveCanUpdate && (
                         <AppButton
                           variant="primary"
                           size="sm"
+                          pill
                           onClick={createDisbursementModal.show}
                         >
                           <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
@@ -750,81 +990,6 @@ export default function MessFoodingHeaderDetailsPage() {
                 />
               </Tab.Pane>
             )}
-
-            {/* Tab 3: Payroll Collections */}
-            <Tab.Pane eventKey="payroll" mountOnEnter unmountOnExit>
-              <PayrollCollectionCard
-                collections={record.payroll_collections || []}
-                companyId={companyId}
-              />
-            </Tab.Pane>
-
-            {/* Tab 4: Identity & Scope */}
-            <Tab.Pane eventKey="details" mountOnEnter unmountOnExit>
-              <Row className="g-3">
-                {/* 1. Identity & Location Scope Card */}
-                <Col xl={12}>
-                  <DetailsCard title="Identity & Location Scope">
-                    <DetailsField label="Company" xl={4} lg={4} sm={6}>
-                      <span className="fw-semibold text-body">
-                        {payPeriodInfo.company_name || messInfo.company_name || '—'}
-                      </span>
-                    </DetailsField>
-
-                    <DetailsField label="Location" xl={4} lg={4} sm={6}>
-                      <span className="fw-semibold text-body">
-                        {messInfo.location_name || '—'}
-                      </span>
-                    </DetailsField>
-
-                    <DetailsField label="Status" xl={4} lg={4} sm={6}>
-                      <StatusBadge value={record.status} />
-                    </DetailsField>
-                  </DetailsCard>
-                </Col>
-
-                {/* 2. Pay Period Timeline Card */}
-                <Col xl={12}>
-                  <DetailsCard title="Pay Period Timeline">
-                    <DetailsField label="Period Name" xl={3} lg={4} sm={6}>
-                      <span className="fw-semibold text-body">
-                        {payPeriodInfo.period_name || '—'}
-                      </span>
-                    </DetailsField>
-
-                    <DetailsField label="Start Date" xl={2} lg={4} sm={6}>
-                      <span className="font-monospace text-body">
-                        {payPeriodInfo.start_date || '—'}
-                      </span>
-                    </DetailsField>
-
-                    <DetailsField label="End Date" xl={2} lg={4} sm={6}>
-                      <span className="font-monospace text-body">
-                        {payPeriodInfo.end_date || '—'}
-                      </span>
-                    </DetailsField>
-
-                    <DetailsField label="Payment Date" xl={2} lg={4} sm={6}>
-                      <span className="font-monospace text-body">
-                        {payPeriodInfo.payment_date || '—'}
-                      </span>
-                    </DetailsField>
-
-                    <DetailsField label="Duration" xl={1} lg={2} sm={6}>
-                      <span className="fw-semibold text-body">
-                        {payPeriodInfo.days_count != null
-                          ? `${payPeriodInfo.days_count} Days`
-                          : '—'}
-                      </span>
-                    </DetailsField>
-
-                    <DetailsField label="Period Status" xl={2} lg={2} sm={6}>
-                      <StatusBadge value={payPeriodInfo.status} />
-                    </DetailsField>
-                  </DetailsCard>
-                </Col>
-              </Row>
-            </Tab.Pane>
           </Tab.Content>
         </Card>
       </Tab.Container>
@@ -868,7 +1033,23 @@ export default function MessFoodingHeaderDetailsPage() {
           }}
           onSubmit={handleUpdateDebited}
           record={selectedDebitedRecord}
+          headerRecord={record}
+          payPeriod={payPeriodInfo}
           submitting={submittingEditDebited}
+        />
+      )}
+
+      {/* Bulk Upload Modal for Debited Records */}
+      {(collectionCan.bulk_upload || collectionCan['bulk-upload']) && (
+        <BulkUploadModal
+          show={bulkUploadModal.open}
+          onHide={bulkUploadModal.hide}
+          onDownloadTemplate={handleDownloadTemplate}
+          onUpload={handleBulkUpload}
+          submitting={uploadingBulk}
+          downloading={downloadingTemplate}
+          title="Bulk Upload Debited Records"
+          step1Description={`Download the Excel template for ${payPeriodInfo?.period_name || 'this period'}, fill in employee IDs and meal deduction amounts, then upload it.`}
         />
       )}
 
@@ -881,6 +1062,7 @@ export default function MessFoodingHeaderDetailsPage() {
           companies={companies}
           preselectedCompany={companyId}
           initialHeader={pk}
+          payPeriod={payPeriodInfo}
           submitting={submittingCreateDisbursement}
         />
       )}
@@ -895,6 +1077,8 @@ export default function MessFoodingHeaderDetailsPage() {
           }}
           onSubmit={handleUpdateDisbursement}
           record={selectedDisbursementRecord}
+          headerRecord={record}
+          payPeriod={payPeriodInfo}
           submitting={submittingEditDisbursement}
         />
       )}

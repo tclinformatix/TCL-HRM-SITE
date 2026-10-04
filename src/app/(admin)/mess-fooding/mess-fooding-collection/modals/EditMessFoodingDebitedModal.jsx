@@ -1,15 +1,16 @@
-'use client'
-
 import React, { useState, useEffect } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+import { showToast } from '@/utils/toast'
 
 const EditMessFoodingDebitedModal = ({
   show,
   onHide,
   onSubmit,
   record = null,
+  headerRecord = null,
+  payPeriod = null,
   submitting = false,
 }) => {
   const [formData, setFormData] = useState({
@@ -20,6 +21,28 @@ const EditMessFoodingDebitedModal = ({
 
   const employeeInfo = record?.employee_information || {}
   const headerInfo = record?.mess_fooding_header_information || {}
+
+  const locationName =
+    headerRecord?.mess_fooding_information?.location_name ||
+    headerInfo.mess_fooding_location ||
+    record?.mess_fooding_location ||
+    record?.location_name ||
+    '—'
+
+  const payPeriodName =
+    headerRecord?.pay_period_information?.period_name ||
+    payPeriod?.period_name ||
+    headerInfo.pay_period_name ||
+    record?.pay_period_name ||
+    '—'
+
+  const headerStatus =
+    headerRecord?.status ||
+    headerInfo.status ||
+    record?.header_status ||
+    '—'
+
+  const effectivePayPeriod = payPeriod || record?.pay_period_information || record?.pay_period
 
   useEffect(() => {
     if (show && record) {
@@ -40,6 +63,16 @@ const EditMessFoodingDebitedModal = ({
     setValidated(true)
 
     if (!formData.date || !formData.amount || Number(formData.amount) <= 0) {
+      return
+    }
+
+    if (effectivePayPeriod?.start_date && formData.date < effectivePayPeriod.start_date) {
+      showToast(`Date cannot be before ${effectivePayPeriod.start_date}.`, 'warning')
+      return
+    }
+
+    if (effectivePayPeriod?.end_date && formData.date > effectivePayPeriod.end_date) {
+      showToast(`Date cannot be after ${effectivePayPeriod.end_date}.`, 'warning')
       return
     }
 
@@ -71,15 +104,15 @@ const EditMessFoodingDebitedModal = ({
             </Col>
             <Col sm={6}>
               <span className="fw-semibold text-body">Location:</span>{' '}
-              {headerInfo.mess_fooding_location || '—'}
+              {locationName}
             </Col>
             <Col sm={6}>
               <span className="fw-semibold text-body">Pay Period:</span>{' '}
-              {headerInfo.pay_period_name || record?.pay_period_name || '—'}
+              {payPeriodName}
             </Col>
             <Col sm={6}>
               <span className="fw-semibold text-body">Header Status:</span>{' '}
-              {headerInfo.status || '—'}
+              {headerStatus}
             </Col>
           </Row>
         </div>
@@ -91,6 +124,8 @@ const EditMessFoodingDebitedModal = ({
               label="Date"
               required
               value={formData.date}
+              min={effectivePayPeriod?.start_date || ''}
+              max={effectivePayPeriod?.end_date || ''}
               onChange={(e) => handleChange('date', e.target.value)}
             />
           </Col>

@@ -4,12 +4,15 @@ import React, { useState, useEffect } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+import { showToast } from '@/utils/toast'
 
 const EditMessFoodingDisbursementModal = ({
   show,
   onHide,
   onSubmit,
   record = null,
+  headerRecord = null,
+  payPeriod = null,
   submitting = false,
 }) => {
   const [formData, setFormData] = useState({
@@ -19,6 +22,33 @@ const EditMessFoodingDisbursementModal = ({
   const [validated, setValidated] = useState(false)
 
   const headerInfo = record?.mess_fooding_header_information || {}
+
+  const companyName =
+    headerRecord?.pay_period_information?.company_name ||
+    headerRecord?.mess_fooding_information?.company_name ||
+    headerInfo.mess_fooding_company ||
+    record?.company_name ||
+    '—'
+
+  const locationName =
+    headerRecord?.mess_fooding_information?.location_name ||
+    headerInfo.mess_fooding_location ||
+    record?.mess_fooding_location ||
+    record?.location_name ||
+    '—'
+
+  const payPeriodName =
+    headerRecord?.pay_period_information?.period_name ||
+    payPeriod?.period_name ||
+    headerInfo.pay_period_name ||
+    record?.pay_period_name ||
+    '—'
+
+  const headerStatus =
+    headerRecord?.status ||
+    headerInfo.status ||
+    record?.header_status ||
+    '—'
 
   useEffect(() => {
     if (show && record) {
@@ -34,11 +64,23 @@ const EditMessFoodingDisbursementModal = ({
     setFormData((prev) => ({ ...prev, [field]: value }))
   }
 
+  const effectivePayPeriod = payPeriod || record?.pay_period_information || record?.pay_period
+
   const handleSubmit = (e) => {
     e.preventDefault()
     setValidated(true)
 
     if (!formData.date || !formData.amount) {
+      return
+    }
+
+    if (effectivePayPeriod?.start_date && formData.date < effectivePayPeriod.start_date) {
+      showToast(`Disbursement date cannot be before ${effectivePayPeriod.start_date}.`, 'warning')
+      return
+    }
+
+    if (effectivePayPeriod?.end_date && formData.date > effectivePayPeriod.end_date) {
+      showToast(`Disbursement date cannot be after ${effectivePayPeriod.end_date}.`, 'warning')
       return
     }
 
@@ -68,25 +110,25 @@ const EditMessFoodingDisbursementModal = ({
                 <div>
                   <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Company</span>
                   <span className="fw-semibold text-body">
-                    {headerInfo.mess_fooding_company || '—'}
+                    {companyName}
                   </span>
                 </div>
                 <div>
                   <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Location</span>
                   <span className="fw-semibold text-body">
-                    {headerInfo.mess_fooding_location || '—'}
+                    {locationName}
                   </span>
                 </div>
                 <div>
                   <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Pay Period</span>
                   <span className="fw-semibold text-body">
-                    {headerInfo.pay_period_name || '—'}
+                    {payPeriodName}
                   </span>
                 </div>
                 <div>
                   <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Header Status</span>
                   <span className="fw-semibold text-body">
-                    {headerInfo.status || '—'}
+                    {headerStatus}
                   </span>
                 </div>
               </div>
@@ -99,6 +141,8 @@ const EditMessFoodingDisbursementModal = ({
               label="Disbursement Date"
               required
               value={formData.date}
+              min={effectivePayPeriod?.start_date || ''}
+              max={effectivePayPeriod?.end_date || ''}
               onChange={(e) => handleChange('date', e.target.value)}
             />
             {validated && !formData.date && (

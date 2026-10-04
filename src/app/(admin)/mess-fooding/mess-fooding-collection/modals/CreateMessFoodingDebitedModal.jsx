@@ -7,6 +7,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { showToast } from '@/utils/toast'
 import { messFoodingDebitedApi } from '../utils/messFoodingCollectionApi'
 
 const getFormattedDate = (date) => {
@@ -331,12 +332,18 @@ const CreateMessFoodingDebitedModal = ({
       return
     }
 
-    if (!row.employee || !row.date || !row.amount || Number(row.amount) <= 0) {
-      setRows((prev) => {
-        const next = [...prev]
-        next[index] = { ...next[index], error: 'Please select an employee and valid amount.' }
-        return next
-      })
+    if (!row.employee) {
+      showToast('Please select an employee.', 'warning')
+      return
+    }
+
+    if (!row.date) {
+      showToast('Please select a date.', 'warning')
+      return
+    }
+
+    if (!row.amount || Number(row.amount) <= 0) {
+      showToast('Please enter a valid amount greater than 0.', 'warning')
       return
     }
 
@@ -362,11 +369,7 @@ const CreateMessFoodingDebitedModal = ({
         handleAddRow()
       }
     } catch (err) {
-      setRows((prev) => {
-        const next = [...prev]
-        next[index] = { ...next[index], error: err.message || 'Failed to save row' }
-        return next
-      })
+      showToast(err.message || 'Failed to save row', 'danger')
     } finally {
       setSavingRowIdx(null)
     }
@@ -439,7 +442,7 @@ const CreateMessFoodingDebitedModal = ({
                 )
               }
               placeholder="Select Pay Period..."
-              disabled={!context.company}
+              disabled={Boolean(initialPayPeriod) || !context.company}
               showIcon={false}
               isClearable={false}
             />
@@ -457,8 +460,9 @@ const CreateMessFoodingDebitedModal = ({
                 )
               }
               placeholder={headersLoading ? 'Loading headers...' : 'Select Mess Fooding Header...'}
-              disabled={!context.company || !context.pay_period || headersLoading}
+              disabled={Boolean(initialHeader) || !context.company || !context.pay_period || headersLoading}
               showIcon={false}
+              isClearable={!initialHeader}
             />
           </Col>
         </Row>
@@ -527,7 +531,6 @@ const CreateMessFoodingDebitedModal = ({
                     searchable={true}
                     size="sm"
                   />
-                  {row.error && <small className="text-danger d-block mt-1">{row.error}</small>}
                 </td>
 
                 {/* Date Picker */}
@@ -550,10 +553,11 @@ const CreateMessFoodingDebitedModal = ({
                     min="0.01"
                     size="sm"
                     placeholder="0.00"
+                    required
                     value={row.amount}
                     onChange={(e) => handleRowChange(idx, 'amount', e.target.value)}
                     disabled={row.saved}
-                    isInvalid={validated && (!row.amount || Number(row.amount) <= 0)}
+                    isInvalid={Boolean(row.amount !== '' && (isNaN(Number(row.amount)) || Number(row.amount) <= 0))}
                   />
                 </td>
 
