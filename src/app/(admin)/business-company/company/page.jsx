@@ -203,6 +203,7 @@ export default function CompanyManagementPage() {
 
                         <SmartTableSection
                             title="Company List"
+                            guideId="company.list"
                             titleIcon="solar:buildings-2-broken"
                             data={companies}
                             columns={columns}

@@ -1,0 +1,502 @@
+//
+// _guidance.scss
+//
+// The page guide: help button, side panel, walkthrough spotlight and the
+// hints-mode beacons (src/guidance).
+//
+// Colours come from Bootstrap's --bs-* properties so light and dark mode both
+// work without a dark block for every rule. Bootstrap, not Tailwind: every
+// rule is written out. Animations touch only transform and opacity.
+//
+// Stacking: Bootstrap modals sit at 1055 and popovers at 1070. Tours and
+// beacons must show over an open modal (a walkthrough of a create form lives
+// inside one), so they sit between the two; the beacon popover then lands on
+// top of everything at Bootstrap's own 1070.
+//
+$guide-z-tour: 1062;
+$guide-z-beacons: 1064;
+
+// ---- Help button (page header) -------------------------------------------
+.guide-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 50%;
+  background: var(--bs-body-bg);
+  color: var(--bs-secondary-color);
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+
+  &:hover,
+  &:focus-visible,
+  &.is-active {
+    color: var(--bs-primary);
+    border-color: rgba(var(--bs-primary-rgb), 0.45);
+    background: rgba(var(--bs-primary-rgb), 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(var(--bs-primary-rgb), 0.5);
+    outline-offset: 2px;
+  }
+}
+
+.guide-button-dot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bs-primary);
+  box-shadow: 0 0 0 2px var(--bs-body-bg);
+}
+
+// The title row gains the button without becoming a "header" layout.
+.page-title-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+// ---- Inline field hint ----------------------------------------------------
+.guide-hint {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  margin-left: 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--bs-secondary-color);
+  font-size: 0.95em;
+  vertical-align: -0.1em;
+  cursor: help;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--bs-primary);
+  }
+}
+
+.guide-popover {
+  max-width: 320px;
+  font-size: 0.8125rem;
+}
+
+// ---- Side panel -----------------------------------------------------------
+.guide-panel.offcanvas-end {
+  width: min(440px, 100vw);
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.12);
+
+  .offcanvas-header {
+    align-items: flex-start;
+  }
+}
+
+// The offcanvas is a flex column and its body grows; everything around the
+// body must not shrink, or the tab row collapses to nothing.
+.guide-toolbar,
+.guide-tabs,
+.guide-footer {
+  flex-shrink: 0;
+}
+
+.guide-toolbar {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem 0.25rem;
+}
+
+.guide-tabs {
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--bs-border-color);
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-link {
+    font-size: 0.8125rem;
+    padding: 0.6rem 0.1rem;
+    margin-right: 0;
+    white-space: nowrap;
+  }
+}
+
+.guide-count {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 0.3rem;
+  padding: 0 5px;
+  border-radius: 50rem;
+  background: var(--bs-tertiary-bg);
+  color: var(--bs-secondary-color);
+  font-size: 0.6875rem;
+  text-align: center;
+}
+
+.guide-body {
+  font-size: 0.875rem;
+}
+
+.guide-h {
+  margin: 1rem 0 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--bs-secondary-color);
+
+  section:first-child > &,
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.guide-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.guide-item {
+  padding: 0.75rem 0;
+  border-bottom: 1px dashed var(--bs-border-color);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.guide-field-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.15rem 0.6rem;
+  font-size: 0.75rem;
+
+  dt {
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+// "Where this page sits in the workflow" (book.js) on the Overview tab.
+.guide-workflow {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--bs-tertiary-bg);
+  font-size: 0.75rem;
+}
+
+.guide-workflow-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+}
+
+.guide-workflow-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.guide-workflow-track {
+  display: flex;
+  gap: 3px;
+  margin: 0.5rem 0;
+
+  span {
+    flex: 1 1 0;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--bs-border-color);
+
+    &.done {
+      background: rgba(var(--bs-primary-rgb), 0.35);
+    }
+
+    &.here {
+      height: 6px;
+      margin-top: -1px;
+    }
+  }
+}
+
+.guide-workflow-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+
+  a {
+    font-weight: 500;
+    text-decoration: none;
+  }
+}
+
+.guide-flow {
+  padding: 0.85rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--bs-tertiary-bg);
+}
+
+.guide-steps {
+  padding-left: 1.2rem;
+  font-size: 0.8125rem;
+
+  li + li {
+    margin-top: 0.4rem;
+  }
+}
+
+.guide-quick-start {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  text-align: left;
+  font-weight: 500;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: rgba(var(--bs-primary-rgb), 0.45);
+    background: rgba(var(--bs-primary-rgb), 0.05);
+  }
+}
+
+.guide-faq .accordion-button {
+  font-size: 0.8125rem;
+  padding: 0.65rem 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.guide-faq .accordion-body {
+  padding: 0 0 0.75rem;
+}
+
+.guide-footer {
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--bs-border-color);
+  font-size: 0.6875rem;
+  color: var(--bs-secondary-color);
+}
+
+// ---- Walkthrough ----------------------------------------------------------
+// Neither layer takes pointer events: the page underneath stays usable.
+.guide-tour {
+  position: fixed;
+  inset: 0;
+  z-index: $guide-z-tour;
+  pointer-events: none;
+}
+
+.guide-spotlight {
+  position: fixed;
+  border-radius: 8px;
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.55), 0 0 0 3px rgba(var(--bs-primary-rgb), 0.9);
+  transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease;
+}
+
+.guide-dim {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.guide-card {
+  position: fixed;
+  padding: 0.9rem 1rem;
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  pointer-events: auto;
+  animation: guide-card-in 0.18s ease-out;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.guide-waiting,
+.guide-hint-line,
+.guide-result {
+  margin-bottom: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--bs-border-radius);
+  font-size: 0.75rem;
+}
+
+.guide-waiting {
+  background: var(--bs-warning-bg-subtle);
+  color: var(--bs-warning-text-emphasis);
+}
+
+.guide-hint-line {
+  background: rgba(var(--bs-primary-rgb), 0.08);
+  color: var(--bs-primary-text-emphasis);
+}
+
+.guide-result {
+  background: var(--bs-success-bg-subtle);
+  color: var(--bs-success-text-emphasis);
+}
+
+@keyframes guide-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// ---- Hints mode -----------------------------------------------------------
+// The layer covers the viewport but is fixed and takes no pointer events, so
+// it can neither block the page nor widen it.
+.guide-beacons {
+  position: fixed;
+  inset: 0;
+  z-index: $guide-z-beacons;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.guide-beacon,
+.guide-beacon-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bs-primary);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.guide-beacon {
+  position: fixed;
+  padding: 0;
+  border: 0;
+  box-shadow: 0 0 0 2px var(--bs-body-bg), 0 1px 4px rgba(0, 0, 0, 0.25);
+  pointer-events: auto;
+  cursor: pointer;
+  opacity: 0.92;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+
+  &:hover,
+  &:focus-visible,
+  &.is-open {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(var(--bs-primary-rgb), 0.5);
+    outline-offset: 2px;
+  }
+}
+
+.guide-hint-card {
+  position: fixed;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  pointer-events: auto;
+  overflow-wrap: anywhere;
+  animation: guide-card-in 0.14s ease-out;
+}
+
+.guide-hints-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.35rem 0.3rem 0.75rem;
+  border-radius: 50rem;
+  background: var(--bs-dark);
+  color: var(--bs-light);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  transform: translateX(-50%);
+  pointer-events: auto;
+
+  .btn {
+    padding: 0.15rem 0.6rem;
+    font-size: 0.75rem;
+  }
+}
+
+.guide-hints-bar-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+html[data-bs-theme='dark'] {
+  .guide-panel.offcanvas-end {
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.5);
+  }
+
+  .guide-hints-bar {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+    border: 1px solid var(--bs-border-color);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-spotlight,
+  .guide-card,
+  .guide-beacon {
+    transition: none;
+    animation: none;
+  }
+}
+
+@media print {
+  .guide-button,
+  .guide-hint,
+  .guide-tour,
+  .guide-beacons {
+    display: none !important;
+  }
+}

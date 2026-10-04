@@ -76,3 +76,6 @@ todo.txt
 build*.log
 playwright-report/
 .auth/
+
+# Page-guide PDF builder scratch (scripts/guidance-manual)
+.guide-build/

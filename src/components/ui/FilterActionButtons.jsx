@@ -5,6 +5,7 @@ import AppButton from './AppButton'
 import ModelHistoryButton from './ModelHistoryButton'
 import ResetButton from './buttons/ResetButton'
 import SlideActionDrawer from './SlideActionDrawer'
+import { guideAnchor, subAnchor } from '@/guidance/anchor'
 
 /**
  * A global action buttons component for table filters and general views.
@@ -13,6 +14,9 @@ import SlideActionDrawer from './SlideActionDrawer'
  * 2. Standalone Reset Button (only when rendered standalone outside FilterContainer)
  * 3. Global "More Actions" Drawer (secondary actions: ModelHistoryButton, custom extra actions)
  * 4. Create Button (primary action, rendered last/rightmost)
+ *
+ * `guideId` (e.g. 'company.filters') anchors the bar and its buttons for the
+ * page guide: `<guideId>`, `.create`, `.reset`, `.more`.
  */
 const FilterActionButtons = React.forwardRef(({
   // Container props
@@ -59,6 +63,8 @@ const FilterActionButtons = React.forwardRef(({
   drawerLabel = 'More Actions',
   drawerCloseLabel = 'Close',
 
+  guideId,
+
   ...props
 }, ref) => {
   const effectivePreActions = preActions || prefixActions
@@ -93,6 +99,7 @@ const FilterActionButtons = React.forwardRef(({
       className={`d-flex flex-row flex-wrap justify-content-end align-items-center gap-2 w-100 ${className}`}
       style={style}
       data-filter-actions="true"
+      {...guideAnchor(guideId)}
       {...props}
     >
       {/* 1. Pre-Actions (e.g. Summary / Analytics toggle) */}
@@ -108,17 +115,20 @@ const FilterActionButtons = React.forwardRef(({
           label={resetLabel}
           icon={resetIcon}
           style={{ height: '34px', borderRadius: '50rem', ...resetProps.style }}
+          {...subAnchor(guideId, 'reset')}
           {...resetProps}
         />
       )}
 
       {/* 2. Global Sliding "More Actions" Drawer for Secondary Actions */}
       {hasSecondaryActions && (
+        <span className="d-inline-flex" {...subAnchor(guideId, 'more')}>
         <SlideActionDrawer
           actions={secondaryActionsContent}
           label={drawerLabel}
           closeLabel={drawerCloseLabel}
         />
+        </span>
       )}
 
       {/* 3. Essential Primary Action: Create Button or Custom Create Action */}
@@ -132,6 +142,7 @@ const FilterActionButtons = React.forwardRef(({
           loading={createLoading}
           icon={createIcon}
           style={{ height: '34px', fontSize: '12.5px', fontWeight: '600', ...createProps.style }}
+          {...subAnchor(guideId, 'create')}
           {...createProps}
         >
           {createLabel}
