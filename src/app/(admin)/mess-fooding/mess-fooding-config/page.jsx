@@ -1,334 +1,250 @@
 'use client'
 
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import { usePagePermissions } from '@/hooks/usePermissions'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import { messFoodingApi } from './utils/messFoodingApi'
-import LoadingComponent from '@/components/ui/LoadingComponent'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import PageTitle from '@/components/ui/PageTitle'
 import { useModal } from '@/hooks/useModalView'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import useCompanyFilter from '@/hooks/useCompanyFilter'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import useFetchList from '@/hooks/useFetchList'
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { showToast } from '@/utils/toast'
-import useOpt from '@/hooks/useOpt'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import useTimedState from '@/hooks/useTimedState'
-import { useMessFoodingTableConfig } from './hooks/useMessFoodingTableConfig'
 
-// Components
+// Module imports
+import { messFoodingApi } from './utils/messFoodingApi'
 import MessFoodingFilters from './components/MessFoodingFilters'
-import MessFoodingTableSection from './components/MessFoodingTableSection'
-import MessFoodingModal from './modals/MessFoodingModal'
+import { useMessFoodingTableConfig } from './hooks/useMessFoodingTableConfig'
+import CreateMessFoodingModal from './modals/CreateMessFoodingModal'
+import EditMessFoodingModal from './modals/EditMessFoodingModal'
 
-function MessFoodingPage() {
+const FEATURE_NAME = 'mess-fooding-config'
+
+const MessFoodingPage = () => {
+  // 1. Permissions
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME)
+
+  // 2. Company Filter Context
+  const {
+    companies,
+    companyId: company,
+    loading: companyLoading,
+    handleCompanyChange,
+  } = useCompanyFilter(async () => {
+    const res = await messFoodingApi.getUtils({ static: 'true' })
+    return res?.companies || []
+  })
+
+  // 3. Cascading Dropdown Config & Dependency Hook
+  const dropdownConfig = useMemo(
+    () => ({
+      company: {
+        value: company,
+        queryParamKey: 'company_id',
+      },
+      location: {
+        dependsOn: 'company',
+        apiKey: 'location',
+        queryParamKey: 'location_id',
+        responseKey: 'locations',
+        label: 'Location',
+        pageParam: 'locations_page',
+        labelKey: (item) => (item.location_code ? `${item.location_code} - ${item.name}` : item.name),
+        valueKey: 'id',
+      },
+    }),
+    [company],
+  )
+
+  const {
+    appliedFilters,
+    fields,
+    handleFilterChange,
+    handleClearFilters,
+    searchText,
+    setSearchText,
+    pageNo,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    patchUrl,
+  } = useDependencyDropdowns(messFoodingApi.getUtils, dropdownConfig, {
+    defaultPageSize: 20,
+  })
+
+  // 4. Paginated List Fetching
+  const {
+    dataList: records,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList,
+  } = useFetchList(messFoodingApi.get, {
+    companyId: company,
+    page: pageNo,
+    pageSize: pageSize,
+    filters: activeFilters,
+    passAsObject: true,
+    autoFetch: Boolean(company) && !companyLoading,
+    errorMessage: 'Failed to fetch mess fooding records.',
+  })
+
+  // 5. Modal Controllers & Selection State
+  const createModal = useModal()
+  const editModal = useModal()
+  const [selectedRecord, setSelectedRecord] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  // 6. Record Actions (Row History, Model History, Delete Confirm)
+  const recordActions = useRecordActions({
+    modelName: 'Mess Fooding',
+    selectedCompany: company,
+    urlCompanyKey: 'company',
+    deleteApiFn: messFoodingApi.delete,
+    recordLabel: (row) => row?.location_name || 'Mess Fooding Configuration',
+    onDeleteSuccess: () => {
+      fetchList(company, pageNo, pageSize, activeFilters)
+    },
+  })
 
 
-  const searchParams = useSearchParams()
-  const router = useRouter()
-  const pathname = usePathname()
-  const patchUrl = useUrlFilter()
-
-
-  const [companies, setCompanies] = useState([])
-  const [locations, setLocations] = useState([])
-
-  const [company, setCompany] = useState('')
-  const [location, setLocation] = useState('')
-  const [initLoading, setInitLoading] = useState(true)
-  const [records, setRecords] = useState([])
-  const [tableLoading, setTableLoading] = useState(false)
-  const page = useMemo(() => Number(searchParams.get('page')) || 1, [searchParams])
-  const pageSize = useMemo(() => Number(searchParams.get('page_size')) || 20, [searchParams])
-  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
-  const [searchText, setSearchText] = useState('')
-  const [deleteError, setDeleteError] = useTimedState('')
-  const [deleting, setDeleting] = useState(false)
-
-
-  const handleCompanyChange = (value) => {
-    setCompany(value)
-    setLocation('')
-    patchUrl({ company: value }, ['location'])
-    loadUtils(value)
+  const handleEdit = (row) => {
+    setSelectedRecord(row)
+    editModal.show()
   }
 
-  const handleLocationChange = (v) => patchUrl('location', v, setLocation)
-
-  const handleCreateRecord = () => {
-    setSelected(null)
-    setModalMode('create')
-    setModalError('')
-    messFoodingModal.show()
-  }
-
-  const handleSaveRecord = async (payload) => {
+  const handleCreate = async (payload) => {
     setSubmitting(true)
-    setModalError('')
-
     try {
-      if (modalMode === 'create') {
-        await messFoodingApi.create(payload)
-        showToast('Mess Fooding record created successfully.', 'success')
-        messFoodingModal.hide()
-        fetchRecords(company, page, pageSize, activeFilters)
-      } else {
-        await messFoodingApi.update(selected.pk, payload)
-        showToast('Mess Fooding record updated successfully.', 'success')
-        messFoodingModal.hide()
-        fetchRecords(company, page, pageSize, activeFilters)
-      }
+      await messFoodingApi.create(payload)
+      showToast('Mess fooding record created successfully.', 'success')
+      createModal.hide()
+      fetchList(company, pageNo, pageSize, activeFilters)
     } catch (err) {
-      setModalError(err.message || 'Failed to save record.')
+      showToast(err.message || 'Failed to create mess fooding record.', 'danger')
     } finally {
       setSubmitting(false)
     }
   }
 
-  const handleDeleteConfirm = async () => {
-    if (!selected) return
-    setDeleting(true)
-    setDeleteError('')
+  const handleUpdate = async (id, payload) => {
+    setSubmitting(true)
     try {
-      await messFoodingApi.delete(selected.pk)
-      showToast('Mess Fooding record deleted successfully.', 'success')
-      deleteConfirmModal.hide()
-      fetchRecords(company, page, pageSize, activeFilters)
+      await messFoodingApi.update(id, payload)
+      showToast('Mess fooding record updated successfully.', 'success')
+      editModal.hide()
+      fetchList(company, pageNo, pageSize, activeFilters)
     } catch (err) {
-      setDeleteError(err.message || 'Failed to delete record.')
+      showToast(err.message || 'Failed to update mess fooding record.', 'danger')
     } finally {
-      setDeleting(false)
+      setSubmitting(false)
     }
   }
 
-  const handleResetFilter = () => {
-    setLocation('')
-    setSearchText('')
-    patchUrl({}, ['location', 'search'])
-  }
-
-  const fetchRecords = useCallback(async (compId, page, size, filters) => {
-    if (!compId) return
-    setTableLoading(true)
-    try {
-      const data = await messFoodingApi.get(size, page, {
-        company_id: compId,
-        ...filters
-      })
-      setRecords(data.results || [])
-      setPagination({
-        currentPage: data.current_page || 1,
-        totalPage: data.total_pages || 1,
-        totalRecords: data.count || 0,
-        next: data.next,
-        previous: data.previous,
-      })
-    } catch (err) {
-      showToast(err.message || 'Failed to fetch records.', 'danger')
-    } finally {
-      setTableLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    ; (async () => {
-      try {
-        const data = await messFoodingApi.getUtils(null)
-        const companyList = data.companies || []
-        setCompanies(companyList)
-
-        if (companyList.length > 0) {
-          const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
-          let targetCompanyId = urlCompanyId
-
-          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
-            targetCompanyId = companyList[0].id.toString()
-          }
-
-          setCompany(targetCompanyId)
-          setLocation(searchParams.get('location') || '')
-
-          await loadUtils(targetCompanyId)
-
-          setSearchText(searchParams.get('search') || '')
-
-          if (!urlCompanyId) {
-            const params = new URLSearchParams(searchParams.toString())
-            params.set('company', targetCompanyId)
-            router.replace(`${pathname}?${params.toString()}`)
-          }
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load metadata.', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const searchTextFromUrl = searchParams.get('search') || ''
-
-  const activeFilters = useMemo(() => {
-    const filters = {}
-    if (location) filters.location_id = location
-    if (searchTextFromUrl) filters.search = searchTextFromUrl
-    return filters
-  }, [location, searchTextFromUrl])
-
-  useEffect(() => {
-    if (!company || initLoading) return
-
-    const debounce = setTimeout(() => {
-      fetchRecords(company, page, pageSize, activeFilters)
-    }, 350)
-
-    return () => clearTimeout(debounce)
-  }, [company, page, pageSize, activeFilters, fetchRecords, initLoading])
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [searchText, patchUrl, searchParams])
-
-  const loadUtils = useCallback(async (companyId) => {
-    if (!companyId) {
-      setLocations([])
-      return
-    }
-    try {
-      const data = await messFoodingApi.getUtils(companyId)
-      setLocations(data.locations || [])
-    } catch (err) {
-      setLocations([])
-      showToast(err.message || 'Failed to load locations.', 'danger')
-    }
-  }, [])
-
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-config', [
-    'view',
-    'create',
-    'update',
-    'delete',
-  ])
-
-  const can = useMemo(
-    () => ({
-      create: hasPermission('create'),
-      view: hasPermission('view'),
-      update: hasPermission('update'),
-      delete: hasPermission('delete'),
-    }),
-    [hasPermission],
-  )
-
-  const [modalMode, setModalMode] = useState('create')
-  const [modalError, setModalError] = useTimedState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [selected, setSelected] = useState(null)
-
-  const messFoodingModal = useModal()
-  const deleteConfirmModal = useModal()
-
-  const companyOptions = useOpt(companies, 'id', 'name')
-  const locationOptions = useOpt(locations, 'id', 'name')
-
+  // 7. Table Configuration
   const { columns, actions } = useMessFoodingTableConfig({
     can,
-    setSelected,
-    setDeleteError,
-    deleteConfirmModal,
-    messFoodingModal,
-    setModalMode,
-    router,
+    onEdit: handleEdit,
+    onDelete: (row) => recordActions.openDelete(row),
   })
 
-  if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Config" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
-  }
-
   return (
-    <PageAccessGuard featureName="mess-fooding-config" requiredAction="view">
-      <>
+    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || companyLoading}
+        subName="Mess Fooding"
+        title="Mess Fooding Config"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      >
         <PageTitle title="Mess Fooding Config" />
 
         <Row>
           <Col xl={12}>
+            {/* Filters Section */}
             <MessFoodingFilters
-              companyOptions={companyOptions}
+              companyOptions={companies}
               company={company}
               onCompanyChange={handleCompanyChange}
-              locationOptions={locationOptions}
-              location={location}
-              onLocationChange={handleLocationChange}
-              onResetFilter={handleResetFilter}
-              canResetFilter={Boolean(location || searchTextFromUrl)}
+              fields={fields}
+              onFilterChange={handleFilterChange}
+              onResetFilters={handleClearFilters}
+              activeFilterCount={activeFilterCount}
+              appliedFilters={appliedFilters}
               canCreate={can.create}
-              onCreateRecord={handleCreateRecord}
+              canAuditViewModel={can.auditViewModel}
+              onCreateClick={createModal.show}
+              onOpenHistory={recordActions.modelHistoryModal.show}
             />
 
-            <MessFoodingModal
-              show={messFoodingModal.open}
-              onHide={messFoodingModal.hide}
-              onSave={handleSaveRecord}
-              submitting={submitting}
-              error={modalError}
-              companyOptions={companies}
-              mode={modalMode}
-              initialData={selected}
-              defaultCompany={company}
-            />
-
-            <MessFoodingTableSection
+            {/* Smart Table Section */}
+            <SmartTableSection
+              title="Mess Fooding Configurations"
+              titleIcon="solar:tuning-square-2-broken"
               data={records}
               columns={columns}
               actions={actions}
-              loading={tableLoading}
+              can={can}
+              isNavigation={false}
+              searchPlaceholder="search by location name"
               pagination={pagination}
-              onPageChange={(p) => {
-                patchUrl('page', String(p))
-              }}
-              pageSize={pageSize}
-              onPageSizeChange={(size) => {
-                patchUrl({ page_size: String(size), page: '1' })
-              }}
+              tableLoading={tableLoading}
               searchText={searchText}
               onSearchChange={setSearchText}
-              onClearSearch={() => setSearchText('')}
+              pageSize={pageSize}
+              onPageSizeChange={(size) =>
+                patchUrl({
+                  page_size: String(size),
+                  page: '1',
+                })
+              }
+              onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
-              onRowClick={(row) => {
-                const params = new URLSearchParams(searchParams.toString())
-                router.push(`/mess-fooding/mess-fooding-config/${row.pk}?${params.toString()}`)
-              }}
-              rowClassName={() => 'entity-list-row'}
+              emptyText={!company ? 'Select a company to load records.' : 'No mess fooding records found.'}
               emptyAction={
-                can.create
+                can.create && company
                   ? {
-                    label: 'Create Mess Fooding',
-                    icon: 'solar:add-circle-broken',
-                    variant: 'primary',
-                    onClick: handleCreateRecord,
-                  }
+                      label: 'Create Mess Fooding',
+                      icon: 'solar:add-circle-broken',
+                      variant: 'primary',
+                      onClick: createModal.show,
+                    }
                   : null
               }
             />
           </Col>
         </Row>
 
-        <DeleteConfirmModal
-          show={deleteConfirmModal.open}
-          onHide={deleteConfirmModal.hide}
-          onConfirm={handleDeleteConfirm}
-          title="Delete Mess Fooding Record"
-          message="Are you sure you want to delete this mess fooding record?"
-          itemName={selected?.location_name}
-          submitting={deleting}
-          error={deleteError}
+        {/* Create Modal */}
+        <CreateMessFoodingModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          onSubmit={handleCreate}
+          companies={companies}
+          preselectedCompany={company}
+          submitting={submitting}
         />
-      </>
+
+        {/* Edit Modal */}
+        <EditMessFoodingModal
+          show={editModal.open}
+          onHide={editModal.hide}
+          onSubmit={handleUpdate}
+          record={selectedRecord}
+          companies={companies}
+          preselectedCompany={company}
+          submitting={submitting}
+        />
+
+
+        {/* Action Modals (Delete Confirm, Record History, Model History) */}
+        <ModuleActionModals recordActions={recordActions} />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }
