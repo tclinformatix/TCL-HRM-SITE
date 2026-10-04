@@ -1,10 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Badge, Col, Row } from 'react-bootstrap';
+import { Badge, Card, CardBody, CardHeader, Col, Row, Table } from 'react-bootstrap';
 import { showToast } from '@/utils/toast';
+import formatDate from '@/utils/formatDate';
 import formatDateText from '@/utils/formatDateText';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 // Core Architecture & Guards
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -109,6 +112,15 @@ const LeaveBalanceDetailsPage = () => {
     const empName = emp?.employee_full_name || emp?.name || `Employee (${emp?.employee_id || '—'})`;
     const policyName = details?.leave_policy?.leave_type || 'Leave Policy';
     const headerTitle = `${empName} — ${policyName} (${details?.year || ''})`;
+
+    const leaveRequests = details?.leave_requests || [];
+    const sumDays = (status) =>
+        leaveRequests.filter((lr) => lr.status === status).reduce((total, lr) => total + (lr.days_in_year || 0), 0);
+    const approvedDays = sumDays('Approved');
+    const pendingDays = sumDays('Pending');
+    const resolvedCompanyId = details?.company_id || details?.company?.id || companyIdFromUrl;
+    const leaveRequestHref = (leaveId) =>
+        `/leave-management/employee-leave-management/${leaveId}${resolvedCompanyId ? `?company_id=${resolvedCompanyId}` : ''}`;
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
@@ -217,12 +229,22 @@ const LeaveBalanceDetailsPage = () => {
                             <DetailsCard title="Leave Balance Metrics">
                                 {/* This year's allocation, not the remaining balance:
                                     `leave_balance` is the stored remainder, so showing it
-                                    here made "allocated" and "available" the same number. */}
-                                <DetailsField label="Annual Entitlement" xl={3} lg={3} md={6} sm={12}>
-                                    <span className="font-monospace fs-13 fw-semibold text-primary">
-                                        {details?.leave_policy?.leave_days_per_year ?? 0} Days
-                                    </span>
-                                </DetailsField>
+                                    here made "allocated" and "available" the same number.
+                                    Earned leave has no yearly allowance; it shows what
+                                    attendance has earned so far this year, before the cap. */}
+                                {details?.leave_policy?.include_earned_leave ? (
+                                    <DetailsField label="Earned This Year" xl={3} lg={3} md={6} sm={12}>
+                                        <span className="font-monospace fs-13 fw-semibold text-primary">
+                                            {details.earned_days ?? 0} Days
+                                        </span>
+                                    </DetailsField>
+                                ) : (
+                                    <DetailsField label="Annual Entitlement" xl={3} lg={3} md={6} sm={12}>
+                                        <span className="font-monospace fs-13 fw-semibold text-primary">
+                                            {details?.leave_policy?.leave_days_per_year ?? 0} Days
+                                        </span>
+                                    </DetailsField>
+                                )}
                                 <DetailsField label="Carried Over From Previous Year" xl={3} lg={3} md={6} sm={12}>
                                     <span className="font-monospace fs-13 fw-medium text-info">
                                         {details.carry_forward_balance ?? 0} Days
@@ -260,6 +282,97 @@ const LeaveBalanceDetailsPage = () => {
                                     />
                                 )}
                             </DetailsCard>
+                        </Col>
+
+                        {/* 3. Leave requests drawing on this balance */}
+                        <Col xl={12}>
+                            <Card className="border">
+                                <CardHeader className="py-2.5 d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom">
+                                    <div className="d-flex align-items-center gap-2">
+                                        <IconifyIcon icon="solar:calendar-mark-broken" className="text-primary fs-18" />
+                                        <span className="fw-semibold text-dark fs-14">Leaves Taken</span>
+                                        <Badge bg="primary" pill className="fs-11">
+                                            {leaveRequests.length}
+                                        </Badge>
+                                    </div>
+                                    <div className="d-flex align-items-center gap-3 fs-12">
+                                        <span className="text-success fw-semibold">Approved: {approvedDays} Days</span>
+                                        <span className="text-warning fw-semibold">Pending: {pendingDays} Days</span>
+                                    </div>
+                                </CardHeader>
+                                <CardBody className="p-0">
+                                    {leaveRequests.length === 0 ? (
+                                        <div className="text-center py-5 text-muted">
+                                            <IconifyIcon icon="solar:calendar-minimalistic-broken" className="fs-32 mb-2 text-secondary" />
+                                            <div>No approved or pending leave for this balance in {details.year}.</div>
+                                        </div>
+                                    ) : (
+                                        <div className="table-responsive">
+                                            <Table hover className="align-middle mb-0 text-nowrap">
+                                                <thead className="table-light">
+                                                    <tr>
+                                                        <th style={{ width: '45px' }} className="text-center">#</th>
+                                                        <th>Leave Period</th>
+                                                        <th className="text-center">Days</th>
+                                                        <th className="text-center">Counted in {details.year}</th>
+                                                        <th className="text-center">Status</th>
+                                                        <th>Return Date</th>
+                                                        <th>Replacement</th>
+                                                        <th>Reason</th>
+                                                        <th>Applied On</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {leaveRequests.map((lr, idx) => (
+                                                        <tr
+                                                            key={lr.id}
+                                                            role="button"
+                                                            onClick={() => router.push(leaveRequestHref(lr.id))}
+                                                        >
+                                                            <td className="text-center text-muted fs-12">{idx + 1}</td>
+                                                            <td>
+                                                                <Link
+                                                                    href={leaveRequestHref(lr.id)}
+                                                                    className="fw-semibold text-primary fs-13"
+                                                                    onClick={(e) => e.stopPropagation()}
+                                                                >
+                                                                    {lr.leave_start_date === lr.leave_end_date
+                                                                        ? formatDate(lr.leave_start_date)
+                                                                        : `${formatDate(lr.leave_start_date)} – ${formatDate(lr.leave_end_date)}`}
+                                                                </Link>
+                                                            </td>
+                                                            <td className="text-center font-monospace fs-13">{lr.leave_days}</td>
+                                                            <td className="text-center font-monospace fs-13 fw-semibold">
+                                                                {lr.days_in_year}
+                                                            </td>
+                                                            <td className="text-center">
+                                                                <StatusBadge value={lr.status} />
+                                                            </td>
+                                                            <td className="text-secondary fs-13">{formatDate(lr.return_date, '—')}</td>
+                                                            <td className="text-secondary fs-13">{lr.replacement_employee || '—'}</td>
+                                                            <td
+                                                                className="text-secondary fs-13 text-truncate"
+                                                                style={{ maxWidth: '260px' }}
+                                                                title={lr.leave_reason || ''}
+                                                            >
+                                                                {lr.leave_reason || '—'}
+                                                            </td>
+                                                            <td className="text-secondary fs-13">
+                                                                {formatDate(lr.created_at, '—')}
+                                                                {lr.created_by_hr && (
+                                                                    <Badge bg="info" className="bg-opacity-10 text-info border border-info border-opacity-25 ms-2 fs-11">
+                                                                        By HR
+                                                                    </Badge>
+                                                                )}
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </Table>
+                                        </div>
+                                    )}
+                                </CardBody>
+                            </Card>
                         </Col>
                     </Row>
 
