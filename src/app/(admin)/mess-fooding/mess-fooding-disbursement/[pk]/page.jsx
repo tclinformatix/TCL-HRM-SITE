@@ -1,279 +1,268 @@
 'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
-
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { Badge, Card, CardBody, CardHeader, Col, Row, Spinner, Form } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import React, { useCallback, useEffect, useState } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import { Col, Row, Table, Badge } from 'react-bootstrap'
+import Link from 'next/link'
 
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
+import StatusBadge from '@/components/ui/StatusBadge'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { useModal } from '@/hooks/useModalView'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
-import { usePagePermissions } from '@/hooks/usePermissions'
 
 import { messFoodingDisbursementApi } from '../utils/messFoodingDisbursementApi'
+import EditMessFoodingDisbursementModal from '../modals/EditMessFoodingDisbursementModal'
 
-const EMPTY_EDIT_FORM = {
-  date: '',
-  amount: '',
-}
+const FEATURE_NAME = 'mess-fooding-disbursement'
 
-function MessFoodingDisbursementDetailsPage() {
-  const { pk } = useParams()
+export default function MessFoodingDisbursementDetailsPage() {
+  const params = useParams()
   const router = useRouter()
-  const searchParams = useSearchParams()
 
-  const [record, setRecord] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [editMode, setEditMode] = useState(false)
-  const [editForm, setEditForm] = useState(EMPTY_EDIT_FORM)
-  const [savingEdit, setSavingEdit] = useState(false)
+  const pk = params?.pk || params?.id
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-disbursement', [
+  // 1. RBAC Permissions
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
     'view',
+    'create',
     'update',
+    'delete',
+    'audit-view',
   ])
 
-  const can = useMemo(
-    () => ({
-      update: hasPermission('update'),
-    }),
-    [hasPermission],
-  )
+  // 2. State & Modals
+  const [record, setRecord] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [fetchError, setFetchError] = useState(null)
+  const [submittingEdit, setSubmittingEdit] = useState(false)
 
-  const fetchDetail = useCallback(async () => {
+  const editModal = useModal()
+
+  // 3. Load Details
+  const loadDetails = useCallback(async () => {
+    if (!pk) return
     setLoading(true)
+    setFetchError(null)
     try {
       const data = await messFoodingDisbursementApi.getDetail(pk)
       setRecord(data)
-      setEditForm({
-        date: data.date || '',
-        amount: data.amount || '',
-      })
     } catch (err) {
-      showToast(err.message || 'Failed to fetch details.', 'danger')
-      router.push('/mess-fooding/mess-fooding-disbursement')
+      console.error('[MessFoodingDisbursementDetails] Fetch error:', err)
+      setFetchError(err.message || 'Failed to load mess fooding disbursement details.')
+      showToast(err.message || 'Failed to load details.', 'danger')
     } finally {
       setLoading(false)
     }
-  }, [pk, router])
+  }, [pk])
 
   useEffect(() => {
-    if (pk) fetchDetail()
-  }, [pk, fetchDetail])
+    loadDetails()
+  }, [loadDetails])
 
-  const handleCancelEdit = () => {
-    setEditMode(false)
-    setEditForm({
-      date: record.date || '',
-      amount: record.amount || '',
-    })
-  }
-
-  const payPeriod = record?.mess_fooding_header_information?.pay_period_details || {}
-  const isPeriodOpen = payPeriod.status === 'OPEN'
-
-  const handleSaveEdit = async () => {
-    if (!editForm.date) return showToast('Date is required.', 'danger')
-    if (editForm.amount === '' || Number(editForm.amount) < 0) return showToast('Valid amount is required.', 'danger')
-
-    if (editForm.date < payPeriod.start_date || editForm.date > payPeriod.end_date) {
-      return showToast(`Date must be between ${formatDate(payPeriod.start_date)} and ${formatDate(payPeriod.end_date)}.`, 'danger')
-    }
-
-    setSavingEdit(true)
+  // 4. Update Handler
+  const handleUpdate = async (formData) => {
+    setSubmittingEdit(true)
     try {
-      await messFoodingDisbursementApi.update(pk, editForm)
-      showToast('Disbursement entry updated successfully.', 'success')
-      setEditMode(false)
-      await fetchDetail()
+      await messFoodingDisbursementApi.update(pk, formData)
+      showToast('Disbursement record updated successfully.', 'success')
+      editModal.hide()
+      await loadDetails()
     } catch (err) {
       showToast(err.message || 'Failed to update record.', 'danger')
     } finally {
-      setSavingEdit(false)
+      setSubmittingEdit(false)
     }
   }
 
   if (permissionsLoading || loading) {
-    return <LoadingComponent subName="Mess Fooding" title="Disbursement Details" />
+    return (
+      <LoadingComponent
+        subName="Mess Fooding"
+        title="Mess Fooding Disbursement"
+        message="Loading disbursement details..."
+      />
+    )
   }
 
-  const headerInfo = record?.mess_fooding_header_information || {}
+  if (fetchError || !record) {
+    return (
+      <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+        <div className="card my-3">
+          <div className="card-body text-center py-5">
+            <IconifyIcon
+              icon="solar:danger-triangle-broken"
+              className="text-warning mb-3"
+              style={{ fontSize: '48px' }}
+            />
+            <h5>Disbursement Record Not Found</h5>
+            <p className="text-muted">
+              {fetchError || 'The requested disbursement record could not be loaded.'}
+            </p>
+            <AppButton
+              variant="primary"
+              onClick={() => router.push('/mess-fooding/mess-fooding-disbursement')}
+            >
+              Back to Disbursement List
+            </AppButton>
+          </div>
+        </div>
+      </PageAccessGuard>
+    )
+  }
+
+  const headerInfo = record.mess_fooding_header_information || {}
+  const titleText = `Disbursement Entry #${record.pk || pk}`
+  const subTitleText = [headerInfo.mess_fooding_company, headerInfo.mess_fooding_location].filter(Boolean).join(' • ')
+  const collections = headerInfo.payroll_collections || []
 
   return (
-    <PageAccessGuard featureName="mess-fooding-disbursement" requiredAction="view">
-      <div className="animate__animated animate__fadeIn">
-        <PageTitle title="Disbursement Details" />
+    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+      <PageTitle title="Disbursement Details" />
 
-        {/* Header Section */}
-        <Row className="mb-3">
+      {/* Standard Details Page Header */}
+      <DetailsPageHeader
+        record={record}
+        title={titleText}
+        subTitle={subTitleText}
+        can={can}
+        canHistory={true}
+        api={messFoodingDisbursementApi}
+        modelName="Mess Fooding Disbursement"
+        setIsEditing={editModal.show}
+        fallbackUrl="/mess-fooding/mess-fooding-disbursement"
+        onDeleteSuccess={() => router.push('/mess-fooding/mess-fooding-disbursement')}
+        historyFetchData={() => messFoodingDisbursementApi.getHistory(pk)}
+        enableWorkflow={false}
+      />
+
+      <Row className="g-3">
+        {/* 1. Disbursement Transaction Card */}
+        <Col xl={12}>
+          <DetailsCard title="Disbursement Information">
+            <DetailsField label="Disbursement Date" xl={4} lg={4} sm={6}>
+              <span className="font-monospace text-body fw-semibold">
+                {formatDate(record.date) || '—'}
+              </span>
+            </DetailsField>
+
+            <DetailsField label="Amount" xl={4} lg={4} sm={6}>
+              <span className="fw-bold text-success font-monospace fs-15">
+                {record.amount
+                  ? Number(record.amount).toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })
+                  : '0.00'}
+              </span>
+            </DetailsField>
+
+            <DetailsField label="Pay Period" xl={4} lg={4} sm={6}>
+              <span className="fw-semibold text-body">
+                {headerInfo.pay_period_name || '—'}
+              </span>
+            </DetailsField>
+          </DetailsCard>
+        </Col>
+
+        {/* 2. Header & Location Scope Card */}
+        <Col xl={12}>
+          <DetailsCard title="Associated Header & Location Scope">
+            <DetailsField label="Company" xl={4} lg={4} sm={6}>
+              <span className="fw-semibold text-body">
+                {headerInfo.mess_fooding_company || '—'}
+              </span>
+            </DetailsField>
+
+            <DetailsField label="Location" xl={4} lg={4} sm={6}>
+              <span className="fw-semibold text-body">
+                {headerInfo.mess_fooding_location || '—'}
+              </span>
+            </DetailsField>
+
+            <DetailsField label="Header Status" xl={2} lg={2} sm={6}>
+              <StatusBadge value={headerInfo.status} />
+            </DetailsField>
+
+            <DetailsField label="Associated Header" xl={2} lg={2} sm={6}>
+              {headerInfo.pk ? (
+                <Link
+                  href={`/mess-fooding/mess-fooding-header/${headerInfo.pk}`}
+                  className="fw-semibold text-primary d-inline-flex align-items-center gap-1"
+                >
+                  <IconifyIcon icon="solar:link-broken" className="fs-14" />
+                  Header #{headerInfo.pk}
+                </Link>
+              ) : (
+                '—'
+              )}
+            </DetailsField>
+          </DetailsCard>
+        </Col>
+
+        {/* 3. Payroll Collections (if any) */}
+        {collections.length > 0 && (
           <Col xl={12}>
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <AppButton variant="outline-secondary" size="sm" onClick={() => router.push(`/mess-fooding/mess-fooding-disbursement?${searchParams.toString()}`)}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                  Back
-                </AppButton>
-                <h5 className="mb-0">
-                  Disbursement #{record?.pk} - {headerInfo.pay_period_name}
-                </h5>
+            <div className="card shadow-sm border-0">
+              <div className="card-header border-bottom bg-transparent py-3">
+                <h6 className="card-title mb-0 fw-semibold">
+                  Collected by Payroll ({collections.length})
+                </h6>
               </div>
-
-              <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-                {!editMode ? (
-                  can.update && (
-                    <AppButton variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={() => setEditMode(true)}>
-                      <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                      Edit
-                    </AppButton>
-                  )
-                ) : (
-                  <>
-                    <AppButton variant="light" size="sm" className="text-nowrap" onClick={handleCancelEdit} disabled={savingEdit}>
-                      Cancel
-                    </AppButton>
-                    <AppButton variant="primary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={handleSaveEdit} disabled={savingEdit}>
-                      {savingEdit ? (
-                        <>
-                          <Spinner animation="border" size="sm" className="me-1" />
-                          Saving...
-                        </>
-                      ) : (
-                        <>
-                          <IconifyIcon icon="solar:diskette-broken" className="me-1" />
-                          Save Changes
-                        </>
-                      )}
-                    </AppButton>
-                  </>
-                )}
+              <div className="card-body p-0">
+                <Table responsive hover className="mb-0 align-middle">
+                  <thead className="table-light">
+                    <tr>
+                      <th>Voucher No</th>
+                      <th>Status</th>
+                      <th className="text-end">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {collections.map((c, idx) => (
+                      <tr key={idx}>
+                        <td className="fw-medium font-monospace">
+                          {c.voucher_no || `Voucher #${idx + 1}`}
+                        </td>
+                        <td>
+                          <Badge
+                            bg={c.voucher_status === 'POSTED' ? 'success' : 'warning'}
+                            className="rounded-pill"
+                          >
+                            {c.voucher_status || 'PENDING'}
+                          </Badge>
+                        </td>
+                        <td className="text-end fw-semibold font-monospace">
+                          {Number(c.amount || 0).toLocaleString(undefined, {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
               </div>
             </div>
           </Col>
-        </Row>
-
-        {editMode ? (
-          <Row className="mb-3">
-            <Col xl={12}>
-              <Card className="border-0 shadow-sm">
-                <CardHeader className="py-2 d-flex align-items-center justify-content-between bg-white border-bottom">
-                  <h6 className="mb-0 text-uppercase fw-bold text-muted" style={{ fontSize: '12px' }}>Update Disbursement Entry</h6>
-                  <small className="text-muted">Header cannot be changed.</small>
-                </CardHeader>
-                <CardBody className="p-4">
-                  <Row className="g-3">
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label className="fs-13 fw-bold text-dark">Date</Form.Label>
-                        <UniversalDatePicker
-                          type="date"
-                          required
-                          value={editForm.date}
-                          onChange={(e) => setEditForm(prev => ({ ...prev, date: e.target.value }))}
-                          min={payPeriod.start_date}
-                          max={payPeriod.end_date}
-                        />
-                        <small className="text-muted fs-11 mt-1 d-block">
-                          Valid Range: {formatDate(payPeriod.start_date)} to {formatDate(payPeriod.end_date)}
-                        </small>
-                      </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label className="fs-13 fw-bold text-dark">Amount</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.01"
-                          required
-                          value={editForm.amount}
-                          onChange={(e) => setEditForm(prev => ({ ...prev, amount: e.target.value }))}
-                        />
-                      </Form.Group>
-                    </Col>
-                  </Row>
-                </CardBody>
-              </Card>
-            </Col>
-          </Row>
-        ) : (
-          <Row className="g-4">
-            {/* Identity Card */}
-            <Col lg={12}>
-              <Card className="border-0 shadow-sm overflow-hidden h-100">
-                <CardHeader className="bg-white border-bottom py-3">
-                  <h6 className="mb-0 fw-bold d-flex align-items-center gap-2 text-primary">
-                    <IconifyIcon icon="solar:info-circle-bold-duotone" />
-                    Identity & Scope
-                  </h6>
-                </CardHeader>
-                <CardBody className="p-4">
-                  <Row className="g-4">
-                    <Col md={4}>
-                      <div className="info-item p-3 rounded-3 bg-light border-0 h-100">
-                        <div className="d-flex align-items-center gap-2 text-muted mb-2" style={{ fontSize: '13px' }}>
-                          <IconifyIcon icon="solar:buildings-bold-duotone" />
-                          COMPANY
-                        </div>
-                        <div className="fw-bold text-dark fs-16">{headerInfo.mess_fooding_company || '-'}</div>
-                      </div>
-                    </Col>
-                    <Col md={4}>
-                      <div className="info-item p-3 rounded-3 bg-light border-0 h-100">
-                        <div className="d-flex align-items-center gap-2 text-muted mb-2" style={{ fontSize: '13px' }}>
-                          <IconifyIcon icon="solar:map-point-bold-duotone" />
-                          LOCATION
-                        </div>
-                        <div className="fw-bold text-dark fs-16">{headerInfo.mess_fooding_location || '-'}</div>
-                      </div>
-                    </Col>
-                    <Col md={4}>
-                      <div className="info-item p-3 rounded-3 bg-light border-0 h-100">
-                        <div className="d-flex align-items-center gap-2 text-muted mb-2" style={{ fontSize: '13px' }}>
-                          <IconifyIcon icon="solar:calendar-bold-duotone" />
-                          PAY PERIOD
-                        </div>
-                        <div className="fw-bold text-dark fs-16">{headerInfo.pay_period_name || '-'}</div>
-                      </div>
-                    </Col>
-                  </Row>
-                </CardBody>
-              </Card>
-            </Col>
-
-            {/* Disbursement Details */}
-            <Col md={12}>
-              <Card className="border-0 shadow-sm h-100">
-                <CardHeader className="bg-white border-bottom py-3">
-                  <h6 className="mb-0 fw-bold d-flex align-items-center gap-2 text-success">
-                    <IconifyIcon icon="solar:wad-of-money-bold-duotone" />
-                    Disbursement Information
-                  </h6>
-                </CardHeader>
-                <CardBody className="p-4">
-                  <div className="d-flex flex-column gap-3">
-                    <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
-                      <span className="text-muted small text-uppercase fw-medium">Disbursement Date</span>
-                      <span className="fw-bold">{formatDate(record?.date) || 'N/A'}</span>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
-                      <span className="text-muted small text-uppercase fw-medium">Amount</span>
-                      <span className="fw-bold fs-18 text-success">
-                        {record?.amount ? Number(record?.amount).toLocaleString(undefined, { minimumFractionDigits: 2 }) : '0.00'}
-                      </span>
-                    </div>
-                  </div>
-                </CardBody>
-              </Card>
-            </Col>
-          </Row>
         )}
-      </div>
+      </Row>
+
+      {/* Edit Modal Overlay */}
+      <EditMessFoodingDisbursementModal
+        show={editModal.open}
+        onHide={editModal.hide}
+        onSubmit={handleUpdate}
+        record={record}
+        submitting={submittingEdit}
+      />
     </PageAccessGuard>
   )
 }
-
-export default MessFoodingDisbursementDetailsPage

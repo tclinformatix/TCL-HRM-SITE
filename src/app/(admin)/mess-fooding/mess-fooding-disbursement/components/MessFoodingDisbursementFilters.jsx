@@ -1,71 +1,40 @@
+'use client'
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React from 'react'
-import { Col, Row, Form } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { Col, Row } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const MessFoodingDisbursementFilters = ({
   companyOptions = [],
-  company,
+  company = '',
   onCompanyChange,
-  payPeriodOptions = [],
-  payPeriod,
-  onPayPeriodChange,
-  headerOptions = [],
-  header,
-  onHeaderChange,
-  startDate,
-  onStartDateChange,
-  endDate,
-  onEndDateChange,
-  onResetFilter,
-  canResetFilter,
-  canCreate,
-  onCreateRecord,
-  headerStatus,
-  isLocked,
+  fields = [],
+  startDate = '',
+  endDate = '',
+  onFilterChange,
+  onResetFilters,
+  activeFilterCount = 0,
+  appliedFilters = [],
+  canCreate = false,
+  canAuditViewModel = false,
+  onCreateClick,
+  onOpenHistory,
 }) => {
-  const activeFilterCount = React.useMemo(() => {
-    let count = 0
-    if (payPeriod) count++
-    if (header) count++
-    if (startDate) count++
-    if (endDate) count++
-    return count
-  }, [payPeriod, header, startDate, endDate])
-
-  const getStatusBadge = (status) => {
-    if (!status) return null
-    let variant = 'warning'
-    let icon = 'solar:info-circle-broken'
-    
-    if (status === 'Draft') {
-      variant = 'warning'
-      icon = 'solar:pen-new-square-broken'
-    } else if (status === 'Submitted') {
-      variant = 'info'
-      icon = 'solar:document-add-broken'
-    } else if (status === 'Finalized') {
-      variant = 'success'
-      icon = 'solar:check-circle-broken'
-    }
-
-    return (
-      <div className={`d-inline-flex align-items-center bg-${variant} text-white fs-12 px-2 py-1 rounded-pill shadow-sm animate__animated animate__fadeIn`}>
-        <IconifyIcon icon={icon} className="me-1 fs-14" />
-        <span className="fw-bold text-uppercase" style={{ letterSpacing: '0.5px' }}>{status}</span>
-      </div>
-    )
-  }
+  const fieldsArray = Array.isArray(fields) ? fields : []
 
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer
+      activeFilterCount={activeFilterCount}
+      appliedFilters={appliedFilters}
+      onClearFilter={onFilterChange}
+    >
       <Row className="align-items-end g-2">
-        <Col md={3}>
+        {/* 1. Mandatory Company Filter */}
+        <Col xs={12} xl={3} lg={3} md={6}>
           <CompanyFilter
             options={companyOptions}
             value={company}
@@ -73,78 +42,66 @@ const MessFoodingDisbursementFilters = ({
             placeholder="Select Company"
           />
         </Col>
-        <Col md={3}>
-          <UniversalSearchableDropdown
-            label="Pay Period"
-            required
-            options={payPeriodOptions}
-            value={payPeriod}
-            onChange={(e) => onPayPeriodChange(e.target.value)}
-            placeholder="Select Pay Period"
-            showIcon={false}
+
+        {/* 2. Dynamic Dropdown Fields (Pay Period, Mess Fooding Header, Location) */}
+        {fieldsArray.map((field) => (
+          <Col xs={12} xl={3} lg={3} md={6} key={field.queryParamKey || field.label}>
+            <UniversalSearchableDropdown
+              label={field.label}
+              options={field.options || []}
+              fetchOptions={field.fetchOptions}
+              value={field.value || ''}
+              onChange={(e, payload) => {
+                const val = e?.target?.value !== undefined ? e.target.value : e
+                if (field.queryParamKey === 'pay_period_id' && !val) return
+                onFilterChange(field.queryParamKey, val, payload)
+              }}
+              placeholder={field.placeholder || (field.queryParamKey === 'pay_period_id' ? 'Select Pay Period' : `All ${field.label}`)}
+              showIcon={false}
+              disabled={field.disabled || !company}
+              valueKey="value"
+              labelKey="label"
+              hasMore={field.hasMore}
+              nextUrl={field.nextUrl}
+              isClearable={field.queryParamKey !== 'pay_period_id'}
+            />
+          </Col>
+        ))}
+
+        {/* 3. Date Range Filters */}
+        <Col xs={12} xl={3} lg={3} md={6}>
+          <UniversalDatePicker
+            label="Start Date"
+            value={startDate}
+            onChange={(e) => onFilterChange('start_date', e.target.value)}
             disabled={!company}
           />
         </Col>
-        <Col md={3}>
-          <UniversalSearchableDropdown
-            label="Mess Fooding Header"
-            options={headerOptions}
-            value={header}
-            onChange={(e) => onHeaderChange(e.target.value)}
-            placeholder="Select Header"
-            showIcon={false}
+
+        <Col xs={12} xl={3} lg={3} md={6}>
+          <UniversalDatePicker
+            label="End Date"
+            value={endDate}
+            onChange={(e) => onFilterChange('end_date', e.target.value)}
             disabled={!company}
           />
-        </Col>
-        <Col md={3}>
-          <Row className="g-2">
-            <Col xs={6}>
-              <Form.Group className="d-flex flex-column h-100 justify-content-end">
-                <Form.Label className="mb-1">Start Date</Form.Label>
-                <UniversalDatePicker
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => onStartDateChange(e.target.value)}
-                  style={{ height: 42 }}
-                />
-              </Form.Group>
-            </Col>
-            <Col xs={6}>
-              <Form.Group className="d-flex flex-column h-100 justify-content-end">
-                <Form.Label className="mb-1">End Date</Form.Label>
-                <UniversalDatePicker
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => onEndDateChange(e.target.value)}
-                  min={startDate}
-                  style={{ height: 42 }}
-                />
-              </Form.Group>
-            </Col>
-          </Row>
         </Col>
       </Row>
 
-      {/* Action Buttons Row */}
-      <Row className="mt-2">
-        <Col xs={12} className="d-flex align-items-center justify-content-between pb-1 flex-wrap gap-2">
-          <div>
-            {headerStatus && getStatusBadge(headerStatus)}
-          </div>
-          <FilterActionButtons
-            className="d-flex gap-2 p-0 m-0"
-            showCreate={canCreate !== undefined}
-            onCreate={onCreateRecord}
-            createLabel="Create Disbursement"
-            createDisabled={!company || isLocked}
-            showReset={true}
-            onReset={onResetFilter}
-            resetDisabled={!canResetFilter}
-          />
-        </Col>
-      </Row>
+      <FilterActionButtons
+        className="mt-2"
+        showCreate={canCreate}
+        onCreate={onCreateClick}
+        createLabel="Add Disbursement"
+        createDisabled={!company}
+        showReset={true}
+        onReset={onResetFilters}
+        resetDisabled={activeFilterCount === 0}
+        showHistory={Boolean(onOpenHistory)}
+        onHistory={onOpenHistory}
+      />
     </FilterContainer>
   )
 }
 
-export default MessFoodingDisbursementFilters
+export default React.memo(MessFoodingDisbursementFilters)

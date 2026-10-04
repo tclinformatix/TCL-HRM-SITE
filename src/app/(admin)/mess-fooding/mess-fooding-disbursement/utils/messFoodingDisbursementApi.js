@@ -14,9 +14,9 @@ const getHeaders = () => {
 const handleApiError = async (response) => {
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    console.error(error)
-    const message = error.error || error.detail || 'API request failed'
-    const nonFieldMatch = message.match(/non_field_errors.*?string='([^']+)'/)
+    console.error('[messFoodingDisbursementApi Error]', error)
+    const message = error.error || error.detail || error.message || 'API request failed'
+    const nonFieldMatch = typeof message === 'string' ? message.match(/non_field_errors.*?string='([^']+)'/) : null
     throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
   }
   if (response.status === 204 || response.headers.get('content-length') === '0') return null
@@ -34,6 +34,44 @@ export const messFoodingDisbursementApi = {
 
     const url = `${API_BASE_URL}/api/mess-fooding/mess-fooding-util/mess-fooding-credited-util/${query.toString() ? `?${query.toString()}` : ''}`
     const response = await fetch(url, { headers: getHeaders() })
+    return handleApiError(response)
+  },
+
+  get: async ({
+    companyId,
+    company_id,
+    location_id,
+    mess_fooding_header_id,
+    pay_period_id,
+    status,
+    start_date,
+    end_date,
+    search,
+    page = 1,
+    pageSize = 20,
+    page_size,
+  } = {}) => {
+    const queryParams = new URLSearchParams()
+
+    const resolvedCompanyId = companyId || company_id
+    if (resolvedCompanyId) queryParams.append('company_id', resolvedCompanyId)
+
+    if (location_id) queryParams.append('location_id', location_id)
+    if (mess_fooding_header_id) queryParams.append('mess_fooding_header_id', mess_fooding_header_id)
+    if (pay_period_id) queryParams.append('pay_period_id', pay_period_id)
+    if (status) queryParams.append('status', status)
+    if (start_date) queryParams.append('start_date', start_date)
+    if (end_date) queryParams.append('end_date', end_date)
+    if (search) queryParams.append('search', search)
+    if (page) queryParams.append('page', String(page))
+
+    const resolvedPageSize = pageSize || page_size
+    if (resolvedPageSize) queryParams.append('page_size', String(resolvedPageSize))
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/mess-fooding/mess-fooding-credited/list/?${queryParams.toString()}`,
+      { headers: getHeaders() }
+    )
     return handleApiError(response)
   },
 
@@ -85,6 +123,22 @@ export const messFoodingDisbursementApi = {
       method: 'DELETE',
       headers: getHeaders(),
     })
+    return handleApiError(response)
+  },
+
+  getHistory: async (pk) => {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-credited/${pk}/history/`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  getModelHistory: async (params = {}) => {
+    const query = typeof params === 'object' && params !== null ? new URLSearchParams(params).toString() : ''
+    const response = await fetch(
+      `${API_BASE_URL}/api/mess-fooding/mess-fooding-credited/model-history/${query ? `?${query}` : ''}`,
+      { headers: getHeaders() }
+    )
     return handleApiError(response)
   },
 }

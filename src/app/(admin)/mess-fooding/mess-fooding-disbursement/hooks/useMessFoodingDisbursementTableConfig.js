@@ -1,48 +1,57 @@
+'use client'
+
 import { useMemo } from 'react'
+import StatusBadge from '@/components/ui/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
 export const useMessFoodingDisbursementTableConfig = ({
-  can,
-  setSelected,
-  setDeleteError,
-  deleteConfirmModal,
-  messFoodingDisbursementModal,
-  setModalMode,
-  router,
+  can = {},
+  onView,
+  onHistory,
+  onDelete,
 }) => {
   const columns = useMemo(
     () => [
       {
         key: 'mess_fooding_location',
         label: 'Location',
-        render: (val) => <div className="fw-medium text-body">{val || 'N/A'}</div>,
+        render: (val) => (
+          <span className="fw-semibold text-body">
+            {val || '—'}
+          </span>
+        ),
       },
       {
         key: 'pay_period_name',
         label: 'Pay Period',
-        render: (val) => <div className="fw-medium text-body cursor-pointer text-underline-hover">{val || 'N/A'}</div>,
+        render: (val) => (
+          <span className="fw-medium text-body">
+            {val || '—'}
+          </span>
+        ),
       },
       {
         key: 'date',
         label: 'Date',
-        render: (val) => <div className="fw-medium text-body">{formatDate(val) || 'N/A'}</div>,
+        render: (val) => (
+          <span className="text-body font-monospace">
+            {formatDate(val) || '—'}
+          </span>
+        ),
       },
       {
         key: 'amount',
         label: 'Amount',
         render: (val) => (
-          <div className="fw-bold text-success">{val ? Number(val).toLocaleString(undefined, { minimumFractionDigits: 2 }) : '0.00'}</div>
+          <span className="fw-bold text-success font-monospace">
+            {val ? Number(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'}
+          </span>
         ),
       },
       {
         key: 'header_status',
         label: 'Status',
-        render: (val) => (
-          <span
-            className={`badge bg-soft-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} text-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} border border-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} rounded-pill px-2 py-1`}>
-            {val || 'N/A'}
-          </span>
-        ),
+        render: (val, record) => <StatusBadge value={val || record?.status} />,
       },
     ],
     [],
@@ -56,25 +65,26 @@ export const useMessFoodingDisbursementTableConfig = ({
         icon: 'solar:eye-broken',
         variant: 'soft-info',
         visible: true,
-        onClick: (item) => {
-          const params = new URLSearchParams(window.location.search)
-          router.push(`/mess-fooding/mess-fooding-disbursement/${item.pk}?${params.toString()}`)
-        },
+        onClick: onView,
+      },
+      {
+        key: 'history',
+        label: 'Record Audit History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: true,
+        onClick: (row) => onHistory?.(row),
       },
       {
         key: 'delete',
         label: 'Delete',
         icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
-        visible: can.delete,
-        onClick: (item) => {
-          setSelected(item)
-          setDeleteError('')
-          deleteConfirmModal.show()
-        },
+        visible: Boolean(can?.delete),
+        onClick: onDelete,
       },
     ],
-    [can, deleteConfirmModal, setSelected, setDeleteError, router],
+    [can?.delete, onView, onHistory, onDelete],
   )
 
   return { columns, actions }

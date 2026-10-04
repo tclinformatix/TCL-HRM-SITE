@@ -1,485 +1,322 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Col, Row, Badge } from 'react-bootstrap'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-
+import { Col, Row } from 'react-bootstrap'
+import { useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import SmartTableSection from '@/components/table/SmartTableSection'
-
-import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
-import useTimedState from '@/hooks/useTimedState'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import useCompanyFilter from '@/hooks/useCompanyFilter'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import useFetchList from '@/hooks/useFetchList'
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 
+// Module imports
 import { messFoodingDisbursementApi } from './utils/messFoodingDisbursementApi'
-import { useMessFoodingDisbursementTableConfig } from './hooks/useMessFoodingDisbursementTableConfig'
-
-// Components
 import MessFoodingDisbursementFilters from './components/MessFoodingDisbursementFilters'
-import MessFoodingDisbursementModal from './modals/MessFoodingDisbursementModal'
+import { useMessFoodingDisbursementTableConfig } from './hooks/useMessFoodingDisbursementTableConfig'
+import CreateMessFoodingDisbursementModal from './modals/CreateMessFoodingDisbursementModal'
 
-function MessFoodingDisbursementPage() {
-  const searchParams = useSearchParams()
+const FEATURE_NAME = 'mess-fooding-disbursement'
+
+const MessFoodingDisbursementPage = () => {
   const router = useRouter()
-  const pathname = usePathname()
   const patchUrl = useUrlFilter()
 
-  const [companies, setCompanies] = useState([])
-  const [payPeriods, setPayPeriods] = useState([])
-  const [headers, setHeaders] = useState([])
-  const [headerStatus, setHeaderStatus] = useState(null)
-
-  const [company, setCompany] = useState('')
-  const [payPeriod, setPayPeriod] = useState('')
-  const [header, setHeader] = useState('')
-  const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
-
-  const [initLoading, setInitLoading] = useState(true)
-  const [records, setRecords] = useState([])
-  const [grandTotal, setGrandTotal] = useState(0)
-  const [tableLoading, setTableLoading] = useState(false)
-  const page = useMemo(() => Number(searchParams.get('page')) || 1, [searchParams])
-  const pageSize = useMemo(() => Number(searchParams.get('page_size')) || 20, [searchParams])
-  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
-  const [searchText, setSearchText] = useState('')
-
-  const [deleteError, setDeleteError] = useTimedState('')
-  const [deleting, setDeleting] = useState(false)
-  const [selected, setSelected] = useState(null)
-  const [modalMode, setModalMode] = useState('create')
-  const [modalError, setModalError] = useTimedState('')
-  const [submitting, setSubmitting] = useState(false)
-
-  const messFoodingDisbursementModal = useModal()
-  const deleteConfirmModal = useModal()
-
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-disbursement', [
+  // 1. RBAC Permissions
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
     'view',
     'create',
     'update',
     'delete',
+    'audit-view',
+    'audit-view-model',
   ])
 
-  const isLocked = useMemo(() => headerStatus === 'Finalized' || headerStatus === 'Collected', [headerStatus])
-  const can = useMemo(
+  // 2. Company Filter Context
+  const {
+    companies,
+    companyId: company,
+    loading: companyLoading,
+    handleCompanyChange,
+  } = useCompanyFilter(async () => {
+    const res = await messFoodingDisbursementApi.getUtils({ static: 'true' })
+    return res?.companies || []
+  })
+
+  // 3. Cascading Dropdown Config & Dependency Hook
+  const dropdownConfig = useMemo(
     () => ({
-      create: hasPermission('create') && !isLocked,
-      view: hasPermission('view'),
-      update: hasPermission('update') && !isLocked,
-      delete: hasPermission('delete') && !isLocked,
+      company: {
+        value: company,
+        queryParamKey: 'company_id',
+      },
+      pay_period: {
+        dependsOn: 'company',
+        apiKey: 'pay_period',
+        queryParamKey: 'pay_period_id',
+        responseKey: 'payperiods',
+        pageParam: 'payperiods_page',
+        label: 'Pay Period',
+        placeholder: 'Select Pay Period',
+        valueKey: 'id',
+        labelKey: (item) => item.period_name,
+      },
+      mess_fooding_header: {
+        dependsOn: 'company',
+        optionalDependsOn: 'pay_period',
+        apiKey: 'mess_fooding_header',
+        queryParamKey: 'mess_fooding_header_id',
+        responseKey: 'mess_fooding_header',
+        label: 'Mess Fooding Header',
+        valueKey: 'id',
+        labelKey: (item) => {
+          const loc = item.mess_fooding__location__name || item.mess_fooding_location || ''
+          const period = item.pay_period__period_name || item.pay_period_name || ''
+          const status = item.status ? ` [${item.status}]` : ''
+          if (loc && period) return `${loc} - ${period}${status}`
+          return loc || period || `Header #${item.id || item.pk}`
+        },
+      },
+      location: {
+        dependsOn: 'company',
+        apiKey: 'location',
+        queryParamKey: 'location_id',
+        responseKey: 'locations',
+        label: 'Location',
+        valueKey: 'id',
+        labelKey: (item) => (item.location_code ? `${item.location_code} - ${item.name}` : item.name),
+      },
+      status: {
+        apiKey: 'static',
+        responseKey: 'status',
+        queryParamKey: 'status',
+        label: 'Status',
+        valueKey: 'id',
+        labelKey: 'name',
+      },
+      start_date: {
+        queryParamKey: 'start_date',
+        label: 'Start Date',
+        isStatic: true,
+      },
+      end_date: {
+        queryParamKey: 'end_date',
+        label: 'End Date',
+        isStatic: true,
+      },
     }),
-    [hasPermission, isLocked],
+    [company],
   )
 
-  const companyOptions = useOpt(companies, 'id', 'name')
-  const payPeriodOptions = useOpt(payPeriods, 'id', 'period_name')
-  const headerOptions = useOpt(headers, 'pk', (h) => `${h.mess_fooding_location} - ${h.pay_period_name}`)
+  const {
+    options,
+    fields,
+    activeFilters,
+    appliedFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    searchText,
+    setSearchText,
+    pageSize,
+    pageNo,
+  } = useDependencyDropdowns(messFoodingDisbursementApi.getUtils, dropdownConfig, {
+    defaultPageSize: 20,
+    syncUrl: true,
+  })
 
-  const fetchRecords = useCallback(async (compId, pageNum, size, filters) => {
-    if (!compId) return
-    setTableLoading(true)
-    try {
-      const data = await messFoodingDisbursementApi.list(size, pageNum, {
-        company_id: compId,
-        ...filters,
-      })
-      const results = data.results || []
-      setRecords(results)
-      setGrandTotal(data.grand_total_credited || data.grand_total_disbursement || 0)
-
-      // If header is selected, update headerStatus from first record if available
-      if (filters.mess_fooding_header_id && results.length > 0) {
-        setHeaderStatus(results[0].header_status)
-      }
-
-      setPagination({
-        currentPage: data.current_page || 1,
-        totalPage: data.total_pages || 1,
-        totalRecords: data.count || 0,
-      })
-    } catch (err) {
-      showToast(err.message || 'Failed to fetch records.', 'danger')
-    } finally {
-      setTableLoading(false)
-    }
-  }, [])
-
-  const loadUtils = useCallback(async (compId = null, payPeriodId = null, headerId = null) => {
-    try {
-      const params = {}
-      if (compId) params.company_id = compId
-      if (payPeriodId) params.pay_period_id = payPeriodId
-      if (headerId) params.mess_fooding_header_id = headerId
-
-      const data = await messFoodingDisbursementApi.getUtils(params)
-      if (!compId) {
-        setCompanies(data.companies || [])
-      } else {
-        if (data.pay_periods) {
-          setPayPeriods(data.pay_periods)
-        }
-        setHeaders(data.mess_fooding_header || [])
-
-        const filteredHeader = data.mess_fooding_header_filtered?.[0]
-        if (filteredHeader) {
-          setHeaderStatus(filteredHeader.status)
-        } else {
-          setHeaderStatus(null)
-        }
-      }
-      return data
-    } catch (err) {
-      showToast(err.message || 'Failed to load metadata.', 'danger')
-      return {}
-    }
-  }, [])
-
+  // Auto-select current month's pay period when options are available and pay_period_id is not set or invalid
   useEffect(() => {
-    ; (async () => {
-      try {
-        const data = await loadUtils()
-        const companyList = data.companies || []
+    const payPeriodOpts = options?.pay_period || []
+    if (!company || payPeriodOpts.length === 0) return
 
-        if (companyList.length > 0) {
-          const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
-          let targetCompanyId = urlCompanyId
+    const currentSelected = activeFilters?.pay_period_id
+    const exists = payPeriodOpts.some((p) => String(p.value) === String(currentSelected))
 
-          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
-            targetCompanyId = companyList[0].id.toString()
-          }
+    if (!currentSelected || !exists) {
+      const now = new Date()
+      const currentYear = now.getFullYear()
+      const currentMonth = now.getMonth() // 0-11
+      const todayStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+      const currentMonthName = now.toLocaleString('en-US', { month: 'long' }).toLowerCase()
+      const currentMonthYearName = `${currentMonthName} ${currentYear}`.toLowerCase()
 
-          setCompany(targetCompanyId)
+      const matched =
+        payPeriodOpts.find((p) => {
+          if (p.start_date && p.end_date && todayStr >= p.start_date && todayStr <= p.end_date) return true
+          const label = (p.period_name || p.label || '').toLowerCase()
+          if (label === currentMonthYearName || label.includes(currentMonthYearName)) return true
+          if (label.includes(currentMonthName) && label.includes(String(currentYear))) return true
+          return false
+        }) || payPeriodOpts[0]
 
-          let urlPayPeriodId = searchParams.get('pay_period_id') || ''
-          let urlHeaderId = searchParams.get('mess_fooding_header_id') || ''
-          const utilsData = await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
-          const payPeriodList = utilsData.pay_periods || []
-          let headerList = utilsData.mess_fooding_header || []
-
-          // Auto-select current month's pay period if not in URL
-          if (!urlPayPeriodId && payPeriodList.length > 0) {
-            const today = new Date().toISOString().split('T')[0]
-            const currentPeriod = payPeriodList.find((p) => today >= p.start_date && today <= p.end_date)
-            urlPayPeriodId = currentPeriod ? currentPeriod.id.toString() : payPeriodList[0].id.toString()
-
-            // Re-load utils to get headers for the auto-selected period
-            const periodUtils = await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
-            headerList = periodUtils.mess_fooding_header || []
-          }
-
-          if (!urlHeaderId && headerList.length > 0) {
-            urlHeaderId = headerList[0].pk.toString()
-            // Fetch status for auto-selected header
-            await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
-          }
-
-          setPayPeriod(urlPayPeriodId)
-          setHeader(urlHeaderId)
-
-          const selectedPeriod = payPeriodList.find(p => String(p.id) === String(urlPayPeriodId))
-          setStartDate(searchParams.get('start_date') || selectedPeriod?.start_date || '')
-          setEndDate(searchParams.get('end_date') || selectedPeriod?.end_date || '')
-          setSearchText(searchParams.get('search') || '')
-
-          if (!urlCompanyId || !searchParams.get('pay_period_id') || !searchParams.get('mess_fooding_header_id')) {
-            const params = new URLSearchParams(searchParams.toString())
-            params.set('company', targetCompanyId)
-            params.set('pay_period_id', urlPayPeriodId)
-            params.set('mess_fooding_header_id', urlHeaderId)
-            if (!searchParams.get('start_date')) params.set('start_date', selectedPeriod?.start_date || '')
-            if (!searchParams.get('end_date')) params.set('end_date', selectedPeriod?.end_date || '')
-            router.replace(`${pathname}?${params.toString()}`)
-          }
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to initialize page.', 'danger')
-      } finally {
-        setInitLoading(false)
+      if (matched?.value) {
+        handleFilterChange('pay_period_id', String(matched.value))
       }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const searchTextFromUrl = searchParams.get('search') || ''
-
-  const activeFilters = useMemo(() => {
-    const filters = {}
-    if (payPeriod) filters.pay_period_id = payPeriod
-    if (header) filters.mess_fooding_header_id = header
-    if (startDate) filters.start_date = startDate
-    if (endDate) filters.end_date = endDate
-    if (searchTextFromUrl) filters.search = searchTextFromUrl
-    return filters
-  }, [payPeriod, header, startDate, endDate, searchTextFromUrl])
-
-  useEffect(() => {
-    if (!company || !payPeriod || initLoading) {
-      setRecords([])
-      setPagination({ currentPage: 1, totalPage: 1, totalRecords: 0 })
-      return
     }
-    const debounce = setTimeout(() => {
-      fetchRecords(company, page, pageSize, activeFilters)
-    }, 350)
-    return () => clearTimeout(debounce)
-  }, [company, payPeriod, page, pageSize, activeFilters, fetchRecords, initLoading])
+  }, [options?.pay_period, company, activeFilters?.pay_period_id, handleFilterChange])
 
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [searchText, patchUrl, searchParams])
+  // Custom filter reset: reset optional filters while preserving mandatory pay period
+  const handleResetFilters = useCallback(() => {
+    if (setSearchText) setSearchText('')
+    const currentPayPeriod = activeFilters?.pay_period_id
+    patchUrl(
+      currentPayPeriod ? { pay_period_id: String(currentPayPeriod), page: '1' } : { page: '1' },
+      ['location_id', 'mess_fooding_header_id', 'status', 'start_date', 'end_date', 'search'],
+    )
+  }, [activeFilters?.pay_period_id, patchUrl, setSearchText])
 
-  const handleCompanyChange = (value) => {
-    setCompany(value)
-    setPayPeriod('')
-    setHeader('')
-    setStartDate('')
-    setEndDate('')
-    patchUrl({ company: value }, ['pay_period_id', 'mess_fooding_header_id', 'start_date', 'end_date', 'page'])
-    loadUtils(value)
-  }
+  // Non-clearable pay period should not show as a dismissible badge
+  const visibleAppliedFilters = useMemo(
+    () => appliedFilters.filter((f) => f.key !== 'pay_period_id'),
+    [appliedFilters],
+  )
 
-  const handlePayPeriodChange = async (v) => {
-    setPayPeriod(v)
+  const customActiveFilterCount = useMemo(
+    () => visibleAppliedFilters.length + (searchText ? 1 : 0),
+    [visibleAppliedFilters, searchText],
+  )
 
-    // Find the period details to autofill dates
-    const selectedPeriod = payPeriods.find(p => String(p.id) === String(v))
-    const sDate = selectedPeriod?.start_date || ''
-    const eDate = selectedPeriod?.end_date || ''
+  // 4. Data Fetching via useFetchList
+  const {
+    dataList: records,
+    pagination,
+    loading: tableLoading,
+    fetchList,
+    apiError,
+    setApiError,
+  } = useFetchList(messFoodingDisbursementApi.get, {
+    companyId: company,
+    page: pageNo,
+    pageSize,
+    filters: activeFilters,
+    passAsObject: true,
+    requireCompany: true,
+  })
 
-    setStartDate(sDate)
-    setEndDate(eDate)
+  // 5. Standardized Record Actions Orchestrator
+  const recordActions = useRecordActions({
+    basePath: '/mess-fooding/mess-fooding-disbursement',
+    deleteApiFn: messFoodingDisbursementApi.delete,
+    historyApiFn: messFoodingDisbursementApi.getHistory,
+    modelHistoryApiFn: messFoodingDisbursementApi.getModelHistory,
+    onSuccess: () => fetchList(company, pageNo, pageSize, activeFilters),
+    modelName: 'Mess Fooding Disbursement',
+  })
 
-    const utilsData = await loadUtils(company, v)
-    const headerList = utilsData.mess_fooding_header || []
-    const firstHeaderId = headerList[0]?.pk?.toString() || ''
-    setHeader(firstHeaderId)
+  // 6. Create Modal State
+  const createModal = useModal()
+  const [submitting, setSubmitting] = useState(false)
 
-    if (firstHeaderId) {
-      await loadUtils(company, v, firstHeaderId)
-    } else {
-      setHeaderStatus(null)
-    }
-
-    patchUrl({
-      pay_period_id: v,
-      mess_fooding_header_id: firstHeaderId,
-      start_date: sDate,
-      end_date: eDate,
-      page: '1'
-    })
-  }
-
-  const handleHeaderChange = async (v) => {
-    patchUrl('mess_fooding_header_id', v, setHeader)
-    if (v) {
-      await loadUtils(company, payPeriod, v)
-    } else {
-      setHeaderStatus(null)
-    }
-  }
-  const handleStartDateChange = (v) => patchUrl('start_date', v, setStartDate)
-  const handleEndDateChange = (v) => {
-    if (startDate && v && v < startDate) {
-      showToast('End date cannot be before start date.', 'warning')
-      return
-    }
-    patchUrl('end_date', v, setEndDate)
-  }
-
-  const handleResetFilter = () => {
-    setPayPeriod('')
-    setHeader('')
-    setHeaderStatus(null)
-    setStartDate('')
-    setEndDate('')
-    setSearchText('')
-    patchUrl({}, ['pay_period_id', 'mess_fooding_header_id', 'start_date', 'end_date', 'search', 'page'])
-  }
-
-  const handleCreateRecord = () => {
-    setSelected(null)
-    setModalMode('create')
-    setModalError('')
-    messFoodingDisbursementModal.show()
-  }
-
-  const handleSaveRecord = async (payload) => {
+  const handleCreate = async (payload) => {
     setSubmitting(true)
-    setModalError('')
     try {
-      if (modalMode === 'create') {
-        await messFoodingDisbursementApi.create(payload)
-        showToast('Disbursement entry created successfully.', 'success')
-        messFoodingDisbursementModal.hide()
-        fetchRecords(company, page, pageSize, activeFilters)
+      const res = await messFoodingDisbursementApi.create(payload)
+      showToast('Disbursement record created successfully.', 'success')
+      createModal.hide()
+      if (res?.pk || res?.id) {
+        router.push(`/mess-fooding/mess-fooding-disbursement/${res.pk || res.id}`)
       } else {
-        await messFoodingDisbursementApi.update(selected.pk, payload)
-        showToast('Disbursement entry updated successfully.', 'success')
-        messFoodingDisbursementModal.hide()
-        fetchRecords(company, page, pageSize, activeFilters)
+        fetchList(company, pageNo, pageSize, activeFilters)
       }
     } catch (err) {
-      setModalError(err.message || 'Failed to save record.')
+      showToast(err.message || 'Failed to create disbursement record.', 'danger')
     } finally {
       setSubmitting(false)
     }
   }
 
-  const handleDeleteConfirm = async () => {
-    if (!selected) return
-    setDeleting(true)
-    setDeleteError('')
-    try {
-      await messFoodingDisbursementApi.delete(selected.pk)
-      showToast('Disbursement entry deleted successfully.', 'success')
-      deleteConfirmModal.hide()
-      fetchRecords(company, page, pageSize, activeFilters)
-    } catch (err) {
-      setDeleteError(err.message || 'Failed to delete record.')
-    } finally {
-      setDeleting(false)
-    }
-  }
-
+  // 7. Table Configuration
   const { columns, actions } = useMessFoodingDisbursementTableConfig({
     can,
-    setSelected,
-    setDeleteError,
-    deleteConfirmModal,
-    messFoodingDisbursementModal,
-    setModalMode,
-    router,
+    onView: recordActions.handleView,
+    onHistory: (row) => recordActions.openHistory(row),
+    onDelete: (row) => recordActions.openDelete(row),
   })
 
-  if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Disbursement" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
-  }
-
   return (
-    <PageAccessGuard featureName="mess-fooding-disbursement" requiredAction="view">
-      <>
+    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || companyLoading}
+        subName="Mess Fooding"
+        title="Mess Fooding Disbursement"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      >
         <PageTitle title="Mess Fooding Disbursement" />
-
-        {!payPeriod && (
-          <div className="alert alert-info">
-            <p><strong>Note:</strong> To view the list of Mess fooding Disbursements, please select a <strong>Pay Period</strong>.</p>
-          </div>
-        )}
 
         <Row>
           <Col xl={12}>
+            {/* High-density Filters Section */}
             <MessFoodingDisbursementFilters
-              companyOptions={companyOptions}
+              companyOptions={companies}
               company={company}
               onCompanyChange={handleCompanyChange}
-              payPeriodOptions={payPeriodOptions}
-              payPeriod={payPeriod}
-              onPayPeriodChange={handlePayPeriodChange}
-              headerOptions={headerOptions}
-              header={header}
-              onHeaderChange={handleHeaderChange}
-              startDate={startDate}
-              onStartDateChange={handleStartDateChange}
-              endDate={endDate}
-              onEndDateChange={handleEndDateChange}
-              onResetFilter={handleResetFilter}
-              canResetFilter={Boolean(payPeriod || header || startDate || endDate || searchTextFromUrl)}
-              canCreate={hasPermission('create')}
-              onCreateRecord={handleCreateRecord}
-              headerStatus={headerStatus}
-              isLocked={isLocked}
+              fields={fields.filter((f) => f.queryParamKey !== 'start_date' && f.queryParamKey !== 'end_date')}
+              startDate={activeFilters?.start_date || ''}
+              endDate={activeFilters?.end_date || ''}
+              onFilterChange={handleFilterChange}
+              onResetFilters={handleResetFilters}
+              activeFilterCount={customActiveFilterCount}
+              appliedFilters={visibleAppliedFilters}
+              canCreate={can.create}
+              canAuditViewModel={true}
+              onCreateClick={createModal.show}
+              onOpenHistory={recordActions.modelHistoryModal.show}
             />
 
-
-
-            <MessFoodingDisbursementModal
-              show={messFoodingDisbursementModal.open}
-              onHide={messFoodingDisbursementModal.hide}
-              onSave={handleSaveRecord}
-              submitting={submitting}
-              error={modalError}
-              companyOptions={companies}
-              mode={modalMode}
-              initialData={selected}
-              defaultCompany={company}
-              defaultPayPeriod={payPeriod}
-              defaultHeader={header}
-            />
-
+            {/* Smart Table Section */}
             <SmartTableSection
-              title="Mess Fooding Disbursement"
+              title="Mess Fooding Disbursements"
               titleIcon="solar:card-send-broken"
-              titleBadge={
-                company && payPeriod && !tableLoading && grandTotal > 0 ? (
-                  <Badge
-                    bg="primary-subtle"
-                    className="text-primary border border-primary-subtle fs-12 px-2.5 py-1 rounded-pill fw-semibold font-monospace"
-                  >
-                    Total: {Number(grandTotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </Badge>
-                ) : null
-              }
-              company={company}
               data={records}
               columns={columns}
               actions={actions}
               can={can}
+              isNavigation={true}
+              searchPlaceholder="search using company name, location name and pay period name"
               pagination={pagination}
               tableLoading={tableLoading}
-              searchPlaceholder="Search by location, period, or amount..."
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-              onPageChange={(p) => patchUrl('page', String(p))}
-              onRowClick={(row) => {
-                const params = new URLSearchParams(searchParams.toString())
-                router.push(`/mess-fooding/mess-fooding-disbursement/${row.pk}?${params.toString()}`)
-              }}
+              onPageSizeChange={(size) =>
+                patchUrl({
+                  page_size: String(size),
+                  page: '1',
+                })
+              }
+              onPageChange={(p) => patchUrl({ page: String(p) })}
+              company={company}
+              requireCompany={true}
+              onRowClick={recordActions.handleView}
               rowClassName="entity-list-row cursor-pointer"
-              emptyText={
-                !company
-                  ? 'Select a company to load records.'
-                  : !payPeriod
-                  ? 'Please select a Pay Period to view disbursement records.'
-                  : 'No disbursement records found for this period.'
-              }
-              emptyAction={
-                can.create
-                  ? {
-                      label: 'Add Disbursement',
-                      icon: 'solar:add-circle-broken',
-                      variant: 'primary',
-                      onClick: handleCreateRecord,
-                    }
-                  : null
-              }
+              emptyText="No disbursement records found."
+              selectCompanyText="Select a company to load disbursement records."
             />
           </Col>
         </Row>
 
-        <DeleteConfirmModal
-          show={deleteConfirmModal.open}
-          onHide={deleteConfirmModal.hide}
-          onConfirm={handleDeleteConfirm}
-          title="Delete Disbursement Entry"
-          message="Are you sure you want to delete this disbursement entry?"
-          itemName={`${selected?.mess_fooding_location} - ${selected?.amount}`}
-          submitting={deleting}
-          error={deleteError}
+        {/* Global Action Modals (Delete Confirmation, Record History, Model History) */}
+        <ModuleActionModals recordActions={recordActions} />
+
+        {/* Create Modal */}
+        <CreateMessFoodingDisbursementModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          onSubmit={handleCreate}
+          companies={companies}
+          preselectedCompany={company}
+          submitting={submitting}
         />
-      </>
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }
