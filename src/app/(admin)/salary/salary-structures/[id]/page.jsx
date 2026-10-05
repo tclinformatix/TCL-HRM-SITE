@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState, useMemo } from 'react';
-import { Badge, Col, Row, Card, CardBody } from 'react-bootstrap';
+import { Badge, Col, Row, Card, CardBody, Table, Form, Spinner } from 'react-bootstrap';
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
@@ -12,16 +13,22 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import StatusBadge from '@/components/ui/StatusBadge';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AppButton from '@/components/ui/AppButton';
+import TableSearch from '@/components/table/TableSearch';
+import PaginationBar from '@/components/table/PaginationBar';
 import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 
 import { salaryStructureApi } from '../utils/salaryStructureApi';
+import { employeeSalaryStructureApi } from '@/app/(admin)/employees/employee-salary-structures/utils/employeeSalaryStructureApi';
 import EditSalaryStructureModal from '../modals/EditSalaryStructureModal';
 import CloneSalaryStructureModal from '../modals/CloneSalaryStructureModal';
 import SalaryBreakdownModal from '../modals/SalaryBreakdownModal';
 import ValidateSalaryStructureModal from '../modals/ValidateSalaryStructureModal';
 import CompareSalaryStructuresModal from '../modals/CompareSalaryStructuresModal';
+import RemoveEmployeesModal from '../modals/RemoveEmployeesModal';
+import AssignEmployeesModal from '../modals/AssignEmployeesModal';
 
 const FEATURE_NAME = 'salary-structures';
 
@@ -51,7 +58,89 @@ export default function SalaryStructureDetailsPage() {
     const breakdownModal = useModal();
     const validateModal = useModal();
     const compareModal = useModal();
+    const removeModal = useModal();
+    const assignModal = useModal();
     const [peerStructures, setPeerStructures] = useState([]);
+
+    const [assignedEmployees, setAssignedEmployees] = useState([]);
+    const [employeesLoading, setEmployeesLoading] = useState(false);
+    const [employeesToRemove, setEmployeesToRemove] = useState([]);
+    const [selectedRowIds, setSelectedRowIds] = useState([]);
+
+    const fetchAssignedEmployees = useCallback(async () => {
+        if (!recordId) return;
+        setEmployeesLoading(true);
+        try {
+            const res = await employeeSalaryStructureApi.get({
+                salary_structure_id: recordId,
+                page_size: 100,
+            });
+            const list = res?.results || res?.data?.results || res?.data || [];
+            setAssignedEmployees(Array.isArray(list) ? list : []);
+        } catch (e) {
+            console.warn('Could not fetch assigned employees list:', e);
+        } finally {
+            setEmployeesLoading(false);
+        }
+    }, [recordId]);
+
+    useEffect(() => {
+        fetchAssignedEmployees();
+    }, [fetchAssignedEmployees]);
+
+    const effectiveEmployeesList = useMemo(() => {
+        if (Array.isArray(details?.assigned_employees) && details.assigned_employees.length > 0) {
+            return details.assigned_employees;
+        }
+        if (Array.isArray(details?.employees) && details.employees.length > 0) {
+            return details.employees;
+        }
+        return assignedEmployees;
+    }, [details, assignedEmployees]);
+
+    const handleOpenRemoveModal = (empList = null) => {
+        if (empList && empList.length > 0) {
+            setEmployeesToRemove(empList);
+        } else if (selectedRowIds.length > 0) {
+            const selected = effectiveEmployeesList.filter((e) =>
+                selectedRowIds.includes(e.employee_id || e.employee || e.id)
+            );
+            setEmployeesToRemove(selected);
+        } else {
+            setEmployeesToRemove(effectiveEmployeesList);
+        }
+        removeModal.show();
+    };
+
+    const handleRemoveSelected = () => {
+        const selected = effectiveEmployeesList.filter((e) =>
+            selectedRowIds.includes(e.employee_id || e.employee || e.id)
+        );
+        handleOpenRemoveModal(selected);
+    };
+
+    const handleToggleSelectRow = (empId) => {
+        setSelectedRowIds((prev) =>
+            prev.includes(empId) ? prev.filter((id) => id !== empId) : [...prev, empId]
+        );
+    };
+
+    const handleToggleSelectAll = () => {
+        if (selectedRowIds.length === effectiveEmployeesList.length) {
+            setSelectedRowIds([]);
+        } else {
+            setSelectedRowIds(
+                effectiveEmployeesList.map((e) => e.employee_id || e.employee || e.id).filter(Boolean)
+            );
+        }
+    };
+
+    const handleRemoveSuccess = () => {
+        loadDetails();
+        fetchAssignedEmployees();
+        setEmployeesToRemove([]);
+        setSelectedRowIds([]);
+    };
 
     // 3. Load Details
     const loadDetails = useCallback(async () => {
@@ -225,6 +314,21 @@ export default function SalaryStructureDetailsPage() {
                         icon: 'solar:copy-broken',
                         variant: 'outline-secondary',
                         onClick: () => cloneModal.show(),
+                    },
+                    {
+                        key: 'assign-employees',
+                        label: 'Assign Employees',
+                        icon: 'solar:user-plus-broken',
+                        variant: 'primary',
+                        onClick: () => assignModal.show(),
+                    },
+                    {
+                        key: 'remove-employees',
+                        label: 'Remove Employees',
+                        icon: 'solar:user-minus-broken',
+                        variant: 'outline-danger',
+                        onClick: () => handleOpenRemoveModal(),
+                        hidden: effectiveEmployeesList.length === 0,
                     },
                 ]}
             />
@@ -436,6 +540,171 @@ export default function SalaryStructureDetailsPage() {
                         </CardBody>
                     </Card>
                 </Col>
+
+                {/* 3. Assigned Employees Card & Table */}
+                <Col xl={12}>
+                    <Card className="border shadow-none mb-3">
+                        <div className="card-header bg-transparent py-2 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+                            <div className="d-flex align-items-center gap-2">
+                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-18 text-primary" />
+                                <h5 className="fs-14 fw-semibold mb-0 text-dark">
+                                    Assigned Employees
+                                </h5>
+                                <Badge bg="primary" className="bg-opacity-10 text-primary border border-primary border-opacity-25 fs-11">
+                                    {effectiveEmployeesList.length}
+                                </Badge>
+                            </div>
+                            <div className="d-flex align-items-center gap-2">
+                                <AppButton
+                                    size="sm"
+                                    variant="primary"
+                                    pill
+                                    icon="solar:user-plus-broken"
+                                    onClick={assignModal.show}
+                                >
+                                    Assign Employees
+                                </AppButton>
+                                {selectedRowIds.length > 0 && (
+                                    <AppButton
+                                        size="sm"
+                                        variant="danger"
+                                        pill
+                                        icon="solar:user-minus-broken"
+                                        onClick={handleRemoveSelected}
+                                    >
+                                        Remove Selected ({selectedRowIds.length})
+                                    </AppButton>
+                                )}
+                                {effectiveEmployeesList.length > 0 && (
+                                    <AppButton
+                                        size="sm"
+                                        variant="outline-danger"
+                                        pill
+                                        icon="solar:user-minus-broken"
+                                        onClick={() => handleOpenRemoveModal(effectiveEmployeesList)}
+                                    >
+                                        Remove Employees
+                                    </AppButton>
+                                )}
+                            </div>
+                        </div>
+                        <CardBody className="p-0">
+                            {employeesLoading ? (
+                                <div className="text-center py-4 text-muted fs-12">
+                                    <Spinner size="sm" animation="border" className="me-2 text-primary" />
+                                    Loading assigned employees...
+                                </div>
+                            ) : effectiveEmployeesList.length > 0 ? (
+                                <div className="table-responsive">
+                                    <Table hover className="align-middle mb-0 fs-13">
+                                        <thead className="table-light text-uppercase fs-11 text-muted">
+                                            <tr>
+                                                <th scope="col" style={{ width: '40px' }}>
+                                                    <Form.Check
+                                                        type="checkbox"
+                                                        aria-label="Select all employees"
+                                                        checked={
+                                                            effectiveEmployeesList.length > 0 &&
+                                                            selectedRowIds.length === effectiveEmployeesList.length
+                                                        }
+                                                        onChange={handleToggleSelectAll}
+                                                    />
+                                                </th>
+                                                <th scope="col" style={{ width: '150px' }}>Employee ID</th>
+                                                <th scope="col">Employee Name</th>
+                                                <th scope="col">Effective From</th>
+                                                <th scope="col">Effective To</th>
+                                                <th scope="col">Assigned Salary</th>
+                                                <th scope="col" style={{ width: '110px' }}>Status</th>
+                                                <th scope="col" className="text-end" style={{ width: '80px' }}>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {effectiveEmployeesList.map((emp, index) => {
+                                                const empId = emp.employee_id || emp.employee || emp.id;
+                                                const empName =
+                                                    emp.employee_full_name ||
+                                                    emp.full_name ||
+                                                    [emp.employee_first_name, emp.employee_last_name].filter(Boolean).join(' ') ||
+                                                    '—';
+                                                const isSelected = selectedRowIds.includes(empId);
+                                                const assignedSalary =
+                                                    emp.custom_base_salary ||
+                                                    emp.custom_hourly_rate ||
+                                                    (isHourly ? details?.hourly_rate : details?.base_salary);
+                                                return (
+                                                    <tr key={empId || index}>
+                                                        <td>
+                                                            <Form.Check
+                                                                type="checkbox"
+                                                                checked={isSelected}
+                                                                onChange={() => handleToggleSelectRow(empId)}
+                                                            />
+                                                        </td>
+                                                        <td>
+                                                            <Link
+                                                                href={`/employees/${empId}`}
+                                                                className="font-monospace fw-semibold text-primary px-2 py-1 rounded bg-primary-subtle text-decoration-none d-inline-block fs-12"
+                                                            >
+                                                                {empId}
+                                                            </Link>
+                                                        </td>
+                                                        <td>
+                                                            <span className="fw-semibold text-dark">{empName}</span>
+                                                        </td>
+                                                        <td className="font-monospace text-muted fs-12">
+                                                            {emp.effective_from ? formatDateText(emp.effective_from) : '—'}
+                                                        </td>
+                                                        <td className="font-monospace text-muted fs-12">
+                                                            {emp.effective_to ? formatDateText(emp.effective_to) : 'Present'}
+                                                        </td>
+                                                        <td className="font-monospace fw-medium text-dark">
+                                                            {assignedSalary ? formatCurrency(assignedSalary) : 'Default Structure'}
+                                                        </td>
+                                                        <td>
+                                                            <StatusBadge status={emp.is_active !== false ? 'ACTIVE' : 'INACTIVE'} />
+                                                        </td>
+                                                        <td className="text-end">
+                                                            <AppButton
+                                                                size="sm"
+                                                                variant="outline-danger"
+                                                                icon="solar:user-minus-broken"
+                                                                title={`Remove ${empName} from structure`}
+                                                                onClick={() => handleOpenRemoveModal([emp])}
+                                                            />
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </Table>
+                                </div>
+                            ) : (
+                                <div className="text-center py-5 px-3">
+                                    <IconifyIcon
+                                        icon="solar:users-group-two-rounded-broken"
+                                        className="fs-48 text-muted opacity-50 mb-2 d-block mx-auto"
+                                    />
+                                    <h6 className="text-dark fw-semibold mb-1">
+                                        No employees assigned to this structure
+                                    </h6>
+                                    <p className="text-muted fs-12 mb-3">
+                                        Assign employees to this salary structure to configure their compensation.
+                                    </p>
+                                    <AppButton
+                                        size="sm"
+                                        variant="primary"
+                                        pill
+                                        icon="solar:user-plus-broken"
+                                        onClick={assignModal.show}
+                                    >
+                                        Assign Employees
+                                    </AppButton>
+                                </div>
+                            )}
+                        </CardBody>
+                    </Card>
+                </Col>
             </Row>
 
             {/* Edit Salary Structure Modal Dialog */}
@@ -492,6 +761,37 @@ export default function SalaryStructureDetailsPage() {
                         : [Number(recordId)]
                 }
                 prefillBaseSalary={details?.base_salary}
+            />
+
+            {/* Assign Employees Modal Dialog */}
+            <AssignEmployeesModal
+                show={assignModal.open}
+                onHide={assignModal.hide}
+                structureId={recordId}
+                structureName={details?.structure_name}
+                companyId={details?.company_details?.id || details?.company}
+                salaryType={details?.salary_type}
+                defaultRate={isHourly ? details?.hourly_rate : details?.base_salary}
+                alreadyAssignedEmployeeIds={effectiveEmployeesList.map(
+                    (e) => String(e.employee_id || e.employee || e.id)
+                )}
+                onSuccess={() => {
+                    loadDetails();
+                    fetchAssignedEmployees();
+                }}
+            />
+
+            {/* Remove Employees Modal Dialog */}
+            <RemoveEmployeesModal
+                show={removeModal.open}
+                onHide={() => {
+                    removeModal.hide();
+                    setEmployeesToRemove([]);
+                }}
+                structureId={recordId}
+                structureName={details?.structure_name}
+                employees={employeesToRemove}
+                onSuccess={handleRemoveSuccess}
             />
         </PageAccessGuard>
     );

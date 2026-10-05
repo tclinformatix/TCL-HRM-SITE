@@ -332,6 +332,96 @@ export const salaryStructureApi = {
     },
 
     /**
+     * Remove employees from a salary structure.
+     * POST /api/service_payroll/salary-structures/{pk}/remove-employees/
+     * payload: {
+     *   employees: string[],
+     *   effective_from?: string,
+     *   effective_to?: string | null,
+     *   custom_base_salary?: string | number | null,
+     *   custom_hourly_rate?: string | number | null,
+     *   remarks?: string
+     * }
+     */
+    removeEmployees: async (pk, payload = {}) => {
+        const body = {
+            employees: Array.isArray(payload.employees)
+                ? payload.employees
+                : payload.employee
+                ? [payload.employee]
+                : [],
+            effective_from: payload.effective_from || null,
+            effective_to: payload.effective_to ?? null,
+            custom_base_salary: payload.custom_base_salary ?? null,
+            custom_hourly_rate: payload.custom_hourly_rate ?? null,
+            remarks: payload.remarks || '',
+        };
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-structures/${pk}/remove-employees/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(body),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Assign employees to a salary structure.
+     * POST /api/service_payroll/salary-structures/{pk}/assign-employees/
+     */
+    assignEmployees: async (pk, payload = {}) => {
+        const body = {
+            employees: Array.isArray(payload.employees)
+                ? payload.employees
+                : payload.employee
+                ? [payload.employee]
+                : [],
+            effective_from: payload.effective_from || null,
+            effective_to: payload.effective_to ?? null,
+            custom_base_salary: payload.custom_base_salary ?? null,
+            custom_hourly_rate: payload.custom_hourly_rate ?? null,
+            remarks: payload.remarks || '',
+        };
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-structures/${pk}/assign-employees/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(body),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch paginated list of employees assigned to a salary structure.
+     * GET /api/service_payroll/salary-structures/{pk}/employees/
+     * query params: search, is_active, page, page_size
+     */
+    getEmployees: async (pk, params = {}) => {
+        const queryParams = new URLSearchParams();
+        if (params.search) queryParams.append('search', params.search);
+        if (params.is_active !== undefined && params.is_active !== null && params.is_active !== '') {
+            queryParams.append('is_active', String(params.is_active));
+        }
+        if (params.page) queryParams.append('page', String(params.page));
+        if (params.page_size || params.pageSize) {
+            queryParams.append('page_size', String(params.page_size || params.pageSize));
+        }
+
+        const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-structures/${pk}/employees/${queryString}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Delete a salary structure.
      */
     delete: async (pk) => {
