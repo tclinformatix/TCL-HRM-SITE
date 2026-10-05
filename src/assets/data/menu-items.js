@@ -597,7 +597,7 @@ export const MENU_ITEMS = [
       },
       {
         key: 'salary-deduction-type',
-        label: 'Salary Deduction Type',
+        label: 'Salary Deduction Types',
         url: '/salary/salary-deduction-type',
         parentKey: 'salary',
       },

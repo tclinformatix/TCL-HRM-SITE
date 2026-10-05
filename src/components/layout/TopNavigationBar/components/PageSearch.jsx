@@ -268,7 +268,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "salary-allowance-deduction": "Allowance and Deduction",
   "salary-allowance-type": "Salary Allowances",
   "salary-appraisal": "Salary Appraisal",
-  "salary-deduction-type": "Salary Deduction Type",
+  "salary-deduction-type": "Salary Deduction Types",
   "salary-grade": "Salary Grades",
   "salary-grades": "Salary Grades",
   "salary-increment-approval": "Approval",
