@@ -173,7 +173,7 @@ export const useSalaryAllowanceTableConfig = ({
                 label: 'View Details',
                 icon: 'solar:eye-broken',
                 variant: 'soft-info',
-                visible: can?.view !== false,
+                visible: Boolean(can?.view),
                 onClick: (row) => onView?.(row),
             },
             {
@@ -181,7 +181,7 @@ export const useSalaryAllowanceTableConfig = ({
                 label: 'Record Audit History',
                 icon: 'solar:history-broken',
                 variant: 'soft-secondary',
-                visible: can?.auditView !== false || can?.auditViewModel !== false,
+                visible: Boolean(can?.auditView),
                 onClick: (row) => onHistory?.(row),
             },
         ],

@@ -95,7 +95,7 @@ export const useSalaryGradeTableConfig = ({
                 icon: 'solar:eye-broken',
                 variant: 'soft-info',
                 isNavigation: false,
-                visible: can.view !== false,
+                visible: Boolean(can?.view),
                 onClick: (row) => onView?.(row),
             },
             {
@@ -104,7 +104,7 @@ export const useSalaryGradeTableConfig = ({
                 icon: 'solar:pen-2-broken',
                 variant: 'soft-warning',
                 isNavigation: false,
-                visible: can.update !== false,
+                visible: Boolean(can?.update),
                 onClick: (row) => onEdit?.(row),
             },
             {
@@ -113,7 +113,7 @@ export const useSalaryGradeTableConfig = ({
                 icon: 'solar:copy-broken',
                 variant: 'soft-primary',
                 isNavigation: false,
-                visible: can.create !== false,
+                visible: Boolean(can?.create),
                 onClick: (row) => onClone?.(row),
             },
             {
@@ -122,7 +122,7 @@ export const useSalaryGradeTableConfig = ({
                 icon: 'solar:history-broken',
                 variant: 'soft-secondary',
                 isNavigation: false,
-                visible: can.auditView !== false || can.auditViewModel !== false,
+                visible: Boolean(can?.auditView),
                 onClick: (row) => onHistory?.(row),
             },
             {
@@ -131,7 +131,7 @@ export const useSalaryGradeTableConfig = ({
                 icon: 'solar:trash-bin-trash-broken',
                 variant: 'soft-danger',
                 isNavigation: false,
-                visible: can.delete !== false,
+                visible: Boolean(can?.delete),
                 onClick: (row) => onDelete?.(row),
             },
         ],
