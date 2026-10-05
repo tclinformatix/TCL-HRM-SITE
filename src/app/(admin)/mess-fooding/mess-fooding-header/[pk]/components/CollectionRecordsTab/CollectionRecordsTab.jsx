@@ -1,12 +1,14 @@
 'use client'
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { Col, Row } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 
 import SmartTableSection from '@/components/table/SmartTableSection'
 import BulkUploadModal from '@/components/ui/BulkUploadModal'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterContainer from '@/components/ui/FilterContainer'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -252,20 +254,41 @@ export default function CollectionRecordsTab({
     }
   }
 
+  // Applied filters list for FilterContainer
+  const appliedFilters = useMemo(() => {
+    const list = []
+    if (startDateParam) list.push({ key: 'start_date', label: 'Start Date', value: startDateParam })
+    if (endDateParam) list.push({ key: 'end_date', label: 'End Date', value: endDateParam })
+    if (searchParam) list.push({ key: 'search', label: 'Search', value: searchParam })
+    return list
+  }, [startDateParam, endDateParam, searchParam])
+
+  const handleRemoveFilter = useCallback(
+    (key) => {
+      patchUrl({}, [key, 'page'])
+    },
+    [patchUrl],
+  )
+
   if (!can?.view) {
     return null
   }
 
   return (
     <>
-      {/* Date Range Sub-Filter Row */}
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
-        <div className="d-flex flex-wrap align-items-center gap-2">
-          <span className="fs-12 fw-semibold text-muted text-uppercase me-1">
-            Filter Dates:
-          </span>
-          <div style={{ width: '155px' }}>
+      {/* Standard ERP Filter Container & Action Drawer */}
+      <FilterContainer
+        activeFilterCount={appliedFilters.length}
+        appliedFilters={appliedFilters}
+        onRemoveFilter={handleRemoveFilter}
+        onClearFilters={() => patchUrl({}, ['start_date', 'end_date', 'search', 'page'])}
+        defaultCollapsed={false}
+        collapsible={true}
+      >
+        <Row className="g-2">
+          <Col xs={12} sm={6} md={3}>
             <UniversalDatePicker
+              label="Start Date"
               placeholder="Start Date"
               value={startDateParam}
               min={periodStartDate}
@@ -284,9 +307,10 @@ export default function CollectionRecordsTab({
                 patchUrl({ start_date: val, page: '1' })
               }}
             />
-          </div>
-          <div style={{ width: '155px' }}>
+          </Col>
+          <Col xs={12} sm={6} md={3}>
             <UniversalDatePicker
+              label="End Date"
               placeholder="End Date"
               value={endDateParam}
               min={startDateParam || periodStartDate}
@@ -305,22 +329,40 @@ export default function CollectionRecordsTab({
                 patchUrl({ end_date: val, page: '1' })
               }}
             />
-          </div>
-          {(startDateParam || endDateParam || searchParam) && (
-            <AppButton
-              variant="soft-danger"
-              size="sm"
-              pill
-              onClick={() => {
-                patchUrl({}, ['start_date', 'end_date', 'search', 'page'])
-              }}
+          </Col>
+        </Row>
+        <Row className="mt-2">
+          <Col xs={12}>
+            <FilterActionButtons
+              showCreate={can.create && effectiveCanUpdate}
+              onCreate={createModal.show}
+              createLabel="Add Collection Record"
+              showHistory={Boolean(
+                can.auditView ||
+                can['audit-view'] ||
+                can.auditViewModel ||
+                can['audit-view-model']
+              )}
+              onHistory={recordActions.modelHistoryModal.show}
+              showReset={Boolean(startDateParam || endDateParam || searchParam)}
+              onReset={() => patchUrl({}, ['start_date', 'end_date', 'search', 'page'])}
             >
-              <IconifyIcon icon="solar:restart-broken" className="me-1" />
-              Reset
-            </AppButton>
-          )}
-        </div>
-      </div>
+              {/* Secondary actions placed inside the More Actions Drawer */}
+              {(can.bulk_upload || can['bulk-upload']) && effectiveCanUpdate && (
+                <AppButton
+                  variant="soft-primary"
+                  pill
+                  icon="solar:upload-track-broken"
+                  style={{ height: '34px' }}
+                  onClick={bulkUploadModal.show}
+                >
+                  Bulk Upload
+                </AppButton>
+              )}
+            </FilterActionButtons>
+          </Col>
+        </Row>
+      </FilterContainer>
 
       {/* Main Table */}
       <SmartTableSection
@@ -338,46 +380,6 @@ export default function CollectionRecordsTab({
         searchText={searchParam}
         onSearchChange={(v) => patchUrl({ search: v, page: '1' })}
         totalRecords={pagination.totalRecords}
-        headerActions={
-          <div className="d-flex align-items-center gap-2">
-            {/* Feature Audit History Button */}
-            <ModelHistoryButton
-              show={Boolean(
-                can.auditView ||
-                can['audit-view'] ||
-                can.auditViewModel ||
-                can['audit-view-model']
-              )}
-              onClick={recordActions.modelHistoryModal.show}
-            />
-
-            {/* Bulk Upload Button */}
-            {(can.bulk_upload || can['bulk-upload']) && effectiveCanUpdate && (
-              <AppButton
-                variant="soft-primary"
-                size="sm"
-                pill
-                onClick={bulkUploadModal.show}
-              >
-                <IconifyIcon icon="solar:upload-track-broken" className="me-1" />
-                Bulk Upload
-              </AppButton>
-            )}
-
-            {/* Add Record Button */}
-            {can.create && effectiveCanUpdate && (
-              <AppButton
-                variant="primary"
-                size="sm"
-                pill
-                onClick={createModal.show}
-              >
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                Add Collection Record
-              </AppButton>
-            )}
-          </div>
-        }
       />
 
       {/* Create Debited Record Modal */}
