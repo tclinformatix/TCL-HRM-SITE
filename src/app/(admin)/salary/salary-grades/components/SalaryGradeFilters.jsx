@@ -4,6 +4,7 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const STATUS_OPTIONS = [
     { value: 'true', label: 'Active' },
@@ -114,16 +115,40 @@ const SalaryGradeFilters = ({
                 <Col xs={12} sm={6} md={3} lg={3} className="d-flex">
                     <div className="h-100 w-100 d-flex flex-column">
                         <Form.Label>Min Salary</Form.Label>
-                        <Form.Control
-                            type="number"
-                            placeholder="Min Amount..."
-                            value={localMinSalary}
-                            onChange={(e) => setLocalMinSalary(e.target.value)}
-                            disabled={!company}
-                            min="0"
-                            step="any"
-                            style={{ minHeight: '42px' }}
-                        />
+                        <div className="position-relative d-flex align-items-center w-100">
+                            <Form.Control
+                                type="number"
+                                placeholder="Min Amount..."
+                                value={localMinSalary}
+                                onChange={(e) => setLocalMinSalary(e.target.value)}
+                                disabled={!company}
+                                min="0"
+                                step="any"
+                                style={{ minHeight: '42px', paddingRight: localMinSalary ? '32px' : undefined }}
+                            />
+                            {localMinSalary && (
+                                <button
+                                    type="button"
+                                    className="btn btn-link p-0 position-absolute text-muted text-decoration-none d-flex align-items-center justify-content-center"
+                                    style={{
+                                        right: '10px',
+                                        top: '50%',
+                                        transform: 'translateY(-50%)',
+                                        zIndex: 4,
+                                        width: '20px',
+                                        height: '20px',
+                                        cursor: 'pointer',
+                                    }}
+                                    onClick={() => {
+                                        setLocalMinSalary('');
+                                        onMinSalaryChange('');
+                                    }}
+                                    aria-label="Clear Min Salary"
+                                >
+                                    <IconifyIcon icon="solar:close-circle-bold-duotone" className="fs-16" />
+                                </button>
+                            )}
+                        </div>
                     </div>
                 </Col>
 
@@ -131,16 +156,40 @@ const SalaryGradeFilters = ({
                 <Col xs={12} sm={6} md={3} lg={3} className="d-flex">
                     <div className="h-100 w-100 d-flex flex-column">
                         <Form.Label>Max Salary</Form.Label>
-                        <Form.Control
-                            type="number"
-                            placeholder="Max Amount..."
-                            value={localMaxSalary}
-                            onChange={(e) => setLocalMaxSalary(e.target.value)}
-                            disabled={!company}
-                            min="0"
-                            step="any"
-                            style={{ minHeight: '42px' }}
-                        />
+                        <div className="position-relative d-flex align-items-center w-100">
+                            <Form.Control
+                                type="number"
+                                placeholder="Max Amount..."
+                                value={localMaxSalary}
+                                onChange={(e) => setLocalMaxSalary(e.target.value)}
+                                disabled={!company}
+                                min="0"
+                                step="any"
+                                style={{ minHeight: '42px', paddingRight: localMaxSalary ? '32px' : undefined }}
+                            />
+                            {localMaxSalary && (
+                                <button
+                                    type="button"
+                                    className="btn btn-link p-0 position-absolute text-muted text-decoration-none d-flex align-items-center justify-content-center"
+                                    style={{
+                                        right: '10px',
+                                        top: '50%',
+                                        transform: 'translateY(-50%)',
+                                        zIndex: 4,
+                                        width: '20px',
+                                        height: '20px',
+                                        cursor: 'pointer',
+                                    }}
+                                    onClick={() => {
+                                        setLocalMaxSalary('');
+                                        onMaxSalaryChange('');
+                                    }}
+                                    aria-label="Clear Max Salary"
+                                >
+                                    <IconifyIcon icon="solar:close-circle-bold-duotone" className="fs-16" />
+                                </button>
+                            )}
+                        </div>
                     </div>
                 </Col>
             </Row>
