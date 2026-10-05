@@ -279,6 +279,32 @@ export const salaryStructureApi = {
     },
 
     /**
+     * Compare multiple salary structures.
+     * POST /api/service_payroll/salary-structures/compare/
+     * payload: { structures: [id1, id2, ...], base_salary?: string }
+     */
+    compare: async (payload) => {
+        const body = {
+            structures: Array.isArray(payload.structures)
+                ? payload.structures.map(Number)
+                : [],
+        };
+        if (payload.base_salary && !isNaN(Number(payload.base_salary))) {
+            body.base_salary = String(Number(payload.base_salary));
+        }
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-structures/compare/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(body),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Delete a salary structure.
      */
     delete: async (pk) => {

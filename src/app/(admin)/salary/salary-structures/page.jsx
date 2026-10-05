@@ -23,6 +23,7 @@ import CreateSalaryStructureModal from './modals/CreateSalaryStructureModal';
 import CloneSalaryStructureModal from './modals/CloneSalaryStructureModal';
 import SalaryBreakdownModal from './modals/SalaryBreakdownModal';
 import ValidateSalaryStructureModal from './modals/ValidateSalaryStructureModal';
+import CompareSalaryStructuresModal from './modals/CompareSalaryStructuresModal';
 
 const FEATURE_NAME = 'salary-structures';
 
@@ -137,10 +138,12 @@ export default function SalaryStructuresPage() {
     const cloneModal = useModal();
     const breakdownModal = useModal();
     const validateModal = useModal();
+    const compareModal = useModal();
     const [submitting, setSubmitting] = useState(false);
     const [selectedStructureToClone, setSelectedStructureToClone] = useState(null);
     const [selectedStructureForBreakdown, setSelectedStructureForBreakdown] = useState(null);
     const [selectedStructureForValidation, setSelectedStructureForValidation] = useState(null);
+    const [initialCompareIds, setInitialCompareIds] = useState([]);
 
     const recordActions = useRecordActions({
         modelName: 'Salary Structure',
@@ -168,12 +171,24 @@ export default function SalaryStructuresPage() {
         validateModal.show();
     };
 
-    // 7. Table Configuration (View Details, Breakdown, Validate, Clone, Record History - Edit and Delete handled in Details Page)
+    const handleCompareClick = (row = null) => {
+        if (row?.id) {
+            // Find another structure in list to pair up as initial 2
+            const other = (salaryStructures || []).find((s) => s.id !== row.id);
+            setInitialCompareIds(other ? [row.id, other.id] : [row.id]);
+        } else {
+            setInitialCompareIds((salaryStructures || []).slice(0, 2).map((s) => s.id));
+        }
+        compareModal.show();
+    };
+
+    // 7. Table Configuration (View Details, Breakdown, Validate, Compare, Clone, Record History)
     const { columns, actions } = useSalaryStructureTableConfig({
         can,
         onView: (row) => router.push(`/salary/salary-structures/${row.id}`),
         onBreakdown: handleBreakdownClick,
         onValidate: handleValidateClick,
+        onCompare: handleCompareClick,
         onClone: handleCloneClick,
         onHistory: recordActions.recordHistoryModal.show,
     });
@@ -246,6 +261,7 @@ export default function SalaryStructuresPage() {
                             canCreate={can.create}
                             canAuditViewModel={can.auditViewModel}
                             onCreateClick={createModal.show}
+                            onCompareClick={() => handleCompareClick(null)}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                         />
 
@@ -310,6 +326,17 @@ export default function SalaryStructuresPage() {
                     }}
                     structureId={selectedStructureForValidation?.id}
                     structureName={selectedStructureForValidation?.structure_name}
+                />
+
+                {/* Salary Structures Comparison Modal Dialog */}
+                <CompareSalaryStructuresModal
+                    show={compareModal.open}
+                    onHide={() => {
+                        compareModal.hide();
+                        setInitialCompareIds([]);
+                    }}
+                    availableStructures={salaryStructures || []}
+                    initialSelectedIds={initialCompareIds}
                 />
 
                 {/* Global Delete Confirm & History Modals */}

@@ -21,6 +21,7 @@ import EditSalaryStructureModal from '../modals/EditSalaryStructureModal';
 import CloneSalaryStructureModal from '../modals/CloneSalaryStructureModal';
 import SalaryBreakdownModal from '../modals/SalaryBreakdownModal';
 import ValidateSalaryStructureModal from '../modals/ValidateSalaryStructureModal';
+import CompareSalaryStructuresModal from '../modals/CompareSalaryStructuresModal';
 
 const FEATURE_NAME = 'salary-structures';
 
@@ -49,6 +50,8 @@ export default function SalaryStructureDetailsPage() {
     const cloneModal = useModal();
     const breakdownModal = useModal();
     const validateModal = useModal();
+    const compareModal = useModal();
+    const [peerStructures, setPeerStructures] = useState([]);
 
     // 3. Load Details
     const loadDetails = useCallback(async () => {
@@ -62,9 +65,10 @@ export default function SalaryStructureDetailsPage() {
             const companyId = data?.company_details?.id || data?.company;
             if (companyId) {
                 try {
-                    const [allowRes, deductRes] = await Promise.all([
+                    const [allowRes, deductRes, peerRes] = await Promise.all([
                         salaryStructureApi.getUtils({ company_id: companyId, allowance_type: 'true' }),
                         salaryStructureApi.getUtils({ company_id: companyId, deduction_type: 'true' }),
+                        salaryStructureApi.get({ company_id: companyId, page_size: 50 }).catch(() => null),
                     ]);
 
                     const allowances =
@@ -78,6 +82,9 @@ export default function SalaryStructureDetailsPage() {
                         [];
 
                     setComponentLookup({ allowances, deductions });
+
+                    const peers = peerRes?.results || peerRes?.data?.results || [];
+                    setPeerStructures(peers);
                 } catch (e) {
                     console.warn('Failed to load lookup components:', e);
                 }
@@ -199,10 +206,17 @@ export default function SalaryStructureDetailsPage() {
                         onClick: () => validateModal.show(),
                     },
                     {
+                        key: 'compare',
+                        label: 'Compare Structure',
+                        icon: 'solar:scale-broken',
+                        variant: 'outline-primary',
+                        onClick: () => compareModal.show(),
+                    },
+                    {
                         key: 'breakdown',
                         label: 'Salary Breakdown',
                         icon: 'solar:calculator-minimalistic-broken',
-                        variant: 'outline-primary',
+                        variant: 'outline-secondary',
                         onClick: () => breakdownModal.show(),
                     },
                     {
@@ -456,6 +470,28 @@ export default function SalaryStructureDetailsPage() {
                 onHide={validateModal.hide}
                 structureId={recordId}
                 structureName={details?.structure_name}
+            />
+
+            {/* Salary Structures Comparison Modal Dialog */}
+            <CompareSalaryStructuresModal
+                show={compareModal.open}
+                onHide={compareModal.hide}
+                availableStructures={
+                    peerStructures.length > 0
+                        ? peerStructures
+                        : details
+                        ? [details]
+                        : []
+                }
+                initialSelectedIds={
+                    peerStructures.length > 1
+                        ? [
+                              Number(recordId),
+                              peerStructures.find((s) => String(s.id) !== String(recordId))?.id,
+                          ].filter(Boolean)
+                        : [Number(recordId)]
+                }
+                prefillBaseSalary={details?.base_salary}
             />
         </PageAccessGuard>
     );

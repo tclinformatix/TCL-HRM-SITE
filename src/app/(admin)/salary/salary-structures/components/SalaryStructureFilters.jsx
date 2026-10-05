@@ -4,6 +4,7 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const SALARY_TYPE_OPTIONS = [
     { value: 'BASE_SALARY', label: 'Base Salary' },
@@ -28,6 +29,7 @@ const SalaryStructureFilters = ({
     canCreate = false,
     canAuditViewModel = false,
     onCreateClick = () => {},
+    onCompareClick = () => {},
     onOpenHistory = () => {},
 }) => {
     // Map fields array by queryParamKey for clean and fast field access
@@ -115,6 +117,19 @@ const SalaryStructureFilters = ({
 
             {/* Filter Action Buttons strip auto-extracted by FilterContainer */}
             <FilterActionButtons
+                preActions={
+                    <button
+                        type="button"
+                        className="btn btn-outline-primary d-inline-flex align-items-center gap-1"
+                        style={{ height: '34px' }}
+                        onClick={onCompareClick}
+                        disabled={!company}
+                        title="Compare salary structures side by side"
+                    >
+                        <IconifyIcon icon="solar:scale-broken" className="fs-15" />
+                        <span>Compare Structures</span>
+                    </button>
+                }
                 showReset={true}
                 onReset={onResetFilters}
                 resetDisabled={activeFilterCount === 0}
