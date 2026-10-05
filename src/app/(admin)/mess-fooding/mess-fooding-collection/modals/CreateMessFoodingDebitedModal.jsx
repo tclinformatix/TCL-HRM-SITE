@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { Col, Form, Row, Table, Button, Card } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import CompanyFilter from '@/components/ui/CompanyFilter'
@@ -88,9 +88,11 @@ const CreateMessFoodingDebitedModal = ({
     (p) => String(p.value || p.id) === String(context.pay_period || initialPayPeriod),
   )
 
+  const prevShowRef = useRef(false)
+
   // Initialize on modal open
   useEffect(() => {
-    if (show) {
+    if (show && !prevShowRef.current) {
       const selectedPeriod =
         payPeriodOptions.find((p) => String(p.value || p.id) === String(initialPayPeriod)) ||
         payPeriodOptions[0]
@@ -126,6 +128,7 @@ const CreateMessFoodingDebitedModal = ({
       setEmployeesNext(null)
       setEmployeesHasMore(false)
     }
+    prevShowRef.current = show
   }, [show, preselectedCompany, initialHeader, initialPayPeriod, payPeriodOptions, initialDate])
 
   // Fetch Headers and Employees when Company or Pay Period changes
@@ -370,7 +373,7 @@ const CreateMessFoodingDebitedModal = ({
         handleAddRow()
       }
     } catch (err) {
-      showToast(err.message || 'Failed to save row', 'danger')
+      // Error toast is already displayed by the onSubmit handler
     } finally {
       setSavingRowIdx(null)
     }
@@ -409,11 +412,16 @@ const CreateMessFoodingDebitedModal = ({
     }
   })
 
+  const totalAmount = rows.reduce((acc, r) => acc + (Number(r.amount) || 0), 0)
+  const savedAmount = rows
+    .filter((r) => r.saved)
+    .reduce((acc, r) => acc + (Number(r.amount) || 0), 0)
+
   return (
     <AppModal
       show={show}
       onHide={onHide}
-      title="Add Debited Records"
+      title="Add Collection Records"
       icon="solar:card-send-broken"
       size="xl"
       showFooter={false}
@@ -566,15 +574,18 @@ const CreateMessFoodingDebitedModal = ({
                 <td className="text-center">
                   <div className="d-flex align-items-center justify-content-center gap-1">
                     {row.saved ? (
-                      <span className="badge bg-success text-white px-2 py-1 fs-12 d-flex align-items-center gap-1">
+                      <span
+                        className="btn btn-sm btn-soft-success pe-none d-inline-flex align-items-center gap-1 fw-semibold"
+                        style={{ cursor: 'default' }}
+                      >
                         <IconifyIcon icon="solar:check-circle-bold" className="fs-14" />
                         Saved
                       </span>
                     ) : (
                       <Button
-                        variant="success"
+                        variant="soft-success"
                         size="sm"
-                        className="d-flex align-items-center gap-1 px-2.5 fw-medium"
+                        className="d-inline-flex align-items-center gap-1 px-2.5 fw-semibold"
                         onClick={() => handleSaveRow(idx)}
                         disabled={savingRowIdx === idx || submitting || !context.mess_fooding_header}
                       >
@@ -587,9 +598,9 @@ const CreateMessFoodingDebitedModal = ({
                     )}
 
                     <Button
-                      variant="outline-danger"
+                      variant="soft-danger"
                       size="sm"
-                      className="px-2"
+                      className="d-inline-flex align-items-center justify-content-center px-2"
                       onClick={() => handleRemoveRow(idx)}
                       disabled={savingRowIdx === idx}
                       title="Remove row"
@@ -606,17 +617,26 @@ const CreateMessFoodingDebitedModal = ({
 
       {/* Single Clean Bottom Bar */}
       <div className="d-flex align-items-center justify-content-between pt-3 border-top">
-        <div className="text-muted fs-12">
-          {!context.mess_fooding_header ? (
-            <span className="text-warning">⚠ Please select Mess Fooding Header first.</span>
-          ) : (
-            <span>Auto-attaching header <strong>#{context.mess_fooding_header}</strong> to every row.</span>
+        <div>
+          {!context.mess_fooding_header && (
+            <span className="text-warning fs-12">⚠ Please select Mess Fooding Header first.</span>
           )}
         </div>
 
-        <Button variant="light" size="sm" onClick={onHide} disabled={submitting}>
-          {savedCount > 0 ? 'Done' : 'Close'}
-        </Button>
+        <div className="d-flex align-items-center gap-3">
+          {totalAmount > 0 && (
+            <div className="fs-13 d-flex align-items-center">
+              <span className="text-muted me-2">Total Collection:</span>
+              <span className="fw-bold text-danger font-monospace fs-14">
+                ৳{totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+          )}
+
+          <Button variant="light" size="sm" onClick={onHide} disabled={submitting}>
+            {savedCount > 0 ? 'Done' : 'Close'}
+          </Button>
+        </div>
       </div>
     </AppModal>
   )
