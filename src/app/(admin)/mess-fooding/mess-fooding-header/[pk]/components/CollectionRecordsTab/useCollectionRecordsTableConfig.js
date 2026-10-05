@@ -68,7 +68,7 @@ export const useCollectionRecordsTableConfig = ({
               label: 'Edit',
               icon: 'solar:pen-2-broken',
               variant: 'soft-primary',
-              visible: (row) => Boolean(can?.update && canUpdate && (row?.can_edit ?? true)),
+              visible: Boolean(can?.update && canUpdate),
               onClick: onEdit,
             },
           ]
@@ -80,7 +80,7 @@ export const useCollectionRecordsTableConfig = ({
               label: 'Delete',
               icon: 'solar:trash-bin-trash-broken',
               variant: 'soft-danger',
-              visible: (row) => Boolean(can?.delete && canUpdate && (row?.can_delete ?? true)),
+              visible: Boolean(can?.delete && canUpdate),
               onClick: onDelete,
             },
           ]
