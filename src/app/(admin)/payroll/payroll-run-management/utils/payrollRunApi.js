@@ -283,6 +283,13 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
+    /** Loans and advances this run will deduct — computed by the calculation's own selection. */
+    fetchRecoveryPreview: async (runId) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${runId}/recovery-preview/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
     fetchEmployeesDueLoan: async (companyId) => {
         if (!companyId) {
             throw new Error('company_id is required');
