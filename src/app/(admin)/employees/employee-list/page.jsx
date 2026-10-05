@@ -201,6 +201,7 @@ const EmployeeListPage = () => {
                         />
 
                         <SmartTableSection
+                            guideId="employee.list"
                             data={employees}
                             columns={columns}
                             actions={actions}
@@ -232,6 +233,7 @@ const EmployeeListPage = () => {
                 <ModuleActionModals recordActions={recordActions} />
 
                 <ExportEmployeeReportModal
+                    guideId="employee.export"
                     show={showExportModal}
                     onHide={() => setShowExportModal(false)}
                     selectedCompany={company}

@@ -11,6 +11,8 @@ import path from 'node:path'
 import { chromium } from '@playwright/test'
 
 const sel = (anchor) => `[data-guide="${anchor.replace(/["\\]/g, '\\$&')}"]`
+// Some anchors exist twice (the Add Employee stepper has a mobile and a desktop copy): act on the visible one.
+const visibleSel = (anchor) => `${sel(anchor)} >> visible=true`
 
 // Dev-only chrome and moving parts that should not be in a manual.
 const CLEAN_CSS = `
@@ -91,7 +93,8 @@ async function freshPage(page, guide) {
     await page.waitForURL((u) => u.toString() !== before, { timeout: 20000 })
     entryUrls.set(guide.key, page.url())
   } else {
-    await page.goto(guide.route)
+    // guide-capture=1 is read by pages that lock their own navigation (the Add Employee wizard).
+    await page.goto(`${guide.route}${guide.route.includes('?') ? '&' : '?'}guide-capture=1`)
   }
   await page.evaluate(() => document.documentElement.setAttribute('data-bs-theme', 'light'))
   await page.addStyleTag({ content: CLEAN_CSS })
@@ -105,7 +108,7 @@ async function freshPage(page, guide) {
 }
 
 async function clickAnchor(page, anchor) {
-  const target = page.locator(sel(anchor)).first()
+  const target = page.locator(visibleSel(anchor)).first()
   await target.waitFor({ state: 'visible', timeout: 15000 })
   await target.click()
   await settle(page)
@@ -185,7 +188,7 @@ async function frame(page) {
 
 /** Narrow a frame to a window around one element, so a step's picture shows the step. */
 async function focusClip(page, clip, anchor) {
-  const r = await page.locator(sel(anchor)).first().boundingBox()
+  const r = await page.locator(visibleSel(anchor)).first().boundingBox()
   if (!r) return clip
   // Full width (cutting a form mid-word reads as a broken screenshot); only
   // the height is narrowed to a band around the element.
@@ -241,7 +244,9 @@ export async function captureGuide(page, guide, outDir, log = console.log) {
     for (const [i, step] of flow.steps.entries()) {
       let image = null
       if (step.anchor) {
-        const target = page.locator(sel(step.anchor)).first()
+        const target = page.locator(visibleSel(step.anchor)).first()
+        // Pages that load their data after navigation need a moment before the anchor exists.
+        await target.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {})
         const visible = await target.isVisible().catch(() => false)
         if (visible) {
           await target.scrollIntoViewIfNeeded().catch(() => {})

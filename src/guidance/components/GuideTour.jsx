@@ -20,7 +20,7 @@ import { createPortal } from 'react-dom'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import { useGuidance } from '../GuidanceContext'
-import { useAnchorRect } from '../useAnchorTracking'
+import { useAnchorRect, usePageChanges } from '../useAnchorTracking'
 import GuideText from '../GuideText'
 
 const PAD = 6
@@ -30,22 +30,54 @@ const CARD_WIDTH = 340
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-/** Below the target if it fits, else above, else beside; always inside the viewport. */
-function placeCard(rect, cardHeight) {
+// Open menus and pickers: the card must never sit on top of these.
+const POPUP_SELECTOR =
+  '[data-guide-popup], .dropdown-menu.show, .dropdown-menu-box, .custom-calendar-popover, [role="listbox"]'
+
+/** Viewport rectangles of every visible open menu/picker. */
+function openPopups() {
+  if (typeof document === 'undefined') return []
+  const out = []
+  for (const el of document.querySelectorAll(POPUP_SELECTOR)) {
+    if (el.closest('[data-guide-ui]')) continue
+    const r = el.getBoundingClientRect()
+    if (el.getClientRects().length && r.width > 0 && r.height > 0) out.push(r)
+  }
+  return out
+}
+
+const overlap = (a, b) =>
+  Math.max(0, Math.min(a.left + a.width, b.right) - Math.max(a.left, b.left)) *
+  Math.max(0, Math.min(a.top + a.height, b.bottom) - Math.max(a.top, b.top))
+
+/**
+ * Below the target if it fits, else above, else beside; always inside the
+ * viewport. Of those, the first spot that leaves open dropdowns uncovered wins,
+ * otherwise the one that covers least.
+ */
+function placeCard(rect, cardHeight, popups = []) {
   const vw = window.innerWidth
   const vh = window.innerHeight
   const width = Math.min(CARD_WIDTH, vw - 2 * GAP)
   if (!rect) return { top: Math.max(GAP, (vh - cardHeight) / 2), left: (vw - width) / 2, width }
 
   const clampLeft = (x) => Math.min(Math.max(GAP, x), vw - width - GAP)
-  const below = rect.top + rect.height + PAD + GAP
-  const above = rect.top - PAD - GAP - cardHeight
-  if (below + cardHeight <= vh - GAP) return { top: below, left: clampLeft(rect.left), width }
-  if (above >= GAP) return { top: above, left: clampLeft(rect.left), width }
+  const clampTop = (y) => Math.min(Math.max(GAP, y), vh - cardHeight - GAP)
   const right = rect.left + rect.width + PAD + GAP
-  const top = Math.min(Math.max(GAP, rect.top), vh - cardHeight - GAP)
-  if (right + width <= vw - GAP) return { top, left: right, width }
-  return { top, left: clampLeft(rect.left - PAD - GAP - width), width }
+  const candidates = [
+    { top: rect.top + rect.height + PAD + GAP, left: clampLeft(rect.left), fits: rect.top + rect.height + PAD + GAP + cardHeight <= vh - GAP },
+    { top: rect.top - PAD - GAP - cardHeight, left: clampLeft(rect.left), fits: rect.top - PAD - GAP - cardHeight >= GAP },
+    { top: clampTop(rect.top), left: right, fits: right + width <= vw - GAP },
+    { top: clampTop(rect.top), left: clampLeft(rect.left - PAD - GAP - width), fits: true },
+  ]
+  const boxOf = (c) => ({ top: c.top, left: c.left, width, height: cardHeight })
+  const cost = (c) => popups.reduce((sum, p) => sum + overlap(boxOf(c), p), 0)
+
+  const fitting = candidates.filter((c) => c.fits)
+  const free = fitting.find((c) => cost(c) === 0)
+  const best = free || [...candidates].sort((x, y) => cost(x) - cost(y))[0]
+  const { top, left } = best
+  return { top: Math.min(Math.max(GAP, top), vh - cardHeight - GAP), left, width }
 }
 
 const GuideTour = () => {
@@ -56,6 +88,18 @@ const GuideTour = () => {
   const { element, rect } = useAnchorRect(step.anchor)
   const cardRef = useRef(null)
   const [cardHeight, setCardHeight] = useState(180)
+  const [popups, setPopups] = useState([])
+
+  // A dropdown opening (or closing) under the highlighted field moves the card.
+  const trackPopups = useCallback(() => {
+    const next = openPopups()
+    setPopups((prev) =>
+      prev.length === next.length && prev.every((r, i) => r.top === next[i].top && r.left === next[i].left && r.width === next[i].width && r.height === next[i].height)
+        ? prev
+        : next
+    )
+  }, [])
+  usePageChanges(trackPopups, true)
 
   const next = useCallback(() => (isLast ? g.endTour() : g.goToStep(tour.index + 1)), [isLast, g, tour.index])
   const back = useCallback(() => tour.index > 0 && g.goToStep(tour.index - 1), [g, tour.index])
@@ -105,7 +149,7 @@ const GuideTour = () => {
   }, [step, element])
 
   const waiting = Boolean(step.anchor && !element)
-  const pos = placeCard(waiting ? null : rect, cardHeight)
+  const pos = placeCard(waiting ? null : rect, cardHeight, popups)
 
   return createPortal(
     <div className="guide-tour" data-guide-ui="true">

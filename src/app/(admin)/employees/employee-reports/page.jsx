@@ -17,6 +17,7 @@ const EmployeeReportsPage = () => (
   <ReportHub
     reportApi={employeeReportApi}
     featureName="employee-reports"
+    guideId="employee-reports"
     title="Employee Reports"
     subName="Employees"
     companyNameKey="name"

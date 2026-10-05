@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { guideAnchor } from '@/guidance/anchor';
 import { Row, Col, Form, Spinner } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import TextFormInput from '@/components/form/TextFormInput';
@@ -59,7 +60,7 @@ const SalaryStructureStep = ({
         <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
       </Col>
 
-      <Col lg={12}>
+      <Col lg={12} {...guideAnchor('add-employee.field.salary_structure')}>
         <div className="mb-2">
           <label htmlFor="salary_structure" className="form-label fw-semibold text-dark fs-13">Salary Structure *</label>
           <Controller
@@ -94,7 +95,7 @@ const SalaryStructureStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.salary_effective_from')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -107,7 +108,7 @@ const SalaryStructureStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.salary_effective_to')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -147,7 +148,7 @@ const SalaryStructureStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.custom_base_salary')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -163,7 +164,7 @@ const SalaryStructureStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.custom_hourly_rate')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -179,7 +180,7 @@ const SalaryStructureStep = ({
         </div>
       </Col>
 
-      <Col lg={12} className="mt-3">
+      <Col lg={12} className="mt-3" {...guideAnchor('add-employee.field.salary_remarks')}>
         <div className="mb-2">
           <TextAreaFormInput
             control={control}

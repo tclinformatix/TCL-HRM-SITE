@@ -7,6 +7,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { workingLocationTransferManagementApi } from '../utils/workingLocationTransferManagementApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const EditWorkingLocationTransferManagementModal = ({
     show,
@@ -105,6 +106,7 @@ const EditWorkingLocationTransferManagementModal = ({
 
     return (
         <AppModal
+            guideId="employee-working-location-transfer-management.edit"
             show={show}
             onHide={onHide}
             title="Edit Working Location Transfer"
@@ -138,7 +140,7 @@ const EditWorkingLocationTransferManagementModal = ({
 
                     {/* 1. Destination Working Location */}
                     {locationField && (
-                        <Col md={8}>
+                        <Col md={8} {...guideAnchor('employee-working-location-transfer-management.edit.field.destination_working_location')}>
                             <Form.Group>
                                 <Form.Label className="fs-13 fw-semibold">
                                     Destination Working Location <span className="text-danger">*</span>
@@ -179,7 +181,7 @@ const EditWorkingLocationTransferManagementModal = ({
                     )}
 
                     {/* 2. Transfer Effective Date */}
-                    <Col md={4}>
+                    <Col md={4} {...guideAnchor('employee-working-location-transfer-management.edit.field.transfer_date')}>
                         <Form.Group>
                             <Form.Label className="fs-13 fw-semibold">
                                 Transfer Date <span className="text-danger">*</span>
@@ -198,7 +200,7 @@ const EditWorkingLocationTransferManagementModal = ({
                     </Col>
 
                     {/* 3. Reason for Transfer */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('employee-working-location-transfer-management.edit.field.transfer_reason_justification')}>
                         <Form.Group>
                             <Form.Label className="fs-13 fw-semibold">
                                 Transfer Reason & Justification <span className="text-danger">*</span>

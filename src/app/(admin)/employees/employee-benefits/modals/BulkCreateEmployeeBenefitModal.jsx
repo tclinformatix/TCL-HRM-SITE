@@ -11,6 +11,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { employeeBenefitApi } from '../utils/employeeBenefitApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const BulkCreateEmployeeBenefitModal = ({
     show,
@@ -266,6 +267,7 @@ const BulkCreateEmployeeBenefitModal = ({
 
     return (
         <AppModal
+            guideId="employee-allowances.bulk-create"
             show={show}
             onHide={onHide}
             title="Bulk Assign Employee Benefits"
@@ -288,7 +290,7 @@ const BulkCreateEmployeeBenefitModal = ({
                 )}
 
                 {/* 2. Mode Navigation Tabs */}
-                <Nav variant="pills" className="bg-light p-1 rounded-3 nav-justified">
+                <Nav {...guideAnchor('employee-allowances.bulk-create.tabs')} variant="pills" className="bg-light p-1 rounded-3 nav-justified">
                     <Nav.Item>
                         <Nav.Link
                             active={activeTab === 'batch'}
@@ -316,7 +318,7 @@ const BulkCreateEmployeeBenefitModal = ({
                     <Card className="border shadow-none mb-0">
                         <Card.Body className="p-3">
                             <Row className="g-3 mb-3">
-                                <Col md={4}>
+                                <Col md={4} {...guideAnchor('employee-allowances.bulk-create.field.benefit_allowance_type')}>
                                     <UniversalSearchableDropdown
                                         label="Benefit / Allowance Type"
                                         required
@@ -334,7 +336,7 @@ const BulkCreateEmployeeBenefitModal = ({
                                         <div className="text-danger fs-12 mt-1">Benefit type is required.</div>
                                     )}
                                 </Col>
-                                <Col md={4}>
+                                <Col md={4} {...guideAnchor('employee-allowances.bulk-create.field.effective_from')}>
                                     <Form.Group>
                                         <Form.Label className="fw-medium">
                                             Effective From <span className="text-danger">*</span>
@@ -350,7 +352,7 @@ const BulkCreateEmployeeBenefitModal = ({
                                         />
                                     </Form.Group>
                                 </Col>
-                                <Col md={4}>
+                                <Col md={4} {...guideAnchor('employee-allowances.bulk-create.field.amount_bdt')}>
                                     <Form.Group>
                                         <Form.Label className="fw-medium">
                                             Amount (BDT) <span className="text-danger">*</span>
@@ -380,6 +382,7 @@ const BulkCreateEmployeeBenefitModal = ({
                                 )}
                             </Form.Label>
 
+                            <div {...guideAnchor('employee-allowances.bulk-create.field.employees')}>
                             <SearchableCheckboxList
                                 items={checkboxItems}
                                 selectedIds={selectedEmployeeIds}
@@ -419,6 +422,7 @@ const BulkCreateEmployeeBenefitModal = ({
                                         : 'No active employees found.'
                                 }
                             />
+                            </div>
                             {validated && selectedEmployeeIds.length === 0 && (
                                 <div className="text-danger fs-12 mt-1">
                                     Please select at least one employee.

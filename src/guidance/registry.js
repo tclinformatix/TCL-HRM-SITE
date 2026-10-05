@@ -32,6 +32,21 @@ export const GUIDE_LOADERS = {
   'company-relationship': () => import('./content/business-company/company-relationship.guide.js'),
   'company-relationship/detail': () => import('./content/business-company/company-relationship.detail.guide.js'),
   'company/detail': () => import('./content/business-company/company.detail.guide.js'),
+  'add-employee': () => import('./content/employees/add-employee.guide.js'),
+  employee: () => import('./content/employees/employee.guide.js'),
+  'employee/detail': () => import('./content/employees/employee.detail.guide.js'),
+  'employee-salary-structures': () => import('./content/employees/employee-salary-structures.guide.js'),
+  'employee-salary-structures/detail': () => import('./content/employees/employee-salary-structures.detail.guide.js'),
+  'employee-allowances': () => import('./content/employees/employee-allowances.guide.js'),
+  'employee-allowances/detail': () => import('./content/employees/employee-allowances.detail.guide.js'),
+  'employee-deductions': () => import('./content/employees/employee-deductions.guide.js'),
+  'employee-deductions/detail': () => import('./content/employees/employee-deductions.detail.guide.js'),
+  'employee-hierarchy': () => import('./content/employees/employee-hierarchy.guide.js'),
+  'employee-working-location-transfer-request': () => import('./content/employees/employee-working-location-transfer-request.guide.js'),
+  'employee-working-location-transfer-request/detail': () => import('./content/employees/employee-working-location-transfer-request.detail.guide.js'),
+  'employee-working-location-transfer-management': () => import('./content/employees/employee-working-location-transfer-management.guide.js'),
+  'employee-working-location-transfer-management/detail': () => import('./content/employees/employee-working-location-transfer-management.detail.guide.js'),
+  'employee-reports': () => import('./content/employees/employee-reports.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

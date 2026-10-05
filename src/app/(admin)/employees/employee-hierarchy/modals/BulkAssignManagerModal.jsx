@@ -6,6 +6,7 @@ import AppModal from '@/components/ui/AppModal'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * Assign one manager to several employees at once.
@@ -75,6 +76,7 @@ const BulkAssignManagerModal = ({
 
   return (
     <AppModal
+      guideId="employee-hierarchy.bulk-assign"
       show={show}
       onHide={onHide}
       title="Bulk Assign Manager"
@@ -102,7 +104,7 @@ const BulkAssignManagerModal = ({
       </Alert>
 
       <Row className="g-3">
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('employee-hierarchy.bulk-assign.field.manager')}>
           <Form.Label>Manager</Form.Label>
           <UniversalSearchableDropdown
             options={managerField?.options || []}
@@ -121,7 +123,7 @@ const BulkAssignManagerModal = ({
           {errors.manager && <div className="text-danger mt-1 small fw-semibold">{errors.manager}</div>}
         </Col>
 
-        <Col md={3}>
+        <Col md={3} {...guideAnchor('employee-hierarchy.bulk-assign.field.level')}>
           <Form.Label>
             Level <span className="text-danger">*</span>
           </Form.Label>
@@ -135,7 +137,7 @@ const BulkAssignManagerModal = ({
           {errors.level && <div className="text-danger mt-1 small fw-semibold">{errors.level}</div>}
         </Col>
 
-        <Col md={3} className="d-flex align-items-center pt-3">
+        <Col md={3} className="d-flex align-items-center pt-3" {...guideAnchor('employee-hierarchy.bulk-assign.field.primary_line')}>
           <Form.Check
             type="switch"
             id="bulk-is-primary"
@@ -145,7 +147,7 @@ const BulkAssignManagerModal = ({
           />
         </Col>
 
-        <Col xs={12}>
+        <Col xs={12} {...guideAnchor('employee-hierarchy.bulk-assign.field.employees')}>
           <Form.Label>
             Employees <span className="text-danger">*</span>
           </Form.Label>

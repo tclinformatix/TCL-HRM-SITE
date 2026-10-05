@@ -5,6 +5,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import AppButton from '@/components/ui/AppButton';
+import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * Filter bar for the reporting-hierarchy module.
@@ -13,6 +14,14 @@ import AppButton from '@/components/ui/AppButton';
  * selector, the cascading dropdowns produced by `useDependencyDropdowns`, then a
  * standard action row.
  */
+// Literal strings so the guide anchor check can find them in the source.
+const FILTER_ANCHORS = {
+  location_id: 'employee-hierarchy.filter.location',
+  department_id: 'employee-hierarchy.filter.department',
+  designation_id: 'employee-hierarchy.filter.designation',
+  employee_id: 'employee-hierarchy.filter.employee',
+};
+
 const HierarchyFilters = ({
     companyOptions = [],
     company = '',
@@ -40,7 +49,7 @@ const HierarchyFilters = ({
             onRemoveFilter={handleRemoveFilter}
         >
             <Row className="row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-2 align-items-end">
-                <Col>
+                <Col {...guideAnchor('employee-hierarchy.filter.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -54,7 +63,7 @@ const HierarchyFilters = ({
                     const isStatic = field.apiKey === 'static';
 
                     return (
-                        <Col key={field.queryParamKey}>
+                        <Col key={field.queryParamKey} {...guideAnchor(FILTER_ANCHORS[field.queryParamKey])}>
                             <SearchableFilterDropdown
                                 label={field.label}
                                 options={field.options}
@@ -77,6 +86,7 @@ const HierarchyFilters = ({
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
+                        guideId="employee-hierarchy.filters"
                         showReset
                         onReset={onResetFilters}
                         resetDisabled={activeFilterCount === 0}
@@ -92,6 +102,7 @@ const HierarchyFilters = ({
                                 <AppButton
                                     variant="outline-primary"
                                     onClick={onBulkAssign}
+                                    {...guideAnchor('employee-hierarchy.bulk-assign-button')}
                                     disabled={!company || utilsLoading}
                                     icon="solar:users-group-two-rounded-broken"
                                 >
@@ -100,6 +111,7 @@ const HierarchyFilters = ({
                                 <AppButton
                                     variant="outline-primary"
                                     onClick={onReassignManager}
+                                    {...guideAnchor('employee-hierarchy.reassign-button')}
                                     disabled={!company || utilsLoading}
                                     icon="solar:transfer-horizontal-broken"
                                 >

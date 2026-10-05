@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { guideAnchor } from '@/guidance/anchor';
 import { Row, Col, Form, InputGroup } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import Image from 'next/image';
@@ -99,7 +100,7 @@ const BasicInfoStep = ({
         <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_company')}>
         <div className="mb-2">
           <Controller
             name="employee_company"
@@ -126,7 +127,7 @@ const BasicInfoStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_appointment_location')}>
         <div className="mb-2">
           <label htmlFor="employee_appointment_location" className="form-label fw-semibold text-dark fs-13">Appointment Location *</label>
           <Controller
@@ -161,7 +162,7 @@ const BasicInfoStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_working_location')}>
         <div className="mb-2">
           <label htmlFor="employee_working_location" className="form-label fw-semibold text-dark fs-13">Working Location *</label>
           <Controller
@@ -193,7 +194,7 @@ const BasicInfoStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_salary_location')}>
         <div className="mb-2">
           <label htmlFor="employee_salary_location" className="form-label fw-semibold text-dark fs-13">Salary Location (Optional)</label>
           <Controller
@@ -223,7 +224,7 @@ const BasicInfoStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_department')}>
         <div className="mb-2">
           <label htmlFor="employee_department" className="form-label fw-semibold text-dark fs-13">Department *</label>
           <Controller
@@ -258,7 +259,7 @@ const BasicInfoStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_designation')}>
         <div className="mb-2">
           <label htmlFor="employee_designation" className="form-label fw-semibold text-dark fs-13">Designation *</label>
           <Controller
@@ -293,7 +294,7 @@ const BasicInfoStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_id')}>
         <div className="mb-2">
           <label htmlFor="employee_id" className="form-label fw-semibold text-dark fs-13">Employee ID *</label>
           <div className="position-relative d-flex align-items-center">
@@ -334,6 +335,7 @@ const BasicInfoStep = ({
                   cursor: (isGeneratingId || !selectedCompany || (!selectedAppointmentLocation && !selectedWorkingLocation)) ? 'not-allowed' : 'pointer'
                 }}
                 onClick={handleManualGenerateEmployeeId}
+                {...guideAnchor('add-employee.field.employee_id_generate')}
                 disabled={isGeneratingId || !selectedCompany || (!selectedAppointmentLocation && !selectedWorkingLocation)}
                 title="Generate new employee ID"
               >
@@ -373,7 +375,7 @@ const BasicInfoStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_status')}>
         <div className="mb-2">
           <label htmlFor="employee_status" className="form-label fw-semibold text-dark fs-13">Employment Status *</label>
           <Controller
@@ -411,7 +413,7 @@ const BasicInfoStep = ({
         <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_first_name')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -423,7 +425,7 @@ const BasicInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_middle_name')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -434,7 +436,7 @@ const BasicInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_last_name')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -447,7 +449,7 @@ const BasicInfoStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_hiring_date')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -459,7 +461,7 @@ const BasicInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_joining_date')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -472,7 +474,7 @@ const BasicInfoStep = ({
         </div>
       </Col>
       {employeeStatus === 'Resigned' && (
-        <Col lg={6}>
+        <Col lg={6} {...guideAnchor('add-employee.field.employee_resigned_date')}>
           <div className="mb-2">
             <TextFormInput
               control={control}
@@ -486,7 +488,7 @@ const BasicInfoStep = ({
         </Col>
       )}
       {employeeStatus === 'Terminated' && (
-        <Col lg={6}>
+        <Col lg={6} {...guideAnchor('add-employee.field.employee_termination_date')}>
           <div className="mb-2">
             <TextFormInput
               control={control}
@@ -500,7 +502,7 @@ const BasicInfoStep = ({
         </Col>
       )}
       {employeeStatus === 'Retired' && (
-        <Col lg={6}>
+        <Col lg={6} {...guideAnchor('add-employee.field.employee_retired_date')}>
           <div className="mb-2">
             <TextFormInput
               control={control}
@@ -514,7 +516,7 @@ const BasicInfoStep = ({
         </Col>
       )}
       {employeeStatus === 'Inactive' && (
-        <Col lg={6}>
+        <Col lg={6} {...guideAnchor('add-employee.field.employee_inactive_date')}>
           <div className="mb-2">
             <TextFormInput
               control={control}
@@ -529,7 +531,7 @@ const BasicInfoStep = ({
       )}
 
       {/* Photo Upload Section */}
-      <Col lg={12}>
+      <Col lg={12} {...guideAnchor('add-employee.field.employee_photo')}>
         <div className="mb-2">
           <label htmlFor="employee_photo" className="form-label fw-semibold text-dark fs-13">Employee Photo</label>
           <Form.Control

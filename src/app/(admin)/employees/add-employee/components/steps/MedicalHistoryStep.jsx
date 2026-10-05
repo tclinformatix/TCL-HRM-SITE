@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { guideAnchor } from '@/guidance/anchor';
 import { Row, Col, Form } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import TextAreaFormInput from '@/components/form/TextAreaFormInput';
@@ -59,8 +60,8 @@ const MedicalHistoryStep = ({
       </Col>
 
       {/* Interactive Condition Cards Grid */}
-      {conditionsList.map(condition => (
-        <Col md={6} key={condition.key}>
+      {conditionsList.map((condition, index) => (
+        <Col md={6} key={condition.key} {...(index === 0 ? guideAnchor('add-employee.field.medical_conditions') : {})}>
           <Controller
             name={condition.key}
             control={control}
@@ -169,7 +170,7 @@ const MedicalHistoryStep = ({
           />
         </Col>
       ))}
-      <Col lg={12} className="mt-3">
+      <Col lg={12} className="mt-3" {...guideAnchor('add-employee.field.allergy_history')}>
         <div className="mb-2">
           <TextAreaFormInput
             control={control}

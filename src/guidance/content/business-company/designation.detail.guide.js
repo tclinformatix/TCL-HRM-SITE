@@ -110,6 +110,7 @@ export default defineGuide({
           title: 'Open the form',
           text: 'Click **Assign Employee**.',
           result: 'The **Assign Employee** form opens.',
+          next: 'click',
         },
         {
           anchor: 'designation/detail.assign.field.employee',

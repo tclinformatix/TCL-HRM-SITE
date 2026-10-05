@@ -28,6 +28,7 @@ import CustomRangeExportModal from '@/app/(admin)/attendance/record-attendance/m
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { guideAnchor } from '@/guidance/anchor';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
@@ -863,6 +864,8 @@ const EmployeeDetailsPage = () => {
                         modelName="Employee"
                         title={employeeData ? `${employeeData.contact_information?.employee_id_details?.employee_full_name || [employeeData.employee_first_name, employeeData.employee_middle_name, employeeData.employee_last_name].filter(Boolean).join(' ')}` : 'Employee Details'}
                         subTitle={employeeData ? `Employee ID: ${employeeData.employee_id}` : ''}
+                        guideKey="employee/detail"
+                        guideId="employee/detail.header"
                         fallbackUrl="/employees/employee-hierarchy"
                         canDelete={uiPermissions.canDelete}
                         onDelete={handleHeaderDelete}

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { guideAnchor } from '@/guidance/anchor';
 import { Row, Col, Form } from 'react-bootstrap';
 import { Controller, useWatch } from 'react-hook-form';
 import TextAreaFormInput from '@/components/form/TextAreaFormInput';
@@ -54,7 +55,7 @@ const PoliceCaseStep = ({
         </div>
       </Col>
 
-      <Col lg={12}>
+      <Col lg={12} {...guideAnchor('add-employee.field.police_case_history')}>
         <div className="mb-2">
           <Controller
             name="police_case_history"
@@ -80,7 +81,7 @@ const PoliceCaseStep = ({
       </Col>
 
       {hasPoliceCaseHistory && (
-        <Col lg={12} className="mt-2">
+        <Col lg={12} className="mt-2" {...guideAnchor('add-employee.field.police_case_description')}>
           <div className="mb-2">
             <TextAreaFormInput
               control={control}

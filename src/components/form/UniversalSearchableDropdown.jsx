@@ -748,6 +748,7 @@ const UniversalSearchableDropdown = ({
   const menuContent = (
     <div
       ref={menuRef}
+      data-guide-popup="true"
       style={{
         ...menuStyle,
         display: 'flex',

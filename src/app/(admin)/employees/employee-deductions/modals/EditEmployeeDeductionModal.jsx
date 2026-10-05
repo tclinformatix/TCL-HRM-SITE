@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, Card } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { guideAnchor } from '@/guidance/anchor';
 
 const EditEmployeeDeductionModal = ({
     show,
@@ -79,6 +80,7 @@ const EditEmployeeDeductionModal = ({
 
     return (
         <AppModal
+            guideId="employee-deductions.edit"
             show={show}
             onHide={onHide}
             title="Edit Employee Deduction"
@@ -120,7 +122,7 @@ const EditEmployeeDeductionModal = ({
                     </Col>
 
                     {/* 1. Deduction Type Dropdown */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-deductions.edit.field.deduction_type')}>
                         <UniversalSearchableDropdown
                             label="Deduction Type"
                             required
@@ -134,7 +136,7 @@ const EditEmployeeDeductionModal = ({
                     </Col>
 
                     {/* 2. Amount */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-deductions.edit.field.amount')}>
                         <Form.Group controlId="edit-deduction-amount">
                             <Form.Label className="fs-13 fw-semibold">
                                 Deduction Amount <span className="text-danger">*</span>
@@ -156,7 +158,7 @@ const EditEmployeeDeductionModal = ({
                     </Col>
 
                     {/* 3. Effective Dates */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-deductions.edit.field.effective_from')}>
                         <Form.Group controlId="edit-deduction-effective-from">
                             <Form.Label className="fs-13 fw-semibold">
                                 Effective From <span className="text-danger">*</span>
@@ -174,7 +176,7 @@ const EditEmployeeDeductionModal = ({
                         </Form.Group>
                     </Col>
 
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-deductions.edit.field.effective_to')}>
                         <Form.Group controlId="edit-deduction-effective-to">
                             <Form.Label className="fs-13 fw-semibold text-muted">
                                 Effective To (Optional)
@@ -189,7 +191,7 @@ const EditEmployeeDeductionModal = ({
                     </Col>
 
                     {/* 4. Active Status Switch */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('employee-deductions.edit.field.is_active')}>
                         <Form.Group className="d-flex align-items-center gap-2">
                             <Form.Check
                                 type="switch"
@@ -202,7 +204,7 @@ const EditEmployeeDeductionModal = ({
                     </Col>
 
                     {/* 5. Remarks */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('employee-deductions.edit.field.remarks')}>
                         <Form.Group controlId="edit-deduction-remarks">
                             <Form.Label className="fs-13 fw-semibold text-muted">
                                 Remarks (Optional)

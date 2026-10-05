@@ -81,7 +81,10 @@ function isFree(x, y, own) {
  *  1. a field: straight after its label text, like a conventional help icon;
  *  2. a small control (button, tab): just after it, vertically centred --
  *     only if that spot is empty, so it never touches the next button;
- *  3. otherwise: half over the element's top-right corner, like a badge.
+ *  3. just above the element's top-right corner, if that spot is empty;
+ *  4. otherwise: half over the corner, like a badge.
+ * Never sits over the element itself unless nothing else is free, so it does
+ * not cover a dropdown arrow or a search box.
  */
 function beaconPosition(el, v) {
   const label = el.querySelector('label, .form-label')
@@ -94,6 +97,8 @@ function beaconPosition(el, v) {
   if (h < 40 && after.left + SIZE <= window.innerWidth - EDGE && isFree(after.left + SIZE / 2, after.top + SIZE / 2, el)) {
     return clampPos(after)
   }
+  const above = { top: v.top - SIZE - 2, left: v.right - SIZE - 2 }
+  if (above.top >= EDGE && isFree(above.left + SIZE / 2, above.top + SIZE / 2, el)) return above
   return clampPos({ top: v.top - SIZE / 2, left: v.right - SIZE / 2 - 2 })
 }
 

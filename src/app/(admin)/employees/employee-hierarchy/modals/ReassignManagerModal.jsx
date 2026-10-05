@@ -5,6 +5,7 @@ import { Alert, Col, Form, Row } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * Move every direct report of one manager to another -- the leaver workflow.
@@ -52,6 +53,7 @@ const ReassignManagerModal = ({
 
   return (
     <AppModal
+      guideId="employee-hierarchy.reassign"
       show={show}
       onHide={onHide}
       title="Reassign Direct Reports"
@@ -77,7 +79,7 @@ const ReassignManagerModal = ({
       </Alert>
 
       <Row className="g-3">
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('employee-hierarchy.reassign.field.current_manager')}>
           <Form.Label>
             Current Manager <span className="text-danger">*</span>
           </Form.Label>
@@ -100,7 +102,7 @@ const ReassignManagerModal = ({
           )}
         </Col>
 
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('employee-hierarchy.reassign.field.new_manager')}>
           <Form.Label>
             New Manager {!leaveUnassigned && <span className="text-danger">*</span>}
           </Form.Label>
@@ -124,7 +126,7 @@ const ReassignManagerModal = ({
           )}
         </Col>
 
-        <Col xs={12}>
+        <Col xs={12} {...guideAnchor('employee-hierarchy.reassign.field.leave_unassigned')}>
           <Form.Check
             type="switch"
             id="reassign-leave-unassigned"

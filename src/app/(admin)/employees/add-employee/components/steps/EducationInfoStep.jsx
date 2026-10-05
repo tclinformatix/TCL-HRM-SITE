@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { guideAnchor } from '@/guidance/anchor';
 import { Row, Col, Form, Spinner } from 'react-bootstrap';
 import { Controller, useWatch } from 'react-hook-form';
 import TextFormInput from '@/components/form/TextFormInput';
@@ -64,7 +65,7 @@ const EducationInfoStep = ({
         <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_highest_achieved_degree')}>
         <div className="mb-2">
           <label htmlFor="employee_highest_achieved_degree" className="form-label fw-semibold text-dark fs-13">Highest Degree *</label>
           <Controller
@@ -91,7 +92,7 @@ const EducationInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={12}>
+      <Col lg={12} {...guideAnchor('add-employee.field.employee_highest_achieving_institution_name')}>
         <div className="mb-2">
           <TextFormInput
             control={control}

@@ -12,12 +12,14 @@ import CustomColumnPicker from './CustomColumnPicker';
 import { employeeApi } from '../utils/employeeApi';
 import { downloadBlobResponse } from '@/utils/downloadBlob';
 import { showToast } from '@/utils/toast';
+import { guideAnchor } from '@/guidance/anchor';
 
 const CUSTOM_REPORT_TYPE = 'employee_custom';
 
 const ExportEmployeeReportModal = ({
     show,
     onHide,
+    guideId,
     selectedCompany = '',
     companies = [],
     uiPermissions = {},
@@ -258,6 +260,7 @@ const ExportEmployeeReportModal = ({
                 className="arrow-none d-inline-flex align-items-center gap-1 px-3"
                 style={{ minHeight: '34px' }}
                 disabled={submitting || loadingUtils}
+                {...guideAnchor('employee.export.export-button')}
             >
                 {submitting ? (
                     <Spinner animation="border" size="sm" className="me-1" />
@@ -301,6 +304,7 @@ const ExportEmployeeReportModal = ({
             cancelLabel="Close"
             extraRight={exportDropdown}
             submitting={submitting}
+            guideId={guideId}
         >
             {/* Header info banner */}
             <div className="text-center mb-3">
@@ -324,7 +328,7 @@ const ExportEmployeeReportModal = ({
             ) : (
                 <Row className="g-3">
                     {/* Report Type */}
-                    <Col xs={12}>
+                    <Col xs={12} {...guideAnchor('employee.export.field.report_type')}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13 mb-1">
                                 Report Type <span className="text-danger">*</span>
@@ -358,7 +362,7 @@ const ExportEmployeeReportModal = ({
                     )}
 
                     {/* Locations */}
-                    <Col xs={12} md={6}>
+                    <Col xs={12} md={6} {...guideAnchor('employee.export.field.locations')}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13 mb-1">
                                 Locations <span className="text-muted fw-normal">(Optional)</span>
@@ -382,7 +386,7 @@ const ExportEmployeeReportModal = ({
                     </Col>
 
                     {/* Departments */}
-                    <Col xs={12} md={6}>
+                    <Col xs={12} md={6} {...guideAnchor('employee.export.field.departments')}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13 mb-1">
                                 Departments <span className="text-muted fw-normal">(Optional)</span>
@@ -406,7 +410,7 @@ const ExportEmployeeReportModal = ({
                     </Col>
 
                     {/* Statuses (Static with frontend search) */}
-                    <Col xs={12}>
+                    <Col xs={12} {...guideAnchor('employee.export.field.statuses')}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13 mb-1">
                                 Statuses <span className="text-muted fw-normal">(Optional)</span>
@@ -430,7 +434,7 @@ const ExportEmployeeReportModal = ({
                     </Col>
 
                     {/* Hiring Start Date & End Date */}
-                    <Col xs={12} md={6}>
+                    <Col xs={12} md={6} {...guideAnchor('employee.export.field.hiring_start')}>
                         <UniversalDatePicker
                             label="Hiring Start Date"
                             value={hiringStartDate}
@@ -440,7 +444,7 @@ const ExportEmployeeReportModal = ({
                         />
                     </Col>
 
-                    <Col xs={12} md={6}>
+                    <Col xs={12} md={6} {...guideAnchor('employee.export.field.hiring_end')}>
                         <UniversalDatePicker
                             label="Hiring End Date"
                             value={hiringEndDate}

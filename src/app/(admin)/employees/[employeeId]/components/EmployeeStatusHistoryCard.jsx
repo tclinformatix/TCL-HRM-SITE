@@ -1,5 +1,7 @@
 'use client';
 
+import { guideAnchor } from '@/guidance/anchor';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { Table } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -81,6 +83,7 @@ const EmployeeStatusHistoryCard = ({ employeeId }) => {
     return (
         <div
             className="mb-4"
+            {...guideAnchor('employee/detail.status-history')}
             style={{
                 borderRadius: '8px',
                 border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',

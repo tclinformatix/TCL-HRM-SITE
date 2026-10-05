@@ -243,6 +243,7 @@ export default function EmployeeBenefitsPage() {
 
                         {/* Enterprise Smart Table Section */}
                         <SmartTableSection
+                            guideId="employee-allowances.list"
                             title="Employee Benefits"
                             searchPlaceholder="Search by employee name, id..."
                             data={benefits}
