@@ -33,11 +33,6 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
             const initialRebateIds = Array.isArray(initialData.apply_rebate_for_employees)
                 ? initialData.apply_rebate_for_employees.map(emp => String(emp.employee_id || emp.id || emp))
                 : [];
-            // The run detail returns these as `skip_loan_for_employees`, a list of
-            // { employee_id, name }; the checkbox list works in employee_id strings.
-            const initialSkipLoanIds = Array.isArray(initialData.skip_loan_for_employees)
-                ? initialData.skip_loan_for_employees.map(emp => String(emp.employee_id || emp.id || emp))
-                : [];
 
             setConfig({
                 include_overtime: initialData.include_overtime ?? true,
@@ -73,27 +68,18 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
     }, [initialData?.id]);
 
     useEffect(() => {
-        const companyId = initialData?.company || initialData?.company_id;
-        if (config.skip_loan_for_employee && loanEmployees.length === 0 && companyId) {
-            setLoadingLoanEmployees(true);
-            payrollRunApi.fetchEmployeesDueLoan(companyId, initialData?.id)
-                .then(data => {
-                    const list = Object.entries(data || {}).map(([key, info]) => ({
-                        id: String(info.emloyee_id || info.employee_id || ''),
-                        name: info.employee_full_name || '',
-                        subtitle: `${info.employee_designation_name || ''}${info.employee_department_name ? ` (${info.employee_department_name})` : ''
-                            }`,
-                    }));
-                    setLoanEmployees(list);
-                })
-                .catch(err => {
-                    console.error('Failed to load employees with loans', err);
-                })
-                .finally(() => {
-                    setLoadingLoanEmployees(false);
-                });
-        }
-    }, [config.skip_loan_for_employee, initialData]);
+        if (show) loadPreview();
+        else setPreview(null);
+    }, [show, loadPreview]);
+
+    const toggleSkip = (employeeId) => {
+        setConfig((prev) => {
+            const id = String(employeeId);
+            const current = (prev.skip_loans_for_employees || []).map(String);
+            const next = current.includes(id) ? current.filter((v) => v !== id) : [...current, id];
+            return { ...prev, skip_loans_for_employees: next, skip_loan_for_employee: next.length > 0 };
+        });
+    };
 
     useEffect(() => {
         if (show && config.override_rebate_requirement && initialData?.id && rebateEmployees.length === 0) {
@@ -124,14 +110,7 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
     }, [config.override_rebate_requirement]);
 
     const handleChange = (field, checked) => {
-        setConfig((prev) => ({
-            ...prev,
-            [field]: checked,
-            // Unticking "Skip Loan for Employee" drops the picks. Done here, on the user's
-            // action, rather than in an effect: the effect also ran when the modal opened,
-            // before the saved flag landed, and wiped the run's saved skip list.
-            ...(field === 'skip_loan_for_employee' && !checked ? { skip_loans_for_employees: [] } : {}),
-        }));
+        setConfig((prev) => ({ ...prev, [field]: checked }));
     };
 
     const handleFormSubmit = (e) => {

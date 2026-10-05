@@ -290,7 +290,7 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
-    fetchEmployeesDueLoan: async (companyId) => {
+    fetchEmployeesDueLoan: async (companyId, payrollRunId) => {
         if (!companyId) {
             throw new Error('company_id is required');
         }

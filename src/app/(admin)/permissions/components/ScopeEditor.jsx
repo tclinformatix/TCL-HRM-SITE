@@ -261,21 +261,11 @@ const ScopeEditor = ({
   // Locations are fetched per company, so the list has nothing to offer until one is ticked.
   const hasCompaniesSelected = selectedCompanyIds.length > 0
 
-  // Offer the locations of the ticked companies. A location that is already
-  // selected always stays listed, so narrowing the companies can never hide a
-  // tick that is about to be saved.
-  const visibleLocations = useMemo(() => {
-    if (!selectedCompanyIds.length) return locations
-    return locations.filter(
-      (location) =>
-        selectedCompanyIds.includes(String(location.company_id)) ||
-        selectedLocationIds.includes(String(location.id)),
-    )
-  }, [locations, selectedCompanyIds, selectedLocationIds])
-
+  // `locations` is already fetched per ticked company, and the list endpoint
+  // does not return a company id to filter on client-side.
   const locationItems = useMemo(
     () =>
-      visibleLocations.map((location) => ({
+      locations.map((location) => ({
         id: String(location.id),
         name: location.name || `Location #${location.id}`,
         subtitle: location.company_name || location.city || '',
@@ -284,7 +274,7 @@ const ScopeEditor = ({
           : location.location_type_display || location.location_type || undefined,
         badgeVariant: protectedLocationIds.map(String).includes(String(location.id)) ? 'primary' : 'muted',
       })),
-    [visibleLocations, protectedLocationIds],
+    [locations, protectedLocationIds],
   )
 
   const diff = useMemo(() => {
@@ -443,11 +433,7 @@ const ScopeEditor = ({
 
             <Col md={6}>
               <SearchableCheckboxList
-                label={
-                  selectedCompanyIds.length && visibleLocations.length < locations.length
-                    ? 'Locations in the selected companies'
-                    : 'Locations'
-                }
+                label={hasCompaniesSelected ? 'Locations in the selected companies' : 'Locations'}
                 items={locationItems}
                 selectedIds={selectedLocationIds}
                 onToggle={toggle(setSelectedLocationIds)}
