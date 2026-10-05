@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -23,6 +24,8 @@ import CreateSalaryAllowanceModal from './modals/CreateSalaryAllowanceModal';
 const FEATURE_NAME = 'salary-allowance-type';
 
 export default function SalaryAllowancesPage() {
+    const router = useRouter();
+
     // 1. RBAC Permissions
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
         'view',
@@ -164,10 +167,15 @@ export default function SalaryAllowancesPage() {
     const handleCreate = async (formData) => {
         setSubmitting(true);
         try {
-            await salaryAllowanceApi.create(formData);
+            const res = await salaryAllowanceApi.create(formData);
             showToast('Salary allowance created successfully.', 'success');
             createModal.hide();
-            fetchList(company, pageNo, pageSize, activeFilters);
+            const newId = res?.id || res?.data?.id || res?.pk;
+            if (newId) {
+                router.push(`/salary/salary-allowance-type/${newId}`);
+            } else {
+                fetchList(company, pageNo, pageSize, activeFilters);
+            }
         } catch (err) {
             showToast(err.message || 'Failed to create salary allowance.', 'danger');
         } finally {

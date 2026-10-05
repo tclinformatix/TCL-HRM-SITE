@@ -183,9 +183,12 @@ export default function SalaryAllowanceDetailsPage() {
                         />
 
                         <DetailsField label="Taxable Allowance">
-                            <Badge
-                                bg={details?.is_taxable ? 'warning' : 'secondary'}
-                                className="bg-opacity-10 text-dark border px-2 py-1 fs-12 fw-medium"
+                            <span
+                                className={`badge ${
+                                    details?.is_taxable
+                                        ? 'bg-warning-subtle text-warning border border-warning-subtle'
+                                        : 'bg-secondary-subtle text-secondary border border-secondary-subtle'
+                                } px-2 py-1 fs-12 fw-medium`}
                             >
                                 <IconifyIcon
                                     icon={
@@ -193,22 +196,19 @@ export default function SalaryAllowanceDetailsPage() {
                                             ? 'solar:check-circle-bold-duotone'
                                             : 'solar:close-circle-bold-duotone'
                                     }
-                                    className={`me-1 fs-13 align-middle ${
-                                        details?.is_taxable ? 'text-warning' : 'text-secondary'
-                                    }`}
+                                    className="me-1 fs-13 align-middle"
                                 />
                                 {details?.is_taxable ? 'Subject to Tax' : 'Non-Taxable'}
-                            </Badge>
+                            </span>
                         </DetailsField>
 
                         <DetailsField label="Mandatory Status">
-                            <Badge
-                                bg={details?.is_mandatory ? 'danger' : 'light'}
-                                className={`px-2 py-1 fs-12 fw-medium border ${
+                            <span
+                                className={`badge ${
                                     details?.is_mandatory
-                                        ? 'bg-opacity-10 text-danger'
-                                        : 'text-muted'
-                                }`}
+                                        ? 'bg-danger-subtle text-danger border border-danger-subtle'
+                                        : 'bg-light text-muted border'
+                                } px-2 py-1 fs-12 fw-medium`}
                             >
                                 <IconifyIcon
                                     icon={
@@ -219,7 +219,7 @@ export default function SalaryAllowanceDetailsPage() {
                                     className="me-1 fs-13 align-middle"
                                 />
                                 {details?.is_mandatory ? 'Mandatory for All' : 'Optional / Discretionary'}
-                            </Badge>
+                            </span>
                         </DetailsField>
 
                         <DetailsField label="Status">
