@@ -1421,6 +1421,17 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
   // ---------- SALARY & APPRAISAL MODULE TABS ----------
   // ====================================================
   {
+    key: 'tab-salary-structures',
+    label: 'Salary Structures',
+    url: '/salary/salary-structures',
+    module: 'Salary',
+    moduleKey: 'salary',
+    parentKey: 'salary-structures',
+    breadcrumbs: ['Salary', 'Salary Structures'],
+    icon: 'solar:bill-list-broken',
+    searchTerms: 'salary structures base salary compensation allowances deductions payroll grade'
+  },
+  {
     key: 'tab-salary-allowance-type',
     label: 'Salary Allowance Types',
     url: '/salary/salary-allowance-type',

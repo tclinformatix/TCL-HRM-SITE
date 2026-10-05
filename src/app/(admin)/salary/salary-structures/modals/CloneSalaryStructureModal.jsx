@@ -1,0 +1,137 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { Row, Col, Form } from 'react-bootstrap';
+import AppModal from '@/components/ui/AppModal';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { formatCurrency } from '@/utils/numberFormatter';
+
+const CloneSalaryStructureModal = ({
+    show,
+    onHide,
+    onConfirm,
+    record = null,
+    submitting = false,
+}) => {
+    const [cloneName, setCloneName] = useState('');
+
+    useEffect(() => {
+        if (show && record) {
+            setCloneName(record.structure_name ? `${record.structure_name} (Copy)` : '');
+        }
+    }, [show, record]);
+
+    const handleConfirm = (e) => {
+        if (e?.preventDefault) e.preventDefault();
+        if (!record?.id || submitting) return;
+        onConfirm(record, { structure_name: cloneName.trim() });
+    };
+
+    const isHourly = record?.salary_type === 'HOURLY';
+    const rateOrSalary = isHourly ? record?.hourly_rate : record?.base_salary;
+
+    return (
+        <AppModal
+            show={show}
+            onHide={onHide}
+            title="Clone Salary Structure"
+            size="md"
+            onSubmit={handleConfirm}
+            submitLabel="Clone Structure"
+            submitIcon="solar:copy-broken"
+            submitVariant="primary"
+            submitting={submitting}
+            submitDisabled={!record?.id || !cloneName.trim() || submitting}
+        >
+            <div className="text-center mb-3">
+                <div
+                    className="avatar-lg rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center"
+                    style={{ width: '56px', height: '56px', backgroundColor: 'rgba(59, 130, 246, 0.1)' }}
+                >
+                    <IconifyIcon
+                        icon="solar:copy-broken"
+                        className="text-primary"
+                        style={{ fontSize: '32px' }}
+                    />
+                </div>
+                <h5 className="fs-15 mb-1">Confirm Clone Operation</h5>
+                <p className="text-muted fs-12 mb-0">
+                    Are you sure you want to clone this salary structure? A new duplicate record will be created.
+                </p>
+            </div>
+
+            <Form.Group className="mb-3">
+                <Form.Label className="fs-12 fw-medium text-dark">
+                    New Structure Name <span className="text-danger">*</span>
+                </Form.Label>
+                <Form.Control
+                    type="text"
+                    value={cloneName}
+                    onChange={(e) => setCloneName(e.target.value)}
+                    placeholder="Enter cloned structure name"
+                    autoFocus
+                />
+            </Form.Group>
+
+            {record && (
+                <div className="bg-light p-3 rounded border">
+                    <Row className="g-2 fs-13">
+                        <Col xs={4} className="text-muted">
+                            Source Name:
+                        </Col>
+                        <Col xs={8} className="fw-semibold text-dark">
+                            {record.structure_name || '—'}
+                        </Col>
+
+                        <Col xs={4} className="text-muted">
+                            Salary Grade:
+                        </Col>
+                        <Col xs={8} className="text-dark">
+                            {record.salary_grade_name || record.salary_grade_details?.grade_name || '—'}
+                        </Col>
+
+                        <Col xs={4} className="text-muted">
+                            Salary Type:
+                        </Col>
+                        <Col xs={8} className="text-dark">
+                            {isHourly ? 'Hourly Rate' : 'Base Salary'}
+                        </Col>
+
+                        {rateOrSalary && (
+                            <>
+                                <Col xs={4} className="text-muted">
+                                    {isHourly ? 'Hourly Rate:' : 'Base Salary:'}
+                                </Col>
+                                <Col xs={8} className="font-monospace fw-medium text-dark">
+                                    {formatCurrency(rateOrSalary)}
+                                    {isHourly && ' / hr'}
+                                </Col>
+                            </>
+                        )}
+
+                        <Col xs={4} className="text-muted">
+                            Components:
+                        </Col>
+                        <Col xs={8} className="text-dark">
+                            {record.allowances_count ?? record.allowances?.length ?? 0} Allowances,{' '}
+                            {record.deductions_count ?? record.deductions?.length ?? 0} Deductions
+                        </Col>
+
+                        {record.company_details?.name && (
+                            <>
+                                <Col xs={4} className="text-muted">
+                                    Company:
+                                </Col>
+                                <Col xs={8} className="text-dark">
+                                    {record.company_details.name}
+                                </Col>
+                            </>
+                        )}
+                    </Row>
+                </div>
+            )}
+        </AppModal>
+    );
+};
+
+export default CloneSalaryStructureModal;
