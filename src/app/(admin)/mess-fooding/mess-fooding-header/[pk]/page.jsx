@@ -1,362 +1,397 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { Badge, Card, CardBody, CardHeader, Col, Row, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import { useParams, useRouter } from 'next/navigation'
+import { Card, Tab } from 'react-bootstrap'
 
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CardTabs from '@/components/ui/CardTabs'
+
+import { useModal } from '@/hooks/useModalView'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import useTabState from '@/hooks/useTabState'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
-import { usePagePermissions } from '@/hooks/usePermissions'
-import useTimedState from '@/hooks/useTimedState'
 
+// Header API & Modals
 import { messFoodingHeaderApi } from '../utils/messFoodingHeaderApi'
-import PayrollCollectionCard from '../components/PayrollCollectionCard'
+import EditMessFoodingHeaderModal from '../modals/EditMessFoodingHeaderModal'
 
-const EMPTY_EDIT_FORM = {
-  mess_fooding: '',
-  pay_period: '',
-}
+import MessFoodingCollectionSummary from './components/CollectionRecordsTab/MessFoodingCollectionSummary'
+import CollectionRecordsTab from './components/CollectionRecordsTab/CollectionRecordsTab'
+import DisbursementsTab from './components/DisbursementsTab/DisbursementsTab'
 
-function MessFoodingHeaderDetailsPage() {
-  const { pk } = useParams()
+const FEATURE_NAME = 'mess-fooding-header'
+
+export default function MessFoodingHeaderDetailsPage() {
+  const params = useParams()
   const router = useRouter()
-  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
 
-  const [record, setRecord] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [editMode, setEditMode] = useState(false)
-  const [editForm, setEditForm] = useState(EMPTY_EDIT_FORM)
-  const [savingEdit, setSavingEdit] = useState(false)
+  const pk = params?.pk || params?.id
 
-  const [companies, setCompanies] = useState([])
-  const [messFoodingSetups, setMessFoodingSetups] = useState([])
-  const [payPeriods, setPayPeriods] = useState([])
-  const [utilsLoading, setUtilsLoading] = useState(false)
-
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-config', [
+  // 1. RBAC Permissions
+  const { loading: headerPermsLoading, can: headerCan } = useModulePermissions(FEATURE_NAME, [
     'view',
+    'create',
     'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+    'submit',
+    'finalize',
+    'export',
   ])
 
-  const can = useMemo(
-    () => ({
-      update: hasPermission('update'),
-    }),
-    [hasPermission],
-  )
+  const { can: collectionCan } = useModulePermissions('mess-fooding-collection', ['view'])
+  const { can: disbursementCan } = useModulePermissions('mess-fooding-disbursement', ['view'])
 
-  const loadUtils = useCallback(async (compId) => {
-    if (!compId) return
-    setUtilsLoading(true)
-    try {
-      const data = await messFoodingHeaderApi.getUtils({ company_id: compId })
-      setMessFoodingSetups(data.mess_fooding || [])
-      setPayPeriods(data.pay_periods || [])
-    } catch (err) {
-      showToast('Failed to load metadata.', 'danger')
-    } finally {
-      setUtilsLoading(false)
+  // 2. Header State & Modals
+  const [record, setRecord] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [fetchError, setFetchError] = useState(null)
+  const [companies, setCompanies] = useState([])
+  const [submittingEditHeader, setSubmittingEditHeader] = useState(false)
+  const editHeaderModal = useModal()
+
+  // 3. Summary stats reported by collection records
+  const [summaryStats, setSummaryStats] = useState({
+    credited: 0,
+    debited: 0,
+    collected: 0,
+    canSubmitHeader: false,
+    canFinalizeHeader: false,
+  })
+
+  // 4. Active Tab State synchronized with URL
+  const [activeTab, setActiveTab] = useTabState('tab', 'debited', {
+    validTabs: ['debited', 'disbursement'],
+  })
+
+  // Contextual Header Information
+  const messInfo = record?.mess_fooding_information || {}
+  const payPeriodInfo = record?.pay_period_information || {}
+  const companyId = payPeriodInfo?.company || messInfo?.company || ''
+  const isFinalized = (record?.status || '').toLowerCase() === 'finalized'
+  const isDraft = (record?.status || '').toLowerCase() === 'draft'
+  const isSubmitted = (record?.status || '').toLowerCase() === 'submitted'
+
+  // Extract pay period bounds
+  const { periodStartDate, periodEndDate } = useMemo(() => {
+    let start = payPeriodInfo?.start_date || record?.pay_period_start_date || record?.start_date || ''
+    let end = payPeriodInfo?.end_date || record?.pay_period_end_date || record?.end_date || ''
+
+    if (!start || !end) {
+      const periodName = payPeriodInfo?.period_name || record?.pay_period_name || record?.period_name || ''
+      if (periodName) {
+        const monthNames = [
+          'january', 'february', 'march', 'april', 'may', 'june',
+          'july', 'august', 'september', 'october', 'november', 'december',
+        ]
+        const shortMonthNames = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+        const yearMatch = periodName.match(/\b(20\d\d|19\d\d)\b/)
+        const lower = periodName.toLowerCase()
+        let foundMonth = -1
+        monthNames.forEach((m, idx) => {
+          if (lower.includes(m)) foundMonth = idx
+        })
+        if (foundMonth === -1) {
+          shortMonthNames.forEach((m, idx) => {
+            if (new RegExp(`\\b${m}\\b`, 'i').test(lower)) foundMonth = idx
+          })
+        }
+
+        if (yearMatch && foundMonth !== -1) {
+          const year = parseInt(yearMatch[1], 10)
+          const pad = (n) => String(n).padStart(2, '0')
+          const lastDay = new Date(year, foundMonth + 1, 0).getDate()
+          if (!start) start = `${year}-${pad(foundMonth + 1)}-01`
+          if (!end) end = `${year}-${pad(foundMonth + 1)}-${pad(lastDay)}`
+        }
+      }
     }
-  }, [])
+    return { periodStartDate: start, periodEndDate: end }
+  }, [payPeriodInfo, record])
 
-  const fetchDetail = useCallback(async () => {
-    setLoading(true)
+  // Header editability solely from header record can_edit
+  const effectiveCanUpdate = Boolean(record?.can_edit)
+
+  // 6. Load Header Details
+  const loadDetails = useCallback(async (isInitial = false) => {
+    if (!pk) return
+    if (isInitial) setLoading(true)
+    setFetchError(null)
     try {
       const data = await messFoodingHeaderApi.getDetail(pk)
       setRecord(data)
-      const companyId = data.pay_period_information?.company
-
-      setEditForm({
-        mess_fooding: data.mess_fooding_information?.pk || '',
-        pay_period: data.pay_period_information?.id || '',
-      })
-
-      if (companyId) {
-        await loadUtils(companyId)
-      }
-
-      const basicUtils = await messFoodingHeaderApi.getUtils({})
-      setCompanies(basicUtils.companies || [])
-
     } catch (err) {
-      showToast(err.message || 'Failed to fetch details.', 'danger')
-      router.push('/mess-fooding/mess-fooding-header')
+      console.error('[MessFoodingHeaderDetails] Fetch error:', err)
+      setFetchError(err.message || 'Failed to load mess fooding header details.')
+      showToast(err.message || 'Failed to load details.', 'danger')
     } finally {
-      setLoading(false)
+      if (isInitial) setLoading(false)
     }
-  }, [pk, router, loadUtils])
+  }, [pk])
 
   useEffect(() => {
-    if (pk) fetchDetail()
-  }, [pk, fetchDetail])
+    loadDetails(true)
+  }, [loadDetails])
 
-  const handleCancelEdit = () => {
-    setEditMode(false)
-    setEditForm({
-      mess_fooding: record.mess_fooding_information?.pk || '',
-      pay_period: record.pay_period_information?.id || '',
-    })
-  }
+  // Load Companies for Edit Header Modal
+  useEffect(() => {
+    let active = true
+    messFoodingHeaderApi
+      .getUtils({ static: 'true' })
+      .then((res) => {
+        if (active && res?.companies) {
+          setCompanies(res.companies)
+        }
+      })
+      .catch(() => {})
 
-  const handleSaveEdit = async () => {
-    if (!editForm.mess_fooding) return showToast('Mess Fooding Setup is required.', 'danger')
-    if (!editForm.pay_period) return showToast('Pay Period is required.', 'danger')
+    return () => {
+      active = false
+    }
+  }, [])
 
-    setSavingEdit(true)
+  // 7. Modal & Header Actions
+  const handleUpdateHeader = async (id, formData) => {
+    setSubmittingEditHeader(true)
     try {
-      await messFoodingHeaderApi.update(pk, editForm)
-      showToast('Mess Fooding Header updated successfully.', 'success')
-      setEditMode(false)
-      await fetchDetail()
+      await messFoodingHeaderApi.update(id, formData)
+      showToast('Mess fooding header updated successfully.', 'success')
+      editHeaderModal.hide()
+      await loadDetails()
     } catch (err) {
-      showToast(err.message || 'Failed to update record.', 'danger')
+      showToast(err.message || 'Failed to update header.', 'danger')
     } finally {
-      setSavingEdit(false)
+      setSubmittingEditHeader(false)
     }
   }
 
-  if (permissionsLoading || loading) {
-    return <LoadingComponent subName="Mess Fooding" title="Header Details" />
+  const handleExportPdf = async () => {
+    try {
+      const payPeriodId = payPeriodInfo?.id || record?.pay_period
+      await messFoodingHeaderApi.exportPdf({
+        company_id: companyId || undefined,
+        pay_period_id: payPeriodId,
+        mess_fooding_header_id: pk || undefined,
+      })
+      showToast('Mess fooding header exported to PDF successfully.', 'success')
+    } catch (err) {
+      console.error('[handleExportPdf] Error:', err)
+      showToast(err.message || 'Failed to export header to PDF.', 'danger')
+    }
   }
 
-  const messInfo = record?.mess_fooding_information || {}
-  const payPeriodInfo = record?.pay_period_information || {}
+  const handleWorkflowSuccess = useCallback(async () => {
+    await loadDetails()
+  }, [loadDetails])
+
+  // Summary stats callback from CollectionRecordsTab
+  const handleSummaryStatsChange = useCallback((stats) => {
+    if (stats) {
+      setSummaryStats({
+        credited: stats.credited || 0,
+        debited: stats.debited || 0,
+        collected: stats.collected || 0,
+        canSubmitHeader: Boolean(stats.canSubmitHeader),
+        canFinalizeHeader: Boolean(stats.canFinalizeHeader),
+      })
+    }
+  }, [])
+
+  // 8. Tab Navigation Configuration with Permission Guards
+  const tabsConfig = useMemo(
+    () => [
+      {
+        eventKey: 'debited',
+        label: 'Collection Records',
+        icon: 'solar:users-group-two-rounded-broken',
+        visible: Boolean(collectionCan?.view),
+      },
+      {
+        eventKey: 'disbursement',
+        label: 'Disbursements',
+        icon: 'solar:wallet-money-broken',
+        visible: Boolean(disbursementCan?.view),
+      },
+    ],
+    [collectionCan?.view, disbursementCan?.view],
+  )
+
+  // Ensure active tab points to a permitted/visible tab
+  useEffect(() => {
+    const visibleKeys = tabsConfig.filter((t) => t.visible !== false).map((t) => t.eventKey)
+    if (visibleKeys.length > 0 && !visibleKeys.includes(activeTab)) {
+      setActiveTab(visibleKeys[0])
+    }
+  }, [tabsConfig, activeTab, setActiveTab])
+
+  // Pay Period options for the Debited Create modal
+  const payPeriodOptions = useMemo(() => {
+    const periodId = payPeriodInfo?.id || record?.pay_period
+    if (!periodId) return []
+    return [
+      {
+        value: String(periodId),
+        id: periodId,
+        label: payPeriodInfo.period_name || `Period #${periodId}`,
+        period_name: payPeriodInfo.period_name,
+        start_date: periodStartDate || payPeriodInfo.start_date,
+        end_date: periodEndDate || payPeriodInfo.end_date,
+      },
+    ]
+  }, [payPeriodInfo, record, periodStartDate, periodEndDate])
+
+  // 9. Guard checks
+  if (headerPermsLoading || loading) {
+    return (
+      <LoadingComponent
+        subName="Mess Fooding"
+        title="Mess Fooding Header"
+        message="Loading header details..."
+      />
+    )
+  }
+
+  if (fetchError || !record) {
+    return (
+      <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+        <div className="card my-3">
+          <div className="card-body text-center py-5">
+            <IconifyIcon
+              icon="solar:danger-triangle-broken"
+              className="text-warning mb-3"
+              style={{ fontSize: '48px' }}
+            />
+            <h5>Header Record Not Found</h5>
+            <p className="text-muted">
+              {fetchError || 'The requested mess fooding header could not be loaded.'}
+            </p>
+            <AppButton
+              variant="primary"
+              pill
+              onClick={() => router.push('/mess-fooding/mess-fooding-header')}
+            >
+              Back to Header List
+            </AppButton>
+          </div>
+        </div>
+      </PageAccessGuard>
+    )
+  }
+
+  const titleText = `${messInfo.location_name || 'Location'} — ${payPeriodInfo.period_name || 'Period'}`
+  const subTitleText = `${payPeriodInfo.company_name || messInfo.company_name || ''}`
 
   return (
-    <PageAccessGuard featureName="mess-fooding-config" requiredAction="view">
-      <div className="animate__animated animate__fadeIn">
-        <PageTitle title="Header Details" />
+    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+      <PageTitle title="Header Details" />
 
-        {/* Header Section */}
-        <Row className="mb-3">
-          <Col xl={12}>
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <AppButton
-                  variant="outline-secondary"
-                  size="sm"
-                  onClick={() => {
-                    const params = new URLSearchParams(searchParams.toString())
-                    router.push(`/mess-fooding/mess-fooding-header?${params.toString()}`)
-                  }}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                  Back
-                </AppButton>
-                <h5 className="mb-0">
-                  #{record?.pk} - {payPeriodInfo.period_name}
-                </h5>
-              </div>
+      {/* Details Page Header with Workflow */}
+      <DetailsPageHeader
+        record={record}
+        title={titleText}
+        subTitle={subTitleText}
+        can={headerCan}
+        api={messFoodingHeaderApi}
+        modelName="Mess Fooding Header"
+        setIsEditing={editHeaderModal.show}
+        fallbackUrl="/mess-fooding/mess-fooding-header"
+        onDeleteSuccess={() => router.push('/mess-fooding/mess-fooding-header')}
+        historyFetchData={() => messFoodingHeaderApi.getHistory(pk)}
+        canHistory={headerCan.auditView}
+        enableWorkflow={true}
+        onWorkflowSuccess={handleWorkflowSuccess}
+        canSubmit={headerCan.submit && (record?.can_submit !== undefined ? record.can_submit : (isDraft || summaryStats.canSubmitHeader))}
+        canFinalize={headerCan.finalize && (record?.can_finalize !== undefined ? record.can_finalize : (isSubmitted || summaryStats.canFinalizeHeader))}
+        onExportPdf={handleExportPdf}
+      />
 
-              <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-                {!editMode ? (
-                  can.update && (
-                    <AppButton variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={() => setEditMode(true)}>
-                      <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                      Edit
-                    </AppButton>
-                  )
-                ) : (
-                  <>
-                    <AppButton variant="light" size="sm" className="text-nowrap" onClick={handleCancelEdit} disabled={savingEdit}>
-                      Cancel
-                    </AppButton>
-                    <AppButton variant="primary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={handleSaveEdit} disabled={savingEdit}>
-                      {savingEdit ? (
-                        <>
-                          <Spinner animation="border" size="sm" className="me-1" />
-                          Saving...
-                        </>
-                      ) : (
-                        <>
-                          <IconifyIcon icon="solar:diskette-broken" className="me-1" />
-                          Save Changes
-                        </>
-                      )}
-                    </AppButton>
-                  </>
-                )}
-              </div>
-            </div>
-          </Col>
-        </Row>
+      {/* Financial Summary Card */}
+      {collectionCan?.view && (
+        <div className="mt-2">
+          <MessFoodingCollectionSummary
+            credited={summaryStats.credited}
+            debited={summaryStats.debited}
+            collected={summaryStats.collected}
+            onShowDisbursementSummary={
+              disbursementCan?.view ? () => setActiveTab('disbursement') : undefined
+            }
+          />
+        </div>
+      )}
 
-        {editMode ? (
-          <Row className="mb-3">
-            <Col xl={12}>
-              <Card className="border-0 shadow-sm">
-                <CardHeader className="py-2 d-flex align-items-center justify-content-between bg-white border-bottom">
-                  <h6 className="mb-0 text-uppercase fw-bold text-muted" style={{ fontSize: '12px' }}>Update Header Configuration</h6>
-                  <small className="text-muted">Company context is preserved.</small>
-                </CardHeader>
-                <CardBody className="p-4">
-                  <Row className="g-3">
-                    <Col md={4}>
-                      <UniversalSearchableDropdown
-                        label="Company"
-                        options={companies.map(c => ({ value: c.id, label: c.name }))}
-                        value={payPeriodInfo.company}
-                        disabled={true}
-                        placeholder="Select Company"
-                        showIcon={false}
-                      />
-                    </Col>
-                    <Col md={4}>
-                      <UniversalSearchableDropdown
-                        label="Mess Fooding Setup"
-                        required
-                        options={messFoodingSetups.map(m => ({ value: m.pk, label: m.location_name }))}
-                        value={editForm.mess_fooding}
-                        onChange={(e) => setEditForm(prev => ({ ...prev, mess_fooding: e.target.value }))}
-                        placeholder={utilsLoading ? 'Loading setups...' : 'Select Setup'}
-                        disabled={utilsLoading}
-                        showIcon={false}
-                      />
-                    </Col>
-                    <Col md={4}>
-                      <UniversalSearchableDropdown
-                        label="Pay Period"
-                        required
-                        options={payPeriods.map(p => ({ value: p.id, label: p.period_name }))}
-                        value={editForm.pay_period}
-                        onChange={(e) => setEditForm(prev => ({ ...prev, pay_period: e.target.value }))}
-                        placeholder={utilsLoading ? 'Loading periods...' : 'Select Period'}
-                        disabled={utilsLoading}
-                        showIcon={false}
-                      />
-                    </Col>
-                  </Row>
-                </CardBody>
-              </Card>
-            </Col>
-          </Row>
-        ) : (
-          <Row className="g-4">
-            {/* Identity Card */}
-            <Col lg={12}>
-              <Card className="border-0 shadow-sm overflow-hidden h-100">
-                <CardHeader className="bg-white border-bottom py-3">
-                  <h6 className="mb-0 fw-bold d-flex align-items-center gap-2 text-primary">
-                    <IconifyIcon icon="solar:info-circle-bold-duotone" />
-                    Identity & Scope
-                  </h6>
-                </CardHeader>
-                <CardBody className="p-4">
-                  <Row className="g-4">
-                    <Col md={4}>
-                      <div className="info-item p-3 rounded-3 bg-light border-0 h-100">
-                        <div className="d-flex align-items-center gap-2 text-muted mb-2" style={{ fontSize: '13px' }}>
-                          <IconifyIcon icon="solar:buildings-bold-duotone" />
-                          COMPANY
-                        </div>
-                        <div className="fw-bold text-dark fs-16">{payPeriodInfo.company_name || '-'}</div>
-                      </div>
-                    </Col>
-                    <Col md={4}>
-                      <div className="info-item p-3 rounded-3 bg-light border-0 h-100">
-                        <div className="d-flex align-items-center gap-2 text-muted mb-2" style={{ fontSize: '13px' }}>
-                          <IconifyIcon icon="solar:map-point-bold-duotone" />
-                          LOCATION
-                        </div>
-                        <div className="fw-bold text-dark fs-16">{messInfo.location_name || '-'}</div>
-                      </div>
-                    </Col>
-                    <Col md={4}>
-                      <div className="info-item p-3 rounded-3 bg-light border-0 h-100">
-                        <div className="d-flex align-items-center gap-2 text-muted mb-2" style={{ fontSize: '13px' }}>
-                          <IconifyIcon icon="solar:calendar-bold-duotone" />
-                          PAY PERIOD
-                        </div>
-                        <div className="fw-bold text-dark fs-16">{payPeriodInfo.period_name || '-'}</div>
-                      </div>
-                    </Col>
-                  </Row>
-                </CardBody>
-              </Card>
-            </Col>
+      {/* Master Tabbed Section */}
+      <Tab.Container activeKey={activeTab} onSelect={(k) => k && setActiveTab(k)}>
+        <Card className="mb-3 overflow-hidden shadow-sm border-0">
+          <CardTabs
+            tabs={tabsConfig}
+            activeKey={activeTab}
+            onSelect={(k) => {
+              if (k && k !== activeTab) {
+                setActiveTab(k)
+                patchUrl({ tab: k, page: '1' }, ['start_date', 'end_date', 'search'])
+              }
+            }}
+          />
 
-            {/* Pay Period Details */}
-            <Col md={6}>
-              <Card className="border-0 shadow-sm h-100">
-                <CardHeader className="bg-white border-bottom py-3">
-                  <h6 className="mb-0 fw-bold d-flex align-items-center gap-2 text-info">
-                    <IconifyIcon icon="solar:calendar-date-bold-duotone" />
-                    Pay Period Timeline
-                  </h6>
-                </CardHeader>
-                <CardBody className="p-4">
-                  <div className="d-flex flex-column gap-3">
-                    <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
-                      <span className="text-muted small text-uppercase fw-medium">Start Date</span>
-                      <span className="fw-bold">{payPeriodInfo.start_date || 'N/A'}</span>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
-                      <span className="text-muted small text-uppercase fw-medium">End Date</span>
-                      <span className="fw-bold">{payPeriodInfo.end_date || 'N/A'}</span>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
-                      <span className="text-muted small text-uppercase fw-medium">Payment Date</span>
-                      <span className="fw-bold">{payPeriodInfo.payment_date || 'N/A'}</span>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
-                      <span className="text-muted small text-uppercase fw-medium">Status</span>
-                      <Badge bg={payPeriodInfo.status === 'OPEN' ? 'success' : 'secondary'}>{payPeriodInfo.status}</Badge>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center">
-                      <span className="text-muted small text-uppercase fw-medium">Days Count</span>
-                      <span className="fw-bold">{payPeriodInfo.days_count} Days</span>
-                    </div>
-                  </div>
-                </CardBody>
-              </Card>
-            </Col>
+          <Tab.Content className="p-3">
+            {/* Tab 1: Collection Records (Debited) */}
+            {collectionCan?.view && (
+              <Tab.Pane eventKey="debited" mountOnEnter unmountOnExit>
+                <CollectionRecordsTab
+                  headerPk={pk}
+                  companyId={companyId}
+                  payPeriodInfo={payPeriodInfo}
+                  periodStartDate={periodStartDate}
+                  periodEndDate={periodEndDate}
+                  effectiveCanUpdate={effectiveCanUpdate}
+                  headerRecord={record}
+                  companies={companies}
+                  payPeriodOptions={payPeriodOptions}
+                  onSummaryStatsChange={handleSummaryStatsChange}
+                  onDataMutated={() => loadDetails(false)}
+                />
+              </Tab.Pane>
+            )}
 
-            {/* Setup Details */}
-            <Col md={6}>
-              <Card className="border-0 shadow-sm h-100">
-                <CardHeader className="bg-white border-bottom py-3">
-                  <h6 className="mb-0 fw-bold d-flex align-items-center gap-2 text-warning">
-                    <IconifyIcon icon="solar:settings-bold-duotone" />
-                    Setup Metadata
-                  </h6>
-                </CardHeader>
-                <CardBody className="p-4">
-                  <div className="d-flex flex-column gap-3">
-                    <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
-                      <span className="text-muted small text-uppercase fw-medium">Setup ID</span>
-                      <span className="fw-bold">#{messInfo.pk}</span>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
-                      <span className="text-muted small text-uppercase fw-medium">Linked Company</span>
-                      <span className="fw-bold">{messInfo.company_name}</span>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center">
-                      <span className="text-muted small text-uppercase fw-medium">Linked Location</span>
-                      <span className="fw-bold">{messInfo.location_name}</span>
-                    </div>
-                  </div>
-                </CardBody>
-              </Card>
-            </Col>
+            {/* Tab 2: Disbursements (Credited) */}
+            {disbursementCan?.view && (
+              <Tab.Pane eventKey="disbursement" mountOnEnter unmountOnExit>
+                <DisbursementsTab
+                  headerPk={pk}
+                  companyId={companyId}
+                  payPeriodInfo={payPeriodInfo}
+                  periodStartDate={periodStartDate}
+                  periodEndDate={periodEndDate}
+                  effectiveCanUpdate={effectiveCanUpdate}
+                  headerRecord={record}
+                  companies={companies}
+                  onDataMutated={() => loadDetails(false)}
+                />
+              </Tab.Pane>
+            )}
+          </Tab.Content>
+        </Card>
+      </Tab.Container>
 
-            {/* What payroll withheld against this header, and the voucher it landed on.
-                This header is one location, which is one ERP cost centre — so this is the
-                cost-centre (and therefore project) view of the money payroll collected. */}
-            <Col lg={12}>
-              <PayrollCollectionCard
-                collections={record?.payroll_collections || []}
-                companyId={payPeriodInfo.company}
-              />
-            </Col>
-          </Row>
-        )}
-      </div>
+      {/* Edit Header Modal */}
+      <EditMessFoodingHeaderModal
+        show={editHeaderModal.open}
+        onHide={editHeaderModal.hide}
+        onSubmit={handleUpdateHeader}
+        record={record}
+        companies={companies}
+        preselectedCompany={payPeriodInfo.company}
+        submitting={submittingEditHeader}
+      />
     </PageAccessGuard>
   )
 }
-
-export default MessFoodingHeaderDetailsPage

@@ -452,6 +452,10 @@ Maintain financial accuracy using the rounding standard of exactly **3 decimal p
     submitting={isSubmitting}
   />
   ```
+- **Strict RBAC Enforcement (No Hardcoded Permissions)**:
+  - **NEVER** hardcode permissions or visibility to `true` (e.g. `visible: true`, `canAuditViewModel={true}`, `canCreate={true}`).
+  - **NEVER** use default-to-true fallbacks like `(can?.create ?? true)` or `(can.view || true)`.
+  - Every action button, tab, and modal trigger MUST strictly bind to the backend permission returned by `can` from `useModulePermissions` (e.g. `visible: Boolean(can?.update)`, `visible: Boolean(can?.auditView)`). Hardcoding permissions bypasses security roles and allows unauthorized access.
 - **Page Guards**: Wrap page entries with `<PageAccessGuard featureName="feature-key" requiredAction="view">`.
 - **Tab Access Denied**: For multi-tab forms, do **not** hide unauthorized tab panes. Instead, render `<AccessDeniedView tabName="..." />` inside the `<Tab.Pane>` to inform the developer/user and maintain route-linking integrity.
 

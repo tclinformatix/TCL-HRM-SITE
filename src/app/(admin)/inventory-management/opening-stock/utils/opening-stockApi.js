@@ -126,7 +126,7 @@ export const openingStockApi = {
     return handleApiError(response)
   },
 
-  deleteStock: async (id) => {
+  delete: async (id) => {
     const response = await fetch(
       `${API_BASE_URL}/api/inventory-management/opening/opening-stock/${id}/delete/`,
       {
@@ -135,6 +135,10 @@ export const openingStockApi = {
       }
     )
     return handleApiError(response)
+  },
+
+  deleteStock: async (id) => {
+    return openingStockApi.delete(id)
   },
 
   addLine: async (id, data) => {

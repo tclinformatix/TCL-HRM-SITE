@@ -383,21 +383,21 @@ const PayrollRunDetailsPage = () => {
      */
     const handleGenerateAdvice = () => bankAdviceModal.show();
 
-    const standaloneActions = details?.can_view_payroll_records ? (
-        <AppButton
-            variant="soft-secondary"
-            size="sm"
-            onClick={() => router.push(`/payroll/payroll-run-management/${requestId}/records?company_id=${companyId}`)}
-            icon="solar:database-broken"
-            disabled={isCalculating || actionLoading}
-            loadOnClick={true}
-        >
-            Payroll Record
-        </AppButton>
-    ) : null;
-
-    const extraActions = (
+    const standaloneActions = (
         <>
+            {details?.can_view_payroll_records && (
+                <AppButton
+                    variant="soft-secondary"
+                    size="sm"
+                    onClick={() => router.push(`/payroll/payroll-run-management/${requestId}/records?company_id=${companyId}`)}
+                    icon="solar:database-broken"
+                    disabled={isCalculating || actionLoading}
+                    loadOnClick={true}
+                >
+                    Payroll Record
+                </AppButton>
+            )}
+
             {details?.can_calculate && (
                 <AppButton
                     variant="soft-primary"
@@ -427,7 +427,11 @@ const PayrollRunDetailsPage = () => {
                     Recalculate
                 </AppButton>
             )}
+        </>
+    );
 
+    const extraActions = (
+        <>
             {details?.can_finalize && (
                 <AppButton
                     variant="soft-success"

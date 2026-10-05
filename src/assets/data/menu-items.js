@@ -462,18 +462,6 @@ export const MENU_ITEMS = [
         url: '/mess-fooding/mess-fooding-header',
         parentKey: 'mess-fooding',
       },
-      {
-        key: 'mess-fooding-disbursement',
-        label: 'Mess Fooding Disbursement',
-        url: '/mess-fooding/mess-fooding-disbursement',
-        parentKey: 'mess-fooding',
-      },
-      {
-        key: 'mess-fooding-collection',
-        label: 'Mess Fooding Collection',
-        url: '/mess-fooding/mess-fooding-collection',
-        parentKey: 'mess-fooding',
-      },
     ],
   },
   {
@@ -584,7 +572,7 @@ export const MENU_ITEMS = [
     icon: 'ri:cash-line',
     children: [
       {
-        key: 'salary-grades',
+        key: 'salary-grade',
         label: 'Salary Grades',
         url: '/salary/salary-grades',
         parentKey: 'salary',
@@ -603,13 +591,13 @@ export const MENU_ITEMS = [
       },
       {
         key: 'salary-allowance-type',
-        label: 'Salary Allowance Type',
+        label: 'Salary Allowance Types',
         url: '/salary/salary-allowance-type',
         parentKey: 'salary',
       },
       {
         key: 'salary-deduction-type',
-        label: 'Salary Deduction Type',
+        label: 'Salary Deduction Types',
         url: '/salary/salary-deduction-type',
         parentKey: 'salary',
       },

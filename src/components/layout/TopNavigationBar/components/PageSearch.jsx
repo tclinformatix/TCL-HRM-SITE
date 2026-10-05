@@ -162,9 +162,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "manual-tax": "Manual Tax",
   "material-issue": "Material Issue",
   "mess-fooding": "Mess Fooding",
-  "mess-fooding-collection": "Mess Fooding Collection",
   "mess-fooding-config": "Mess Fooding Config",
-  "mess-fooding-disbursement": "Mess Fooding Disbursement",
   "mess-fooding-header": "Mess Fooding Header",
   "my-advances": "My Advances",
   "my-asset-requests": "My Asset Requests",
@@ -266,9 +264,10 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "salary-advance-reports": "Advance Reports",
   "salary-advance-settings": "Settings",
   "salary-allowance-deduction": "Allowance and Deduction",
-  "salary-allowance-type": "Salary Allowance Type",
+  "salary-allowance-type": "Salary Allowance Types",
   "salary-appraisal": "Salary Appraisal",
-  "salary-deduction-type": "Salary Deduction Type",
+  "salary-deduction-type": "Salary Deduction Types",
+  "salary-grade": "Salary Grades",
   "salary-grades": "Salary Grades",
   "salary-increment-approval": "Approval",
   "salary-increment-signatory-layer": "Signatory Layer",
@@ -1421,6 +1420,17 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
   // ====================================================
   // ---------- SALARY & APPRAISAL MODULE TABS ----------
   // ====================================================
+  {
+    key: 'tab-salary-structures',
+    label: 'Salary Structures',
+    url: '/salary/salary-structures',
+    module: 'Salary',
+    moduleKey: 'salary',
+    parentKey: 'salary-structures',
+    breadcrumbs: ['Salary', 'Salary Structures'],
+    icon: 'solar:bill-list-broken',
+    searchTerms: 'salary structures base salary compensation allowances deductions payroll grade'
+  },
   {
     key: 'tab-salary-allowance-type',
     label: 'Salary Allowance Types',

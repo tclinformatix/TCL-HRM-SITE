@@ -79,6 +79,16 @@ const LoanPage = () => {
 
 ## 4. Best Practices & Gotchas
 
+* **CRITICAL SECURITY RULE — NEVER Hardcode Permissions to `true` or Fallback to `true`**:
+  - Never set `visible: true`, `canAuditViewModel={true}`, `canCreate={true}`, or use fallbacks like `(can?.create ?? true)` or `(can.view || true)`.
+  - All permission evaluation MUST strictly come from the backend via the `can` object returned by `useModulePermissions`.
+  - Defaulting or hardcoding permissions to `true` introduces critical security vulnerabilities where unauthorized users gain access to protected actions (create, edit, delete, audit history).
+  - Correct pattern:
+    ```javascript
+    visible: Boolean(can?.update)
+    visible: Boolean(can?.auditView)
+    canAuditViewModel={Boolean(can?.auditViewModel)}
+    ```
 * **No Redundant `uiPermissions` wrappers**: Historically, developers mapped `can` properties to a secondary `uiPermissions` object:
   ```javascript
   // REDUNDANT/DEPRECATED ❌

@@ -1,5 +1,6 @@
 import React from 'react'
 import { Dropdown } from 'react-bootstrap'
+import clsx from 'clsx'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -12,6 +13,8 @@ const ExportDropdown = ({
   size = 'sm',
   disabled = false,
   label = 'Export',
+  pill = true,
+  className,
 }) => {
   if (!can?.export && !can?.excel_export) return null
 
@@ -26,6 +29,7 @@ const ExportDropdown = ({
           border-radius: 8px !important;
           padding: 4px !important;
           background-color: #ffffff !important;
+          z-index: 1050 !important;
         }
         .custom-export-dropdown .dropdown-item {
           border-radius: 6px !important;
@@ -69,7 +73,8 @@ const ExportDropdown = ({
           as={AppButton}
           variant={variant}
           size={size}
-          className="arrow-none d-inline-flex align-items-center gap-1"
+          pill={pill}
+          className={clsx('arrow-none d-inline-flex align-items-center gap-1', className)}
           disabled={disabled}
           loading={!!exportFormat}
         >

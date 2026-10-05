@@ -1,41 +1,41 @@
+'use client'
+
 import { useMemo } from 'react'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 export const useMessFoodingHeaderTableConfig = ({
-  can,
-  setSelected,
-  setDeleteError,
-  deleteConfirmModal,
-  messFoodingHeaderModal,
-  setModalMode,
-  router,
+  can = {},
+  onView,
+  onHistory,
 }) => {
   const columns = useMemo(
     () => [
       {
         key: 'mess_fooding_location',
         label: 'Location',
-        width: '400px',
-        render: (val) => <div className="fw-medium text-dark text-decoration-none-hover cursor-pointer text-underline-hover">{val || 'N/A'}</div>,
+        render: (val) => (
+          <span className="fw-semibold text-body">
+            {val || '—'}
+          </span>
+        ),
       },
       {
         key: 'pay_period_name',
         label: 'Pay Period',
-        width: '200px',
-        render: (val) => <div className="fw-medium text-dark text-decoration-none-hover cursor-pointer text-underline-hover">{val || 'N/A'}</div>,
+        render: (val) => (
+          <span className="fw-medium text-body">
+            {val || '—'}
+          </span>
+        ),
       },
       {
         key: 'status',
         label: 'Status',
-        width: '150px',
+        render: (val) => <StatusBadge value={val} />,
       },
       {
-        // "Collected" as a status only says a payroll run charged this header. It does not
-        // say how much reached the ledger, and a voucher that is still awaiting posting or
-        // has since been reversed looks identical to one that is posted. This column is the
-        // difference, at a glance; the detail page breaks it down per run.
         key: 'payroll_collections',
         label: 'Collected by Payroll',
-        width: '220px',
         render: (collections) => {
           const rows = collections || []
           if (!rows.length) return <span className="text-muted">—</span>
@@ -44,9 +44,10 @@ export const useMessFoodingHeaderTableConfig = ({
           const unposted = rows.filter((c) => c.voucher_status !== 'POSTED').length
           return (
             <div>
-              <div className="fw-semibold">
+              <div className="fw-semibold text-body">
                 {total.toLocaleString(undefined, {
-                  minimumFractionDigits: 2, maximumFractionDigits: 2,
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
                 })}
               </div>
               <small className={unposted ? 'text-warning' : 'text-success'}>
@@ -69,25 +70,19 @@ export const useMessFoodingHeaderTableConfig = ({
         label: 'View Details',
         icon: 'solar:eye-broken',
         variant: 'soft-info',
-        visible: true,
-        onClick: (item) => {
-          router.push(`/mess-fooding/mess-fooding-header/${item.pk}`)
-        },
+        visible: Boolean(can?.view),
+        onClick: onView,
       },
       {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: (item) => can.delete && item.status !== 'Finalized',
-        onClick: (item) => {
-          setSelected(item)
-          setDeleteError('')
-          deleteConfirmModal.show()
-        },
+        key: 'history',
+        label: 'Record Audit History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: Boolean(can?.auditView),
+        onClick: (row) => onHistory?.(row),
       },
     ],
-    [can, deleteConfirmModal, setSelected, setDeleteError, router],
+    [can?.view, can?.auditView, onView, onHistory],
   )
 
   return { columns, actions }
