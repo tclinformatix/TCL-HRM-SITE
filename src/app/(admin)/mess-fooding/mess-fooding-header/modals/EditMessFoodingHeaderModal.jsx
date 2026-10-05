@@ -1,11 +1,12 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import { messFoodingHeaderApi } from '../utils/messFoodingHeaderApi'
 
 const EditMessFoodingHeaderModal = ({
@@ -22,16 +23,56 @@ const EditMessFoodingHeaderModal = ({
     mess_fooding: '',
     pay_period: '',
   })
+  const [initialSetupOption, setInitialSetupOption] = useState(null)
+  const [initialPeriodOption, setInitialPeriodOption] = useState(null)
   const [loadingDetail, setLoadingDetail] = useState(false)
   const [validated, setValidated] = useState(false)
 
-  const [setups, setSetups] = useState([])
-  const [setupsLoading, setSetupsLoading] = useState(false)
-
-  const [periods, setPeriods] = useState([])
-  const [periodsLoading, setPeriodsLoading] = useState(false)
-
   const recordPk = record?.pk || record?.id
+
+  const dropdownConfig = useMemo(
+    () => ({
+      company: {
+        value: formData.company,
+        queryParamKey: 'company_id',
+      },
+      mess_fooding: {
+        dependsOn: 'company',
+        apiKey: 'mess_fooding',
+        queryParamKey: 'mess_fooding_id',
+        responseKey: 'mess_fooding',
+        searchParam: 'mess_fooding_search',
+        pageParam: 'mess_fooding_page',
+        label: 'Mess Fooding Setup',
+        valueKey: 'id',
+        labelKey: (item) => item.location__name || item.location_name || item.name || `Setup #${item.id || item.pk}`,
+      },
+      pay_period: {
+        dependsOn: 'company',
+        apiKey: 'pay_period',
+        queryParamKey: 'pay_period_id',
+        responseKey: 'payperiods',
+        searchParam: 'pay_period_search',
+        pageParam: 'payperiods_page',
+        label: 'Pay Period',
+        valueKey: 'id',
+        labelKey: (item) => item.period_name,
+      },
+    }),
+    [formData.company],
+  )
+
+  const {
+    fields,
+    handleFilterChange,
+    handleClearFilters,
+  } = useDependencyDropdowns(messFoodingHeaderApi.getUtils, dropdownConfig, {
+    syncUrl: false,
+    defaultPageSize: 20,
+  })
+
+  const setupField = fields.find((f) => f.queryParamKey === 'mess_fooding_id')
+  const periodField = fields.find((f) => f.queryParamKey === 'pay_period_id')
 
   useEffect(() => {
     if (!show || !record) return
@@ -58,6 +99,33 @@ const EditMessFoodingHeaderModal = ({
         record.pay_period ||
         ''
 
+      let initSetup = null
+      let initPeriod = null
+
+      if (record.mess_fooding_information) {
+        initSetup = {
+          value: String(targetSetup),
+          label: record.mess_fooding_information.location__name || record.mess_fooding_location || record.mess_fooding_information.name || `Setup #${targetSetup}`,
+        }
+      } else if (record.mess_fooding_location) {
+        initSetup = {
+          value: String(targetSetup),
+          label: record.mess_fooding_location,
+        }
+      }
+
+      if (record.pay_period_information) {
+        initPeriod = {
+          value: String(targetPeriod),
+          label: record.pay_period_information.period_name || record.pay_period_name || `Period #${targetPeriod}`,
+        }
+      } else if (record.pay_period_name) {
+        initPeriod = {
+          value: String(targetPeriod),
+          label: record.pay_period_name,
+        }
+      }
+
       if ((!targetSetup || !targetPeriod) && recordPk) {
         setLoadingDetail(true)
         try {
@@ -66,6 +134,19 @@ const EditMessFoodingHeaderModal = ({
             targetCompany = detail.pay_period_information?.company || targetCompany
             targetSetup = detail.mess_fooding_information?.pk || detail.mess_fooding_information?.id || targetSetup
             targetPeriod = detail.pay_period_information?.id || targetPeriod
+
+            if (detail.mess_fooding_information) {
+              initSetup = {
+                value: String(targetSetup),
+                label: detail.mess_fooding_information.location__name || detail.mess_fooding_location || detail.mess_fooding_information.name || `Setup #${targetSetup}`,
+              }
+            }
+            if (detail.pay_period_information) {
+              initPeriod = {
+                value: String(targetPeriod),
+                label: detail.pay_period_information.period_name || detail.pay_period_name || `Period #${targetPeriod}`,
+              }
+            }
           }
         } catch (err) {
           console.error('[EditMessFoodingHeaderModal] Detail fetch error:', err)
@@ -75,6 +156,8 @@ const EditMessFoodingHeaderModal = ({
       }
 
       if (active) {
+        setInitialSetupOption(initSetup)
+        setInitialPeriodOption(initPeriod)
         setFormData({
           company: targetCompany ? String(targetCompany) : '',
           mess_fooding: targetSetup ? String(targetSetup) : '',
@@ -89,67 +172,6 @@ const EditMessFoodingHeaderModal = ({
     }
   }, [show, record, recordPk, preselectedCompany])
 
-  // Load dependent options
-  useEffect(() => {
-    let active = true
-    const activeCompany = formData.company || preselectedCompany
-
-    if (!show || !activeCompany) {
-      setSetups([])
-      setPeriods([])
-      return
-    }
-
-    const loadLookups = async () => {
-      setSetupsLoading(true)
-      setPeriodsLoading(true)
-      try {
-        const [setupRes, periodRes] = await Promise.all([
-          messFoodingHeaderApi.getUtils({
-            mess_fooding: 'true',
-            company_id: activeCompany,
-          }),
-          messFoodingHeaderApi.getUtils({
-            pay_period: 'true',
-            company_id: activeCompany,
-          }),
-        ])
-
-        if (active) {
-          const rawSetups = Array.isArray(setupRes?.mess_fooding)
-            ? setupRes.mess_fooding
-            : setupRes?.mess_fooding?.results || []
-          setSetups(rawSetups)
-
-          const rawPeriods = Array.isArray(periodRes?.payperiods)
-            ? periodRes.payperiods
-            : periodRes?.payperiods?.results || periodRes?.pay_periods?.results || periodRes?.pay_periods || []
-          setPeriods(rawPeriods)
-        }
-      } catch (err) {
-        console.error('[EditMessFoodingHeaderModal] Lookup error:', err)
-        if (active) {
-          setSetups([])
-          setPeriods([])
-        }
-      } finally {
-        if (active) {
-          setSetupsLoading(false)
-          setPeriodsLoading(false)
-        }
-      }
-    }
-
-    loadLookups()
-    return () => {
-      active = false
-    }
-  }, [show, formData.company, preselectedCompany])
-
-  const handleChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
-  }
-
   const handleSubmit = (e) => {
     if (e?.preventDefault) e.preventDefault()
     setValidated(true)
@@ -161,16 +183,6 @@ const EditMessFoodingHeaderModal = ({
       pay_period: Number(formData.pay_period),
     })
   }
-
-  const setupOptions = setups.map((s) => ({
-    value: String(s.id || s.pk),
-    label: s.location__name || s.location_name || s.name || `Setup #${s.id || s.pk}`,
-  }))
-
-  const periodOptions = periods.map((p) => ({
-    value: String(p.id),
-    label: p.period_name || `Period #${p.id}`,
-  }))
 
   return (
     <AppModal
@@ -200,7 +212,7 @@ const EditMessFoodingHeaderModal = ({
       onSubmit={handleSubmit}
       submitLabel="Save Changes"
       submitting={submitting}
-      submitDisabled={!formData.mess_fooding || !formData.pay_period || loadingDetail || setupsLoading || periodsLoading}
+      submitDisabled={!formData.mess_fooding || !formData.pay_period || loadingDetail}
       submitIcon="solar:diskette-broken"
     >
       <Form noValidate validated={validated} onSubmit={handleSubmit}>
@@ -221,11 +233,22 @@ const EditMessFoodingHeaderModal = ({
             <UniversalSearchableDropdown
               label="Mess Fooding Setup"
               required
-              options={setupOptions}
+              options={setupField?.options || []}
+              fetchOptions={setupField?.fetchOptions}
+              initialOption={initialSetupOption}
+              initialLabel={initialSetupOption?.label}
               value={formData.mess_fooding}
-              onChange={(e) => handleChange('mess_fooding', e.target.value)}
-              placeholder={setupsLoading ? 'Loading setups...' : 'Select Location Setup'}
-              disabled={setupsLoading}
+              onChange={(e, payload) => {
+                const val = e.target.value
+                setFormData((prev) => ({ ...prev, mess_fooding: val }))
+                handleFilterChange('mess_fooding_id', val, payload)
+              }}
+              placeholder={setupField?.placeholder || (loadingDetail ? 'Loading setups...' : 'Select Location Setup')}
+              disabled={loadingDetail || setupField?.disabled}
+              valueKey="value"
+              labelKey="label"
+              hasMore={setupField?.hasMore}
+              nextUrl={setupField?.nextUrl}
               showIcon={false}
             />
           </Col>
@@ -235,11 +258,22 @@ const EditMessFoodingHeaderModal = ({
             <UniversalSearchableDropdown
               label="Pay Period"
               required
-              options={periodOptions}
+              options={periodField?.options || []}
+              fetchOptions={periodField?.fetchOptions}
+              initialOption={initialPeriodOption}
+              initialLabel={initialPeriodOption?.label}
               value={formData.pay_period}
-              onChange={(e) => handleChange('pay_period', e.target.value)}
-              placeholder={periodsLoading ? 'Loading periods...' : 'Select Pay Period'}
-              disabled={periodsLoading}
+              onChange={(e, payload) => {
+                const val = e.target.value
+                setFormData((prev) => ({ ...prev, pay_period: val }))
+                handleFilterChange('pay_period_id', val, payload)
+              }}
+              placeholder={periodField?.placeholder || (loadingDetail ? 'Loading periods...' : 'Select Pay Period')}
+              disabled={loadingDetail || periodField?.disabled}
+              valueKey="value"
+              labelKey="label"
+              hasMore={periodField?.hasMore}
+              nextUrl={periodField?.nextUrl}
               showIcon={false}
             />
           </Col>

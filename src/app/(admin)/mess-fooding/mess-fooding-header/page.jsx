@@ -88,6 +88,8 @@ const MessFoodingHeaderPage = () => {
         apiKey: 'mess_fooding',
         queryParamKey: 'mess_fooding_id',
         responseKey: 'mess_fooding',
+        searchParam: 'mess_fooding_search',
+        pageParam: 'mess_fooding_page',
         label: 'Mess Fooding',
         valueKey: 'id',
         labelKey: (item) => item.location__name || item.location_name || item.name || `Setup #${item.id || item.pk}`,
