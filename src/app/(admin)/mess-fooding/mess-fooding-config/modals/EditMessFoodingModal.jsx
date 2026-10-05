@@ -1,11 +1,12 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import { messFoodingApi } from '../utils/messFoodingApi'
 
 const EditMessFoodingModal = ({
@@ -19,11 +20,44 @@ const EditMessFoodingModal = ({
 }) => {
   const [formData, setFormData] = useState({ company: '', location: '' })
   const [companyName, setCompanyName] = useState('')
-  const [locations, setLocations] = useState([])
+  const [initialLocationOption, setInitialLocationOption] = useState(null)
   const [loadingDetail, setLoadingDetail] = useState(false)
   const [validated, setValidated] = useState(false)
 
   const recordId = record?.pk || record?.id
+
+  // 1. Dependency dropdown configuration for paginated & searchable location
+  const dropdownConfig = useMemo(
+    () => ({
+      company: {
+        value: formData.company,
+        queryParamKey: 'company_id',
+      },
+      location: {
+        dependsOn: 'company',
+        apiKey: 'location',
+        queryParamKey: 'location_id',
+        responseKey: 'locations',
+        searchParam: 'location_search',
+        pageParam: 'locations_page',
+        label: 'Location',
+        valueKey: 'id',
+        labelKey: (item) => (item.location_code ? `${item.location_code} - ${item.name}` : item.name),
+      },
+    }),
+    [formData.company],
+  )
+
+  const {
+    fields,
+    handleFilterChange,
+    handleClearFilters,
+  } = useDependencyDropdowns(messFoodingApi.getUtils, dropdownConfig, {
+    syncUrl: false,
+    defaultPageSize: 20,
+  })
+
+  const locationField = fields.find((f) => f.queryParamKey === 'location_id')
 
   useEffect(() => {
     if (!show || !record) return
@@ -37,6 +71,21 @@ const EditMessFoodingModal = ({
         let compId = record.company_information?.id || record.company || preselectedCompany || ''
         let locId = record.location_information?.id || record.location || ''
         let compName = record.company_information?.name || record.company_name || ''
+        let initialLocOpt = null
+
+        if (record.location_information) {
+          initialLocOpt = {
+            value: String(record.location_information.id),
+            label: record.location_information.location_code
+              ? `${record.location_information.location_code} - ${record.location_information.name}`
+              : record.location_information.name,
+          }
+        } else if (record.location_name) {
+          initialLocOpt = {
+            value: String(record.location),
+            label: record.location_name,
+          }
+        }
 
         // If company or location ID is not directly in the list item, fetch full details
         if (!compId || !locId) {
@@ -46,6 +95,14 @@ const EditMessFoodingModal = ({
               compId = detail.company_information?.id || detail.company || compId
               locId = detail.location_information?.id || detail.location || locId
               compName = detail.company_information?.name || compName
+              if (detail.location_information) {
+                initialLocOpt = {
+                  value: String(detail.location_information.id),
+                  label: detail.location_information.location_code
+                    ? `${detail.location_information.location_code} - ${detail.location_information.name}`
+                    : detail.location_information.name,
+                }
+              }
             }
           } catch (err) {
             console.warn('[EditMessFoodingModal] Could not fetch detail:', err)
@@ -55,27 +112,11 @@ const EditMessFoodingModal = ({
         if (!active) return
 
         setCompanyName(compName)
+        setInitialLocationOption(initialLocOpt)
         setFormData({
           company: compId ? String(compId) : '',
           location: locId ? String(locId) : '',
         })
-
-        // Load locations for the active company
-        if (compId) {
-          try {
-            const data = await messFoodingApi.getUtils({
-              location: 'true',
-              company_id: compId,
-            })
-            const list = Array.isArray(data?.locations)
-              ? data.locations
-              : data?.locations?.results || []
-            if (active) setLocations(list)
-          } catch (err) {
-            console.warn('[EditMessFoodingModal] Failed to load locations:', err)
-            if (active) setLocations([])
-          }
-        }
       } finally {
         if (active) setLoadingDetail(false)
       }
@@ -104,7 +145,7 @@ const EditMessFoodingModal = ({
   }
 
   // Ensure the company is present in options list so CompanyFilter can display the label
-  const resolvedCompanyOptions = React.useMemo(() => {
+  const resolvedCompanyOptions = useMemo(() => {
     const list = [...companies]
     if (formData.company && !list.some((c) => String(c.id) === String(formData.company))) {
       list.push({
@@ -114,11 +155,6 @@ const EditMessFoodingModal = ({
     }
     return list
   }, [companies, formData.company, companyName])
-
-  const locationOptions = locations.map((l) => ({
-    value: String(l.id),
-    label: l.location_code ? `${l.location_code} - ${l.name}` : l.name,
-  }))
 
   return (
     <AppModal
@@ -170,11 +206,22 @@ const EditMessFoodingModal = ({
             <UniversalSearchableDropdown
               label="Location"
               required
-              options={locationOptions}
+              options={locationField?.options || []}
+              fetchOptions={locationField?.fetchOptions}
+              initialOption={initialLocationOption}
+              initialLabel={initialLocationOption?.label}
               value={formData.location}
-              onChange={(e) => setFormData((prev) => ({ ...prev, location: e.target.value }))}
-              placeholder={loadingDetail ? 'Loading locations...' : 'Select Location'}
-              disabled={loadingDetail}
+              onChange={(e, payload) => {
+                const val = e.target.value
+                setFormData((prev) => ({ ...prev, location: val }))
+                handleFilterChange('location_id', val, payload)
+              }}
+              placeholder={locationField?.placeholder || (loadingDetail ? 'Loading locations...' : 'Select Location')}
+              disabled={loadingDetail || locationField?.disabled}
+              valueKey="value"
+              labelKey="label"
+              hasMore={locationField?.hasMore}
+              nextUrl={locationField?.nextUrl}
               showIcon={false}
             />
           </Col>
