@@ -109,7 +109,17 @@ export default function SalaryGradesPage() {
 
     // Combine applied filters for display and removal tags in FilterContainer
     const appliedFilters = useMemo(() => {
-        const list = [...baseAppliedFilters];
+        const list = baseAppliedFilters.map((f) => {
+            if (f.key === 'is_active') {
+                const isTrue = String(f.value) === 'true';
+                return {
+                    ...f,
+                    value: isTrue ? 'Active' : 'Inactive',
+                };
+            }
+            return f;
+        });
+
         if (minSalary) {
             list.push({
                 key: 'min_salary',
@@ -137,6 +147,7 @@ export default function SalaryGradesPage() {
                 patchUrl({ max_salary: null, page: '1' });
             } else if (filterKey === 'is_active') {
                 handleFilterChange('is_active', '');
+                patchUrl({ is_active: null, page: '1' });
             }
         },
         [patchUrl, handleFilterChange]
@@ -144,7 +155,7 @@ export default function SalaryGradesPage() {
 
     const handleResetAllFilters = useCallback(() => {
         handleClearFilters();
-        patchUrl({ min_salary: null, max_salary: null, page: '1' });
+        patchUrl({ is_active: null, min_salary: null, max_salary: null, page: '1' });
     }, [handleClearFilters, patchUrl]);
 
     // 5. Paginated List Fetching
@@ -263,6 +274,8 @@ export default function SalaryGradesPage() {
         }
     };
 
+    const statusField = fields.find((f) => f.queryParamKey === 'is_active');
+
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <ModuleStateGuard
@@ -281,7 +294,7 @@ export default function SalaryGradesPage() {
                             companyOptions={companies}
                             company={company}
                             onCompanyChange={handleCompanyChange}
-                            status={fields?.is_active?.value || ''}
+                            status={statusField ? statusField.value : (searchParams.get('is_active') || '')}
                             onStatusChange={(val) => handleFilterChange('is_active', val)}
                             minSalary={minSalary}
                             onMinSalaryChange={handleMinSalaryChange}
