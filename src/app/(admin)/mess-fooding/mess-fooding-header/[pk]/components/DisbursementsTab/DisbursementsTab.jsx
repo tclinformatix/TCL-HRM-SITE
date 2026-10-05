@@ -17,9 +17,9 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 
-import { messFoodingDisbursementApi } from '@/app/(admin)/mess-fooding/mess-fooding-disbursement/utils/messFoodingDisbursementApi'
-import CreateMessFoodingDisbursementModal from '@/app/(admin)/mess-fooding/mess-fooding-disbursement/modals/CreateMessFoodingDisbursementModal'
-import EditMessFoodingDisbursementModal from '@/app/(admin)/mess-fooding/mess-fooding-disbursement/modals/EditMessFoodingDisbursementModal'
+import { messFoodingDisbursementApi } from './utils/messFoodingDisbursementApi'
+import CreateMessFoodingDisbursementModal from './modals/CreateMessFoodingDisbursementModal'
+import EditMessFoodingDisbursementModal from './modals/EditMessFoodingDisbursementModal'
 import { useDisbursementsTableConfig } from './useDisbursementsTableConfig'
 
 const FEATURE_NAME = 'mess-fooding-disbursement'

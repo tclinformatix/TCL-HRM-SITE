@@ -22,8 +22,7 @@ import { showToast } from '@/utils/toast'
 import { messFoodingHeaderApi } from '../utils/messFoodingHeaderApi'
 import EditMessFoodingHeaderModal from '../modals/EditMessFoodingHeaderModal'
 
-// Collection & Disbursement Components
-import MessFoodingCollectionSummary from '../../mess-fooding-collection/components/MessFoodingCollectionSummary'
+import MessFoodingCollectionSummary from './components/CollectionRecordsTab/MessFoodingCollectionSummary'
 import CollectionRecordsTab from './components/CollectionRecordsTab/CollectionRecordsTab'
 import DisbursementsTab from './components/DisbursementsTab/DisbursementsTab'
 

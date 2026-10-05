@@ -18,9 +18,9 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 
-import { messFoodingDebitedApi } from '@/app/(admin)/mess-fooding/mess-fooding-collection/utils/messFoodingCollectionApi'
-import CreateMessFoodingDebitedModal from '@/app/(admin)/mess-fooding/mess-fooding-collection/modals/CreateMessFoodingDebitedModal'
-import EditMessFoodingDebitedModal from '@/app/(admin)/mess-fooding/mess-fooding-collection/modals/EditMessFoodingDebitedModal'
+import { messFoodingDebitedApi } from './utils/messFoodingCollectionApi'
+import CreateMessFoodingDebitedModal from './modals/CreateMessFoodingDebitedModal'
+import EditMessFoodingDebitedModal from './modals/EditMessFoodingDebitedModal'
 import { useCollectionRecordsTableConfig } from './useCollectionRecordsTableConfig'
 
 const FEATURE_NAME = 'mess-fooding-collection'
