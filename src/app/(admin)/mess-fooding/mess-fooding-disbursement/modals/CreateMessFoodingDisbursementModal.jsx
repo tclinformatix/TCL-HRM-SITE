@@ -53,6 +53,7 @@ const CreateMessFoodingDisbursementModal = ({
   preselectedCompany = '',
   initialHeader = '',
   payPeriod = null,
+  initialDate = '',
   submitting = false,
 }) => {
   const [formData, setFormData] = useState(INITIAL_FORM)
@@ -72,16 +73,16 @@ const CreateMessFoodingDisbursementModal = ({
 
   useEffect(() => {
     if (show) {
-      const initialDate = getInitialDisbursementDate(effectivePayPeriod)
+      const defaultDate = initialDate || getInitialDisbursementDate(effectivePayPeriod)
       setFormData({
         company: preselectedCompany ? String(preselectedCompany) : '',
         mess_fooding_header: initialHeader ? String(initialHeader) : '',
-        date: initialDate,
+        date: defaultDate,
         amount: '',
       })
       setValidated(false)
     }
-  }, [show, preselectedCompany, initialHeader, effectivePayPeriod?.start_date, effectivePayPeriod?.end_date])
+  }, [show, preselectedCompany, initialHeader, initialDate, effectivePayPeriod?.start_date, effectivePayPeriod?.end_date])
 
   // Load Mess Fooding Headers for selected company
   useEffect(() => {

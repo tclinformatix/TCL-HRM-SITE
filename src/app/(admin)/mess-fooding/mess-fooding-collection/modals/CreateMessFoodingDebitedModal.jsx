@@ -59,6 +59,7 @@ const CreateMessFoodingDebitedModal = ({
   initialHeader = '',
   initialPayPeriod = '',
   payPeriodOptions = [],
+  initialDate = '',
   submitting = false,
 }) => {
   // Context state
@@ -93,7 +94,7 @@ const CreateMessFoodingDebitedModal = ({
       const selectedPeriod =
         payPeriodOptions.find((p) => String(p.value || p.id) === String(initialPayPeriod)) ||
         payPeriodOptions[0]
-      const defaultDate = getDefaultDateForPeriod(selectedPeriod)
+      const defaultDate = initialDate || getDefaultDateForPeriod(selectedPeriod)
 
       const initialPayPeriodId = initialPayPeriod
         ? String(initialPayPeriod)
@@ -125,7 +126,7 @@ const CreateMessFoodingDebitedModal = ({
       setEmployeesNext(null)
       setEmployeesHasMore(false)
     }
-  }, [show, preselectedCompany, initialHeader, initialPayPeriod, payPeriodOptions])
+  }, [show, preselectedCompany, initialHeader, initialPayPeriod, payPeriodOptions, initialDate])
 
   // Fetch Headers and Employees when Company or Pay Period changes
   useEffect(() => {

@@ -985,6 +985,7 @@ export default function MessFoodingHeaderDetailsPage() {
           initialHeader={pk}
           initialPayPeriod={payPeriodInfo?.id}
           payPeriodOptions={payPeriodOptions}
+          initialDate={startDateParam || ''}
           submitting={submittingCreateDebited}
         />
       )}
@@ -1028,6 +1029,7 @@ export default function MessFoodingHeaderDetailsPage() {
           companies={companies}
           preselectedCompany={companyId}
           initialHeader={pk}
+          initialDate={startDateParam || ''}
           payPeriod={{ ...payPeriodInfo, start_date: periodStartDate, end_date: periodEndDate }}
           submitting={submittingCreateDisbursement}
         />
