@@ -175,11 +175,11 @@ const GenerateEmployeeIdModal = ({
                                         Sequential ID Generated
                                     </h6>
                                     <span className="text-muted fs-11">
-                                        Assigned and ready to use
+                                        Next available ID. Not reserved until an employee is saved
                                     </span>
                                 </div>
                             </div>
-                            <StatusBadge value="assigned" />
+                            <StatusBadge value="assigned" status_display="Next available" />
                         </div>
 
                         {/* Primary Generated ID Card */}

@@ -78,6 +78,7 @@ const HierarchyLineModal = ({
 
   return (
     <AppModal
+      guideId="employee-hierarchy.line"
       show={show}
       onHide={onHide}
       title={isEdit ? 'Edit Reporting Line' : 'Add Reporting Line'}

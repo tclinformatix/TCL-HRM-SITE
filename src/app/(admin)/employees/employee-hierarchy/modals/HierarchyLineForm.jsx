@@ -5,6 +5,7 @@ import { Alert, Col, Form, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * The reporting-line form body, shared by the create and edit modals.
@@ -68,7 +69,7 @@ const HierarchyLineForm = ({
       </Alert>
 
       <Row className="g-3">
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('employee-hierarchy.line.field.employee')}>
           <Form.Label>
             Employee <span className="text-danger">*</span>
           </Form.Label>
@@ -92,7 +93,7 @@ const HierarchyLineForm = ({
           {errors.employee && <div className="text-danger mt-1 small fw-semibold">{errors.employee}</div>}
         </Col>
 
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('employee-hierarchy.line.field.reports_to')}>
           <Form.Label>Reports To</Form.Label>
           <UniversalSearchableDropdown
             options={managerOptions}
@@ -116,7 +117,7 @@ const HierarchyLineForm = ({
           </Form.Text>
         </Col>
 
-        <Col md={4}>
+        <Col md={4} {...guideAnchor('employee-hierarchy.line.field.hierarchy_level')}>
           <Form.Label>
             Hierarchy Level <span className="text-danger">*</span>
           </Form.Label>
@@ -132,7 +133,7 @@ const HierarchyLineForm = ({
           </Form.Text>
         </Col>
 
-        <Col md={4}>
+        <Col md={4} {...guideAnchor('employee-hierarchy.line.field.effective_from')}>
           <Form.Label>Effective From</Form.Label>
           <UniversalDatePicker
             value={formData.effective_from}
@@ -141,7 +142,7 @@ const HierarchyLineForm = ({
           />
         </Col>
 
-        <Col md={4} className="d-flex flex-column justify-content-center gap-2 pt-3">
+        <Col md={4} className="d-flex flex-column justify-content-center gap-2 pt-3" {...guideAnchor('employee-hierarchy.line.field.primary_line_manager')}>
           <Form.Check
             type="switch"
             id="hierarchy-is-primary"

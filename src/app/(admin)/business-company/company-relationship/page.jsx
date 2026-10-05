@@ -19,6 +19,7 @@ import { showToast } from '@/utils/toast';
 // Module-Specific API, Components, Modals, and Table Config
 import { companyRelationshipApi, RELATIONSHIP_TYPES } from './utils/companyRelationshipApi';
 import CompanyRelationshipFilters from './components/CompanyRelationshipFilters';
+import { guideAnchor } from '@/guidance/anchor';
 import CompanyRelationshipHierarchyTree from './components/CompanyRelationshipHierarchyTree';
 import { useCompanyRelationshipTableConfig } from './hooks/useCompanyRelationshipTableConfig';
 import CreateCompanyRelationshipModal from './modals/CreateCompanyRelationshipModal';
@@ -214,6 +215,7 @@ export default function CompanyRelationshipManagementPage() {
 
                         {viewMode === 'table' ? (
                             <SmartTableSection
+                                guideId="company-relationship.list"
                                 title="Inter-Company Relationships"
                                 titleIcon="solar:link-bold-duotone"
                                 data={relationships}
@@ -239,11 +241,13 @@ export default function CompanyRelationshipManagementPage() {
                                 emptyText="No company relationships found."
                             />
                         ) : (
-                            <CompanyRelationshipHierarchyTree
-                                companyId={company}
-                                companies={companies}
-                                onSelectCompany={handleCompanyChange}
-                            />
+                            <div {...guideAnchor('company-relationship.tree')}>
+                                <CompanyRelationshipHierarchyTree
+                                    companyId={company}
+                                    companies={companies}
+                                    onSelectCompany={handleCompanyChange}
+                                />
+                            </div>
                         )}
                     </Col>
                 </Row>

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, Table } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import { subAnchor } from '@/guidance/anchor';
 import AppButton from '@/components/ui/AppButton';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -24,6 +25,7 @@ const BulkCreateDesignationModal = ({
     companies = [],
     preselectedCompany = '',
     submitting = false,
+    guideId,
 }) => {
     const [selectedCompany, setSelectedCompany] = useState('');
     const [rows, setRows] = useState([DEFAULT_ROW(), DEFAULT_ROW()]);
@@ -119,6 +121,7 @@ const BulkCreateDesignationModal = ({
 
     return (
         <AppModal
+            guideId={guideId}
             show={show}
             onHide={onHide}
             size="xl"
@@ -131,7 +134,7 @@ const BulkCreateDesignationModal = ({
         >
             <Form onSubmit={handleSubmit}>
                 <Row className="g-3 mb-3 align-items-center">
-                    <Col xs={12} md={6}>
+                    <Col xs={12} md={6} {...subAnchor(guideId, 'field.company')}>
                         <CompanyFilter
                             options={companies}
                             value={selectedCompany}

@@ -6,6 +6,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import { guideAnchor } from '@/guidance/anchor';
 
 const WorkingLocationTransferManagementFilters = ({
     companyOptions = [],
@@ -35,7 +36,7 @@ const WorkingLocationTransferManagementFilters = ({
         >
             <Row className="align-items-end g-2">
                 {/* 1. Global Company Selector */}
-                <Col xs={12} xl={3} lg={3} md={6}>
+                <Col xs={12} xl={3} lg={3} md={6} {...guideAnchor('employee-working-location-transfer-management.filter.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -46,7 +47,7 @@ const WorkingLocationTransferManagementFilters = ({
 
                 {/* 2. Employee Dropdown Filter (Async / Searchable via useDependencyDropdowns) */}
                 {employeeField && (
-                    <Col xs={12} xl={3} lg={3} md={6}>
+                    <Col xs={12} xl={3} lg={3} md={6} {...guideAnchor('employee-working-location-transfer-management.filter.employee')}>
                         <UniversalSearchableDropdown
                             label={employeeField.label}
                             options={employeeField.options}
@@ -68,7 +69,7 @@ const WorkingLocationTransferManagementFilters = ({
 
                 {/* 3. Current Location Filter */}
                 {currentLocationField && (
-                    <Col xs={12} xl={2} lg={2} md={6}>
+                    <Col xs={12} xl={2} lg={2} md={6} {...guideAnchor('employee-working-location-transfer-management.filter.current_location')}>
                         <UniversalSearchableDropdown
                             label={currentLocationField.label}
                             options={currentLocationField.options}
@@ -90,7 +91,7 @@ const WorkingLocationTransferManagementFilters = ({
 
                 {/* 4. Transferred Location Filter */}
                 {transferredLocationField && (
-                    <Col xs={12} xl={2} lg={2} md={6}>
+                    <Col xs={12} xl={2} lg={2} md={6} {...guideAnchor('employee-working-location-transfer-management.filter.transferred_location')}>
                         <UniversalSearchableDropdown
                             label={transferredLocationField.label}
                             options={transferredLocationField.options}
@@ -111,7 +112,7 @@ const WorkingLocationTransferManagementFilters = ({
                 )}
 
                 {/* 5. Status Filter */}
-                <Col xs={12} xl={2} lg={2} md={6}>
+                <Col xs={12} xl={2} lg={2} md={6} {...guideAnchor('employee-working-location-transfer-management.filter.status')}>
                     <UniversalSearchableDropdown
                         label="Status"
                         options={statusOptions?.length ? statusOptions : statusField?.options || []}
@@ -126,6 +127,7 @@ const WorkingLocationTransferManagementFilters = ({
             </Row>
 
             <FilterActionButtons
+                guideId="employee-working-location-transfer-management.filters"
                 showCreate={canCreate}
                 onCreate={onCreateClick}
                 createLabel="New Transfer Request"

@@ -15,6 +15,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from '@/components/ui/StatusBadge';
 import CopyButton from '@/components/ui/CopyButton';
 import AppButton from '@/components/ui/AppButton';
+import { guideAnchor } from '@/guidance/anchor';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import formatDateText from '@/utils/formatDateText';
 import { showToast } from '@/utils/toast';
@@ -263,6 +264,8 @@ export default function EmployeeIdSettingsDetailsPage() {
                 api={employeeIdSettingsApi}
                 modelName="Employee ID Settings"
                 setIsEditing={editModal.show}
+                guideKey="employee-id-settings/detail"
+                guideId="employee-id-settings/detail.header"
                 fallbackUrl="/business-company/employee-id-settings"
                 showDelete={can.delete}
                 onDeleteSuccess={() => router.push('/business-company/employee-id-settings')}
@@ -272,7 +275,7 @@ export default function EmployeeIdSettingsDetailsPage() {
 
             <Row className="g-3">
                 {/* 1. Configuration Specifications Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-id-settings/detail.config')}>
                     <DetailsCard title="Configuration Specifications">
                         <DetailsField label="Company" value={details?.company_name || '—'} />
                         <DetailsField label="Company Prefix">
@@ -350,7 +353,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                 </Col>
 
                 {/* 2. Embedded Live Generator & Interactive Sandbox */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-id-settings/detail.sandbox')}>
                     <Card className="border shadow-none">
                         <Card.Header className="bg-body-tertiary border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
                             <div className="d-flex align-items-center gap-2">
@@ -363,7 +366,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                         </Card.Header>
                         <Card.Body className="p-3">
                             <Row className="g-3 align-items-end">
-                                <Col md={4} sm={6}>
+                                <Col md={4} sm={6} {...guideAnchor('employee-id-settings/detail.sandbox-location')}>
                                     <UniversalSearchableDropdown
                                         label="Select Branch / Location"
                                         options={sandboxLocations}
@@ -389,6 +392,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                                         variant="outline-primary"
                                         className="w-50"
                                         onClick={handleRunSandboxPreview}
+                                        {...guideAnchor('employee-id-settings/detail.sandbox-preview')}
                                         loading={sandboxLoading}
                                         disabled={!sandboxLocId || sandboxLoading || generatingId}
                                         icon="solar:magnifer-linear"
@@ -399,6 +403,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                                         variant="success"
                                         className="w-50"
                                         onClick={handleRunSandboxGenerate}
+                                        {...guideAnchor('employee-id-settings/detail.sandbox-generate')}
                                         loading={generatingId}
                                         disabled={!sandboxLocId || generatingId || sandboxLoading}
                                         icon="solar:magic-stick-3-bold"
@@ -428,7 +433,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                                         </div>
                                     </div>
                                     <div className="d-flex align-items-center gap-2">
-                                        <StatusBadge value="assigned" />
+                                        <StatusBadge value="assigned" status_display="Next available" />
                                         <CopyButton text={sandboxGenerated.employee_id} label="Generated ID" />
                                     </div>
                                 </div>
@@ -518,7 +523,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                 )}
 
                 {/* 4. Diagnostics & Synchronization Operations */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-id-settings/detail.diagnostics')}>
                     <Card className="border shadow-none">
                         <Card.Header className="bg-body-tertiary border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
                             <div className="d-flex align-items-center gap-2">
@@ -530,6 +535,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                                     variant="outline-secondary"
                                     size="sm"
                                     onClick={handleValidateSettings}
+                                    {...guideAnchor('employee-id-settings/detail.validate')}
                                     loading={validating}
                                     icon="solar:shield-check-broken"
                                 >
@@ -539,6 +545,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                                     variant="outline-primary"
                                     size="sm"
                                     onClick={handleSyncData}
+                                    {...guideAnchor('employee-id-settings/detail.sync')}
                                     loading={syncLoading}
                                     icon="solar:refresh-circle-broken"
                                 >

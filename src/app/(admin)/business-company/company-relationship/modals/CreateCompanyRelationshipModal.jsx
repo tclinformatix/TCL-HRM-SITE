@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form, Badge, Alert } from 'react-bootstrap';
+import { guideAnchor } from '@/guidance/anchor';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
@@ -114,6 +115,7 @@ const CreateCompanyRelationshipModal = ({
 
     return (
         <AppModal
+            guideId="company-relationship.create"
             show={show}
             onHide={onHide}
             title="Create Company Relationship"
@@ -125,7 +127,7 @@ const CreateCompanyRelationshipModal = ({
         >
             <Row className="g-3">
                 {/* 1. Visual Connection Flow Banner */}
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('company-relationship.create.field.preview')}>
                     <div
                         className="p-3.5 rounded-3 border"
                         style={{
@@ -198,7 +200,7 @@ const CreateCompanyRelationshipModal = ({
                 )}
 
                 {/* 2. From & To Company Dropdowns */}
-                <Col md={6} sm={12}>
+                <Col md={6} sm={12} {...guideAnchor('company-relationship.create.field.from_company')}>
                     <UniversalSearchableDropdown
                         label="From Company (Source)"
                         options={companyDropdownOptions}
@@ -210,7 +212,7 @@ const CreateCompanyRelationshipModal = ({
                     />
                 </Col>
 
-                <Col md={6} sm={12}>
+                <Col md={6} sm={12} {...guideAnchor('company-relationship.create.field.to_company')}>
                     <UniversalSearchableDropdown
                         label="To Company (Target)"
                         options={companyDropdownOptions}
@@ -223,7 +225,7 @@ const CreateCompanyRelationshipModal = ({
                 </Col>
 
                 {/* 3. Relationship Type & Ownership % */}
-                <Col md={6} sm={12}>
+                <Col md={6} sm={12} {...guideAnchor('company-relationship.create.field.relationship_type')}>
                     <UniversalSearchableDropdown
                         label="Relationship Type"
                         options={RELATIONSHIP_TYPES}
@@ -235,7 +237,7 @@ const CreateCompanyRelationshipModal = ({
                     />
                 </Col>
 
-                <Col md={6} sm={12}>
+                <Col md={6} sm={12} {...guideAnchor('company-relationship.create.field.ownership_percentage')}>
                     <Form.Group>
                         <Form.Label className="fs-13 fw-semibold text-dark">
                             Ownership Percentage (%) {formData.relationship_type === 'SUBSIDIARY' && <span className="text-primary fs-11">(Recommended for Subsidiary)</span>}
@@ -254,7 +256,7 @@ const CreateCompanyRelationshipModal = ({
                 </Col>
 
                 {/* 4. Effective Period */}
-                <Col md={6} sm={6}>
+                <Col md={6} sm={6} {...guideAnchor('company-relationship.create.field.start_date')}>
                     <UniversalDatePicker
                         label="Start Date"
                         value={formData.start_date}
@@ -263,7 +265,7 @@ const CreateCompanyRelationshipModal = ({
                     />
                 </Col>
 
-                <Col md={6} sm={6}>
+                <Col md={6} sm={6} {...guideAnchor('company-relationship.create.field.end_date')}>
                     <UniversalDatePicker
                         label="End Date"
                         value={formData.end_date}
@@ -273,7 +275,7 @@ const CreateCompanyRelationshipModal = ({
                 </Col>
 
                 {/* 5. Description / Contractual Notes */}
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('company-relationship.create.field.description')}>
                     <Form.Group>
                         <Form.Label className="fs-13 fw-semibold text-dark">
                             Relationship Notes / Agreement Details

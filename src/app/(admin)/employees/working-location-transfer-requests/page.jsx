@@ -192,6 +192,7 @@ export default function WorkingLocationTransferRequestsPage() {
                         />
 
                         <SmartTableSection
+                            guideId="employee-working-location-transfer-request.list"
                             title="My Working Location Transfer Requests"
                             titleIcon="solar:map-point-wave-broken"
                             data={transferRequests}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useRouter, useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
+import { guideAnchor } from '@/guidance/anchor';
 
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
@@ -426,7 +427,7 @@ const EmployeeHierarchyPage = () => {
                             utilsLoading={initLoading}
                         />
 
-                        <div className="my-3">
+                        <div className="my-3" {...guideAnchor('employee-hierarchy.tabs')}>
                             <CardTabs
                                 tabs={tabs}
                                 activeKey={activeTab}
@@ -435,6 +436,7 @@ const EmployeeHierarchyPage = () => {
                         </div>
 
                         {activeTab === 'graph' && (
+                            <div {...guideAnchor('employee-hierarchy.graph')}>
                             <HierarchyGraphPanel
                                 nodes={nodes}
                                 edges={edges}
@@ -455,10 +457,12 @@ const EmployeeHierarchyPage = () => {
                                 onIncludeInactiveChange={setIncludeInactive}
                                 onRefresh={refetchGraph}
                             />
+                            </div>
                         )}
 
                         {activeTab === 'records' && (
                             <SmartTableSection
+                                guideId="employee-hierarchy.list"
                                 data={hierarchies}
                                 columns={columns}
                                 actions={actions}
@@ -486,8 +490,10 @@ const EmployeeHierarchyPage = () => {
 
                         {activeTab === 'analytics' && (
                             <>
-                                <HierarchyAnalyticsCards analytics={analytics} loading={analyticsLoading} />
-                                <div className="mt-4">
+                                <div {...guideAnchor('employee-hierarchy.analytics')}>
+                                    <HierarchyAnalyticsCards analytics={analytics} loading={analyticsLoading} />
+                                </div>
+                                <div className="mt-4" {...guideAnchor('employee-hierarchy.integrity')}>
                                     <HierarchyIntegrityPanel
                                         integrity={integrity}
                                         loading={integrityLoading}

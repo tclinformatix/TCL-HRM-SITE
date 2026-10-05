@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Row, Col, Form, Button, Card } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import { subAnchor } from '@/guidance/anchor';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
@@ -26,6 +27,7 @@ const BulkCreateDepartmentModal = ({
     companies = [],
     preselectedCompany = '',
     submitting = false,
+    guideId,
 }) => {
     const [selectedCompany, setSelectedCompany] = useState('');
     const [lookupLoading, setLookupLoading] = useState(false);
@@ -204,6 +206,7 @@ const BulkCreateDepartmentModal = ({
 
     return (
         <AppModal
+            guideId={guideId}
             show={show}
             onHide={onHide}
             title="Bulk Create Departments"
@@ -216,7 +219,7 @@ const BulkCreateDepartmentModal = ({
             <div className="d-flex flex-column gap-3">
                 {/* Header Controls */}
                 <Row className="align-items-center g-2 bg-light-subtle p-2 rounded border">
-                    <Col md={5}>
+                    <Col md={5} {...subAnchor(guideId, 'field.company')}>
                         <CompanyFilter
                             options={companies}
                             value={selectedCompany}

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { guideAnchor } from '@/guidance/anchor';
 import { Row, Col, Spinner } from 'react-bootstrap';
 import { Controller, useWatch } from 'react-hook-form';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
@@ -85,7 +86,7 @@ const PersonalInfoStep = ({
         <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_gender')}>
         <div className="mb-2">
           <label htmlFor="employee_gender" className="form-label fw-semibold text-dark fs-13">Gender *</label>
           <Controller
@@ -112,7 +113,7 @@ const PersonalInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_date_of_birth')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -125,7 +126,7 @@ const PersonalInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_fathers_name')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -137,7 +138,7 @@ const PersonalInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_mothers_name')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -149,7 +150,7 @@ const PersonalInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_religion')}>
         <div className="mb-2">
           <label htmlFor="employee_religion" className="form-label fw-semibold text-dark fs-13">Religion</label>
           <Controller
@@ -176,7 +177,7 @@ const PersonalInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_marital_status')}>
         <div className="mb-2">
           <label htmlFor="employee_marital_status" className="form-label fw-semibold text-dark fs-13">Marital Status *</label>
           <Controller
@@ -203,7 +204,7 @@ const PersonalInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_spouse_name')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -215,7 +216,7 @@ const PersonalInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_blood_group')}>
         <div className="mb-2">
           <label htmlFor="employee_blood_group" className="form-label fw-semibold text-dark fs-13">Blood Group</label>
           <Controller

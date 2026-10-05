@@ -15,6 +15,7 @@ import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
+import { guideAnchor } from '@/guidance/anchor';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 import { safeHref } from '@/utils/safeNavigation';
@@ -331,8 +332,10 @@ export default function CompanyDetailsPage() {
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <DetailsPageHeader
                 record={details}
-                title={details?.company_name || 'Company Details'}
-                subTitle={`${details?.company_prefix ? `Prefix: ${details.company_prefix} | ` : ''}Registration: ${details?.registration_number || '—'}`}
+                title={details?.name || 'Company Details'}
+                guideKey="company/detail"
+                guideId="company/detail.header"
+                subTitle={`${details?.employee_id_prefix ? `Employee ID prefix: ${details.employee_id_prefix} | ` : ''}Registration: ${details?.registration_number || '—'}`}
                 can={can}
                 canUpdate={can.update}
                 canDelete={false}
@@ -346,7 +349,7 @@ export default function CompanyDetailsPage() {
 
             <Row className="g-3">
                 {/* 1. Overview Specifications Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('company/detail.overview')}>
                     <DetailsCard title="Company Overview">
                         <DetailsField label="Company Name" value={details?.name} />
                         <DetailsField label="Legal Name" value={details?.legal_name || '—'} />
@@ -397,7 +400,7 @@ export default function CompanyDetailsPage() {
                 </Col>
 
                 {/* 2. Contact & Address Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('company/detail.contact')}>
                     <DetailsCard title="Contact & Location Information">
                         <DetailsField label="Email Address">
                             {details?.email ? (
@@ -441,7 +444,7 @@ export default function CompanyDetailsPage() {
                 </Col>
 
                 {/* 3. Corporate Statements Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('company/detail.profile')}>
                     <DetailsCard title="Corporate Profile & Statements">
                         <DetailsField
                             label="Tagline"
@@ -479,7 +482,7 @@ export default function CompanyDetailsPage() {
                 </Col>
 
                 {/* 4. Brand & Logo Assets Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('company/detail.brand')}>
                     <DetailsCard
                         title="Brand & Visual Assets"
                         titleIcon="solar:gallery-wide-broken"
@@ -531,13 +534,12 @@ export default function CompanyDetailsPage() {
 
                 {/* 5. Sister Companies Section */}
                 {Array.isArray(details?.sister_companies) && details.sister_companies.length > 0 && (
-                    <Col xl={12}>
+                    <Col xl={12} {...guideAnchor('company/detail.sisters')}>
                         <SmartTableSection
                             title="Sister Companies in Group"
                             titleIcon="solar:buildings-2-broken"
                             data={details.sister_companies}
                             columns={sisterColumns}
-                            searchPlaceholder="Search sister companies..."
                             showSerial={true}
                             emptyText="No sister companies associated with this company group."
                         />

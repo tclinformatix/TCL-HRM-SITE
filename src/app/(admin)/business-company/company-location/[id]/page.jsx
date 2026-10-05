@@ -11,6 +11,7 @@ import { useModal } from '@/hooks/useModalView';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import { guideAnchor } from '@/guidance/anchor';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
@@ -125,6 +126,8 @@ export default function CompanyLocationDetailsPage() {
             <DetailsPageHeader
                 record={details}
                 title={details?.name || 'Company Location'}
+                guideKey="company-location/detail"
+                guideId="company-location/detail.header"
                 subTitle={`Company: ${details?.company_name || '—'}${details?.location_code ? ` | Code: ${details.location_code}` : ''}`}
                 can={can}
                 canUpdate={can.update}
@@ -140,7 +143,7 @@ export default function CompanyLocationDetailsPage() {
 
             <Row className="g-3">
                 {/* 1. Location Overview Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('company-location/detail.overview')}>
                     <DetailsCard title="Location Overview">
                         <DetailsField label="Location Name" value={details?.name} />
                         <DetailsField label="Location Code" value={details?.location_code || '—'} fontMonospace />
@@ -178,7 +181,7 @@ export default function CompanyLocationDetailsPage() {
                 </Col>
 
                 {/* 2. Address & Contact Information Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('company-location/detail.address')}>
                     <DetailsCard title="Address & Contact Information">
                         <DetailsField label="Email Address">
                             {details?.email ? (
@@ -211,7 +214,7 @@ export default function CompanyLocationDetailsPage() {
                 </Col>
 
                 {/* 3. System & Audit Information Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('company-location/detail.audit')}>
                     <DetailsCard title="System & Audit Information">
                         <DetailsField
                             label="Created At"

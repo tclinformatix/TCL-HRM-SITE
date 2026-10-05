@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import { subAnchor } from '@/guidance/anchor';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
@@ -17,6 +18,7 @@ const BulkAssignEmployeesModal = ({
     companies = [],
     preselectedCompany = '',
     submitting = false,
+    guideId,
 }) => {
     const [selectedCompany, setSelectedCompany] = useState('');
     const [selectedDesignation, setSelectedDesignation] = useState('');
@@ -222,6 +224,7 @@ const BulkAssignEmployeesModal = ({
 
     return (
         <AppModal
+            guideId={guideId}
             show={show}
             onHide={onHide}
             title={targetDesignation ? `Bulk Assign Employees to ${targetDesignation.title}` : 'Bulk Assign Employees to Designation'}
@@ -277,7 +280,7 @@ const BulkAssignEmployeesModal = ({
                     )}
 
                     {/* Department (Optional) */}
-                    <Col md={targetDesignation ? 6 : 4}>
+                    <Col md={targetDesignation ? 6 : 4} {...subAnchor(guideId, 'field.department')}>
                         <UniversalSearchableDropdown
                             label="Department (Optional)"
                             options={departmentsList}
@@ -290,7 +293,7 @@ const BulkAssignEmployeesModal = ({
                     </Col>
 
                     {/* Searchable Checkbox List for Active Employees */}
-                    <Col md={12}>
+                    <Col md={12} {...subAnchor(guideId, 'field.employees')}>
                         <SearchableCheckboxList
                             label="Select Active Employees"
                             items={employeeCheckboxItems}

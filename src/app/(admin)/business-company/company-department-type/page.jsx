@@ -179,6 +179,7 @@ export default function CompanyDepartmentTypeManagementPage() {
                         />
 
                         <SmartTableSection
+                            guideId="company-department-type.list"
                             title="Department Types"
                             titleIcon="solar:folder-with-files-bold-duotone"
                             data={departmentTypes}

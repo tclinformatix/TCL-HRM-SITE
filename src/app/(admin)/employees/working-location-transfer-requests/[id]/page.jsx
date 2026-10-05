@@ -12,6 +12,7 @@ import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 import { showToast } from '@/utils/toast';
+import { guideAnchor } from '@/guidance/anchor';
 
 import { workingLocationTransferRequestApi } from '../utils/workingLocationTransferRequestApi';
 import EditWorkingLocationTransferRequestModal from '../modals/EditWorkingLocationTransferRequestModal';
@@ -102,6 +103,8 @@ export default function WorkingLocationTransferRequestDetailsPage() {
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <DetailsPageHeader
+                guideKey="employee-working-location-transfer-request/detail"
+                guideId="employee-working-location-transfer-request/detail.header"
                 record={details}
                 title="My Working Location Transfer Request"
                 subTitle={`Effective Date: ${details?.transfer_date ? formatDateText(details.transfer_date) : '—'}`}
@@ -124,7 +127,7 @@ export default function WorkingLocationTransferRequestDetailsPage() {
 
             <Row className="g-3">
                 {/* 1. Transfer Route & Schedule Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-working-location-transfer-request/detail.transfer_route_schedule')}>
                     <DetailsCard
                         title="Transfer Route & Schedule"
                         titleIcon="solar:map-point-wave-broken"
@@ -193,7 +196,7 @@ export default function WorkingLocationTransferRequestDetailsPage() {
                 </Col>
 
                 {/* 2. Reason & Justification Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-working-location-transfer-request/detail.transfer_reason_justification')}>
                     <DetailsCard
                         title="Transfer Reason & Justification"
                         titleIcon="solar:document-text-broken"
@@ -220,7 +223,7 @@ export default function WorkingLocationTransferRequestDetailsPage() {
                 </Col>
 
                 {/* 3. Employee & Initiator Profile Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-working-location-transfer-request/detail.employee_initiator_profile')}>
                     <DetailsCard
                         title="Employee & Initiator Profile"
                         titleIcon="solar:user-id-broken"

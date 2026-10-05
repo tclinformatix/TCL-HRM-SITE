@@ -1,5 +1,6 @@
 'use client';
 
+import { guideAnchor } from '@/guidance/anchor';
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Card, CardBody, Form } from 'react-bootstrap';
 import TextFormInput from '@/components/form/TextFormInput';
@@ -58,7 +59,7 @@ const ContactInfoStep = ({
         <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_personal_contact_no')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -70,7 +71,7 @@ const ContactInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_alternative_contact_no')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -82,7 +83,7 @@ const ContactInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_office_contact_no')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -94,7 +95,7 @@ const ContactInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_personal_email')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -107,7 +108,7 @@ const ContactInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_office_email')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -120,7 +121,7 @@ const ContactInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={12}>
+      <Col lg={12} {...guideAnchor('add-employee.field.employee_present_address')}>
         <div className="mb-2">
           <TextAreaFormInput
             control={control}
@@ -133,7 +134,7 @@ const ContactInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={12}>
+      <Col lg={12} {...guideAnchor('add-employee.field.employee_permanent_address')}>
         <div className="mb-2">
           <div className="d-flex align-items-center gap-3 mb-1 flex-wrap">
             <label className="form-label fw-semibold text-dark fs-13 mb-0">Permanent Address *</label>
@@ -141,6 +142,7 @@ const ContactInfoStep = ({
               <Form.Check
                 type="checkbox"
                 id="same_as_present_address_checkbox"
+                {...guideAnchor('add-employee.field.same_as_present_address')}
                 label="Same as Present Address"
                 checked={isSameAsPresent}
                 onChange={handleToggleSameAsPresent}
@@ -160,7 +162,7 @@ const ContactInfoStep = ({
       </Col>
 
       {/* Emergency Contacts Section */}
-      <Col lg={12} className="mt-4 mb-2">
+      <Col lg={12} className="mt-4 mb-2" {...guideAnchor('add-employee.field.emergency_contacts')}>
         <div className="d-flex justify-content-between align-items-center mb-1">
           <div className="d-flex align-items-center gap-2">
             <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: 'var(--bs-primary, #604ae3)' }}></span>

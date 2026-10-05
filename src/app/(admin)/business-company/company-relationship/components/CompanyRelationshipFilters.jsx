@@ -5,6 +5,7 @@ import { Col, Row } from 'react-bootstrap';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
+import { guideAnchor } from '@/guidance/anchor';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { RELATIONSHIP_TYPES } from '../utils/companyRelationshipApi';
@@ -80,6 +81,7 @@ const CompanyRelationshipFilters = ({
                 }`}
                 style={{ height: '28px', fontSize: '12px' }}
                 onClick={() => onViewModeChange('table')}
+                {...guideAnchor('company-relationship.view-table')}
             >
                 <IconifyIcon icon="solar:list-check-bold" className="fs-14" />
                 <span>Table View</span>
@@ -93,6 +95,7 @@ const CompanyRelationshipFilters = ({
                 }`}
                 style={{ height: '28px', fontSize: '12px' }}
                 onClick={() => onViewModeChange('hierarchy')}
+                {...guideAnchor('company-relationship.view-tree')}
             >
                 <IconifyIcon icon="solar:diagram-up-bold" className="fs-14" />
                 <span>Hierarchy Tree</span>
@@ -108,7 +111,7 @@ const CompanyRelationshipFilters = ({
         >
             <Row className="g-2 align-items-stretch">
                 {/* Global Company Filter */}
-                <Col xs={12} sm={6} md={4} className="d-flex">
+                <Col xs={12} sm={6} md={4} className="d-flex" {...guideAnchor('company-relationship.filter.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -120,7 +123,7 @@ const CompanyRelationshipFilters = ({
                 </Col>
 
                 {/* Relationship Type Filter */}
-                <Col xs={12} sm={6} md={4} className="d-flex">
+                <Col xs={12} sm={6} md={4} className="d-flex" {...guideAnchor('company-relationship.filter.relationship_type')}>
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Relationship Type"
@@ -134,7 +137,7 @@ const CompanyRelationshipFilters = ({
                 </Col>
 
                 {/* Status Filter */}
-                <Col xs={12} sm={6} md={4} className="d-flex">
+                <Col xs={12} sm={6} md={4} className="d-flex" {...guideAnchor('company-relationship.filter.status')}>
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Validity Status"
@@ -152,6 +155,7 @@ const CompanyRelationshipFilters = ({
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
+                        guideId="company-relationship.filters"
                         preActions={viewSwitcherPill}
                         showCreate={canCreate}
                         onCreate={onCreateClick}

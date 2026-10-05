@@ -16,6 +16,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { guideAnchor } from '@/guidance/anchor';
 
 import { employeeSalaryStructureApi } from '../utils/employeeSalaryStructureApi';
 import EditEmployeeSalaryStructureModal from '../modals/EditEmployeeSalaryStructureModal';
@@ -139,6 +140,8 @@ export default function EmployeeSalaryStructureDetailsPage() {
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <DetailsPageHeader
+                guideKey="employee-salary-structures/detail"
+                guideId="employee-salary-structures/detail.header"
                 record={normalizedRecord}
                 title={`${fullName} - ${structureName}`}
                 subTitle={`ID: ${employeeId} | Effective: ${details?.effective_from ? formatDateText(details.effective_from) : '—'}`}
@@ -157,7 +160,7 @@ export default function EmployeeSalaryStructureDetailsPage() {
 
             <Row className="g-3">
                 {/* 1. Employee Profile Summary Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-salary-structures/detail.employee_profile')}>
                     <DetailsCard
                         title="Employee Profile"
                         titleIcon="solar:user-id-broken"
@@ -171,7 +174,7 @@ export default function EmployeeSalaryStructureDetailsPage() {
                 </Col>
 
                 {/* 2. Structure & Assignment Specifications Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-salary-structures/detail.structure_assignment_specifications')}>
                     <DetailsCard
                         title="Structure & Assignment Specifications"
                         titleIcon="solar:wallet-money-broken"
@@ -217,7 +220,7 @@ export default function EmployeeSalaryStructureDetailsPage() {
                 </Col>
 
                 {/* 3. Salary Breakdown & Components Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-salary-structures/detail.salary_breakdown_financial_components')}>
                     <DetailsCard
                         title="Salary Breakdown & Financial Components"
                         titleIcon="solar:calculator-minimalistic-broken"
@@ -302,7 +305,7 @@ export default function EmployeeSalaryStructureDetailsPage() {
                 </Col>
 
                 {/* 4. Remarks & Audit Metadata */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-salary-structures/detail.remarks_audit_information')}>
                     <DetailsCard
                         title="Remarks & Audit Information"
                         titleIcon="solar:notes-broken"

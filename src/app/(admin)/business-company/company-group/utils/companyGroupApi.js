@@ -45,7 +45,8 @@ const handleApiError = async (response) => {
     return response.json();
 };
 
-const toFormData = (data) => {
+/** `clearEmpty` (updates only): send empty strings so an optional field can be cleared. */
+const toFormData = (data, { clearEmpty = false } = {}) => {
     if (data instanceof FormData) return data;
     const formData = new FormData();
     Object.entries(data || {}).forEach(([key, value]) => {
@@ -53,7 +54,7 @@ const toFormData = (data) => {
             if (value instanceof File) {
                 formData.append(key, value);
             } else if (typeof value === 'string') {
-                if (value.trim() !== '') {
+                if (value.trim() !== '' || clearEmpty) {
                     formData.append(key, value.trim());
                 }
             } else if (typeof value === 'number' || typeof value === 'boolean') {
@@ -135,7 +136,7 @@ export const companyGroupApi = {
     },
 
     update: async (id, data) => {
-        const body = toFormData(data);
+        const body = toFormData(data, { clearEmpty: true });
         const response = await fetch(`${API_BASE_URL}/api/business_company/company-group/${id}/update/`, {
             method: 'PATCH',
             headers: getAuthOnlyHeaders(),

@@ -7,6 +7,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { employeeSalaryStructureApi } from '../utils/employeeSalaryStructureApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const EditEmployeeSalaryStructureModal = ({
     show,
@@ -137,6 +138,7 @@ const EditEmployeeSalaryStructureModal = ({
 
     return (
         <AppModal
+            guideId="employee-salary-structures.edit"
             show={show}
             onHide={onHide}
             title="Edit Employee Salary Structure"
@@ -165,7 +167,7 @@ const EditEmployeeSalaryStructureModal = ({
                     </Col>
 
                     {/* 1. Salary Structure Selection */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('employee-salary-structures.edit.field.salary_structure')}>
                         <Form.Group>
                             <Form.Label className="fs-13 fw-semibold">
                                 Salary Structure <span className="text-danger">*</span>
@@ -189,7 +191,7 @@ const EditEmployeeSalaryStructureModal = ({
                     </Col>
 
                     {/* 2. Custom Base Salary (Optional) */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-salary-structures.edit.field.custom_base_salary')}>
                         <Form.Group>
                             <Form.Label className="fs-13 fw-semibold">
                                 Custom Base Salary <span className="text-muted fw-normal">(Optional Override)</span>
@@ -212,7 +214,7 @@ const EditEmployeeSalaryStructureModal = ({
                     </Col>
 
                     {/* 3. Custom Hourly Rate (Optional) */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-salary-structures.edit.field.custom_hourly_rate')}>
                         <Form.Group>
                             <Form.Label className="fs-13 fw-semibold">
                                 Custom Hourly Rate <span className="text-muted fw-normal">(Optional Override)</span>
@@ -235,7 +237,7 @@ const EditEmployeeSalaryStructureModal = ({
                     </Col>
 
                     {/* 4. Effective From */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-salary-structures.edit.field.effective_from')}>
                         <Form.Group>
                             <Form.Label className="fs-13 fw-semibold">
                                 Effective From <span className="text-danger">*</span>
@@ -254,7 +256,7 @@ const EditEmployeeSalaryStructureModal = ({
                     </Col>
 
                     {/* 5. Effective To */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-salary-structures.edit.field.effective_to')}>
                         <Form.Group>
                             <Form.Label className="fs-13 fw-semibold">
                                 Effective To <span className="text-muted fw-normal">(Optional)</span>
@@ -274,7 +276,7 @@ const EditEmployeeSalaryStructureModal = ({
                     </Col>
 
                     {/* 6. Active Status Switch */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('employee-salary-structures.edit.field.active_assignment')}>
                         <Form.Group className="d-flex align-items-center gap-2">
                             <Form.Check
                                 type="switch"
@@ -291,7 +293,7 @@ const EditEmployeeSalaryStructureModal = ({
                     </Col>
 
                     {/* 7. Remarks */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('employee-salary-structures.edit.field.remarks')}>
                         <Form.Group>
                             <Form.Label className="fs-13 fw-semibold">
                                 Remarks <span className="text-muted fw-normal">(Optional)</span>

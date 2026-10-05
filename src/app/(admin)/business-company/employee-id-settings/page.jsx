@@ -230,6 +230,7 @@ export default function EmployeeIdSettingsManagementPage() {
                         />
 
                         <SmartTableSection
+                            guideId="employee-id-settings.list"
                             title="Employee ID Formats & Sequence Rules"
                             titleIcon="solar:user-id-bold-duotone"
                             data={settingsList}

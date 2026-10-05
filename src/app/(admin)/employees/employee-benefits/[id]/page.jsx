@@ -14,6 +14,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
+import { guideAnchor } from '@/guidance/anchor';
 
 import { employeeBenefitApi } from '../utils/employeeBenefitApi';
 import EditEmployeeBenefitModal from '../modals/EditEmployeeBenefitModal';
@@ -124,6 +125,8 @@ export default function EmployeeBenefitDetailsPage() {
 
             {/* Standard Details Page Header */}
             <DetailsPageHeader
+                guideKey="employee-allowances/detail"
+                guideId="employee-allowances/detail.header"
                 record={details}
                 title={`${employeeName} - ${allowanceName}`}
                 subTitle={`ID: ${employeeId || '—'} | Code: ${allowanceCode || '—'} | Effective: ${details?.effective_from ? formatDateText(details.effective_from) : '—'}`}
@@ -141,7 +144,7 @@ export default function EmployeeBenefitDetailsPage() {
 
             <Row className="g-3">
                 {/* 1. Employee Profile Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-allowances/detail.employee_profile')}>
                     <DetailsCard
                         title="Employee Profile"
                         titleIcon="solar:user-id-broken"
@@ -164,7 +167,7 @@ export default function EmployeeBenefitDetailsPage() {
                 </Col>
 
                 {/* 2. Benefit / Allowance Specifications Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-allowances/detail.benefit_specifications')}>
                     <DetailsCard
                         title="Benefit Specifications"
                         titleIcon="solar:wallet-money-broken"
@@ -220,7 +223,7 @@ export default function EmployeeBenefitDetailsPage() {
                 </Col>
 
                 {/* 3. Validity & Timeline Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-allowances/detail.validity_timeline')}>
                     <DetailsCard
                         title="Validity & Timeline"
                         titleIcon="solar:calendar-date-broken"

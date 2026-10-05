@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
+import { MENU_ITEMS } from '@/assets/data/menu-items'
+import { findMenuItem } from '@/helpers/Menu'
+import { GUIDE_LOADERS, hasGuide, loadGuide } from '@/guidance/registry'
+import { validateGuide, referencedAnchors } from '@/guidance/schema'
+import { anchorSelector, guideAnchor, subAnchor } from '@/guidance/anchor'
+import { BOOK, workflowPosition } from '@/guidance/book'
+
+const SRC = path.resolve(__dirname, '..')
+const CONTENT = path.join(SRC, 'guidance', 'content')
+
+const walk = (dir) =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]
+  )
+
+const keys = Object.keys(GUIDE_LOADERS)
+
+describe('guidance registry', () => {
+  it('has at least one guide', () => {
+    expect(keys.length).toBeGreaterThan(0)
+  })
+
+  it.each(keys)('%s maps to a menu item', (key) => {
+    const menuKey = key.split('/')[0]
+    expect(findMenuItem(MENU_ITEMS, menuKey), `no MENU_ITEMS entry "${menuKey}"`).toBeTruthy()
+  })
+
+  it('registers every guide file under content/', () => {
+    const files = walk(CONTENT).filter((f) => f.endsWith('.guide.js'))
+    const registered = Object.values(GUIDE_LOADERS).map((fn) => fn.toString())
+    for (const file of files) {
+      const rel = path.relative(path.join(SRC, 'guidance'), file).split(path.sep).join('/')
+      expect(registered.some((src) => src.includes(rel)), `${rel} is not in registry.js`).toBe(true)
+    }
+  })
+
+  it('reports unknown keys as absent', () => {
+    expect(hasGuide('definitely-not-a-page')).toBe(false)
+    expect(hasGuide(undefined)).toBe(false)
+  })
+})
+
+describe('user guide book (src/guidance/book.js)', () => {
+  const chapters = BOOK.parts.flatMap((p) => p.chapters)
+
+  it('lists every chapter once', () => {
+    const dupes = chapters.filter((k, i) => chapters.indexOf(k) !== i)
+    expect(dupes).toEqual([])
+  })
+
+  it('only uses menu keys', () => {
+    const unknown = chapters.filter((k) => !findMenuItem(MENU_ITEMS, k.split('/')[0]))
+    expect(unknown).toEqual([])
+  })
+
+  it('places every registered guide in the workflow', () => {
+    const orphans = keys.filter((k) => !chapters.includes(k))
+    expect(orphans, 'add these keys to a part in book.js').toEqual([])
+  })
+
+  it('gives parts an id, title, summary and colour', () => {
+    for (const p of BOOK.parts) {
+      expect(p.id && p.title && p.summary && /^#[0-9a-f]{6}$/i.test(p.color)).toBeTruthy()
+    }
+  })
+
+  it('reports a chapter position with neighbours', () => {
+    const pos = workflowPosition('company')
+    expect(pos.part.id).toBe('organisation')
+    expect(pos.step).toBe(4)
+    expect(pos.previous).toBe('company-group/detail')
+    expect(pos.next).toBe('company/detail')
+    expect(workflowPosition('not-in-book')).toBeNull()
+  })
+})
+
+describe.each(keys)('guide %s', (key) => {
+  it('loads, matches its key and passes validation', async () => {
+    const guide = await loadGuide(key)
+    expect(guide.key).toBe(key)
+    expect(validateGuide(guide)).toEqual([])
+  })
+
+  it('has every anchor it uses present in the source', async () => {
+    const guide = await loadGuide(key)
+    const source = walk(path.join(SRC, 'app'))
+      .concat(walk(path.join(SRC, 'components')))
+      .filter((f) => /\.(jsx?|tsx?)$/.test(f))
+      .map((f) => fs.readFileSync(f, 'utf8'))
+      .join('\n')
+    const derived = new Set()
+    // Shared components derive sub-anchors from a guideId prop.
+    for (const [, id] of source.matchAll(/guideId=["']([^"']+)["']/g)) {
+      derived.add(id)
+      for (const part of ['create', 'reset', 'more', 'search', 'pagination', 'submit', 'cancel', 'actions']) derived.add(`${id}.${part}`)
+    }
+    // Modals shared between pages take a guideId and call subAnchor(guideId, 'field.x').
+    for (const [, part] of source.matchAll(/subAnchor\(guideId,\s*'([^']+)'\)/g)) {
+      for (const id of [...derived]) if (!id.split('.').slice(-1)[0].match(/^(create|reset|more|search|pagination|submit|cancel|actions)$/)) derived.add(`${id}.${part}`)
+    }
+    const missing = [...new Set(referencedAnchors(guide))].filter(
+      (a) => !derived.has(a) && !source.includes(`'${a}'`) && !source.includes(`"${a}"`)
+    )
+    expect(missing, 'anchors with no data-guide in the code').toEqual([])
+  })
+})
+
+describe('validateGuide', () => {
+  const base = { key: 'x', version: 1, title: 'X', module: 'M', summary: 's', updated: '2026-01-01' }
+
+  it('accepts a minimal guide', () => {
+    expect(validateGuide(base)).toEqual([])
+  })
+
+  it('rejects anchors from another guide, duplicates and undeclared flow anchors', () => {
+    const errors = validateGuide({
+      ...base,
+      actions: [
+        { anchor: 'y.create', label: 'a', does: 'b' },
+        { anchor: 'x.a', label: 'a', does: 'b' },
+        { anchor: 'x.a', label: 'a', does: 'b' },
+      ],
+      flows: [{ id: 'f', title: 'F', steps: [{ title: 't', text: 'x', anchor: 'x.nope' }] }],
+    })
+    expect(errors.join('\n')).toMatch(/must start with "x\."/)
+    expect(errors.join('\n')).toMatch(/duplicate anchor "x\.a"/)
+    expect(errors.join('\n')).toMatch(/not declared/)
+  })
+
+  it('validates entry for detail guides', () => {
+    expect(validateGuide({ ...base, key: 'x/detail', entry: { row: 'x.list' } })).toEqual([])
+    expect(validateGuide({ ...base, key: 'x/detail', entry: {} }).join()).toMatch(/entry\.row is required/)
+    expect(validateGuide({ ...base, key: 'x/detail', entry: { row: 'y.list' } }).join()).toMatch(/must start with the menu key/)
+  })
+
+  it('requires an anchor for next: click', () => {
+    const errors = validateGuide({ ...base, flows: [{ id: 'f', title: 'F', steps: [{ title: 't', text: 'x', next: 'click' }] }] })
+    expect(errors.join('\n')).toMatch(/next needs an anchor/)
+  })
+})
+
+describe('anchor helpers', () => {
+  it('builds props and selectors', () => {
+    expect(guideAnchor('a.b')).toEqual({ 'data-guide': 'a.b' })
+    expect(guideAnchor()).toEqual({})
+    expect(subAnchor('a', 'create')).toEqual({ 'data-guide': 'a.create' })
+    expect(subAnchor(undefined, 'create')).toEqual({})
+    expect(anchorSelector('a"b')).toBe('[data-guide="a\\"b"]')
+  })
+})

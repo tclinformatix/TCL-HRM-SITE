@@ -8,6 +8,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { getCountryOptions, getCityOptions } from '../utils/companyApi';
 import CompanyBrandAssetGrid from '../components/CompanyBrandAssetGrid';
+import { guideAnchor } from '@/guidance/anchor';
 
 const COUNTRY_OPTIONS = getCountryOptions();
 
@@ -254,6 +255,7 @@ const CreateCompanyModal = ({
             onSubmit={handleSubmit}
             submitLabel="Create Company"
             submitting={submitting}
+            guideId="company.create"
         >
             <Tabs
                 activeKey={activeTab}
@@ -261,9 +263,9 @@ const CreateCompanyModal = ({
                 className="mb-3 nav-tabs-custom"
             >
                 {/* 1. General & Legal Information */}
-                <Tab eventKey="general" title="General & Legal">
+                <Tab eventKey="general" title={<span {...guideAnchor('company.create.tab.general')}>General & Legal</span>}>
                     <Row className="g-3">
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company.create.field.name')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">
                                     Company Name <span className="text-danger">*</span>
@@ -283,7 +285,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company.create.field.legal_name')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Legal Name</Form.Label>
                                 <Form.Control
@@ -295,7 +297,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company.create.field.trading_name')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Trading Name</Form.Label>
                                 <Form.Control
@@ -307,7 +309,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company.create.field.short_name')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Short Name</Form.Label>
                                 <Form.Control
@@ -319,7 +321,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company.create.field.employee_id_prefix')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Employee ID Prefix</Form.Label>
                                 <Form.Control
@@ -331,7 +333,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company.create.field.company_type')}>
                             <UniversalSearchableDropdown
                                 label="Company Type"
                                 options={companyTypeOptions}
@@ -346,7 +348,7 @@ const CreateCompanyModal = ({
                             )}
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company.create.field.company_group')}>
                             <UniversalSearchableDropdown
                                 label="Company Group"
                                 options={companyGroupOptions}
@@ -357,7 +359,7 @@ const CreateCompanyModal = ({
                             />
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company.create.field.status')}>
                             <UniversalSearchableDropdown
                                 label="Status"
                                 options={statusOptions}
@@ -367,7 +369,7 @@ const CreateCompanyModal = ({
                             />
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company.create.field.registration_number')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Registration Number</Form.Label>
                                 <Form.Control
@@ -379,7 +381,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company.create.field.tax_id')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Tax ID / TIN / BIN</Form.Label>
                                 <Form.Control
@@ -391,7 +393,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company.create.field.founded_date')}>
                             <UniversalDatePicker
                                 label="Founded Date"
                                 value={formData.founded_date}
@@ -400,7 +402,7 @@ const CreateCompanyModal = ({
                             />
                         </Col>
 
-                        <Col md={12}>
+                        <Col md={12} {...guideAnchor('company.create.field.is_parent_company')}>
                             <Form.Group className="mb-2">
                                 <Form.Check
                                     type="switch"
@@ -416,7 +418,7 @@ const CreateCompanyModal = ({
                         </Col>
 
                         {/* Industries Multi-Select */}
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company.create.field.industries')}>
                             <SearchableCheckboxList
                                 label="Associated Industries"
                                 items={industryOptions.map((ind) => ({
@@ -448,9 +450,9 @@ const CreateCompanyModal = ({
                 </Tab>
 
                 {/* 2. Contact & Address */}
-                <Tab eventKey="contact" title="Contact & Location">
+                <Tab eventKey="contact" title={<span {...guideAnchor('company.create.tab.contact')}>Contact & Location</span>}>
                     <Row className="g-3">
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company.create.field.email')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Email Address</Form.Label>
                                 <Form.Control
@@ -468,7 +470,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company.create.field.phone')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Phone Number</Form.Label>
                                 <Form.Control
@@ -480,7 +482,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company.create.field.website')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Official Website</Form.Label>
                                 <Form.Control
@@ -498,7 +500,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company.create.field.address_line1')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Address Line 1</Form.Label>
                                 <Form.Control
@@ -510,7 +512,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company.create.field.address_line2')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Address Line 2</Form.Label>
                                 <Form.Control
@@ -522,7 +524,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company.create.field.country')}>
                             <UniversalSearchableDropdown
                                 label="Country"
                                 options={COUNTRY_OPTIONS}
@@ -532,7 +534,7 @@ const CreateCompanyModal = ({
                             />
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={4} {...guideAnchor('company.create.field.city')}>
                             {cityOptions.length > 0 && !manualCityMode ? (
                                 <div className="position-relative">
                                     <UniversalSearchableDropdown
@@ -576,7 +578,7 @@ const CreateCompanyModal = ({
                             )}
                         </Col>
 
-                        <Col md={2}>
+                        <Col md={2} {...guideAnchor('company.create.field.state_province')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">State / Province</Form.Label>
                                 <Form.Control
@@ -588,7 +590,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={2}>
+                        <Col md={2} {...guideAnchor('company.create.field.postal_code')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Postal Code</Form.Label>
                                 <Form.Control
@@ -603,9 +605,9 @@ const CreateCompanyModal = ({
                 </Tab>
 
                 {/* 3. Corporate Statements */}
-                <Tab eventKey="statements" title="Statements & Narrative">
+                <Tab eventKey="statements" title={<span {...guideAnchor('company.create.tab.statements')}>Statements & Narrative</span>}>
                     <Row className="g-3">
-                        <Col md={12}>
+                        <Col md={12} {...guideAnchor('company.create.field.tag_line')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Tagline</Form.Label>
                                 <Form.Control
@@ -617,7 +619,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={12}>
+                        <Col md={12} {...guideAnchor('company.create.field.description')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Company Description</Form.Label>
                                 <Form.Control
@@ -630,7 +632,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company.create.field.mission_statement')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Mission Statement</Form.Label>
                                 <Form.Control
@@ -643,7 +645,7 @@ const CreateCompanyModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('company.create.field.vision_statement')}>
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Vision Statement</Form.Label>
                                 <Form.Control
@@ -659,12 +661,14 @@ const CreateCompanyModal = ({
                 </Tab>
 
                 {/* 4. Brand & Logo Assets */}
-                <Tab eventKey="brand" title="Brand Assets">
+                <Tab eventKey="brand" title={<span {...guideAnchor('company.create.tab.brand')}>Brand Assets</span>}>
+                    <div {...guideAnchor('company.create.field.brand_assets')}>
                     <CompanyBrandAssetGrid
                         previews={previews}
                         onFileChange={handleFileChange}
                         onRemoveFile={handleRemoveFile}
                     />
+                    </div>
                 </Tab>
             </Tabs>
         </AppModal>

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import TableView from '@/components/table/TableView'
 import TableSearch from '@/components/table/TableSearch'
+import { guideAnchor, subAnchor } from '@/guidance/anchor'
 import PaginationBar from '@/components/table/PaginationBar'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
@@ -88,6 +89,7 @@ const SmartTableSection = ({
   actionsDropdownIcon,
   actionsDropdownVariant,
   className = '',
+  guideId, // page-guide anchors: <guideId>, .search, .pagination (src/guidance/anchor.js)
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
   const pathname = usePathname()
@@ -232,6 +234,7 @@ const SmartTableSection = ({
                 placeholder={searchPlaceholder}
                 disabled={companyGates && !company}
                 width={searchWidth}
+                {...subAnchor(guideId, 'search')}
               />
             )}
             
@@ -268,7 +271,7 @@ const SmartTableSection = ({
       </div>
 
       {isCompanyReady && pagination && !tableLoading && data.length > 0 && (
-        <div className="mt-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2">
+        <div className="mt-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2" {...subAnchor(guideId, 'pagination')}>
           <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
             <span>Page</span>
             <span className="fw-semibold text-primary font-monospace">{pagination?.currentPage}</span>
@@ -287,7 +290,7 @@ const SmartTableSection = ({
   )
 
   return (
-    <Card ref={sectionRef} className={`mb-3 border-0 shadow-sm smart-table-section-animate ${className}`.trim()}>
+    <Card ref={sectionRef} className={`mb-3 border-0 shadow-sm smart-table-section-animate ${className}`.trim()} {...guideAnchor(guideId)}>
       {headerActions && (
         <CardHeader
           className={`py-2 bg-transparent ${!isCollapsed ? 'border-bottom' : ''} ${topHeaderIsCollapsible ? 'cursor-pointer select-none' : ''}`}

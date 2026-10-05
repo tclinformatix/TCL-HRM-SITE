@@ -14,6 +14,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
+import { guideAnchor } from '@/guidance/anchor';
 
 import { employeeDeductionApi } from '../utils/employeeDeductionApi';
 import EditEmployeeDeductionModal from '../modals/EditEmployeeDeductionModal';
@@ -125,6 +126,8 @@ export default function EmployeeDeductionDetailsPage() {
 
             {/* Standard Details Page Header */}
             <DetailsPageHeader
+                guideKey="employee-deductions/detail"
+                guideId="employee-deductions/detail.header"
                 record={details}
                 title={`${employeeName} - ${deductionName}`}
                 subTitle={`ID: ${employeeId || '—'} | Code: ${deductionCode || '—'} | Effective: ${details?.effective_from ? formatDateText(details.effective_from) : '—'}`}
@@ -142,7 +145,7 @@ export default function EmployeeDeductionDetailsPage() {
 
             <Row className="g-3">
                 {/* 1. Employee Profile Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-deductions/detail.employee_profile')}>
                     <DetailsCard
                         title="Employee Profile"
                         titleIcon="solar:user-id-broken"
@@ -165,7 +168,7 @@ export default function EmployeeDeductionDetailsPage() {
                 </Col>
 
                 {/* 2. Deduction Specifications Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-deductions/detail.deduction_specifications')}>
                     <DetailsCard
                         title="Deduction Specifications"
                         titleIcon="solar:hand-money-broken"
@@ -230,7 +233,7 @@ export default function EmployeeDeductionDetailsPage() {
                 </Col>
 
                 {/* 3. Validity & Timeline Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-deductions/detail.validity_timeline')}>
                     <DetailsCard
                         title="Validity & Timeline"
                         titleIcon="solar:calendar-date-broken"

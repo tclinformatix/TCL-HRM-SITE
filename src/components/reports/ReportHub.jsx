@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
+import { subAnchor } from '@/guidance/anchor'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -43,6 +44,7 @@ const ReportHub = ({
   featureName,
   title,
   subName,
+  guideId, // page-guide anchors: <guideId>.catalogue, .filters, .export, .preview (src/guidance/anchor.js)
   catalogueBlurb = 'Pick a report to set its filters, review it on screen, then open the PDF or download the Excel workbook.',
   // ERP's catalogue names the company `company_name`; HRM's Company model calls
   // it `name`. The hub takes the key rather than either service inventing a
@@ -249,7 +251,9 @@ const ReportHub = ({
                   </h4>
                   <p className="text-muted mb-0 fs-13">{catalogueBlurb}</p>
                 </div>
-                <ReportCatalogue groups={allGroups} onSelect={openReport} />
+                <div {...subAnchor(guideId, 'catalogue')}>
+                  <ReportCatalogue groups={allGroups} onSelect={openReport} />
+                </div>
               </>
             ) : (
               <>
@@ -259,6 +263,7 @@ const ReportHub = ({
                   subTitle={activeReport.description}
                   onBack={closeReport}
                   extraActions={!Interactive && (
+                    <span className="d-inline-flex" {...subAnchor(guideId, 'export')}>
                     <ReportExportBar
                       report={activeReport}
                       companyId={company}
@@ -267,6 +272,7 @@ const ReportHub = ({
                       canExport={Boolean(can?.export)}
                       reportApi={reportApi}
                     />
+                    </span>
                   )}
                 />
 
@@ -279,6 +285,7 @@ const ReportHub = ({
                   />
                 ) : (
                   <>
+                    <div {...subAnchor(guideId, 'filters')}>
                     <ReportFilterPanel
                       report={activeReport}
                       companyId={company}
@@ -289,6 +296,7 @@ const ReportHub = ({
                       onChange={handleFilterChange}
                       reportApi={reportApi}
                     />
+                    </div>
 
                     {!company ? (
                       <div className="text-center py-5 text-muted">Select a company to run this report.</div>
@@ -306,7 +314,7 @@ const ReportHub = ({
                         <div className="spinner-border spinner-border-sm me-2" /> Building the report…
                       </div>
                     ) : (
-                      <div className={previewLoading ? 'opacity-50' : ''}>
+                      <div className={previewLoading ? 'opacity-50' : ''} {...subAnchor(guideId, 'preview')}>
                         <ReportPreview preview={preview} onPageChange={setDetailPage} />
                       </div>
                     )}

@@ -7,6 +7,7 @@ import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import AppButton from '@/components/ui/AppButton';
+import { guideAnchor } from '@/guidance/anchor';
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 
 const STATUS_OPTIONS = [
@@ -51,7 +52,7 @@ const EmployeeDeductionFilters = ({
         >
             <Row className="align-items-end g-2">
                 {/* 1. Company Selector */}
-                <Col xs={12} xl={3} lg={4} md={6}>
+                <Col xs={12} xl={3} lg={4} md={6} {...guideAnchor('employee-deductions.filter.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -63,7 +64,7 @@ const EmployeeDeductionFilters = ({
                 </Col>
 
                 {/* 2. Deduction Type Dropdown */}
-                <Col xs={12} xl={3} lg={4} md={6}>
+                <Col xs={12} xl={3} lg={4} md={6} {...guideAnchor('employee-deductions.filter.type')}>
                     <UniversalSearchableDropdown
                         label="Deduction Type"
                         options={deductionTypeOptions?.length ? deductionTypeOptions : (deductionTypeField?.options || [])}
@@ -78,7 +79,7 @@ const EmployeeDeductionFilters = ({
                 </Col>
 
                 {/* 3. Status Dropdown */}
-                <Col xs={12} xl={2} lg={4} md={6}>
+                <Col xs={12} xl={2} lg={4} md={6} {...guideAnchor('employee-deductions.filter.status')}>
                     <UniversalSearchableDropdown
                         label="Status"
                         options={STATUS_OPTIONS}
@@ -95,6 +96,7 @@ const EmployeeDeductionFilters = ({
 
             {/* Filter Action Buttons strip */}
             <FilterActionButtons
+                guideId="employee-deductions.filters"
                 showReset
                 onReset={onResetFilters}
                 resetDisabled={activeFilterCount === 0}
@@ -112,6 +114,7 @@ const EmployeeDeductionFilters = ({
                         variant="soft-primary"
                         size="sm"
                         onClick={onBulkCreateClick}
+                        {...guideAnchor('employee-deductions.bulk-assign-button')}
                         disabled={!company}
                         icon="solar:users-group-two-rounded-broken"
                         style={{ height: '34px', fontSize: '12.5px', fontWeight: '600' }}

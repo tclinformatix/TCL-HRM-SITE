@@ -6,6 +6,7 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { guideAnchor } from '@/guidance/anchor';
 
 const STATUS_OPTIONS = [
     { value: 'true', label: 'Active' },
@@ -44,7 +45,7 @@ const EmployeeSalaryStructureFilters = ({
         >
             <Row className="align-items-end g-2">
                 {/* 1. Company Selector */}
-                <Col xs={12} xl={3} lg={3} md={6}>
+                <Col xs={12} xl={3} lg={3} md={6} {...guideAnchor('employee-salary-structures.filter.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -57,7 +58,7 @@ const EmployeeSalaryStructureFilters = ({
 
                 {/* 2. Employee Dropdown (Async / Searchable dependent on Company) */}
                 {employeeField && (
-                    <Col xs={12} xl={3} lg={3} md={6}>
+                    <Col xs={12} xl={3} lg={3} md={6} {...guideAnchor('employee-salary-structures.filter.employee')}>
                         <UniversalSearchableDropdown
                             label={employeeField.label}
                             options={employeeField.options}
@@ -79,7 +80,7 @@ const EmployeeSalaryStructureFilters = ({
 
                 {/* 3. Salary Structure Dropdown (dependent on Company) */}
                 {salaryStructureField && (
-                    <Col xs={12} xl={3} lg={3} md={6}>
+                    <Col xs={12} xl={3} lg={3} md={6} {...guideAnchor('employee-salary-structures.filter.salary_structure')}>
                         <UniversalSearchableDropdown
                             label={salaryStructureField.label}
                             options={salaryStructureField.options}
@@ -100,7 +101,7 @@ const EmployeeSalaryStructureFilters = ({
                 )}
 
                 {/* 4. Status Dropdown (Active / Inactive) */}
-                <Col xs={12} xl={3} lg={3} md={6}>
+                <Col xs={12} xl={3} lg={3} md={6} {...guideAnchor('employee-salary-structures.filter.status')}>
                     <UniversalSearchableDropdown
                         label={statusField?.label || 'Status'}
                         options={statusOptions}
@@ -117,6 +118,7 @@ const EmployeeSalaryStructureFilters = ({
 
             {/* Filter Action Buttons strip */}
             <FilterActionButtons
+                guideId="employee-salary-structures.filters"
                 showReset
                 onReset={onResetFilters}
                 resetDisabled={activeFilterCount === 0}

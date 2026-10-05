@@ -13,6 +13,7 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import AppButton from '@/components/ui/AppButton';
+import { guideAnchor } from '@/guidance/anchor';
 import StatusBadge from '@/components/ui/StatusBadge';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDateText from '@/utils/formatDateText';
@@ -196,6 +197,8 @@ export default function CompanyDesignationDetailsPage() {
                 api={companyDesignationApi}
                 modelName="Company Designation"
                 setIsEditing={editModal.show}
+                guideKey="designation/detail"
+                guideId="designation/detail.header"
                 fallbackUrl="/business-company/designation"
                 showDelete={can.delete}
                 onDeleteSuccess={() => router.push('/business-company/designation')}
@@ -204,7 +207,7 @@ export default function CompanyDesignationDetailsPage() {
 
             <Row className="g-3">
                 {/* 1. Designation Overview Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('designation/detail.overview')}>
                     <DetailsCard title="Designation Overview">
                         <DetailsField label="Designation Title" value={details?.title} />
                         <DetailsField label="Designation Code" value={details?.designation_code || '—'} fontMonospace />
@@ -241,7 +244,7 @@ export default function CompanyDesignationDetailsPage() {
                 </Col>
 
                 {/* 2. Assigned Employees Card & Table */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('designation/detail.employees')}>
                     <Card className="h-auto details-card-animated border shadow-none mb-0">
                         <CardHeader className="py-2.5 px-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
                             <div className="d-flex align-items-center gap-2">
@@ -268,6 +271,7 @@ export default function CompanyDesignationDetailsPage() {
                                             variant="outline-primary"
                                             icon="solar:users-group-two-rounded-broken"
                                             onClick={bulkAssignModal.show}
+                                            {...guideAnchor('designation/detail.bulk-assign-button')}
                                         >
                                             Bulk Assign
                                         </AppButton>
@@ -276,6 +280,7 @@ export default function CompanyDesignationDetailsPage() {
                                             variant="primary"
                                             icon="solar:user-plus-broken"
                                             onClick={assignModal.show}
+                                            {...guideAnchor('designation/detail.assign-button')}
                                         >
                                             Assign Employee
                                         </AppButton>
@@ -369,7 +374,7 @@ export default function CompanyDesignationDetailsPage() {
                 </Col>
 
                 {/* 3. Description & Responsibilities Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('designation/detail.description')}>
                     <DetailsCard title="Description & Role Responsibilities">
                         <DetailsField
                             label="Description"
@@ -411,6 +416,7 @@ export default function CompanyDesignationDetailsPage() {
 
             {/* Assign Employee Modal */}
             <AssignEmployeeModal
+                guideId="designation/detail.assign"
                 show={assignModal.open}
                 onHide={assignModal.hide}
                 onSubmit={handleAssignEmployee}
@@ -422,6 +428,7 @@ export default function CompanyDesignationDetailsPage() {
 
             {/* Bulk Assign Employees Modal */}
             <BulkAssignEmployeesModal
+                guideId="designation/detail.bulk-assign"
                 show={bulkAssignModal.open}
                 onHide={bulkAssignModal.hide}
                 onSubmit={handleBulkAssignEmployees}

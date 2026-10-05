@@ -4,6 +4,7 @@ import React, { useRef, useCallback } from 'react'
 import { Modal, Form, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import ModalFooter from './ModalFooter'
+import { guideAnchor } from '@/guidance/anchor'
 
 const AppModal = ({
   show,
@@ -36,6 +37,7 @@ const AppModal = ({
   loadingMessage = 'Loading...',
   onRefresh = null,
   refreshing = false,
+  guideId, // page-guide anchors: <guideId> on the body, .submit / .cancel on the footer buttons
 }) => {
   const isSubmittingRef = useRef(false)
 
@@ -92,7 +94,7 @@ const AppModal = ({
   )
 
   const modalBody = (
-    <Modal.Body className={bodyClassName}>
+    <Modal.Body className={bodyClassName} {...guideAnchor(guideId)}>
       {loading ? (
         <div className="d-flex flex-column align-items-center justify-content-center py-5 my-3 text-center">
           <div
@@ -126,6 +128,7 @@ const AppModal = ({
       showCancel={showCancel}
       extraRight={extraRight}
       submitType="submit"
+      guideId={guideId}
     >
       {extraFooterContent}
     </ModalFooter>

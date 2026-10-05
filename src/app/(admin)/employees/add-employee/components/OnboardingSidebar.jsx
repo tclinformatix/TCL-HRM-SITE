@@ -2,8 +2,25 @@
 
 import React from 'react';
 import { Col } from 'react-bootstrap';
+import { useSearchParams } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import OnboardingProgressCard from './OnboardingProgressCard';
+import { guideAnchor } from '@/guidance/anchor';
+
+// Literal strings so the guide anchor check can find them in the source.
+const STEP_ANCHORS = {
+  basic: 'add-employee.step.basic',
+  personal: 'add-employee.step.personal',
+  contact: 'add-employee.step.contact',
+  education: 'add-employee.step.education',
+  nationality: 'add-employee.step.nationality',
+  salary_structure: 'add-employee.step.salary_structure',
+  work_schedule: 'add-employee.step.work_schedule',
+  work_experience: 'add-employee.step.work_experience',
+  bank: 'add-employee.step.bank',
+  medical: 'add-employee.step.medical',
+  police_case: 'add-employee.step.police_case',
+};
 
 const OnboardingSidebar = ({
   activeTab,
@@ -14,6 +31,9 @@ const OnboardingSidebar = ({
   mandatorySteps = [],
   watchedFields = {}
 }) => {
+  // ?guide-capture=1 lets the user guide's screenshot run open later steps without filling
+  // earlier ones. It only moves between steps; Create still validates every required step.
+  const guideCapture = useSearchParams().get('guide-capture') === '1';
   const isOptionalTabFilled = (key, data) => {
     if (!data) return false;
     if (key === 'work_experience') {
@@ -419,11 +439,12 @@ const OnboardingSidebar = ({
         >
           {tabs.map((tab) => {
             const { isActive, isMandatory, state, iconName, isCompleted } = getTabState(tab);
-            const isClickable = isCompleted && !isActive;
+            const isClickable = (isCompleted || guideCapture) && !isActive;
 
             return (
               <div 
                 key={tab.key}
+                {...guideAnchor(STEP_ANCHORS[tab.key])}
                 className={`d-flex align-items-center gap-2 py-1.5 px-3 rounded-pill flex-shrink-0 onb-mobile-step-item ${isActive ? 'active-mobile-step' : ''} ${isClickable ? 'clickable-step' : (isActive ? '' : 'non-clickable-step')}`}
                 onClick={() => {
                   if (isClickable && typeof setActiveTab === 'function') {
@@ -490,11 +511,12 @@ const OnboardingSidebar = ({
           >
             {tabs.map((tab) => {
               const { isActive, isMandatory, state, badgeText, badgeStyle, iconName, isCompleted } = getTabState(tab);
-              const isClickable = isCompleted && !isActive;
+              const isClickable = (isCompleted || guideCapture) && !isActive;
 
               return (
                 <div
                   key={tab.key}
+                  {...guideAnchor(STEP_ANCHORS[tab.key])}
                   className={`onb-step-item ${isActive ? 'active-step' : ''} ${isClickable ? 'clickable-step' : (isActive ? '' : 'non-clickable-step')}`}
                   onClick={() => {
                     if (isClickable && typeof setActiveTab === 'function') {
@@ -531,6 +553,7 @@ const OnboardingSidebar = ({
 
         {/* Bottom Progress Card */}
         <div className="p-3 flex-shrink-0 onb-sidebar-footer">
+          <div {...guideAnchor('add-employee.progress')}>
           <OnboardingProgressCard
             tabs={tabs}
             mandatorySteps={mandatorySteps}
@@ -538,6 +561,7 @@ const OnboardingSidebar = ({
             tabErrors={tabErrors}
             watchedFields={watchedFields}
           />
+          </div>
         </div>
       </Col>
     </>

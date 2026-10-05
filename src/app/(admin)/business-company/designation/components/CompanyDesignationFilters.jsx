@@ -5,6 +5,7 @@ import { Col, Row } from 'react-bootstrap';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
+import { guideAnchor } from '@/guidance/anchor';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import AppButton from '@/components/ui/AppButton';
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
@@ -89,7 +90,7 @@ const CompanyDesignationFilters = ({
         >
             <Row className="g-2 align-items-stretch">
                 {/* Global Company Filter */}
-                <Col xs={12} sm={6} md={3} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={3} lg={3} className="d-flex" {...guideAnchor('designation.filter.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -101,7 +102,7 @@ const CompanyDesignationFilters = ({
                 </Col>
 
                 {/* Department Filter */}
-                <Col xs={12} sm={6} md={3} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={3} lg={3} className="d-flex" {...guideAnchor('designation.filter.department')}>
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Department"
@@ -115,7 +116,7 @@ const CompanyDesignationFilters = ({
                 </Col>
 
                 {/* Management Flag Filter */}
-                <Col xs={12} sm={6} md={3} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={3} lg={3} className="d-flex" {...guideAnchor('designation.filter.is_management')}>
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Management Role"
@@ -129,7 +130,7 @@ const CompanyDesignationFilters = ({
                 </Col>
 
                 {/* Executive Flag Filter */}
-                <Col xs={12} sm={6} md={3} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={3} lg={3} className="d-flex" {...guideAnchor('designation.filter.is_executive')}>
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Executive Role"
@@ -147,6 +148,7 @@ const CompanyDesignationFilters = ({
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
+                        guideId="designation.filters"
                         showCreate={canCreate}
                         onCreate={onCreateClick}
                         createLabel="Create Designation"
@@ -162,6 +164,7 @@ const CompanyDesignationFilters = ({
                                 variant="outline-primary"
                                 size="sm"
                                 onClick={onBulkCreateClick}
+                                {...guideAnchor('designation.bulk-create-button')}
                                 disabled={utilsLoading || !company}
                                 icon="solar:documents-minimalistic-broken"
                             >
@@ -179,6 +182,7 @@ const CompanyDesignationFilters = ({
                                 variant="outline-info"
                                 size="sm"
                                 onClick={onBulkAssignClick}
+                                {...guideAnchor('designation.bulk-assign-button')}
                                 disabled={utilsLoading || !company}
                                 icon="solar:users-group-two-rounded-broken"
                             >

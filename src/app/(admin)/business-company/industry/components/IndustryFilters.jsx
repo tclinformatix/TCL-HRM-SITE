@@ -5,6 +5,7 @@ import { Col, Row } from 'react-bootstrap';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { guideAnchor } from '@/guidance/anchor';
 
 const IndustryFilters = ({
     filters = {},
@@ -46,7 +47,7 @@ const IndustryFilters = ({
         >
             <Row className="g-2 align-items-stretch">
                 {/* Industry Type Dropdown Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={4} lg={3} className="d-flex" {...guideAnchor('industry.filter.industry_type')}>
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Industry Type"
@@ -64,6 +65,7 @@ const IndustryFilters = ({
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
+                        guideId="industry.filters"
                         showCreate={canCreate}
                         onCreate={onCreateClick}
                         createLabel="Create Industry"

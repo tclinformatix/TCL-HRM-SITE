@@ -1,6 +1,8 @@
 import Footer from '@/components/layout/Footer';
 import AuthProtectionWrapper from '@/components/wrappers/AuthProtectionWrapper';
 import { NexoraAIProvider } from '@/context/NexoraAIContext';
+import { GuidanceProvider } from '@/guidance/GuidanceContext';
+import GuidanceOutlet from '@/guidance/components/GuidanceOutlet';
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
 import { Container } from 'react-bootstrap';
@@ -20,6 +22,9 @@ const AdminLayout = ({
         survives navigation, so an answer in flight is not lost to a click on
         the menu. */}
     <NexoraAIProvider>
+      {/* Page guides: the button is in each PageTitle, the panel and tour are
+          siblings of the page -- so, like Nexora AI, the state sits above both. */}
+      <GuidanceProvider>
       <div className="wrapper">
         <Suspense>
           <TopNavigationBar />
@@ -34,7 +39,9 @@ const AdminLayout = ({
           <Footer />
         </div>
         <NexoraAIPanel />
+        <GuidanceOutlet />
       </div>
+      </GuidanceProvider>
     </NexoraAIProvider>
   </AuthProtectionWrapper>;
 };
