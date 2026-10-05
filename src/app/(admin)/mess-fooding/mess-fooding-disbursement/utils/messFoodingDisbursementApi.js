@@ -15,7 +15,19 @@ const handleApiError = async (response) => {
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
     console.error('[messFoodingDisbursementApi Error]', error)
-    const message = error.error || error.detail || error.message || 'API request failed'
+    let message = error.error || error.detail || error.message
+    if (!message && error.non_field_errors) {
+      message = Array.isArray(error.non_field_errors)
+        ? error.non_field_errors.join(' ')
+        : String(error.non_field_errors)
+    }
+    if (!message && typeof error === 'object') {
+      const firstVal = Object.values(error)[0]
+      if (Array.isArray(firstVal)) message = firstVal.join(' ')
+      else if (typeof firstVal === 'string') message = firstVal
+    }
+    if (!message) message = 'API request failed'
+
     const nonFieldMatch = typeof message === 'string' ? message.match(/non_field_errors.*?string='([^']+)'/) : null
     throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
   }
@@ -48,8 +60,8 @@ export const messFoodingDisbursementApi = {
     end_date,
     search,
     page = 1,
-    pageSize = 20,
     page_size,
+    pageSize,
   } = {}) => {
     const queryParams = new URLSearchParams()
 
@@ -65,7 +77,7 @@ export const messFoodingDisbursementApi = {
     if (search) queryParams.append('search', search)
     if (page) queryParams.append('page', String(page))
 
-    const resolvedPageSize = pageSize || page_size
+    const resolvedPageSize = page_size ?? pageSize ?? 20
     if (resolvedPageSize) queryParams.append('page_size', String(resolvedPageSize))
 
     const response = await fetch(

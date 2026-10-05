@@ -506,7 +506,7 @@ const CreateMessFoodingDebitedModal = ({
           </thead>
           <tbody>
             {rows.map((row, idx) => (
-              <tr key={row.id} className={row.saved ? 'table-success bg-opacity-10' : ''}>
+              <tr key={row.id}>
                 {/* Index */}
                 <td className="text-center fw-medium text-muted fs-12">{idx + 1}</td>
 

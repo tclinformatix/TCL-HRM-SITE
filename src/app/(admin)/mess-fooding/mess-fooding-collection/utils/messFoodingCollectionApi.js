@@ -1,5 +1,6 @@
 import BaseURL from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { downloadBlobResponse } from '@/utils/downloadBlob'
 
 const API_BASE_URL = BaseURL
 
@@ -15,7 +16,19 @@ const handleApiError = async (response) => {
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
     console.error('[messFoodingDebitedApi Error]', error)
-    const message = error.error || error.detail || error.message || 'API request failed'
+    let message = error.error || error.detail || error.message
+    if (!message && error.non_field_errors) {
+      message = Array.isArray(error.non_field_errors)
+        ? error.non_field_errors.join(' ')
+        : String(error.non_field_errors)
+    }
+    if (!message && typeof error === 'object') {
+      const firstVal = Object.values(error)[0]
+      if (Array.isArray(firstVal)) message = firstVal.join(' ')
+      else if (typeof firstVal === 'string') message = firstVal
+    }
+    if (!message) message = 'API request failed'
+
     const nonFieldMatch = typeof message === 'string' ? message.match(/non_field_errors.*?string='([^']+)'/) : null
     throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
   }
@@ -49,8 +62,8 @@ export const messFoodingDebitedApi = {
     end_date,
     search,
     page = 1,
-    pageSize = 20,
     page_size,
+    pageSize,
   } = {}) => {
     const queryParams = new URLSearchParams()
 
@@ -67,7 +80,7 @@ export const messFoodingDebitedApi = {
     if (search) queryParams.append('search', search)
     if (page) queryParams.append('page', String(page))
 
-    const resolvedPageSize = pageSize || page_size
+    const resolvedPageSize = page_size ?? pageSize ?? 20
     if (resolvedPageSize) queryParams.append('page_size', String(resolvedPageSize))
 
     const response = await fetch(
@@ -198,22 +211,7 @@ export const messFoodingDebitedApi = {
       `${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/bulk-download-template/?${query.toString()}`,
       { headers: getHeaders() }
     )
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: 'Failed to download template' }))
-      throw new Error(error.error || error.detail || 'Failed to download template')
-    }
-
-    const blob = await response.blob()
-    const contentDisposition = response.headers.get('content-disposition')
-    let filename = 'bulk_upload_template.xlsx'
-    if (contentDisposition) {
-      const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
-      if (filenameMatch && filenameMatch[1]) {
-        filename = filenameMatch[1].replace(/['"]/g, '').trim()
-      }
-    }
-    return { blob, filename }
+    return downloadBlobResponse(response)
   },
 
   exportPdf: async (params = {}) => {
@@ -227,22 +225,7 @@ export const messFoodingDebitedApi = {
       `${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/export-pdf/?${query.toString()}`,
       { headers: getHeaders() }
     )
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: 'Failed to export PDF' }))
-      throw new Error(error.error || error.detail || 'Failed to export PDF')
-    }
-
-    const blob = await response.blob()
-    const contentDisposition = response.headers.get('content-disposition')
-    let filename = 'mess_fooding_debited.pdf'
-    if (contentDisposition) {
-      const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
-      if (filenameMatch && filenameMatch[1]) {
-        filename = filenameMatch[1].replace(/['"]/g, '').trim()
-      }
-    }
-    return { blob, filename }
+    return downloadBlobResponse(response)
   },
 
   exportExcel: async (params = {}) => {
@@ -263,22 +246,7 @@ export const messFoodingDebitedApi = {
         { headers: getHeaders() }
       )
     }
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: 'Failed to export Excel' }))
-      throw new Error(error.error || error.detail || 'Failed to export Excel')
-    }
-
-    const blob = await response.blob()
-    const contentDisposition = response.headers.get('content-disposition')
-    let filename = 'mess_fooding_debited.xlsx'
-    if (contentDisposition) {
-      const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
-      if (filenameMatch && filenameMatch[1]) {
-        filename = filenameMatch[1].replace(/['"]/g, '').trim()
-      }
-    }
-    return { blob, filename }
+    return downloadBlobResponse(response)
   },
 
   getDisbursementSummary: async (params = {}) => {

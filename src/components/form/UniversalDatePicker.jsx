@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react'
+import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -22,6 +22,7 @@ const UniversalDatePicker = ({
   style = {},
   min = '',
   max = '',
+  defaultViewDate = null,
   type = 'date',
   placement = 'auto', // 'auto' | 'top' | 'bottom'
   minYear = 1900,
@@ -142,9 +143,36 @@ const UniversalDatePicker = ({
 
   const normalizedValue = unwrapValue(value)
 
+  const resolveViewDate = useCallback(() => {
+    if (normalizedValue) {
+      const parsed = parseDateString(normalizedValue)
+      if (parsed) return parsed
+    }
+    if (defaultViewDate) {
+      const parsed = parseDateString(defaultViewDate)
+      if (parsed) return parsed
+    }
+    const today = new Date()
+    const minDate = min ? (min === 'today' ? new Date() : parseDateString(min)) : null
+    const maxDate = max ? (max === 'today' ? new Date() : parseDateString(max)) : null
+
+    if (minDate) minDate.setHours(0, 0, 0, 0)
+    if (maxDate) maxDate.setHours(23, 59, 59, 999)
+
+    if (minDate && maxDate) {
+      if (today >= minDate && today <= maxDate) return today
+      return minDate
+    }
+    if (minDate && today < minDate) return minDate
+    if (maxDate && today > maxDate) return maxDate
+    if (minDate) return minDate
+    if (maxDate) return maxDate
+
+    return today
+  }, [normalizedValue, defaultViewDate, min, max, type])
+
   const getInitialState = () => {
-    const parsed = parseDateString(normalizedValue)
-    const date = parsed || new Date()
+    const date = resolveViewDate()
     return {
       month: date.getMonth(),
       year: date.getFullYear(),
@@ -159,7 +187,7 @@ const UniversalDatePicker = ({
   const [currentHour, setCurrentHour] = useState(initialState.hour)
   const [currentMinute, setCurrentMinute] = useState(initialState.minute)
 
-  // Sync state if value changes from parent
+  // Sync state if value or bounds change from parent
   useEffect(() => {
     if (normalizedValue) {
       const parsed = parseDateString(normalizedValue)
@@ -169,14 +197,20 @@ const UniversalDatePicker = ({
         setCurrentHour(parsed.getHours())
         setCurrentMinute(parsed.getMinutes())
       }
+    } else {
+      const viewDate = resolveViewDate()
+      if (viewDate) {
+        setCurrentMonth(viewDate.getMonth())
+        setCurrentYear(viewDate.getFullYear())
+      }
     }
-  }, [normalizedValue])
+  }, [normalizedValue, defaultViewDate, min, max, resolveViewDate])
 
   // Close calendar when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (
-        containerRef.current && 
+        containerRef.current &&
         !containerRef.current.contains(event.target) &&
         !(popoverRef.current && popoverRef.current.contains(event.target))
       ) {
@@ -216,6 +250,13 @@ const UniversalDatePicker = ({
     if (e.target.closest('.date-clear-btn')) return
     if (e.target.closest('.custom-calendar-popover')) return
     if (disabled) return
+    if (!showCalendar && !normalizedValue) {
+      const viewDate = resolveViewDate()
+      if (viewDate) {
+        setCurrentMonth(viewDate.getMonth())
+        setCurrentYear(viewDate.getFullYear())
+      }
+    }
     setShowCalendar(prev => !prev)
   }
 
@@ -332,6 +373,64 @@ const UniversalDatePicker = ({
     }
   }
 
+  const isPrevMonthDisabled = useMemo(() => {
+    if (!min) return false
+    const minDate = min === 'today' ? new Date() : parseDateString(min)
+    if (!minDate) return false
+    minDate.setHours(0, 0, 0, 0)
+    const lastDayOfPrevMonth = new Date(currentYear, currentMonth, 0, 23, 59, 59, 999)
+    return lastDayOfPrevMonth < minDate
+  }, [min, currentYear, currentMonth])
+
+  const isNextMonthDisabled = useMemo(() => {
+    if (!max) return false
+    const maxDate = max === 'today' ? new Date() : parseDateString(max)
+    if (!maxDate) return false
+    maxDate.setHours(23, 59, 59, 999)
+    const firstDayOfNextMonth = new Date(currentYear, currentMonth + 1, 1, 0, 0, 0, 0)
+    return firstDayOfNextMonth > maxDate
+  }, [max, currentYear, currentMonth])
+
+  const isMonthOptionDisabled = (idx) => {
+    if (min) {
+      const minDate = min === 'today' ? new Date() : parseDateString(min)
+      if (minDate) {
+        minDate.setHours(0, 0, 0, 0)
+        const lastDayOfMonth = new Date(currentYear, idx + 1, 0, 23, 59, 59, 999)
+        if (lastDayOfMonth < minDate) return true
+      }
+    }
+    if (max) {
+      const maxDate = max === 'today' ? new Date() : parseDateString(max)
+      if (maxDate) {
+        maxDate.setHours(23, 59, 59, 999)
+        const firstDayOfMonth = new Date(currentYear, idx, 1, 0, 0, 0, 0)
+        if (firstDayOfMonth > maxDate) return true
+      }
+    }
+    return false
+  }
+
+  const isYearOptionDisabled = (y) => {
+    if (min) {
+      const minDate = min === 'today' ? new Date() : parseDateString(min)
+      if (minDate) {
+        minDate.setHours(0, 0, 0, 0)
+        const lastDayOfYear = new Date(y, 11, 31, 23, 59, 59, 999)
+        if (lastDayOfYear < minDate) return true
+      }
+    }
+    if (max) {
+      const maxDate = max === 'today' ? new Date() : parseDateString(max)
+      if (maxDate) {
+        maxDate.setHours(23, 59, 59, 999)
+        const firstDayOfYear = new Date(y, 0, 1, 0, 0, 0, 0)
+        if (firstDayOfYear > maxDate) return true
+      }
+    }
+    return false
+  }
+
   const getDaysInMonth = (year, month) => {
     return new Date(year, month + 1, 0).getDate()
   }
@@ -416,6 +515,11 @@ const UniversalDatePicker = ({
     }
     return false
   }
+
+  const isTodayDisabled = useMemo(() => {
+    const today = new Date()
+    return isDateDisabled(today.getDate(), today.getMonth(), today.getFullYear())
+  }, [min, max])
 
   const formatDateForDisplay = (val) => {
     const cleanVal = unwrapValue(val)
@@ -521,7 +625,7 @@ const UniversalDatePicker = ({
           ) : (
             <span className="text-muted">{type === 'datetime-local' ? 'dd/mm/yyyy --:-- --' : 'dd/mm/yyyy'}</span>
           )}
-          
+
           {/* Hidden input to support standard form behaviors and refs */}
           <input
             ref={inputRef}
@@ -605,24 +709,31 @@ const UniversalDatePicker = ({
                       overflowY: 'auto',
                     }}
                   >
-                    {MONTHS.map((m, idx) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setCurrentMonth(idx)
-                          setShowMonthDropdown(false)
-                        }}
-                        className={`btn btn-sm w-100 text-start border-0 py-1.5 px-3 rounded-2 select-option-btn ${currentMonth === idx ? 'active-option' : ''}`}
-                        style={{
-                          fontSize: '0.8125rem',
-                          transition: 'background 0.15s ease',
-                        }}
-                      >
-                        {m}
-                      </button>
-                    ))}
+                    {MONTHS.map((m, idx) => {
+                      const disabledMonth = isMonthOptionDisabled(idx)
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          disabled={disabledMonth}
+                          onClick={(e) => {
+                            if (disabledMonth) return
+                            e.stopPropagation()
+                            setCurrentMonth(idx)
+                            setShowMonthDropdown(false)
+                          }}
+                          className={`btn btn-sm w-100 text-start border-0 py-1.5 px-3 rounded-2 select-option-btn ${currentMonth === idx ? 'active-option' : ''}`}
+                          style={{
+                            fontSize: '0.8125rem',
+                            opacity: disabledMonth ? 0.35 : 1,
+                            cursor: disabledMonth ? 'not-allowed' : 'pointer',
+                            transition: 'background 0.15s ease',
+                          }}
+                        >
+                          {m}
+                        </button>
+                      )
+                    })}
                   </div>
                 )}
               </div>
@@ -658,25 +769,32 @@ const UniversalDatePicker = ({
                       overflowY: 'auto',
                     }}
                   >
-                    {YEARS.map((y) => (
-                      <button
-                        key={y}
-                        type="button"
-                        data-year={y}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setCurrentYear(y)
-                          setShowYearDropdown(false)
-                        }}
-                        className={`btn btn-sm w-100 text-start border-0 py-1.5 px-3 rounded-2 select-option-btn ${currentYear === y ? 'active-option' : ''}`}
-                        style={{
-                          fontSize: '0.8125rem',
-                          transition: 'background 0.15s ease',
-                        }}
-                      >
-                        {y}
-                      </button>
-                    ))}
+                    {YEARS.map((y) => {
+                      const disabledYear = isYearOptionDisabled(y)
+                      return (
+                        <button
+                          key={y}
+                          type="button"
+                          data-year={y}
+                          disabled={disabledYear}
+                          onClick={(e) => {
+                            if (disabledYear) return
+                            e.stopPropagation()
+                            setCurrentYear(y)
+                            setShowYearDropdown(false)
+                          }}
+                          className={`btn btn-sm w-100 text-start border-0 py-1.5 px-3 rounded-2 select-option-btn ${currentYear === y ? 'active-option' : ''}`}
+                          style={{
+                            fontSize: '0.8125rem',
+                            opacity: disabledYear ? 0.35 : 1,
+                            cursor: disabledYear ? 'not-allowed' : 'pointer',
+                            transition: 'background 0.15s ease',
+                          }}
+                        >
+                          {y}
+                        </button>
+                      )
+                    })}
                   </div>
                 )}
               </div>
@@ -686,14 +804,18 @@ const UniversalDatePicker = ({
               <button
                 type="button"
                 onClick={handlePrevMonth}
+                disabled={isPrevMonthDisabled}
                 className="btn btn-link p-1 text-muted border-0 hover-primary shadow-none"
+                style={{ opacity: isPrevMonthDisabled ? 0.3 : 1, cursor: isPrevMonthDisabled ? 'not-allowed' : 'pointer' }}
               >
                 <IconifyIcon icon="solar:alt-arrow-left-broken" className="fs-18" />
               </button>
               <button
                 type="button"
                 onClick={handleNextMonth}
+                disabled={isNextMonthDisabled}
                 className="btn btn-link p-1 text-muted border-0 hover-primary shadow-none"
+                style={{ opacity: isNextMonthDisabled ? 0.3 : 1, cursor: isNextMonthDisabled ? 'not-allowed' : 'pointer' }}
               >
                 <IconifyIcon icon="solar:alt-arrow-right-broken" className="fs-18" />
               </button>
@@ -780,7 +902,7 @@ const UniversalDatePicker = ({
             >
               Clear
             </button>
-            
+
             {type === 'datetime-local' ? (
               <button
                 type="button"
@@ -793,9 +915,16 @@ const UniversalDatePicker = ({
             ) : (
               <button
                 type="button"
+                disabled={isTodayDisabled}
                 onClick={handleTodayClick}
                 className="btn btn-sm btn-link text-primary p-0 border-0 shadow-none text-decoration-none"
-                style={{ fontSize: '0.8125rem', fontWeight: '600', color: 'var(--bs-primary, #604beb)' }}
+                style={{
+                  fontSize: '0.8125rem',
+                  fontWeight: '600',
+                  color: 'var(--bs-primary, #604beb)',
+                  opacity: isTodayDisabled ? 0.35 : 1,
+                  cursor: isTodayDisabled ? 'not-allowed' : 'pointer',
+                }}
               >
                 Today
               </button>
