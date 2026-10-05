@@ -38,6 +38,10 @@ const ScopeEditor = ({
 }) => {
   const [companies, setCompanies] = useState([])
   const [locations, setLocations] = useState([])
+  // Every company/location by id, from the unpaginated scope options. The lists above are
+  // paged, so a selected entry (the working location, say) can sit on a page not loaded yet.
+  const [allCompanies, setAllCompanies] = useState([])
+  const [allLocations, setAllLocations] = useState([])
   const [companyPage, setCompanyPage] = useState(1)
   const [locationPage, setLocationPage] = useState(1)
   const [companyHasMore, setCompanyHasMore] = useState(false)
@@ -64,6 +68,8 @@ const ScopeEditor = ({
 
       setCompanies(options?.companies ?? [])
       setLocations(options?.locations ?? [])
+      setAllCompanies(options?.companies ?? [])
+      setAllLocations(options?.locations ?? [])
       setLoadError('')
 
       const rows = Array.isArray(scopeData) ? scopeData : (scopeData?.results ?? [])
@@ -243,9 +249,19 @@ const ScopeEditor = ({
     })
   }
 
+  // The loaded page plus any selected entry it does not contain, so the "Selected" group
+  // always shows what is ticked instead of a count with nothing under it until Load More.
+  const withSelected = (list, selectedIds, all) => {
+    const loadedIds = new Set(list.map((item) => String(item.id)))
+    const missing = all.filter(
+      (item) => selectedIds.includes(String(item.id)) && !loadedIds.has(String(item.id)),
+    )
+    return missing.length ? [...list, ...missing] : list
+  }
+
   const companyItems = useMemo(
     () =>
-      (companies || []).map((company) => ({
+      withSelected(companies || [], selectedCompanyIds, allCompanies).map((company) => ({
         id: String(company.id),
         name: company.name || company.short_name || `Company #${company.id}`,
         subtitle: company.short_name && company.short_name !== company.name ? company.short_name : '',
@@ -255,7 +271,7 @@ const ScopeEditor = ({
           : company.company_type_display || company.company_type || undefined,
         badgeVariant: protectedCompanyIds.map(String).includes(String(company.id)) ? 'primary' : 'muted',
       })),
-    [companies, protectedCompanyIds],
+    [companies, selectedCompanyIds, allCompanies, protectedCompanyIds],
   )
 
   // Locations are fetched per company, so the list has nothing to offer until one is ticked.
@@ -265,7 +281,7 @@ const ScopeEditor = ({
   // does not return a company id to filter on client-side.
   const locationItems = useMemo(
     () =>
-      locations.map((location) => ({
+      withSelected(locations, selectedLocationIds, allLocations).map((location) => ({
         id: String(location.id),
         name: location.name || `Location #${location.id}`,
         subtitle: location.company_name || location.city || '',
@@ -274,7 +290,7 @@ const ScopeEditor = ({
           : location.location_type_display || location.location_type || undefined,
         badgeVariant: protectedLocationIds.map(String).includes(String(location.id)) ? 'primary' : 'muted',
       })),
-    [locations, protectedLocationIds],
+    [locations, selectedLocationIds, allLocations, protectedLocationIds],
   )
 
   const diff = useMemo(() => {
