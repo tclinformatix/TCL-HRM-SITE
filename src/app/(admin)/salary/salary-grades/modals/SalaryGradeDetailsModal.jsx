@@ -1,10 +1,7 @@
-'use client';
-
 import React from 'react';
 import { Row, Col } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import StatusBadge from '@/components/ui/StatusBadge';
-import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 
 const SalaryGradeDetailsModal = ({
@@ -46,17 +43,15 @@ const SalaryGradeDetailsModal = ({
                         </div>
                     </Col>
 
-                    <Col sm={6}>
-                        <div className="text-muted fs-12 mb-1">Company Name</div>
-                        <div className="text-dark fs-13">
+                    <Col sm={12}>
+                        <div className="text-muted fs-12 mb-1">Company</div>
+                        <div className="text-dark fs-13 fw-medium">
                             {record.company_details?.name || '—'}
-                        </div>
-                    </Col>
-
-                    <Col sm={6}>
-                        <div className="text-muted fs-12 mb-1">Company Short Name</div>
-                        <div className="font-monospace text-dark fs-13">
-                            {record.company_details?.short_name || '—'}
+                            {record.company_details?.short_name ? (
+                                <span className="text-muted font-monospace ms-2 fs-12">
+                                    ({record.company_details.short_name})
+                                </span>
+                            ) : null}
                         </div>
                     </Col>
 
@@ -74,26 +69,8 @@ const SalaryGradeDetailsModal = ({
                         </div>
                     </Col>
 
-                    <Col sm={6}>
-                        <div className="text-muted fs-12 mb-1">Status</div>
-                        <div>
-                            <StatusBadge value={record.is_active ? 'active' : 'inactive'} />
-                        </div>
-                    </Col>
 
-                    <Col sm={6}>
-                        <div className="text-muted fs-12 mb-1">Created At</div>
-                        <div className="text-muted font-monospace fs-12">
-                            {record.created_at ? formatDateText(record.created_at) : '—'}
-                        </div>
-                    </Col>
 
-                    <Col sm={6}>
-                        <div className="text-muted fs-12 mb-1">Last Updated</div>
-                        <div className="text-muted font-monospace fs-12">
-                            {record.updated_at ? formatDateText(record.updated_at) : '—'}
-                        </div>
-                    </Col>
 
                     <Col xs={12}>
                         <div className="text-muted fs-12 mb-1">Description</div>
