@@ -311,8 +311,6 @@ export default function MessFoodingHeaderDetailsPage() {
         onDeleteSuccess={() => router.push('/mess-fooding/mess-fooding-header')}
         historyFetchData={() => messFoodingHeaderApi.getHistory(pk)}
         canHistory={headerCan.auditView}
-        canUpdate={headerCan.update && effectiveCanUpdate}
-        canDelete={headerCan.delete && effectiveCanUpdate}
         enableWorkflow={true}
         onWorkflowSuccess={handleWorkflowSuccess}
         canSubmit={headerCan.submit && (record?.can_submit !== undefined ? record.can_submit : (isDraft || summaryStats.canSubmitHeader))}
