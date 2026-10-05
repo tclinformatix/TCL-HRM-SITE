@@ -38,7 +38,7 @@ export const useMessFoodingTableConfig = ({
         label: 'Record Audit History',
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
-        visible: true,
+        visible: Boolean(can?.auditView),
         isNavigation: false,
         onClick: (row) => onHistory?.(row),
       },
