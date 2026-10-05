@@ -133,7 +133,7 @@ const EditMessFoodingModal = ({
             <IconifyIcon icon="solar:pen-2-bold-duotone" className="fs-20" />
           </div>
           <div>
-            <h6 className="mb-0 fw-bold fs-15">Edit Mess Fooding</h6>
+            <h6 className="mb-0 fw-bold fs-15">Edit Mess Fooding Config</h6>
             <div className="fs-12 text-muted fw-normal">
               Update location assignment
             </div>

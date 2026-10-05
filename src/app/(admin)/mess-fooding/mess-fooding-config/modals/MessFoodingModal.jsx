@@ -89,7 +89,7 @@ const MessFoodingModal = ({
   return (
     <Modal show={show} onHide={onHide} backdrop="static" centered>
       <Modal.Header closeButton className="bg-light">
-        <Modal.Title className="fs-16 fw-bold">{mode === 'edit' ? 'Edit Mess Fooding' : 'Add Mess Fooding'}</Modal.Title>
+        <Modal.Title className="fs-16 fw-bold">{mode === 'edit' ? 'Edit Mess Fooding Config' : 'Add Mess Fooding Config'}</Modal.Title>
       </Modal.Header>
       <Form onSubmit={handleSubmit} autoComplete="off">
         <Modal.Body className="p-4">

@@ -212,7 +212,7 @@ const MessFoodingPage = () => {
               emptyAction={
                 can.create && company
                   ? {
-                      label: 'Create Mess Fooding',
+                      label: 'Create Mess Fooding Config',
                       icon: 'solar:add-circle-broken',
                       variant: 'primary',
                       onClick: createModal.show,

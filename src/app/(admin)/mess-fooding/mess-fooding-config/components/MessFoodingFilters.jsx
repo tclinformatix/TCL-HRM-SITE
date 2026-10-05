@@ -74,7 +74,7 @@ const MessFoodingFilters = ({
         resetDisabled={activeFilterCount === 0}
         showCreate={canCreate}
         onCreate={onCreateClick}
-        createLabel="Create Mess Fooding"
+        createLabel="Create Mess Fooding Config"
         createDisabled={!company}
         showHistory={canAuditViewModel}
         onHistory={onOpenHistory}
