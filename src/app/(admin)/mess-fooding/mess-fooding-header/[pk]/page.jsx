@@ -64,7 +64,6 @@ export default function MessFoodingHeaderDetailsPage() {
     credited: 0,
     debited: 0,
     collected: 0,
-    canUpdate: true,
     canSubmitHeader: false,
     canFinalizeHeader: false,
   })
@@ -119,10 +118,8 @@ export default function MessFoodingHeaderDetailsPage() {
     return { periodStartDate: start, periodEndDate: end }
   }, [payPeriodInfo, record])
 
-  // can_update solely depends on backend response
-  const effectiveCanUpdate = Boolean(
-    record?.can_update !== undefined ? record.can_update : summaryStats.canUpdate,
-  )
+  // Header editability solely from header record can_edit
+  const effectiveCanUpdate = Boolean(record?.can_edit)
 
   // 6. Load Header Details
   const loadDetails = useCallback(async (isInitial = false) => {
@@ -203,7 +200,6 @@ export default function MessFoodingHeaderDetailsPage() {
         credited: stats.credited || 0,
         debited: stats.debited || 0,
         collected: stats.collected || 0,
-        canUpdate: Boolean(stats.canUpdate),
         canSubmitHeader: Boolean(stats.canSubmitHeader),
         canFinalizeHeader: Boolean(stats.canFinalizeHeader),
       })
