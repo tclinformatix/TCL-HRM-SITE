@@ -247,6 +247,26 @@ export const salaryStructureApi = {
     },
 
     /**
+     * Fetch salary structure financial breakdown simulation.
+     * Supports optional params: base_salary, hourly_rate
+     */
+    getBreakdown: async (pk, params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
+                queryParams.append(key, val);
+            }
+        });
+        const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-structures/${pk}/breakdown/${queryString}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Delete a salary structure.
      */
     delete: async (pk) => {

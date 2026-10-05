@@ -19,6 +19,7 @@ import { showToast } from '@/utils/toast';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 import EditSalaryStructureModal from '../modals/EditSalaryStructureModal';
 import CloneSalaryStructureModal from '../modals/CloneSalaryStructureModal';
+import SalaryBreakdownModal from '../modals/SalaryBreakdownModal';
 
 const FEATURE_NAME = 'salary-structures';
 
@@ -45,6 +46,7 @@ export default function SalaryStructureDetailsPage() {
 
     const editModal = useModal();
     const cloneModal = useModal();
+    const breakdownModal = useModal();
 
     // 3. Load Details
     const loadDetails = useCallback(async () => {
@@ -187,6 +189,13 @@ export default function SalaryStructureDetailsPage() {
                 }}
                 historyFetchData={() => salaryStructureApi.getHistory(recordId)}
                 extraActions={[
+                    {
+                        key: 'breakdown',
+                        label: 'Salary Breakdown',
+                        icon: 'solar:calculator-minimalistic-broken',
+                        variant: 'outline-primary',
+                        onClick: () => breakdownModal.show(),
+                    },
                     {
                         key: 'clone',
                         label: 'Clone Structure',
@@ -422,6 +431,14 @@ export default function SalaryStructureDetailsPage() {
                 onConfirm={handleConfirmClone}
                 record={details}
                 submitting={submitting}
+            />
+
+            {/* Salary Breakdown & Simulation Modal Dialog */}
+            <SalaryBreakdownModal
+                show={breakdownModal.open}
+                onHide={breakdownModal.hide}
+                structureId={recordId}
+                initialStructure={details}
             />
         </PageAccessGuard>
     );

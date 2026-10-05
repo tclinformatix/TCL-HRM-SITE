@@ -7,6 +7,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
 export const useSalaryStructureTableConfig = ({
     can = {},
     onView,
+    onBreakdown,
     onClone,
     onHistory,
 }) => {
@@ -93,22 +94,20 @@ export const useSalaryStructureTableConfig = ({
                     const record = row || {};
                     return (
                         <div className="d-flex align-items-center gap-1 flex-wrap">
-                            <Badge
-                                bg="info"
-                                className="bg-opacity-10 text-info border border-info border-opacity-25 fs-11 fw-medium px-2 py-1"
+                            <span
+                                className="badge bg-info-subtle text-info border border-info-subtle fs-11 fw-medium px-2 py-1"
                                 title={`${record.allowances_count || 0} Allowance Types`}
                             >
                                 <IconifyIcon icon="solar:wallet-money-broken" className="me-1" />
                                 {record.allowances_count || 0} Allowances
-                            </Badge>
-                            <Badge
-                                bg="warning"
-                                className="bg-opacity-10 text-warning border border-warning border-opacity-25 fs-11 fw-medium px-2 py-1"
+                            </span>
+                            <span
+                                className="badge bg-danger-subtle text-danger border border-danger-subtle fs-11 fw-medium px-2 py-1"
                                 title={`${record.deductions_count || 0} Deduction Types`}
                             >
                                 <IconifyIcon icon="solar:hand-money-broken" className="me-1" />
                                 {record.deductions_count || 0} Deductions
-                            </Badge>
+                            </span>
                         </div>
                     );
                 },
@@ -140,7 +139,7 @@ export const useSalaryStructureTableConfig = ({
         []
     );
 
-    // Row Actions: View Details, Clone, Audit History
+    // Row Actions: View Details, Breakdown, Clone, Audit History
     // (Edit and Delete are intentionally excluded from the List Page per specifications)
     const actions = useMemo(
         () => [
@@ -149,6 +148,12 @@ export const useSalaryStructureTableConfig = ({
                 label: 'View Details',
                 icon: 'solar:eye-broken',
                 onClick: (row) => onView?.(row),
+            },
+            {
+                key: 'breakdown',
+                label: 'Salary Breakdown',
+                icon: 'solar:calculator-minimalistic-broken',
+                onClick: (row) => onBreakdown?.(row),
             },
             {
                 key: 'clone',
@@ -165,7 +170,7 @@ export const useSalaryStructureTableConfig = ({
                 onClick: (row) => onHistory?.(row),
             },
         ],
-        [can, onView, onClone, onHistory]
+        [can, onView, onBreakdown, onClone, onHistory]
     );
 
     return { columns, actions };

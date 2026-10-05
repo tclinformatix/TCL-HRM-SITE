@@ -21,6 +21,7 @@ import SalaryStructureFilters from './components/SalaryStructureFilters';
 import { useSalaryStructureTableConfig } from './hooks/useSalaryStructureTableConfig';
 import CreateSalaryStructureModal from './modals/CreateSalaryStructureModal';
 import CloneSalaryStructureModal from './modals/CloneSalaryStructureModal';
+import SalaryBreakdownModal from './modals/SalaryBreakdownModal';
 
 const FEATURE_NAME = 'salary-structures';
 
@@ -133,8 +134,10 @@ export default function SalaryStructuresPage() {
     // 6. Record Actions (View Details, Model History, Record History)
     const createModal = useModal();
     const cloneModal = useModal();
+    const breakdownModal = useModal();
     const [submitting, setSubmitting] = useState(false);
     const [selectedStructureToClone, setSelectedStructureToClone] = useState(null);
+    const [selectedStructureForBreakdown, setSelectedStructureForBreakdown] = useState(null);
 
     const recordActions = useRecordActions({
         modelName: 'Salary Structure',
@@ -152,10 +155,16 @@ export default function SalaryStructuresPage() {
         cloneModal.show();
     };
 
-    // 7. Table Configuration (View Details, Clone, Record History - Edit and Delete handled in Details Page)
+    const handleBreakdownClick = (row) => {
+        setSelectedStructureForBreakdown(row);
+        breakdownModal.show();
+    };
+
+    // 7. Table Configuration (View Details, Breakdown, Clone, Record History - Edit and Delete handled in Details Page)
     const { columns, actions } = useSalaryStructureTableConfig({
         can,
         onView: (row) => router.push(`/salary/salary-structures/${row.id}`),
+        onBreakdown: handleBreakdownClick,
         onClone: handleCloneClick,
         onHistory: recordActions.recordHistoryModal.show,
     });
@@ -270,6 +279,17 @@ export default function SalaryStructuresPage() {
                     onConfirm={handleConfirmClone}
                     record={selectedStructureToClone}
                     submitting={submitting}
+                />
+
+                {/* Salary Breakdown & Simulation Modal Dialog */}
+                <SalaryBreakdownModal
+                    show={breakdownModal.open}
+                    onHide={() => {
+                        breakdownModal.hide();
+                        setSelectedStructureForBreakdown(null);
+                    }}
+                    structureId={selectedStructureForBreakdown?.id}
+                    initialStructure={selectedStructureForBreakdown}
                 />
 
                 {/* Global Delete Confirm & History Modals */}
