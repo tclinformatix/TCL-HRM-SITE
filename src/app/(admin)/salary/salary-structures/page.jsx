@@ -18,6 +18,7 @@ import { showToast } from '@/utils/toast';
 // Module-Specific API, Components, Modals, and Table Config
 import { salaryStructureApi } from './utils/salaryStructureApi';
 import SalaryStructureFilters from './components/SalaryStructureFilters';
+import SalaryStructureSummaryCards from './components/SalaryStructureSummaryCards';
 import { useSalaryStructureTableConfig } from './hooks/useSalaryStructureTableConfig';
 import CreateSalaryStructureModal from './modals/CreateSalaryStructureModal';
 import CloneSalaryStructureModal from './modals/CloneSalaryStructureModal';
@@ -144,6 +145,7 @@ export default function SalaryStructuresPage() {
     const [selectedStructureForBreakdown, setSelectedStructureForBreakdown] = useState(null);
     const [selectedStructureForValidation, setSelectedStructureForValidation] = useState(null);
     const [initialCompareIds, setInitialCompareIds] = useState([]);
+    const [showSummary, setShowSummary] = useState(false);
 
     const recordActions = useRecordActions({
         modelName: 'Salary Structure',
@@ -263,7 +265,14 @@ export default function SalaryStructuresPage() {
                             onCreateClick={createModal.show}
                             onCompareClick={() => handleCompareClick(null)}
                             onOpenHistory={recordActions.modelHistoryModal.show}
+                            showSummary={showSummary}
+                            onToggleSummary={() => setShowSummary((prev) => !prev)}
                         />
+
+                        {/* Financial Analytics & Summary Statistics Cards */}
+                        {showSummary && company && (
+                            <SalaryStructureSummaryCards companyId={company} />
+                        )}
 
                         {/* Paginated Data Grid with Row Click Navigation (No search box per specifications) */}
                         <SmartTableSection

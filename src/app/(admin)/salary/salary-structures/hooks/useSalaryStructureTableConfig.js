@@ -59,11 +59,10 @@ export const useSalaryStructureTableConfig = ({
                     const isHourly = salaryType === 'HOURLY';
                     return (
                         <span
-                            className={`badge ${
-                                isHourly
-                                    ? 'bg-warning-subtle text-warning border border-warning-subtle'
-                                    : 'bg-primary-subtle text-primary border border-primary-subtle'
-                            } px-2 py-1 fs-12`}
+                            className={`badge ${isHourly
+                                ? 'bg-warning-subtle text-warning border border-warning-subtle'
+                                : 'bg-primary-subtle text-primary border border-primary-subtle'
+                                } px-2 py-1 fs-12`}
                         >
                             {isHourly ? 'Hourly Rate' : 'Base Salary'}
                         </span>
@@ -151,24 +150,24 @@ export const useSalaryStructureTableConfig = ({
                 icon: 'solar:eye-broken',
                 onClick: (row) => onView?.(row),
             },
-            {
-                key: 'breakdown',
-                label: 'Salary Breakdown',
-                icon: 'solar:calculator-minimalistic-broken',
-                onClick: (row) => onBreakdown?.(row),
-            },
-            {
-                key: 'validate',
-                label: 'Validate Structure',
-                icon: 'solar:shield-check-broken',
-                onClick: (row) => onValidate?.(row),
-            },
-            {
-                key: 'compare',
-                label: 'Compare Structure',
-                icon: 'solar:scale-broken',
-                onClick: (row) => onCompare?.(row),
-            },
+            // {
+            //     key: 'breakdown',
+            //     label: 'Salary Breakdown',
+            //     icon: 'solar:calculator-minimalistic-broken',
+            //     onClick: (row) => onBreakdown?.(row),
+            // },
+            // {
+            //     key: 'validate',
+            //     label: 'Validate Structure',
+            //     icon: 'solar:shield-check-broken',
+            //     onClick: (row) => onValidate?.(row),
+            // },
+            // {
+            //     key: 'compare',
+            //     label: 'Compare Structure',
+            //     icon: 'solar:scale-broken',
+            //     onClick: (row) => onCompare?.(row),
+            // },
             {
                 key: 'clone',
                 label: 'Clone Structure',
@@ -178,7 +177,6 @@ export const useSalaryStructureTableConfig = ({
             },
             {
                 key: 'history',
-                label: 'Audit History',
                 icon: 'solar:history-broken',
                 hidden: can && !can.auditView,
                 onClick: (row) => onHistory?.(row),

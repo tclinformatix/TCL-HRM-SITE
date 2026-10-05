@@ -305,6 +305,33 @@ export const salaryStructureApi = {
     },
 
     /**
+     * Fetch salary structures financial summary and statistics.
+     * GET /api/service_payroll/salary-structures/summary/?company_id=...&include_inactive=...
+     */
+    getSummary: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        const resolvedParams =
+            typeof params === 'object' && params !== null ? params : { company_id: params };
+        const companyId =
+            resolvedParams.company_id || resolvedParams.companyId || resolvedParams.company;
+        if (companyId) queryParams.append('company_id', companyId);
+
+        if (
+            resolvedParams.include_inactive !== undefined &&
+            resolvedParams.include_inactive !== null
+        ) {
+            queryParams.append('include_inactive', String(resolvedParams.include_inactive));
+        }
+
+        const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-structures/summary/${queryString}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Delete a salary structure.
      */
     delete: async (pk) => {

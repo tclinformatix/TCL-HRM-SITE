@@ -5,6 +5,8 @@ import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AnalyticsButton from '@/components/ui/AnalyticsButton';
+import AppButton from '@/components/ui/AppButton';
 
 const SALARY_TYPE_OPTIONS = [
     { value: 'BASE_SALARY', label: 'Base Salary' },
@@ -31,6 +33,8 @@ const SalaryStructureFilters = ({
     onCreateClick = () => {},
     onCompareClick = () => {},
     onOpenHistory = () => {},
+    showSummary = false,
+    onToggleSummary = () => {},
 }) => {
     // Map fields array by queryParamKey for clean and fast field access
     const fieldMap = React.useMemo(() => {
@@ -118,17 +122,26 @@ const SalaryStructureFilters = ({
             {/* Filter Action Buttons strip auto-extracted by FilterContainer */}
             <FilterActionButtons
                 preActions={
-                    <button
-                        type="button"
-                        className="btn btn-outline-primary d-inline-flex align-items-center gap-1"
-                        style={{ height: '34px' }}
-                        onClick={onCompareClick}
-                        disabled={!company}
-                        title="Compare salary structures side by side"
-                    >
-                        <IconifyIcon icon="solar:scale-broken" className="fs-15" />
-                        <span>Compare Structures</span>
-                    </button>
+                    <>
+                        <AnalyticsButton
+                            show={showSummary}
+                            onClick={onToggleSummary}
+                            disabled={!company}
+                        />
+                        <AppButton
+                            pill
+                            variant="outline-primary"
+                            size="sm"
+                            icon="solar:scale-broken"
+                            onClick={onCompareClick}
+                            disabled={!company}
+                            className="d-inline-flex align-items-center gap-1 shadow-sm text-nowrap"
+                            style={{ height: '34px', fontSize: '12px', fontWeight: '600' }}
+                            title="Compare salary structures side by side"
+                        >
+                            Compare Structures
+                        </AppButton>
+                    </>
                 }
                 showReset={true}
                 onReset={onResetFilters}
