@@ -90,7 +90,7 @@ export const useCollectionRecordsTableConfig = ({
         label: 'Record Audit History',
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
-        visible: () => Boolean(can?.auditView ?? can?.['audit-view'] ?? true),
+        visible: () => Boolean(can?.auditView ?? can?.['audit-view']),
         onClick: (row) => onHistory?.(row),
       },
     ],

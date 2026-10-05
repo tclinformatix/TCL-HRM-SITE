@@ -211,7 +211,7 @@ const MessFoodingHeaderPage = () => {
               activeFilterCount={activeFilterCount}
               appliedFilters={appliedFilters}
               canCreate={can.create}
-              canAuditViewModel={true}
+              canAuditViewModel={Boolean(can?.auditViewModel)}
               onCreateClick={createModal.show}
               onOpenHistory={recordActions.modelHistoryModal.show}
             />

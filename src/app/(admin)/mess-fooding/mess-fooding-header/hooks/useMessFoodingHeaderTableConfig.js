@@ -70,7 +70,7 @@ export const useMessFoodingHeaderTableConfig = ({
         label: 'View Details',
         icon: 'solar:eye-broken',
         variant: 'soft-info',
-        visible: true,
+        visible: Boolean(can?.view),
         onClick: onView,
       },
       {
@@ -78,11 +78,11 @@ export const useMessFoodingHeaderTableConfig = ({
         label: 'Record Audit History',
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
-        visible: true,
+        visible: Boolean(can?.auditView),
         onClick: (row) => onHistory?.(row),
       },
     ],
-    [onView, onHistory],
+    [can?.view, can?.auditView, onView, onHistory],
   )
 
   return { columns, actions }

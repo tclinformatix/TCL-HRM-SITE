@@ -72,7 +72,7 @@ export const useMessFoodingDisbursementTableConfig = ({
         label: 'Record Audit History',
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
-        visible: (row) => Boolean(can?.auditView ?? can?.['audit-view'] ?? true),
+        visible: (row) => Boolean(can?.auditView ?? can?.['audit-view']),
         onClick: (row) => onHistory?.(row),
       },
       ...(onDelete
