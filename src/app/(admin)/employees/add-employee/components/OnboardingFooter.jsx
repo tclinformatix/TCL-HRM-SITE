@@ -3,6 +3,7 @@
 import React from 'react';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { guideAnchor } from '@/guidance/anchor';
 
 const OnboardingFooter = ({
   currentStepIndex,
@@ -31,6 +32,7 @@ const OnboardingFooter = ({
             className="flex-grow-1 px-3 px-sm-4"
             disabled={currentStepIndex === 0}
             onClick={handlePrevStep}
+            {...guideAnchor('add-employee.footer.back')}
             type="button"
             icon="solar:arrow-left-broken"
           >
@@ -42,6 +44,7 @@ const OnboardingFooter = ({
               variant="soft-warning"
               className="flex-grow-1 px-3 px-sm-4"
               onClick={handleSkipStep}
+              {...guideAnchor('add-employee.footer.skip')}
               type="button"
               disabled={loading}
               icon="solar:forward-2-broken"
@@ -55,6 +58,7 @@ const OnboardingFooter = ({
               variant="primary"
               className="flex-grow-1 px-3 px-sm-4"
               onClick={handleNextStep}
+              {...guideAnchor('add-employee.footer.next')}
               type="button"
               disabled={isNextDisabled}
               icon="solar:arrow-right-broken"
@@ -70,6 +74,7 @@ const OnboardingFooter = ({
             <AppButton
               variant={isLastStep ? "success" : "outline-primary"}
               type="submit"
+              {...guideAnchor('add-employee.footer.create')}
               className="flex-grow-1 px-3 px-sm-4"
               disabled={loading || isCreateDisabled}
               loading={loading}
@@ -84,6 +89,7 @@ const OnboardingFooter = ({
             className="flex-grow-1 px-3 px-sm-4"
             type="button"
             onClick={handleCancel}
+            {...guideAnchor('add-employee.footer.cancel')}
             disabled={loading}
             icon="solar:close-circle-broken"
           >

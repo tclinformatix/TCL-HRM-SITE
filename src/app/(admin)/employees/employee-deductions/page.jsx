@@ -243,6 +243,7 @@ export default function EmployeeDeductionsPage() {
 
                         {/* Enterprise Smart Table Section */}
                         <SmartTableSection
+                            guideId="employee-deductions.list"
                             title="Employee Deductions"
                             searchPlaceholder="Search by employee ID, name..."
                             data={deductions}

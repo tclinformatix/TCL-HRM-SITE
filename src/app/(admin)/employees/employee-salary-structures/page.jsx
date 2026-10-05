@@ -191,6 +191,7 @@ export default function EmployeeSalaryStructuresPage() {
                         />
 
                         <SmartTableSection
+                            guideId="employee-salary-structures.list"
                             title="Salary Structure Assignments"
                             titleIcon="solar:wallet-money-broken"
                             data={structures}

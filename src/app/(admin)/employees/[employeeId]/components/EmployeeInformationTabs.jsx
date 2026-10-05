@@ -16,6 +16,20 @@ import EducationTab from './EducationTab';
 import ExperienceTab from './ExperienceTab';
 import NationalityTab from './NationalityTab';
 import BankInfoTab from './BankInfoTab';
+import { guideAnchor } from '@/guidance/anchor';
+
+// Literal strings so the guide anchor check can find them in the source.
+const TAB_ANCHORS = {
+    personal_info: 'employee/detail.tab.personal_info',
+    nationality: 'employee/detail.tab.nationality',
+    contact: 'employee/detail.tab.contact',
+    education_career: 'employee/detail.tab.education_career',
+    bank: 'employee/detail.tab.bank',
+    salary: 'employee/detail.tab.salary',
+    schedule: 'employee/detail.tab.schedule',
+    compliance_health: 'employee/detail.tab.compliance_health',
+    reporting: 'employee/detail.tab.reporting',
+};
 import MedicalHistoryTab from './MedicalHistoryTab';
 import PoliceCaseTab from './PoliceCaseTab';
 import SalaryStructureCard from './SalaryStructureCard';
@@ -32,6 +46,8 @@ const EmployeeInformationTabs = ({
     uiPermissions = {}
 }) => {
     const router = useRouter();
+    const { theme } = useLayoutContext();
+    const isDark = theme === 'dark';
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const tabParam = searchParams.get('tab');
@@ -192,14 +208,12 @@ const EmployeeInformationTabs = ({
         router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     };
 
-    const { theme } = useLayoutContext();
-    const isDark = theme === 'dark';
-
     const activeTabObj = filteredTabs.find(tab => tab.key === activeTab);
 
     return (
         <div
             className="h-100 d-flex flex-column"
+            {...guideAnchor('employee/detail.tabs')}
             style={{
                 borderRadius: '8px',
                 border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
@@ -229,7 +243,7 @@ const EmployeeInformationTabs = ({
 
                 {/* Tab Selector Rich Action Dropdown */}
                 {filteredTabs.length > 1 && activeTabObj && (
-                    <div className="flex-shrink-0 ms-auto ms-sm-0">
+                    <div className="flex-shrink-0 ms-auto ms-sm-0" {...guideAnchor('employee/detail.switch-section')}>
                         <RichActionDropdown
                             label="Switch Section"
                             icon="solar:layers-minimalistic-broken"
@@ -252,7 +266,7 @@ const EmployeeInformationTabs = ({
                 )}
             </div>
             <div className="p-3 p-md-4 flex-grow-1 d-flex flex-column">
-                <div className="flex-grow-1" style={{ maxHeight: '650px', overflowY: 'auto', overflowX: 'hidden', paddingRight: '4px' }}>
+                <div className="flex-grow-1" {...guideAnchor(TAB_ANCHORS[activeTab])} style={{ maxHeight: '650px', overflowY: 'auto', overflowX: 'hidden', paddingRight: '4px' }}>
                     {activeTabObj ? activeTabObj.content() : (
                         <Alert variant="warning" className="mb-0">
                             You do not have permission to view any details of this employee.

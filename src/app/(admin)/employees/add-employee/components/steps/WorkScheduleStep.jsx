@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { guideAnchor } from '@/guidance/anchor';
 import { Row, Col, Form } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import TextFormInput from '@/components/form/TextFormInput';
@@ -24,7 +25,7 @@ const WorkScheduleStep = ({
         <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
       </Col>
 
-      <Col lg={12}>
+      <Col lg={12} {...guideAnchor('add-employee.field.employee_workshift')}>
         <div className="mb-2">
           <label htmlFor="employee_workshift" className="form-label fw-semibold text-dark fs-13">Work Shift *</label>
           <Controller
@@ -62,7 +63,7 @@ const WorkScheduleStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.schedule_effective_from')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -75,7 +76,7 @@ const WorkScheduleStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.schedule_effective_to')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -88,7 +89,7 @@ const WorkScheduleStep = ({
         </div>
       </Col>
 
-      <Col lg={12} className="mt-3">
+      <Col lg={12} className="mt-3" {...guideAnchor('add-employee.field.schedule_is_current')}>
         <div className="mb-2">
           <Controller
             name="schedule_is_current"

@@ -189,6 +189,7 @@ export default function CompanyLocationManagementPage() {
                         />
 
                         <SmartTableSection
+                            guideId="company-location.list"
                             title="Company Locations"
                             titleIcon="solar:map-point-wave-bold-duotone"
                             data={locations}

@@ -197,6 +197,7 @@ export default function IndustryManagementPage() {
                         />
 
                         <SmartTableSection
+                            guideId="industry.list"
                             title="Industry List"
                             titleIcon="solar:buildings-2-broken"
                             data={industries}

@@ -1,5 +1,7 @@
 'use client';
 
+import { guideAnchor } from '@/guidance/anchor';
+
 import React, { useState, useRef, useEffect } from 'react';
 import { Spinner } from 'react-bootstrap';
 import Image from 'next/image';
@@ -248,6 +250,7 @@ const EmployeeProfileCard = ({
         <>
             <div
                 ref={cardRef}
+                {...guideAnchor('employee/detail.profile')}
                 className="d-flex flex-column"
                 style={{
                     height: '584px',
@@ -374,6 +377,7 @@ const EmployeeProfileCard = ({
                                         handleAvatarClick();
                                     }}
                                     title="Change Photo"
+                                    {...guideAnchor('employee/detail.photo')}
                                     aria-label="Change Photo"
                                     disabled={isUploadingPhoto}
                                 >

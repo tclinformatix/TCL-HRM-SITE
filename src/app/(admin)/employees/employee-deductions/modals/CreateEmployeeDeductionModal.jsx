@@ -6,6 +6,7 @@ import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDeductionApi } from '../utils/employeeDeductionApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const INITIAL_FORM = {
     employee: '',
@@ -156,6 +157,7 @@ const CreateEmployeeDeductionModal = ({
 
     return (
         <AppModal
+            guideId="employee-deductions.create"
             show={show}
             onHide={onHide}
             title="Assign Employee Deduction"
@@ -180,7 +182,7 @@ const CreateEmployeeDeductionModal = ({
                     </Col>
 
                     {/* 1. Select Beneficiary Employee */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-deductions.create.field.employee')}>
                         <UniversalSearchableDropdown
                             label="Employee"
                             required
@@ -198,7 +200,7 @@ const CreateEmployeeDeductionModal = ({
                     </Col>
 
                     {/* 2. Select Deduction Type */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-deductions.create.field.deduction_type')}>
                         <UniversalSearchableDropdown
                             label="Deduction Type"
                             required
@@ -213,7 +215,7 @@ const CreateEmployeeDeductionModal = ({
                     </Col>
 
                     {/* 3. Deduction Amount */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-deductions.create.field.amount')}>
                         <Form.Group controlId="create-deduction-amount">
                             <Form.Label className="fs-13 fw-semibold">
                                 Amount <span className="text-danger">*</span>
@@ -235,7 +237,7 @@ const CreateEmployeeDeductionModal = ({
                     </Col>
 
                     {/* 4. Effective Dates */}
-                    <Col md={3}>
+                    <Col md={3} {...guideAnchor('employee-deductions.create.field.effective_from')}>
                         <Form.Group controlId="create-deduction-effective-from">
                             <Form.Label className="fs-13 fw-semibold">
                                 Effective From <span className="text-danger">*</span>
@@ -253,7 +255,7 @@ const CreateEmployeeDeductionModal = ({
                         </Form.Group>
                     </Col>
 
-                    <Col md={3}>
+                    <Col md={3} {...guideAnchor('employee-deductions.create.field.effective_to')}>
                         <Form.Group controlId="create-deduction-effective-to">
                             <Form.Label className="fs-13 fw-semibold text-muted">
                                 Effective To (Optional)
@@ -268,7 +270,7 @@ const CreateEmployeeDeductionModal = ({
                     </Col>
 
                     {/* 5. Active Status Switch */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('employee-deductions.create.field.is_active')}>
                         <Form.Group className="d-flex align-items-center gap-2">
                             <Form.Check
                                 type="switch"
@@ -281,7 +283,7 @@ const CreateEmployeeDeductionModal = ({
                     </Col>
 
                     {/* 6. Remarks */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('employee-deductions.create.field.remarks')}>
                         <Form.Group controlId="create-deduction-remarks">
                             <Form.Label className="fs-13 fw-semibold text-muted">
                                 Remarks (Optional)

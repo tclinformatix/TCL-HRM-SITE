@@ -130,6 +130,7 @@ export default function CompanyGroupManagementPage() {
                 <Row className="mb-2">
                     <Col xs={12}>
                         <FilterActionButtons
+                            guideId="company-group.filters"
                             showCreate={can.create}
                             onCreate={createModal.show}
                             createLabel="Create Company Group"
@@ -142,6 +143,7 @@ export default function CompanyGroupManagementPage() {
                 <Row>
                     <Col xl={12}>
                         <SmartTableSection
+                            guideId="company-group.list"
                             title="Company Group List"
                             titleIcon="solar:buildings-3-broken"
                             data={companyGroups}

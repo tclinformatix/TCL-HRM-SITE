@@ -4,6 +4,7 @@ import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, Row } from 'react-
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import OrgChart from '@/components/orgchart/OrgChart'
+import { guideAnchor } from '@/guidance/anchor'
 
 /**
  * The org chart tab: a scope switcher above the shared `OrgChart`.
@@ -83,7 +84,7 @@ const HierarchyGraphPanel = ({
                 Clear focus
               </AppButton>
             )}
-            <AppButton variant="outline-secondary" icon="solar:refresh-broken" onClick={onRefresh}>
+            <AppButton variant="outline-secondary" icon="solar:refresh-broken" onClick={onRefresh} {...guideAnchor('employee-hierarchy.graph.refresh')}>
               Refresh
             </AppButton>
           </div>

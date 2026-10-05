@@ -1,6 +1,7 @@
 import React from 'react'
 import { Modal } from 'react-bootstrap'
 import AppButton from './AppButton'
+import { subAnchor } from '@/guidance/anchor'
 
 const ModalFooter = ({
   onCancel,
@@ -21,6 +22,7 @@ const ModalFooter = ({
   extraRight = null,
   children,
   submitType = 'submit',
+  guideId,
 }) => {
   return (
     <Modal.Footer className={`gap-2 ${className}`}>
@@ -33,6 +35,7 @@ const ModalFooter = ({
             disabled={submitting || cancelDisabled}
             icon={cancelIcon}
             type="button"
+            {...subAnchor(guideId, 'cancel')}
           >
             {cancelLabel}
           </AppButton>
@@ -46,6 +49,7 @@ const ModalFooter = ({
             loading={submitting}
             icon={submitIcon}
             type={submitType}
+            {...subAnchor(guideId, 'submit')}
           >
             {submitLabel}
           </AppButton>

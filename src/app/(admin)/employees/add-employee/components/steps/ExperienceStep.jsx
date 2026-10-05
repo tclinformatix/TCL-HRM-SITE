@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { guideAnchor } from '@/guidance/anchor';
 import { Row, Col, Form } from 'react-bootstrap';
 import TextFormInput from '@/components/form/TextFormInput';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -23,7 +24,7 @@ const ExperienceStep = ({
       </Col>
 
 
-      <Col lg={12}>
+      <Col lg={12} {...guideAnchor('add-employee.field.employee_previous_organization_name')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -35,7 +36,7 @@ const ExperienceStep = ({
           />
         </div>
       </Col>
-      <Col lg={12}>
+      <Col lg={12} {...guideAnchor('add-employee.field.employee_previous_organization_designation')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -47,7 +48,7 @@ const ExperienceStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_previous_organization_joining_date')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -59,7 +60,7 @@ const ExperienceStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_previous_organization_leaving_date')}>
         <div className="mb-2">
           <TextFormInput
             control={control}

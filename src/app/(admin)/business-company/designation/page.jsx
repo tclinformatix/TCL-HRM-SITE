@@ -286,6 +286,7 @@ export default function CompanyDesignationManagementPage() {
                         />
 
                         <SmartTableSection
+                            guideId="designation.list"
                             title="Company Designations"
                             titleIcon="solar:user-id-bold-duotone"
                             data={designations}
@@ -325,6 +326,7 @@ export default function CompanyDesignationManagementPage() {
 
                 {/* Bulk Create (Manual Batch Form) */}
                 <BulkCreateDesignationModal
+                    guideId="designation.bulk-create"
                     show={bulkCreateModal.open}
                     onHide={bulkCreateModal.hide}
                     onSubmit={handleBulkCreateDesignations}
@@ -355,6 +357,7 @@ export default function CompanyDesignationManagementPage() {
 
                 {/* Single Assign Employee Modal */}
                 <AssignEmployeeModal
+                    guideId="designation.assign"
                     show={assignModal.open}
                     onHide={() => {
                         assignModal.hide();
@@ -370,6 +373,7 @@ export default function CompanyDesignationManagementPage() {
 
                 {/* Bulk Assign Employees Modal */}
                 <BulkAssignEmployeesModal
+                    guideId="designation.bulk-assign"
                     show={bulkAssignModal.open}
                     onHide={() => {
                         bulkAssignModal.hide();

@@ -50,7 +50,11 @@ const handleApiError = async (response) => {
     return response.json();
 };
 
-const toFormData = (data) => {
+/**
+ * `clearEmpty` (updates only): send empty strings so a user can clear an optional
+ * field. On create an empty value is simply left out.
+ */
+const toFormData = (data, { clearEmpty = false } = {}) => {
     if (data instanceof FormData) return data;
     const formData = new FormData();
     Object.entries(data || {}).forEach(([key, value]) => {
@@ -69,7 +73,7 @@ const toFormData = (data) => {
             } else if (typeof value === 'number') {
                 formData.append(key, String(value));
             } else if (typeof value === 'string') {
-                if (value.trim() !== '') {
+                if (value.trim() !== '' || clearEmpty) {
                     formData.append(key, value.trim());
                 }
             }
@@ -145,7 +149,7 @@ export const companyApi = {
 
     update: async (id, data) => {
         const url = `${API_BASE_URL}/api/business_company/company/${id}/update/`;
-        const formData = toFormData(data);
+        const formData = toFormData(data, { clearEmpty: true });
         const response = await fetch(url, {
             method: 'PATCH',
             headers: getAuthOnlyHeaders(),

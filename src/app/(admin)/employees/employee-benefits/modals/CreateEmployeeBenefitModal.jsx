@@ -6,6 +6,7 @@ import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeBenefitApi } from '../utils/employeeBenefitApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const INITIAL_FORM = {
     employee: '',
@@ -193,6 +194,7 @@ const CreateEmployeeBenefitModal = ({
 
     return (
         <AppModal
+            guideId="employee-allowances.create"
             show={show}
             onHide={onHide}
             title="Create Employee Benefit"
@@ -218,7 +220,7 @@ const CreateEmployeeBenefitModal = ({
                     )}
 
                     {/* 2. Employee Lookup */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('employee-allowances.create.field.employee')}>
                         <UniversalSearchableDropdown
                             label="Employee"
                             required
@@ -239,7 +241,7 @@ const CreateEmployeeBenefitModal = ({
                     </Col>
 
                     {/* 3. Allowance Type */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-allowances.create.field.benefit_allowance_type')}>
                         <UniversalSearchableDropdown
                             label="Benefit / Allowance Type"
                             required
@@ -256,7 +258,7 @@ const CreateEmployeeBenefitModal = ({
                     </Col>
 
                     {/* 4. Amount */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-allowances.create.field.amount')}>
                         <Form.Group>
                             <Form.Label className="fw-medium">
                                 Amount <span className="text-danger">*</span>
@@ -278,7 +280,7 @@ const CreateEmployeeBenefitModal = ({
                     </Col>
 
                     {/* 5. Effective From */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-allowances.create.field.effective_from')}>
                         <Form.Group>
                             <Form.Label className="fw-medium">
                                 Effective From <span className="text-danger">*</span>
@@ -297,7 +299,7 @@ const CreateEmployeeBenefitModal = ({
                     </Col>
 
                     {/* 6. Effective To */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-allowances.create.field.effective_to')}>
                         <Form.Group>
                             <Form.Label className="fw-medium">Effective To</Form.Label>
                             <Form.Control
@@ -313,7 +315,7 @@ const CreateEmployeeBenefitModal = ({
                     </Col>
 
                     {/* 7. Active Status */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('employee-allowances.create.field.is_active')}>
                         <Form.Group className="d-flex align-items-center gap-2">
                             <Form.Check
                                 type="switch"
@@ -326,7 +328,7 @@ const CreateEmployeeBenefitModal = ({
                     </Col>
 
                     {/* 8. Remarks */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('employee-allowances.create.field.remarks')}>
                         <Form.Group>
                             <Form.Label className="fw-medium">Remarks</Form.Label>
                             <Form.Control

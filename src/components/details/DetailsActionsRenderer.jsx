@@ -19,6 +19,7 @@ import SignatoryCard, { hasSignatoryData } from '@/components/signatory/Signator
 import { useLayoutContext } from '@/context/useLayoutContext'
 import { showToast } from '@/utils/toast'
 import { openPdfPreview } from '@/utils/openPdfPreview'
+import { subAnchor } from '@/guidance/anchor'
 
 /**
  * A highly reusable action button and dropdown renderer component.
@@ -42,6 +43,7 @@ export default function DetailsActionsRenderer({
   actionsDropdownLabel = 'Actions',
   actionsDropdownIcon = 'solar:menu-dots-bold',
   actionsDropdownVariant = 'soft-primary',
+  guideId,
   extraDropdownItems = [],
 
   // Signatory props
@@ -1066,6 +1068,7 @@ export default function DetailsActionsRenderer({
               disabled={isAnyActionRunning}
               loading={isAnyDropdownActionRunning}
               icon={actionsDropdownIcon}
+              {...subAnchor(guideId, 'actions')}
             >
               <span>{actionsDropdownLabel}</span>
               <IconifyIcon

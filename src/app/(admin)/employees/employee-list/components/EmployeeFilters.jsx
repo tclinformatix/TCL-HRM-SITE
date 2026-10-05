@@ -6,6 +6,15 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 import AppButton from '@/components/ui/AppButton';
+import { guideAnchor } from '@/guidance/anchor';
+
+// Literal strings so the guide anchor check can find them in the source.
+const FILTER_ANCHORS = {
+    location_id: 'employee.filter.location',
+    department_id: 'employee.filter.department',
+    designation_id: 'employee.filter.designation',
+    status: 'employee.filter.status',
+};
 
 const EmployeeFilters = ({
     companyOptions = [],
@@ -37,7 +46,7 @@ const EmployeeFilters = ({
             onRemoveFilter={handleRemoveFilter}
         >
             <Row className="row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-2 align-items-end">
-                <Col>
+                <Col {...guideAnchor('employee.filter.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -51,7 +60,7 @@ const EmployeeFilters = ({
                     const isStatic = field.apiKey === 'static' || field.queryParamKey === 'status';
 
                     return (
-                        <Col key={field.queryParamKey}>
+                        <Col key={field.queryParamKey} {...guideAnchor(FILTER_ANCHORS[field.queryParamKey])}>
                             <SearchableFilterDropdown
                                 label={field.label}
                                 options={field.options}
@@ -74,6 +83,7 @@ const EmployeeFilters = ({
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
+                        guideId="employee.filters"
                         showReset={true}
                         onReset={onResetFilters}
                         resetDisabled={activeFilterCount === 0}
@@ -94,6 +104,7 @@ const EmployeeFilters = ({
                             <AppButton
                                 variant="outline-primary"
                                 onClick={onExportClick}
+                                {...guideAnchor('employee.export-button')}
                                 disabled={!company || utilsLoading}
                                 icon="solar:download-minimalistic-broken"
                             >

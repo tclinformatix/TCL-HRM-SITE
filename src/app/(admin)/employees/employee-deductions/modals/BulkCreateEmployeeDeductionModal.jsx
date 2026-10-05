@@ -11,6 +11,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { employeeDeductionApi } from '../utils/employeeDeductionApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const BulkCreateEmployeeDeductionModal = ({
     show,
@@ -305,6 +306,7 @@ const BulkCreateEmployeeDeductionModal = ({
 
     return (
         <AppModal
+            guideId="employee-deductions.bulk-create"
             show={show}
             onHide={onHide}
             title="Bulk Assign Employee Deductions"
@@ -330,7 +332,7 @@ const BulkCreateEmployeeDeductionModal = ({
                 </Row>
 
                 {/* 2. Mode Selector Navigation Tabs */}
-                <Nav variant="pills" className="bg-light p-1 rounded border">
+                <Nav {...guideAnchor('employee-deductions.bulk-create.tabs')} variant="pills" className="bg-light p-1 rounded border">
                     <Nav.Item className="flex-fill text-center">
                         <Nav.Link
                             active={activeTab === 'batch'}
@@ -356,7 +358,7 @@ const BulkCreateEmployeeDeductionModal = ({
                 {/* 3. Batch Mode View */}
                 {activeTab === 'batch' && (
                     <Row className="g-3">
-                        <Col lg={5} md={12}>
+                        <Col lg={5} md={12} {...guideAnchor('employee-deductions.bulk-create.field.amount')}>
                             <Card className="border shadow-none h-100">
                                 <Card.Header className="bg-light py-2 px-3 border-bottom">
                                     <h6 className="mb-0 fs-13 fw-bold text-dark">
@@ -425,7 +427,8 @@ const BulkCreateEmployeeDeductionModal = ({
                                     </Badge>
                                 </Card.Header>
                                 <Card.Body className="p-2">
-                                    <SearchableCheckboxList
+                                    <div {...guideAnchor('employee-deductions.bulk-create.field.employees')}>
+                            <SearchableCheckboxList
                                         items={checkboxItems}
                                         selectedIds={selectedEmployeeIds}
                                         onToggle={handleToggleEmployee}
@@ -446,6 +449,7 @@ const BulkCreateEmployeeDeductionModal = ({
                                                 : 'No active employees found.'
                                         }
                                     />
+                            </div>
                                     {validated && !selectedEmployeeIds.length && (
                                         <div className="text-danger fs-12 mt-1 px-1">
                                             Please select at least one employee.

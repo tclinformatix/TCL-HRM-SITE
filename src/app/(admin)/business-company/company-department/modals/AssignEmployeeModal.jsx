@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Row, Col, Form, Card, Badge } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import { subAnchor } from '@/guidance/anchor';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { companyDepartmentApi } from '../utils/companyDepartmentApi';
@@ -16,6 +17,7 @@ const AssignEmployeeModal = ({
     companies = [],
     preselectedCompany = '',
     submitting = false,
+    guideId,
 }) => {
     const [selectedCompany, setSelectedCompany] = useState('');
     const [selectedDepartment, setSelectedDepartment] = useState('');
@@ -138,6 +140,7 @@ const AssignEmployeeModal = ({
 
     return (
         <AppModal
+            guideId={guideId}
             show={show}
             onHide={onHide}
             title={targetDepartment ? `Assign Employee to ${targetDepartment.name}` : 'Assign Employee to Department'}
@@ -193,7 +196,7 @@ const AssignEmployeeModal = ({
                     )}
 
                     {/* Employee Selector */}
-                    <Col md={6}>
+                    <Col md={6} {...subAnchor(guideId, 'field.employee')}>
                         <UniversalSearchableDropdown
                             label="Select Employee"
                             options={employeesList}
@@ -219,7 +222,7 @@ const AssignEmployeeModal = ({
                     </Col>
 
                     {/* New Designation (Optional) */}
-                    <Col md={6}>
+                    <Col md={6} {...subAnchor(guideId, 'field.designation')}>
                         <UniversalSearchableDropdown
                             label="New Designation (Optional)"
                             options={designationsList}

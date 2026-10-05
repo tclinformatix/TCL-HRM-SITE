@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, Card } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { guideAnchor } from '@/guidance/anchor';
 
 const EditEmployeeBenefitModal = ({
     show,
@@ -78,6 +79,7 @@ const EditEmployeeBenefitModal = ({
 
     return (
         <AppModal
+            guideId="employee-allowances.edit"
             show={show}
             onHide={onHide}
             title="Edit Employee Benefit"
@@ -123,7 +125,7 @@ const EditEmployeeBenefitModal = ({
                     </Col>
 
                     {/* 1. Allowance Type */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-allowances.edit.field.benefit_allowance_type')}>
                         <UniversalSearchableDropdown
                             label="Benefit / Allowance Type"
                             required
@@ -140,7 +142,7 @@ const EditEmployeeBenefitModal = ({
                     </Col>
 
                     {/* 2. Amount */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-allowances.edit.field.amount')}>
                         <Form.Group>
                             <Form.Label className="fw-medium">
                                 Amount <span className="text-danger">*</span>
@@ -162,7 +164,7 @@ const EditEmployeeBenefitModal = ({
                     </Col>
 
                     {/* 3. Effective From */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-allowances.edit.field.effective_from')}>
                         <Form.Group>
                             <Form.Label className="fw-medium">
                                 Effective From <span className="text-danger">*</span>
@@ -181,7 +183,7 @@ const EditEmployeeBenefitModal = ({
                     </Col>
 
                     {/* 4. Effective To */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('employee-allowances.edit.field.effective_to')}>
                         <Form.Group>
                             <Form.Label className="fw-medium">Effective To</Form.Label>
                             <Form.Control
@@ -197,7 +199,7 @@ const EditEmployeeBenefitModal = ({
                     </Col>
 
                     {/* 5. Active Status */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('employee-allowances.edit.field.is_active')}>
                         <Form.Group className="d-flex align-items-center gap-2">
                             <Form.Check
                                 type="switch"
@@ -210,7 +212,7 @@ const EditEmployeeBenefitModal = ({
                     </Col>
 
                     {/* 6. Remarks */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('employee-allowances.edit.field.remarks')}>
                         <Form.Group>
                             <Form.Label className="fw-medium">Remarks</Form.Label>
                             <Form.Control

@@ -13,6 +13,7 @@ import SignatoryCard, { hasSignatoryData } from '@/components/signatory/Signator
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 import { showToast } from '@/utils/toast';
+import { guideAnchor } from '@/guidance/anchor';
 
 import { workingLocationTransferManagementApi } from '../utils/workingLocationTransferManagementApi';
 import EditWorkingLocationTransferManagementModal from '../modals/EditWorkingLocationTransferManagementModal';
@@ -108,6 +109,8 @@ export default function WorkingLocationTransferManagementDetailsPage() {
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <DetailsPageHeader
+                guideKey="employee-working-location-transfer-management/detail"
+                guideId="employee-working-location-transfer-management/detail.header"
                 record={details}
                 title="Working Location Transfer"
                 subTitle={`Employee: ${details?.employee_details?.employee_full_name || '—'} (${details?.employee_details?.employee_id || '—'}) | Effective Date: ${details?.transfer_date ? formatDateText(details.transfer_date) : '—'}`}
@@ -130,7 +133,7 @@ export default function WorkingLocationTransferManagementDetailsPage() {
 
             <Row className="g-3">
                 {/* 1. Transfer Route & Schedule Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-working-location-transfer-management/detail.transfer_route_schedule')}>
                     <DetailsCard
                         title="Transfer Route & Schedule"
                         titleIcon="solar:routing-2-broken"
@@ -199,7 +202,7 @@ export default function WorkingLocationTransferManagementDetailsPage() {
                 </Col>
 
                 {/* 2. Reason & Justification Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-working-location-transfer-management/detail.transfer_reason_justification')}>
                     <DetailsCard
                         title="Transfer Reason & Justification"
                         titleIcon="solar:document-text-broken"
@@ -226,7 +229,7 @@ export default function WorkingLocationTransferManagementDetailsPage() {
                 </Col>
 
                 {/* 3. Employee & Initiator Profile Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('employee-working-location-transfer-management/detail.employee_initiator_profile')}>
                     <DetailsCard
                         title="Employee & Initiator Profile"
                         titleIcon="solar:user-id-broken"

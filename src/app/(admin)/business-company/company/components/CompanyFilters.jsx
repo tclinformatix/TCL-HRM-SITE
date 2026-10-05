@@ -5,6 +5,7 @@ import { Col, Row } from 'react-bootstrap';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { guideAnchor } from '@/guidance/anchor';
 
 const CompanyFilters = ({
     filters = {},
@@ -55,7 +56,7 @@ const CompanyFilters = ({
         >
             <Row className="g-2 align-items-stretch">
                 {/* Company Type Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={4} lg={3} className="d-flex" {...guideAnchor('company.filter.company_type')}>
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Company Type"
@@ -69,7 +70,7 @@ const CompanyFilters = ({
                 </Col>
 
                 {/* Status Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={4} lg={3} className="d-flex" {...guideAnchor('company.filter.status')}>
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Status"
@@ -96,6 +97,7 @@ const CompanyFilters = ({
                         resetDisabled={activeFilterCount === 0}
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
+                        guideId="company.filters"
                     />
                 </Col>
             </Row>

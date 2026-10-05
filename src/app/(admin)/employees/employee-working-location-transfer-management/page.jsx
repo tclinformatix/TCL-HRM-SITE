@@ -247,6 +247,7 @@ export default function WorkingLocationTransferManagementPage() {
                         />
 
                         <SmartTableSection
+                            guideId="employee-working-location-transfer-management.list"
                             title="Working Location Transfer Records"
                             titleIcon="solar:routing-2-broken"
                             data={transferList}

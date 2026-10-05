@@ -5,6 +5,7 @@ import { Col, Row } from 'react-bootstrap';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
+import { guideAnchor } from '@/guidance/anchor';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { ID_FORMAT_CHOICES } from '../utils/employeeIdSettingsApi';
 
@@ -69,7 +70,7 @@ const EmployeeIdSettingsFilters = ({
         >
             <Row className="g-2 align-items-stretch">
                 {/* Global Company Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={4} lg={3} className="d-flex" {...guideAnchor('employee-id-settings.filter.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -81,7 +82,7 @@ const EmployeeIdSettingsFilters = ({
                 </Col>
 
                 {/* ID Format Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={4} lg={3} className="d-flex" {...guideAnchor('employee-id-settings.filter.id_format')}>
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="ID Format"
@@ -95,7 +96,7 @@ const EmployeeIdSettingsFilters = ({
                 </Col>
 
                 {/* Status Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={4} lg={3} className="d-flex" {...guideAnchor('employee-id-settings.filter.status')}>
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Status"
@@ -113,6 +114,7 @@ const EmployeeIdSettingsFilters = ({
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
+                        guideId="employee-id-settings.filters"
                         showCreate={canCreate}
                         onCreate={onCreateClick}
                         createLabel="Create ID Settings"

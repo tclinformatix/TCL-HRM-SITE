@@ -15,6 +15,7 @@ import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
+import { guideAnchor } from '@/guidance/anchor';
 import formatDateText from '@/utils/formatDateText';
 import { safeHref } from '@/utils/safeNavigation';
 import { showToast } from '@/utils/toast';
@@ -294,7 +295,8 @@ export default function CompanyGroupDetailsPage() {
             <DetailsPageHeader
                 record={details}
                 title={details?.name || 'Company Group'}
-                subTitle={`Group Code: ${details?.code || '—'}`}
+                guideKey="company-group/detail"
+                guideId="company-group/detail.header"
                 can={can}
                 canUpdate={can.update}
                 canDelete={can.delete}
@@ -309,7 +311,7 @@ export default function CompanyGroupDetailsPage() {
 
             <Row className="g-3">
                 {/* Overview Specifications Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('company-group/detail.overview')}>
                     <DetailsCard title="Company Group Overview">
                         <DetailsField label="Group Name" value={details?.name} />
                         <DetailsField label="Headquarters">
@@ -350,7 +352,7 @@ export default function CompanyGroupDetailsPage() {
                 </Col>
 
                 {/* Brand & Logo Assets Card */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('company-group/detail.brand')}>
                     <DetailsCard
                         title="Brand & Logo Assets"
                         titleIcon="solar:gallery-wide-broken"
@@ -393,13 +395,12 @@ export default function CompanyGroupDetailsPage() {
                 </Col>
 
                 {/* Affiliated Companies Section */}
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('company-group/detail.companies')}>
                     <SmartTableSection
                         title="Affiliated Companies"
                         titleIcon="solar:buildings-2-broken"
                         data={details?.companies || []}
                         columns={companyColumns}
-                        searchPlaceholder="Search companies..."
                         showSerial={true}
                         emptyText="No affiliated companies associated with this company group."
                         hideSubHeader={false}

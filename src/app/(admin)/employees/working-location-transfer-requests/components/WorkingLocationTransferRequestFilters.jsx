@@ -5,6 +5,7 @@ import { Row, Col } from 'react-bootstrap';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import { guideAnchor } from '@/guidance/anchor';
 
 const WorkingLocationTransferRequestFilters = ({
     statusOptions = [],
@@ -23,7 +24,7 @@ const WorkingLocationTransferRequestFilters = ({
             onRemoveFilter={(key) => onFilterChange?.(key, '')}
         >
             <Row className="align-items-end g-2">
-                <Col xs={12} xl={4} lg={4} md={6}>
+                <Col xs={12} xl={4} lg={4} md={6} {...guideAnchor('employee-working-location-transfer-request.filter.status')}>
                     <UniversalSearchableDropdown
                         label="Status"
                         options={statusOptions}
@@ -38,6 +39,7 @@ const WorkingLocationTransferRequestFilters = ({
             </Row>
 
             <FilterActionButtons
+                guideId="employee-working-location-transfer-request.filters"
                 showCreate={canCreate}
                 onCreate={onCreateClick}
                 createLabel="New Transfer Request"

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { guideAnchor } from '@/guidance/anchor';
 import { Row, Col, Form, Spinner } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import TextFormInput from '@/components/form/TextFormInput';
@@ -60,7 +61,7 @@ const BankInfoStep = ({
       </Col>
 
 
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.bank_name')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -72,7 +73,7 @@ const BankInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.branch_name')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -84,7 +85,7 @@ const BankInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={12}>
+      <Col lg={12} {...guideAnchor('add-employee.field.bank_address')}>
         <div className="mb-2">
           <TextAreaFormInput
             control={control}
@@ -96,7 +97,7 @@ const BankInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.account_number')}>
         <div className="mb-2">
           <TextFormInput
             control={control}
@@ -108,7 +109,7 @@ const BankInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={6} {...guideAnchor('add-employee.field.account_type')}>
         <div className="mb-2">
           <label htmlFor="account_type" className="form-label fw-semibold text-dark fs-13">Account Type</label>
           <Controller
@@ -135,7 +136,7 @@ const BankInfoStep = ({
           />
         </div>
       </Col>
-      <Col lg={12}>
+      <Col lg={12} {...guideAnchor('add-employee.field.account_holder_name')}>
         <div className="mb-2">
           <TextFormInput
             control={control}

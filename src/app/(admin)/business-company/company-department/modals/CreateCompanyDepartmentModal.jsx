@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
+import { guideAnchor } from '@/guidance/anchor';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
@@ -196,6 +197,7 @@ const CreateCompanyDepartmentModal = ({
 
     return (
         <AppModal
+            guideId="company-department.create"
             show={show}
             onHide={onHide}
             title="Create Company Department"
@@ -208,7 +210,7 @@ const CreateCompanyDepartmentModal = ({
             <Form onSubmit={handleSubmit}>
                 <Row className="g-3">
                     {/* Company Selection */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('company-department.create.field.company')}>
                         <CompanyFilter
                             options={companies}
                             value={formData.company}
@@ -223,7 +225,7 @@ const CreateCompanyDepartmentModal = ({
                     </Col>
 
                     {/* Department Name */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('company-department.create.field.name')}>
                         <Form.Group>
                             <Form.Label>
                                 Department Name <span className="text-danger">*</span>
@@ -232,6 +234,7 @@ const CreateCompanyDepartmentModal = ({
                                 type="text"
                                 placeholder="e.g. Software Engineering"
                                 value={formData.name}
+                                maxLength={100}
                                 onChange={(e) => handleChange('name', e.target.value)}
                                 isInvalid={!!errors.name}
                                 disabled={submitting}
@@ -244,7 +247,7 @@ const CreateCompanyDepartmentModal = ({
                     </Col>
 
                     {/* Department ID Prefix */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('company-department.create.field.department_id_prefix')}>
                         <Form.Group>
                             <Form.Label>
                                 Department ID Prefix <span className="text-danger">*</span>
@@ -268,7 +271,7 @@ const CreateCompanyDepartmentModal = ({
                     </Col>
 
                     {/* Location Selection */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('company-department.create.field.location')}>
                         <UniversalSearchableDropdown
                             label="Location"
                             options={lookups.locations}
@@ -281,7 +284,7 @@ const CreateCompanyDepartmentModal = ({
                     </Col>
 
                     {/* Parent Department */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('company-department.create.field.parent_department')}>
                         <UniversalSearchableDropdown
                             label="Parent Department"
                             options={lookups.parentDepartments}
@@ -294,7 +297,7 @@ const CreateCompanyDepartmentModal = ({
                     </Col>
 
                     {/* Department Types Multi-Select */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('company-department.create.field.department_type')}>
                         <SearchableCheckboxList
                             label="Department Types"
                             required={true}
@@ -332,7 +335,7 @@ const CreateCompanyDepartmentModal = ({
                     </Col>
 
                     {/* Description */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('company-department.create.field.description')}>
                         <Form.Group>
                             <Form.Label>Description / Notes</Form.Label>
                             <Form.Control

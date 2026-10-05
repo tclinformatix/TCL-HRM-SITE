@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
+import { guideAnchor } from '@/guidance/anchor';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 
@@ -106,6 +107,7 @@ const CreateCompanyDesignationModal = ({
 
     return (
         <AppModal
+            guideId="designation.create"
             show={show}
             onHide={onHide}
             title="Create Company Designation"
@@ -118,7 +120,7 @@ const CreateCompanyDesignationModal = ({
             <Form onSubmit={handleSubmit}>
                 <Row className="g-3">
                     {/* Company Selection */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('designation.create.field.company')}>
                         <CompanyFilter
                             options={companies}
                             value={formData.company}
@@ -133,7 +135,7 @@ const CreateCompanyDesignationModal = ({
                     </Col>
 
                     {/* Designation Title */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('designation.create.field.title')}>
                         <Form.Group>
                             <Form.Label>
                                 Designation Title <span className="text-danger">*</span>
@@ -142,6 +144,7 @@ const CreateCompanyDesignationModal = ({
                                 type="text"
                                 placeholder="e.g. Senior Software Engineer"
                                 value={formData.title}
+                                maxLength={100}
                                 onChange={(e) => handleChange('title', e.target.value)}
                                 isInvalid={!!errors.title}
                                 disabled={submitting}
@@ -154,7 +157,7 @@ const CreateCompanyDesignationModal = ({
                     </Col>
 
                     {/* Designation Weight */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('designation.create.field.designation_weight')}>
                         <Form.Group>
                             <Form.Label>Hierarchy Weight</Form.Label>
                             <Form.Control
@@ -176,7 +179,7 @@ const CreateCompanyDesignationModal = ({
                     </Col>
 
                     {/* Management & Executive Checkboxes */}
-                    <Col md={6}>
+                    <Col md={6} {...guideAnchor('designation.create.field.roles')}>
                         <Form.Group className="d-flex flex-column">
                             <Form.Label>Roles</Form.Label>
                             <div className="d-flex align-items-center gap-4" style={{ height: '38px' }}>
@@ -201,7 +204,7 @@ const CreateCompanyDesignationModal = ({
                     </Col>
 
                     {/* Description */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('designation.create.field.description')}>
                         <Form.Group>
                             <Form.Label>Description / Job Responsibilities</Form.Label>
                             <Form.Control

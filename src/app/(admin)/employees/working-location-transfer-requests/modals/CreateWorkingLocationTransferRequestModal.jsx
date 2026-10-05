@@ -6,6 +6,7 @@ import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { workingLocationTransferRequestApi } from '../utils/workingLocationTransferRequestApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const getTodayDate = () => new Date().toISOString().split('T')[0];
 
@@ -145,6 +146,7 @@ const CreateWorkingLocationTransferRequestModal = ({
 
     return (
         <AppModal
+            guideId="employee-working-location-transfer-request.create"
             show={show}
             onHide={onHide}
             title="Create Working Location Transfer Request"
@@ -158,7 +160,7 @@ const CreateWorkingLocationTransferRequestModal = ({
                 <Row className="g-3">
                     {/* 1. Target Company */}
                     {companies.length > 1 && (
-                        <Col md={12}>
+                        <Col md={12} {...guideAnchor('employee-working-location-transfer-request.create.field.target_company')}>
                             <Form.Group>
                                 <Form.Label className="fs-13 fw-semibold">
                                     Target Company <span className="text-danger">*</span>
@@ -183,7 +185,7 @@ const CreateWorkingLocationTransferRequestModal = ({
                     )}
 
                     {/* 2. Destination Working Location */}
-                    <Col md={8}>
+                    <Col md={8} {...guideAnchor('employee-working-location-transfer-request.create.field.destination_working_location')}>
                         <Form.Group>
                             <Form.Label className="fs-13 fw-semibold d-flex justify-content-between align-items-center">
                                 <span>
@@ -216,7 +218,7 @@ const CreateWorkingLocationTransferRequestModal = ({
                     </Col>
 
                     {/* 3. Transfer Effective Date */}
-                    <Col md={4}>
+                    <Col md={4} {...guideAnchor('employee-working-location-transfer-request.create.field.transfer_date')}>
                         <Form.Group>
                             <Form.Label className="fs-13 fw-semibold">
                                 Transfer Date <span className="text-danger">*</span>
@@ -236,7 +238,7 @@ const CreateWorkingLocationTransferRequestModal = ({
                     </Col>
 
                     {/* 4. Reason for Transfer */}
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('employee-working-location-transfer-request.create.field.transfer_reason_justification')}>
                         <Form.Group>
                             <Form.Label className="fs-13 fw-semibold">
                                 Transfer Reason & Justification <span className="text-danger">*</span>

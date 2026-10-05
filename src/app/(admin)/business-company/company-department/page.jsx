@@ -292,6 +292,7 @@ export default function CompanyDepartmentManagementPage() {
                         />
 
                         <SmartTableSection
+                            guideId="company-department.list"
                             title="Company Departments"
                             titleIcon="solar:buildings-2-bold-duotone"
                             data={departments}
@@ -331,6 +332,7 @@ export default function CompanyDepartmentManagementPage() {
 
                 {/* Bulk Create (Manual Batch Entry Form) */}
                 <BulkCreateDepartmentModal
+                    guideId="company-department.bulk-create"
                     show={bulkCreateModal.open}
                     onHide={bulkCreateModal.hide}
                     onSubmit={handleBulkCreateDepartments}
@@ -376,6 +378,7 @@ export default function CompanyDepartmentManagementPage() {
 
                 {/* Bulk Assign Employees Modal */}
                 <BulkAssignEmployeesModal
+                    guideId="company-department.bulk-assign"
                     show={bulkAssignModal.open}
                     onHide={() => {
                         bulkAssignModal.hide();

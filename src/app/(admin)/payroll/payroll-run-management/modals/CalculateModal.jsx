@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Form, Row, Col, Spinner } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { payrollRunApi } from '../utils/payrollRunApi';
+import RecoveryPreviewPanel from '../components/RecoveryPreviewPanel';
 
 export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting }) => {
     const [config, setConfig] = useState({
@@ -21,8 +22,9 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
         skip_loans_for_employees: [],
     });
 
-    const [loanEmployees, setLoanEmployees] = useState([]);
-    const [loadingLoanEmployees, setLoadingLoanEmployees] = useState(false);
+    const [preview, setPreview] = useState(null);
+    const [previewLoading, setPreviewLoading] = useState(false);
+    const [previewError, setPreviewError] = useState('');
     const [rebateEmployees, setRebateEmployees] = useState([]);
     const [loadingRebateEmployees, setLoadingRebateEmployees] = useState(false);
 
@@ -48,12 +50,27 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                 override_rebate_requirement: initialData.override_rebate_requirement ?? true,
                 apply_rebate_for_employees: initialRebateIds,
                 skip_loan_for_employee: initialData.skip_loan_for_employee ?? false,
-                skip_loans_for_employees: initialSkipLoanIds,
+                // The run detail returns the saved skips as employee objects; the modal works in ids.
+                skip_loans_for_employees: (initialData.skip_loans_for_employees
+                    || initialData.skip_loan_for_employees
+                    || initialData.skip_loan_for_employee_list
+                    || []).map((emp) => String(emp?.employee_id || emp?.id || emp)),
             });
-            setLoanEmployees([]);
             setRebateEmployees([]);
         }
     }, [show, initialData]);
+
+    // What the run will recover, from the calculation's own selection. Loaded once per
+    // opening; toggling a switch or a skip only changes what is counted, not what is due.
+    const loadPreview = useCallback(() => {
+        if (!initialData?.id) return;
+        setPreviewLoading(true);
+        setPreviewError('');
+        payrollRunApi.fetchRecoveryPreview(initialData.id)
+            .then(setPreview)
+            .catch((err) => setPreviewError(err.message || 'Unknown error'))
+            .finally(() => setPreviewLoading(false));
+    }, [initialData?.id]);
 
     useEffect(() => {
         const companyId = initialData?.company || initialData?.company_id;
@@ -119,7 +136,8 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
 
     const handleFormSubmit = (e) => {
         if (e && e.preventDefault) e.preventDefault();
-        onSubmit(config);
+        const skips = config.include_loans ? (config.skip_loans_for_employees || []) : [];
+        onSubmit({ ...config, skip_loans_for_employees: skips, skip_loan_for_employee: skips.length > 0 });
     };
 
     return (
@@ -152,28 +170,6 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                         className="fw-medium"
                         checked={config.include_bonuses}
                         onChange={(e) => handleChange('include_bonuses', e.target.checked)}
-                        disabled={submitting}
-                    />
-                </Col>
-                <Col md={6}>
-                    <Form.Check
-                        type="checkbox"
-                        id="include_loans"
-                        label="Include Loans"
-                        className="fw-medium"
-                        checked={config.include_loans}
-                        onChange={(e) => handleChange('include_loans', e.target.checked)}
-                        disabled={submitting}
-                    />
-                </Col>
-                <Col md={6}>
-                    <Form.Check
-                        type="checkbox"
-                        id="include_advances"
-                        label="Include Advances"
-                        className="fw-medium"
-                        checked={config.include_advances}
-                        onChange={(e) => handleChange('include_advances', e.target.checked)}
                         disabled={submitting}
                     />
                 </Col>
@@ -272,66 +268,20 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                     </Col>
                 )}
                 <Col md={12}>
-                    <Form.Check
-                        type="checkbox"
-                        id="skip_loan_for_employee"
-                        label="Skip Loan for Employee"
-                        className="fw-medium"
-                        checked={config.skip_loan_for_employee}
-                        onChange={(e) => handleChange('skip_loan_for_employee', e.target.checked)}
+                    <RecoveryPreviewPanel
+                        preview={preview}
+                        loading={previewLoading}
+                        error={previewError}
+                        onRetry={loadPreview}
+                        includeLoans={config.include_loans}
+                        includeAdvances={config.include_advances}
+                        onToggleLoans={(v) => handleChange('include_loans', v)}
+                        onToggleAdvances={(v) => handleChange('include_advances', v)}
+                        skippedIds={config.skip_loans_for_employees || []}
+                        onToggleSkip={toggleSkip}
                         disabled={submitting}
                     />
                 </Col>
-                {config.skip_loan_for_employee && (
-                    <Col md={12} className="mt-2">
-                        {loadingLoanEmployees ? (
-                            <div className="d-flex align-items-center gap-2 py-3 border rounded bg-light bg-opacity-25 px-3">
-                                <Spinner animation="border" size="sm" variant="primary" />
-                                <small className="text-muted">Loading employees with due loans...</small>
-                            </div>
-                        ) : (
-                            <SearchableCheckboxList
-                                label="Select Employees to Skip Loan Deductions"
-                                items={loanEmployees}
-                                selectedIds={config.skip_loans_for_employees?.map(String) || []}
-                                onToggle={(id) => {
-                                    setConfig((prev) => {
-                                        const idStr = String(id);
-                                        const current = prev.skip_loans_for_employees || [];
-                                        const exists = current.map(String).includes(idStr);
-                                        return {
-                                            ...prev,
-                                            skip_loans_for_employees: exists
-                                                ? current.filter((val) => String(val) !== idStr)
-                                                : [...current, idStr]
-                                        };
-                                    });
-                                }}
-                                onSelectAll={(ids, select) => {
-                                    setConfig((prev) => {
-                                        const current = prev.skip_loans_for_employees || [];
-                                        if (select) {
-                                            return {
-                                                ...prev,
-                                                skip_loans_for_employees: Array.from(new Set([...current.map(String), ...ids.map(String)]))
-                                            };
-                                        } else {
-                                            return {
-                                                ...prev,
-                                                skip_loans_for_employees: current.filter((val) => !ids.map(String).includes(String(val)))
-                                            };
-                                        }
-                                    });
-                                }}
-                                placeholder="Search employees..."
-                                maxHeight="280px"
-                                disabled={submitting}
-                                showIdBadge={true}
-                                emptyText="No employees found with due/active loans."
-                            />
-                        )}
-                    </Col>
-                )}
             </Row>
         </AppModal>
     );
