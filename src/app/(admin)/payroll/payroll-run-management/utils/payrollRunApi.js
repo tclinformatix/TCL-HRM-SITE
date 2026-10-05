@@ -283,11 +283,14 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
-    fetchEmployeesDueLoan: async (companyId) => {
+    fetchEmployeesDueLoan: async (companyId, payrollRunId) => {
         if (!companyId) {
             throw new Error('company_id is required');
         }
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/employees-loans/?company_id=${companyId}`;
+        const queryParams = new URLSearchParams({ company_id: companyId });
+        // Limits the list to the run's own employees.
+        if (payrollRunId) queryParams.append('payroll_run_id', payrollRunId);
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/employees-loans/?${queryParams.toString()}`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },

@@ -199,19 +199,22 @@ const PayrollRunManagementPage = () => {
     // Counts every status under the other filters, so the strip still shows the whole
     // picture while the table is narrowed to one stage.
     const activeStatus = activeFilters?.status || '';
-    const summaryFilters = useMemo(() => {
+    // Keyed by value, not identity: activeFilters is a new object on every render (the
+    // dropdown config above is an inline literal), and depending on it directly refetched
+    // the summary after every render — including the one its own response caused.
+    const summaryFiltersStr = useMemo(() => {
         const { status: _ignored, ...rest } = activeFilters || {};
-        return rest;
+        return JSON.stringify(rest);
     }, [activeFilters]);
     const [statusSummary, setStatusSummary] = useState(null);
     useEffect(() => {
         if (!company || initLoading) return undefined;
         let cancelled = false;
-        payrollRunApi.statusSummary({ company_id: company, ...summaryFilters })
+        payrollRunApi.statusSummary({ company_id: company, ...JSON.parse(summaryFiltersStr) })
             .then((data) => { if (!cancelled) setStatusSummary(data); })
             .catch(() => { if (!cancelled) setStatusSummary(null); });
         return () => { cancelled = true; };
-    }, [company, initLoading, summaryFilters]);
+    }, [company, initLoading, summaryFiltersStr]);
 
     const toggleStatus = useCallback((status) => {
         handleFilterChange('status', activeStatus === status ? '' : status);

@@ -12,6 +12,24 @@ import { payrollRunApi } from '../utils/payrollRunApi';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { showToast } from '@/utils/toast';
 
+// The location the run selected an employee by (salary location, else working). Rows from
+// the verify endpoints carry it as `payroll_location`; rows already normalised for the
+// tables carry it in `working_location`.
+const employeeLocationName = (emp) => emp.payroll_location || emp.working_location || '';
+
+// `locationNames` empty means every location.
+const matchesEmployeeFilters = (emp, searchTerm, locationNames) => {
+    if (locationNames.size > 0 && !locationNames.has(employeeLocationName(emp))) return false;
+    const search = searchTerm.trim().toLowerCase();
+    if (!search) return true;
+    return (
+        emp.employee_full_name?.toLowerCase().includes(search) ||
+        String(emp.employee_id).toLowerCase().includes(search) ||
+        emp.designation?.toLowerCase().includes(search) ||
+        emp.department?.toLowerCase().includes(search)
+    );
+};
+
 const CreatePayrollRunModal = ({
     show,
     onHide,
@@ -46,8 +64,9 @@ const CreatePayrollRunModal = ({
     const [excludedLoading, setExcludedLoading] = useState(false);
     const [loadMoreLoading, setLoadMoreLoading] = useState(false);
     const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
-    const [debouncedEmployeeSearchTerm, setDebouncedEmployeeSearchTerm] = useState('');
     const [excludedTotalCount, setExcludedTotalCount] = useState(0);
+    const [includedLocationFilter, setIncludedLocationFilter] = useState([]);
+    const [excludedLocationFilter, setExcludedLocationFilter] = useState([]);
 
     // Drag-over hover states
     const [isDragOverIncluded, setIsDragOverIncluded] = useState(false);
@@ -67,14 +86,8 @@ const CreatePayrollRunModal = ({
         }
     }, [manuallyIncludedEmployees.length]);
 
-    // Debounce searches
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedEmployeeSearchTerm(employeeSearchTerm);
-        }, 400);
-        return () => clearTimeout(timer);
-    }, [employeeSearchTerm]);
-
+    // Debounce the excluded search, which goes to the server. The included search does
+    // not: that list is fully loaded and filtered locally, see filteredIncludedEmployees.
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedExcludedSearch(excludedSearch);
@@ -149,6 +162,30 @@ const CreatePayrollRunModal = ({
 
     const companyOptions = useOpt(companies, 'id', 'name');
 
+    // Only the locations picked for this run can appear in either table.
+    const selectedLocationItems = useMemo(() => {
+        const selected = new Set(selectedLocations.map(String));
+        return checkboxItems.filter((loc) => selected.has(loc.id));
+    }, [checkboxItems, selectedLocations]);
+
+    const locationFilterOptions = useMemo(
+        () => selectedLocationItems.map((loc) => ({ value: loc.id, label: loc.name })),
+        [selectedLocationItems]
+    );
+
+    const locationNamesFor = (ids) => {
+        const picked = new Set(ids.map(String));
+        return new Set(selectedLocationItems.filter((loc) => picked.has(loc.id)).map((loc) => loc.name));
+    };
+    const includedLocationNames = useMemo(
+        () => locationNamesFor(includedLocationFilter),
+        [selectedLocationItems, includedLocationFilter]
+    );
+    const excludedLocationNames = useMemo(
+        () => locationNamesFor(excludedLocationFilter),
+        [selectedLocationItems, excludedLocationFilter]
+    );
+
     // 4. Modal Open Reset Hook
     useEffect(() => {
         if (show) {
@@ -169,6 +206,8 @@ const CreatePayrollRunModal = ({
             setExcludedPage(1);
             setEmployeeSearchTerm('');
             setExcludedTotalCount(0);
+            setIncludedLocationFilter([]);
+            setExcludedLocationFilter([]);
         }
     }, [show]);
 
@@ -181,6 +220,8 @@ const CreatePayrollRunModal = ({
         setExcludedSearch('');
         setVerificationResult(null);
         setExcludedTotalCount(0);
+        setIncludedLocationFilter([]);
+        setExcludedLocationFilter([]);
     }, [selectedLocations, selectedPayPeriod]);
 
     // Fetch Excluded Employees
@@ -197,7 +238,8 @@ const CreatePayrollRunModal = ({
             const res = await payrollRunApi.fetchExcluded({
                 company_id: preselectedCompany,
                 pay_period_id: payPeriodId,
-                location_ids: selectedLocations,
+                // Narrowed server-side so the count and "Load More" paging follow the filter.
+                location_ids: excludedLocationFilter.length > 0 ? excludedLocationFilter : selectedLocations,
                 page: pageNum,
                 employee_search: searchVal,
             });
@@ -241,9 +283,12 @@ const CreatePayrollRunModal = ({
         } else {
             setExcludedEmployees([]);
         }
-    }, [preselectedCompany, selectedLocations, payPeriodField?.value, debouncedExcludedSearch]);
+    }, [preselectedCompany, selectedLocations, payPeriodField?.value, debouncedExcludedSearch, excludedLocationFilter]);
 
     // 5. Verification Auto-Trigger Effect
+    // No employee_search here: the result is the run's whole eligible list, and it is what
+    // Create Run submits. Narrowing it by the search box dropped everyone not matching the
+    // search from the run, and hid hand-excluded employees from the excluded table.
     useEffect(() => {
         const verifyRun = async () => {
             const companyId = preselectedCompany;
@@ -256,7 +301,6 @@ const CreatePayrollRunModal = ({
                         company_id: companyId,
                         location_ids: selectedLocations,
                         pay_period_id: payPeriodId,
-                        employee_search: debouncedEmployeeSearchTerm,
                     });
                     setVerificationResult(res);
                 } catch (err) {
@@ -270,7 +314,7 @@ const CreatePayrollRunModal = ({
         };
 
         verifyRun();
-    }, [preselectedCompany, selectedLocations, payPeriodField?.value, debouncedEmployeeSearchTerm]);
+    }, [preselectedCompany, selectedLocations, payPeriodField?.value]);
 
     // Computed total list of included employees
     const allIncludedEmployees = useMemo(() => {
@@ -297,15 +341,10 @@ const CreatePayrollRunModal = ({
 
     // Filtered employees for frontend search on Included Employees
     const filteredIncludedEmployees = useMemo(() => {
-        if (!employeeSearchTerm.trim()) return allIncludedEmployees;
-        const search = employeeSearchTerm.toLowerCase();
-        return allIncludedEmployees.filter(emp => 
-            emp.employee_full_name?.toLowerCase().includes(search) ||
-            String(emp.employee_id).toLowerCase().includes(search) ||
-            emp.designation?.toLowerCase().includes(search) ||
-            emp.department?.toLowerCase().includes(search)
+        return allIncludedEmployees.filter(emp =>
+            matchesEmployeeFilters(emp, employeeSearchTerm, includedLocationNames)
         );
-    }, [allIncludedEmployees, employeeSearchTerm]);
+    }, [allIncludedEmployees, employeeSearchTerm, includedLocationNames]);
 
     // Filtered visible Excluded Employees (hide any employee who is currently manually included)
     const visibleExcludedEmployees = useMemo(() => {
@@ -331,52 +370,46 @@ const CreatePayrollRunModal = ({
             }
         }
 
-        if (!excludedSearch.trim()) return result;
-        const search = excludedSearch.toLowerCase();
-        return result.filter(emp => 
-            emp.employee_full_name?.toLowerCase().includes(search) ||
-            String(emp.employee_id).toLowerCase().includes(search) ||
-            emp.designation?.toLowerCase().includes(search) ||
-            emp.department?.toLowerCase().includes(search)
+        return result.filter(emp =>
+            matchesEmployeeFilters(emp, excludedSearch, excludedLocationNames)
         );
-    }, [excludedEmployees, manuallyExcludedEmployeeIds, verificationResult?.included_employees, allIncludedEmployees, excludedSearch]);
+    }, [excludedEmployees, manuallyExcludedEmployeeIds, verificationResult?.included_employees, allIncludedEmployees, excludedSearch, excludedLocationNames]);
 
+    // The server count already honours the search and location filter, so only the local
+    // moves (excluded by hand, or pulled across into the included list) that match the
+    // same filters adjust it.
     const visibleExcludedCount = useMemo(() => {
         const defaultIncluded = verificationResult?.included_employees || [];
         const defaultIncludedSet = new Set(defaultIncluded.map(emp => String(emp.employee_id)));
+        const manuallyExcludedSet = new Set(manuallyExcludedEmployeeIds.map(String));
+        const matches = (emp) => matchesEmployeeFilters(emp, excludedSearch, excludedLocationNames);
 
-        if (!excludedSearch.trim()) {
-            const manuallyIncludedFromExcludedCount = manuallyIncludedEmployees.filter(
-                emp => !defaultIncludedSet.has(String(emp.employee_id))
-            ).length;
-            
-            return Math.max(0, excludedTotalCount + manuallyExcludedEmployeeIds.length - manuallyIncludedFromExcludedCount);
-        }
-
-        const search = excludedSearch.toLowerCase();
-        
-        // How many manually excluded objects match the search term
-        const manuallyExcludedObjects = defaultIncluded.filter(emp => 
-            manuallyExcludedEmployeeIds.map(String).includes(String(emp.employee_id))
-        );
-        const matchingManuallyExcludedCount = manuallyExcludedObjects.filter(emp => 
-            emp.employee_full_name?.toLowerCase().includes(search) ||
-            String(emp.employee_id).toLowerCase().includes(search) ||
-            emp.designation?.toLowerCase().includes(search) ||
-            emp.department?.toLowerCase().includes(search)
+        const matchingManuallyExcludedCount = defaultIncluded.filter(emp =>
+            manuallyExcludedSet.has(String(emp.employee_id)) && matches(emp)
         ).length;
 
-        // How many manually included employees (which were originally excluded/not in defaultIncluded) match the search term
-        const matchingManuallyIncludedFromExcludedCount = manuallyIncludedEmployees.filter(emp => {
-            if (defaultIncludedSet.has(String(emp.employee_id))) return false;
-            return emp.employee_full_name?.toLowerCase().includes(search) ||
-                String(emp.employee_id).toLowerCase().includes(search) ||
-                emp.designation?.toLowerCase().includes(search) ||
-                emp.department?.toLowerCase().includes(search);
-        }).length;
+        const matchingManuallyIncludedFromExcludedCount = manuallyIncludedEmployees.filter(emp =>
+            !defaultIncludedSet.has(String(emp.employee_id)) && matches(emp)
+        ).length;
 
         return Math.max(0, excludedTotalCount + matchingManuallyExcludedCount - matchingManuallyIncludedFromExcludedCount);
-    }, [excludedTotalCount, manuallyExcludedEmployeeIds, manuallyIncludedEmployees, verificationResult?.included_employees, excludedSearch]);
+    }, [excludedTotalCount, manuallyExcludedEmployeeIds, manuallyIncludedEmployees, verificationResult?.included_employees, excludedSearch, excludedLocationNames]);
+
+    const renderLocationFilter = (value, onChange) => (
+        <div style={{ width: '240px' }}>
+            <UniversalSearchableDropdown
+                isMulti
+                options={locationFilterOptions}
+                value={value}
+                onChange={(e) => onChange((e.target.value || []).map(String))}
+                placeholder="All Locations"
+                valueKey="value"
+                labelKey="label"
+                size="sm"
+                truncateLength={18}
+            />
+        </div>
+    );
 
     const handleInputChange = (field, value) => {
         setFormData((prev) => ({
@@ -757,29 +790,32 @@ const CreatePayrollRunModal = ({
                     {/* Included Employees Table */}
                     <Col lg={6}>
                         <div className="d-flex flex-column h-100">
-                            <div className="d-flex justify-content-between align-items-center mb-2">
+                            <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
                                 <h6 className="fw-bold mb-0 text-dark">
                                     Included Employees ({filteredIncludedEmployees.length})
                                 </h6>
-                                <div className="position-relative" style={{ width: '220px' }}>
-                                    <Form.Control
-                                        type="text"
-                                        placeholder="Search Included..."
-                                        value={employeeSearchTerm}
-                                        onChange={(e) => setEmployeeSearchTerm(e.target.value)}
-                                        size="sm"
-                                        style={{ paddingRight: '24px' }}
-                                    />
-                                    {employeeSearchTerm && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setEmployeeSearchTerm('')}
-                                            className="position-absolute end-0 top-50 translate-middle-y border-0 bg-transparent text-muted px-2 py-0"
-                                            style={{ zIndex: 5 }}
-                                        >
-                                            <IconifyIcon icon="solar:close-circle-broken" className="fs-12" />
-                                        </button>
-                                    )}
+                                <div className="d-flex flex-wrap align-items-center gap-2">
+                                    {renderLocationFilter(includedLocationFilter, setIncludedLocationFilter)}
+                                    <div className="position-relative" style={{ width: '220px' }}>
+                                        <Form.Control
+                                            type="text"
+                                            placeholder="Search Included..."
+                                            value={employeeSearchTerm}
+                                            onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                                            size="sm"
+                                            style={{ paddingRight: '24px' }}
+                                        />
+                                        {employeeSearchTerm && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setEmployeeSearchTerm('')}
+                                                className="position-absolute end-0 top-50 translate-middle-y border-0 bg-transparent text-muted px-2 py-0"
+                                                style={{ zIndex: 5 }}
+                                            >
+                                                <IconifyIcon icon="solar:close-circle-broken" className="fs-12" />
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
 
@@ -866,7 +902,7 @@ const CreatePayrollRunModal = ({
                                 ) : (
                                     <div className="d-flex flex-column align-items-center justify-content-center h-100 text-muted py-4">
                                         <IconifyIcon icon="solar:inbox-broken" className="fs-32 mb-1" />
-                                        <span className="fs-12">{employeeSearchTerm ? 'No matching employees found.' : 'No included employees.'}</span>
+                                        <span className="fs-12">{employeeSearchTerm || includedLocationFilter.length > 0 ? 'No matching employees found.' : 'No included employees.'}</span>
                                     </div>
                                 )}
                             </div>
@@ -876,29 +912,32 @@ const CreatePayrollRunModal = ({
                     {/* Excluded Employees Table */}
                     <Col lg={6}>
                         <div className="d-flex flex-column h-100">
-                            <div className="d-flex justify-content-between align-items-center mb-2">
+                            <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
                                 <h6 className="fw-bold mb-0 text-dark">
                                     Excluded Employees ({visibleExcludedCount})
                                 </h6>
-                                <div className="position-relative" style={{ width: '220px' }}>
-                                    <Form.Control
-                                        type="text"
-                                        placeholder="Search Excluded..."
-                                        value={excludedSearch}
-                                        onChange={(e) => setExcludedSearch(e.target.value)}
-                                        size="sm"
-                                        style={{ paddingRight: '24px' }}
-                                    />
-                                    {excludedSearch && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setExcludedSearch('')}
-                                            className="position-absolute end-0 top-50 translate-middle-y border-0 bg-transparent text-muted px-2 py-0"
-                                            style={{ zIndex: 5 }}
-                                        >
-                                            <IconifyIcon icon="solar:close-circle-broken" className="fs-12" />
-                                        </button>
-                                    )}
+                                <div className="d-flex flex-wrap align-items-center gap-2">
+                                    {renderLocationFilter(excludedLocationFilter, setExcludedLocationFilter)}
+                                    <div className="position-relative" style={{ width: '220px' }}>
+                                        <Form.Control
+                                            type="text"
+                                            placeholder="Search Excluded..."
+                                            value={excludedSearch}
+                                            onChange={(e) => setExcludedSearch(e.target.value)}
+                                            size="sm"
+                                            style={{ paddingRight: '24px' }}
+                                        />
+                                        {excludedSearch && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setExcludedSearch('')}
+                                                className="position-absolute end-0 top-50 translate-middle-y border-0 bg-transparent text-muted px-2 py-0"
+                                                style={{ zIndex: 5 }}
+                                            >
+                                                <IconifyIcon icon="solar:close-circle-broken" className="fs-12" />
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
 
@@ -1011,7 +1050,7 @@ const CreatePayrollRunModal = ({
                                         <span className="fs-12">
                                             {hasMore 
                                                 ? 'All loaded excluded employees on this page have been included.' 
-                                                : (excludedSearch ? 'No matching excluded employees.' : 'No excluded employees.')
+                                                : (excludedSearch || excludedLocationFilter.length > 0 ? 'No matching excluded employees.' : 'No excluded employees.')
                                             }
                                         </span>
                                         {hasMore && (

@@ -31,6 +31,11 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
             const initialRebateIds = Array.isArray(initialData.apply_rebate_for_employees)
                 ? initialData.apply_rebate_for_employees.map(emp => String(emp.employee_id || emp.id || emp))
                 : [];
+            // The run detail returns these as `skip_loan_for_employees`, a list of
+            // { employee_id, name }; the checkbox list works in employee_id strings.
+            const initialSkipLoanIds = Array.isArray(initialData.skip_loan_for_employees)
+                ? initialData.skip_loan_for_employees.map(emp => String(emp.employee_id || emp.id || emp))
+                : [];
 
             setConfig({
                 include_overtime: initialData.include_overtime ?? true,
@@ -43,7 +48,7 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                 override_rebate_requirement: initialData.override_rebate_requirement ?? true,
                 apply_rebate_for_employees: initialRebateIds,
                 skip_loan_for_employee: initialData.skip_loan_for_employee ?? false,
-                skip_loans_for_employees: initialData.skip_loans_for_employees || initialData.skip_loan_for_employee_list || initialData.skip_loans_for_employees || [],
+                skip_loans_for_employees: initialSkipLoanIds,
             });
             setLoanEmployees([]);
             setRebateEmployees([]);
@@ -54,7 +59,7 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
         const companyId = initialData?.company || initialData?.company_id;
         if (config.skip_loan_for_employee && loanEmployees.length === 0 && companyId) {
             setLoadingLoanEmployees(true);
-            payrollRunApi.fetchEmployeesDueLoan(companyId)
+            payrollRunApi.fetchEmployeesDueLoan(companyId, initialData?.id)
                 .then(data => {
                     const list = Object.entries(data || {}).map(([key, info]) => ({
                         id: String(info.emloyee_id || info.employee_id || ''),
@@ -70,10 +75,6 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                 .finally(() => {
                     setLoadingLoanEmployees(false);
                 });
-        }
-
-        if (!config.skip_loan_for_employee) {
-            setConfig(prev => ({ ...prev, skip_loans_for_employees: [] }));
         }
     }, [config.skip_loan_for_employee, initialData]);
 
@@ -106,7 +107,14 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
     }, [config.override_rebate_requirement]);
 
     const handleChange = (field, checked) => {
-        setConfig((prev) => ({ ...prev, [field]: checked }));
+        setConfig((prev) => ({
+            ...prev,
+            [field]: checked,
+            // Unticking "Skip Loan for Employee" drops the picks. Done here, on the user's
+            // action, rather than in an effect: the effect also ran when the modal opened,
+            // before the saved flag landed, and wiped the run's saved skip list.
+            ...(field === 'skip_loan_for_employee' && !checked ? { skip_loans_for_employees: [] } : {}),
+        }));
     };
 
     const handleFormSubmit = (e) => {
