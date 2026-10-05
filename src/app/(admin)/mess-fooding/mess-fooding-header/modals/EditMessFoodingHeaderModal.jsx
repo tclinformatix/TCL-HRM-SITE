@@ -105,7 +105,12 @@ const EditMessFoodingHeaderModal = ({
       if (record.mess_fooding_information) {
         initSetup = {
           value: String(targetSetup),
-          label: record.mess_fooding_information.location__name || record.mess_fooding_location || record.mess_fooding_information.name || `Setup #${targetSetup}`,
+          label:
+            record.mess_fooding_information.location_name ||
+            record.mess_fooding_information.location__name ||
+            record.mess_fooding_location ||
+            record.mess_fooding_information.name ||
+            (targetSetup ? `Setup #${targetSetup}` : ''),
         }
       } else if (record.mess_fooding_location) {
         initSetup = {
@@ -117,7 +122,7 @@ const EditMessFoodingHeaderModal = ({
       if (record.pay_period_information) {
         initPeriod = {
           value: String(targetPeriod),
-          label: record.pay_period_information.period_name || record.pay_period_name || `Period #${targetPeriod}`,
+          label: record.pay_period_information.period_name || record.pay_period_name || (targetPeriod ? `Period #${targetPeriod}` : ''),
         }
       } else if (record.pay_period_name) {
         initPeriod = {
@@ -138,7 +143,12 @@ const EditMessFoodingHeaderModal = ({
             if (detail.mess_fooding_information) {
               initSetup = {
                 value: String(targetSetup),
-                label: detail.mess_fooding_information.location__name || detail.mess_fooding_location || detail.mess_fooding_information.name || `Setup #${targetSetup}`,
+                label:
+                  detail.mess_fooding_information.location_name ||
+                  detail.mess_fooding_information.location__name ||
+                  detail.mess_fooding_location ||
+                  detail.mess_fooding_information.name ||
+                  (targetSetup ? `Setup #${targetSetup}` : ''),
               }
             }
             if (detail.pay_period_information) {
