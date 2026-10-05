@@ -76,8 +76,8 @@ export default function SalaryAllowanceDetailsPage() {
         return (
             <LoadingComponent
                 subName="Salary"
-                title="Salary Allowance Details"
-                message="Loading salary allowance details..."
+                title="Salary Allowance Type Details"
+                message="Loading salary allowance type details..."
             />
         );
     }
@@ -95,7 +95,7 @@ export default function SalaryAllowanceDetailsPage() {
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <PageTitle title="Salary Allowance Details" />
+            <PageTitle title="Salary Allowance Type Details" />
 
             {/* Standard Details Page Header with Smart Navigation, Actions Dropdown (Edit, Delete, Audit History) */}
             <DetailsPageHeader
@@ -103,7 +103,7 @@ export default function SalaryAllowanceDetailsPage() {
                     ...details,
                     name: details?.allowance_name,
                 }}
-                title={details?.allowance_name || 'Salary Allowance'}
+                title={details?.allowance_name || 'Salary Allowance Type'}
                 subTitle={`Code: ${details?.allowance_code || '—'} • Company: ${
                     details?.company_details?.name || '—'
                 }`}
@@ -111,7 +111,7 @@ export default function SalaryAllowanceDetailsPage() {
                 canUpdate={can.update}
                 canDelete={can.delete}
                 api={salaryAllowanceApi}
-                modelName="Salary Allowance"
+                modelName="Salary Allowance Type"
                 setIsEditing={editModal.show}
                 fallbackUrl="/salary/salary-allowance-type"
                 onDeleteSuccess={() => {

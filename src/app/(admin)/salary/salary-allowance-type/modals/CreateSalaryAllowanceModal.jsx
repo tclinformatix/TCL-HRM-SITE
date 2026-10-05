@@ -102,10 +102,10 @@ const CreateSalaryAllowanceModal = ({
         <AppModal
             show={show}
             onHide={onHide}
-            title="Create Salary Allowance"
+            title="Create Salary Allowance Type"
             size="lg"
             onSubmit={handleSubmit}
-            submitLabel="Create Allowance"
+            submitLabel="Create Allowance Type"
             submitIcon="solar:add-circle-broken"
             submitting={submitting}
             submitDisabled={isSubmitDisabled}

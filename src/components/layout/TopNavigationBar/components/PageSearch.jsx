@@ -266,7 +266,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "salary-advance-reports": "Advance Reports",
   "salary-advance-settings": "Settings",
   "salary-allowance-deduction": "Allowance and Deduction",
-  "salary-allowance-type": "Salary Allowances",
+  "salary-allowance-type": "Salary Allowance Types",
   "salary-appraisal": "Salary Appraisal",
   "salary-deduction-type": "Salary Deduction Types",
   "salary-grade": "Salary Grades",

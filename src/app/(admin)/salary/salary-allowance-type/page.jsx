@@ -138,7 +138,7 @@ export default function SalaryAllowancesPage() {
         filters: activeFilters,
         passAsObject: true,
         autoFetch: Boolean(company) && !companyLoading,
-        errorMessage: 'Failed to fetch salary allowances.',
+        errorMessage: 'Failed to fetch salary allowance types.',
     });
 
     // 6. Record Actions (View Details, Model History, Record History)
@@ -146,7 +146,7 @@ export default function SalaryAllowancesPage() {
     const [submitting, setSubmitting] = useState(false);
 
     const recordActions = useRecordActions({
-        modelName: 'Salary Allowance',
+        modelName: 'Salary Allowance Type',
         basePath: '/salary/salary-allowance-type',
         selectedCompany: company,
         deleteApiFn: salaryAllowanceApi.delete,
@@ -190,9 +190,9 @@ export default function SalaryAllowancesPage() {
                 setApiError={setApiError}
                 initLoading={permissionsLoading || companyLoading}
                 subName="Salary"
-                title="Salary Allowances"
+                title="Salary Allowance Types"
             >
-                <PageTitle title="Salary Allowances" />
+                <PageTitle title="Salary Allowance Types" />
 
                 <Row>
                     <Col xl={12}>

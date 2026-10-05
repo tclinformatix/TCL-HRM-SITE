@@ -40,6 +40,18 @@ const SalaryAllowanceFilters = ({
     onCreateClick = () => {},
     onOpenHistory = () => {},
 }) => {
+    // Map fields array by queryParamKey for clean and fast field access
+    const fieldMap = React.useMemo(() => {
+        if (!Array.isArray(fields)) return {};
+        const map = {};
+        fields.forEach((f) => {
+            if (f?.queryParamKey) {
+                map[f.queryParamKey] = f;
+            }
+        });
+        return map;
+    }, [fields]);
+
     return (
         <FilterContainer
             activeFilterCount={activeFilterCount}
@@ -65,8 +77,12 @@ const SalaryAllowanceFilters = ({
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Calculation Type"
-                        options={fields?.calculation_type?.options?.length ? fields.calculation_type.options : CALCULATION_TYPE_OPTIONS}
-                        value={fields?.calculation_type?.value || ''}
+                        options={
+                            fieldMap.calculation_type?.options?.length
+                                ? fieldMap.calculation_type.options
+                                : CALCULATION_TYPE_OPTIONS
+                        }
+                        value={fieldMap.calculation_type?.value || ''}
                         onChange={(e) => onFilterChange('calculation_type', e.target.value)}
                         placeholder="All Types"
                         showIcon={false}
@@ -80,7 +96,7 @@ const SalaryAllowanceFilters = ({
                         className="h-100 w-100 d-flex flex-column"
                         label="Taxable"
                         options={TAXABLE_OPTIONS}
-                        value={fields?.is_taxable?.value || ''}
+                        value={fieldMap.is_taxable?.value || ''}
                         onChange={(e) => onFilterChange('is_taxable', e.target.value)}
                         placeholder="All Taxability"
                         showIcon={false}
@@ -94,7 +110,7 @@ const SalaryAllowanceFilters = ({
                         className="h-100 w-100 d-flex flex-column"
                         label="Mandatory"
                         options={MANDATORY_OPTIONS}
-                        value={fields?.is_mandatory?.value || ''}
+                        value={fieldMap.is_mandatory?.value || ''}
                         onChange={(e) => onFilterChange('is_mandatory', e.target.value)}
                         placeholder="All Criteria"
                         showIcon={false}
@@ -108,7 +124,7 @@ const SalaryAllowanceFilters = ({
                         className="h-100 w-100 d-flex flex-column"
                         label="Status"
                         options={STATUS_OPTIONS}
-                        value={fields?.is_active?.value || ''}
+                        value={fieldMap.is_active?.value || ''}
                         onChange={(e) => onFilterChange('is_active', e.target.value)}
                         placeholder="All Statuses"
                         showIcon={false}
@@ -124,7 +140,7 @@ const SalaryAllowanceFilters = ({
                 resetDisabled={activeFilterCount === 0}
                 showCreate={canCreate}
                 onCreate={onCreateClick}
-                createLabel="Create Allowance"
+                createLabel="Create Allowance Type"
                 createDisabled={!company}
                 showHistory={canAuditViewModel}
                 onHistory={onOpenHistory}

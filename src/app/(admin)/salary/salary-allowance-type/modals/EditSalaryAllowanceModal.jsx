@@ -96,7 +96,7 @@ const EditSalaryAllowanceModal = ({
         <AppModal
             show={show}
             onHide={onHide}
-            title={`Edit Salary Allowance: ${record?.allowance_name || ''}`}
+            title={`Edit Salary Allowance Type: ${record?.allowance_name || ''}`}
             size="lg"
             onSubmit={handleSubmit}
             submitLabel="Save Changes"

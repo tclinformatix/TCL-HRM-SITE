@@ -591,7 +591,7 @@ export const MENU_ITEMS = [
       },
       {
         key: 'salary-allowance-type',
-        label: 'Salary Allowances',
+        label: 'Salary Allowance Types',
         url: '/salary/salary-allowance-type',
         parentKey: 'salary',
       },

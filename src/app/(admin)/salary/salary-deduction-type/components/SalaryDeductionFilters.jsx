@@ -45,6 +45,18 @@ const SalaryDeductionFilters = ({
     onCreateClick = () => {},
     onOpenHistory = () => {},
 }) => {
+    // Map fields array by queryParamKey for clean and fast field access
+    const fieldMap = React.useMemo(() => {
+        if (!Array.isArray(fields)) return {};
+        const map = {};
+        fields.forEach((f) => {
+            if (f?.queryParamKey) {
+                map[f.queryParamKey] = f;
+            }
+        });
+        return map;
+    }, [fields]);
+
     return (
         <FilterContainer
             activeFilterCount={activeFilterCount}
@@ -71,11 +83,11 @@ const SalaryDeductionFilters = ({
                         className="h-100 w-100 d-flex flex-column"
                         label="Category"
                         options={
-                            fields?.category?.options?.length
-                                ? fields.category.options
+                            fieldMap.category?.options?.length
+                                ? fieldMap.category.options
                                 : CATEGORY_OPTIONS
                         }
-                        value={fields?.category?.value || ''}
+                        value={fieldMap.category?.value || ''}
                         onChange={(e) => onFilterChange('category', e.target.value)}
                         placeholder="All Categories"
                         showIcon={false}
@@ -89,11 +101,11 @@ const SalaryDeductionFilters = ({
                         className="h-100 w-100 d-flex flex-column"
                         label="Calculation Type"
                         options={
-                            fields?.calculation_type?.options?.length
-                                ? fields.calculation_type.options
+                            fieldMap.calculation_type?.options?.length
+                                ? fieldMap.calculation_type.options
                                 : CALCULATION_TYPE_OPTIONS
                         }
-                        value={fields?.calculation_type?.value || ''}
+                        value={fieldMap.calculation_type?.value || ''}
                         onChange={(e) => onFilterChange('calculation_type', e.target.value)}
                         placeholder="All Types"
                         showIcon={false}
@@ -107,7 +119,7 @@ const SalaryDeductionFilters = ({
                         className="h-100 w-100 d-flex flex-column"
                         label="Mandatory"
                         options={MANDATORY_OPTIONS}
-                        value={fields?.is_mandatory?.value || ''}
+                        value={fieldMap.is_mandatory?.value || ''}
                         onChange={(e) => onFilterChange('is_mandatory', e.target.value)}
                         placeholder="All Criteria"
                         showIcon={false}
@@ -121,7 +133,7 @@ const SalaryDeductionFilters = ({
                         className="h-100 w-100 d-flex flex-column"
                         label="Status"
                         options={STATUS_OPTIONS}
-                        value={fields?.is_active?.value || ''}
+                        value={fieldMap.is_active?.value || ''}
                         onChange={(e) => onFilterChange('is_active', e.target.value)}
                         placeholder="All Statuses"
                         showIcon={false}
