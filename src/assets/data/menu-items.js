@@ -572,7 +572,7 @@ export const MENU_ITEMS = [
     icon: 'ri:cash-line',
     children: [
       {
-        key: 'salary-grades',
+        key: 'salary-grade',
         label: 'Salary Grades',
         url: '/salary/salary-grades',
         parentKey: 'salary',
