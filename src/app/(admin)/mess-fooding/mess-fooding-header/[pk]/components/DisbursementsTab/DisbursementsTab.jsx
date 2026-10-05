@@ -296,7 +296,7 @@ export default function DisbursementsTab({
 
       {/* Main Table */}
       <SmartTableSection
-        title="Disbursements (Credited)"
+        title="Disbursements"
         icon="solar:wallet-money-broken"
         data={records}
         columns={columns}

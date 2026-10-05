@@ -221,7 +221,7 @@ export default function MessFoodingHeaderDetailsPage() {
       },
       {
         eventKey: 'disbursement',
-        label: 'Disbursements (Credited)',
+        label: 'Disbursements',
         icon: 'solar:wallet-money-broken',
         visible: Boolean(disbursementCan?.view),
       },
