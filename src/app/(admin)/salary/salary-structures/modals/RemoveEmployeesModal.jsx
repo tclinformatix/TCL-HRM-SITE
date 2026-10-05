@@ -36,7 +36,7 @@ const RemoveEmployeesModal = ({
                 if (typeof emp === 'string') {
                     return { employee_id: emp, full_name: emp };
                 }
-                const id = emp.employee_id || emp.employee || emp.id || '';
+                const id = emp.employee_code || emp.employee || emp.employee_id || emp.id || '';
                 const name =
                     emp.employee_full_name ||
                     emp.full_name ||

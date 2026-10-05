@@ -21,7 +21,6 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 
 import { salaryStructureApi } from '../utils/salaryStructureApi';
-import { employeeSalaryStructureApi } from '@/app/(admin)/employees/employee-salary-structures/utils/employeeSalaryStructureApi';
 import EditSalaryStructureModal from '../modals/EditSalaryStructureModal';
 import CloneSalaryStructureModal from '../modals/CloneSalaryStructureModal';
 import SalaryBreakdownModal from '../modals/SalaryBreakdownModal';
@@ -67,43 +66,86 @@ export default function SalaryStructureDetailsPage() {
     const [employeesToRemove, setEmployeesToRemove] = useState([]);
     const [selectedRowIds, setSelectedRowIds] = useState([]);
 
+    // Employee list search, status filter, and pagination
+    const [empSearch, setEmpSearch] = useState('');
+    const [debouncedEmpSearch, setDebouncedEmpSearch] = useState('');
+    const [empStatus, setEmpStatus] = useState(''); // '' | 'true' | 'false'
+    const [empPage, setEmpPage] = useState(1);
+    const [empPageSize, setEmpPageSize] = useState(20);
+    const [empPagination, setEmpPagination] = useState({
+        count: 0,
+        total_pages: 1,
+        current_page: 1,
+        page_size: 20,
+        next: null,
+        previous: null,
+    });
+
+    // Debounce search input
+    useEffect(() => {
+        const handler = setTimeout(() => {
+            setDebouncedEmpSearch(empSearch);
+        }, 350);
+        return () => clearTimeout(handler);
+    }, [empSearch]);
+
+    // Fetch assigned employees using dedicated endpoint:
+    // GET /api/service_payroll/salary-structures/{pk}/employees/
     const fetchAssignedEmployees = useCallback(async () => {
         if (!recordId) return;
         setEmployeesLoading(true);
         try {
-            const res = await employeeSalaryStructureApi.get({
-                salary_structure_id: recordId,
-                page_size: 100,
-            });
-            const list = res?.results || res?.data?.results || res?.data || [];
+            const params = {
+                page: empPage,
+                page_size: empPageSize,
+            };
+            if (debouncedEmpSearch && debouncedEmpSearch.trim()) {
+                params.search = debouncedEmpSearch.trim();
+            }
+            if (empStatus !== '') {
+                params.is_active = empStatus;
+            }
+            const res = await salaryStructureApi.getEmployees(recordId, params);
+            const list = res?.results || res?.data?.results || (Array.isArray(res) ? res : []);
             setAssignedEmployees(Array.isArray(list) ? list : []);
+            setEmpPagination({
+                count: res?.count ?? (Array.isArray(list) ? list.length : 0),
+                total_pages: res?.total_pages ?? 1,
+                current_page: res?.current_page ?? empPage,
+                page_size: res?.page_size ?? empPageSize,
+                next: res?.next ?? null,
+                previous: res?.previous ?? null,
+            });
         } catch (e) {
             console.warn('Could not fetch assigned employees list:', e);
+            setAssignedEmployees([]);
         } finally {
             setEmployeesLoading(false);
         }
-    }, [recordId]);
+    }, [recordId, empPage, empPageSize, debouncedEmpSearch, empStatus]);
 
     useEffect(() => {
         fetchAssignedEmployees();
     }, [fetchAssignedEmployees]);
 
-    const effectiveEmployeesList = useMemo(() => {
-        if (Array.isArray(details?.assigned_employees) && details.assigned_employees.length > 0) {
-            return details.assigned_employees;
-        }
-        if (Array.isArray(details?.employees) && details.employees.length > 0) {
-            return details.employees;
-        }
-        return assignedEmployees;
-    }, [details, assignedEmployees]);
+    const effectiveEmployeesList = assignedEmployees;
+
+    const handleSearchChange = (val) => {
+        setEmpSearch(val);
+        setEmpPage(1);
+    };
+
+    const handleStatusChange = (val) => {
+        setEmpStatus(val);
+        setEmpPage(1);
+    };
 
     const handleOpenRemoveModal = (empList = null) => {
         if (empList && empList.length > 0) {
             setEmployeesToRemove(empList);
         } else if (selectedRowIds.length > 0) {
             const selected = effectiveEmployeesList.filter((e) =>
-                selectedRowIds.includes(e.employee_id || e.employee || e.id)
+                selectedRowIds.includes(e.employee_code || e.employee || e.employee_id || e.id)
             );
             setEmployeesToRemove(selected);
         } else {
@@ -114,23 +156,25 @@ export default function SalaryStructureDetailsPage() {
 
     const handleRemoveSelected = () => {
         const selected = effectiveEmployeesList.filter((e) =>
-            selectedRowIds.includes(e.employee_id || e.employee || e.id)
+            selectedRowIds.includes(e.employee_code || e.employee || e.employee_id || e.id)
         );
         handleOpenRemoveModal(selected);
     };
 
-    const handleToggleSelectRow = (empId) => {
+    const handleToggleSelectRow = (empCode) => {
         setSelectedRowIds((prev) =>
-            prev.includes(empId) ? prev.filter((id) => id !== empId) : [...prev, empId]
+            prev.includes(empCode) ? prev.filter((id) => id !== empCode) : [...prev, empCode]
         );
     };
 
     const handleToggleSelectAll = () => {
-        if (selectedRowIds.length === effectiveEmployeesList.length) {
+        if (selectedRowIds.length === effectiveEmployeesList.length && effectiveEmployeesList.length > 0) {
             setSelectedRowIds([]);
         } else {
             setSelectedRowIds(
-                effectiveEmployeesList.map((e) => e.employee_id || e.employee || e.id).filter(Boolean)
+                effectiveEmployeesList
+                    .map((e) => e.employee_code || e.employee || e.employee_id || e.id)
+                    .filter(Boolean)
             );
         }
     };
@@ -551,10 +595,27 @@ export default function SalaryStructureDetailsPage() {
                                     Assigned Employees
                                 </h5>
                                 <Badge bg="primary" className="bg-opacity-10 text-primary border border-primary border-opacity-25 fs-11">
-                                    {effectiveEmployeesList.length}
+                                    {empPagination.count ?? effectiveEmployeesList.length}
                                 </Badge>
                             </div>
-                            <div className="d-flex align-items-center gap-2">
+                            <div className="d-flex align-items-center gap-2 flex-wrap">
+                                <TableSearch
+                                    value={empSearch}
+                                    onChange={handleSearchChange}
+                                    placeholder="Search name or ID..."
+                                    width={210}
+                                />
+                                <Form.Select
+                                    size="sm"
+                                    className="w-auto fs-12"
+                                    value={empStatus}
+                                    onChange={(e) => handleStatusChange(e.target.value)}
+                                    style={{ minWidth: '110px' }}
+                                >
+                                    <option value="">All Status</option>
+                                    <option value="true">Active</option>
+                                    <option value="false">Inactive</option>
+                                </Form.Select>
                                 <AppButton
                                     size="sm"
                                     variant="primary"
@@ -583,7 +644,7 @@ export default function SalaryStructureDetailsPage() {
                                         icon="solar:user-minus-broken"
                                         onClick={() => handleOpenRemoveModal(effectiveEmployeesList)}
                                     >
-                                        Remove Employees
+                                        Remove All
                                     </AppButton>
                                 )}
                             </div>
@@ -621,36 +682,41 @@ export default function SalaryStructureDetailsPage() {
                                         </thead>
                                         <tbody>
                                             {effectiveEmployeesList.map((emp, index) => {
-                                                const empId = emp.employee_id || emp.employee || emp.id;
+                                                const empCode = emp.employee_code || emp.employee || emp.employee_id || emp.id;
                                                 const empName =
                                                     emp.employee_full_name ||
                                                     emp.full_name ||
                                                     [emp.employee_first_name, emp.employee_last_name].filter(Boolean).join(' ') ||
                                                     '—';
-                                                const isSelected = selectedRowIds.includes(empId);
+                                                const isSelected = selectedRowIds.includes(empCode);
                                                 const assignedSalary =
+                                                    emp.base_salary ||
                                                     emp.custom_base_salary ||
+                                                    emp.hourly_rate ||
                                                     emp.custom_hourly_rate ||
                                                     (isHourly ? details?.hourly_rate : details?.base_salary);
                                                 return (
-                                                    <tr key={empId || index}>
+                                                    <tr key={emp.id || empCode || index}>
                                                         <td>
                                                             <Form.Check
                                                                 type="checkbox"
                                                                 checked={isSelected}
-                                                                onChange={() => handleToggleSelectRow(empId)}
+                                                                onChange={() => handleToggleSelectRow(empCode)}
                                                             />
                                                         </td>
                                                         <td>
                                                             <Link
-                                                                href={`/employees/${empId}`}
+                                                                href={`/employees/${empCode}`}
                                                                 className="font-monospace fw-semibold text-primary px-2 py-1 rounded bg-primary-subtle text-decoration-none d-inline-block fs-12"
                                                             >
-                                                                {empId}
+                                                                {empCode}
                                                             </Link>
                                                         </td>
                                                         <td>
                                                             <span className="fw-semibold text-dark">{empName}</span>
+                                                            {emp.company_name && emp.company_name !== details?.company_name && (
+                                                                <div className="fs-11 text-muted">{emp.company_name}</div>
+                                                            )}
                                                         </td>
                                                         <td className="font-monospace text-muted fs-12">
                                                             {emp.effective_from ? formatDateText(emp.effective_from) : '—'}
@@ -685,24 +751,73 @@ export default function SalaryStructureDetailsPage() {
                                         icon="solar:users-group-two-rounded-broken"
                                         className="fs-48 text-muted opacity-50 mb-2 d-block mx-auto"
                                     />
-                                    <h6 className="text-dark fw-semibold mb-1">
-                                        No employees assigned to this structure
-                                    </h6>
-                                    <p className="text-muted fs-12 mb-3">
-                                        Assign employees to this salary structure to configure their compensation.
-                                    </p>
-                                    <AppButton
-                                        size="sm"
-                                        variant="primary"
-                                        pill
-                                        icon="solar:user-plus-broken"
-                                        onClick={assignModal.show}
-                                    >
-                                        Assign Employees
-                                    </AppButton>
+                                    {empSearch || empStatus !== '' ? (
+                                        <>
+                                            <h6 className="text-dark fw-semibold mb-1">
+                                                No matching employees found
+                                            </h6>
+                                            <p className="text-muted fs-12 mb-3">
+                                                Try adjusting your search query or status filter.
+                                            </p>
+                                            <AppButton
+                                                size="sm"
+                                                variant="outline-secondary"
+                                                pill
+                                                icon="solar:restart-broken"
+                                                onClick={() => {
+                                                    setEmpSearch('');
+                                                    setEmpStatus('');
+                                                    setEmpPage(1);
+                                                }}
+                                            >
+                                                Clear Filters
+                                            </AppButton>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <h6 className="text-dark fw-semibold mb-1">
+                                                No employees assigned to this structure
+                                            </h6>
+                                            <p className="text-muted fs-12 mb-3">
+                                                Assign employees to this salary structure to configure their compensation.
+                                            </p>
+                                            <AppButton
+                                                size="sm"
+                                                variant="primary"
+                                                pill
+                                                icon="solar:user-plus-broken"
+                                                onClick={assignModal.show}
+                                            >
+                                                Assign Employees
+                                            </AppButton>
+                                        </>
+                                    )}
                                 </div>
                             )}
                         </CardBody>
+                        {empPagination.count > 0 && (
+                            <div className="card-footer py-2 bg-transparent border-top d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                <span className="text-muted fs-12">
+                                    Showing {assignedEmployees.length > 0 ? ((empPagination.current_page - 1) * empPageSize) + 1 : 0} to{' '}
+                                    {Math.min(empPagination.current_page * empPageSize, empPagination.count)} of{' '}
+                                    {empPagination.count} employee{empPagination.count !== 1 ? 's' : ''}
+                                </span>
+                                <PaginationBar
+                                    info={{
+                                        currentPage: empPagination.current_page || empPage,
+                                        totalPage: empPagination.total_pages || 1,
+                                        previousPage: empPagination.previous,
+                                        nextPage: empPagination.next,
+                                    }}
+                                    pageSize={empPageSize}
+                                    onPage={(newPage) => setEmpPage(newPage)}
+                                    onPageSizeChange={(newSize) => {
+                                        setEmpPageSize(newSize);
+                                        setEmpPage(1);
+                                    }}
+                                />
+                            </div>
+                        )}
                     </Card>
                 </Col>
             </Row>
@@ -773,7 +888,7 @@ export default function SalaryStructureDetailsPage() {
                 salaryType={details?.salary_type}
                 defaultRate={isHourly ? details?.hourly_rate : details?.base_salary}
                 alreadyAssignedEmployeeIds={effectiveEmployeesList.map(
-                    (e) => String(e.employee_id || e.employee || e.id)
+                    (e) => String(e.employee_code || e.employee || e.employee_id || e.id)
                 )}
                 onSuccess={() => {
                     loadDetails();

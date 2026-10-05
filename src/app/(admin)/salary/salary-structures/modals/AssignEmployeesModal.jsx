@@ -83,7 +83,7 @@ const AssignEmployeesModal = ({
     // Checkbox items formatting for SearchableCheckboxList
     const employeeCheckboxItems = useMemo(() => {
         return employeesList.map((emp) => {
-            const empId = emp.employee_id || emp.id;
+            const empId = emp.employee_code || emp.employee_id || emp.employee || emp.id;
             const fullName =
                 emp.employee_full_name ||
                 emp.full_name ||
