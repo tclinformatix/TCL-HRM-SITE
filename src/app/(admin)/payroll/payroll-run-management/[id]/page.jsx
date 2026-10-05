@@ -322,6 +322,10 @@ const PayrollRunDetailsPage = () => {
                     'warning'
                 );
                 calculateModal.hide();
+                // This path stays on the page, so the run has to be re-read: otherwise
+                // its totals and the saved calculation settings (the skip-loan and
+                // rebate lists the Calculate modal opens with) are the pre-run ones.
+                await loadDetails(true);
                 return;
             }
 
