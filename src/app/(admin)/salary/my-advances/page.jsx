@@ -97,9 +97,15 @@ const MyAdvancesPage = () => {
     setSubmitting(true)
     setFormErrors({})
     try {
-      await employeeSalaryAdvanceRequestApi.create(formData)
+      const created = await employeeSalaryAdvanceRequestApi.create(formData)
       showToast('Advance request created. Submit it when you are ready for approval.', 'success')
       createModal.hide()
+      // Land on the new request's details page; fall back to the pending tab
+      // if the response carried no id.
+      if (created?.id) {
+        openDetails(created.id)
+        return
+      }
       setActiveTab('pending')
       await loadPortfolio()
     } catch (err) {
@@ -323,6 +329,8 @@ const MyAdvancesPage = () => {
                 onSubmit={handleSubmitForApproval}
                 onDelete={handleDelete}
                 onView={(row) => openDetails(row.id)}
+                // Advances have no loan type and the portfolio carries no purpose.
+                showType={false}
                 canUpdate={can.update}
                 canSubmit={can.submit}
                 canDelete={can.delete}
