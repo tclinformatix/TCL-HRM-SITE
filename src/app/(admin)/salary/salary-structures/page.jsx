@@ -22,6 +22,7 @@ import { useSalaryStructureTableConfig } from './hooks/useSalaryStructureTableCo
 import CreateSalaryStructureModal from './modals/CreateSalaryStructureModal';
 import CloneSalaryStructureModal from './modals/CloneSalaryStructureModal';
 import SalaryBreakdownModal from './modals/SalaryBreakdownModal';
+import ValidateSalaryStructureModal from './modals/ValidateSalaryStructureModal';
 
 const FEATURE_NAME = 'salary-structures';
 
@@ -135,9 +136,11 @@ export default function SalaryStructuresPage() {
     const createModal = useModal();
     const cloneModal = useModal();
     const breakdownModal = useModal();
+    const validateModal = useModal();
     const [submitting, setSubmitting] = useState(false);
     const [selectedStructureToClone, setSelectedStructureToClone] = useState(null);
     const [selectedStructureForBreakdown, setSelectedStructureForBreakdown] = useState(null);
+    const [selectedStructureForValidation, setSelectedStructureForValidation] = useState(null);
 
     const recordActions = useRecordActions({
         modelName: 'Salary Structure',
@@ -160,11 +163,17 @@ export default function SalaryStructuresPage() {
         breakdownModal.show();
     };
 
-    // 7. Table Configuration (View Details, Breakdown, Clone, Record History - Edit and Delete handled in Details Page)
+    const handleValidateClick = (row) => {
+        setSelectedStructureForValidation(row);
+        validateModal.show();
+    };
+
+    // 7. Table Configuration (View Details, Breakdown, Validate, Clone, Record History - Edit and Delete handled in Details Page)
     const { columns, actions } = useSalaryStructureTableConfig({
         can,
         onView: (row) => router.push(`/salary/salary-structures/${row.id}`),
         onBreakdown: handleBreakdownClick,
+        onValidate: handleValidateClick,
         onClone: handleCloneClick,
         onHistory: recordActions.recordHistoryModal.show,
     });
@@ -290,6 +299,17 @@ export default function SalaryStructuresPage() {
                     }}
                     structureId={selectedStructureForBreakdown?.id}
                     initialStructure={selectedStructureForBreakdown}
+                />
+
+                {/* Salary Structure Validation Modal Dialog */}
+                <ValidateSalaryStructureModal
+                    show={validateModal.open}
+                    onHide={() => {
+                        validateModal.hide();
+                        setSelectedStructureForValidation(null);
+                    }}
+                    structureId={selectedStructureForValidation?.id}
+                    structureName={selectedStructureForValidation?.structure_name}
                 />
 
                 {/* Global Delete Confirm & History Modals */}

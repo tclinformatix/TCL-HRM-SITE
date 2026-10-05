@@ -267,6 +267,18 @@ export const salaryStructureApi = {
     },
 
     /**
+     * Validate a salary structure.
+     * GET /api/service_payroll/salary-structures/{pk}/validate/
+     */
+    validate: async (pk) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-structures/${pk}/validate/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Delete a salary structure.
      */
     delete: async (pk) => {

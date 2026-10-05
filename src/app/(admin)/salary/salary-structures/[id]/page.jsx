@@ -20,6 +20,7 @@ import { salaryStructureApi } from '../utils/salaryStructureApi';
 import EditSalaryStructureModal from '../modals/EditSalaryStructureModal';
 import CloneSalaryStructureModal from '../modals/CloneSalaryStructureModal';
 import SalaryBreakdownModal from '../modals/SalaryBreakdownModal';
+import ValidateSalaryStructureModal from '../modals/ValidateSalaryStructureModal';
 
 const FEATURE_NAME = 'salary-structures';
 
@@ -47,6 +48,7 @@ export default function SalaryStructureDetailsPage() {
     const editModal = useModal();
     const cloneModal = useModal();
     const breakdownModal = useModal();
+    const validateModal = useModal();
 
     // 3. Load Details
     const loadDetails = useCallback(async () => {
@@ -189,6 +191,13 @@ export default function SalaryStructureDetailsPage() {
                 }}
                 historyFetchData={() => salaryStructureApi.getHistory(recordId)}
                 extraActions={[
+                    {
+                        key: 'validate',
+                        label: 'Validate Structure',
+                        icon: 'solar:shield-check-broken',
+                        variant: 'outline-info',
+                        onClick: () => validateModal.show(),
+                    },
                     {
                         key: 'breakdown',
                         label: 'Salary Breakdown',
@@ -439,6 +448,14 @@ export default function SalaryStructureDetailsPage() {
                 onHide={breakdownModal.hide}
                 structureId={recordId}
                 initialStructure={details}
+            />
+
+            {/* Salary Structure Validation Modal Dialog */}
+            <ValidateSalaryStructureModal
+                show={validateModal.open}
+                onHide={validateModal.hide}
+                structureId={recordId}
+                structureName={details?.structure_name}
             />
         </PageAccessGuard>
     );

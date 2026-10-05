@@ -8,6 +8,7 @@ export const useSalaryStructureTableConfig = ({
     can = {},
     onView,
     onBreakdown,
+    onValidate,
     onClone,
     onHistory,
 }) => {
@@ -156,6 +157,12 @@ export const useSalaryStructureTableConfig = ({
                 onClick: (row) => onBreakdown?.(row),
             },
             {
+                key: 'validate',
+                label: 'Validate Structure',
+                icon: 'solar:shield-check-broken',
+                onClick: (row) => onValidate?.(row),
+            },
+            {
                 key: 'clone',
                 label: 'Clone Structure',
                 icon: 'solar:copy-broken',
@@ -170,7 +177,7 @@ export const useSalaryStructureTableConfig = ({
                 onClick: (row) => onHistory?.(row),
             },
         ],
-        [can, onView, onBreakdown, onClone, onHistory]
+        [can, onView, onBreakdown, onValidate, onClone, onHistory]
     );
 
     return { columns, actions };
