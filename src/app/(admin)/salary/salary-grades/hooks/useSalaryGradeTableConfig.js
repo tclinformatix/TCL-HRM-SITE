@@ -82,21 +82,6 @@ export const useSalaryGradeTableConfig = ({
                     return <StatusBadge value={isActive ? 'active' : 'inactive'} />;
                 },
             },
-            {
-                key: 'created_at',
-                label: 'Created At',
-                align: 'center',
-                headerClassName: 'text-center',
-                className: 'text-center',
-                render: (val, row) => {
-                    const dateVal = val ?? row?.created_at;
-                    return (
-                        <span className="text-muted fs-12 font-monospace">
-                            {dateVal ? formatDateText(dateVal) : '—'}
-                        </span>
-                    );
-                },
-            },
         ],
         []
     );
