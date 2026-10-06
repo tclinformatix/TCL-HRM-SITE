@@ -36,34 +36,59 @@ const AssignEmployeesModal = ({
     const [remarks, setRemarks] = useState('');
 
     const [employeesList, setEmployeesList] = useState([]);
+    const [employeesPage, setEmployeesPage] = useState(1);
+    const [employeesHasMore, setEmployeesHasMore] = useState(false);
+    const [employeesSearchTerm, setEmployeesSearchTerm] = useState('');
     const [loadingEmployees, setLoadingEmployees] = useState(false);
+    const [loadingMoreEmployees, setLoadingMoreEmployees] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [errors, setErrors] = useState({});
 
     const isHourly = salaryType === 'HOURLY';
 
-    // Fetch company employees for selection
-    const fetchCompanyEmployees = useCallback(async (compId) => {
+    // Fetch company employees for selection (with pagination and server-side search)
+    const fetchCompanyEmployees = useCallback(async (compId, page = 1, search = '', append = false) => {
         if (!compId) {
             setEmployeesList([]);
+            setEmployeesHasMore(false);
             return;
         }
-        setLoadingEmployees(true);
+        if (append) {
+            setLoadingMoreEmployees(true);
+        } else {
+            setLoadingEmployees(true);
+        }
         try {
-            const res = await salaryStructureApi.getUtils({
+            const params = {
                 company_id: compId,
                 employee: 'true',
+                employees_page: page,
+            };
+            if (search) {
+                params.employee_search = search;
+            }
+            const res = await salaryStructureApi.getUtils(params);
+            const employeeData = res?.employees || res?.employee;
+            const newEmps =
+                employeeData?.results ||
+                (Array.isArray(employeeData) ? employeeData : []);
+            const hasNext = Boolean(employeeData?.next);
+
+            setEmployeesHasMore(hasNext);
+            setEmployeesPage(page);
+
+            setEmployeesList((prev) => {
+                if (!append) return newEmps;
+                const getEmpId = (e) => String(e.employee_code || e.employee_id || e.employee || e.id);
+                const existingIds = new Set(prev.map(getEmpId));
+                const filteredNew = newEmps.filter((e) => !existingIds.has(getEmpId(e)));
+                return [...prev, ...filteredNew];
             });
-            const emps =
-                res?.employees?.results ||
-                res?.employee?.results ||
-                (Array.isArray(res?.employees) ? res.employees : []) ||
-                (Array.isArray(res?.employee) ? res.employee : []);
-            setEmployeesList(emps);
         } catch (err) {
             console.error('Failed to load company employees for assignment:', err);
         } finally {
             setLoadingEmployees(false);
+            setLoadingMoreEmployees(false);
         }
     }, []);
 
@@ -75,11 +100,30 @@ const AssignEmployeesModal = ({
             setCustomSalary('');
             setRemarks('');
             setErrors({});
+            setEmployeesSearchTerm('');
+            setEmployeesPage(1);
             if (companyId) {
-                fetchCompanyEmployees(companyId);
+                fetchCompanyEmployees(companyId, 1, '', false);
+            } else {
+                setEmployeesList([]);
+                setEmployeesHasMore(false);
             }
         }
     }, [show, companyId, fetchCompanyEmployees]);
+
+    const handleSearchChange = useCallback((searchTerm) => {
+        setEmployeesSearchTerm(searchTerm);
+        setEmployeesPage(1);
+        if (companyId) {
+            fetchCompanyEmployees(companyId, 1, searchTerm, false);
+        }
+    }, [companyId, fetchCompanyEmployees]);
+
+    const handleLoadMore = useCallback(() => {
+        if (loadingMoreEmployees || !employeesHasMore || !companyId) return;
+        const nextPage = employeesPage + 1;
+        fetchCompanyEmployees(companyId, nextPage, employeesSearchTerm, true);
+    }, [loadingMoreEmployees, employeesHasMore, companyId, employeesPage, employeesSearchTerm, fetchCompanyEmployees]);
 
     // Checkbox items formatting for SearchableCheckboxList
     const employeeCheckboxItems = useMemo(() => {
@@ -216,6 +260,10 @@ const AssignEmployeesModal = ({
                         onSelectAll={handleSelectAll}
                         loading={loadingEmployees}
                         placeholder="Search employees by name, ID, or designation..."
+                        hasMore={employeesHasMore}
+                        onLoadMore={handleLoadMore}
+                        loadMoreLoading={loadingMoreEmployees}
+                        onSearchChange={handleSearchChange}
                         emptyText={
                             !companyId
                                 ? 'No company associated with this structure.'

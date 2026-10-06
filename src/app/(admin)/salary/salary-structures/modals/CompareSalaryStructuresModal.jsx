@@ -86,7 +86,7 @@ const CompareSalaryStructuresModal = ({
             nextIds = selectedIds.filter((id) => id !== idNum);
         } else {
             if (selectedIds.length >= 4) {
-                showToast('You can compare a maximum of 4 structures simultaneously.', 'info');
+                showToast('You can compare a maximum of 4 structures simultaneously.', 'warning');
                 return;
             }
             nextIds = [...selectedIds, idNum];
@@ -94,6 +94,28 @@ const CompareSalaryStructuresModal = ({
         setSelectedIds(nextIds);
         if (nextIds.length >= 2) {
             runComparison(nextIds, baseSalaryInput);
+        }
+    };
+
+    const handleSelectAll = (ids, select) => {
+        if (!select) {
+            // Deselect All: clear all selected IDs
+            setSelectedIds([]);
+            return;
+        }
+
+        // Select All: select up to 4 structures
+        const numericIds = (ids || []).map(Number);
+        const combined = Array.from(new Set([...selectedIds, ...numericIds]));
+        const capped = combined.slice(0, 4);
+
+        if (combined.length > 4) {
+            showToast('You can compare a maximum of 4 structures simultaneously. Selected first 4.', 'warning');
+        }
+
+        setSelectedIds(capped);
+        if (capped.length >= 2) {
+            runComparison(capped, baseSalaryInput);
         }
     };
 
@@ -165,6 +187,7 @@ const CompareSalaryStructuresModal = ({
                             items={checkboxItems}
                             selectedIds={selectedIds.map(String)}
                             onToggle={handleToggleStructure}
+                            onSelectAll={handleSelectAll}
                             placeholder="Search salary structures..."
                             emptyText="No salary structures found"
                             disabled={loading || availableStructures.length === 0}

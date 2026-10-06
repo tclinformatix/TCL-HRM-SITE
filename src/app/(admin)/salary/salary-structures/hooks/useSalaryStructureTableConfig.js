@@ -133,7 +133,7 @@ export const useSalaryStructureTableConfig = ({
                 render: (value, row) => {
                     const record = row || {};
                     const isActive = value !== undefined ? value : record.is_active;
-                    return <StatusBadge status={isActive ? 'ACTIVE' : 'INACTIVE'} />;
+                    return <StatusBadge value={isActive ? 'active' : 'inactive'} />;
                 },
             },
         ],

@@ -67,8 +67,8 @@ const ValidateSalaryStructureModal = ({
                     <div
                         className={`p-3 rounded border d-flex align-items-center justify-content-between ${
                             isValid
-                                ? 'bg-success bg-opacity-10 border-success-subtle text-white'
-                                : 'bg-danger bg-opacity-10 border-danger-subtle text-white'
+                                ? 'bg-success bg-opacity-10 border-success-subtle'
+                                : 'bg-danger bg-opacity-10 border-danger-subtle'
                         }`}
                     >
                         <div className="d-flex align-items-center gap-2">
@@ -77,10 +77,10 @@ const ValidateSalaryStructureModal = ({
                                 className={`fs-24 flex-shrink-0 ${isValid ? 'text-success' : 'text-danger'}`}
                             />
                             <div>
-                                <h6 className="mb-0 fw-semibold text-white">
+                                <h6 className={`mb-0 fw-semibold ${isValid ? 'text-success' : 'text-danger'}`}>
                                     {isValid ? 'Salary Structure is Valid' : 'Salary Structure Has Validation Errors'}
                                 </h6>
-                                <div className="text-light-emphasis fs-12 mt-0.5">
+                                <div className="text-secondary fs-12 mt-0.5">
                                     {isValid
                                         ? 'Structure configuration satisfies baseline calculation rules.'
                                         : 'Please resolve the errors below before using this structure.'}
@@ -110,10 +110,10 @@ const ValidateSalaryStructureModal = ({
                                 {errors.map((err, index) => (
                                     <div
                                         key={index}
-                                        className="d-flex align-items-start gap-2 p-2.5 bg-danger bg-opacity-10 text-white fs-12 border-bottom border-danger-subtle"
+                                        className="d-flex align-items-start gap-2 p-2.5 bg-danger bg-opacity-10 fs-12 border-bottom border-danger-subtle"
                                     >
                                         <IconifyIcon icon="solar:close-circle-linear" className="fs-16 text-danger mt-0.5 flex-shrink-0" />
-                                        <span className="text-white">{typeof err === 'string' ? err : JSON.stringify(err)}</span>
+                                        <span className="text-danger-emphasis fw-medium">{typeof err === 'string' ? err : JSON.stringify(err)}</span>
                                     </div>
                                 ))}
                             </div>
