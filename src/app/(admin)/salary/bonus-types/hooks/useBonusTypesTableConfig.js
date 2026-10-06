@@ -10,23 +10,29 @@ export const useBonusTypesTableConfig = ({
 }) => {
     const columns = useMemo(
         () => [
+
+            {
+                key: 'bonus_code',
+                label: 'Bonus Code',
+                copyable: true,
+                render: (value, row) => {
+                    const record = row || {};
+                    const code = value || record.bonus_code;
+                    if (!code) return <span className="text-muted">—</span>;
+                    return (
+                        <span className="badge bg-light text-dark border font-monospace fs-11 px-2 py-1">
+                            {code}
+                        </span>
+                    );
+                },
+            },
             {
                 key: 'bonus_name',
-                label: 'Bonus Name & Code',
+                label: 'Bonus Name',
                 render: (value, row) => {
                     const record = row || {};
                     const name = value || record.bonus_name || '—';
-                    const code = record.bonus_code || '';
-                    return (
-                        <div className="d-flex flex-column py-1">
-                            <span className="fw-semibold text-primary">{name}</span>
-                            {code ? (
-                                <span className="font-monospace text-muted fs-11 mt-1">
-                                    {code}
-                                </span>
-                            ) : null}
-                        </div>
-                    );
+                    return <span className="fw-semibold text-primary">{name}</span>;
                 },
             },
             {
@@ -37,9 +43,9 @@ export const useBonusTypesTableConfig = ({
                     const type = value || record.calculation_type;
                     const display = record.calculation_type_display || (
                         type === 'FIXED' ? 'Fixed Amount' :
-                        type === 'PERCENTAGE' ? 'Percentage of Salary' :
-                        type === 'PERFORMANCE' ? 'Performance Based' :
-                        type || '—'
+                            type === 'PERCENTAGE' ? 'Percentage of Salary' :
+                                type === 'PERFORMANCE' ? 'Performance Based' :
+                                    type || '—'
                     );
 
                     let badgeClass = 'bg-primary-subtle text-primary border-primary-subtle';
@@ -100,13 +106,6 @@ export const useBonusTypesTableConfig = ({
                                 </span>
                             );
                         }
-                        if (record.percentage) {
-                            return (
-                                <span className="badge bg-purple-subtle text-purple border border-purple-subtle font-monospace fs-12 px-2 py-1">
-                                    {record.percentage}%
-                                </span>
-                            );
-                        }
                         return <span className="text-muted fst-italic fs-12">Performance Based</span>;
                     }
 
@@ -155,7 +154,7 @@ export const useBonusTypesTableConfig = ({
                 render: (value, row) => {
                     const record = row || {};
                     const isActive = value !== undefined ? value : record.is_active;
-                    return <StatusBadge status={isActive ? 'ACTIVE' : 'INACTIVE'} />;
+                    return <StatusBadge value={isActive ? 'active' : 'inactive'} />;
                 },
             },
         ],
@@ -175,9 +174,7 @@ export const useBonusTypesTableConfig = ({
             },
             {
                 key: 'history',
-                label: 'Audit History',
-                icon: 'solar:history-broken',
-                hidden: can && !can.auditView,
+                visible: can.auditView,
                 onClick: (row) => onHistory?.(row),
             },
         ],

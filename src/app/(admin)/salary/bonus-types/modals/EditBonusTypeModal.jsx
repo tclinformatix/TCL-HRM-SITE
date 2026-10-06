@@ -55,7 +55,7 @@ export default function EditBonusTypeModal({
         setFormData((prev) => {
             const next = { ...prev, [field]: value };
             if (field === 'calculation_type') {
-                if (value === 'FIXED') {
+                if (value === 'FIXED' || value === 'PERFORMANCE') {
                     next.percentage = '';
                 } else if (value === 'PERCENTAGE') {
                     next.default_amount = '';
@@ -107,7 +107,7 @@ export default function EditBonusTypeModal({
             bonus_name: formData.bonus_name.trim(),
             calculation_type: formData.calculation_type,
             default_amount: formData.calculation_type === 'PERCENTAGE' ? null : (formData.default_amount ? formData.default_amount : null),
-            percentage: formData.calculation_type === 'FIXED' ? null : (formData.percentage ? formData.percentage : null),
+            percentage: formData.calculation_type === 'PERCENTAGE' ? (formData.percentage ? formData.percentage : null) : null,
             is_taxable: Boolean(formData.is_taxable),
             is_recurring: Boolean(formData.is_recurring),
             is_active: Boolean(formData.is_active),
@@ -252,43 +252,27 @@ export default function EditBonusTypeModal({
                         </Col>
                     )}
 
-                    {/* Optional Baseline fields for PERFORMANCE */}
+                    {/* Optional Baseline Amount for PERFORMANCE */}
                     {formData.calculation_type === 'PERFORMANCE' && (
-                        <>
-                            <Col md={6}>
-                                <Form.Group controlId="edit_perf_amount">
-                                    <Form.Label className="fw-semibold">Baseline Amount (Optional)</Form.Label>
-                                    <InputGroup>
-                                        <InputGroup.Text className="bg-light font-monospace fw-semibold">৳</InputGroup.Text>
-                                        <Form.Control
-                                            type="number"
-                                            step="0.01"
-                                            min="0"
-                                            placeholder="0.00"
-                                            value={formData.default_amount}
-                                            onChange={(e) => handleChange('default_amount', e.target.value)}
-                                        />
-                                    </InputGroup>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group controlId="edit_perf_pct">
-                                    <Form.Label className="fw-semibold">Baseline Percentage (Optional)</Form.Label>
-                                    <InputGroup>
-                                        <Form.Control
-                                            type="number"
-                                            step="0.01"
-                                            min="0"
-                                            max="100"
-                                            placeholder="e.g. 100"
-                                            value={formData.percentage}
-                                            onChange={(e) => handleChange('percentage', e.target.value)}
-                                        />
-                                        <InputGroup.Text className="bg-light fw-semibold">%</InputGroup.Text>
-                                    </InputGroup>
-                                </Form.Group>
-                            </Col>
-                        </>
+                        <Col md={6}>
+                            <Form.Group controlId="edit_perf_amount">
+                                <Form.Label className="fw-semibold">Baseline Amount (Optional)</Form.Label>
+                                <InputGroup>
+                                    <InputGroup.Text className="bg-light font-monospace fw-semibold">৳</InputGroup.Text>
+                                    <Form.Control
+                                        type="number"
+                                        step="0.01"
+                                        min="0"
+                                        placeholder="0.00"
+                                        value={formData.default_amount}
+                                        onChange={(e) => handleChange('default_amount', e.target.value)}
+                                    />
+                                </InputGroup>
+                                <Form.Text className="text-muted fs-11">
+                                    Disbursed based on employee evaluation and performance scores.
+                                </Form.Text>
+                            </Form.Group>
+                        </Col>
                     )}
 
                     {/* Policy Rules & Flags */}

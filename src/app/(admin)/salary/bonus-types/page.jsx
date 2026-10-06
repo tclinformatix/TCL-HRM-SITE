@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
@@ -39,6 +40,7 @@ export default function BonusTypesPage() {
         'audit-view-model',
     ]);
 
+    const router = useRouter();
     const [calculationTypeOptions, setCalculationTypeOptions] = useState(DEFAULT_CALC_OPTIONS);
 
     // 2. Global Company Filter Context
@@ -155,10 +157,15 @@ export default function BonusTypesPage() {
     const handleCreate = async (payload) => {
         setSubmitting(true);
         try {
-            await bonusTypesApi.create(payload);
+            const created = await bonusTypesApi.create(payload);
             showToast('Bonus type created successfully.', 'success');
             createModal.hide();
-            fetchList(company, pageNo, pageSize, activeFilters);
+            const newId = created?.id || created?.pk;
+            if (newId) {
+                router.push(`/salary/bonus-types/${newId}`);
+            } else {
+                fetchList(company, pageNo, pageSize, activeFilters);
+            }
         } catch (err) {
             showToast(err.message || 'Failed to create bonus type.', 'danger');
         } finally {

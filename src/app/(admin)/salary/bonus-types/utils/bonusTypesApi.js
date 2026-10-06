@@ -156,8 +156,6 @@ export const bonusTypesApi = {
                     ? data.percentage !== null && data.percentage !== undefined && data.percentage !== ''
                         ? String(data.percentage).trim()
                         : null
-                    : calcType === 'PERFORMANCE' && data.percentage
-                    ? String(data.percentage).trim()
                     : null,
             is_taxable: Boolean(data.is_taxable ?? true),
             is_recurring: Boolean(data.is_recurring ?? false),
@@ -196,8 +194,6 @@ export const bonusTypesApi = {
                     ? data.percentage !== null && data.percentage !== undefined && data.percentage !== ''
                         ? String(data.percentage).trim()
                         : null
-                    : calcType === 'PERFORMANCE' && data.percentage
-                    ? String(data.percentage).trim()
                     : null,
             is_taxable: Boolean(data.is_taxable ?? true),
             is_recurring: Boolean(data.is_recurring ?? false),

@@ -20,22 +20,6 @@ import EditBonusTypeModal from '../modals/EditBonusTypeModal';
 
 const FEATURE_NAME = 'bonus-types';
 
-const formatDateTime = (dateStr) => {
-    if (!dateStr) return '—';
-    try {
-        const d = new Date(dateStr);
-        return d.toLocaleString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        });
-    } catch {
-        return String(dateStr);
-    }
-};
-
 export default function BonusTypeDetailsPage() {
     const params = useParams();
     const router = useRouter();
@@ -111,9 +95,8 @@ export default function BonusTypeDetailsPage() {
         }
     };
 
-    // Handle Delete Navigation
+    // Handle Delete Navigation (DetailsActionsRenderer already triggers the success toast)
     const handleDeleteSuccess = () => {
-        showToast('Bonus type deleted successfully.', 'success');
         router.push('/salary/bonus-types');
     };
 
@@ -149,23 +132,27 @@ export default function BonusTypeDetailsPage() {
         ? `${details.percentage}% of Base Salary`
         : details.default_amount
         ? details.amount_display ? `৳${details.amount_display}` : formatCurrency(details.default_amount)
-        : details.percentage
-        ? `${details.percentage}%`
-        : 'Performance Based (Variable)';
+        : 'Performance Based';
+
+    const companyName = details?.company_details?.name || '—';
+    const bonusCode = details?.bonus_code || '—';
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <PageTitle title={`Bonus Type: ${details.bonus_name}`} />
+            <PageTitle title="Bonus Type Details" />
 
             {/* Standard Details Page Header */}
             <DetailsPageHeader
-                record={details}
-                displayTitle={details.bonus_name}
-                resolvedSubTitle={details.bonus_code || `Bonus Type #${details.id}`}
+                record={{
+                    ...details,
+                    name: details?.bonus_name,
+                }}
+                title={details?.bonus_name || 'Bonus Type'}
+                subTitle={`Code: ${bonusCode} • Company: ${companyName}`}
                 can={can}
                 canUpdate={can.update}
                 canDelete={can.delete}
-                customStatus={details.is_active ? 'ACTIVE' : 'INACTIVE'}
+                customStatus={details?.is_active ? 'ACTIVE' : 'INACTIVE'}
                 api={bonusTypesApi}
                 modelName="Bonus Type"
                 fallbackUrl="/salary/bonus-types"
@@ -281,18 +268,7 @@ export default function BonusTypeDetailsPage() {
                             xl={4}
                             lg={4}
                             md={6}
-                        >
-                            <div className="d-flex align-items-center gap-2">
-                                <span className="fw-semibold text-dark fs-13">
-                                    {details.company_details?.name || '—'}
-                                </span>
-                                {details.company_details?.short_name && (
-                                    <Badge bg="light" text="dark" className="border font-monospace fs-11">
-                                        {details.company_details.short_name}
-                                    </Badge>
-                                )}
-                            </div>
-                        </DetailsField>
+                        />
 
                         <DetailsField
                             label="Bonus Name"
@@ -342,24 +318,14 @@ export default function BonusTypeDetailsPage() {
                         )}
 
                         {isPerformance && (
-                            <>
-                                <DetailsField
-                                    label="Baseline Amount"
-                                    value={details.default_amount ? (details.amount_display ? `৳${details.amount_display}` : formatCurrency(details.default_amount)) : '—'}
-                                    fontMonospace
-                                    xl={4}
-                                    lg={4}
-                                    md={6}
-                                />
-                                <DetailsField
-                                    label="Baseline Percentage"
-                                    value={details.percentage ? `${details.percentage}%` : '—'}
-                                    fontMonospace
-                                    xl={4}
-                                    lg={4}
-                                    md={6}
-                                />
-                            </>
+                            <DetailsField
+                                label="Baseline Amount"
+                                value={details.default_amount ? (details.amount_display ? `৳${details.amount_display}` : formatCurrency(details.default_amount)) : '—'}
+                                fontMonospace
+                                xl={4}
+                                lg={4}
+                                md={6}
+                            />
                         )}
 
                         <DetailsField
@@ -379,50 +345,11 @@ export default function BonusTypeDetailsPage() {
                         />
 
                         <DetailsField
-                            label="Status"
-                            xl={4}
-                            lg={4}
-                            md={6}
-                        >
-                            <StatusBadge status={details.is_active ? 'ACTIVE' : 'INACTIVE'} />
-                        </DetailsField>
-
-                        <DetailsField
                             label="Description / Policy Notes"
                             value={details.description || 'No description provided.'}
                             xl={12}
                             lg={12}
                             md={12}
-                        />
-                    </DetailsCard>
-                </Col>
-
-                {/* Audit & System Traceability Card */}
-                <Col xl={12}>
-                    <DetailsCard title="System & Audit Information" className="mb-3">
-                        <DetailsField
-                            label="System Record ID"
-                            value={`#${details.id}`}
-                            fontMonospace
-                            xl={4}
-                            lg={4}
-                            md={4}
-                        />
-
-                        <DetailsField
-                            label="Created At"
-                            value={formatDateTime(details.created_at)}
-                            xl={4}
-                            lg={4}
-                            md={4}
-                        />
-
-                        <DetailsField
-                            label="Last Updated At"
-                            value={formatDateTime(details.updated_at)}
-                            xl={4}
-                            lg={4}
-                            md={4}
                         />
                     </DetailsCard>
                 </Col>
