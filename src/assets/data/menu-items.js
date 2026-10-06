@@ -617,40 +617,41 @@ export const MENU_ITEMS = [
     children: [
       {
         key: 'company-salary-appraisal-settings',
-        label: 'Settings',
+        label: 'Salary Appraisal Settings',
         url: '/salary-appraisal/company-salary-appraisal-settings',
         parentKey: 'salary-appraisal',
       },
-      {
-        key: 'auto-created-appraisals',
-        label: 'Auto Created Appraisals',
-        url: '/salary-appraisal/auto-created-appraisals',
-        parentKey: 'salary-appraisal',
-      },
-      {
-        key: 'employee-salary-increment-request',
-        label: 'Increment Request',
-        url: '/salary-appraisal/employee-salary-increment-request',
-        parentKey: 'salary-appraisal',
-      },
-      {
-        key: 'salary-increment-signatory-layer',
-        label: 'Signatory Layer',
-        url: '/salary-appraisal/salary-increment-signatory-layer',
-        parentKey: 'salary-appraisal',
-      },
-      {
-        key: 'salary-increment-approval',
-        label: 'Approval',
-        url: '/salary-appraisal/salary-increment-approval',
-        parentKey: 'salary-appraisal',
-      },
-      {
-        key: 'hr-salary-appraisal',
-        label: 'HR Salary Appraisal',
-        url: '/salary-appraisal/hr-salary-appraisal',
-        parentKey: 'salary-appraisal',
-      },
+      // The following modules will be recreated from scratch following Enterprise Architecture:
+      // {
+      //   key: 'auto-created-appraisals',
+      //   label: 'Auto Created Appraisals',
+      //   url: '/salary-appraisal/auto-created-appraisals',
+      //   parentKey: 'salary-appraisal',
+      // },
+      // {
+      //   key: 'employee-salary-increment-request',
+      //   label: 'Increment Request',
+      //   url: '/salary-appraisal/employee-salary-increment-request',
+      //   parentKey: 'salary-appraisal',
+      // },
+      // {
+      //   key: 'salary-increment-signatory-layer',
+      //   label: 'Signatory Layer',
+      //   url: '/salary-appraisal/salary-increment-signatory-layer',
+      //   parentKey: 'salary-appraisal',
+      // },
+      // {
+      //   key: 'salary-increment-approval',
+      //   label: 'Approval',
+      //   url: '/salary-appraisal/salary-increment-approval',
+      //   parentKey: 'salary-appraisal',
+      // },
+      // {
+      //   key: 'hr-salary-appraisal',
+      //   label: 'HR Salary Appraisal',
+      //   url: '/salary-appraisal/hr-salary-appraisal',
+      //   parentKey: 'salary-appraisal',
+      // },
     ],
   },
   // {
