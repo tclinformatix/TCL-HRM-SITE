@@ -6,6 +6,7 @@ import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const ReportSelectionModal = ({
   show,
   onHide,
@@ -15,7 +16,7 @@ const ReportSelectionModal = ({
   showDatePicker = false,
   onSelectReportType,
 }) => {
-  const todayStr = new Date().toISOString().split('T')[0]
+  const todayStr = todayDhaka()
   const [reportDate, setReportDate] = useState(selectedDate || todayStr)
   const prevEmployeeRef = React.useRef(selectedEmployeeForReport)
   const prevSelectedDateRef = React.useRef(selectedDate)

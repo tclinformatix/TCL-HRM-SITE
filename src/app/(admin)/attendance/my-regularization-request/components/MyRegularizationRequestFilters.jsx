@@ -7,6 +7,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const MyRegularizationRequestFilters = ({
     companyOptions = [],
     company = '',
@@ -25,7 +26,7 @@ const MyRegularizationRequestFilters = ({
         onFilterChange(key, '');
     };
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayDhaka();
     const startDateField = fields.find((f) => f.queryParamKey === 'start_date');
     const endDateField = fields.find((f) => f.queryParamKey === 'end_date');
 

@@ -582,7 +582,7 @@ export const attendanceRecordApi = {
         if (status) queryParams.append('status', String(status));
         if (search) queryParams.append('search', String(search));
 
-        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-pdf/?${queryParams.toString()}`;
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-calendar-pdf/?${queryParams.toString()}`;
         const response = await fetch(url, {
             method: 'GET',
             headers: getAuthHeaders(),
@@ -608,7 +608,7 @@ export const attendanceRecordApi = {
         if (status) queryParams.append('status', String(status));
         if (search) queryParams.append('search', String(search));
 
-        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-excel/?${queryParams.toString()}`;
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-summary-excel/?${queryParams.toString()}`;
         const response = await fetch(url, {
             method: 'GET',
             headers: getAuthHeaders(),

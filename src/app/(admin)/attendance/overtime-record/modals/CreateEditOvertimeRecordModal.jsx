@@ -8,6 +8,7 @@ import AppModal from '@/components/ui/AppModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { overtimeRecordApi } from '../utils/overtimeRecordApi'
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const getEmployeeName = (emp) => {
   if (!emp) return ''
   return [
@@ -80,7 +81,7 @@ const CreateEditOvertimeRecordModal = ({
           employee: '',
           overtime_type: '',
           pay_period: '',
-          overtime_date: new Date().toISOString().split('T')[0],
+          overtime_date: todayDhaka(),
           hours_worked: '',
           hourly_rate: '',
         })
@@ -252,7 +253,7 @@ const CreateEditOvertimeRecordModal = ({
                     return {
                       ...prev,
                       pay_period: val,
-                      overtime_date: match && match.start_date ? match.start_date : new Date().toISOString().split('T')[0]
+                      overtime_date: match && match.start_date ? match.start_date : todayDhaka()
                     }
                   })
                   if (formErrors.pay_period) setFormErrors(prev => ({ ...prev, pay_period: '' }))

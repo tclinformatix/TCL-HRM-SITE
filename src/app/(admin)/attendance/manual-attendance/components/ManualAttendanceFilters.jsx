@@ -12,6 +12,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import RichActionDropdown from '@/components/ui/RichActionDropdown'
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const ManualAttendanceFilters = ({
   companyOptions = [],
   company = '',
@@ -34,7 +35,7 @@ const ManualAttendanceFilters = ({
   const handleRemoveFilter = (key) => {
     // If the key is 'date', we don't clear it because it's mandatory, instead we reset to today.
     if (key === 'date') {
-      onFilterChange('date', new Date().toISOString().split('T')[0])
+      onFilterChange('date', todayDhaka())
     } else {
       onFilterChange(key, '')
     }
@@ -74,7 +75,7 @@ const ManualAttendanceFilters = ({
                   type="date"
                   value={filters.date || ''}
                   onChange={(e) => onFilterChange('date', e.target.value)}
-                  max={new Date().toISOString().split('T')[0]}
+                  max={todayDhaka()}
                   style={{ height: 42 }}
                 />
               </Form.Group>

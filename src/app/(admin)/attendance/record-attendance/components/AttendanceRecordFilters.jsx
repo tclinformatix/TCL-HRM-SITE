@@ -8,6 +8,7 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import ResetButton from '@/components/ui/buttons/ResetButton';
 import SlideActionDrawer from '@/components/ui/SlideActionDrawer';
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const AttendanceRecordFilters = ({
     companyOptions = [],
     company = '',
@@ -60,7 +61,7 @@ const AttendanceRecordFilters = ({
                             type="date"
                             value={date}
                             onChange={(e) => onDateChange(e.target.value)}
-                            max={new Date().toISOString().split('T')[0]}
+                            max={todayDhaka()}
                             style={{ height: '38px' }}
                             required
                         />

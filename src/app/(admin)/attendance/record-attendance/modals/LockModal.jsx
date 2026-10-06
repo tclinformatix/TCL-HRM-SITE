@@ -7,6 +7,7 @@ import { Form, Badge, Alert } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const LockModal = ({
   show,
   onHide,
@@ -87,7 +88,7 @@ const LockModal = ({
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                max={endDate || new Date().toISOString().split('T')[0]}
+                max={endDate || todayDhaka()}
                 required
               />
             </Form.Group>
@@ -104,7 +105,7 @@ const LockModal = ({
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
                 min={startDate}
-                max={new Date().toISOString().split('T')[0]}
+                max={todayDhaka()}
                 required
               />
             </Form.Group>

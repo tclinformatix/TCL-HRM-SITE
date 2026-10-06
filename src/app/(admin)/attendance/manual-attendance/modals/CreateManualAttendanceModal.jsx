@@ -10,6 +10,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import { manualAttendanceApi } from '../utils/manualAttendanceApi'
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const defaultStatusOptions = [
   { value: 'present', label: 'Present', variant: 'success' },
   { value: 'absent', label: 'Absent', variant: 'danger' },
@@ -461,7 +462,7 @@ const CreateManualAttendanceModal = ({
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              max={new Date().toISOString().split('T')[0]}
+              max={todayDhaka()}
               required
             />
           </Form.Group>
@@ -474,7 +475,7 @@ const CreateManualAttendanceModal = ({
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              max={new Date().toISOString().split('T')[0]}
+              max={todayDhaka()}
               required
             />
           </Form.Group>

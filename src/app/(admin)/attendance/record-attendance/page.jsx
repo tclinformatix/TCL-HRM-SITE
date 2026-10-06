@@ -34,6 +34,7 @@ import LoadingComponent from '@/components/ui/LoadingComponent'
 import AttendanceAnalyticsSection from './components/analytics/AttendanceAnalyticsSection'
 import { usePagePermissions } from '@/hooks/usePermissions'
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const AttendanceRecordPage = () => {
   const {
     loading: permissionsLoading,
@@ -205,7 +206,7 @@ const AttendanceRecordPage = () => {
   const selectedDepartment = searchParams.get('department_id') || ''
   const selectedDate = (() => {
     const d = searchParams.get('date')
-    if (!d) return new Date().toISOString().split('T')[0]
+    if (!d) return todayDhaka()
     const parts = d.split('-')
     if (parts.length === 3 && parts[2].length === 4) {
       const [day, month, year] = parts
@@ -1116,7 +1117,7 @@ const AttendanceRecordPage = () => {
    */
   const handleRemoveFilter = useCallback((key) => {
     if (key === 'date') {
-      patchUrl({ date: new Date().toISOString().split('T')[0], page: '1' })
+      patchUrl({ date: todayDhaka(), page: '1' })
     } else {
       patchUrl({ [key]: '', page: '1' })
     }
@@ -1202,7 +1203,7 @@ const AttendanceRecordPage = () => {
             setSearchText('')
             patchUrl(
               {
-                date: new Date().toISOString().split('T')[0],
+                date: todayDhaka(),
                 page: '1',
               },
               ['location_id', 'department_id', 'status', 'search']

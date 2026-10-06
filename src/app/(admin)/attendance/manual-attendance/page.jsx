@@ -24,6 +24,7 @@ import CreateManualAttendanceModal from './modals/CreateManualAttendanceModal'
 import BulkAttendanceResultModal from './modals/BulkAttendanceResultModal'
 import BulkUploadModal from '@/components/ui/BulkUploadModal'
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const ManualAttendancePage = () => {
   const FEATURE_NAME = 'manual-attendance'
   const searchParams = useSearchParams()
@@ -128,12 +129,12 @@ const ManualAttendancePage = () => {
   // Ensure date filter is always initialized
   useEffect(() => {
     if (!searchParams.get('date')) {
-      patchUrl({ date: new Date().toISOString().split('T')[0] })
+      patchUrl({ date: todayDhaka() })
     }
   }, [searchParams, patchUrl])
 
   const selectedDate = useMemo(() => {
-    return activeFilters.date || new Date().toISOString().split('T')[0]
+    return activeFilters.date || todayDhaka()
   }, [activeFilters.date])
 
   // 5. Paginated List Fetching (Client-side filtering for Search, but API for status/dept/loc)

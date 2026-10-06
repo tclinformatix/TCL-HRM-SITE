@@ -10,6 +10,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import { attendanceRecordApi } from '../utils/attendanceRecordApi'
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const SyncModal = ({
   show,
   onHide,
@@ -108,7 +109,7 @@ const SyncModal = ({
               type="date"
               value={syncStartDate}
               onChange={(e) => setSyncStartDate(e.target.value)}
-              max={syncEndDate || new Date().toISOString().split('T')[0]}
+              max={syncEndDate || todayDhaka()}
               style={{ height: '38px' }}
               required
             />
@@ -124,7 +125,7 @@ const SyncModal = ({
               value={syncEndDate}
               onChange={(e) => setSyncEndDate(e.target.value)}
               min={syncStartDate}
-              max={new Date().toISOString().split('T')[0]}
+              max={todayDhaka()}
               style={{ height: '38px' }}
               required
             />

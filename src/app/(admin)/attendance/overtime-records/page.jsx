@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import { useSearchParams } from 'next/navigation';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const OvertimeRecordPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
@@ -57,7 +58,7 @@ const OvertimeRecordPage = () => {
         employee: '',
         overtime_type: '',
         pay_period: '',
-        overtime_date: new Date().toISOString().split('T')[0],
+        overtime_date: todayDhaka(),
         hours_worked: '',
         hourly_rate: '',
         remarks: ''
@@ -399,7 +400,7 @@ const OvertimeRecordPage = () => {
             employee: '',
             overtime_type: '',
             pay_period: '',
-            overtime_date: new Date().toISOString().split('T')[0],
+            overtime_date: todayDhaka(),
             hours_worked: '',
             hourly_rate: '',
             remarks: ''
@@ -532,7 +533,7 @@ const OvertimeRecordPage = () => {
             employee: employeeId,
             overtime_type: overtimeTypeId,
             pay_period: payPeriodId,
-            overtime_date: overtimeRecord.overtime_date || new Date().toISOString().split('T')[0],
+            overtime_date: overtimeRecord.overtime_date || todayDhaka(),
             hours_worked: overtimeRecord.hours_worked?.toString() || '',
             hourly_rate: overtimeRecord.hourly_rate?.toString() || '',
             remarks: overtimeRecord.remarks || ''

@@ -14,6 +14,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const AttendanceRegularizationPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
@@ -922,7 +923,7 @@ const AttendanceRegularizationPage = () => {
         if (!timeString) return '--';
         try {
             // Create a date object with today's date and the provided time
-            const today = new Date().toISOString().split('T')[0];
+            const today = todayDhaka();
             const dateTime = new Date(`${today}T${timeString}`);
 
             return dateTime.toLocaleTimeString('en-US', {
@@ -1481,7 +1482,7 @@ const AttendanceRegularizationPage = () => {
                                                             type="date"
                                                             value={selectedDate}
                                                             onChange={(e) => setSelectedDate(e.target.value)}
-                                                            max={new Date().toISOString().split('T')[0]}
+                                                            max={todayDhaka()}
                                                         />
                                                     </Form.Group>
                                                 </Col>
