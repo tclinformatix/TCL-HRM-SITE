@@ -116,7 +116,7 @@ const CreateWorkShiftModal = ({
     };
 
     const formatTime = (t) => {
-        if (!t) return '00:00:00';
+        if (!t) return t;
         const parts = t.split(':');
         if (parts.length === 2) {
             return `${t}:00`;
@@ -126,7 +126,7 @@ const CreateWorkShiftModal = ({
 
     const handleSubmit = (e) => {
         if (e && typeof e.preventDefault === 'function') e.preventDefault();
-        if (!formData.company || !formData.location || !formData.department || !formData.name.trim()) {
+        if (!formData.company || !formData.location || !formData.department || !formData.name.trim() || !formData.start_time || !formData.end_time) {
             return;
         }
 
@@ -145,7 +145,7 @@ const CreateWorkShiftModal = ({
         });
     };
 
-    const isInvalid = !formData.company || !formData.location || !formData.department || !formData.name.trim();
+    const isInvalid = !formData.company || !formData.location || !formData.department || !formData.name.trim() || !formData.start_time || !formData.end_time;
 
     return (
         <AppModal

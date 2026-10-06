@@ -44,7 +44,10 @@ const HolidayManagementPage = () => {
         return 'company-holiday';
     }, [canCompanyHoliday.view, canEmployeeSpecificHoliday.view]);
 
-    const [activeTab, setActiveTab] = useTabState('tab', defaultTab);
+    const [requestedTab, setActiveTab] = useTabState('tab', defaultTab);
+    // The URL or the pre-permissions default may name a tab this user cannot see;
+    // fall back to the first visible one once permissions are known.
+    const activeTab = SUB_TABS.find((t) => t.eventKey === requestedTab && t.visible) ? requestedTab : defaultTab;
 
     if (permissionsLoading) {
         return (

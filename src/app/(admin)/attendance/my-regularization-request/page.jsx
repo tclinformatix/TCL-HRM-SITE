@@ -127,12 +127,7 @@ const MyRegularizationRequestPage = () => {
             if (res && res.id) {
                 router.push(`/attendance/my-regularization-request/${res.id}`);
             } else {
-                fetchList({
-                    companyId: company,
-                    page: pageNo,
-                    pageSize: pageSize,
-                    filters: activeFilters,
-                });
+                fetchList(company, pageNo, pageSize, activeFilters);
             }
         } catch (err) {
             showToast(err.message || 'Failed to submit regularization request', 'danger');
@@ -150,12 +145,7 @@ const MyRegularizationRequestPage = () => {
         modelHistoryApiFn: myRegularizationRequestApi.getHistory,
         recordLabel: (row) => row.regularization_details?.date || `#${row.id}`,
         onDeleteSuccess: () => 
-            fetchList({
-                companyId: company,
-                page: pageNo,
-                pageSize: pageSize,
-                filters: activeFilters,
-            }),
+            fetchList(company, pageNo, pageSize, activeFilters),
     });
 
     const { columns, actions } = useMyRegularizationRequestTableConfig({

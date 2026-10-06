@@ -487,13 +487,6 @@ const AttendanceRecordPage = () => {
     fetchRecords,
   ])
 
-  const getWeekStartDate = useCallback((date) => {
-    const d = new Date(date)
-    const day = d.getDay()
-    const diff = d.getDate() - day // Adjust to get Monday as start of week
-    const weekStart = new Date(d.setDate(diff))
-    return weekStart.toISOString().split('T')[0]
-  }, [])
 
   // ✅ PERMISSIONS: Protected employee report functions
   const fetchEmployeeMonthlyReport = useCallback(

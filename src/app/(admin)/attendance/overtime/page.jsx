@@ -45,7 +45,10 @@ const OvertimeManagementPage = () => {
         return 'overtime-type';
     }, [canOvertimeType.view, canOvertimeRecord.view]);
 
-    const [activeTab, setActiveTab] = useTabState('tab', defaultTab);
+    const [requestedTab, setActiveTab] = useTabState('tab', defaultTab);
+    // The URL or the pre-permissions default may name a tab this user cannot see;
+    // fall back to the first visible one once permissions are known.
+    const activeTab = SUB_TABS.find((t) => t.eventKey === requestedTab && t.visible) ? requestedTab : defaultTab;
 
     return (
         <PageAccessGuard featureName="overtime" requiredAction="view">
