@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, useEffect } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -13,6 +13,7 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import useFetchList from '@/hooks/useFetchList';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import SmartTableSection from '@/components/table/SmartTableSection';
+import SmoothCollapse from '@/components/ui/SmoothCollapse';
 import { showToast } from '@/utils/toast';
 
 // Module-Specific API, Components, Modals, and Table Config
@@ -146,6 +147,55 @@ export default function SalaryStructuresPage() {
     const [selectedStructureForValidation, setSelectedStructureForValidation] = useState(null);
     const [initialCompareIds, setInitialCompareIds] = useState([]);
     const [showSummary, setShowSummary] = useState(false);
+    const [summaryData, setSummaryData] = useState(null);
+    const [summaryLoading, setSummaryLoading] = useState(false);
+
+    const reloadSummary = useCallback(() => {
+        if (!company) return;
+        setSummaryLoading(true);
+        salaryStructureApi
+            .getSummary({ company_id: company, include_inactive: 'true' })
+            .then((res) => {
+                setSummaryData(res);
+            })
+            .catch((err) => {
+                console.error('Failed to prefetch salary structures summary:', err);
+            })
+            .finally(() => {
+                setSummaryLoading(false);
+            });
+    }, [company]);
+
+    // Eagerly prefetch analytics summary data in background whenever company changes
+    useEffect(() => {
+        if (!company) {
+            setSummaryData(null);
+            return;
+        }
+
+        let isMounted = true;
+        setSummaryLoading(true);
+
+        salaryStructureApi
+            .getSummary({ company_id: company, include_inactive: 'true' })
+            .then((res) => {
+                if (isMounted) {
+                    setSummaryData(res);
+                }
+            })
+            .catch((err) => {
+                console.error('Failed to prefetch salary structures summary:', err);
+            })
+            .finally(() => {
+                if (isMounted) {
+                    setSummaryLoading(false);
+                }
+            });
+
+        return () => {
+            isMounted = false;
+        };
+    }, [company]);
 
     const recordActions = useRecordActions({
         modelName: 'Salary Structure',
@@ -155,7 +205,10 @@ export default function SalaryStructuresPage() {
         historyApiFn: salaryStructureApi.getHistory,
         modelHistoryApiFn: salaryStructureApi.getModelHistory,
         recordLabel: (row) => row?.structure_name || `Salary Structure #${row?.id}`,
-        onDeleteSuccess: () => fetchList(company, pageNo, pageSize, activeFilters),
+        onDeleteSuccess: () => {
+            fetchList(company, pageNo, pageSize, activeFilters);
+            reloadSummary();
+        },
     });
 
     const handleCloneClick = (row) => {
@@ -202,6 +255,7 @@ export default function SalaryStructuresPage() {
             const res = await salaryStructureApi.create(formData);
             showToast('Salary structure created successfully.', 'success');
             createModal.hide();
+            reloadSummary();
             const newId = res?.id || res?.data?.id || res?.pk;
             if (newId) {
                 router.push(`/salary/salary-structures/${newId}`);
@@ -223,6 +277,7 @@ export default function SalaryStructuresPage() {
             showToast(`Salary structure cloned successfully.`, 'success');
             cloneModal.hide();
             setSelectedStructureToClone(null);
+            reloadSummary();
             const newId = res?.id || res?.data?.id || res?.pk;
             if (newId) {
                 router.push(`/salary/salary-structures/${newId}`);
@@ -270,9 +325,15 @@ export default function SalaryStructuresPage() {
                         />
 
                         {/* Financial Analytics & Summary Statistics Cards */}
-                        {showSummary && company && (
-                            <SalaryStructureSummaryCards companyId={company} />
-                        )}
+                        <SmoothCollapse in={showSummary && Boolean(company)}>
+                            <div className="pt-2">
+                                <SalaryStructureSummaryCards
+                                    companyId={company}
+                                    summaryData={summaryData}
+                                    loading={summaryLoading}
+                                />
+                            </div>
+                        </SmoothCollapse>
 
                         {/* Paginated Data Grid with Row Click Navigation (No search box per specifications) */}
                         <SmartTableSection

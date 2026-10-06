@@ -224,7 +224,11 @@ const CompareSalaryStructuresModal = ({
                             <div className="py-2 px-2 rounded border bg-light-subtle text-center">
                                 <div className="text-muted fs-11 text-uppercase fw-semibold mb-0.5">Base Salary Used</div>
                                 <div className="fs-15 fw-bold text-dark font-monospace">
-                                    {formatCurrency(compareResult.base_salary_used)}
+                                    {compareResult.base_salary_used === 'structure'
+                                        ? 'Structure Base'
+                                        : !isNaN(Number(compareResult.base_salary_used)) && compareResult.base_salary_used !== null && compareResult.base_salary_used !== ''
+                                        ? formatCurrency(compareResult.base_salary_used)
+                                        : (compareResult.base_salary_used || '—')}
                                 </div>
                             </div>
                         </Col>

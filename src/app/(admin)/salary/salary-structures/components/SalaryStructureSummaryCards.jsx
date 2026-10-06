@@ -6,29 +6,35 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
-const SalaryStructureSummaryCards = ({ companyId }) => {
-    const [loading, setLoading] = useState(false);
-    const [summaryData, setSummaryData] = useState(null);
+const SalaryStructureSummaryCards = ({ companyId, summaryData: preloadedSummaryData = null, loading: preloadedLoading = null }) => {
+    const [internalLoading, setInternalLoading] = useState(false);
+    const [internalSummaryData, setInternalSummaryData] = useState(null);
     const [error, setError] = useState(null);
 
+    const isControlled = preloadedSummaryData !== null || preloadedLoading !== null;
+    const loading = isControlled ? Boolean(preloadedLoading) : internalLoading;
+    const summaryData = isControlled ? preloadedSummaryData : internalSummaryData;
+
     const loadSummary = useCallback(async () => {
-        if (!companyId) return;
-        setLoading(true);
+        if (!companyId || isControlled) return;
+        setInternalLoading(true);
         setError(null);
         try {
             const res = await salaryStructureApi.getSummary({ company_id: companyId, include_inactive: 'true' });
-            setSummaryData(res);
+            setInternalSummaryData(res);
         } catch (err) {
             console.error('Failed to load salary structures summary:', err);
             setError(err.message || 'Unable to load summary statistics.');
         } finally {
-            setLoading(false);
+            setInternalLoading(false);
         }
-    }, [companyId]);
+    }, [companyId, isControlled]);
 
     useEffect(() => {
-        loadSummary();
-    }, [loadSummary]);
+        if (!isControlled) {
+            loadSummary();
+        }
+    }, [loadSummary, isControlled]);
 
     const stats = summaryData?.statistics || {};
     const structures = summaryData?.structures || [];
@@ -45,14 +51,16 @@ const SalaryStructureSummaryCards = ({ companyId }) => {
 
     if (!companyId) return null;
 
-    if (loading) {
+    if (loading && !summaryData) {
         return (
-            <Card className="mb-3 border shadow-none bg-light-subtle">
-                <CardBody className="py-3 text-center text-muted fs-12">
-                    <Spinner size="sm" animation="border" className="me-2 text-primary" />
-                    Loading salary structures summary statistics...
-                </CardBody>
-            </Card>
+            <div className="mb-3 pb-1">
+                <Card className="border shadow-none bg-light-subtle" style={{ minHeight: '74px' }}>
+                    <CardBody className="py-3 d-flex align-items-center justify-content-center text-muted fs-12">
+                        <Spinner size="sm" animation="border" className="me-2 text-primary" />
+                        Loading salary structures summary statistics...
+                    </CardBody>
+                </Card>
+            </div>
         );
     }
 
