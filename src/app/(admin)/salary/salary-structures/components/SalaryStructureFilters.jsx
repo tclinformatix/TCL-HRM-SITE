@@ -76,6 +76,9 @@ const SalaryStructureFilters = ({
                         options={fieldMap.salary_grade_id?.options || []}
                         value={fieldMap.salary_grade_id?.value || ''}
                         onChange={(e) => onFilterChange('salary_grade_id', e.target.value)}
+                        fetchOptions={fieldMap.salary_grade_id?.fetchOptions}
+                        hasMore={fieldMap.salary_grade_id?.hasMore}
+                        nextUrl={fieldMap.salary_grade_id?.nextUrl}
                         placeholder="All Salary Grades"
                         showIcon={false}
                         disabled={!company}
@@ -94,6 +97,9 @@ const SalaryStructureFilters = ({
                         }
                         value={fieldMap.salary_type?.value || ''}
                         onChange={(e) => onFilterChange('salary_type', e.target.value)}
+                        fetchOptions={fieldMap.salary_type?.fetchOptions}
+                        hasMore={fieldMap.salary_type?.hasMore}
+                        nextUrl={fieldMap.salary_type?.nextUrl}
                         placeholder="All Salary Types"
                         showIcon={false}
                         disabled={!company}

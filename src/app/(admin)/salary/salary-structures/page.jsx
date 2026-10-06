@@ -42,7 +42,8 @@ export default function SalaryStructuresPage() {
         'audit-view-model',
     ]);
 
-    // 2. Global Company Filter Context
+    // 2. Global Company Filter Context and Static Utils Data
+    const [staticSalaryTypeOptions, setStaticSalaryTypeOptions] = useState([]);
     const {
         companies,
         companyId: company,
@@ -50,6 +51,13 @@ export default function SalaryStructuresPage() {
         handleCompanyChange,
     } = useCompanyFilter(async () => {
         const res = await salaryStructureApi.getUtils({ static: 'true' });
+        if (res?.salary_type && typeof res.salary_type === 'object') {
+            const types = Object.entries(res.salary_type).map(([key, label]) => ({
+                value: String(key),
+                label: String(label),
+            }));
+            setStaticSalaryTypeOptions(types);
+        }
         return res?.companies || [];
     });
 
@@ -71,17 +79,15 @@ export default function SalaryStructuresPage() {
                 label: 'Salary Grade',
             },
             salary_type: {
-                apiKey: 'static',
                 queryParamKey: 'salary_type',
                 label: 'Salary Type',
-                options: [
+                options: staticSalaryTypeOptions.length > 0 ? staticSalaryTypeOptions : [
                     { value: 'BASE_SALARY', label: 'Base Salary' },
-                    { value: 'HOURLY', label: 'Hourly' },
+                    { value: 'HOURLY_RATE', label: 'Hourly Rate' },
                 ],
                 isStatic: true,
             },
             is_active: {
-                apiKey: 'static',
                 queryParamKey: 'is_active',
                 label: 'Status',
                 options: [
@@ -91,7 +97,7 @@ export default function SalaryStructuresPage() {
                 isStatic: true,
             },
         }),
-        [company]
+        [company, staticSalaryTypeOptions]
     );
 
     const {
