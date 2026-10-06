@@ -628,12 +628,12 @@ export const MENU_ITEMS = [
       //   url: '/salary-appraisal/auto-created-appraisals',
       //   parentKey: 'salary-appraisal',
       // },
-      // {
-      //   key: 'employee-salary-increment-request',
-      //   label: 'Increment Request',
-      //   url: '/salary-appraisal/employee-salary-increment-request',
-      //   parentKey: 'salary-appraisal',
-      // },
+      {
+        key: 'employee-salary-increment-request',
+        label: 'My Salary Increment Requests',
+        url: '/salary-appraisal/employee-salary-increment-request',
+        parentKey: 'salary-appraisal',
+      },
       // {
       //   key: 'salary-increment-signatory-layer',
       //   label: 'Signatory Layer',

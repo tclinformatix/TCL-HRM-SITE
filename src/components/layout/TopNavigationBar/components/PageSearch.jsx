@@ -114,7 +114,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "employee-role-assign": "Employee Role Assign",
   "employee-salary-advance": "Employee Salary Advance",
   "employee-salary-advance-request": "Employee Advance Requests",
-  "employee-salary-increment-request": "Increment Request",
+  "employee-salary-increment-request": "My Salary Increment Requests",
   "employee-salary-structures": "Employee Salary Structures",
   "employee-specific-holiday": "Employee Specific Holiday",
   "employee-specific-holidays": "Employee Specific Holidays",
