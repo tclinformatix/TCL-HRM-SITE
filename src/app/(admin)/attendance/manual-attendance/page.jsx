@@ -632,6 +632,7 @@ const ManualAttendancePage = () => {
                 activeFilterCount={activeFilterCount}
                 appliedFilters={appliedFilters}
                 canCreate={can.create}
+                canUpdate={can.update}
                 onCreateClick={handleGeneralCreate}
                 canBulkUpload={can.bulkUpload}
                 onBulkUploadClick={handleOpenBulkUpload}

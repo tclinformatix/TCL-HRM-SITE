@@ -1017,6 +1017,21 @@ const AttendanceRecordPage = () => {
   const headerActions = useMemo(() => {
     return (
       <>
+        {/* Model Audit History Button */}
+        {uiPermissions.canAuditViewModel && (
+          <Button
+            pill
+            variant="outline-secondary"
+            size="sm"
+            className="d-inline-flex align-items-center gap-1"
+            onClick={recordActions.modelHistoryModal.show}
+            disabled={!selectedCompany}
+          >
+            <IconifyIcon icon="solar:history-broken" className="fs-16" />
+            Audit History
+          </Button>
+        )}
+
         {/* Lock/Unlock Button */}
         {uiPermissions.canLockUnlockAttendance && (
           <Button
@@ -1070,21 +1085,6 @@ const AttendanceRecordPage = () => {
               <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
             )}
             Export Reports
-          </Button>
-        )}
-
-        {/* Model Audit History Button */}
-        {uiPermissions.canAuditViewModel && (
-          <Button
-            pill
-            variant="outline-secondary"
-            size="sm"
-            className="d-inline-flex align-items-center gap-1"
-            onClick={recordActions.modelHistoryModal.show}
-            disabled={!selectedCompany}
-          >
-            <IconifyIcon icon="solar:history-broken" className="fs-16" />
-            Audit History
           </Button>
         )}
       </>

@@ -18,6 +18,7 @@ const EmployeeSpecificHolidayFilters = ({
   onResetFilters = () => {},
   isResetDisabled = false,
   canCreate = false,
+  canUpdate = false,
   onCreateClick = () => {},
   onBulkUpdateClick = () => {},
   canAuditViewModel = false,
@@ -89,23 +90,23 @@ const EmployeeSpecificHolidayFilters = ({
             onHistory={onOpenHistory}
             className="d-flex gap-2"
           >
+            {canUpdate && !!company && (
+              <AppButton
+                variant="soft-primary"
+                onClick={onBulkUpdateClick}
+              >
+                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
+                Bulk Update
+              </AppButton>
+            )}
             {canCreate && !!company && (
-              <>
-                <AppButton
-                  variant="primary"
-                  onClick={onCreateClick}
-                  icon="solar:add-circle-broken"
-                >
-                  Add Holiday
-                </AppButton>
-                <AppButton
-                  variant="soft-primary"
-                  onClick={onBulkUpdateClick}
-                >
-                  <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
-                  Bulk Update
-                </AppButton>
-              </>
+              <AppButton
+                variant="primary"
+                onClick={onCreateClick}
+                icon="solar:add-circle-broken"
+              >
+                Add Holiday
+              </AppButton>
             )}
           </FilterActionButtons>
         </Col>

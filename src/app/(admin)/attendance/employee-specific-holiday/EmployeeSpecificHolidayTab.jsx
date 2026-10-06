@@ -271,6 +271,7 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
               onResetFilters={handleClearFilters}
               isResetDisabled={activeFilterCount === 0}
               canCreate={can.create}
+              canUpdate={can.update}
               onCreateClick={handleOpenCreate}
               onBulkUpdateClick={handleOpenBulk}
               canAuditViewModel={can.auditViewModel}

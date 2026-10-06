@@ -83,7 +83,7 @@ export const links = {
     }),
 
   /** Overtime records. The page keys off its own filters, so link it plainly. */
-  overtime: () => '/attendance/overtime-records',
+  overtime: () => '/attendance/overtime?tab=overtime-record',
 
   /** Regularization requests, for days a human has disputed. */
   regularization: () => '/attendance/employee-regularization',

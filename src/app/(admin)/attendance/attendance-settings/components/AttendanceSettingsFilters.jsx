@@ -44,16 +44,11 @@ const AttendanceSettingsFilters = ({
                                 onHistory={onModelHistory}
                                 className="d-inline-flex gap-2"
                             >
-                                {can.update && (
-                                    <AppButton
-                                        variant="primary"
-                                        icon="ri:edit-line"
-                                        onClick={onEditSettings}
-                                        className="shadow-sm"
+                                {can.auditView && (
+                                    <HistoryButton
+                                        onClick={onRecordHistory}
                                         style={{ height: 38 }}
-                                    >
-                                        Edit Settings
-                                    </AppButton>
+                                    />
                                 )}
                                 {can.delete && (
                                     <AppButton
@@ -66,11 +61,16 @@ const AttendanceSettingsFilters = ({
                                         Reset Settings
                                     </AppButton>
                                 )}
-                                {can.auditView && (
-                                    <HistoryButton
-                                        onClick={onRecordHistory}
+                                {can.update && (
+                                    <AppButton
+                                        variant="primary"
+                                        icon="ri:edit-line"
+                                        onClick={onEditSettings}
+                                        className="shadow-sm"
                                         style={{ height: 38 }}
-                                    />
+                                    >
+                                        Edit Settings
+                                    </AppButton>
                                 )}
                             </FilterActionButtons>
                         ) : (

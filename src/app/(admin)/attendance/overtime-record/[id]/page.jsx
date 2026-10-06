@@ -127,16 +127,6 @@ const OvertimeRecordDetailsPage = () => {
 
   const extraActions = (
     <div className="d-flex flex-wrap gap-2">
-      {record?.can_approve && can.approve && (
-        <AppButton
-          variant="success"
-          size="sm"
-          onClick={() => openApprovalModal('APPROVED')}
-          icon="solar:check-circle-broken"
-        >
-          Approve
-        </AppButton>
-      )}
       {record?.can_reject && can.approve && (
         <AppButton
           variant="danger"
@@ -145,6 +135,16 @@ const OvertimeRecordDetailsPage = () => {
           icon="solar:close-circle-broken"
         >
           Reject
+        </AppButton>
+      )}
+      {record?.can_approve && can.approve && (
+        <AppButton
+          variant="success"
+          size="sm"
+          onClick={() => openApprovalModal('APPROVED')}
+          icon="solar:check-circle-broken"
+        >
+          Approve
         </AppButton>
       )}
     </div>
