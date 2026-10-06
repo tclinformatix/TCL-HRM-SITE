@@ -84,7 +84,6 @@ export const BOOK = {
         'salary-allowance-type',
         'salary-deduction-type',
         'salary-structures',
-        'salary-allowance-deduction',
         'bonus-types',
         'payroll-settings',
         'pay-period',
@@ -153,7 +152,7 @@ export const BOOK = {
       color: '#db2777',
       chapters: [
         'mess-fooding-config',
-        'mess-fooding-header',
+        'mess-fooding-management',
         'loan-settings',
         'loan-types',
         'loan-calculator',

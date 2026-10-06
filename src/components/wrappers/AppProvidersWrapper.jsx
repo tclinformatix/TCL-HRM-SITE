@@ -44,7 +44,8 @@ const AppProvidersWrapper = ({ children }) => {
           lowerUrl.includes('/get-task-status') ||
           lowerUrl.includes('/fetch-') ||
           lowerUrl.includes('/get-') ||
-          lowerUrl.includes('/payroll-records/update/')
+          lowerUrl.includes('/payroll-records/update/') ||
+          lowerUrl.includes('/salary-structures/compare/')
         );
       };
 

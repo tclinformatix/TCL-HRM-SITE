@@ -16,13 +16,21 @@ const SmoothCollapse = ({
   style = {},
   duration = '0.35s',
 }) => {
-  // Keep rendered briefly while closing so children don't abruptly disappear
   const [mounted, setMounted] = useState(isOpen)
+  const [active, setActive] = useState(isOpen)
 
   useEffect(() => {
     if (isOpen) {
       setMounted(true)
+      // Request animation frame so the initial 0fr state is painted before animating to 1fr
+      const frame = requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setActive(true)
+        })
+      })
+      return () => cancelAnimationFrame(frame)
     } else {
+      setActive(false)
       const timer = setTimeout(() => setMounted(false), 380)
       return () => clearTimeout(timer)
     }
@@ -37,11 +45,11 @@ const SmoothCollapse = ({
       className={`smooth-collapse-container ${className}`}
       style={{
         display: 'grid',
-        gridTemplateRows: isOpen ? '1fr' : '0fr',
-        opacity: isOpen ? 1 : 0,
+        gridTemplateRows: active ? '1fr' : '0fr',
+        opacity: active ? 1 : 0,
         transition: `grid-template-rows ${duration} cubic-bezier(0.4, 0, 0.2, 1), opacity ${duration} cubic-bezier(0.4, 0, 0.2, 1)`,
-        visibility: isOpen ? 'visible' : 'hidden',
-        pointerEvents: isOpen ? 'auto' : 'none',
+        visibility: active ? 'visible' : 'hidden',
+        pointerEvents: active ? 'auto' : 'none',
         minWidth: 0,
         ...style,
       }}

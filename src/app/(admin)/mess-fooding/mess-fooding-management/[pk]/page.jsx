@@ -26,9 +26,9 @@ import MessFoodingCollectionSummary from './components/CollectionRecordsTab/Mess
 import CollectionRecordsTab from './components/CollectionRecordsTab/CollectionRecordsTab'
 import DisbursementsTab from './components/DisbursementsTab/DisbursementsTab'
 
-const FEATURE_NAME = 'mess-fooding-header'
+const FEATURE_NAME = 'mess-fooding-management'
 
-export default function MessFoodingHeaderDetailsPage() {
+export default function MessFoodingManagementDetailsPage() {
   const params = useParams()
   const router = useRouter()
   const patchUrl = useUrlFilter()
@@ -254,7 +254,7 @@ export default function MessFoodingHeaderDetailsPage() {
     return (
       <LoadingComponent
         subName="Mess Fooding"
-        title="Mess Fooding Header"
+        title="Mess Fooding Management"
         message="Loading header details..."
       />
     )
@@ -277,7 +277,7 @@ export default function MessFoodingHeaderDetailsPage() {
             <AppButton
               variant="primary"
               pill
-              onClick={() => router.push('/mess-fooding/mess-fooding-header')}
+              onClick={() => router.push('/mess-fooding/mess-fooding-management')}
             >
               Back to Header List
             </AppButton>
@@ -301,10 +301,10 @@ export default function MessFoodingHeaderDetailsPage() {
         subTitle={subTitleText}
         can={headerCan}
         api={messFoodingHeaderApi}
-        modelName="Mess Fooding Header"
+        modelName="Mess Fooding Management"
         setIsEditing={editHeaderModal.show}
-        fallbackUrl="/mess-fooding/mess-fooding-header"
-        onDeleteSuccess={() => router.push('/mess-fooding/mess-fooding-header')}
+        fallbackUrl="/mess-fooding/mess-fooding-management"
+        onDeleteSuccess={() => router.push('/mess-fooding/mess-fooding-management')}
         historyFetchData={() => messFoodingHeaderApi.getHistory(pk)}
         canHistory={headerCan.auditView}
         enableWorkflow={true}

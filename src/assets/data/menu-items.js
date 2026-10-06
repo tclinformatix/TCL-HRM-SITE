@@ -457,9 +457,9 @@ export const MENU_ITEMS = [
         parentKey: 'mess-fooding',
       },
       {
-        key: 'mess-fooding-header',
-        label: 'Mess Fooding Header',
-        url: '/mess-fooding/mess-fooding-header',
+        key: 'mess-fooding-management',
+        label: 'Mess Fooding Management',
+        url: '/mess-fooding/mess-fooding-management',
         parentKey: 'mess-fooding',
       },
     ],
@@ -583,12 +583,7 @@ export const MENU_ITEMS = [
         url: '/salary/salary-structures',
         parentKey: 'salary',
       },
-      {
-        key: 'salary-allowance-deduction',
-        label: 'Allowance and Deduction',
-        url: '/salary/salary-allowance-deduction',
-        parentKey: 'salary',
-      },
+
       {
         key: 'salary-allowance-type',
         label: 'Salary Allowance Types',
