@@ -75,6 +75,7 @@ const RichActionDropdown = memo(({
   toggleAs,
   style,
   className,
+  pill = false,
 }) => {
   const { theme } = useLayoutContext()
   const isDark = theme === 'dark'
@@ -104,9 +105,11 @@ const RichActionDropdown = memo(({
         variant={variant}
         size={size}
         id={id}
-        className={`arrow-none d-inline-flex align-items-center justify-content-between text-nowrap gap-2 w-100 w-sm-auto fw-semibold rounded-2 ${className || ''}`}
+        className={`arrow-none d-inline-flex align-items-center justify-content-between text-nowrap gap-2 w-100 w-sm-auto fw-semibold ${pill ? 'rounded-pill px-3' : 'rounded-2'} ${className || ''}`}
         style={{
           padding: '6px 14px',
+          height: pill ? '34px' : undefined,
+          borderRadius: pill ? '50rem' : undefined,
           fontSize: '0.82rem',
           letterSpacing: '-0.1px',
           boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.4)' : '0 1px 3px rgba(30, 58, 138, 0.08)',

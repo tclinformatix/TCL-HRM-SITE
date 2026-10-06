@@ -28,6 +28,7 @@ const BulkActionsDropdown = ({
   /** Number of rows currently selected, for the bulk-submit label. */
   selectedCount = 0,
   label = 'Bulk',
+  pill = true,
   style,
   className,
 }) => {
@@ -91,6 +92,7 @@ const BulkActionsDropdown = ({
       // "select a company first" became "the bulk button is broken". Opening onto
       // rows that state their own reason is the only version that explains itself.
       items={items}
+      pill={pill}
       style={style}
       className={className}
     />
