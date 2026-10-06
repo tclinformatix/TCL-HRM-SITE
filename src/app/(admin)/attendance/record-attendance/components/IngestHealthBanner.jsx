@@ -5,6 +5,7 @@ import { Alert, Button, Collapse } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 import { attendanceRecordApi } from '../utils/attendanceRecordApi'
+import { guideAnchor } from '@/guidance/anchor'
 
 /**
  * Says out loud when attendance ingestion has stopped.
@@ -61,7 +62,7 @@ const IngestHealthBanner = () => {
   const affected = (health.companies || []).filter((c) => c.severity !== 'ok')
 
   return (
-    <Alert variant={style.variant} className="d-flex align-items-start gap-2 mb-3" onClose={() => setDismissed(true)} dismissible>
+    <Alert {...guideAnchor('record-attendance.health')} variant={style.variant} className="d-flex align-items-start gap-2 mb-3" onClose={() => setDismissed(true)} dismissible>
       <IconifyIcon icon={style.icon} className="fs-20 flex-shrink-0 mt-1" />
       <div className="flex-grow-1">
         <div className="fw-semibold">{style.label}</div>

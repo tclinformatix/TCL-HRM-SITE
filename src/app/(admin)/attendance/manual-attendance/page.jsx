@@ -642,6 +642,7 @@ const ManualAttendancePage = () => {
               />
 
               <SmartTableSection
+                guideId="manual-attendance.list"
                 data={filteredData}
                 columns={columns}
                 actions={actions}

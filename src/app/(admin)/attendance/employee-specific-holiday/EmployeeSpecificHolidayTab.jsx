@@ -281,6 +281,7 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
             />
 
             <SmartTableSection
+              guideId="holiday.employee.list"
               title="Employee Specific Holidays List"
               columns={columns}
               data={holidays}

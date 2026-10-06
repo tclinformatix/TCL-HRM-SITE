@@ -35,6 +35,7 @@ import AttendanceAnalyticsSection from './components/analytics/AttendanceAnalyti
 import { usePagePermissions } from '@/hooks/usePermissions'
 
 import { todayDhaka } from '@/utils/dhakaDate'
+import { guideAnchor } from '@/guidance/anchor'
 const AttendanceRecordPage = () => {
   const {
     loading: permissionsLoading,
@@ -1023,6 +1024,7 @@ const AttendanceRecordPage = () => {
             pill
             variant="outline-secondary"
             size="sm"
+            {...guideAnchor('record-attendance.filters.audit')}
             className="d-inline-flex align-items-center gap-1"
             onClick={recordActions.modelHistoryModal.show}
             disabled={!selectedCompany}
@@ -1036,6 +1038,7 @@ const AttendanceRecordPage = () => {
         {uiPermissions.canLockUnlockAttendance && (
           <Button
             pill
+            {...guideAnchor('record-attendance.filters.lock')}
             variant={isAttendanceLocked ? 'outline-warning' : 'outline-danger'}
             size="sm"
             className="d-inline-flex align-items-center gap-1"
@@ -1054,6 +1057,7 @@ const AttendanceRecordPage = () => {
         {uiPermissions.canSync && (
           <Button
             pill
+            {...guideAnchor('record-attendance.filters.sync')}
             variant="outline-info"
             size="sm"
             onClick={handleSyncClick}
@@ -1073,6 +1077,7 @@ const AttendanceRecordPage = () => {
         {(uiPermissions.canExport || uiPermissions.canExportExcel) && (
           <Button
             pill
+            {...guideAnchor('record-attendance.filters.export')}
             variant="outline-primary"
             size="sm"
             className="d-inline-flex align-items-center gap-1"
@@ -1119,6 +1124,7 @@ const AttendanceRecordPage = () => {
   const analyticsAction = useMemo(() => {
     return (
       <AnalyticsButton
+        {...guideAnchor('record-attendance.filters.analytics')}
         show={showStats}
         onClick={() => setShowStats((prev) => !prev)}
       />
@@ -1217,6 +1223,7 @@ const AttendanceRecordPage = () => {
         */}
         {showStats && (
           <AttendanceAnalyticsSection
+            guideId="record-attendance.analytics"
             analytics={analytics}
             loading={analyticsLoading}
             open
@@ -1233,6 +1240,7 @@ const AttendanceRecordPage = () => {
         <Row>
           <Col xl={12} className="main-attendance-table-col">
             <SmartTableSection
+              guideId="record-attendance.list"
               title="Attendance Records"
               data={recordsList}
               columns={columns}

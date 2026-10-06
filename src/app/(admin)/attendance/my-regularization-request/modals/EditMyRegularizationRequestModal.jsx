@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import AppModal from '@/components/ui/AppModal';
 import { myRegularizationRequestApi } from '../utils/myRegularizationRequestApi';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { guideAnchor } from '@/guidance/anchor';
 
 const EditMyRegularizationRequestModal = ({
     show,
@@ -137,6 +138,7 @@ const EditMyRegularizationRequestModal = ({
 
     return (
         <AppModal
+            guideId="attendance-regularization-request/detail.edit"
             show={show}
             onHide={onHide}
             title="Edit Regularization Request"
@@ -147,7 +149,7 @@ const EditMyRegularizationRequestModal = ({
             submitDisabled={!isFormValid()}
         >
             <Row className="g-3">
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('attendance-regularization-request/detail.edit.field.requested_status')}>
                     <UniversalSearchableDropdown
                         label="Requested Status"
                         options={attendanceChoices}
@@ -163,7 +165,7 @@ const EditMyRegularizationRequestModal = ({
                 </Col>
 
                 {formData.requested_status === 'on_leave' ? (
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('attendance-regularization-request/detail.edit.field.leave_type')}>
                         <UniversalSearchableDropdown
                             label="Leave Type"
                             options={leaveTypes}
@@ -179,7 +181,7 @@ const EditMyRegularizationRequestModal = ({
                     </Col>
                 ) : (
                     <>
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('attendance-regularization-request/detail.edit.field.check_in_time')}>
                             <Form.Group>
                                 <Form.Label>Requested Check-in Time</Form.Label>
                                 <Form.Control
@@ -189,7 +191,7 @@ const EditMyRegularizationRequestModal = ({
                                 />
                             </Form.Group>
                         </Col>
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('attendance-regularization-request/detail.edit.field.check_out_time')}>
                             <Form.Group>
                                 <Form.Label>Requested Check-out Time</Form.Label>
                                 <Form.Control
@@ -202,7 +204,7 @@ const EditMyRegularizationRequestModal = ({
                     </>
                 )}
 
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('attendance-regularization-request/detail.edit.field.reason')}>
                     <Form.Group>
                         <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
                         <Form.Control

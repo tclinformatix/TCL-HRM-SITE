@@ -8,6 +8,7 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
 import { todayDhaka } from '@/utils/dhakaDate'
+import { guideAnchor } from '@/guidance/anchor';
 const EmployeeRegularizationFilters = ({
     companyOptions = [],
     company = '',
@@ -42,7 +43,7 @@ const EmployeeRegularizationFilters = ({
             onRemoveFilter={handleRemoveFilter}
         >
             <Row className="align-items-end g-2">
-                <Col xs={12} lg>
+                <Col xs={12} lg {...guideAnchor('attendance-regularization.filter.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -53,7 +54,7 @@ const EmployeeRegularizationFilters = ({
                 </Col>
 
                 {dropdownFields.map((field) => (
-                    <Col xs={12} lg key={field.queryParamKey}>
+                    <Col xs={12} lg key={field.queryParamKey} {...guideAnchor(field.queryParamKey === 'requested_status' ? 'attendance-regularization.filter.requested-status' : 'attendance-regularization.filter.status')}>
                         <UniversalSearchableDropdown
                             label={field.label}
                             options={field.options}
@@ -71,7 +72,7 @@ const EmployeeRegularizationFilters = ({
                     </Col>
                 ))}
 
-                <Col xs={12} lg>
+                <Col xs={12} lg {...guideAnchor('attendance-regularization.filter.start_date')}>
                     <Form.Group>
                         <Form.Label>Start Date</Form.Label>
                         <UniversalDatePicker
@@ -84,7 +85,7 @@ const EmployeeRegularizationFilters = ({
                     </Form.Group>
                 </Col>
 
-                <Col xs={12} lg>
+                <Col xs={12} lg {...guideAnchor('attendance-regularization.filter.end_date')}>
                     <Form.Group>
                         <Form.Label>End Date</Form.Label>
                         <UniversalDatePicker
@@ -102,6 +103,7 @@ const EmployeeRegularizationFilters = ({
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
+                        guideId="attendance-regularization.filters"
                         showCreate={false}
                         
                         showReset={true}

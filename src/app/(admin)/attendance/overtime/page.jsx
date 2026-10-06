@@ -27,12 +27,14 @@ const OvertimeManagementPage = () => {
         {
             eventKey: 'overtime-type',
             label: 'Overtime Type',
+            guideId: 'overtime.tab.type',
             icon: 'solar:settings-broken',
             visible: canOvertimeType.view,
         },
         {
             eventKey: 'overtime-record',
             label: 'Overtime Record',
+            guideId: 'overtime.tab.record',
             icon: 'solar:clock-square-broken',
             visible: canOvertimeRecord.view,
         },

@@ -79,6 +79,7 @@ const ReportSelectionModal = ({
 
   return (
     <AppModal
+      guideId="record-attendance.report"
       show={show}
       onHide={onHide}
       title="Select Report Type"

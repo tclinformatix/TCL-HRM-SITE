@@ -11,6 +11,7 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import { attendanceRecordApi } from '../utils/attendanceRecordApi'
 
 import { todayDhaka } from '@/utils/dhakaDate'
+import { guideAnchor } from '@/guidance/anchor'
 const SyncModal = ({
   show,
   onHide,
@@ -75,6 +76,7 @@ const SyncModal = ({
 
   return (
     <AppModal
+      guideId="record-attendance.sync"
       show={show}
       onHide={onHide}
       title="Sync from BioTime"
@@ -100,7 +102,7 @@ const SyncModal = ({
       </div>
 
       <Row>
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('record-attendance.sync.field.start_date')}>
           <Form.Group className="mb-3">
             <Form.Label className="fw-semibold small text-muted">
               Start Date <span className="text-danger">*</span>
@@ -115,7 +117,7 @@ const SyncModal = ({
             />
           </Form.Group>
         </Col>
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('record-attendance.sync.field.end_date')}>
           <Form.Group className="mb-3">
             <Form.Label className="fw-semibold small text-muted">
               End Date <span className="text-danger">*</span>
@@ -134,7 +136,7 @@ const SyncModal = ({
       </Row>
 
       {/* Location Selection */}
-      <Form.Group className="mb-4">
+      <Form.Group className="mb-4" {...guideAnchor('record-attendance.sync.field.location')}>
         <UniversalSearchableDropdown
           label={
             <span className="fw-semibold small text-muted">

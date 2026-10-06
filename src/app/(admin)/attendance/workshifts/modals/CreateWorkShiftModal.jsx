@@ -7,6 +7,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { workShiftApi } from '../utils/workShiftApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const CreateWorkShiftModal = ({
     show,
@@ -149,6 +150,7 @@ const CreateWorkShiftModal = ({
 
     return (
         <AppModal
+            guideId="workshifts.create"
             show={show}
             onHide={onHide}
             title="Create Work Shift"
@@ -159,7 +161,7 @@ const CreateWorkShiftModal = ({
             submitDisabled={isInvalid}
         >
             <Row className="g-3">
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('workshifts.create.field.company')}>
                     <CompanyFilter
                         options={companies}
                         value={formData.company}
@@ -169,7 +171,7 @@ const CreateWorkShiftModal = ({
                     />
                 </Col>
 
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('workshifts.create.field.location')}>
                     <UniversalSearchableDropdown
                         label={locationField?.label || 'Location'}
                         required
@@ -187,7 +189,7 @@ const CreateWorkShiftModal = ({
                     />
                 </Col>
 
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('workshifts.create.field.department')}>
                     <UniversalSearchableDropdown
                         label={departmentField?.label || 'Department'}
                         required
@@ -205,7 +207,7 @@ const CreateWorkShiftModal = ({
                     />
                 </Col>
 
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('workshifts.create.field.name')}>
                     <Form.Group>
                         <Form.Label>
                             Shift Name <span className="text-danger">*</span>
@@ -220,7 +222,7 @@ const CreateWorkShiftModal = ({
                     </Form.Group>
                 </Col>
 
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('workshifts.create.field.start_time')}>
                     <Form.Group>
                         <Form.Label>
                             Start Time <span className="text-danger">*</span>
@@ -234,7 +236,7 @@ const CreateWorkShiftModal = ({
                     </Form.Group>
                 </Col>
 
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('workshifts.create.field.end_time')}>
                     <Form.Group>
                         <Form.Label>
                             End Time <span className="text-danger">*</span>
@@ -248,7 +250,7 @@ const CreateWorkShiftModal = ({
                     </Form.Group>
                 </Col>
 
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('workshifts.create.field.break_duration_minutes')}>
                     <Form.Group>
                         <Form.Label>Break Duration (Minutes)</Form.Label>
                         <Form.Control
@@ -260,7 +262,7 @@ const CreateWorkShiftModal = ({
                     </Form.Group>
                 </Col>
 
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('workshifts.create.field.grace_period_minutes')}>
                     <Form.Group>
                         <Form.Label>Grace Period (Minutes)</Form.Label>
                         <Form.Control
@@ -272,7 +274,7 @@ const CreateWorkShiftModal = ({
                     </Form.Group>
                 </Col>
 
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('workshifts.create.field.repeat_late_schedule')}>
                     <Form.Group>
                         <Form.Label>Repeat Late Schedule (Count)</Form.Label>
                         <Form.Control
@@ -286,7 +288,7 @@ const CreateWorkShiftModal = ({
 
                 <Col md={12} className="mt-3">
                     <Row>
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('workshifts.create.field.flexible_hours')}>
                             <Form.Check
                                 type="checkbox"
                                 id="flexible_hours"
@@ -295,7 +297,7 @@ const CreateWorkShiftModal = ({
                                 onChange={(e) => handleChange('flexible_hours', e.target.checked)}
                             />
                         </Col>
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('workshifts.create.field.is_night_shift')}>
                             <Form.Check
                                 type="checkbox"
                                 id="is_night_shift"

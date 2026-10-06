@@ -183,6 +183,7 @@ const MyRegularizationRequestPage = () => {
                         />
 
                         <SmartTableSection
+                            guideId="attendance-regularization-request.list"
                             data={dataList}
                             columns={columns}
                             actions={actions}

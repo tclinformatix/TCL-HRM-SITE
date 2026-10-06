@@ -8,6 +8,7 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
 import { todayDhaka } from '@/utils/dhakaDate'
+import { guideAnchor } from '@/guidance/anchor';
 const MyRegularizationRequestFilters = ({
     companyOptions = [],
     company = '',
@@ -44,7 +45,7 @@ const MyRegularizationRequestFilters = ({
             onRemoveFilter={handleRemoveFilter}
         >
             <Row className="align-items-end g-2">
-                <Col xs={12} lg>
+                <Col xs={12} lg {...guideAnchor('attendance-regularization-request.filter.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -55,7 +56,7 @@ const MyRegularizationRequestFilters = ({
                 </Col>
 
                 {dropdownFields.map((field) => (
-                    <Col xs={12} lg key={field.queryParamKey}>
+                    <Col xs={12} lg key={field.queryParamKey} {...guideAnchor(field.queryParamKey === 'requested_status' ? 'attendance-regularization-request.filter.requested-status' : 'attendance-regularization-request.filter.status')}>
                         <UniversalSearchableDropdown
                             label={field.label}
                             options={field.options}
@@ -73,7 +74,7 @@ const MyRegularizationRequestFilters = ({
                     </Col>
                 ))}
 
-                <Col xs={12} lg>
+                <Col xs={12} lg {...guideAnchor('attendance-regularization-request.filter.start_date')}>
                     <Form.Group>
                         <Form.Label>Start Date</Form.Label>
                         <UniversalDatePicker
@@ -86,7 +87,7 @@ const MyRegularizationRequestFilters = ({
                     </Form.Group>
                 </Col>
 
-                <Col xs={12} lg>
+                <Col xs={12} lg {...guideAnchor('attendance-regularization-request.filter.end_date')}>
                     <Form.Group>
                         <Form.Label>End Date</Form.Label>
                         <UniversalDatePicker
@@ -104,6 +105,7 @@ const MyRegularizationRequestFilters = ({
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
+                        guideId="attendance-regularization-request.filters"
                         showCreate={canCreate}
                         onCreate={onCreateClick}
                         createLabel="New Request"

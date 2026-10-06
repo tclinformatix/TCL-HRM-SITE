@@ -8,6 +8,7 @@ import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 import { todayDhaka } from '@/utils/dhakaDate'
+import { guideAnchor } from '@/guidance/anchor'
 const LockModal = ({
   show,
   onHide,
@@ -43,6 +44,7 @@ const LockModal = ({
 
   return (
     <AppModal
+      guideId="record-attendance.lock"
       show={show}
       onHide={onHide}
       title={`${lockAction === 'lock' ? 'Lock' : 'Unlock'} Attendance Records`}
@@ -79,7 +81,7 @@ const LockModal = ({
           </div>
 
           {/* Start Date */}
-          <div className="col-12 mt-2">
+          <div className="col-12 mt-2" {...guideAnchor('record-attendance.lock.field.start_date')}>
             <Form.Group>
               <Form.Label>
                 Start Date <span className="text-danger">*</span>
@@ -95,7 +97,7 @@ const LockModal = ({
           </div>
 
           {/* End Date */}
-          <div className="col-12 mt-2">
+          <div className="col-12 mt-2" {...guideAnchor('record-attendance.lock.field.end_date')}>
             <Form.Group>
               <Form.Label>
                 End Date <span className="text-danger">*</span>

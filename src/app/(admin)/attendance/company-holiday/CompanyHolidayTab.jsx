@@ -245,6 +245,7 @@ export const CompanyHolidayTab = ({ isTab = true }) => {
             />
 
             <SmartTableSection
+              guideId="holiday.company.list"
               title="Company Holidays List"
               columns={columns}
               data={holidays}

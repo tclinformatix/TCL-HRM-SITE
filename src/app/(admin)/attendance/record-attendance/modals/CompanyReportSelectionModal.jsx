@@ -62,6 +62,7 @@ const CompanyReportSelectionModal = ({
 
   return (
     <AppModal
+      guideId="record-attendance.export"
       show={show}
       onHide={onHide}
       title="Select Company Report Type"

@@ -26,12 +26,14 @@ const HolidayManagementPage = () => {
         {
             eventKey: 'company-holiday',
             label: 'Company Holiday',
+            guideId: 'holiday.tab.company',
             icon: 'solar:calendar-broken',
             visible: canCompanyHoliday.view,
         },
         {
             eventKey: 'employee-specific-holiday',
             label: 'Employee Specific Holiday',
+            guideId: 'holiday.tab.employee',
             icon: 'solar:user-broken',
             visible: canEmployeeSpecificHoliday.view,
         },

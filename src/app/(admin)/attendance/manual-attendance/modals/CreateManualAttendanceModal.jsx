@@ -11,6 +11,7 @@ import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import { manualAttendanceApi } from '../utils/manualAttendanceApi'
 
 import { todayDhaka } from '@/utils/dhakaDate'
+import { guideAnchor } from '@/guidance/anchor'
 const defaultStatusOptions = [
   { value: 'present', label: 'Present', variant: 'success' },
   { value: 'absent', label: 'Absent', variant: 'danger' },
@@ -431,6 +432,7 @@ const CreateManualAttendanceModal = ({
 
   return (
     <AppModal
+      guideId="manual-attendance.bulk"
       show={show}
       onHide={onHide}
       title="Bulk Update Attendance"
@@ -455,7 +457,7 @@ const CreateManualAttendanceModal = ({
           </Col>
         )}
 
-        <Col md={3}>
+        <Col md={3} {...guideAnchor('manual-attendance.bulk.field.start_date')}>
           <Form.Group>
             <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
             <UniversalDatePicker
@@ -468,7 +470,7 @@ const CreateManualAttendanceModal = ({
           </Form.Group>
         </Col>
 
-        <Col md={3}>
+        <Col md={3} {...guideAnchor('manual-attendance.bulk.field.end_date')}>
           <Form.Group>
             <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
             <UniversalDatePicker
@@ -481,7 +483,7 @@ const CreateManualAttendanceModal = ({
           </Form.Group>
         </Col>
 
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('manual-attendance.bulk.field.location')}>
           <Form.Group>
             <Form.Label>Location</Form.Label>
             <UniversalSearchableDropdown
@@ -496,7 +498,7 @@ const CreateManualAttendanceModal = ({
           </Form.Group>
         </Col>
 
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('manual-attendance.bulk.field.department')}>
           <Form.Group>
             <Form.Label>Department</Form.Label>
             <UniversalSearchableDropdown
@@ -511,7 +513,7 @@ const CreateManualAttendanceModal = ({
           </Form.Group>
         </Col>
 
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('manual-attendance.bulk.field.employees')}>
           <SearchableCheckboxList
             label="Select Employees"
             required
@@ -531,7 +533,7 @@ const CreateManualAttendanceModal = ({
           />
         </Col>
 
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('manual-attendance.bulk.field.status')}>
           <Form.Group>
             <Form.Label>Status <span className="text-danger">*</span></Form.Label>
             <UniversalSearchableDropdown
@@ -546,7 +548,7 @@ const CreateManualAttendanceModal = ({
         </Col>
 
         {formData.status === 'on_leave' && (
-          <Col md={12}>
+          <Col md={12} {...guideAnchor('manual-attendance.bulk.field.leave_type')}>
             <Form.Group>
               <Form.Label>Leave Type <span className="text-danger">*</span></Form.Label>
               <UniversalSearchableDropdown
@@ -563,7 +565,7 @@ const CreateManualAttendanceModal = ({
 
         {isTimeFieldsRequired && (
           <>
-            <Col md={6}>
+            <Col md={6} {...guideAnchor('manual-attendance.bulk.field.check_in_time')}>
               <Form.Group>
                 <Form.Label>Check In Time <span className="text-danger">*</span></Form.Label>
                 <Form.Control
@@ -575,7 +577,7 @@ const CreateManualAttendanceModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={6}>
+            <Col md={6} {...guideAnchor('manual-attendance.bulk.field.check_out_time')}>
               <Form.Group>
                 <Form.Label>Check Out Time <span className="text-danger">*</span></Form.Label>
                 <Form.Control
@@ -587,7 +589,7 @@ const CreateManualAttendanceModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={6}>
+            <Col md={6} {...guideAnchor('manual-attendance.bulk.field.check_in_location')}>
               <Form.Group>
                 <Form.Label>Check In Location</Form.Label>
                 <Form.Control
@@ -599,7 +601,7 @@ const CreateManualAttendanceModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={6}>
+            <Col md={6} {...guideAnchor('manual-attendance.bulk.field.check_out_location')}>
               <Form.Group>
                 <Form.Label>Check Out Location</Form.Label>
                 <Form.Control
@@ -613,7 +615,7 @@ const CreateManualAttendanceModal = ({
           </>
         )}
 
-        <Col md={12}>
+        <Col md={12} {...guideAnchor('manual-attendance.bulk.field.remarks')}>
           <Form.Group>
             <Form.Label>Remarks</Form.Label>
             <Form.Control
