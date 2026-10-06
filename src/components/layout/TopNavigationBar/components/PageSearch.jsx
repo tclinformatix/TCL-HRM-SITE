@@ -163,7 +163,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "material-issue": "Material Issue",
   "mess-fooding": "Mess Fooding",
   "mess-fooding-config": "Mess Fooding Config",
-  "mess-fooding-header": "Mess Fooding Header",
+  "mess-fooding-management": "Mess Fooding Management",
   "my-advances": "My Advances",
   "my-asset-requests": "My Asset Requests",
   "my-asset-return-requests": "My Asset Return Requests",

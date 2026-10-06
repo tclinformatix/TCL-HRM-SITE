@@ -152,7 +152,7 @@ export const BOOK = {
       color: '#db2777',
       chapters: [
         'mess-fooding-config',
-        'mess-fooding-header',
+        'mess-fooding-management',
         'loan-settings',
         'loan-types',
         'loan-calculator',

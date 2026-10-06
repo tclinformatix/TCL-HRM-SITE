@@ -22,9 +22,9 @@ import MessFoodingHeaderFilters from './components/MessFoodingHeaderFilters'
 import { useMessFoodingHeaderTableConfig } from './hooks/useMessFoodingHeaderTableConfig'
 import CreateMessFoodingHeaderModal from './modals/CreateMessFoodingHeaderModal'
 
-const FEATURE_NAME = 'mess-fooding-header'
+const FEATURE_NAME = 'mess-fooding-management'
 
-const MessFoodingHeaderPage = () => {
+const MessFoodingManagementPage = () => {
   const router = useRouter()
 
   // 1. RBAC Permissions
@@ -155,8 +155,8 @@ const MessFoodingHeaderPage = () => {
 
   // 7. Record Actions (View Navigation, History Modals)
   const recordActions = useRecordActions({
-    modelName: 'Mess Fooding Header',
-    basePath: '/mess-fooding/mess-fooding-header',
+    modelName: 'Mess Fooding Management',
+    basePath: '/mess-fooding/mess-fooding-management',
     selectedCompany: company,
     urlCompanyKey: 'company',
     historyApiFn: messFoodingHeaderApi.getHistory,
@@ -170,7 +170,7 @@ const MessFoodingHeaderPage = () => {
       showToast('Mess fooding header created successfully.', 'success')
       createModal.hide()
       if (res?.pk || res?.id) {
-        router.push(`/mess-fooding/mess-fooding-header/${res.pk || res.id}`)
+        router.push(`/mess-fooding/mess-fooding-management/${res.pk || res.id}`)
       } else {
         fetchList(company, pageNo, pageSize, activeFilters)
       }
@@ -195,10 +195,10 @@ const MessFoodingHeaderPage = () => {
         setApiError={setApiError}
         initLoading={permissionsLoading || companyLoading}
         subName="Mess Fooding"
-        title="Mess Fooding Header"
+        title="Mess Fooding Management"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
       >
-        <PageTitle title="Mess Fooding Header" />
+        <PageTitle title="Mess Fooding Management" />
 
         <Row>
           <Col xl={12}>
@@ -220,7 +220,7 @@ const MessFoodingHeaderPage = () => {
 
             {/* Smart Table Section */}
             <SmartTableSection
-              title="Mess Fooding Headers"
+              title="Mess Fooding Management"
               titleIcon="solar:tuning-square-2-broken"
               data={records}
               columns={columns}
@@ -275,4 +275,4 @@ const MessFoodingHeaderPage = () => {
   )
 }
 
-export default MessFoodingHeaderPage
+export default MessFoodingManagementPage
