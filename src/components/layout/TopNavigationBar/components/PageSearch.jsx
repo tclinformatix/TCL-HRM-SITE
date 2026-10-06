@@ -1758,6 +1758,7 @@ const PageSearch = () => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isMac, setIsMac] = useState(false);
   const [recentSearches, setRecentSearches] = useState([]);
+  const [pageVisitCounts, setPageVisitCounts] = useState({});
   const [protectedPermissionsMap, setProtectedPermissionsMap] = useState(DEFAULT_PROTECTED_PERMISSIONS);
   const inputRef = useRef(null);
   const resultsContainerRef = useRef(null);
@@ -1812,6 +1813,36 @@ const PageSearch = () => {
         const stored = localStorage.getItem('tcl_recent_page_searches');
         if (stored) {
           setRecentSearches(JSON.parse(stored));
+        }
+      } catch (err) {
+        // ignore storage errors
+      }
+
+      // Load page visit counts from localStorage (or seed from recent searches)
+      try {
+        const storedCounts = localStorage.getItem('tcl_page_visit_counts');
+        if (storedCounts) {
+          setPageVisitCounts(JSON.parse(storedCounts));
+        } else {
+          // Cold-start seed from recent searches so Quick Jump has initial data immediately
+          const storedRecent = localStorage.getItem('tcl_recent_page_searches');
+          if (storedRecent) {
+            const parsedRecent = JSON.parse(storedRecent);
+            if (Array.isArray(parsedRecent) && parsedRecent.length > 0) {
+              const seedCounts = {};
+              parsedRecent.forEach((item, idx) => {
+                if (item?.url) {
+                  const canonical = item.url.split('?')[0].replace(/\/$/, '') || '/';
+                  seedCounts[canonical] = {
+                    count: Math.max(1, parsedRecent.length - idx),
+                    lastVisited: Date.now() - idx * 120000,
+                  };
+                }
+              });
+              localStorage.setItem('tcl_page_visit_counts', JSON.stringify(seedCounts));
+              setPageVisitCounts(seedCounts);
+            }
+          }
         }
       } catch (err) {
         // ignore storage errors
@@ -1985,24 +2016,6 @@ const PageSearch = () => {
     return groups;
   }, [searchResults]);
 
-  // Suggested popular shortcuts when query is empty
-  const suggestedShortcuts = useMemo(() => {
-    const popularKeys = [
-      'analytics',
-      'hr-dashboard',
-      'employee-list',
-      'record-attendance',
-      'attendance-settings',
-      'leave-policy',
-      'leave-application',
-      'salary-setup',
-      'settings'
-    ];
-    return searchablePages
-      .filter((p) => popularKeys.some((pk) => p.key === pk || p.url.includes(pk)))
-      .slice(0, 6);
-  }, [searchablePages]);
-
   // Helper to match any URL or pathname to an indexed page definition
   const resolvePageFromUrl = useCallback((rawUrl) => {
     if (!rawUrl || !searchablePages.length) return null;
@@ -2020,7 +2033,112 @@ const PageSearch = () => {
     return prefixMatches[0] || null;
   }, [searchablePages]);
 
-  // Sync recent pages automatically whenever pathname changes (tracks actual navigation history)
+  // Record page visit frequency & update timestamp for frecency calculation
+  const recordPageVisit = useCallback((page) => {
+    if (!page || !page.url || typeof window === 'undefined') return;
+    try {
+      const stored = localStorage.getItem('tcl_page_visit_counts');
+      const countsMap = stored ? JSON.parse(stored) : {};
+      const canonicalUrl = page.url.split('?')[0].replace(/\/$/, '') || '/';
+      const prev = countsMap[canonicalUrl] || { count: 0, lastVisited: 0 };
+      
+      const updated = {
+        ...countsMap,
+        [canonicalUrl]: {
+          count: (prev.count || 0) + 1,
+          lastVisited: Date.now(),
+        },
+      };
+
+      // Cap stored keys to 100 to prevent unbounded growth
+      const entries = Object.entries(updated);
+      if (entries.length > 100) {
+        entries.sort((a, b) => (b[1].lastVisited || 0) - (a[1].lastVisited || 0));
+        const trimmed = Object.fromEntries(entries.slice(0, 100));
+        localStorage.setItem('tcl_page_visit_counts', JSON.stringify(trimmed));
+        setPageVisitCounts(trimmed);
+      } else {
+        localStorage.setItem('tcl_page_visit_counts', JSON.stringify(updated));
+        setPageVisitCounts(updated);
+      }
+    } catch (err) {}
+  }, []);
+
+  // Frequently used pages ranked by frecency score (visit count weighted by recency)
+  const frequentPages = useMemo(() => {
+    if (!searchablePages.length) return [];
+
+    const now = Date.now();
+    const scoredList = [];
+    const seenUrls = new Set();
+
+    // 1. Calculate frecency score for all visited pages in pageVisitCounts
+    Object.entries(pageVisitCounts || {}).forEach(([rawUrl, data]) => {
+      if (!data || !data.count) return;
+      const matched = resolvePageFromUrl(rawUrl);
+      if (!matched || !canViewItem(matched)) return;
+
+      const canonicalUrl = matched.url.split('?')[0].replace(/\/$/, '') || '/';
+      if (seenUrls.has(canonicalUrl)) return;
+
+      const ageInHours = (now - (data.lastVisited || now)) / (1000 * 60 * 60);
+      let recencyMultiplier = 1;
+      if (ageInHours <= 24) {
+        recencyMultiplier = 3.0; // Last 24 hours: 3x boost
+      } else if (ageInHours <= 72) {
+        recencyMultiplier = 2.0; // Last 3 days: 2x boost
+      } else if (ageInHours <= 168) {
+        recencyMultiplier = 1.5; // Last 7 days: 1.5x boost
+      } else if (ageInHours > 720) {
+        recencyMultiplier = 0.5; // Older than 30 days: 0.5x penalty
+      }
+
+      const score = (data.count || 1) * recencyMultiplier;
+      seenUrls.add(canonicalUrl);
+      scoredList.push({
+        ...matched,
+        _frecencyScore: score,
+        _visitCount: data.count,
+      });
+    });
+
+    // Sort by frecency score descending
+    scoredList.sort((a, b) => b._frecencyScore - a._frecencyScore);
+
+    // 2. Default popular fallback pages to ensure 4 cards are always available
+    const defaultPopularKeys = [
+      'analytics',
+      'hr-analytics',
+      'salary-structures',
+      'payroll-analytics',
+      'project-analytics',
+      'employee-list',
+      'record-attendance',
+      'attendance-settings',
+      'leave-policy',
+      'leave-application',
+      'settings',
+    ];
+
+    const fallbackList = [];
+    for (const key of defaultPopularKeys) {
+      const fallbackItem = searchablePages.find(
+        (p) => (p.key === key || p.url.includes(key)) && canViewItem(p)
+      );
+      if (fallbackItem) {
+        const canonical = fallbackItem.url.split('?')[0].replace(/\/$/, '') || '/';
+        if (!seenUrls.has(canonical)) {
+          seenUrls.add(canonical);
+          fallbackList.push(fallbackItem);
+        }
+      }
+    }
+
+    // Merge ranked frequent pages and fallbacks, showing top 4
+    return [...scoredList, ...fallbackList].slice(0, 4);
+  }, [searchablePages, pageVisitCounts, resolvePageFromUrl, canViewItem]);
+
+  // Sync recent pages and frequency counter whenever pathname changes (tracks actual navigation history)
   useEffect(() => {
     if (!pathname || typeof window === 'undefined' || !searchablePages.length) return;
     const isIgnored = ['/login', '/logout', '/unauthorized', '/not-found', '/error'].some((p) => pathname.includes(p));
@@ -2028,6 +2146,9 @@ const PageSearch = () => {
 
     const matchedPage = resolvePageFromUrl(pathname);
     if (!matchedPage) return;
+
+    // Record page visit frequency
+    recordPageVisit(matchedPage);
 
     setRecentSearches((prev) => {
       // Avoid duplicate state update if top item is already this page
@@ -2044,7 +2165,7 @@ const PageSearch = () => {
       } catch (err) {}
       return updated;
     });
-  }, [pathname, searchablePages, resolvePageFromUrl]);
+  }, [pathname, searchablePages, resolvePageFromUrl, recordPageVisit]);
 
   // Backfill from navigation history stack (sessionStorage) on load
   useEffect(() => {
@@ -2094,6 +2215,9 @@ const PageSearch = () => {
       startTransition(page.label);
     }
 
+    // Record page visit frequency
+    recordPageVisit(page);
+
     // Save to recent searches (keep max 8)
     try {
       const updatedRecent = [
@@ -2113,7 +2237,7 @@ const PageSearch = () => {
       setNavigatingItem(null);
       router.push(page.url);
     }, 120);
-  }, [recentSearches, router, startTransition]);
+  }, [recentSearches, router, startTransition, recordPageVisit]);
 
   // Clear recent searches
   const handleClearRecent = (e) => {
@@ -2129,13 +2253,17 @@ const PageSearch = () => {
     return recentSearches.filter(canViewItem);
   }, [recentSearches, canViewItem]);
 
+  // Unified list of navigable items when search query is empty (Recent Pages + Quick Jump)
+  const idleNavigableItems = useMemo(() => {
+    return [...filteredRecentSearches, ...frequentPages];
+  }, [filteredRecentSearches, frequentPages]);
+
+  // Active list of items currently navigable via keyboard
+  const activeNavigableList = debouncedQuery.trim() ? searchResults : idleNavigableItems;
+
   // Keyboard navigation inside modal input
   const handleKeyDown = (e) => {
-    const itemsToNavigate = debouncedQuery.trim()
-      ? searchResults
-      : (filteredRecentSearches.length > 0 ? filteredRecentSearches : suggestedShortcuts);
-
-    const total = itemsToNavigate.length;
+    const total = activeNavigableList.length;
     if (total === 0) return;
 
     if (e.key === 'ArrowDown') {
@@ -2146,8 +2274,8 @@ const PageSearch = () => {
       setSelectedIndex((prev) => (prev - 1 + total) % total);
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (itemsToNavigate[selectedIndex]) {
-        handleSelectPage(itemsToNavigate[selectedIndex]);
+      if (activeNavigableList[selectedIndex]) {
+        handleSelectPage(activeNavigableList[selectedIndex]);
       }
     } else if (e.key === 'Escape') {
       e.preventDefault();
@@ -2158,17 +2286,14 @@ const PageSearch = () => {
   // Scroll active item into view
   useEffect(() => {
     if (resultsContainerRef.current) {
-      const activeEl = resultsContainerRef.current.querySelector('.page-search-item.is-selected');
+      const activeEl = resultsContainerRef.current.querySelector(
+        '.page-search-item.is-selected, .quick-jump-card.is-selected'
+      );
       if (activeEl) {
         activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       }
     }
   }, [selectedIndex]);
-
-  // Flattened active list for index matching
-  const currentActiveList = debouncedQuery.trim()
-    ? searchResults
-    : (filteredRecentSearches.length > 0 ? filteredRecentSearches : suggestedShortcuts);
 
   return (
     <>
@@ -2410,45 +2535,48 @@ const PageSearch = () => {
                 </div>
               )}
 
-              {/* Quick Jump Suggestions */}
-              <div className="page-search-group mt-2">
-                <div className="page-search-group-title">
-                  <span className="d-flex align-items-center gap-1">
-                    <IconifyIcon icon="ri:flashlight-line" className="text-warning" />
-                    <span>Quick Jump</span>
-                  </span>
-                </div>
-                <div className="quick-jump-grid">
-                  {suggestedShortcuts.map((item, idx) => {
-                    const actualIdx = filteredRecentSearches.length + idx;
-                    const isSelected = actualIdx === selectedIndex;
-                    const isItemNavigating = navigatingItem?.url === item.url;
+              {/* Frequently Used Pages / Quick Jump */}
+              {frequentPages.length > 0 && (
+                <div className="page-search-group mt-2">
+                  <div className="page-search-group-title d-flex justify-content-between align-items-center">
+                    <span className="d-flex align-items-center gap-1">
+                      <IconifyIcon icon="ri:flashlight-line" className="text-warning" />
+                      <span>Quick Jump</span>
+                    </span>
+                    <span className="text-muted fs-12 fw-normal">Frequently used</span>
+                  </div>
+                  <div className="quick-jump-grid">
+                    {frequentPages.map((item, idx) => {
+                      const actualIdx = filteredRecentSearches.length + idx;
+                      const isSelected = actualIdx === selectedIndex;
+                      const isItemNavigating = navigatingItem?.url === item.url;
 
-                    return (
-                      <div
-                        key={'suggested-' + item.url + idx}
-                        className={`quick-jump-card ${isSelected ? 'is-selected' : ''} ${isItemNavigating ? 'is-navigating' : ''}`}
-                        onClick={() => handleSelectPage(item)}
-                        onMouseEnter={() => setSelectedIndex(actualIdx)}
-                        role="button"
-                        tabIndex={0}
-                      >
-                        <div className="quick-jump-icon">
-                          {isItemNavigating ? (
-                            <Spinner animation="border" size="sm" variant="primary" />
-                          ) : (
-                            <IconifyIcon icon={item.icon} />
-                          )}
+                      return (
+                        <div
+                          key={'frequent-' + item.url + idx}
+                          className={`quick-jump-card ${isSelected ? 'is-selected' : ''} ${isItemNavigating ? 'is-navigating' : ''}`}
+                          onClick={() => handleSelectPage(item)}
+                          onMouseEnter={() => setSelectedIndex(actualIdx)}
+                          role="button"
+                          tabIndex={0}
+                        >
+                          <div className="quick-jump-icon">
+                            {isItemNavigating ? (
+                              <Spinner animation="border" size="sm" variant="primary" />
+                            ) : (
+                              <IconifyIcon icon={item.icon || 'ri:flashlight-line'} />
+                            )}
+                          </div>
+                          <div className="quick-jump-details">
+                            <div className="quick-jump-title">{item.label}</div>
+                            <div className="quick-jump-module">{item.module || 'ERP'}</div>
+                          </div>
                         </div>
-                        <div className="quick-jump-details">
-                          <div className="quick-jump-title">{item.label}</div>
-                          <div className="quick-jump-module">{item.module}</div>
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>
