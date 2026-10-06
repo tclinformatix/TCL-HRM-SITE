@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, Alert, Badge } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { showToast } from '@/utils/toast';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
@@ -178,8 +179,8 @@ const RemoveEmployeesModal = ({
                         <Form.Label className="fs-12 fw-medium text-dark mb-1">
                             Effective From
                         </Form.Label>
-                        <Form.Control
-                            type="date"
+                        <UniversalDatePicker
+                            name="effective_from"
                             size="sm"
                             value={effectiveFrom}
                             onChange={(e) => setEffectiveFrom(e.target.value)}
@@ -191,8 +192,8 @@ const RemoveEmployeesModal = ({
                         <Form.Label className="fs-12 fw-medium text-dark mb-1">
                             Effective To <span className="text-muted fw-normal">(Optional)</span>
                         </Form.Label>
-                        <Form.Control
-                            type="date"
+                        <UniversalDatePicker
+                            name="effective_to"
                             size="sm"
                             value={effectiveTo}
                             onChange={(e) => setEffectiveTo(e.target.value)}

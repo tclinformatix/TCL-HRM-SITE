@@ -5,6 +5,7 @@ import { Row, Col, Form, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
@@ -233,8 +234,8 @@ const AssignEmployeesModal = ({
                         <Form.Label className="fs-12 fw-medium text-dark mb-1">
                             Effective From <span className="text-danger">*</span>
                         </Form.Label>
-                        <Form.Control
-                            type="date"
+                        <UniversalDatePicker
+                            name="effective_from"
                             size="sm"
                             value={effectiveFrom}
                             onChange={(e) => {
@@ -246,7 +247,7 @@ const AssignEmployeesModal = ({
                             isInvalid={Boolean(errors.effectiveFrom)}
                         />
                         {errors.effectiveFrom && (
-                            <Form.Control.Feedback type="invalid">
+                            <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
                                 {errors.effectiveFrom}
                             </Form.Control.Feedback>
                         )}
@@ -258,8 +259,8 @@ const AssignEmployeesModal = ({
                         <Form.Label className="fs-12 fw-medium text-dark mb-1">
                             Effective To <span className="text-muted fw-normal">(Optional)</span>
                         </Form.Label>
-                        <Form.Control
-                            type="date"
+                        <UniversalDatePicker
+                            name="effective_to"
                             size="sm"
                             value={effectiveTo}
                             onChange={(e) => setEffectiveTo(e.target.value)}

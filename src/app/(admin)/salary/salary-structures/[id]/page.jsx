@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState, useMemo } from 'react';
-import { Badge, Col, Row, Card, CardBody, Table, Form, Spinner } from 'react-bootstrap';
-import { useParams, useRouter } from 'next/navigation';
+import { Badge, Col, Row, Card, CardBody, Table, Spinner, Form } from 'react-bootstrap';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import useUrlFilter from '@/hooks/useUrlFilter';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
@@ -19,6 +20,7 @@ import PaginationBar from '@/components/table/PaginationBar';
 import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 import EditSalaryStructureModal from '../modals/EditSalaryStructureModal';
@@ -35,6 +37,9 @@ export default function SalaryStructureDetailsPage() {
     const params = useParams();
     const router = useRouter();
     const recordId = params?.id;
+
+    const searchParams = useSearchParams();
+    const patchUrl = useUrlFilter();
 
     // 1. RBAC Permissions
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
@@ -66,28 +71,51 @@ export default function SalaryStructureDetailsPage() {
     const [employeesToRemove, setEmployeesToRemove] = useState([]);
     const [selectedRowIds, setSelectedRowIds] = useState([]);
 
-    // Employee list search, status filter, and pagination
-    const [empSearch, setEmpSearch] = useState('');
-    const [debouncedEmpSearch, setDebouncedEmpSearch] = useState('');
-    const [empStatus, setEmpStatus] = useState(''); // '' | 'true' | 'false'
-    const [empPage, setEmpPage] = useState(1);
-    const [empPageSize, setEmpPageSize] = useState(20);
+    // URL-synced pagination, search, and status filters
+    const urlPage = parseInt(searchParams.get('emp_page') || '1', 10);
+    const urlPageSize = parseInt(searchParams.get('emp_page_size') || '20', 10);
+    const urlSearch = searchParams.get('emp_search') || '';
+    const urlStatus = searchParams.get('emp_status') || '';
+
+    const [empSearch, setEmpSearch] = useState(urlSearch);
+    const [debouncedEmpSearch, setDebouncedEmpSearch] = useState(urlSearch);
+    const [empStatus, setEmpStatus] = useState(urlStatus); // '' | 'true' | 'false'
+    const [empPage, setEmpPage] = useState(isNaN(urlPage) || urlPage < 1 ? 1 : urlPage);
+    const [empPageSize, setEmpPageSize] = useState(isNaN(urlPageSize) || urlPageSize < 1 ? 20 : urlPageSize);
     const [empPagination, setEmpPagination] = useState({
         count: 0,
         total_pages: 1,
-        current_page: 1,
-        page_size: 20,
+        current_page: isNaN(urlPage) || urlPage < 1 ? 1 : urlPage,
+        page_size: isNaN(urlPageSize) || urlPageSize < 1 ? 20 : urlPageSize,
         next: null,
         previous: null,
     });
 
-    // Debounce search input
+    // Keep state in sync if browser navigation (back/forward) occurs
+    useEffect(() => {
+        const p = parseInt(searchParams.get('emp_page') || '1', 10);
+        const ps = parseInt(searchParams.get('emp_page_size') || '20', 10);
+        const s = searchParams.get('emp_search') || '';
+        const st = searchParams.get('emp_status') || '';
+
+        setEmpPage(isNaN(p) || p < 1 ? 1 : p);
+        setEmpPageSize(isNaN(ps) || ps < 1 ? 20 : ps);
+        setEmpSearch(s);
+        setDebouncedEmpSearch(s);
+        setEmpStatus(st);
+    }, [searchParams]);
+
+    // Debounce search input and sync to URL
     useEffect(() => {
         const handler = setTimeout(() => {
             setDebouncedEmpSearch(empSearch);
+            patchUrl({
+                emp_search: empSearch.trim() || null,
+                emp_page: empSearch.trim() !== urlSearch.trim() ? null : undefined,
+            });
         }, 350);
         return () => clearTimeout(handler);
-    }, [empSearch]);
+    }, [empSearch, patchUrl, urlSearch]);
 
     // Fetch assigned employees using dedicated endpoint:
     // GET /api/service_payroll/salary-structures/{pk}/employees/
@@ -138,6 +166,26 @@ export default function SalaryStructureDetailsPage() {
     const handleStatusChange = (val) => {
         setEmpStatus(val);
         setEmpPage(1);
+        patchUrl({
+            emp_status: val || null,
+            emp_page: null,
+        });
+    };
+
+    const handlePageChange = (newPage) => {
+        setEmpPage(newPage);
+        patchUrl({
+            emp_page: newPage === 1 ? null : newPage,
+        });
+    };
+
+    const handlePageSizeChange = (newSize) => {
+        setEmpPageSize(newSize);
+        setEmpPage(1);
+        patchUrl({
+            emp_page_size: newSize === 20 ? null : newSize,
+            emp_page: null,
+        });
     };
 
     const handleOpenRemoveModal = (empList = null) => {
@@ -290,19 +338,19 @@ export default function SalaryStructureDetailsPage() {
     // Resolve resolved allowances list for display
     const resolvedAllowances = Array.isArray(details?.allowances)
         ? details.allowances.map((item) => {
-              if (typeof item === 'object' && item !== null) return item;
-              const found = componentLookup.allowances.find((a) => String(a.id) === String(item));
-              return found || { id: item, allowance_name: `Allowance #${item}` };
-          })
+            if (typeof item === 'object' && item !== null) return item;
+            const found = componentLookup.allowances.find((a) => String(a.id) === String(item));
+            return found || { id: item, allowance_name: `Allowance #${item}` };
+        })
         : [];
 
     // Resolve resolved deductions list for display
     const resolvedDeductions = Array.isArray(details?.deductions)
         ? details.deductions.map((item) => {
-              if (typeof item === 'object' && item !== null) return item;
-              const found = componentLookup.deductions.find((d) => String(d.id) === String(item));
-              return found || { id: item, allowance_name: `Deduction #${item}`, deduction_name: `Deduction #${item}` };
-          })
+            if (typeof item === 'object' && item !== null) return item;
+            const found = componentLookup.deductions.find((d) => String(d.id) === String(item));
+            return found || { id: item, allowance_name: `Deduction #${item}`, deduction_name: `Deduction #${item}` };
+        })
         : [];
 
     return (
@@ -316,9 +364,8 @@ export default function SalaryStructureDetailsPage() {
                     name: details?.structure_name,
                 }}
                 title={details?.structure_name || 'Salary Structure'}
-                subTitle={`Grade: ${
-                    details?.salary_grade_details?.grade_name || '—'
-                } • Company: ${details?.company_details?.name || '—'}`}
+                subTitle={`Grade: ${details?.salary_grade_details?.grade_name || '—'
+                    } • Company: ${details?.company_details?.name || '—'}`}
                 can={can}
                 canUpdate={can.update}
                 canDelete={can.delete}
@@ -336,6 +383,7 @@ export default function SalaryStructureDetailsPage() {
                         label: 'Validate Structure',
                         icon: 'solar:shield-check-broken',
                         variant: 'outline-info',
+                        iconColor: 'text-info',
                         onClick: () => validateModal.show(),
                     },
                     {
@@ -343,36 +391,24 @@ export default function SalaryStructureDetailsPage() {
                         label: 'Compare Structure',
                         icon: 'solar:scale-broken',
                         variant: 'outline-primary',
+                        iconColor: 'text-primary',
                         onClick: () => compareModal.show(),
                     },
                     {
                         key: 'breakdown',
                         label: 'Salary Breakdown',
                         icon: 'solar:calculator-minimalistic-broken',
-                        variant: 'outline-secondary',
+                        variant: 'outline-success',
+                        iconColor: 'text-success',
                         onClick: () => breakdownModal.show(),
                     },
                     {
                         key: 'clone',
                         label: 'Clone Structure',
                         icon: 'solar:copy-broken',
-                        variant: 'outline-secondary',
+                        variant: 'outline-warning',
+                        iconColor: 'text-warning',
                         onClick: () => cloneModal.show(),
-                    },
-                    {
-                        key: 'assign-employees',
-                        label: 'Assign Employees',
-                        icon: 'solar:user-plus-broken',
-                        variant: 'primary',
-                        onClick: () => assignModal.show(),
-                    },
-                    {
-                        key: 'remove-employees',
-                        label: 'Remove Employees',
-                        icon: 'solar:user-minus-broken',
-                        variant: 'outline-danger',
-                        onClick: () => handleOpenRemoveModal(),
-                        hidden: effectiveEmployeesList.length === 0,
                     },
                 ]}
             />
@@ -417,11 +453,11 @@ export default function SalaryStructureDetailsPage() {
                                     )}
                                     {(details.salary_grade_details.min_salary !== undefined ||
                                         details.salary_grade_details.max_salary !== undefined) && (
-                                        <span className="text-muted fs-12">
-                                            (Range: {formatCurrency(details.salary_grade_details.min_salary)} –{' '}
-                                            {formatCurrency(details.salary_grade_details.max_salary)})
-                                        </span>
-                                    )}
+                                            <span className="text-muted fs-12">
+                                                (Range: {formatCurrency(details.salary_grade_details.min_salary)} –{' '}
+                                                {formatCurrency(details.salary_grade_details.max_salary)})
+                                            </span>
+                                        )}
                                 </div>
                             ) : (
                                 '—'
@@ -430,11 +466,10 @@ export default function SalaryStructureDetailsPage() {
 
                         <DetailsField label="Salary Type">
                             <span
-                                className={`badge ${
-                                    isHourly
+                                className={`badge ${isHourly
                                         ? 'bg-warning-subtle text-warning border border-warning-subtle'
                                         : 'bg-primary-subtle text-primary border border-primary-subtle'
-                                } px-2 py-1 fs-12`}
+                                    } px-2 py-1 fs-12`}
                             >
                                 {isHourly ? 'Hourly Rate' : 'Base Salary (Monthly)'}
                             </span>
@@ -605,17 +640,24 @@ export default function SalaryStructureDetailsPage() {
                                     placeholder="Search name or ID..."
                                     width={210}
                                 />
-                                <Form.Select
-                                    size="sm"
-                                    className="w-auto fs-12"
-                                    value={empStatus}
-                                    onChange={(e) => handleStatusChange(e.target.value)}
-                                    style={{ minWidth: '110px' }}
-                                >
-                                    <option value="">All Status</option>
-                                    <option value="true">Active</option>
-                                    <option value="false">Inactive</option>
-                                </Form.Select>
+                                <div style={{ width: '130px' }}>
+                                    <UniversalSearchableDropdown
+                                        size="sm"
+                                        compact={true}
+                                        style={{ height: '34px', minHeight: '34px' }}
+                                        options={[
+                                            { value: '', label: 'All Status' },
+                                            { value: 'true', label: 'Active' },
+                                            { value: 'false', label: 'Inactive' },
+                                        ]}
+                                        value={empStatus}
+                                        onChange={(e) => handleStatusChange(e.target.value)}
+                                        placeholder="All Status"
+                                        showIcon={false}
+                                        searchable={false}
+                                        isClearable={false}
+                                    />
+                                </div>
                                 <AppButton
                                     size="sm"
                                     variant="primary"
@@ -810,11 +852,8 @@ export default function SalaryStructureDetailsPage() {
                                         nextPage: empPagination.next,
                                     }}
                                     pageSize={empPageSize}
-                                    onPage={(newPage) => setEmpPage(newPage)}
-                                    onPageSizeChange={(newSize) => {
-                                        setEmpPageSize(newSize);
-                                        setEmpPage(1);
-                                    }}
+                                    onPage={handlePageChange}
+                                    onPageSizeChange={handlePageSizeChange}
                                 />
                             </div>
                         )}
@@ -864,15 +903,15 @@ export default function SalaryStructureDetailsPage() {
                     peerStructures.length > 0
                         ? peerStructures
                         : details
-                        ? [details]
-                        : []
+                            ? [details]
+                            : []
                 }
                 initialSelectedIds={
                     peerStructures.length > 1
                         ? [
-                              Number(recordId),
-                              peerStructures.find((s) => String(s.id) !== String(recordId))?.id,
-                          ].filter(Boolean)
+                            Number(recordId),
+                            peerStructures.find((s) => String(s.id) !== String(recordId))?.id,
+                        ].filter(Boolean)
                         : [Number(recordId)]
                 }
                 prefillBaseSalary={details?.base_salary}

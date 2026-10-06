@@ -122,26 +122,11 @@ const SalaryStructureFilters = ({
             {/* Filter Action Buttons strip auto-extracted by FilterContainer */}
             <FilterActionButtons
                 preActions={
-                    <>
-                        <AnalyticsButton
-                            show={showSummary}
-                            onClick={onToggleSummary}
-                            disabled={!company}
-                        />
-                        <AppButton
-                            pill
-                            variant="outline-primary"
-                            size="sm"
-                            icon="solar:scale-broken"
-                            onClick={onCompareClick}
-                            disabled={!company}
-                            className="d-inline-flex align-items-center gap-1 shadow-sm text-nowrap"
-                            style={{ height: '34px', fontSize: '12px', fontWeight: '600' }}
-                            title="Compare salary structures side by side"
-                        >
-                            Compare Structures
-                        </AppButton>
-                    </>
+                    <AnalyticsButton
+                        show={showSummary}
+                        onClick={onToggleSummary}
+                        disabled={!company}
+                    />
                 }
                 showReset={true}
                 onReset={onResetFilters}
@@ -153,7 +138,21 @@ const SalaryStructureFilters = ({
                 showHistory={canAuditViewModel}
                 onHistory={onOpenHistory}
                 auditViewModelLabel="Model History"
-            />
+            >
+                <AppButton
+                    pill
+                    variant="outline-primary"
+                    size="sm"
+                    icon="solar:scale-broken"
+                    onClick={onCompareClick}
+                    disabled={!company}
+                    className="d-inline-flex align-items-center gap-1 shadow-sm text-nowrap"
+                    style={{ height: '34px', fontSize: '12px', fontWeight: '600' }}
+                    title="Compare salary structures side by side"
+                >
+                    Compare Structures
+                </AppButton>
+            </FilterActionButtons>
         </FilterContainer>
     );
 };

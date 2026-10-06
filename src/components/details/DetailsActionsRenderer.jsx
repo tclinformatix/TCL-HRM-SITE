@@ -876,7 +876,10 @@ export default function DetailsActionsRenderer({
       }
     }
     const iconColor = item.iconColor || ''
-    if (iconColor.includes('info') || item.id === 'signatory') {
+    const variant = String(item.variant || '')
+
+    // 1. Info / Cyan
+    if (iconColor.includes('info') || variant.includes('info') || item.id === 'signatory' || item.id === 'validate') {
       return {
         icon: isDark ? '#38bdf8' : '#0284c7',
         badgeBg: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.09)',
@@ -884,7 +887,9 @@ export default function DetailsActionsRenderer({
         textColor: isDark ? '#f1f5f9' : '#0f172a',
       }
     }
-    if (iconColor.includes('warning') || item.id === 'reopen' || item.id === 'revise') {
+
+    // 2. Warning / Amber
+    if (iconColor.includes('warning') || variant.includes('warning') || item.id === 'reopen' || item.id === 'revise') {
       return {
         icon: isDark ? '#fbbf24' : '#d97706',
         badgeBg: isDark ? 'rgba(251, 191, 36, 0.16)' : 'rgba(217, 119, 6, 0.09)',
@@ -892,7 +897,9 @@ export default function DetailsActionsRenderer({
         textColor: isDark ? '#f1f5f9' : '#0f172a',
       }
     }
-    if (iconColor.includes('success') || item.id === 'submit' || item.id === 'resubmit' || item.id === 'publish' || item.id === 'exportExcel') {
+
+    // 3. Success / Emerald
+    if (iconColor.includes('success') || variant.includes('success') || item.id === 'submit' || item.id === 'resubmit' || item.id === 'publish' || item.id === 'exportExcel' || item.id === 'breakdown') {
       return {
         icon: isDark ? '#34d399' : '#059669',
         badgeBg: isDark ? 'rgba(52, 211, 153, 0.16)' : 'rgba(5, 150, 105, 0.09)',
@@ -900,7 +907,9 @@ export default function DetailsActionsRenderer({
         textColor: isDark ? '#f1f5f9' : '#0f172a',
       }
     }
-    if (iconColor.includes('secondary') || item.id === 'history') {
+
+    // 4. Secondary / Slate
+    if (iconColor.includes('secondary') || variant.includes('secondary') || item.id === 'history') {
       return {
         icon: isDark ? '#94a3b8' : '#64748b',
         badgeBg: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(100, 116, 139, 0.09)',
@@ -908,6 +917,8 @@ export default function DetailsActionsRenderer({
         textColor: isDark ? '#f1f5f9' : '#0f172a',
       }
     }
+
+    // 5. Default / Primary (Violet/Indigo)
     return {
       icon: isDark ? '#a78bfa' : '#6366f1',
       badgeBg: isDark ? 'rgba(167, 139, 250, 0.16)' : 'rgba(99, 102, 241, 0.09)',
