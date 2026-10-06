@@ -4,7 +4,6 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Row, Col, Form, InputGroup, Spinner } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
@@ -31,8 +30,6 @@ const EditSalaryStructureModal = ({
 
     const [utilsLoading, setUtilsLoading] = useState(false);
     const [salaryGrades, setSalaryGrades] = useState([]);
-    const [allowanceTypes, setAllowanceTypes] = useState([]);
-    const [deductionTypes, setDeductionTypes] = useState([]);
 
     const companyId = useMemo(
         () => record?.company_details?.id || record?.company || record?.company_id,
@@ -45,31 +42,14 @@ const EditSalaryStructureModal = ({
 
         setUtilsLoading(true);
         try {
-            const [gradeRes, allowRes, deductRes] = await Promise.all([
-                salaryStructureApi.getUtils({ company_id: cId, salary_grade: 'true' }),
-                salaryStructureApi.getUtils({ company_id: cId, allowance_type: 'true' }),
-                salaryStructureApi.getUtils({ company_id: cId, deduction_type: 'true' }),
-            ]);
+            const gradeRes = await salaryStructureApi.getUtils({ company_id: cId, salary_grade: 'true' });
 
             const grades =
                 gradeRes?.salary_grade?.results ||
                 gradeRes?.salary_grades?.results ||
                 (Array.isArray(gradeRes?.salary_grade) ? gradeRes.salary_grade : []);
 
-            const allowances =
-                allowRes?.allowance_type?.results ||
-                allowRes?.allowance_types?.results ||
-                (Array.isArray(allowRes?.allowance_type) ? allowRes.allowance_type : []);
-
-            const deductions =
-                deductRes?.deduction_type?.results ||
-                deductRes?.deduction_types?.results ||
-                deductRes?.allowance_type?.results ||
-                (Array.isArray(deductRes?.deduction_type) ? deductRes.deduction_type : []);
-
             setSalaryGrades(grades);
-            setAllowanceTypes(allowances);
-            setDeductionTypes(deductions);
         } catch (err) {
             console.error('Failed to load salary structure dependencies for editing:', err);
         } finally {
@@ -127,26 +107,6 @@ const EditSalaryStructureModal = ({
         });
     };
 
-    const handleToggleAllowance = (id) => {
-        const idNum = Number(id);
-        setFormData((prev) => ({
-            ...prev,
-            allowances: prev.allowances.includes(idNum)
-                ? prev.allowances.filter((item) => item !== idNum)
-                : [...prev.allowances, idNum],
-        }));
-    };
-
-    const handleToggleDeduction = (id) => {
-        const idNum = Number(id);
-        setFormData((prev) => ({
-            ...prev,
-            deductions: prev.deductions.includes(idNum)
-                ? prev.deductions.filter((item) => item !== idNum)
-                : [...prev.deductions, idNum],
-        }));
-    };
-
     // Salary grade options mapped for UniversalSearchableDropdown
     const gradeOptions = useMemo(
         () =>
@@ -163,27 +123,6 @@ const EditSalaryStructureModal = ({
     const selectedGrade = useMemo(
         () => salaryGrades.find((g) => String(g.id) === String(formData.salary_grade)),
         [salaryGrades, formData.salary_grade]
-    );
-
-    // Items mapped for SearchableCheckboxList
-    const allowanceItems = useMemo(
-        () =>
-            allowanceTypes.map((a) => ({
-                id: String(a.id),
-                name: a.allowance_name,
-                subtitle: a.allowance_code || '',
-            })),
-        [allowanceTypes]
-    );
-
-    const deductionItems = useMemo(
-        () =>
-            deductionTypes.map((d) => ({
-                id: String(d.id),
-                name: d.allowance_name || d.deduction_name || d.name || `Deduction #${d.id}`,
-                subtitle: d.allowance_code || d.deduction_code || d.code || '',
-            })),
-        [deductionTypes]
     );
 
     const handleSubmit = (e) => {
@@ -394,61 +333,7 @@ const EditSalaryStructureModal = ({
                         </div>
                     </Col>
 
-                    {/* 7. Allowances Multi-Select */}
-                    <Col md={6}>
-                        <Form.Label className="fs-12 fw-medium text-dark d-flex justify-content-between">
-                            <span>Applicable Allowances</span>
-                            <span className="text-muted fs-11">
-                                {formData.allowances.length} selected
-                            </span>
-                        </Form.Label>
-                        {utilsLoading ? (
-                            <div className="text-muted py-2 fs-12">
-                                <Spinner size="sm" animation="border" className="me-2" />
-                                Loading allowances...
-                            </div>
-                        ) : (
-                            <SearchableCheckboxList
-                                items={allowanceItems}
-                                selectedIds={formData.allowances.map(String)}
-                                onToggle={handleToggleAllowance}
-                                placeholder="Search allowances..."
-                                emptyText="No allowance types available"
-                                disabled={submitting}
-                                dropdown={true}
-                                showIdBadge={false}
-                            />
-                        )}
-                    </Col>
-
-                    {/* 8. Deductions Multi-Select */}
-                    <Col md={6}>
-                        <Form.Label className="fs-12 fw-medium text-dark d-flex justify-content-between">
-                            <span>Applicable Deductions</span>
-                            <span className="text-muted fs-11">
-                                {formData.deductions.length} selected
-                            </span>
-                        </Form.Label>
-                        {utilsLoading ? (
-                            <div className="text-muted py-2 fs-12">
-                                <Spinner size="sm" animation="border" className="me-2" />
-                                Loading deductions...
-                            </div>
-                        ) : (
-                            <SearchableCheckboxList
-                                items={deductionItems}
-                                selectedIds={formData.deductions.map(String)}
-                                onToggle={handleToggleDeduction}
-                                placeholder="Search deductions..."
-                                emptyText="No deduction types available"
-                                disabled={submitting}
-                                dropdown={true}
-                                showIdBadge={false}
-                            />
-                        )}
-                    </Col>
-
-                    {/* 9. Description */}
+                    {/* 7. Description */}
                     <Col md={12}>
                         <Form.Group>
                             <Form.Label className="fs-12 fw-medium text-dark">
