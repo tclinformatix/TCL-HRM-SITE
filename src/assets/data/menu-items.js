@@ -583,12 +583,7 @@ export const MENU_ITEMS = [
         url: '/salary/salary-structures',
         parentKey: 'salary',
       },
-      {
-        key: 'salary-allowance-deduction',
-        label: 'Allowance and Deduction',
-        url: '/salary/salary-allowance-deduction',
-        parentKey: 'salary',
-      },
+
       {
         key: 'salary-allowance-type',
         label: 'Salary Allowance Types',

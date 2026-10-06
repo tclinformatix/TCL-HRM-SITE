@@ -263,7 +263,6 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "salary-advance-management": "Advance Management",
   "salary-advance-reports": "Advance Reports",
   "salary-advance-settings": "Settings",
-  "salary-allowance-deduction": "Allowance and Deduction",
   "salary-allowance-type": "Salary Allowance Types",
   "salary-appraisal": "Salary Appraisal",
   "salary-deduction-type": "Salary Deduction Types",
@@ -1453,28 +1452,7 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     icon: 'ri:money-cny-circle-line',
     searchTerms: 'salary deduction type tax provident fund pf loan advance deductions'
   },
-  {
-    key: 'tab-salary-allowances',
-    label: 'Salary Allowances Configuration',
-    url: '/salary/salary-allowance-deduction?tab=allowances',
-    module: 'Salary',
-    moduleKey: 'salary',
-    parentKey: 'salary-allowance-deduction',
-    breadcrumbs: ['Salary', 'Allowance and Deduction', 'Allowances'],
-    icon: 'solar:money-bag-broken',
-    searchTerms: 'salary allowances structure house rent medical transport conveyance bonus'
-  },
-  {
-    key: 'tab-salary-deductions',
-    label: 'Salary Deductions Configuration',
-    url: '/salary/salary-allowance-deduction?tab=deductions',
-    module: 'Salary',
-    moduleKey: 'salary',
-    parentKey: 'salary-allowance-deduction',
-    breadcrumbs: ['Salary', 'Allowance and Deduction', 'Deductions'],
-    icon: 'solar:hand-money-broken',
-    searchTerms: 'salary deductions pf provident fund tax insurance loan recovery structure'
-  },
+
   {
     key: 'tab-hr-appraisal-requests',
     label: 'Employee Appraisal Requests',

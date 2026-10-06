@@ -84,7 +84,6 @@ export const BOOK = {
         'salary-allowance-type',
         'salary-deduction-type',
         'salary-structures',
-        'salary-allowance-deduction',
         'bonus-types',
         'payroll-settings',
         'pay-period',
