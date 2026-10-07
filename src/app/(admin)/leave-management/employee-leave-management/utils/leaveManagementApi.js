@@ -136,16 +136,10 @@ export const leaveManagementApi = {
      * Fetch single leave request detail
      */
     getById: async (id) => {
-        let response = await fetch(
+        const response = await fetch(
             `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/detail/`,
             { headers: getHeaders() }
         );
-        if (!response.ok && response.status === 404) {
-            response = await fetch(
-                `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/`,
-                { headers: getHeaders() }
-            );
-        }
         return handleApiError(response);
     },
 

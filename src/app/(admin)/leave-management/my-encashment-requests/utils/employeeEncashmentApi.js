@@ -120,18 +120,6 @@ export const employeeEncashmentApi = {
             }
         );
 
-        if (response.status === 405) {
-            const putRes = await fetch(
-                `${API_BASE_URL}/api/service_leave_management/leave-encashment-requests/${id}/update/`,
-                {
-                    method: 'PUT',
-                    headers: getHeaders(isFormData),
-                    body: isFormData ? payload : JSON.stringify(payload),
-                }
-            );
-            return handleApiError(putRes);
-        }
-
         return handleApiError(response);
     },
 
@@ -142,23 +130,11 @@ export const employeeEncashmentApi = {
         const response = await fetch(
             `${API_BASE_URL}/api/service_leave_management/leave-encashment-requests/${id}/cancel/`,
             {
-                method: 'POST',
+                method: 'PATCH',
                 headers: getHeaders(),
                 body: JSON.stringify({}),
             }
         );
-
-        if (response.status === 405) {
-            const patchRes = await fetch(
-                `${API_BASE_URL}/api/service_leave_management/leave-encashment-requests/${id}/cancel/`,
-                {
-                    method: 'PATCH',
-                    headers: getHeaders(),
-                    body: JSON.stringify({}),
-                }
-            );
-            return handleApiError(patchRes);
-        }
 
         return handleApiError(response);
     },

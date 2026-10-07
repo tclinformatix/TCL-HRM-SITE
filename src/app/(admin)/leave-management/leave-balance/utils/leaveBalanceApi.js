@@ -73,16 +73,10 @@ export const leaveBalanceApi = {
      * Fetch single leave balance detail
      */
     getById: async (id) => {
-        let response = await fetch(
+        const response = await fetch(
             `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/${id}/detail/`,
             { headers: getHeaders() }
         );
-        if (!response.ok && response.status === 404) {
-            response = await fetch(
-                `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/${id}/`,
-                { headers: getHeaders() }
-            );
-        }
         return handleApiError(response);
     },
 

@@ -87,7 +87,6 @@ const MyLeaveRequestDetailsPage = () => {
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
         'view',
         'update',
-        'delete',
         'cancel',
         'export',
         'audit-view',
@@ -142,10 +141,6 @@ const MyLeaveRequestDetailsPage = () => {
             setSubmitting(false);
         }
     };
-
-    const handleDeleteSuccess = useCallback(() => {
-        router.push(LIST_URL);
-    }, [router]);
 
     if (permissionsLoading || pageLoading) {
         return (
@@ -253,9 +248,7 @@ const MyLeaveRequestDetailsPage = () => {
                     canUpdate={Boolean(can.update && details?.can_update)}
                     canExport={Boolean(can.export)}
                     onWorkflowSuccess={loadDetails}
-                    onDeleteSuccess={handleDeleteSuccess}
-                    canDelete={Boolean(can.delete && String(details?.status || '').toLowerCase() === 'draft')}
-                    deleteMessage="Are you sure you want to delete this leave request? This cannot be undone."
+                    canDelete={false}
                     showHistory={false}
                     subTitle={
                         details
