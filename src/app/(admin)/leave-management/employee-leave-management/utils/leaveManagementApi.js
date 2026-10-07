@@ -166,20 +166,6 @@ export const leaveManagementApi = {
     },
 
     /**
-     * Delete a leave request
-     */
-    delete: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/delete/`,
-            {
-                method: 'DELETE',
-                headers: getHeaders(),
-            }
-        );
-        return handleApiError(response);
-    },
-
-    /**
      * Cancel a pending leave request
      */
     cancel: async (id) => {

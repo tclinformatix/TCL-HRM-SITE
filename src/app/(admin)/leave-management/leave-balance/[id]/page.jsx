@@ -36,7 +36,6 @@ const LeaveBalanceDetailsPage = () => {
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
         'view',
         'update',
-        'delete',
         'audit-view',
         'audit-view-model',
     ]);
@@ -138,8 +137,7 @@ const LeaveBalanceDetailsPage = () => {
                         subTitle={emp?.employee_department || ''}
                         setIsEditing={editModal.show}
                         onBack={handleBack}
-                        onDeleteSuccess={handleBack}
-                        deleteItemName={`${empName} - ${policyName} (${details.year})`}
+                        canDelete={false}
                         historyFetchData={() => leaveBalanceApi.getHistory(id)}
                         extraDropdownItems={
                             can.update

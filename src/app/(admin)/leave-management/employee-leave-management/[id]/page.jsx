@@ -89,7 +89,6 @@ const LeaveManagementDetailsPage = () => {
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
         'view',
         'update',
-        'delete',
         'export',
         'audit-view',
         'audit-view-model',
@@ -148,17 +147,12 @@ const LeaveManagementDetailsPage = () => {
     const recordActions = useRecordActions({
         modelName: 'Leave Request',
         basePath: LIST_URL,
-        deleteApiFn: leaveManagementApi.delete,
         historyApiFn: leaveManagementApi.getHistory,
         modelHistoryApiFn: leaveManagementApi.getHistory,
         recordLabel: (row) =>
             row?.employee?.employee_full_name
                 ? `${row.employee.employee_full_name} (${row.employee.employee_id}) - ${row.leave_policy?.leave_type || 'Leave'}`
                 : `#${row?.id || leaveId}`,
-        onDeleteSuccess: () => {
-            const company = searchParams.get('company_id') || searchParams.get('company') || '';
-            router.push(`${LIST_URL}${company ? `?company=${company}` : ''}`);
-        },
     });
 
     const handleBack = () => {
@@ -233,11 +227,7 @@ const LeaveManagementDetailsPage = () => {
                 canUpdate={Boolean(can.update && details?.can_update)}
                 canExport={Boolean(can.export)}
                 onWorkflowSuccess={loadDetails}
-                onDeleteSuccess={() => {
-                    const company = searchParams.get('company_id') || searchParams.get('company') || '';
-                    router.push(`${LIST_URL}${company ? `?company=${company}` : ''}`);
-                }}
-                deleteMessage="Are you sure you want to delete this leave application? This action cannot be undone."
+                canDelete={false}
                 historyFetchData={() => leaveManagementApi.getHistory(leaveId)}
             />
 

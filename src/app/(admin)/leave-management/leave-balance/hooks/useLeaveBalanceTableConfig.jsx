@@ -6,7 +6,6 @@ export const useLeaveBalanceTableConfig = ({
     can = {},
     onView,
     onCarryForward,
-    onDelete,
     onHistory,
 } = {}) => {
     const columns = useMemo(
@@ -146,15 +145,7 @@ export const useLeaveBalanceTableConfig = ({
             visible: can.auditView !== false || can.auditViewModel !== false,
             onClick: (row) => onHistory?.(row),
         },
-        {
-            key: 'delete',
-            label: 'Delete',
-            icon: 'solar:trash-bin-trash-broken',
-            variant: 'soft-danger',
-            visible: can.delete !== false,
-            onClick: (row) => onDelete?.(row),
-        },
-    ], [can, onView, onCarryForward, onHistory, onDelete]);
+    ], [can, onView, onCarryForward, onHistory]);
 
     return { columns, actions };
 };

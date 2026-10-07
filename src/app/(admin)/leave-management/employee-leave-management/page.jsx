@@ -36,7 +36,7 @@ const LeaveManagementPage = () => {
 
     // 1. RBAC Permissions
     const customActions = useMemo(
-        () => ['view', 'create', 'update', 'delete', 'export', 'bulk', 'audit-view', 'audit-view-model'],
+        () => ['view', 'create', 'update', 'export', 'bulk', 'audit-view', 'audit-view-model'],
         []
     );
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
@@ -195,22 +195,17 @@ const LeaveManagementPage = () => {
         modelName: 'Leave Request',
         basePath: '/leave-management/employee-leave-management',
         selectedCompany: company,
-        deleteApiFn: leaveManagementApi.delete,
         historyApiFn: leaveManagementApi.getHistory,
         modelHistoryApiFn: leaveManagementApi.getHistory,
         recordLabel: (row) =>
             row?.employee?.employee_full_name
                 ? `${row.employee.employee_full_name} (${row.employee.employee_id}) - ${row.leave_policy?.leave_type || 'Leave'}`
                 : `#${row?.id}`,
-        onDeleteSuccess: () => {
-            fetchLeaveRequests();
-        },
     });
 
     const { columns, actions } = useLeaveManagementTableConfig({
         onView: recordActions.handleView,
         onHistory: recordActions.recordHistoryModal.show,
-        onDelete: recordActions.deleteConfirmModal.show,
     });
 
     const selectionColumns = useMemo(

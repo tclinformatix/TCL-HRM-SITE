@@ -117,20 +117,6 @@ export const leaveBalanceApi = {
     },
 
     /**
-     * Delete a leave balance
-     */
-    delete: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/${id}/delete/`,
-            {
-                method: 'DELETE',
-                headers: getHeaders(),
-            }
-        );
-        return handleApiError(response);
-    },
-
-    /**
      * Carry forward an individual employee leave balance
      */
     carryForward: async (id) => {
