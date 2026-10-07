@@ -150,17 +150,6 @@ export const useSalaryIncrementManagementTableConfig = ({
                     <StatusBadge value={row?.status_display || value} />
                 ),
             },
-            {
-                key: 'created_at',
-                label: 'Created At',
-                headerClassName: 'text-start',
-                className: 'text-start',
-                render: (value) => (
-                    <span className="text-muted fs-11 font-monospace">
-                        {value ? formatDateText(value) : '—'}
-                    </span>
-                ),
-            },
         ],
         []
     );
