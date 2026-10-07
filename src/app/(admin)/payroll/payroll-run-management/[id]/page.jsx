@@ -29,6 +29,7 @@ import GenerateBankAdviceModal from '../modals/GenerateBankAdviceModal';
 import CardTabs from '@/components/ui/CardTabs';
 import useTabState from '@/hooks/useTabState';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
+import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
 import RunLifecycleStepper from '../components/RunLifecycleStepper';
 import { DisbursementCard, PayFlowCard, StatCard } from '../components/RunSummaryCards';
 import MoneyInsightsCard from '../components/MoneyInsightsCard';
@@ -669,6 +670,15 @@ const PayrollRunDetailsPage = () => {
                         </div>
                     </div>
                 )}
+
+                {/* Payroll inputs changed after this run was calculated (CALCULATED/FINALIZED only). */}
+                <PayrollSyncIssuesBanner
+                    payrollRunId={details?.id}
+                    runStatus={details?.status}
+                    canRecalculate={Boolean(details?.can_recalculate)}
+                    onRecalculated={() => loadDetails(true)}
+                    refreshKey={`${details?.status}-${details?.updated_at}`}
+                />
 
                 {/* Where the run is in its life: under the action buttons, above the numbers. */}
                 <div className="mb-3">

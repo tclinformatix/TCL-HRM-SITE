@@ -6,6 +6,7 @@ import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import EarlyPayoutEligibleNotice from '@/components/payroll/EarlyPayoutEligibleNotice';
+import ImportEmergencyRecordPicker from '../components/ImportEmergencyRecordPicker';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { formatCurrency } from '@/utils/numberFormatter';
@@ -30,6 +31,9 @@ const CreateSalaryAdvanceModal = ({
     });
 
     const [showValidationErrors, setShowValidationErrors] = useState(false);
+    // Importing a Not Migrated record from Emergency Advance & Early Payouts.
+    const [importMode, setImportMode] = useState(false);
+    const [sourceRecord, setSourceRecord] = useState(null);
 
     const today = new Date().toISOString().split('T')[0];
 
@@ -143,8 +147,34 @@ const CreateSalaryAdvanceModal = ({
                 remarks: ''
             });
             setShowValidationErrors(false);
+            setImportMode(false);
+            setSourceRecord(null);
         }
     }, [show, handleClearFilters]);
+
+    // Fill the form from the picked record: same employee, amount and pay period,
+    // recovered in one installment unless changed.
+    const handleImportSelect = (record) => {
+        setSourceRecord(record);
+        if (!record) return;
+        setFormData(prev => ({
+            ...prev,
+            employee: String(record.employee_id),
+            advance_amount: String(record.amount),
+            recovery_start_period: String(record.pay_period),
+            recovery_installments: 1,
+            reason: record.reason || prev.reason,
+            remarks: record.remarks || prev.remarks,
+        }));
+        handleFilterChange('employee_id', String(record.employee_id));
+        handleFilterChange('pay_period_id', String(record.pay_period));
+    };
+
+    const handleImportToggle = (e) => {
+        const on = e.target.checked;
+        setImportMode(on);
+        if (!on) setSourceRecord(null);
+    };
 
     const handleFormChange = (e) => {
         const { name, value } = e.target;
@@ -198,6 +228,7 @@ const CreateSalaryAdvanceModal = ({
             reason: formData.reason,
             remarks: formData.remarks || ''
         };
+        if (sourceRecord) payload.source_emergency_record = sourceRecord.id;
         onSubmit(payload);
     };
 
@@ -212,7 +243,7 @@ const CreateSalaryAdvanceModal = ({
             show={show}
             onHide={onHide}
             title="Create Salary Advance"
-            size="lg"
+            size={importMode ? 'xl' : 'lg'}
             onSubmit={handleSubmit}
             submitLabel={submitting ? "Creating..." : "Create Salary Advance"}
             submitting={submitting}
@@ -234,6 +265,32 @@ const CreateSalaryAdvanceModal = ({
                     )}
 
                     <Col md={12}>
+                        <Form.Check
+                            type="switch"
+                            id="import-emergency-advance"
+                            label="Import from Emergency Advance & Early Payouts"
+                            checked={importMode}
+                            onChange={handleImportToggle}
+                        />
+                        {importMode && (
+                            <div className="mt-2">
+                                <ImportEmergencyRecordPicker
+                                    companyId={preselectedCompany}
+                                    selectedId={sourceRecord?.id}
+                                    onSelect={handleImportSelect}
+                                />
+                                {sourceRecord && (
+                                    <div className="fs-13 text-muted mt-2">
+                                        Importing emergency advance #{sourceRecord.id} for {sourceRecord.employee_name},{' '}
+                                        {sourceRecord.pay_period_name}. It is marked <strong>Migrated</strong> once this
+                                        advance is created.
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </Col>
+
+                    <Col md={12}>
                         <Form.Group className="mb-3">
                             <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
                             <UniversalSearchableDropdown
@@ -244,6 +301,12 @@ const CreateSalaryAdvanceModal = ({
                                 placeholder="Search & Select Employee..."
                                 name="employee"
                                 showIcon={false}
+                                // An imported record fixes the employee: the server refuses a mismatch.
+                                disabled={Boolean(sourceRecord)}
+                                initialOption={sourceRecord ? {
+                                    value: String(sourceRecord.employee_id),
+                                    label: `${sourceRecord.employee_name} (${sourceRecord.employee_id})`,
+                                } : null}
                                 isInvalid={!!formErrors.employee || (showValidationErrors && !!validationErrors.employee)}
                                 hasMore={employeeField?.hasMore}
                                 nextUrl={employeeField?.nextUrl}
@@ -329,6 +392,10 @@ const CreateSalaryAdvanceModal = ({
                                 placeholder={payPeriodField?.loading ? "Loading Pay Periods..." : "Select Pay Period"}
                                 name="recovery_start_period"
                                 showIcon={false}
+                                initialOption={sourceRecord && String(sourceRecord.pay_period) === String(formData.recovery_start_period) ? {
+                                    value: String(sourceRecord.pay_period),
+                                    label: sourceRecord.pay_period_name,
+                                } : null}
                                 disabled={payPeriodField?.loading}
                                 isInvalid={!!formErrors.recovery_start_period || (showValidationErrors && !!validationErrors.recovery_start_period)}
                             />

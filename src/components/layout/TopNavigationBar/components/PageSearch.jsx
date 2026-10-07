@@ -106,6 +106,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "employee-medical-history": "Employee Medical History",
   "employee-nationality-information": "Employee Nationality Information",
   "employee-payroll-payment-collection-request": "Employee Early Payouts",
+  "emergency-advance-payout": "Emergency Advance & Early Payouts",
   "employee-permissions": "Employee Permissions",
   "employee-personal-information": "Employee Personal Information",
   "employee-police-case-information": "Employee Police Case Information",

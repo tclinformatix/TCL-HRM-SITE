@@ -79,6 +79,11 @@ const STATUS_VARIANTS = {
   submitted: 'success',
   approved: 'success',
   recovered: 'success',
+  // Emergency Advance & Early Payouts
+  not_migrated: 'warning',
+  migrated: 'info',
+  disbursed: 'success',
+  not_calculated: 'secondary',
   active: 'success',
   frozen: 'success',
   processed: 'success',

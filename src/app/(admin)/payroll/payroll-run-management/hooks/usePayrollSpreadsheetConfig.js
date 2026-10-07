@@ -15,7 +15,7 @@ const formatCellNumber = (amount) => {
  * Custom hook to generate column configurations for the payroll spreadsheet.
  * Decouples column rendering, sticky attributes, styling, and categories from records page view.
  */
-export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating } = {}) => {
+export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating, syncIssues } = {}) => {
     return useMemo(() => {
         const columns = [
             // Sticky Employee Detail columns (rowSpan: 1, under General Information group)
@@ -67,7 +67,25 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 leftOffset: 150,
                 alignClass: 'static-cell fw-semibold text-body',
                 rowSpan: 1,
-                renderCell: (r) => r.employee_name
+                renderCell: (r) => {
+                    // Inputs changed after this run was calculated — see PayrollSyncIssuesBanner.
+                    const issues = syncIssues?.[r.employee_id_display || r.employee];
+                    return (
+                        <>
+                            {r.employee_name}
+                            {issues?.length > 0 && (
+                                <IconifyIcon
+                                    icon="solar:refresh-circle-bold-duotone"
+                                    className="text-warning ms-1 align-middle"
+                                    width="15"
+                                    height="15"
+                                    title={`Out of sync — changed after calculation: ${issues.map((i) => i.source_label).join(', ')}. Recalculate this employee.`}
+                                    style={{ cursor: 'help' }}
+                                />
+                            )}
+                        </>
+                    );
+                }
             },
             {
                 // The location the employee is *paid* against — the backend resolves it as
@@ -905,5 +923,5 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
         }
 
         return columns;
-    }, [dynamicKeys, isApproved, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating]);
+    }, [dynamicKeys, isApproved, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating, syncIssues]);
 };

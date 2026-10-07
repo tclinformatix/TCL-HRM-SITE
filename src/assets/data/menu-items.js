@@ -799,6 +799,12 @@ export const MENU_ITEMS = [
         url: '/salary/employee-early-payouts',
         parentKey: 'salary-advance',
       },
+      {
+        key: 'emergency-advance-payout',
+        label: 'Emergency Advance & Early Payouts',
+        url: '/salary/emergency-advance-payouts',
+        parentKey: 'salary-advance',
+      },
     ],
   },
   {

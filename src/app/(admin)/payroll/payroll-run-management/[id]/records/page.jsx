@@ -18,6 +18,7 @@ import { useModal } from '@/hooks/useModalView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableSearch from '@/components/table/TableSearch';
 import { fuzzyFilter } from '@/utils/fuzzySearch';
+import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
 import { mergeDeductionOrder, orderWithinFamily, orderCarriedForward, carriedToNextPeriod } from '../../utils/deductionOrder';
 import { BreakdownModal } from '../../modals/BreakdownModal';
@@ -85,6 +86,9 @@ const PayrollRunRecordsPage = () => {
     const [excelData, setExcelData] = useState([]);
     const [editedRecords, setEditedRecords] = useState(new Set());
     const [runDetails, setRunDetails] = useState(null);
+    // employee_id -> open payroll sync issues, filled by PayrollSyncIssuesBanner.
+    const [syncIssues, setSyncIssues] = useState({});
+    const [syncRefreshKey, setSyncRefreshKey] = useState(0);
     // The URL is the fast path; the run itself knows its company. A link without
     // `?company_id=` used to leave every ERP picker in the disbursement modal disabled and
     // empty — no bank account, no cheque book — so a cheque batch could not be paid.
@@ -159,6 +163,7 @@ const PayrollRunRecordsPage = () => {
         setRecalculatingRecord(true);
         try {
             await payrollRunApi.recalculateRecord(recordToRecalculate.id);
+            setSyncRefreshKey((k) => k + 1);
             showToast('Payroll record recalculated successfully.', 'success');
             recalculateConfirmModal.hide();
             setRecordToRecalculate(null);
@@ -951,6 +956,7 @@ const PayrollRunRecordsPage = () => {
         handleDeleteRecord: handleDeleteRecordClick,
         handleRecalculateRecord: handleRecalculateRecordClick,
         isRecalculating: recalculatingRecord,
+        syncIssues,
         isCalculating
     });
 
@@ -1816,6 +1822,15 @@ const PayrollRunRecordsPage = () => {
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <>
                 <PageTitle title="Payroll Spreadsheet View" />
+
+                <PayrollSyncIssuesBanner
+                    payrollRunId={requestId}
+                    runStatus={runDetails?.status}
+                    canRecalculate={Boolean(runDetails?.can_recalculate)}
+                    onLoaded={setSyncIssues}
+                    onRecalculated={() => loadData(false)}
+                    refreshKey={`${runDetails?.status}-${syncRefreshKey}`}
+                />
 
                 {isCalculating && (
                     <div className="alert alert-warning d-flex align-items-center gap-2.5 mb-3 py-2 px-3 border border-warning border-opacity-25 rounded shadow-sm animate__animated animate__pulse animate__infinite" role="alert">
