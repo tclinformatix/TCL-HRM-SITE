@@ -71,7 +71,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "company-holiday": "Company Holiday",
   "company-location": "Company Location",
   "company-relationship": "Company Relationship",
-  "company-salary-appraisal-settings": "Settings",
+  "company-salary-appraisal-settings": "Salary Appraisal Settings",
   "comparative-statement": "Comparative Statement",
   "construction-and-wip": "Construction & WIP",
   "construction-billing": "Construction Billing",
@@ -114,7 +114,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "employee-role-assign": "Employee Role Assign",
   "employee-salary-advance": "Employee Salary Advance",
   "employee-salary-advance-request": "Employee Advance Requests",
-  "employee-salary-increment-request": "Increment Request",
+  "employee-salary-increment-request": "My Salary Increment Requests",
   "employee-salary-structures": "Employee Salary Structures",
   "employee-specific-holiday": "Employee Specific Holiday",
   "employee-specific-holidays": "Employee Specific Holidays",
@@ -1453,39 +1453,6 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     searchTerms: 'salary deduction type tax provident fund pf loan advance deductions'
   },
 
-  {
-    key: 'tab-hr-appraisal-requests',
-    label: 'Employee Appraisal Requests',
-    url: '/salary-appraisal/hr-salary-appraisal?tab=requests',
-    module: 'Salary Appraisal',
-    moduleKey: 'salary-appraisal',
-    parentKey: 'hr-salary-appraisal',
-    breadcrumbs: ['Salary Appraisal', 'HR Salary Appraisal', 'Requests'],
-    icon: 'solar:user-speak-broken',
-    searchTerms: 'employee appraisal requests salary increment recommendations submissions'
-  },
-  {
-    key: 'tab-hr-appraisals-review',
-    label: 'Salary Appraisals Review',
-    url: '/salary-appraisal/hr-salary-appraisal?tab=appraisals',
-    module: 'Salary Appraisal',
-    moduleKey: 'salary-appraisal',
-    parentKey: 'hr-salary-appraisal',
-    breadcrumbs: ['Salary Appraisal', 'HR Salary Appraisal', 'Appraisals'],
-    icon: 'solar:checklist-broken',
-    searchTerms: 'salary appraisals review evaluate promotion increment percentage rating'
-  },
-  {
-    key: 'tab-my-increment-requests',
-    label: 'My Increment Requests',
-    url: '/salary-appraisal/employee-salary-increment-request?tab=requests',
-    module: 'Salary Appraisal',
-    moduleKey: 'salary-appraisal',
-    parentKey: 'employee-salary-increment-request',
-    breadcrumbs: ['Salary Appraisal', 'Increment Request', 'My Requests'],
-    icon: 'solar:hand-stars-broken',
-    searchTerms: 'my increment requests apply salary raise review self appraisal'
-  },
 
   // ====================================================
   // ---------- LOAN & ADVANCE MODULE TABS --------------
@@ -2408,7 +2375,7 @@ const PageSearch = () => {
                       </span>
                     </div>
                     {items.map((item) => {
-                      const itemIndex = currentActiveList.findIndex((it) => it.url === item.url && it.label === item.label);
+                      const itemIndex = searchResults.findIndex((it) => it.url === item.url && it.label === item.label);
                       const isSelected = itemIndex === selectedIndex;
                       const isItemNavigating = navigatingItem?.url === item.url;
 

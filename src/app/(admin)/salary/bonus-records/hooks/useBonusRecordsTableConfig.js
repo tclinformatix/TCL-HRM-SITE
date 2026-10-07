@@ -66,6 +66,18 @@ export const useBonusRecordsTableConfig = ({
                 headerClassName: 'text-end',
                 className: 'text-end',
                 render: (value) => (
+                    <span className="fw-semibold text-muted fs-13 font-monospace">
+                        {formatCurrency(value)}
+                    </span>
+                ),
+            },
+            {
+                key: 'calculated_amount',
+                label: 'Calculated Amount',
+                align: 'end',
+                headerClassName: 'text-end',
+                className: 'text-end',
+                render: (value) => (
                     <span className="fw-bold text-dark fs-13 font-monospace">
                         {formatCurrency(value)}
                     </span>
