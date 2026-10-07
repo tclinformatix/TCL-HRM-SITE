@@ -198,6 +198,7 @@ export const BOOK = {
         'salary-increment-signatory-layer',
         'auto-created-appraisals',
         'employee-salary-increment-request',
+        'employee-salary-increment-management',
         'salary-increment-approval',
         'hr-salary-appraisal',
         'company-resignation-policy-settings',

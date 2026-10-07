@@ -20,7 +20,7 @@ import { showToast } from '@/utils/toast';
 import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
 import EditSalaryIncrementModal from '../modals/EditSalaryIncrementModal';
 
-const FEATURE_NAME = 'hr-salary-appraisal';
+const FEATURE_NAME = 'employee-salary-increment-management';
 
 export default function SalaryIncrementDetailsPage() {
     const params = useParams();

@@ -22,7 +22,7 @@ import { useSalaryIncrementManagementTableConfig } from './hooks/useSalaryIncrem
 import CreateSalaryIncrementModal from './modals/CreateSalaryIncrementModal';
 import { EMPLOYEE_DROPDOWN_CONFIG, STATUS_DROPDOWN_CONFIG } from './utils/dropdownConfigs';
 
-const FEATURE_NAME = 'hr-salary-appraisal';
+const FEATURE_NAME = 'employee-salary-increment-management';
 
 export default function SalaryIncrementManagementPage() {
     const router = useRouter();
