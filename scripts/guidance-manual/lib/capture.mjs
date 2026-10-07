@@ -79,7 +79,7 @@ async function settle(page) {
  */
 const entryUrls = new Map()
 
-async function freshPage(page, guide) {
+async function freshPage(page, guide, company = null) {
   const entry = guide.entry
   if (entry && entryUrls.has(guide.key)) {
     await page.goto(entryUrls.get(guide.key))
@@ -89,12 +89,15 @@ async function freshPage(page, guide) {
     const row = page.locator(`${sel(entry.row)} tbody tr:first-child`).first()
     await row.waitFor({ state: 'visible', timeout: 20000 })
     const before = page.url()
-    await row.click()
+    // The first cell, not the row's centre: the centre can land on a link or
+    // button inside the row, which the table deliberately ignores.
+    await row.locator('td').first().click()
     await page.waitForURL((u) => u.toString() !== before, { timeout: 20000 })
     entryUrls.set(guide.key, page.url())
   } else {
     // guide-capture=1 is read by pages that lock their own navigation (the Add Employee wizard).
-    await page.goto(`${guide.route}${guide.route.includes('?') ? '&' : '?'}guide-capture=1`)
+    const query = company ? `guide-capture=1&company=${encodeURIComponent(company)}` : 'guide-capture=1'
+    await page.goto(`${guide.route}${guide.route.includes('?') ? '&' : '?'}${query}`)
   }
   await page.evaluate(() => document.documentElement.setAttribute('data-bs-theme', 'light'))
   await page.addStyleTag({ content: CLEAN_CSS })
@@ -213,7 +216,7 @@ async function shoot(page, file, masks, focus = null) {
  * Captures one guide: each screen with numbered callouts, then each flow step
  * with its element highlighted. Returns paths (relative to outDir) and legends.
  */
-export async function captureGuide(page, guide, outDir, log = console.log) {
+export async function captureGuide(page, guide, outDir, log = console.log, { unconfiguredCompany = null } = {}) {
   fs.mkdirSync(outDir, { recursive: true })
   const items = [...(guide.actions || []), ...(guide.fields || [])]
   const masks = guide.mask || []
@@ -239,7 +242,9 @@ export async function captureGuide(page, guide, outDir, log = console.log) {
   }
 
   for (const flow of guide.flows || []) {
-    await freshPage(page, guide)
+    const company = flow.company === 'unconfigured' ? unconfiguredCompany : null
+    if (flow.company === 'unconfigured' && !company) log(`  flow ${flow.id}: no --unconfigured-company, pictured on the default company`)
+    await freshPage(page, guide, company)
     const shots = []
     for (const [i, step] of flow.steps.entries()) {
       let image = null

@@ -242,6 +242,7 @@ export default defineGuide({
       id: 'configure-settings',
       title: 'Set up attendance for a company',
       summary: 'Needed once per company, before shifts, holidays and attendance records.',
+      company: 'unconfigured',
       steps: [
         {
           anchor: 'attendance-settings.filter.company',

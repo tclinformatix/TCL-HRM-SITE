@@ -47,6 +47,9 @@
  * @property {string} id
  * @property {string} title
  * @property {string} [summary]
+ * @property {'unconfigured'} [company] - the PDF builder pictures this flow on a
+ *   company with nothing set up yet (its --unconfigured-company), for first-time
+ *   setup steps that only show on an empty page.
  * @property {GuideStep[]} steps
  *
  * @typedef {Object} GuideScreen  A state of the page worth a picture in the manual.
@@ -153,6 +156,7 @@ export function validateGuide(guide) {
     if (flowIds.has(flow.id)) errors.push(`flows[${i}]: duplicate id "${flow.id}"`)
     flowIds.add(flow.id)
     if (!Array.isArray(flow.steps) || flow.steps.length === 0) errors.push(`flows[${i}]: needs at least one step`)
+    if (flow.company !== undefined && flow.company !== 'unconfigured') errors.push(`flows[${i}]: company must be "unconfigured"`)
     ;(flow.steps || []).forEach((s, j) => {
       if (!nonEmpty(s.title) || !nonEmpty(s.text)) errors.push(`flows[${i}].steps[${j}]: title and text are required`)
       if (s.anchor && !seen.has(s.anchor)) {

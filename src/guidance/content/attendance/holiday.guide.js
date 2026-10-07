@@ -6,7 +6,7 @@ import { defineGuide } from '../../schema.js'
  */
 export default defineGuide({
   key: 'holiday',
-  version: 1,
+  version: 2,
   updated: '2026-10-06',
   module: 'Attendance',
   title: 'Holiday Management',
@@ -89,6 +89,11 @@ export default defineGuide({
       anchor: 'holiday.employee.filter.company',
       label: 'Company filter (employees)',
       does: 'Chooses the company whose employees are listed.',
+    },
+    {
+      anchor: 'holiday.employee.filters.more',
+      label: 'More Actions (employees)',
+      does: 'Opens a panel with Audit History, Bulk Update and Add Holiday, for the ones you have permission to use.',
     },
     {
       anchor: 'holiday.employee.filters.add',
@@ -314,9 +319,15 @@ export default defineGuide({
           next: 'click',
         },
         {
+          anchor: 'holiday.employee.filters.more',
+          title: 'Open More Actions',
+          text: 'Choose the company, then click **More Actions**.',
+          next: 'click',
+        },
+        {
           anchor: 'holiday.employee.filters.add',
           title: 'Open the form',
-          text: 'Choose the company, then click **Add Holiday**.',
+          text: 'Click **Add Holiday**.',
           next: 'click',
         },
         {
@@ -356,7 +367,7 @@ export default defineGuide({
     {
       id: 'employee-bulk',
       title: 'Bulk Update Employee Specific Holidays',
-      open: ['holiday.tab.employee', 'holiday.employee.filters.bulk'],
+      open: ['holiday.tab.employee', 'holiday.employee.filters.more', 'holiday.employee.filters.bulk'],
     },
   ],
   mask: [
