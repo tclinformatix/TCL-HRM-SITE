@@ -9,7 +9,6 @@ import useUrlFilter from './useUrlFilter';
  */
 const mapToOptions = (items, valueKey, labelKey) => {
     if (!Array.isArray(items)) return [];
-    if (!valueKey && !labelKey) return items;
     return items.map((item) => {
         let label = '';
         if (typeof labelKey === 'function') {
@@ -17,7 +16,7 @@ const mapToOptions = (items, valueKey, labelKey) => {
         } else if (labelKey) {
             label = item[labelKey];
         } else {
-            label = item.label || item.name;
+            label = item?.label ?? item?.name ?? '';
         }
 
         let value = '';
@@ -26,13 +25,13 @@ const mapToOptions = (items, valueKey, labelKey) => {
         } else if (valueKey) {
             value = item[valueKey];
         } else {
-            value = item.value || item.id;
+            value = item?.value ?? item?.id ?? '';
         }
 
         return {
             ...item,
-            value: String(value),
-            label: String(label),
+            value: String(value ?? ''),
+            label: String(label ?? ''),
         };
     });
 };
@@ -53,6 +52,10 @@ const getRawItems = (data) => {
     return [];
 };
 
+const isStaticFieldConf = (fieldConf) => {
+    return !fieldConf || !fieldConf.apiKey || fieldConf.apiKey === 'static' || Boolean(fieldConf.isStatic);
+};
+
 /**
  * A declarative hook for handling cascading/dependent dropdown selections,
  * server-side searching/pagination, and standard page filter states (search, page, page_size).
@@ -71,7 +74,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         if (!config || typeof config !== 'object') return false;
         return Object.keys(config).some((key) => {
             const fieldConf = config[key];
-            if (!fieldConf || !fieldConf.apiKey || fieldConf.apiKey === 'static' || fieldConf.isStatic) return false;
+            if (isStaticFieldConf(fieldConf)) return false;
             if (!fieldConf.dependsOn) return true;
             const parentConf = config[fieldConf.dependsOn];
             const parentVal = fieldConf.value !== undefined ? fieldConf.value : (parentConf?.value || (syncUrl && parentConf?.queryParamKey ? searchParams.get(parentConf.queryParamKey) : ''));
@@ -232,7 +235,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         if (isFirstMount) {
             keys.forEach((key) => {
                 const fieldConf = configRef.current[key];
-                if (fieldConf && fieldConf.apiKey) {
+                if (fieldConf && fieldConf.apiKey && !isStaticFieldConf(fieldConf)) {
                     if (!fieldConf.dependsOn) {
                         fieldsToLoad.add(key);
                     } else {
@@ -250,7 +253,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     markDescendantsForClear(key);
                     keys.forEach((childKey) => {
                         const childConf = configRef.current[childKey];
-                        if (isOptionalDep(childConf, key)) {
+                        if (childConf && childConf.apiKey && !isStaticFieldConf(childConf) && isOptionalDep(childConf, key)) {
                             const requiredParentVal = childConf.dependsOn ? depValues[childConf.dependsOn] : null;
                             if (!childConf.dependsOn || requiredParentVal) {
                                 fieldsToLoad.add(childKey);
@@ -260,10 +263,12 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                 } else {
                     keys.forEach((childKey) => {
                         const childConf = configRef.current[childKey];
-                        const isRequired = childConf && childConf.dependsOn === key;
-                        const isOptional = isOptionalDep(childConf, key);
-                        if (isRequired || isOptional) {
-                            fieldsToLoad.add(childKey);
+                        if (childConf && childConf.apiKey && !isStaticFieldConf(childConf)) {
+                            const isRequired = childConf && childConf.dependsOn === key;
+                            const isOptional = isOptionalDep(childConf, key);
+                            if (isRequired || isOptional) {
+                                fieldsToLoad.add(childKey);
+                            }
                         }
                     });
                 }
@@ -308,7 +313,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     const groups = {};
                     fieldsToLoad.forEach((key) => {
                         const fieldConf = configRef.current[key];
-                        if (fieldConf && fieldConf.apiKey) {
+                        if (fieldConf && fieldConf.apiKey && !isStaticFieldConf(fieldConf)) {
                             if (fieldConf.dependsOn) {
                                 const parentVal = depValues[fieldConf.dependsOn];
                                 if (!parentVal) {

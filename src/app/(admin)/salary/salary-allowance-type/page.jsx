@@ -36,6 +36,11 @@ export default function SalaryAllowancesPage() {
         'audit-view-model',
     ]);
 
+    const [calculationTypeOptions, setCalculationTypeOptions] = useState([
+        { value: 'FIXED', label: 'Fixed Amount' },
+        { value: 'PERCENTAGE', label: 'Percentage of Base Salary' },
+    ]);
+
     // 2. Global Company Filter Context
     const {
         companies,
@@ -44,6 +49,18 @@ export default function SalaryAllowancesPage() {
         handleCompanyChange,
     } = useCompanyFilter(async () => {
         const res = await salaryAllowanceApi.getUtils({ static: 'true' });
+        if (res?.calculation_types) {
+            if (Array.isArray(res.calculation_types)) {
+                setCalculationTypeOptions(res.calculation_types);
+            } else if (typeof res.calculation_types === 'object') {
+                setCalculationTypeOptions(
+                    Object.entries(res.calculation_types).map(([k, v]) => ({
+                        value: k,
+                        label: v,
+                    }))
+                );
+            }
+        }
         return res?.companies || [];
     });
 
@@ -55,17 +72,12 @@ export default function SalaryAllowancesPage() {
                 queryParamKey: 'company_id',
             },
             calculation_type: {
-                apiKey: 'static',
                 queryParamKey: 'calculation_type',
                 label: 'Calculation Type',
-                options: [
-                    { value: 'FIXED', label: 'Fixed Amount' },
-                    { value: 'PERCENTAGE', label: 'Percentage of Base Salary' },
-                ],
+                options: calculationTypeOptions,
                 isStatic: true,
             },
             is_taxable: {
-                apiKey: 'static',
                 queryParamKey: 'is_taxable',
                 label: 'Taxable Status',
                 options: [
@@ -75,7 +87,6 @@ export default function SalaryAllowancesPage() {
                 isStatic: true,
             },
             is_mandatory: {
-                apiKey: 'static',
                 queryParamKey: 'is_mandatory',
                 label: 'Mandatory Status',
                 options: [
@@ -85,7 +96,6 @@ export default function SalaryAllowancesPage() {
                 isStatic: true,
             },
             is_active: {
-                apiKey: 'static',
                 queryParamKey: 'is_active',
                 label: 'Status',
                 options: [
@@ -95,7 +105,7 @@ export default function SalaryAllowancesPage() {
                 isStatic: true,
             },
         }),
-        [company]
+        [company, calculationTypeOptions]
     );
 
     const {
