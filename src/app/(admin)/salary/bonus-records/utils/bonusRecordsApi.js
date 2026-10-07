@@ -301,6 +301,28 @@ export const bonusRecordsApi = {
     },
 
     /**
+     * Approve or reject many pending bonus records at once.
+     * POST /api/service_payroll/bonus-records/bulk-action/
+     * Returns { action, total, succeeded, failed, results: [{ bonus_record_id, success, message, ... }] }
+     */
+    bulkAction: async ({ action, bonus_record_ids, remarks = '' }) => {
+        const payload = {
+            action,
+            bonus_record_ids: bonus_record_ids.map(Number),
+            ...(remarks && remarks.trim() ? { remarks: remarks.trim() } : {}),
+        };
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/bonus-records/bulk-action/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(payload),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Mark a bonus record as paid.
      * POST /api/service_payroll/bonus-records/{pk}/mark-as-paid/
      */
@@ -328,13 +350,14 @@ export const bonusRecordsApi = {
     },
 
     /**
-     * Fetch calculated bonus amount for an employee and bonus type.
-     * GET /api/service_payroll/bonus-records/fetch-bonus-amount/?employee_id=...&bonus_type_id=...
+     * Fetch the calculated bonus amount and its breakdown (salary, bonus type rule)
+     * for an employee and bonus type.
+     * GET /api/service_payroll/bonus-records/calculate-amount/?employee_id=...&bonus_type_id=...
      */
     fetchBonusAmount: async (employeeId, bonusTypeId) => {
         if (!employeeId || !bonusTypeId) return null;
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/bonus-records/fetch-bonus-amount/?employee_id=${encodeURIComponent(employeeId)}&bonus_type_id=${encodeURIComponent(bonusTypeId)}`,
+            `${API_BASE_URL}/api/service_payroll/bonus-records/calculate-amount/?employee_id=${encodeURIComponent(employeeId)}&bonus_type_id=${encodeURIComponent(bonusTypeId)}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);

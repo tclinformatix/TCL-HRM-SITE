@@ -21,6 +21,7 @@ const PendingRequestsTab = ({
   canUpdate = false,
   canSubmit = false,
   canDelete = false,
+  showType = true,
   emptyMessage = 'Nothing awaiting approval. Anything you apply for shows up here until it is decided.',
 }) => {
   const { columns, actions } = usePendingRequestsTableConfig({
@@ -32,6 +33,7 @@ const PendingRequestsTab = ({
     onSubmit,
     onDelete,
     onView,
+    showType,
   })
 
   return (

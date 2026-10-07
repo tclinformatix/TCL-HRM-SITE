@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -16,12 +16,16 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import { showToast } from '@/utils/toast';
 import BulkUploadModal from '@/components/bulk/BulkUploadModal';
 import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
+import AppButton from '@/components/ui/AppButton';
+import useRowSelection from '@/hooks/useRowSelection';
+import makeSelectionColumn from '@/components/table/SelectionColumn';
 
 // Module-Specific API, Components, Modals, and Table Config
 import { bonusRecordsApi, bonusRecordsBulkApi } from './utils/bonusRecordsApi';
 import BonusRecordsFilters from './components/BonusRecordsFilters';
 import { useBonusRecordsTableConfig } from './hooks/useBonusRecordsTableConfig';
 import CreateBonusRecordModal from './modals/CreateBonusRecordModal';
+import BulkBonusActionModal from './modals/BulkBonusActionModal';
 
 const FEATURE_NAME = 'bonus-records';
 
@@ -41,6 +45,8 @@ export default function BonusRecordsPage() {
         'create',
         'update',
         'delete',
+        'approve',
+        'reject',
         'audit-view',
         'audit-view-model',
         'bulk-upload-excel',
@@ -174,7 +180,8 @@ export default function BonusRecordsPage() {
     const [submitting, setSubmitting] = useState(false);
 
     // 6. Record Actions Orchestrator (View Details Navigation, Row History, Model History)
-    // Note: Edit, Delete, Approve, Reject, and Mark-as-paid are handled exclusively on the Details Page
+    // Note: per-record Edit, Delete, Approve, Reject, and Mark-as-paid live on the Details Page;
+    // this page only offers bulk Approve / Reject over a multi-selection.
     const recordActions = useRecordActions({
         modelName: 'Bonus Record',
         basePath: '/salary/bonus-records',
@@ -193,6 +200,33 @@ export default function BonusRecordsPage() {
         onView: recordActions.handleView,
         onHistory: recordActions.recordHistoryModal.show,
     });
+
+    // 8. Bulk Approve / Reject (pending records only)
+    const canBulkDecide = Boolean(can.approve || can.reject);
+    const isPending = useCallback((row) => row?.status === 'PENDING', []);
+    const selection = useRowSelection(bonusRecords, isPending);
+    const bulkActionModal = useModal();
+    const [bulkActionType, setBulkActionType] = useState('approve'); // 'approve' | 'reject'
+
+    const handleOpenBulkAction = (action) => {
+        if (!selection.validIds.length) {
+            showToast('Please select at least one pending bonus record.', 'warning');
+            return;
+        }
+        setBulkActionType(action);
+        bulkActionModal.show();
+    };
+
+    const selectionColumns = useMemo(
+        () =>
+            selection.filterColumns([
+                makeSelectionColumn(selection, {
+                    ineligibleTitle: 'Only pending bonus records can be approved or rejected.',
+                }),
+                ...columns,
+            ]),
+        [columns, selection]
+    );
 
     // Handle Create Submission
     const handleCreate = async (payload) => {
@@ -251,7 +285,7 @@ export default function BonusRecordsPage() {
                         {/* Standardized Smart Table */}
                         <SmartTableSection
                             data={bonusRecords}
-                            columns={columns}
+                            columns={selectionColumns}
                             actions={actions}
                             can={can}
                             searchPlaceholder="search by employee name or id"
@@ -264,6 +298,53 @@ export default function BonusRecordsPage() {
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={recordActions.handleView}
+                            searchActions={
+                                company && canBulkDecide ? (
+                                    <AppButton
+                                        variant={selection.active ? 'danger' : 'outline-primary'}
+                                        icon={
+                                            selection.active
+                                                ? 'solar:close-circle-broken'
+                                                : 'solar:checklist-minimalistic-broken'
+                                        }
+                                        onClick={selection.toggle}
+                                    >
+                                        {selection.active ? 'Cancel Selection' : 'Multi-Select'}
+                                    </AppButton>
+                                ) : null
+                            }
+                            bulkActionsSection={
+                                selection.active && canBulkDecide ? (
+                                    <div className="d-flex align-items-center gap-2 flex-wrap">
+                                        <span className="fs-13 text-muted">
+                                            {selection.validIds.length} record
+                                            {selection.validIds.length === 1 ? '' : 's'} selected
+                                        </span>
+                                        {can.approve && (
+                                            <AppButton
+                                                variant="success"
+                                                size="sm"
+                                                icon="solar:check-circle-broken"
+                                                onClick={() => handleOpenBulkAction('approve')}
+                                                disabled={!selection.validIds.length}
+                                            >
+                                                Bulk Approve
+                                            </AppButton>
+                                        )}
+                                        {can.reject && (
+                                            <AppButton
+                                                variant="danger"
+                                                size="sm"
+                                                icon="solar:close-circle-broken"
+                                                onClick={() => handleOpenBulkAction('reject')}
+                                                disabled={!selection.validIds.length}
+                                            >
+                                                Bulk Reject
+                                            </AppButton>
+                                        )}
+                                    </div>
+                                ) : null
+                            }
                         />
                     </Col>
                 </Row>
@@ -297,6 +378,18 @@ export default function BonusRecordsPage() {
                     company={company}
                     title="Bonus Records Bulk Upload History"
                     onCompleted={() => fetchList(company, pageNo, pageSize, activeFilters)}
+                />
+
+                {/* Bulk Approve / Reject Modal */}
+                <BulkBonusActionModal
+                    show={bulkActionModal.open}
+                    onHide={bulkActionModal.hide}
+                    action={bulkActionType}
+                    selectedRows={selection.validRows}
+                    onSuccess={() => {
+                        selection.clear();
+                        fetchList(company, pageNo, pageSize, activeFilters);
+                    }}
                 />
 
                 {/* Global Model and Row History Modals */}

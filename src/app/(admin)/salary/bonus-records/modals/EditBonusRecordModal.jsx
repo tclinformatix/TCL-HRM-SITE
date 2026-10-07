@@ -7,6 +7,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { bonusRecordsApi } from '../utils/bonusRecordsApi';
+import BonusBreakdownCard from '../components/BonusBreakdownCard';
 
 import { useSearchParams } from 'next/navigation';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
@@ -27,6 +28,8 @@ export default function EditBonusRecordModal({
     });
     const [validated, setValidated] = useState(false);
     const [clientErrors, setClientErrors] = useState({});
+    const [breakdown, setBreakdown] = useState(null);
+    const [calculatingAmount, setCalculatingAmount] = useState(false);
 
     const searchParams = useSearchParams();
 
@@ -142,6 +145,33 @@ export default function EditBonusRecordModal({
             setClientErrors({});
         }
     }, [show, record, handleClearFilters]);
+
+    const breakdownEmployeeId = record?.employee_details?.employee_id || record?.employee || '';
+
+    // Show how the selected bonus type works out for this employee. The saved amount is left as is.
+    useEffect(() => {
+        if (!show || !breakdownEmployeeId || !formData.bonus_type) {
+            setBreakdown(null);
+            return undefined;
+        }
+        let isMounted = true;
+        setCalculatingAmount(true);
+        bonusRecordsApi
+            .fetchBonusAmount(breakdownEmployeeId, formData.bonus_type)
+            .then((res) => {
+                if (isMounted) setBreakdown(res || null);
+            })
+            .catch((err) => {
+                if (isMounted) setBreakdown(null);
+                console.warn('Failed to calculate bonus amount:', err);
+            })
+            .finally(() => {
+                if (isMounted) setCalculatingAmount(false);
+            });
+        return () => {
+            isMounted = false;
+        };
+    }, [show, breakdownEmployeeId, formData.bonus_type]);
 
     const handleChange = (field, rawValue) => {
         let value = rawValue;
@@ -331,6 +361,18 @@ export default function EditBonusRecordModal({
                             )}
                         </Form.Group>
                     </Col>
+
+                    {/* Bonus Breakdown */}
+                    {(calculatingAmount || breakdown) && (
+                        <Col md={12}>
+                            <BonusBreakdownCard
+                                data={breakdown}
+                                loading={calculatingAmount}
+                                enteredAmount={formData.bonus_amount}
+                                onUseAmount={(amount) => handleChange('bonus_amount', amount)}
+                            />
+                        </Col>
+                    )}
 
                     {/* Remarks */}
                     <Col md={12}>

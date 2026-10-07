@@ -17,10 +17,11 @@ export const usePendingRequestsTableConfig = ({
   onSubmit,
   onDelete,
   onView,
+  showType = true,
 } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      showType && {
         key: 'loan_type',
         label: 'Type',
         underlineOnHover: true,
@@ -63,8 +64,8 @@ export const usePendingRequestsTableConfig = ({
           <StatusBadge value={row?.status} status_display={row?.status_display} />
         ),
       },
-    ],
-    [],
+    ].filter(Boolean),
+    [showType],
   )
 
   const actions = useMemo(
