@@ -90,7 +90,7 @@ export const useBonusTypesTableConfig = ({
                         const pct = record.percentage;
                         if (pct !== null && pct !== undefined && pct !== '') {
                             return (
-                                <span className="badge bg-purple-subtle text-purple border border-purple-subtle font-monospace fs-12 px-2 py-1">
+                                <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace fs-12 px-2 py-1">
                                     {pct}% of salary
                                 </span>
                             );
