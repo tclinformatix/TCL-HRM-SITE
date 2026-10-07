@@ -658,6 +658,12 @@ export const MENU_ITEMS = [
         url: '/salary-appraisal/hr-salary-appraisal',
         parentKey: 'salary-appraisal',
       },
+      {
+        key: 'auto-created-appraisals',
+        label: 'Automated Salary Appraisals',
+        url: '/salary-appraisal/automated-salary-appraisal',
+        parentKey: 'salary-appraisal',
+      },
     ],
   },
   // {

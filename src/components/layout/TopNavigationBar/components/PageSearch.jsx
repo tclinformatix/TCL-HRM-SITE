@@ -41,7 +41,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "attendance-regularization-request": "Regularization Request",
   "attendance-reports": "Attendance Reports",
   "attendance-settings": "Attendance Settings",
-  "auto-created-appraisals": "Auto Created Appraisals",
+  "auto-created-appraisals": "Automated Salary Appraisals",
   "bank-accounts": "Bank Accounts",
   "bank-advice": "Bank Advice",
   "bank-advice-templates": "Bank Advice Templates",
