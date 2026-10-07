@@ -1,28 +1,34 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Col, Row, Badge, Table } from 'react-bootstrap';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { Card, Col, Row, Badge, Table } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import { useModal } from '@/hooks/useModalView';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from '@/components/ui/StatusBadge';
 import AppButton from '@/components/ui/AppButton';
-import formatDateText from '@/utils/formatDateText';
-import { formatCurrency } from '@/utils/numberFormatter';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import { useModal } from '@/hooks/useModalView';
 import { showToast } from '@/utils/toast';
+import formatDateText from '@/utils/formatDateText';
 
-import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
-import EditSalaryIncrementModal from '../modals/EditSalaryIncrementModal';
+import { hrSalaryAppraisalApi } from '../utils/hrSalaryAppraisalApi';
+import EditSalaryAppraisalModal from '../modals/EditSalaryAppraisalModal';
 
-const FEATURE_NAME = 'employee-salary-increment-management';
+const FEATURE_NAME = 'hr-salary-appraisal';
 
-export default function SalaryIncrementDetailsPage() {
+const formatCurrency = (amount) => {
+    if (amount === undefined || amount === null || amount === '') return '—';
+    const num = Number(amount);
+    if (isNaN(num)) return amount;
+    return `৳${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+
+export default function HrSalaryAppraisalDetailsPage() {
     const params = useParams();
     const router = useRouter();
     const recordId = params?.id;
@@ -30,333 +36,383 @@ export default function SalaryIncrementDetailsPage() {
     // 1. RBAC Permissions
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
         'view',
+        'create',
         'update',
-        'cancel',
-        'submit',
+        'delete',
         'audit-view',
+        'audit-view-model',
     ]);
 
-    // 2. State & Modals
+    // 2. Details Record State
     const [details, setDetails] = useState(null);
-    const [pageLoading, setPageLoading] = useState(true);
-    const [fetchError, setFetchError] = useState(null);
-    const [submittingUpdate, setSubmittingUpdate] = useState(false);
-    const editModal = useModal();
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
 
-    const loadDetails = useCallback(async () => {
+    // 3. Modals
+    const editModal = useModal();
+    const [submittingEdit, setSubmittingEdit] = useState(false);
+
+    const fetchDetails = useCallback(async () => {
         if (!recordId) return;
-        setPageLoading(true);
-        setFetchError(null);
+        setLoading(true);
+        setError(null);
         try {
-            const data = await salaryIncrementManagementApi.getById(recordId);
+            const data = await hrSalaryAppraisalApi.getDetails(recordId);
             setDetails(data);
         } catch (err) {
-            console.error('Failed to load salary increment details:', err);
-            setFetchError(err.message || 'Failed to load salary increment details.');
-            showToast(err.message || 'Failed to load details.', 'danger');
+            console.error('[HrSalaryAppraisalDetailsPage] Failed to fetch details:', err);
+            setError(err.message || 'Failed to load salary appraisal details.');
         } finally {
-            setPageLoading(false);
+            setLoading(false);
         }
     }, [recordId]);
 
     useEffect(() => {
-        loadDetails();
-    }, [loadDetails]);
+        fetchDetails();
+    }, [fetchDetails]);
 
     // Update Handler
-    const handleUpdate = async (formData) => {
-        setSubmittingUpdate(true);
+    const handleUpdate = async (payload) => {
+        setSubmittingEdit(true);
         try {
-            await salaryIncrementManagementApi.update(recordId, formData);
-            showToast('Salary increment request updated successfully.', 'success');
+            await hrSalaryAppraisalApi.update(recordId, payload);
+            showToast('Salary appraisal updated successfully.', 'success');
             editModal.hide();
-            await loadDetails();
+            await fetchDetails();
         } catch (err) {
-            console.error('Failed to update salary increment:', err);
-            showToast(err.message || 'Failed to update salary increment request.', 'danger');
+            console.error('Failed to update salary appraisal:', err);
+            showToast(err.message || 'Failed to update salary appraisal.', 'danger');
         } finally {
-            setSubmittingUpdate(false);
+            setSubmittingEdit(false);
         }
     };
 
-    if (permissionsLoading || pageLoading) {
-        return (
-            <LoadingComponent
-                subName="Salary Appraisal"
-                title="Salary Increment Details"
-                message="Loading salary increment details..."
-            />
-        );
+    // Delete Success Handler (DetailsActionsRenderer already triggers toast)
+    const handleDeleteSuccess = () => {
+        router.push('/salary-appraisal/hr-salary-appraisal');
+    };
+
+    // Calculated Permissions based on RBAC + Details API response flags
+    const canUpdate = useMemo(() => {
+        return (can.update !== false) && Boolean(details?.can_edit);
+    }, [can.update, details?.can_edit]);
+
+    const canDelete = useMemo(() => {
+        return (can.delete !== false) && Boolean(details?.can_delete);
+    }, [can.delete, details?.can_delete]);
+
+    if (loading || permissionsLoading) {
+        return <LoadingComponent message="Loading salary appraisal details..." />;
     }
 
-    if (fetchError || !details) {
+    if (error || !details) {
         return (
             <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-                <div className="card my-3">
-                    <div className="card-body text-center py-5">
-                        <IconifyIcon
-                            icon="solar:danger-triangle-broken"
-                            className="text-warning mb-3"
-                            style={{ fontSize: '48px' }}
-                        />
-                        <h5>Salary Increment Record Not Found</h5>
-                        <p className="text-muted">
-                            {fetchError || 'The requested salary increment record could not be loaded.'}
-                        </p>
-                        <AppButton
-                            variant="primary"
-                            onClick={() => router.push('/salary-appraisal/hr-salary-appraisal')}
-                        >
-                            Back to Increment List
-                        </AppButton>
-                    </div>
+                <div className="p-4 text-center">
+                    <div className="text-danger mb-3 fs-15">{error || 'Record not found.'}</div>
+                    <AppButton
+                        variant="secondary"
+                        size="sm"
+                        icon="solar:arrow-left-linear"
+                        onClick={() => router.push('/salary-appraisal/hr-salary-appraisal')}
+                    >
+                        Back to List
+                    </AppButton>
                 </div>
             </PageAccessGuard>
         );
     }
 
-    const emp = details?.employee_details || {};
-    const fullName = emp.employee_full_name || 'Employee';
-    const employeeId = emp.employee_id || '';
+    const emp = details.employee_details || {};
+    const isIncrement = (details.appraisal_type || '').toLowerCase() === 'increment';
+    const isDecrement = (details.appraisal_type || '').toLowerCase() === 'decrement';
+    const currentSalaryNum = Number(details.current_salary || 0);
+    const finalSalaryNum = Number(details.final_salary || 0);
+    const deltaAmount = Math.abs(finalSalaryNum - currentSalaryNum);
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <DetailsPageHeader
-                record={details}
-                title={`${fullName} - Salary Increment`}
-                subTitle={`ID: ${employeeId || '—'} | Submitted: ${details?.created_at ? formatDateText(details.created_at) : '—'}`}
-                can={can}
-                api={salaryIncrementManagementApi}
-                modelName="Salary Increment"
-                isHrm={true}
-                enableWorkflow={true}
-                onWorkflowSuccess={loadDetails}
-                setIsEditing={editModal.show}
-                fallbackUrl="/salary-appraisal/hr-salary-appraisal"
-                historyFetchData={() => salaryIncrementManagementApi.getHistory(recordId)}
+            <PageTitle
+                title={`Salary Appraisal: ${emp.employee_full_name || emp.employee_id || '#' + details.id}`}
             />
 
-            <Row className="g-3">
-                {/* 1. Employee Profile Summary Card */}
-                <Col xl={12}>
-                    <DetailsCard
-                        title="Employee Profile"
-                        titleIcon="solar:user-id-broken"
-                    >
-                        <DetailsField label="Full Name" value={fullName} />
-                        <DetailsField label="Employee ID" value={employeeId} fontMonospace />
-                        <DetailsField
-                            label="Department"
-                            value={emp.employee_department_name || '—'}
-                        />
-                        <DetailsField
-                            label="Designation"
-                            value={emp.employee_designation_name || '—'}
-                        />
-                        <DetailsField label="Employee Status">
-                            <Badge
-                                bg={emp.employee_status === 'Active' ? 'success' : 'secondary'}
-                                className={`badge-soft-${emp.employee_status === 'Active' ? 'success' : 'secondary'} fs-11 fw-medium px-2 py-0.5 rounded-pill`}
-                            >
-                                {emp.employee_status || 'Active'}
-                            </Badge>
-                        </DetailsField>
-                    </DetailsCard>
-                </Col>
+            {/* Standard Details Page Header */}
+            <DetailsPageHeader
+                record={details}
+                can={can}
+                api={hrSalaryAppraisalApi}
+                modelName="Employee Salary Appraisal"
+                title={`${emp.employee_full_name || 'Employee'} (${emp.employee_id || '—'})`}
+                status={details.auto_created_approval_status || 'Pending'}
+                setIsEditing={editModal.show}
+                onDeleteSuccess={handleDeleteSuccess}
+                historyFetchData={() => hrSalaryAppraisalApi.getHistory(recordId)}
+                fallbackUrl="/salary-appraisal/hr-salary-appraisal"
+                canUpdate={canUpdate}
+                canDelete={canDelete}
+                actions={['history', 'edit', 'delete']}
+            />
 
-                {/* 2. Salary Appraisal & Increment Breakdown Card */}
-                <Col xl={12}>
-                    <div className="card shadow-sm border">
-                        <div className="card-header bg-transparent border-bottom py-3 d-flex align-items-center gap-2">
-                            <IconifyIcon
-                                icon="solar:wallet-money-broken"
-                                className="text-primary fs-18"
-                            />
-                            <h6 className="card-title mb-0 fw-semibold fs-14">
-                                Salary Appraisal Breakdown
-                            </h6>
-                        </div>
-                        <div className="card-body">
-                            <Row className="g-3 text-center">
-                                <Col xs={6} md={3}>
-                                    <div className="p-3 border rounded bg-light-subtle h-100 d-flex flex-column justify-content-center">
-                                        <span className="text-muted fs-12 mb-1">Current Base Salary</span>
-                                        <span className="fs-18 fw-bold text-dark font-monospace">
-                                            {formatCurrency(details?.current_salary)}
-                                        </span>
-                                    </div>
-                                </Col>
-                                <Col xs={6} md={3}>
-                                    <div className="p-3 border rounded bg-primary-subtle h-100 d-flex flex-column justify-content-center">
-                                        <span className="text-primary fs-12 mb-1">Increment Rate</span>
-                                        <span className="fs-18 fw-bold text-primary font-monospace">
-                                            +{parseFloat(details?.increment_percentage || 0).toFixed(2)}%
-                                        </span>
-                                    </div>
-                                </Col>
-                                <Col xs={6} md={3}>
-                                    <div className="p-3 border rounded bg-light-subtle h-100 d-flex flex-column justify-content-center">
-                                        <span className="text-muted fs-12 mb-1">Increment Amount</span>
-                                        <span className="fs-18 fw-bold text-primary font-monospace">
-                                            +{formatCurrency(details?.final_increment)}
-                                        </span>
-                                    </div>
-                                </Col>
-                                <Col xs={6} md={3}>
-                                    <div className="p-3 border rounded bg-success-subtle h-100 d-flex flex-column justify-content-center">
-                                        <span className="text-success fs-12 mb-1">Final Proposed Salary</span>
-                                        <span className="fs-18 fw-bold text-success font-monospace">
-                                            {formatCurrency(details?.final_salary)}
-                                        </span>
-                                    </div>
-                                </Col>
-                            </Row>
-                        </div>
-                    </div>
-                </Col>
-
-                {/* 3. Assignment Progression Comparison (Current vs Proposed) */}
-                <Col xl={12}>
-                    <div className="card shadow-sm border">
-                        <div className="card-header bg-transparent border-bottom py-3 d-flex align-items-center gap-2">
-                            <IconifyIcon
-                                icon="solar:transfer-horizontal-broken"
-                                className="text-primary fs-18"
-                            />
-                            <h6 className="card-title mb-0 fw-semibold fs-14">
-                                Assignment Progression Comparison
-                            </h6>
-                        </div>
-                        <div className="card-body p-0">
-                            <div className="table-responsive">
-                                <Table hover className="table align-middle mb-0">
-                                    <thead className="bg-light-subtle text-muted fs-12">
-                                        <tr>
-                                            <th style={{ width: '25%' }}>Attribute</th>
-                                            <th style={{ width: '37.5%' }}>Current Assignment</th>
-                                            <th style={{ width: '37.5%' }}>Proposed Assignment</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="fs-13">
-                                        <tr>
-                                            <td className="fw-semibold text-muted">Designation</td>
-                                            <td>
-                                                <span className="fw-medium text-body">
-                                                    {details?.current_designation_details?.title || '—'}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span className="fw-bold text-primary">
-                                                    {details?.final_designation_details?.title || '—'}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td className="fw-semibold text-muted">Salary Structure</td>
-                                            <td>
-                                                <span className="fw-medium text-body">
-                                                    {details?.current_salary_structure_details?.structure_name || '—'}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span className="fw-bold text-primary">
-                                                    {details?.final_salary_structure_details?.structure_name || '—'}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td className="fw-semibold text-muted">Working Location</td>
-                                            <td>
-                                                <span className="fw-medium text-body">
-                                                    {details?.current_working_location_details?.name || '—'}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span className="fw-bold text-primary">
-                                                    {details?.final_working_location_details?.name || '—'}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td className="fw-semibold text-muted">Department</td>
-                                            <td>
-                                                <span className="fw-medium text-body">
-                                                    {details?.current_department_details?.name || '—'}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span className="fw-bold text-primary">
-                                                    {details?.final_department_details?.name || '—'}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </Table>
+            {/* Financial Highlights Stat Banner */}
+            <Row className="g-3 mb-3">
+                <Col xl={3} lg={6} sm={6}>
+                    <Card className="h-100 border-0 shadow-sm bg-light">
+                        <Card.Body className="p-3">
+                            <span className="text-muted fs-12 fw-medium d-block mb-1">Current Base Salary</span>
+                            <div className="d-flex align-items-center justify-content-between">
+                                <span className="fs-18 fw-bold text-dark font-monospace">
+                                    {formatCurrency(details.current_salary)}
+                                </span>
+                                <span className="avatar-sm rounded bg-secondary-subtle d-flex align-items-center justify-content-center">
+                                    <IconifyIcon icon="solar:wallet-money-broken" className="fs-20 text-secondary" />
+                                </span>
                             </div>
-                        </div>
-                    </div>
+                        </Card.Body>
+                    </Card>
                 </Col>
 
-                {/* 4. Timeline & Lifecycle Status Card */}
-                <Col xl={12}>
-                    <DetailsCard
-                        title="Timeline & Status Lifecycle"
-                        titleIcon="solar:calendar-date-broken"
-                    >
-                        <DetailsField label="Status">
-                            <StatusBadge value={details?.status_display || details?.status} />
-                        </DetailsField>
-                        <DetailsField label="Applied Status">
-                            <Badge
-                                bg={details?.is_applied ? 'success' : 'secondary'}
-                                className={`badge-soft-${details?.is_applied ? 'success' : 'secondary'} fs-11 px-2 py-0.5 rounded-pill`}
-                            >
-                                {details?.is_applied
-                                    ? `Applied ${details?.applied_at ? `on ${formatDateText(details.applied_at)}` : ''}`
-                                    : 'Pending Application'}
-                            </Badge>
-                        </DetailsField>
-                        <DetailsField
-                            label="Effective From"
-                            value={details?.effective_from ? formatDateText(details.effective_from) : '—'}
-                            fontMonospace
-                        />
-                        <DetailsField
-                            label="Effective To"
-                            value={details?.effective_to ? formatDateText(details.effective_to) : 'Indefinite / Permanent'}
-                            fontMonospace
-                        />
-                        <DetailsField
-                            label="Created By HR"
-                            value={details?.created_by_hr ? 'Yes' : 'No'}
-                        />
-                        <DetailsField
-                            label="Remarks"
-                            value={details?.remarks || 'No remarks provided.'}
-                        />
-                    </DetailsCard>
+                <Col xl={3} lg={6} sm={6}>
+                    <Card className="h-100 border-0 shadow-sm bg-light">
+                        <Card.Body className="p-3">
+                            <span className="text-muted fs-12 fw-medium d-block mb-1">Appraisal Adjustment</span>
+                            <div className="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <span
+                                        className={`fs-18 fw-bold font-monospace ${
+                                            isIncrement ? 'text-success' : isDecrement ? 'text-danger' : 'text-primary'
+                                        }`}
+                                    >
+                                        {isIncrement ? '+' : isDecrement ? '-' : ''}
+                                        {parseFloat(details.change_by || 0).toFixed(2)}%
+                                    </span>
+                                    <span className="fs-11 text-muted ms-1 font-monospace">
+                                        ({isIncrement ? '+' : '-'}{formatCurrency(deltaAmount)})
+                                    </span>
+                                </div>
+                                <span
+                                    className={`avatar-sm rounded ${
+                                        isIncrement ? 'bg-success-subtle' : isDecrement ? 'bg-danger-subtle' : 'bg-primary-subtle'
+                                    } d-flex align-items-center justify-content-center`}
+                                >
+                                    <IconifyIcon
+                                        icon={
+                                            isIncrement
+                                                ? 'solar:graph-up-linear'
+                                                : isDecrement
+                                                ? 'solar:graph-down-linear'
+                                                : 'solar:refresh-linear'
+                                        }
+                                        className={`fs-20 ${
+                                            isIncrement ? 'text-success' : isDecrement ? 'text-danger' : 'text-primary'
+                                        }`}
+                                    />
+                                </span>
+                            </div>
+                        </Card.Body>
+                    </Card>
                 </Col>
 
-                {/* 5. Signatory Approval Workflow Card (if present) */}
-                {hasSignatoryData(details?.signatory_details) && (
-                    <Col xl={12}>
-                        <SignatoryCard
-                            signatoryData={details.signatory_details}
-                            isHrm={true}
-                            onActionSuccess={loadDetails}
-                        />
-                    </Col>
-                )}
+                <Col xl={3} lg={6} sm={6}>
+                    <Card className="h-100 border-0 shadow-sm bg-light">
+                        <Card.Body className="p-3">
+                            <span className="text-muted fs-12 fw-medium d-block mb-1">Final Approved Salary</span>
+                            <div className="d-flex align-items-center justify-content-between">
+                                <span className="fs-18 fw-bold text-primary font-monospace">
+                                    {formatCurrency(details.final_salary)}
+                                </span>
+                                <span className="avatar-sm rounded bg-primary-subtle d-flex align-items-center justify-content-center">
+                                    <IconifyIcon icon="solar:check-circle-broken" className="fs-20 text-primary" />
+                                </span>
+                            </div>
+                        </Card.Body>
+                    </Card>
+                </Col>
+
+                <Col xl={3} lg={6} sm={6}>
+                    <Card className="h-100 border-0 shadow-sm bg-light">
+                        <Card.Body className="p-3">
+                            <span className="text-muted fs-12 fw-medium d-block mb-1">Workflow Status</span>
+                            <div className="d-flex align-items-center justify-content-between">
+                                <div className="d-flex align-items-center gap-2">
+                                    <StatusBadge value={details.auto_created_approval_status || 'Pending'} />
+                                    {details.is_applied && (
+                                        <Badge bg="soft-success" className="text-success border border-success border-opacity-25 fs-11">
+                                            Applied
+                                        </Badge>
+                                    )}
+                                </div>
+                                <span className="avatar-sm rounded bg-info-subtle d-flex align-items-center justify-content-center">
+                                    <IconifyIcon icon="solar:shield-check-broken" className="fs-20 text-info" />
+                                </span>
+                            </div>
+                        </Card.Body>
+                    </Card>
+                </Col>
             </Row>
 
-            {/* Edit Modal Overlay */}
-            <EditSalaryIncrementModal
+            {/* Section 1: Employee & Appraisal Overview */}
+            <DetailsCard title="Employee & Appraisal Overview" className="mb-3">
+                <DetailsField label="Employee Full Name" value={emp.employee_full_name} />
+                <DetailsField label="Employee ID" value={emp.employee_id} fontMonospace />
+                <DetailsField label="Company" value={details.company_details?.name} />
+                <DetailsField label="Employee Status" value={emp.employee_status} />
+
+                <DetailsField label="Appraisal Type">
+                    <Badge
+                        bg={isIncrement ? 'soft-success' : isDecrement ? 'soft-danger' : 'soft-secondary'}
+                        className={`px-2 py-1 fs-12 fw-medium border ${
+                            isIncrement
+                                ? 'border-success border-opacity-25 text-success'
+                                : isDecrement
+                                ? 'border-danger border-opacity-25 text-danger'
+                                : 'border-secondary border-opacity-25 text-secondary'
+                        }`}
+                    >
+                        {isIncrement ? 'Increment' : isDecrement ? 'Decrement' : (details.appraisal_type_display || '—')}
+                    </Badge>
+                </DetailsField>
+                <DetailsField label="Change By (%)" value={`${parseFloat(details.change_by || 0).toFixed(2)}%`} fontMonospace />
+                <DetailsField label="Effective From" value={details.effective_from ? formatDateText(details.effective_from) : '—'} fontMonospace />
+                <DetailsField label="Effective To" value={details.effective_to ? formatDateText(details.effective_to) : 'Indefinite'} fontMonospace />
+
+                <DetailsField label="Policy Excluded">
+                    <Badge
+                        bg={details.is_skipped_from_policy ? 'soft-warning' : 'soft-secondary'}
+                        className={`px-2 py-1 fs-11 fw-medium border ${
+                            details.is_skipped_from_policy
+                                ? 'border-warning border-opacity-25 text-warning'
+                                : 'border-secondary border-opacity-25 text-secondary'
+                        }`}
+                    >
+                        {details.is_skipped_from_policy ? 'Yes (Skipped)' : 'No'}
+                    </Badge>
+                </DetailsField>
+                <DetailsField label="Auto Created" value={details.auto_created ? 'Yes' : 'Manual'} />
+            </DetailsCard>
+
+            {/* Section 2: Position & Salary Structure Transition Comparison */}
+            <Card className="border shadow-none mb-3">
+                <Card.Header className="bg-light py-2 px-3 border-bottom d-flex align-items-center justify-content-between">
+                    <span className="fw-semibold text-dark fs-14 d-flex align-items-center gap-2">
+                        <IconifyIcon icon="solar:transfer-horizontal-broken" className="text-primary fs-16" />
+                        Position & Structure Transition Comparison
+                    </span>
+                    <span className="text-muted fs-12">Comparison between current and proposed placement</span>
+                </Card.Header>
+                <Card.Body className="p-0">
+                    <div className="table-responsive">
+                        <Table hover className="table-nowrap mb-0 align-middle">
+                            <thead className="table-light fs-12 text-muted">
+                                <tr>
+                                    <th style={{ width: '25%' }}>Specification</th>
+                                    <th style={{ width: '35%' }}>Current Placement</th>
+                                    <th style={{ width: '35%' }}>Final / Proposed Placement</th>
+                                    <th style={{ width: '5%' }} className="text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody className="fs-13">
+                                <tr>
+                                    <td className="fw-medium text-muted">Designation</td>
+                                    <td className="text-dark">
+                                        {details.current_designation_details?.title || emp.employee_designation_name || '—'}
+                                    </td>
+                                    <td className="fw-semibold text-primary">
+                                        {details.final_designation_details?.title || '—'}
+                                    </td>
+                                    <td className="text-center">
+                                        {details.current_designation_details?.id !== details.final_designation_details?.id ? (
+                                            <Badge bg="soft-info" className="text-info border border-info border-opacity-25 fs-11">
+                                                Promoted
+                                            </Badge>
+                                        ) : (
+                                            <span className="text-muted fs-12">—</span>
+                                        )}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td className="fw-medium text-muted">Salary Structure</td>
+                                    <td className="text-dark">
+                                        {details.current_salary_structure_details?.structure_name || '—'}
+                                    </td>
+                                    <td className="fw-semibold text-primary">
+                                        {details.final_salary_structure_details?.structure_name || '—'}
+                                    </td>
+                                    <td className="text-center">
+                                        {details.current_salary_structure_details?.id !== details.final_salary_structure_details?.id ? (
+                                            <Badge bg="soft-warning" className="text-warning border border-warning border-opacity-25 fs-11">
+                                                Revised
+                                            </Badge>
+                                        ) : (
+                                            <span className="text-muted fs-12">—</span>
+                                        )}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td className="fw-medium text-muted">Working Location</td>
+                                    <td className="text-dark">
+                                        {details.current_working_location_details?.name || '—'}
+                                    </td>
+                                    <td className="fw-semibold text-primary">
+                                        {details.final_working_location_details?.name || '—'}
+                                    </td>
+                                    <td className="text-center">
+                                        {details.current_working_location_details?.id !== details.final_working_location_details?.id ? (
+                                            <Badge bg="soft-primary" className="text-primary border border-primary border-opacity-25 fs-11">
+                                                Transferred
+                                            </Badge>
+                                        ) : (
+                                            <span className="text-muted fs-12">—</span>
+                                        )}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td className="fw-medium text-muted">Department</td>
+                                    <td className="text-dark">
+                                        {details.current_department_details?.name || emp.employee_department_name || '—'}
+                                    </td>
+                                    <td className="fw-semibold text-primary">
+                                        {details.final_department_details?.name || '—'}
+                                    </td>
+                                    <td className="text-center">
+                                        {details.current_department_details?.id !== details.final_department_details?.id ? (
+                                            <Badge bg="soft-info" className="text-info border border-info border-opacity-25 fs-11">
+                                                Reassigned
+                                            </Badge>
+                                        ) : (
+                                            <span className="text-muted fs-12">—</span>
+                                        )}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td className="fw-medium text-muted">Base Salary</td>
+                                    <td className="text-dark font-monospace">
+                                        {formatCurrency(details.current_salary)}
+                                    </td>
+                                    <td className="fw-bold text-success font-monospace">
+                                        {formatCurrency(details.final_salary)}
+                                    </td>
+                                    <td className="text-center">
+                                        <Badge
+                                            bg={isIncrement ? 'soft-success' : 'soft-danger'}
+                                            className={`${isIncrement ? 'text-success' : 'text-danger'} border fs-11`}
+                                        >
+                                            {isIncrement ? '+' : '-'}{parseFloat(details.change_by || 0).toFixed(2)}%
+                                        </Badge>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </Table>
+                    </div>
+                </Card.Body>
+            </Card>
+
+            {/* Edit Salary Appraisal Modal */}
+            <EditSalaryAppraisalModal
                 show={editModal.open}
                 onHide={editModal.hide}
                 onSubmit={handleUpdate}
                 record={details}
-                companyId={details?.current_working_location_details?.company_id}
-                submitting={submittingUpdate}
+                submitting={submittingEdit}
             />
         </PageAccessGuard>
     );

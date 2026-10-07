@@ -6,19 +6,25 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import ExportDropdown from '@/components/ui/ExportDropdown';
 
-const SalaryIncrementManagementFilters = ({
+const HrSalaryAppraisalFilters = ({
     companyOptions = [],
     company = '',
     onCompanyChange,
     fields = [],
     onFilterChange,
     onResetFilters,
-    statusOptions = [],
+    appraisalTypeOptions = [],
+    approvalStatusOptions = [],
     activeFilterCount = 0,
     appliedFilters = [],
     canCreate = false,
     canAuditViewModel = false,
+    canExport = false,
+    canExcelExport = false,
+    exportFormat = null,
+    onExport,
     onCreateClick,
     onOpenHistory,
 }) => {
@@ -27,10 +33,8 @@ const SalaryIncrementManagementFilters = ({
     };
 
     const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
-    const statusField = fields.find((f) => f.queryParamKey === 'status');
-    const resolvedStatusOptions = statusOptions?.length
-        ? statusOptions
-        : statusField?.options || [];
+    const appraisalTypeField = fields.find((f) => f.queryParamKey === 'appraisal_type');
+    const approvalStatusField = fields.find((f) => f.queryParamKey === 'approval_status');
 
     return (
         <FilterContainer
@@ -41,7 +45,7 @@ const SalaryIncrementManagementFilters = ({
         >
             <Row className="align-items-end g-2">
                 {/* 1. Company Selector */}
-                <Col xs={12} xl={4} lg={4} md={6}>
+                <Col xs={12} xl={3} lg={3} md={6}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -52,17 +56,17 @@ const SalaryIncrementManagementFilters = ({
                     />
                 </Col>
 
-                {/* 2. Employee Dropdown (Server Search + Pagination with Load More) */}
+                {/* 2. Employee Dropdown (Remote Search & Pagination) */}
                 {employeeField && (
-                    <Col xs={12} xl={4} lg={4} md={6}>
+                    <Col xs={12} xl={3} lg={3} md={6}>
                         <UniversalSearchableDropdown
-                            label={employeeField.label}
+                            label={employeeField.label || 'Employee'}
                             options={employeeField.options}
                             fetchOptions={employeeField.fetchOptions}
                             value={employeeField.value}
                             initialOption={employeeField.initialOption}
                             initialLabel={employeeField.initialLabel}
-                            onChange={(e, payload) => onFilterChange('employee_id', e?.target?.value ?? e, payload)}
+                            onChange={(e, payload) => onFilterChange('employee_id', e.target.value, payload)}
                             placeholder="All Employees"
                             showIcon={false}
                             disabled={employeeField.disabled || !company}
@@ -74,14 +78,37 @@ const SalaryIncrementManagementFilters = ({
                     </Col>
                 )}
 
-                {/* 3. Status Dropdown */}
-                <Col xs={12} xl={4} lg={4} md={6}>
+                {/* 3. Appraisal Type Dropdown (INCREMENT / DECREMENT) */}
+                <Col xs={12} xl={3} lg={3} md={6}>
                     <UniversalSearchableDropdown
-                        label="Status"
-                        options={resolvedStatusOptions}
-                        value={statusField ? statusField.value : ''}
-                        onChange={(e, payload) => onFilterChange('status', e?.target?.value ?? e, payload)}
-                        placeholder="All Statuses"
+                        label="Appraisal Type"
+                        options={
+                            appraisalTypeOptions?.length
+                                ? appraisalTypeOptions
+                                : appraisalTypeField?.options || []
+                        }
+                        value={appraisalTypeField ? appraisalTypeField.value : ''}
+                        onChange={(e, payload) => onFilterChange('appraisal_type', e.target.value, payload)}
+                        placeholder="All Appraisal Types"
+                        showIcon={false}
+                        disabled={!company}
+                        valueKey="value"
+                        labelKey="label"
+                    />
+                </Col>
+
+                {/* 4. Approval Status Dropdown */}
+                <Col xs={12} xl={3} lg={3} md={6}>
+                    <UniversalSearchableDropdown
+                        label="Approval Status"
+                        options={
+                            approvalStatusOptions?.length
+                                ? approvalStatusOptions
+                                : approvalStatusField?.options || []
+                        }
+                        value={approvalStatusField ? approvalStatusField.value : ''}
+                        onChange={(e, payload) => onFilterChange('approval_status', e.target.value, payload)}
+                        placeholder="All Approval Statuses"
                         showIcon={false}
                         disabled={!company}
                         valueKey="value"
@@ -90,19 +117,29 @@ const SalaryIncrementManagementFilters = ({
                 </Col>
             </Row>
 
+            {/* Filter Action Buttons Strip */}
             <FilterActionButtons
                 showReset
                 onReset={onResetFilters}
                 resetDisabled={activeFilterCount === 0}
                 showCreate={canCreate}
                 onCreate={onCreateClick}
-                createLabel="New Increment Request"
+                createLabel="Create Salary Appraisal"
                 createDisabled={!company}
                 showHistory={canAuditViewModel}
                 onHistory={onOpenHistory}
-            />
+            >
+                {(canExport || canExcelExport) && (
+                    <ExportDropdown
+                        onExport={onExport}
+                        can={{ export: canExport, excel_export: canExcelExport }}
+                        exportFormat={exportFormat}
+                        disabled={!company}
+                    />
+                )}
+            </FilterActionButtons>
         </FilterContainer>
     );
 };
 
-export default SalaryIncrementManagementFilters;
+export default HrSalaryAppraisalFilters;

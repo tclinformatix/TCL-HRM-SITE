@@ -647,8 +647,14 @@ export const MENU_ITEMS = [
       //   parentKey: 'salary-appraisal',
       // },
       {
-        key: 'hr-salary-appraisal',
+        key: 'employee-salary-increment-management',
         label: 'Employee Salary Increment Management',
+        url: '/salary-appraisal/employee-salary-increment-management',
+        parentKey: 'salary-appraisal',
+      },
+      {
+        key: 'hr-salary-appraisal',
+        label: 'Employee Salary Appraisal Management',
         url: '/salary-appraisal/hr-salary-appraisal',
         parentKey: 'salary-appraisal',
       },

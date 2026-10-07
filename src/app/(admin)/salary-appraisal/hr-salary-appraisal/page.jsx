@@ -15,16 +15,19 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { showToast } from '@/utils/toast';
 
-// Module-Specific API, Components, Modals, and Table Config
-import { salaryIncrementManagementApi } from './utils/salaryIncrementManagementApi';
-import SalaryIncrementManagementFilters from './components/SalaryIncrementManagementFilters';
-import { useSalaryIncrementManagementTableConfig } from './hooks/useSalaryIncrementManagementTableConfig';
-import CreateSalaryIncrementModal from './modals/CreateSalaryIncrementModal';
-import { EMPLOYEE_DROPDOWN_CONFIG, STATUS_DROPDOWN_CONFIG } from './utils/dropdownConfigs';
+import { hrSalaryAppraisalApi } from './utils/hrSalaryAppraisalApi';
+import HrSalaryAppraisalFilters from './components/HrSalaryAppraisalFilters';
+import { useHrSalaryAppraisalTableConfig } from './hooks/useHrSalaryAppraisalTableConfig';
+import CreateSalaryAppraisalModal from './modals/CreateSalaryAppraisalModal';
+import {
+    EMPLOYEE_DROPDOWN_CONFIG,
+    APPRAISAL_TYPE_DROPDOWN_CONFIG,
+    APPROVAL_STATUS_DROPDOWN_CONFIG,
+} from './utils/dropdownConfigs';
 
-const FEATURE_NAME = 'employee-salary-increment-management';
+const FEATURE_NAME = 'hr-salary-appraisal';
 
-export default function SalaryIncrementManagementPage() {
+export default function HrSalaryAppraisalPage() {
     const router = useRouter();
 
     // 1. RBAC Permissions
@@ -32,10 +35,11 @@ export default function SalaryIncrementManagementPage() {
         'view',
         'create',
         'update',
-        'cancel',
-        'submit',
+        'delete',
         'audit-view',
         'audit-view-model',
+        'export',
+        'excel_export',
     ]);
 
     // 2. Global Company Filter Context
@@ -45,24 +49,40 @@ export default function SalaryIncrementManagementPage() {
         loading: companyLoading,
         handleCompanyChange,
     } = useCompanyFilter(async () => {
-        const res = await salaryIncrementManagementApi.getUtils({ static: 'true' });
+        const res = await hrSalaryAppraisalApi.getUtils({ static: 'true' });
         return res?.companies || [];
     });
 
-    // 3. Static Utilities (Status options)
-    const [statusOptions, setStatusOptions] = useState([]);
+    // 3. Static Utilities (Appraisal types & Approval status)
+    const [staticUtils, setStaticUtils] = useState({
+        appraisalTypeOptions: [],
+        approvalStatusOptions: [],
+        rawAppraisalTypes: {},
+    });
 
     useEffect(() => {
         const loadStaticUtils = async () => {
             try {
-                const res = await salaryIncrementManagementApi.getUtils({ static: 'true' });
-                const opts = Object.entries(res?.status || {}).map(([val, lbl]) => ({
+                const res = await hrSalaryAppraisalApi.getUtils({ static: 'true' });
+                const formatAppraisalType = (val, lbl) => {
+                    const text = String(lbl || val || '').toLowerCase();
+                    return text.charAt(0).toUpperCase() + text.slice(1);
+                };
+                const appraisalTypeOptions = Object.entries(res?.appraisal_types || {}).map(([val, lbl]) => ({
+                    value: val,
+                    label: formatAppraisalType(val, lbl),
+                }));
+                const approvalStatusOptions = Object.entries(res?.approval_status || {}).map(([val, lbl]) => ({
                     value: val,
                     label: lbl,
                 }));
-                setStatusOptions(opts);
+                setStaticUtils({
+                    appraisalTypeOptions,
+                    approvalStatusOptions,
+                    rawAppraisalTypes: res?.appraisal_types || {},
+                });
             } catch (err) {
-                console.error('[SalaryIncrementManagementPage] Failed to fetch static utils:', err);
+                console.error('[HrSalaryAppraisalPage] Failed to fetch static utils:', err);
             }
         };
         loadStaticUtils();
@@ -79,12 +99,16 @@ export default function SalaryIncrementManagementPage() {
                 ...EMPLOYEE_DROPDOWN_CONFIG,
                 dependsOn: 'company',
             },
-            status: {
-                ...STATUS_DROPDOWN_CONFIG,
-                options: statusOptions,
+            appraisal_type: {
+                ...APPRAISAL_TYPE_DROPDOWN_CONFIG,
+                options: staticUtils.appraisalTypeOptions,
+            },
+            approval_status: {
+                ...APPROVAL_STATUS_DROPDOWN_CONFIG,
+                options: staticUtils.approvalStatusOptions,
             },
         }),
-        [company, statusOptions]
+        [company, staticUtils.appraisalTypeOptions, staticUtils.approvalStatusOptions]
     );
 
     const {
@@ -99,7 +123,7 @@ export default function SalaryIncrementManagementPage() {
         activeFilters,
         activeFilterCount,
         patchUrl,
-    } = useDependencyDropdowns(salaryIncrementManagementApi.getUtils, dropdownConfig, {
+    } = useDependencyDropdowns(hrSalaryAppraisalApi.getUtils, dropdownConfig, {
         defaultPageSize: 20,
     });
 
@@ -111,7 +135,7 @@ export default function SalaryIncrementManagementPage() {
         apiError,
         setApiError,
         fetchList,
-    } = useFetchList(salaryIncrementManagementApi.get, {
+    } = useFetchList(hrSalaryAppraisalApi.get, {
         companyId: company,
         page: pageNo,
         pageSize: pageSize,
@@ -120,18 +144,18 @@ export default function SalaryIncrementManagementPage() {
         autoFetch: !companyLoading && Boolean(company),
     });
 
-    // 6. Record Actions Orchestration (View, Audit History)
+    // 6. Record Actions Orchestration
     const createModal = useModal();
     const recordActions = useRecordActions({
-        modelName: 'Salary Increment',
+        modelName: 'Employee Salary Appraisal',
         basePath: '/salary-appraisal/hr-salary-appraisal',
         selectedCompany: company,
-        historyApiFn: salaryIncrementManagementApi.getHistory,
-        modelHistoryApiFn: salaryIncrementManagementApi.getModelHistory,
+        historyApiFn: hrSalaryAppraisalApi.getHistory,
+        modelHistoryApiFn: hrSalaryAppraisalApi.getModelHistory,
         recordLabel: (row) =>
             row?.employee_details?.employee_full_name ||
             row?.employee_details?.employee_id ||
-            'Salary Increment Request',
+            'Appraisal Record',
     });
 
     const handleViewRecord = useCallback(
@@ -142,7 +166,8 @@ export default function SalaryIncrementManagementPage() {
         [router]
     );
 
-    const { columns, actions } = useSalaryIncrementManagementTableConfig({
+    // Note: List page only exposes View and History actions
+    const { columns, actions } = useHrSalaryAppraisalTableConfig({
         can,
         onView: handleViewRecord,
         onHistory: recordActions.recordHistoryModal.show,
@@ -154,8 +179,8 @@ export default function SalaryIncrementManagementPage() {
     const handleCreate = async (payload) => {
         setSubmittingCreate(true);
         try {
-            const res = await salaryIncrementManagementApi.create(payload);
-            showToast('Salary increment request created successfully.', 'success');
+            const res = await hrSalaryAppraisalApi.create(payload);
+            showToast('Employee salary appraisal record created successfully.', 'success');
             createModal.hide();
             if (res?.id) {
                 router.push(`/salary-appraisal/hr-salary-appraisal/${res.id}`);
@@ -163,10 +188,39 @@ export default function SalaryIncrementManagementPage() {
                 fetchList();
             }
         } catch (err) {
-            console.error('Failed to create salary increment:', err);
-            showToast(err.message || 'Failed to create salary increment request', 'danger');
+            console.error('Failed to create salary appraisal:', err);
+            showToast(err.message || 'Failed to create salary appraisal record', 'danger');
         } finally {
             setSubmittingCreate(false);
+        }
+    };
+
+    // 8. Export Flow (List Page only)
+    const [exportFormat, setExportFormat] = useState(null);
+
+    const handleExport = async (format) => {
+        if (!company) {
+            showToast('Please select a company to export reports.', 'warning');
+            return;
+        }
+        setExportFormat(format);
+        try {
+            const params = {
+                company_id: company,
+                ...(activeFilters || {}),
+                search: searchText || '',
+            };
+            if (format === 'pdf') {
+                await hrSalaryAppraisalApi.exportPdf(params);
+            } else {
+                await hrSalaryAppraisalApi.exportExcel(params);
+            }
+            showToast(`Exported ${format.toUpperCase()} report successfully.`, 'success');
+        } catch (err) {
+            console.error('Failed to export report:', err);
+            showToast(err.message || `Failed to export ${format.toUpperCase()} report`, 'danger');
+        } finally {
+            setExportFormat(null);
         }
     };
 
@@ -177,29 +231,36 @@ export default function SalaryIncrementManagementPage() {
                 setApiError={setApiError}
                 initLoading={permissionsLoading || companyLoading}
                 subName="Salary Appraisal"
-                title="Employee Salary Increment Management"
+                title="Employee Salary Appraisal Management"
             >
-                <PageTitle title="Employee Salary Increment Management" />
+                <PageTitle title="Employee Salary Appraisal Management" />
 
                 <Row>
                     <Col xl={12}>
-                        <SalaryIncrementManagementFilters
+                        <HrSalaryAppraisalFilters
                             companyOptions={companies}
                             company={company}
                             onCompanyChange={handleCompanyChange}
                             fields={fields}
                             onFilterChange={handleFilterChange}
                             onResetFilters={handleClearFilters}
-                            statusOptions={statusOptions}
+                            appraisalTypeOptions={staticUtils.appraisalTypeOptions}
+                            approvalStatusOptions={staticUtils.approvalStatusOptions}
                             activeFilterCount={activeFilterCount}
                             appliedFilters={appliedFilters}
                             canCreate={can.create}
                             canAuditViewModel={can.auditViewModel}
+                            canExport={can.export}
+                            canExcelExport={can.excelExport || can.excel_export}
+                            exportFormat={exportFormat}
+                            onExport={handleExport}
                             onCreateClick={createModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                         />
 
                         <SmartTableSection
+                            title="Salary Appraisal Records"
+                            titleIcon="solar:hand-money-broken"
                             data={dataList}
                             columns={columns}
                             actions={actions}
@@ -214,19 +275,24 @@ export default function SalaryIncrementManagementPage() {
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={handleViewRecord}
+                            rowClassName="entity-list-row cursor-pointer"
+                            emptyText="No salary appraisal records found."
                         />
                     </Col>
                 </Row>
 
-                <CreateSalaryIncrementModal
+                {/* Create Salary Appraisal Modal */}
+                <CreateSalaryAppraisalModal
                     show={createModal.open}
                     onHide={createModal.hide}
                     onSubmit={handleCreate}
                     companies={companies}
                     preselectedCompany={company}
+                    appraisalTypes={staticUtils.rawAppraisalTypes}
                     submitting={submittingCreate}
                 />
 
+                {/* Global Action Modals (Record History & Model History) */}
                 <ModuleActionModals recordActions={recordActions} />
             </ModuleStateGuard>
         </PageAccessGuard>
