@@ -646,12 +646,12 @@ export const MENU_ITEMS = [
       //   url: '/salary-appraisal/salary-increment-approval',
       //   parentKey: 'salary-appraisal',
       // },
-      // {
-      //   key: 'hr-salary-appraisal',
-      //   label: 'HR Salary Appraisal',
-      //   url: '/salary-appraisal/hr-salary-appraisal',
-      //   parentKey: 'salary-appraisal',
-      // },
+      {
+        key: 'hr-salary-appraisal',
+        label: 'Employee Salary Increment Management',
+        url: '/salary-appraisal/hr-salary-appraisal',
+        parentKey: 'salary-appraisal',
+      },
     ],
   },
   // {

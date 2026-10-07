@@ -132,7 +132,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "hr-dashboard": "HR Dashboard",
   "hr-encashment": "Employee Encashment Management",
   "hr-leave-requests": "HR Leave Requests",
-  "hr-salary-appraisal": "HR Salary Appraisal",
+  "hr-salary-appraisal": "Employee Salary Increment Management",
   "industry": "Industry",
   "inventory-analytics": "Inventory Analytics",
   "inventory-gl-reconciliation": "GL Reconciliation",
