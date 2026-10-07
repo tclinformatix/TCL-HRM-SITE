@@ -186,10 +186,11 @@ export default function CollectionRecordsTab({
   const handleCreate = async (payload) => {
     setSubmittingCreate(true)
     try {
-      await messFoodingDebitedApi.create(payload)
+      const res = await messFoodingDebitedApi.create(payload)
       showToast('Debited record added successfully.', 'success')
       await loadData()
       onDataMutated?.()
+      return res
     } catch (err) {
       showToast(err.message || 'Failed to add debited record.', 'danger')
       throw err
