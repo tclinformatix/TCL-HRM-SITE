@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useCallback, useEffect, useState } from 'react';
 import { Col, Row, ProgressBar, Card, CardBody } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -375,6 +377,19 @@ const SalaryAdvanceDetailsPage = () => {
               >
                 <StatusBadge value={details?.status} />
               </DetailsField>
+              {details?.emergency_source && (
+                <DetailsField
+                  label="Imported From"
+                  xl={12} lg={12} md={12} sm={12}
+                >
+                  <Link href={`/salary/emergency-advance-payouts/${details.emergency_source.id}`}>
+                    Emergency advance #{details.emergency_source.id}
+                  </Link>
+                  <span className="text-muted ms-1">
+                    ({details.emergency_source.pay_period_name}, {formatCurrency(details.emergency_source.amount)})
+                  </span>
+                </DetailsField>
+              )}
             </DetailsCard>
           </Col>
         </Row>

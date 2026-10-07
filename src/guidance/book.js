@@ -167,6 +167,7 @@ export const BOOK = {
         'payroll-payment-collection-settings',
         'my-payroll-payment-collection',
         'employee-payroll-payment-collection-request',
+        'emergency-advance-payout',
         'employee-investment-request',
         'employee-investment-management',
       ],
