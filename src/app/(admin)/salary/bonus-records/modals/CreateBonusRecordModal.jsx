@@ -8,7 +8,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { bonusRecordsApi } from '../utils/bonusRecordsApi';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import { formatCurrency } from '@/utils/numberFormatter';
+import BonusBreakdownCard from '../components/BonusBreakdownCard';
 
 const INITIAL_FORM_STATE = {
     company: '',
@@ -34,7 +34,7 @@ export default function CreateBonusRecordModal({
 
     // Auto-calc bonus amount state
     const [calculatingAmount, setCalculatingAmount] = useState(false);
-    const [autoCalculatedAmount, setAutoCalculatedAmount] = useState(null);
+    const [breakdown, setBreakdown] = useState(null);
 
     // Selected company resolver
     const activeCompany = formData.company || preselectedCompany;
@@ -112,7 +112,7 @@ export default function CreateBonusRecordModal({
             });
             setValidated(false);
             setClientErrors({});
-            setAutoCalculatedAmount(null);
+            setBreakdown(null);
         }
     }, [show, preselectedCompany, companies, handleClearFilters]);
 
@@ -138,7 +138,7 @@ export default function CreateBonusRecordModal({
                 next.bonus_type = '';
                 next.pay_period = '';
                 next.bonus_amount = '';
-                setAutoCalculatedAmount(null);
+                setBreakdown(null);
                 handleFilterChange('employee_id', '');
                 handleFilterChange('bonus_type_id', '');
                 handleFilterChange('pay_period_id', '');
@@ -167,6 +167,7 @@ export default function CreateBonusRecordModal({
         let isMounted = true;
         const triggerBonusCalc = async () => {
             if (!formData.employee || !formData.bonus_type) {
+                setBreakdown(null);
                 return;
             }
 
@@ -175,9 +176,9 @@ export default function CreateBonusRecordModal({
                 const res = await bonusRecordsApi.fetchBonusAmount(formData.employee, formData.bonus_type);
                 if (!isMounted) return;
 
+                setBreakdown(res || null);
                 if (res && res.calculated_amount !== undefined && res.calculated_amount !== null) {
                     const calcAmount = String(res.calculated_amount);
-                    setAutoCalculatedAmount(calcAmount);
                     setFormData((prev) => ({
                         ...prev,
                         bonus_amount: calcAmount,
@@ -187,7 +188,6 @@ export default function CreateBonusRecordModal({
                     const selectedBt = (bonusTypeField?.options || []).find((b) => b.value === String(formData.bonus_type));
                     if (selectedBt?.default_amount) {
                         const fallbackAmt = String(selectedBt.default_amount);
-                        setAutoCalculatedAmount(fallbackAmt);
                         setFormData((prev) => ({
                             ...prev,
                             bonus_amount: fallbackAmt,
@@ -195,6 +195,7 @@ export default function CreateBonusRecordModal({
                     }
                 }
             } catch (err) {
+                if (isMounted) setBreakdown(null);
                 console.warn('Failed to calculate bonus amount:', err);
             } finally {
                 if (isMounted) setCalculatingAmount(false);
@@ -400,11 +401,6 @@ export default function CreateBonusRecordModal({
                                     </Form.Control.Feedback>
                                 )}
                             </InputGroup>
-                            {autoCalculatedAmount !== null && (
-                                <div className="text-muted fs-11 mt-1">
-                                    Auto-calculated amount: <strong>{formatCurrency(autoCalculatedAmount)}</strong>
-                                </div>
-                            )}
                         </Form.Group>
                     </Col>
 
@@ -424,6 +420,18 @@ export default function CreateBonusRecordModal({
                             )}
                         </Form.Group>
                     </Col>
+
+                    {/* Bonus Breakdown */}
+                    {(calculatingAmount || breakdown) && (
+                        <Col md={12}>
+                            <BonusBreakdownCard
+                                data={breakdown}
+                                loading={calculatingAmount}
+                                enteredAmount={formData.bonus_amount}
+                                onUseAmount={(amount) => handleChange('bonus_amount', amount)}
+                            />
+                        </Col>
+                    )}
 
                     {/* 7. Remarks */}
                     <Col md={12}>

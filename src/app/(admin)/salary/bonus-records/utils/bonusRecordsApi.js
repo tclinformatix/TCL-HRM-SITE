@@ -328,13 +328,14 @@ export const bonusRecordsApi = {
     },
 
     /**
-     * Fetch calculated bonus amount for an employee and bonus type.
-     * GET /api/service_payroll/bonus-records/fetch-bonus-amount/?employee_id=...&bonus_type_id=...
+     * Fetch the calculated bonus amount and its breakdown (salary, bonus type rule)
+     * for an employee and bonus type.
+     * GET /api/service_payroll/bonus-records/calculate-amount/?employee_id=...&bonus_type_id=...
      */
     fetchBonusAmount: async (employeeId, bonusTypeId) => {
         if (!employeeId || !bonusTypeId) return null;
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/bonus-records/fetch-bonus-amount/?employee_id=${encodeURIComponent(employeeId)}&bonus_type_id=${encodeURIComponent(bonusTypeId)}`,
+            `${API_BASE_URL}/api/service_payroll/bonus-records/calculate-amount/?employee_id=${encodeURIComponent(employeeId)}&bonus_type_id=${encodeURIComponent(bonusTypeId)}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
