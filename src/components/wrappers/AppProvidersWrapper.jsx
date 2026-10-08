@@ -1,8 +1,10 @@
 'use client'
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Toaster, ToastBar, toast } from 'react-hot-toast';
 import dynamic from 'next/dynamic';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { getQueryClient } from '@/lib/reactQuery';
 
 const LayoutProvider = dynamic(() => import('@/context/useLayoutContext').then(mod => mod.LayoutProvider), {
   ssr: false
@@ -19,6 +21,7 @@ import { showToast } from '@/utils/toast';
 
 
 const AppProvidersWrapper = ({ children }) => {
+  const [queryClient] = useState(() => getQueryClient());
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -255,6 +258,7 @@ const AppProvidersWrapper = ({ children }) => {
   }, []);
 
   return (
+    <QueryClientProvider client={queryClient}>
       <BrandingProvider>
         <LayoutProvider>
           <NotificationProvider>
@@ -335,6 +339,7 @@ const AppProvidersWrapper = ({ children }) => {
           </NotificationProvider>
         </LayoutProvider>
       </BrandingProvider>
+    </QueryClientProvider>
   )
 }
 
