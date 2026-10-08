@@ -54,6 +54,9 @@ The goal is to transition from **imperative, repetitive, copy-pasted module code
 
 | Document | Topic | Key Benefit |
 |---|---|---|
+| [14_MASTER_IMPLEMENTATION_PLAN.md](./14_MASTER_IMPLEMENTATION_PLAN.md) | **Master Execution Roadmap** (4 Milestones, Step-by-Step Checklist, Pilot Test Protocol) | Definitive sequential execution guide from foundation to pilot module verification |
+| [15_TESTING_STRATEGY_AND_PLAN.md](./15_TESTING_STRATEGY_AND_PLAN.md) | **Testing Strategy & Plan** (Vitest Unit Tests + Playwright Smoke Tests) | Fixes Vitest jsdom config; verifies core primitives & schemas with zero regressions |
+| [16_GENERALIZED_TESTING_ARCHITECTURE.md](./16_GENERALIZED_TESTING_ARCHITECTURE.md) | **Generalized CRUD TestKit** (`testModuleConfig`, `testCrudApi`, `testZodSchema`) | Enables testing any CRUD module in 30 lines of code; eliminates repetitive test mocks |
 | [13_SCHEMA_VALIDATION_ZOD.md](./13_SCHEMA_VALIDATION_ZOD.md) | Standardized schema validation using Zod with `react-hook-form` and `@hookform/resolvers/zod` | Eliminates 40 lines of manual `if(!val) showToast()` soup; provides inline errors and type inference |
 | [12_DESIGN_SYSTEM_AND_THEME_STANDARDS.md](./12_DESIGN_SYSTEM_AND_THEME_STANDARDS.md) | Universal design system tokens, Dark Mode compliance, and 5 canonical layout components | Prevents visual theme drift; guarantees dark mode compatibility across all new modules |
 | [09_REUSABLE_FORM_INPUTS_DESIGN_SYSTEM.md](./09_REUSABLE_FORM_INPUTS_DESIGN_SYSTEM.md) | Standardized form input primitives (Text, Number, Currency, Textarea, Switches) | Guarantees identical design, required asterisks, and inline validation across all inputs |
