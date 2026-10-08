@@ -19,6 +19,10 @@ const EMPTY = {
   office_address: '',
   is_a_foreign_supplier: false,
   is_active: true,
+  // A "local shop" is a lightweight vendor added from a purchase form. Clearing
+  // the flag is the upgrade to a full supplier, and that is exactly when the bank
+  // details and address become required.
+  is_local_shop: false,
   bank_name: '',
   branch_name: '',
   account_name: '',
@@ -27,6 +31,9 @@ const EMPTY = {
   tin_no: '',
   bin_no: '',
 }
+
+/** A required marker that disappears while the vendor is just a local shop. */
+const Req = ({ when = true }) => (when ? <span className="text-danger"> *</span> : null)
 
 const Section = ({ title }) => (
   <Col md={12}>
@@ -66,6 +73,9 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
   const [customDraft, setCustomDraft] = useState('')
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+
+  // While this is a local shop, the full profile is not demanded of it.
+  const isLocalShop = !!form.is_local_shop
 
   const loadSchema = useCallback(async (typeId) => {
     if (schemas[typeId]) return
@@ -245,7 +255,22 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
   const onSubmit = async (e) => {
     e.preventDefault()
     if (!form.vendor_name?.trim()) return showToast('Vendor name is required', 'warning')
-    if (!form.office_address?.trim()) return showToast('Office address is required', 'warning')
+    if (!isLocalShop) {
+      if (!form.office_address?.trim()) return showToast('Office address is required', 'warning')
+      const missing = [
+        ['bank_name', 'Bank name'],
+        ['branch_name', 'Branch'],
+        ['account_name', 'Account name'],
+        ['account_no', 'Account number'],
+        ['bank_routing_no', 'Routing number'],
+      ].find(([field]) => !String(form[field] || '').trim())
+      if (missing) {
+        return showToast(
+          `${missing[1]} is required for a full supplier. Keep "Local shop" ticked to leave it blank.`,
+          'warning',
+        )
+      }
+    }
 
     // required dynamic attributes
     for (const typeId of selectedTypeIds) {
@@ -321,13 +346,37 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
                 <Form.Control value={form.representative || ''} onChange={(e) => set('representative', e.target.value)} placeholder="E.G. Rahim Ahmed" />
               </Col>
               <Col md={12}>
-                <Form.Label>Office Address <span className="text-danger">*</span></Form.Label>
-                <Form.Control as="textarea" rows={2} value={form.office_address} onChange={(e) => set('office_address', e.target.value)} placeholder="E.G. 12 Motijheel C/A, Dhaka" required />
+                <Form.Label>Office Address<Req when={!isLocalShop} /></Form.Label>
+                <Form.Control
+                  as="textarea"
+                  rows={2}
+                  value={form.office_address}
+                  onChange={(e) => set('office_address', e.target.value)}
+                  placeholder="E.G. 12 Motijheel C/A, Dhaka"
+                  required={!isLocalShop}
+                />
               </Col>
-              <Col md={12} className="d-flex gap-4">
+              <Col md={12} className="d-flex gap-4 flex-wrap">
                 <Form.Check type="checkbox" label="Foreign vendor" checked={!!form.is_a_foreign_supplier} onChange={(e) => set('is_a_foreign_supplier', e.target.checked)} />
                 <Form.Check type="checkbox" label="Active" checked={!!form.is_active} onChange={(e) => set('is_active', e.target.checked)} />
+                <Form.Check
+                  type="checkbox"
+                  id="vendor-is-local-shop"
+                  label="Local shop (no bank details needed)"
+                  checked={isLocalShop}
+                  onChange={(e) => set('is_local_shop', e.target.checked)}
+                />
               </Col>
+              {isLocalShop && (
+                <Col md={12}>
+                  <div className="border rounded bg-light-subtle p-2 fs-12 text-muted">
+                    A local shop is a seller an employee buys from for cash. Only the name is
+                    required. Untick <b>Local shop</b> to upgrade it to a full supplier — the
+                    address and bank details are then required, which is what makes it payable
+                    on credit.
+                  </div>
+                </Col>
+              )}
 
               {/* ── Types: pick many; each selection expands its own attributes ── */}
               <Section title="Vendor Types" />
@@ -447,11 +496,11 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
               </Col>
 
               <Section title="Bank" />
-              <Col md={4}><Form.Label>Bank Name <span className="text-danger">*</span></Form.Label><Form.Control value={form.bank_name || ''} onChange={(e) => set('bank_name', e.target.value)} placeholder="E.G. BRAC Bank PLC" /></Col>
-              <Col md={4}><Form.Label>Branch <span className="text-danger">*</span></Form.Label><Form.Control value={form.branch_name || ''} onChange={(e) => set('branch_name', e.target.value)} placeholder="E.G. Gulshan Branch" /></Col>
-              <Col md={4}><Form.Label>Account Name <span className="text-danger">*</span></Form.Label><Form.Control value={form.account_name || ''} onChange={(e) => set('account_name', e.target.value)} placeholder="E.G. ABC Trading Ltd." /></Col>
-              <Col md={6}><Form.Label>Account No <span className="text-danger">*</span></Form.Label><Form.Control value={form.account_no || ''} onChange={(e) => set('account_no', e.target.value)} placeholder="E.G. 1234567890" /></Col>
-              <Col md={6}><Form.Label>Routing No <span className="text-danger">*</span></Form.Label><Form.Control value={form.bank_routing_no || ''} onChange={(e) => set('bank_routing_no', e.target.value)} placeholder="E.G. 060261726" /></Col>
+              <Col md={4}><Form.Label>Bank Name<Req when={!isLocalShop} /></Form.Label><Form.Control value={form.bank_name || ''} onChange={(e) => set('bank_name', e.target.value)} placeholder="E.G. BRAC Bank PLC" /></Col>
+              <Col md={4}><Form.Label>Branch<Req when={!isLocalShop} /></Form.Label><Form.Control value={form.branch_name || ''} onChange={(e) => set('branch_name', e.target.value)} placeholder="E.G. Gulshan Branch" /></Col>
+              <Col md={4}><Form.Label>Account Name<Req when={!isLocalShop} /></Form.Label><Form.Control value={form.account_name || ''} onChange={(e) => set('account_name', e.target.value)} placeholder="E.G. ABC Trading Ltd." /></Col>
+              <Col md={6}><Form.Label>Account No<Req when={!isLocalShop} /></Form.Label><Form.Control value={form.account_no || ''} onChange={(e) => set('account_no', e.target.value)} placeholder="E.G. 1234567890" /></Col>
+              <Col md={6}><Form.Label>Routing No<Req when={!isLocalShop} /></Form.Label><Form.Control value={form.bank_routing_no || ''} onChange={(e) => set('bank_routing_no', e.target.value)} placeholder="E.G. 060261726" /></Col>
 
               <Section title="Business" />
               <Col md={6}><Form.Label>TIN No</Form.Label><Form.Control value={form.tin_no || ''} onChange={(e) => set('tin_no', e.target.value)} placeholder="E.G. 123456789012" /></Col>

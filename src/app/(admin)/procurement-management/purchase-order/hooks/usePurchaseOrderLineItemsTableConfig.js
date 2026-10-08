@@ -128,7 +128,24 @@ export const usePurchaseOrderLineItemsTableConfig = ({
     [lineQty, lineUnitPrice, lineVatPercent, lineAitPercent, lineDiscount]
   )
 
+  // An employee-paid purchase has no single supplier: each line names the shop
+  // whose bill it was bought under, so the column only appears for those.
+  const isEmployeeSettled = record?.settlement_mode === 'EMPLOYEE'
+
   const columns = useMemo(() => [
+    ...(isEmployeeSettled ? [{
+      key: 'shop_name',
+      label: 'Shop bill',
+      width: '170px',
+      render: (val, row) => (
+        <div className="d-flex flex-column" style={{ minWidth: '150px' }}>
+          <span className="text-dark fw-medium">{row.shop_name || '—'}</span>
+          <span className="font-monospace text-muted" style={{ fontSize: '0.7rem' }}>
+            {row.challan_document_no || row.challan_no || row.challan_invoice_no || 'No challan'}
+          </span>
+        </div>
+      ),
+    }] : []),
     {
       key: 'item_name',
       label: 'Item',
@@ -406,6 +423,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
       }
     }
   ], [
+    isEmployeeSettled,
     editingLineItemId,
     itemOptions,
     lineItemIdVal,

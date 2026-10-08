@@ -12,6 +12,7 @@ import StatusBadge from '@/components/ui/StatusBadge'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
 import PurchaseOrderLineItemsSection from '../components/PurchaseOrderLineItemsSection'
+import PurchaseOrderEmployeeSettlementPanel from '../components/PurchaseOrderEmployeeSettlementPanel'
 import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHistoryModal'
 import PurchaseOrderTermsCard from '../components/PurchaseOrderTermsCard'
 import PurchaseOrderTermsModal from '../components/PurchaseOrderTermsModal'
@@ -424,6 +425,10 @@ const PurchaseOrderDetailsPage = () => {
   const isEditable = record?.status === 'DRAFT' || record?.status === 'REJECTED'
   const canEdit = can.update && isEditable
   const creationMode = record?.po_creation_mode || record?.po_creation_type || '—'
+  // An employee-paid purchase has no supplier and no payable: it is settled with
+  // the buyer through the employee purchase account instead.
+  const isEmployeeSettled = record?.settlement_mode === 'EMPLOYEE'
+  const shopBillCount = (record?.shop_bills || []).length
 
   const items = useMemo(() => {
     if (!record) return []
@@ -464,7 +469,14 @@ const PurchaseOrderDetailsPage = () => {
               <span className="font-monospace">{record?.po_no || 'Purchase Order'}</span>
             </div>
           }
-          subTitle={record?.supplier_name ? `Supplier: ${record.supplier_name}` : ''}
+          subTitle={
+            isEmployeeSettled
+              ? [
+                `Purchased by: ${record?.settlement_employee_name || '—'}`,
+                shopBillCount ? `${shopBillCount} shop bill${shopBillCount === 1 ? '' : 's'}` : null,
+              ].filter(Boolean).join(' · ')
+              : (record?.supplier_name ? `Supplier: ${record.supplier_name}` : '')
+          }
           exportPdfInNewTab
           onBack={() => {
             router.push(`/procurement-management/purchase-order?company_id=${companyId}`)
@@ -716,7 +728,15 @@ const PurchaseOrderDetailsPage = () => {
                 }
               >
                 <DetailsField label="PO Number" value={record.po_no} fontMonospace />
-                <DetailsField label="Supplier" value={record.supplier_name} />
+                {isEmployeeSettled ? (
+                  <>
+                    <DetailsField label="Settlement" value="Employee paid cash at local shops" />
+                    <DetailsField label="Purchased by" value={record.settlement_employee_name} />
+                    <DetailsField label="Shops" value={record.supplier_name} />
+                  </>
+                ) : (
+                  <DetailsField label="Supplier" value={record.supplier_name} />
+                )}
                 <DetailsField label="Source Requisition">
                   {record.requisition_id ? (
                     <Link
@@ -878,6 +898,16 @@ const PurchaseOrderDetailsPage = () => {
                 lineItemCan={lineItemCan}
                 fetchDetails={fetchDetails}
               />
+            )}
+
+            {isEmployeeSettled && (
+              <Col xs={12}>
+                <PurchaseOrderEmployeeSettlementPanel
+                  poId={id}
+                  companyId={activeCompanyId}
+                  refreshToken={record?.last_updated_at}
+                />
+              </Col>
             )}
 
             <Col xs={12}>

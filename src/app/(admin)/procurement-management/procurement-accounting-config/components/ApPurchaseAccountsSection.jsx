@@ -148,6 +148,52 @@ const ApPurchaseAccountsSection = ({
       <Col md={6}>
         <Form.Group>
           <Form.Label className="text-muted fs-12 mb-1">
+            Employee Purchase Account
+          </Form.Label>
+          {isEditing ? (
+            <UniversalSearchableDropdown
+              options={accountOptions}
+              value={formData.employee_purchase_account}
+              onChange={(e) => onFormChange('employee_purchase_account', e.target.value)}
+              placeholder="Select an asset account (optional)"
+              showIcon={false}
+            />
+          ) : (
+            <div className="fw-semibold text-dark fs-13 py-1">
+              {config?.employee_purchase_account_code ? `${config.employee_purchase_account_code} - ${config.employee_purchase_account_name}` : '—'}
+            </div>
+          )}
+          {config?.employee_purchase_account_subledger_ready === true && (
+            <div className="text-success fs-11 mt-1">
+              <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+              EMPLOYEE sub-ledger policy active
+              {config.employee_purchase_account_subledger_strictness
+                ? ` (${config.employee_purchase_account_subledger_strictness.toLowerCase()})`
+                : ''}{' '}
+              — employee-settled purchases can post.
+            </div>
+          )}
+          {config?.employee_purchase_account_subledger_ready === false && (
+            <div className="text-danger fs-11 mt-1">
+              <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+              This account has no active EMPLOYEE sub-ledger policy, so employee-settled receipts
+              cannot be approved. Add one under Accounting Configuration &rsaquo; Sub-ledger
+              Policies (allow Employee, strictness Required).
+            </div>
+          )}
+          <Form.Text className="text-muted fs-11">
+            The running balance the company settles with an employee who buys for cash at local
+            shops: an advance debits it, the receipt credits it, a reimbursement debits it again.
+            It <b>must carry an EMPLOYEE sub-ledger policy</b> — create that first, under
+            Accounting Configuration &rsaquo; Sub-ledger Policies, or this account is refused.
+            Required only once a Direct Purchase is settled with an employee.
+          </Form.Text>
+        </Form.Group>
+      </Col>
+
+      <Col md={6}>
+        <Form.Group>
+          <Form.Label className="text-muted fs-12 mb-1">
             PO Charges Not in Item Cost Account
           </Form.Label>
           {isEditing ? (

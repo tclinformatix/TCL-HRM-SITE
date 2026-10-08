@@ -72,6 +72,9 @@ const lookup = async (path, params = {}, search = '', page = 1) => {
 export const grnApi = {
   lookups: {
     purchaseOrders: (params, search, page) => lookup('purchase-orders', params, search, page),
+    // Suppliers AND the local shops that appear on employee-paid purchases, since
+    // such a receipt has no PO-level supplier to filter on.
+    suppliers: (params, search, page) => lookup('suppliers', params, search, page),
     requisitions: (params, search, page) => lookup('requisitions', params, search, page),
   },
 

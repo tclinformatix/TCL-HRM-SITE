@@ -38,13 +38,14 @@ const del = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).the
 // (required for superusers; HRM users fall back to their own company).
 export const vendorApi = {
   vendors: {
-    fetch: ({ company, search, country, isForeign, isActive, typeCode, page, pageSize } = {}) =>
+    fetch: ({ company, search, country, isForeign, isActive, isLocalShop, typeCode, page, pageSize } = {}) =>
       get(`${VM}/vendors/fetch-vendors/?${buildQuery({
         company_id: company,
 search,
 country,
 is_foreign: isForeign,
 is_active: isActive,
+is_local_shop: isLocalShop,
         type_code: typeCode,
 page,
 page_size: pageSize,

@@ -99,7 +99,7 @@ const PurchaseOrdersPage = () => {
   } = useModuleFilters({
     selectedCompany: company,
     setSelectedCompany: setCompany,
-    filterKeys: ['status', 'supplier', 'rfq', 'raised_for_po', 'date_from', 'date_to', 'po_creation_type'],
+    filterKeys: ['status', 'supplier', 'rfq', 'raised_for_po', 'date_from', 'date_to', 'po_creation_type', 'settlement_mode'],
     defaultPageSize: 10,
     urlCompanyKey: 'company_id',
   })
