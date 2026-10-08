@@ -29,6 +29,27 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Reason...',
     queryParamKey: 'resignation_reason',
   },
+  termination_type: {
+    isStatic: true,
+    responseKey: 'termination_type',
+    label: 'Termination Type',
+    placeholder: 'Select Termination Type...',
+    queryParamKey: 'termination_type',
+  },
+  termination_reason: {
+    isStatic: true,
+    responseKey: 'termination_reason',
+    label: 'Termination Reason',
+    placeholder: 'Select Reason...',
+    queryParamKey: 'termination_reason',
+  },
+  initiated_by: {
+    isStatic: true,
+    responseKey: 'initiated_by',
+    label: 'Initiated By',
+    placeholder: 'Select Initiated By...',
+    queryParamKey: 'initiated_by',
+  },
   notice_period: {
     isStatic: true,
     responseKey: 'notice_period',
@@ -61,6 +82,23 @@ export const DROPDOWN_REGISTRY = {
   resignation_policy: {
     apiKey: 'resignation_policy',
     responseKey: 'resignation_policy',
+    queryParamKey: 'notice_period_type',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (p) => {
+      const name = p.notice_period_name || `Policy #${p.id}`;
+      const days = p.notice_period_days !== undefined && p.notice_period_days !== null
+        ? ` (${p.notice_period_days} Days)`
+        : '';
+      return `${name}${days}`.trim();
+    },
+    label: 'Notice Period Policy',
+    placeholder: 'Select Policy...',
+  },
+
+  termination_policy: {
+    apiKey: 'termination_policy',
+    responseKey: 'termination_policy',
     queryParamKey: 'notice_period_type',
     requiresCompany: true,
     valueKey: 'id',

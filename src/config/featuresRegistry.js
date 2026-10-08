@@ -49,6 +49,7 @@ export const FEATURES_REGISTRY = {
     category: 'Offboarding',
     parentKey: 'offboarding',
     icon: 'solar:user-block-broken',
+    isHrm: true,
     keywords: ['termination', 'fire', 'dismiss', 'layoff', 'severance'],
     actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
   },
