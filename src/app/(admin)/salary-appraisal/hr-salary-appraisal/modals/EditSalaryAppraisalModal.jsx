@@ -33,6 +33,7 @@ const EditSalaryAppraisalModal = ({
 
     // Form fields
     const [appraisalType, setAppraisalType] = useState('increment');
+    const [finalAmount, setFinalAmount] = useState('');
     const [changeBy, setChangeBy] = useState('');
     const [finalDesignation, setFinalDesignation] = useState('');
     const [finalSalaryStructure, setFinalSalaryStructure] = useState('');
@@ -52,6 +53,8 @@ const EditSalaryAppraisalModal = ({
     useEffect(() => {
         if (show && record) {
             setAppraisalType(record.appraisal_type || 'increment');
+            const initialFinal = record.final_salary ?? record.projected_salary ?? '';
+            setFinalAmount(initialFinal ? String(parseFloat(initialFinal)) : '');
             setChangeBy(record.change_by ? String(parseFloat(record.change_by)) : '');
             setEffectiveFrom(record.effective_from || '');
             setEffectiveTo(record.effective_to || '');
@@ -111,23 +114,75 @@ const EditSalaryAppraisalModal = ({
         }
     }, [show, record]);
 
+    const currentBaseSalary = useMemo(() => {
+        return Number(record?.current_salary || 0);
+    }, [record?.current_salary]);
+
+    // Calculate change percentage from final amount
+    const calculatePercentage = useCallback((amountVal, typeVal, baseSalary) => {
+        const parsedFinal = parseFloat(amountVal);
+        const base = Number(baseSalary || 0);
+        if (!base || isNaN(parsedFinal) || parsedFinal <= 0) {
+            return '';
+        }
+
+        if (typeVal === 'increment') {
+            if (parsedFinal > base) {
+                const pct = ((parsedFinal - base) / base) * 100;
+                return pct.toFixed(2);
+            }
+            return '';
+        } else if (typeVal === 'decrement') {
+            if (parsedFinal < base && parsedFinal > 0) {
+                const pct = ((base - parsedFinal) / base) * 100;
+                return pct.toFixed(2);
+            }
+            return '';
+        }
+        return '';
+    }, []);
+
+    // Sync changeBy percentage whenever finalAmount, appraisalType, or currentBaseSalary changes
+    useEffect(() => {
+        if (!finalAmount) {
+            setChangeBy('');
+            return;
+        }
+        const pct = calculatePercentage(finalAmount, appraisalType, currentBaseSalary);
+        setChangeBy(pct);
+    }, [finalAmount, appraisalType, currentBaseSalary, calculatePercentage]);
+
+    // Validation error text for final amount
+    const finalAmountError = useMemo(() => {
+        if (!finalAmount || !currentBaseSalary) return '';
+        const parsed = parseFloat(finalAmount);
+        if (isNaN(parsed) || parsed <= 0) {
+            return 'Please enter a valid final amount greater than 0.';
+        }
+        if (appraisalType === 'increment' && parsed <= currentBaseSalary) {
+            return `Final amount must be greater than current salary (${formatCurrency(currentBaseSalary)}) for an increment.`;
+        }
+        if (appraisalType === 'decrement' && parsed >= currentBaseSalary) {
+            return `Final amount must be less than current salary (${formatCurrency(currentBaseSalary)}) for a decrement.`;
+        }
+        return '';
+    }, [finalAmount, currentBaseSalary, appraisalType]);
+
     // Live calculation of projected final salary
     const calculation = useMemo(() => {
-        const currentSalary = Number(record?.current_salary || 0);
+        const currentSalary = currentBaseSalary;
+        const parsedFinal = parseFloat(finalAmount || 0);
         const percent = parseFloat(changeBy || 0);
 
-        if (!currentSalary || isNaN(percent) || percent <= 0) {
+        if (!currentSalary || isNaN(parsedFinal) || parsedFinal <= 0 || !percent || percent <= 0) {
             return { currentSalary, deltaAmount: 0, finalSalary: currentSalary };
         }
 
-        const deltaAmount = (currentSalary * percent) / 100;
-        const finalSalary =
-            appraisalType === 'increment'
-                ? currentSalary + deltaAmount
-                : Math.max(0, currentSalary - deltaAmount);
+        const deltaAmount = Math.abs(parsedFinal - currentSalary);
+        const finalSalary = parsedFinal;
 
         return { currentSalary, deltaAmount, finalSalary };
-    }, [record?.current_salary, changeBy, appraisalType]);
+    }, [currentBaseSalary, finalAmount, changeBy]);
 
     // Fetchers
     const fetchDesignationOptions = useCallback(
@@ -237,6 +292,8 @@ const EditSalaryAppraisalModal = ({
 
     const isFormValid =
         Boolean(appraisalType) &&
+        Boolean(finalAmount) &&
+        !finalAmountError &&
         Boolean(changeBy) &&
         parseFloat(changeBy) > 0 &&
         Boolean(finalDesignation) &&
@@ -327,8 +384,8 @@ const EditSalaryAppraisalModal = ({
                         </Card>
                     </Col>
 
-                    {/* 2. Appraisal Type & Change Percentage */}
-                    <Col md={6}>
+                    {/* 2. Appraisal Type, Final Amount & Change Percentage */}
+                    <Col md={4}>
                         <UniversalSearchableDropdown
                             label="Appraisal Type"
                             required
@@ -341,22 +398,49 @@ const EditSalaryAppraisalModal = ({
                         />
                     </Col>
 
-                    <Col md={6}>
+                    <Col md={4}>
                         <Form.Group>
                             <Form.Label className="fs-13 fw-medium">
-                                Change By (%) <span className="text-danger">*</span>
+                                Final Amount (৳) <span className="text-danger">*</span>
                             </Form.Label>
                             <Form.Control
                                 type="number"
                                 step="0.01"
                                 min="0.01"
-                                max="1000"
-                                value={changeBy}
-                                onChange={(e) => setChangeBy(e.target.value)}
-                                placeholder="e.g. 10.00"
+                                value={finalAmount}
+                                onChange={(e) => setFinalAmount(e.target.value)}
+                                placeholder={
+                                    currentBaseSalary > 0
+                                        ? `e.g. ${appraisalType === 'increment' ? currentBaseSalary + 5000 : Math.max(0, currentBaseSalary - 2000)}`
+                                        : 'Enter final amount'
+                                }
                                 disabled={submitting}
                                 required
+                                isInvalid={Boolean(finalAmountError)}
                             />
+                            {finalAmountError && (
+                                <Form.Control.Feedback type="invalid" className="fs-12">
+                                    {finalAmountError}
+                                </Form.Control.Feedback>
+                            )}
+                        </Form.Group>
+                    </Col>
+
+                    <Col md={4}>
+                        <Form.Group>
+                            <Form.Label className="fs-13 fw-medium">
+                                Change By (%) <span className="text-danger">*</span>
+                            </Form.Label>
+                            <Form.Control
+                                type="text"
+                                value={changeBy ? `${changeBy}%` : ''}
+                                placeholder="0.00%"
+                                disabled
+                                className="bg-light font-monospace fw-semibold"
+                            />
+                            <Form.Text className="text-muted fs-11">
+                                Calculated automatically from final amount
+                            </Form.Text>
                         </Form.Group>
                     </Col>
 
