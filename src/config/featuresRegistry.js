@@ -6,6 +6,7 @@
 export const FEATURE_KEYS = {
   // ─── Offboarding Group ──────────────────────────────────────────────────────
   EMPLOYEE_RESIGNATION_MANAGEMENT: 'employee-resignation-management',
+  EMPLOYEE_RESIGNATION_REQUEST: 'employee-resignation-request',
   EMPLOYEE_TERMINATION_MANAGEMENT: 'employee-termination-management',
   RESIGNATION_POLICY: 'resignation-policy',
   TERMINATION_POLICY: 'termination-policy',
@@ -28,6 +29,17 @@ export const FEATURES_REGISTRY = {
     icon: 'solar:user-cross-broken',
     isHrm: true,
     keywords: ['resignation', 'offboarding', 'exit', 'quit', 'notice period'],
+    actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.EMPLOYEE_RESIGNATION_REQUEST]: {
+    key: FEATURE_KEYS.EMPLOYEE_RESIGNATION_REQUEST,
+    label: 'My Resignation Requests',
+    url: '/offboarding/my-resignation-requests',
+    category: 'Offboarding',
+    parentKey: 'offboarding',
+    icon: 'solar:user-cross-broken',
+    isHrm: true,
+    keywords: ['my resignation', 'resignation request', 'quit', 'notice period', 'offboarding'],
     actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
   },
   [FEATURE_KEYS.EMPLOYEE_TERMINATION_MANAGEMENT]: {

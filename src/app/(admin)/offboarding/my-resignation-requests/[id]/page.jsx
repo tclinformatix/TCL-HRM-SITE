@@ -1,293 +1,111 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Col, Row } from 'react-bootstrap';
-import { useParams, useRouter } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import { useModal } from '@/hooks/useModalView';
-import DetailsPageHeader from '@/components/details/DetailsPageHeader';
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import StatusBadge from '@/components/ui/StatusBadge';
-import formatDateText from '@/utils/formatDateText';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { showToast } from '@/utils/toast';
-import { getDownloadFilename, saveBlob } from '@/utils/downloadBlob';
-import AppButton from '@/components/ui/AppButton';
+import { useParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 
+import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
+import { useModal } from '@/hooks/useModalView';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useDetailsWorkflow from '@/hooks/useDetailsWorkflow';
+import DetailsHeader from '@/components/details/DetailsHeader';
+import { DetailsGrid } from '@/components/details/DetailsCard';
+
+import { MY_RESIGNATION_CONFIG } from '../config/module.config';
 import { myResignationRequestApi } from '../utils/myResignationRequestApi';
+import { useMyResignationDetailsConfig } from '../hooks/useMyResignationDetailsConfig';
 import EditMyResignationRequestModal from '../modals/EditMyResignationRequestModal';
 
-const FEATURE_NAME = 'employee-resignation-request';
-
 export default function MyResignationDetailsPage() {
-    const params = useParams();
-    const router = useRouter();
-    const recordId = params?.id;
+  const params = useParams();
+  const recordId = params?.id;
 
-    // 1. RBAC Permissions
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'update', 'cancel', 'submit',
-    ]);
+  // 1. Declarative RBAC Permissions (Single Source of Truth)
+  const { loading: permissionsLoading, can } = useFeaturePermissions(MY_RESIGNATION_CONFIG);
 
-    // 2. States & Modals
-    const [details, setDetails] = useState(null);
-    const [pageLoading, setPageLoading] = useState(true);
-    const [submitting, setSubmitting] = useState(false);
-    const editModal = useModal();
+  // 2. TanStack Query for record details (only runs if user has view permission)
+  const {
+    data: details,
+    isLoading: pageLoading,
+    error: fetchError,
+    refetch: loadDetails,
+  } = useQuery({
+    queryKey: [MY_RESIGNATION_CONFIG.queryKey, 'details', recordId],
+    queryFn: () => myResignationRequestApi.getById(recordId),
+    enabled: Boolean(recordId && can?.view !== false),
+  });
 
-    // 3. Dropdown Options for Edit Modal
-    const [staticUtils, setStaticUtils] = useState({
-        reasonOptions: [],
-        noticePeriodOptions: [],
-    });
+  // Extract company_id directly from the details API response (no fallback)
+  const companyId = details?.company_id;
 
-    const loadDetails = useCallback(async () => {
-        if (!recordId) return;
-        setPageLoading(true);
-        try {
-            const data = await myResignationRequestApi.getById(recordId);
-            setDetails(data);
-        } catch (err) {
-            showToast(err.message || 'Failed to load resignation details.', 'danger');
-        } finally {
-            setPageLoading(false);
-        }
-    }, [recordId]);
+  // 3. Modals & Actions
+  const editModal = useModal();
 
-    const loadUtils = useCallback(async () => {
-        try {
-            const res = await myResignationRequestApi.getUtils({ static: 'true' }).catch(() => ({}));
-            const reasonOptions = Object.entries(res?.resignation_reason || {}).map(([val, lbl]) => ({
-                value: val,
-                label: lbl,
-            }));
-            const userCompanyId = res?.company_id || res?.companies?.[0]?.id || '';
-            let policyList = [];
-            try {
-                const polRes = await myResignationRequestApi.getUtils({
-                    ...(userCompanyId ? { company_id: userCompanyId } : {}),
-                    resignation_policy: 'true',
-                });
-                policyList = polRes?.resignation_policy?.results || (Array.isArray(polRes?.resignation_policy) ? polRes.resignation_policy : []);
-            } catch {}
+  const recordActions = useRecordActions({
+    modelName: MY_RESIGNATION_CONFIG.modelName,
+    basePath: MY_RESIGNATION_CONFIG.basePath,
+    historyApiFn: myResignationRequestApi.getHistory,
+    recordLabel: (row) =>
+      row?.resignation_reason_display || 'Resignation Request',
+  });
 
-            const noticePeriodOptions = policyList.length > 0
-                ? policyList.map((p) => ({
-                      value: String(p.id),
-                      label: p.notice_period_name
-                          ? `${p.notice_period_name} (${p.notice_period_days ?? 30} Days)`
-                          : `Policy #${p.id} (${p.notice_period_days ?? 30} Days)`,
-                  }))
-                : Object.entries(res?.notice_period || {}).map(([val, lbl]) => ({
-                      value: val,
-                      label: lbl,
-                  }));
-            setStaticUtils({ reasonOptions, noticePeriodOptions });
-        } catch (_) { }
-    }, []);
+  // 4. Universal Workflow Actions Hook (TanStack Query + Dynamic Backend Toasts)
+  const { handlers, actionLoading } = useDetailsWorkflow({
+    config: MY_RESIGNATION_CONFIG,
+    api: myResignationRequestApi,
+    recordId,
+    onSuccess: loadDetails,
+    customHandlers: {
+      edit: editModal.show,
+      history: () => recordActions.recordHistoryModal.show(recordId),
+    },
+  });
 
-    useEffect(() => {
-        loadDetails();
-        loadUtils();
-    }, [loadDetails, loadUtils]);
+  // 5. Declarative Details Sections Configuration Hook
+  const { sections } = useMyResignationDetailsConfig({ details });
 
-    const [downloading, setDownloading] = useState(false);
+  const reasonTitle = details?.resignation_reason_display || details?.resignation_reason || 'Resignation Request';
 
-    // 4. Action Handlers (Edit & Direct Download)
-    const handleDownloadLetter = async (fileUrl) => {
-        if (!fileUrl) return;
-        setDownloading(true);
-        try {
-            const res = await fetch(fileUrl);
-            if (!res.ok) throw new Error('Failed to fetch file');
-            const blob = await res.blob();
-            const fallback = `resignation_letter_${details?.employee_code || details?.id || 'document'}.pdf`;
-            const filename = getDownloadFilename(res, fallback) || fallback;
-            saveBlob(blob, filename);
-            showToast('Resignation letter downloaded successfully.', 'success');
-        } catch (err) {
-            // Fallback direct anchor download
-            const link = document.createElement('a');
-            link.href = fileUrl;
-            link.download = fileUrl.split('/').pop()?.split('?')[0] || 'resignation_letter.pdf';
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-        } finally {
-            setDownloading(false);
-        }
-    };
+  return (
+    <DetailsStateGuard
+      config={MY_RESIGNATION_CONFIG}
+      can={can}
+      permissionsLoading={permissionsLoading}
+      dataLoading={pageLoading}
+      record={details}
+      error={fetchError}
+    >
+      {/* Declarative Details Header */}
+      <DetailsHeader
+        title={`My Resignation Request - ${reasonTitle}`}
+        subtitle={MY_RESIGNATION_CONFIG.title}
+        status={details?.status_display}
+        backUrl={MY_RESIGNATION_CONFIG.basePath}
+        actions={['edit', 'submit', 'cancel', 'history']}
+        record={details}
+        can={can}
+        actionLoading={actionLoading}
+        handlers={handlers}
+        config={MY_RESIGNATION_CONFIG}
+        api={myResignationRequestApi}
+        isHrm={true}
+        onSignatorySuccess={loadDetails}
+      />
 
-    const handleUpdate = async (formData) => {
-        setSubmitting(true);
-        try {
-            await myResignationRequestApi.update(recordId, formData);
-            showToast('Resignation request updated successfully.', 'success');
-            editModal.hide();
-            await loadDetails();
-        } catch (err) {
-            showToast(err.message || 'Failed to update resignation request.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
+      {/* Declarative Details Section Rows */}
+      <DetailsGrid sections={sections} />
 
-    if (permissionsLoading || pageLoading || !details) {
-        return (
-            <LoadingComponent
-                subName="Offboarding"
-                title="Resignation Request Details"
-                message="Loading resignation details..."
-            />
-        );
-    }
+      {/* Edit Modal */}
+      <EditMyResignationRequestModal
+        show={editModal.open}
+        onHide={editModal.hide}
+        record={details}
+        companyId={companyId}
+        onSuccess={loadDetails}
+      />
 
-    return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <DetailsPageHeader
-                record={details}
-                title="My Resignation Request"
-                subTitle={`Submitted: ${details?.submission_date ? formatDateText(details.submission_date) : '—'}`}
-                can={can}
-                api={myResignationRequestApi}
-                modelName="Resignation Request"
-                isHrm={true}
-                enableWorkflow={true}
-                onWorkflowSuccess={loadDetails}
-                setIsEditing={editModal.show}
-                fallbackUrl="/offboarding/my-resignation-requests"
-            />
-
-            <Row className="g-3">
-                {/* 1. Resignation Terms & Timeline Card */}
-                <Col xl={12}>
-                    <DetailsCard
-                        title="Resignation Terms & Timeline"
-                        titleIcon="solar:calendar-date-broken"
-                    >
-                        <DetailsField label="Status">
-                            <StatusBadge value={details?.status_display || details?.status} />
-                        </DetailsField>
-                        <DetailsField
-                            label="Resignation Reason"
-                            value={details?.resignation_reason_display || details?.resignation_reason || '—'}
-                        />
-                        <DetailsField
-                            label="Notice Period Type"
-                            value={details?.notice_period_type_display || details?.notice_period_type || 'Standard'}
-                        />
-                        <DetailsField
-                            label="Submission Date"
-                            value={details?.submission_date ? formatDateText(details.submission_date) : '—'}
-                            fontMonospace
-                        />
-                        <DetailsField
-                            label="Notice Period Start Date"
-                            value={details?.notice_period_start_date ? formatDateText(details.notice_period_start_date) : '—'}
-                            fontMonospace
-                        />
-                        <DetailsField
-                            label="Last Working Day"
-                            value={details?.last_working_day ? formatDateText(details.last_working_day) : 'To be determined'}
-                            fontMonospace
-                        />
-                        <DetailsField
-                            label="Standard Notice Period"
-                            value={details?.standard_notice_period_days !== null && details?.standard_notice_period_days !== undefined ? `${details.standard_notice_period_days} Days` : '—'}
-                            fontMonospace
-                        />
-                        <DetailsField
-                            label="Actual Notice Period"
-                            value={details?.actual_notice_period_days !== null && details?.actual_notice_period_days !== undefined ? `${details.actual_notice_period_days} Days` : '—'}
-                            fontMonospace
-                        />
-                        {details?.notice_period_type === 'payment_in_lieu' && (
-                            <DetailsField
-                                label="Payment in Lieu Amount"
-                                value={details?.payment_in_lieu_amount ? formatCurrency(details.payment_in_lieu_amount) : '—'}
-                                fontMonospace
-                            />
-                        )}
-                    </DetailsCard>
-                </Col>
-
-                {/* 2. Reason Details & Remarks Card */}
-                <Col xl={12}>
-                    <DetailsCard
-                        title="Statement & Comments"
-                        titleIcon="solar:document-text-broken"
-                    >
-                        <DetailsField
-                            label="Reason Details"
-                            xl={12}
-                            lg={12}
-                            md={12}
-                            sm={12}
-                        >
-                            {details?.reason_details ? (
-                                <div style={{ whiteSpace: 'pre-wrap', lineHeight: '1.6' }} className="text-body fs-13">
-                                    {details.reason_details}
-                                </div>
-                            ) : (
-                                <span className="text-muted fs-12">No detailed reason statement provided.</span>
-                            )}
-                        </DetailsField>
-
-                        <DetailsField
-                            label="Employee Comments"
-                            xl={12}
-                            lg={12}
-                            md={12}
-                            sm={12}
-                        >
-                            {details?.employee_comments ? (
-                                <div style={{ whiteSpace: 'pre-wrap', lineHeight: '1.6' }} className="text-body fs-13">
-                                    {details.employee_comments}
-                                </div>
-                            ) : (
-                                <span className="text-muted fs-12">No remarks provided.</span>
-                            )}
-                        </DetailsField>
-
-                        <DetailsField
-                            label="Attached Resignation Letter"
-                            xl={12}
-                            lg={12}
-                            md={12}
-                            sm={12}
-                        >
-                            {details?.resignation_letter ? (
-                                <AppButton
-                                    variant="soft-primary"
-                                    size="sm"
-                                    icon="solar:file-download-broken"
-                                    loading={downloading}
-                                    disabled={downloading}
-                                    onClick={() => handleDownloadLetter(details.resignation_letter)}
-                                >
-                                    Download Resignation Letter
-                                </AppButton>
-                            ) : (
-                                <span className="text-muted fs-12">No document attached</span>
-                            )}
-                        </DetailsField>
-                    </DetailsCard>
-                </Col>
-
-            </Row>
-
-            {/* Edit Resignation Modal */}
-            <EditMyResignationRequestModal
-                show={editModal.open}
-                onHide={editModal.hide}
-                onSubmit={handleUpdate}
-                record={details}
-                reasonOptions={staticUtils.reasonOptions}
-                noticePeriodOptions={staticUtils.noticePeriodOptions}
-                submitting={submitting}
-            />
-        </PageAccessGuard>
-    );
+      {/* Global Record History Modals */}
+      <ModuleActionModals recordActions={recordActions} />
+    </DetailsStateGuard>
+  );
 }

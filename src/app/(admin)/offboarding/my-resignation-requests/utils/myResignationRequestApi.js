@@ -1,120 +1,51 @@
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
-import { handleApiError } from '@/utils/api';
+import { http } from '@/utils/httpClient';
+import { MY_RESIGNATION_CONFIG } from '../config/module.config';
 
-const API_BASE_URL = BaseURL;
-
-const getHeaders = (isFormData = false) => {
-    const token = secureTokenManager.getToken('access_token');
-    const headers = {
-        Authorization: `Bearer ${token}`,
-    };
-    if (!isFormData) {
-        headers['Content-Type'] = 'application/json';
-    }
-    return headers;
-};
+const BASE = MY_RESIGNATION_CONFIG.apiBasePath;
 
 export const myResignationRequestApi = {
-    getUtils: async (params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                const apiKey = key === 'companyId' || key === 'company' ? 'company_id' : key === 'employeeId' ? 'employee' : key;
-                queryParams.append(apiKey, val);
-            }
-        });
+  getUtils: (params = {}) => {
+    const resolvedParams = { ...params };
+    if (params.companyId) resolvedParams.company_id = params.companyId;
+    if (params.employeeId) resolvedParams.employee_id = params.employeeId;
+    return http.get(`${BASE}/utils/`, { params: resolvedParams });
+  },
 
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-resignation-requests/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  get: ({
+    companyId,
+    company_id,
+    pageSize,
+    page_size,
+    ...rest
+  } = {}) => {
+    const params = {
+      ...(companyId || company_id ? { company_id: companyId || company_id } : {}),
+      page_size: pageSize || page_size,
+      ...rest,
+    };
+    return http.get(`${BASE}/fetch/`, { params });
+  },
 
-    get: async ({
-        status,
-        notice_period_type,
-        search,
-        page = 1,
-        pageSize = 20,
-        page_size,
-        ...rest
-    } = {}) => {
-        const queryParams = new URLSearchParams();
-        if (status) queryParams.append('status', status);
-        if (notice_period_type) queryParams.append('notice_period_type', notice_period_type);
-        if (search) queryParams.append('search', search);
-        if (page) queryParams.append('page', page);
-        const resolvedPageSize = pageSize || page_size;
-        if (resolvedPageSize) queryParams.append('page_size', resolvedPageSize);
+  getById: (id, params = {}) => {
+    const resolvedParams = { ...params };
+    if (params.companyId) resolvedParams.company_id = params.companyId;
+    return http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
+  },
 
-        Object.entries(rest).forEach(([k, v]) => {
-            if (v !== undefined && v !== null && v !== '') {
-                queryParams.append(k, v);
-            }
-        });
+  create: (payload) => http.post(`${BASE}/create/`, payload),
 
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-resignation-requests/fetch/?${queryParams.toString()}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  update: (id, payload) => http.patch(`${BASE}/${id}/update/`, payload),
 
-    getById: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-resignation-requests/${id}/details/`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  cancel: (id) => http.patch(`${BASE}/${id}/cancel/`),
 
-    create: async (payload) => {
-        const isFormData = payload instanceof FormData;
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-resignation-requests/create/`,
-            {
-                method: 'POST',
-                headers: getHeaders(isFormData),
-                body: isFormData ? payload : JSON.stringify(payload),
-            }
-        );
-        return handleApiError(response);
-    },
+  submit: (id) => http.post(`${BASE}/${id}/submit/`),
 
-    update: async (id, payload) => {
-        const isFormData = payload instanceof FormData;
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-resignation-requests/${id}/update/`,
-            {
-                method: 'PATCH',
-                headers: getHeaders(isFormData),
-                body: isFormData ? payload : JSON.stringify(payload),
-            }
-        );
-        return handleApiError(response);
-    },
+  getHistory: (id = null) => {
+    const url = id ? `${BASE}/${id}/history/` : `${BASE}/model-history/`;
+    return http.get(url);
+  },
 
-    cancel: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-resignation-requests/${id}/cancel/`,
-            {
-                method: 'PATCH',
-                headers: getHeaders(),
-            }
-        );
-        return handleApiError(response);
-    },
-
-    submit: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-resignation-requests/${id}/submit/`,
-            {
-                method: 'POST',
-                headers: getHeaders(),
-            }
-        );
-        return handleApiError(response);
-    },
+  getModelHistory: () => http.get(`${BASE}/model-history/`),
 };
+
+export default myResignationRequestApi;

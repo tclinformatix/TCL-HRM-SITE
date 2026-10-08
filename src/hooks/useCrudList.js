@@ -24,6 +24,7 @@ export function useCrudList(config, api, options = {}) {
   const patchUrl = useUrlFilter();
 
   const defaultPageSize = options.defaultPageSize || 20;
+  const requireCompany = options.requireCompany !== false;
 
   // 1. Automatic Company Filter Context
   const {
@@ -32,6 +33,7 @@ export function useCrudList(config, api, options = {}) {
     loading: companyLoading,
     handleCompanyChange,
   } = useCompanyFilter(async () => {
+    if (!requireCompany) return [];
     if (typeof api?.getUtils === 'function') {
       const res = await api.getUtils({ static: 'true' }).catch(() => null);
       return res?.companies || [];
@@ -72,7 +74,7 @@ export function useCrudList(config, api, options = {}) {
     queryKey: [config.queryKey, 'list', company, pageNo, pageSize, searchText, filterValues],
     queryFn: () => {
       const fetchParams = {
-        company_id: company,
+        ...(requireCompany && company ? { company_id: company } : {}),
         page: pageNo,
         page_size: pageSize,
         search: searchText,
@@ -80,7 +82,7 @@ export function useCrudList(config, api, options = {}) {
       };
       return api.get(fetchParams);
     },
-    enabled: Boolean(company) && !companyLoading,
+    enabled: requireCompany ? (Boolean(company) && !companyLoading) : !companyLoading,
     placeholderData: keepPreviousData,
     staleTime: 30 * 1000,
   });
@@ -168,15 +170,15 @@ export function useCrudList(config, api, options = {}) {
   const filterProps = useMemo(
     () => ({
       config,
-      company,
+      company: requireCompany ? company : '',
       onCompanyChange: handleCompanyChange,
-      companyOptions: companies,
+      companyOptions: requireCompany ? companies : [],
       filterValues,
       onFilterChange: handleFilterChange,
       onResetFilters: handleResetFilters,
       utilsApi: api?.getUtils,
     }),
-    [config, company, handleCompanyChange, companies, filterValues, handleFilterChange, handleResetFilters, api]
+    [config, requireCompany, company, handleCompanyChange, companies, filterValues, handleFilterChange, handleResetFilters, api]
   );
 
   const tableProps = useMemo(
@@ -189,10 +191,10 @@ export function useCrudList(config, api, options = {}) {
       pageSize,
       onPageSizeChange,
       onPageChange,
-      company,
+      company: requireCompany ? company : '',
       searchPlaceholder: config.search?.placeholder || 'Search records...',
     }),
-    [records, pagination, tableLoading, searchText, onSearchChange, pageSize, onPageSizeChange, onPageChange, company, config.search]
+    [records, pagination, tableLoading, searchText, onSearchChange, pageSize, onPageSizeChange, onPageChange, requireCompany, company, config.search]
   );
 
   return {
