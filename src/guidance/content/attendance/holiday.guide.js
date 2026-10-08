@@ -266,6 +266,7 @@ export default defineGuide({
           anchor: 'holiday.company.create.field.type',
           title: 'Make it weekly',
           text: 'Tick **Weekly** under **Holiday Type**.',
+          act: [{ anchor: 'holiday.company.create.field.type', do: 'tick' }],
         },
         {
           anchor: 'holiday.company.create.field.non_working_days',

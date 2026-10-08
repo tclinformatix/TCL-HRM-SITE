@@ -520,7 +520,7 @@ const BulkCreateSignatoryLayersModal = ({
             }
             size="xl"
             guideId="leave-signatory-layers.bulk"
-            submitText="Create All Layers"
+            submitLabel="Create All Layers"
             onSubmit={handleSubmit}
             isSubmitting={submitting}
         >

@@ -344,6 +344,7 @@ export default defineGuide({
       title: 'Create Leave Policy — Earned Leave',
       caption: 'Switching on Enable Earned Leave opens the earning and encashment settings.',
       open: ['leave-policy.filters.create', 'leave-policy.create.field.include_earned_leave'],
+      scrollTo: 'leave-policy.create.field.employee_eligibilty',
     },
     {
       id: 'form-workflow',

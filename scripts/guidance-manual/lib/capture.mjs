@@ -17,6 +17,8 @@ const visibleSel = (anchor) => `${sel(anchor)} >> visible=true`
 // Dev-only chrome and moving parts that should not be in a manual.
 const CLEAN_CSS = `
   nextjs-portal, #nprogress, .Toastify, [data-guide-ui], .guide-button, .guide-hint { display: none !important; }
+  /* The app's boot splash is faded out by an animation, which is switched off below: left alone its logo shows through every transparent gap of the page. */
+  #splash-screen { display: none !important; }
   *, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }
 `
 
@@ -117,6 +119,58 @@ async function clickAnchor(page, anchor) {
   await settle(page)
 }
 
+/**
+ * Steps a flow needs to reach its next picture but that are not a plain click on
+ * the step's own element: pick a dropdown option, a date, a row, tick boxes.
+ * Same rule as `next: 'click'`: only things that change what the page shows, never
+ * anything that saves, deletes or sends.
+ *
+ *   click    click the anchor
+ *   row      click the first body row of the table in the anchor (go to the next wizard step / detail page)
+ *   item     click the first button, link or role=button inside the anchor (a catalogue card)
+ *   choose   open the dropdown in the anchor and pick an option (`value` = its text, default the first)
+ *   date     open the date picker in the anchor and pick the first selectable day
+ *   tick     tick the first `value` (default 1) row checkboxes, or the first checkbox of a form block
+ */
+async function runActs(page, acts = [], log = console.log) {
+  for (const act of acts) {
+    try {
+      const target = page.locator(visibleSel(act.anchor)).first()
+      await target.waitFor({ state: 'visible', timeout: 15000 })
+      if (act.do === 'click') {
+        await target.click()
+      } else if (act.do === 'row') {
+        await target.locator('tbody tr').first().locator('td').first().click()
+      } else if (act.do === 'item') {
+        await target.locator('[role="button"], button, a[href]').first().click()
+      } else if (act.do === 'choose') {
+        await target.locator('.form-control, [role="combobox"], button').first().click()
+        const menu = page.locator('[data-guide-popup="true"]').last()
+        await menu.waitFor({ state: 'visible', timeout: 10000 })
+        const options = menu.locator('button')
+        await (act.value ? options.filter({ hasText: act.value }).first() : options.first()).click()
+      } else if (act.do === 'date') {
+        await target.locator('.form-control').first().click()
+        const day = page.locator('.custom-calendar-popover button:not([disabled])').filter({ hasText: /^\d{1,2}$/ }).first()
+        await day.waitFor({ state: 'visible', timeout: 10000 })
+        await day.click()
+      } else if (act.do === 'tick') {
+        let boxes = target.locator('tbody input[type="checkbox"]:not(:disabled)')
+        if (!(await boxes.count())) boxes = target.locator('input[type="checkbox"]:not(:disabled)')
+        const n = Math.min(act.value || 1, await boxes.count())
+        for (let i = 0; i < n; i++) await boxes.nth(i).check({ force: true })
+      } else {
+        throw new Error(`unknown act "${act.do}"`)
+      }
+      await settle(page)
+    } catch (err) {
+      log(`    act ${act.do} on ${act.anchor}: failed (${err.message.split('\n')[0]})`)
+      return false
+    }
+  }
+  return true
+}
+
 /** Numbered boxes over every visible anchor in `items`; returns the legend in reading order. */
 async function drawCallouts(page, items, { single = false, skip = [] } = {}) {
   return page.evaluate(
@@ -200,13 +254,48 @@ async function focusClip(page, clip, anchor) {
   return { x: clip.x, y, width: clip.width, height }
 }
 
+/**
+ * Tags the masked elements that can actually be seen. A mask paints over its
+ * element's box even when a modal sits on top of it, so the list behind an open
+ * form would otherwise turn half the figure grey. An element counts as seen if
+ * any sample point inside it is its own topmost element; a partly covered one is
+ * still masked (better a grey patch than a leaked name).
+ */
+async function tagExposedMasks(page, selectors) {
+  return page.evaluate((selectors) => {
+    document.querySelectorAll('[data-guide-mask-exposed]').forEach((el) => el.removeAttribute('data-guide-mask-exposed'))
+    let n = 0
+    for (const selector of selectors) {
+      for (const el of document.querySelectorAll(selector)) {
+        const r = el.getBoundingClientRect()
+        const x0 = Math.max(r.left, 0), x1 = Math.min(r.right, innerWidth - 1)
+        const y0 = Math.max(r.top, 0), y1 = Math.min(r.bottom, innerHeight - 1)
+        if (x1 <= x0 || y1 <= y0) continue
+        let exposed = false
+        for (let i = 0; i < 5 && !exposed; i++) {
+          for (let j = 0; j < 5 && !exposed; j++) {
+            const top = document.elementFromPoint(x0 + ((x1 - x0) * (i + 0.5)) / 5, y0 + ((y1 - y0) * (j + 0.5)) / 5)
+            exposed = !!top && (el === top || el.contains(top))
+          }
+        }
+        if (exposed) {
+          el.setAttribute('data-guide-mask-exposed', '')
+          n++
+        }
+      }
+    }
+    return n
+  }, selectors)
+}
+
 async function shoot(page, file, masks, focus = null) {
   let clip = await frame(page)
   if (focus) clip = await focusClip(page, clip, focus)
+  await tagExposedMasks(page, masks.map(sel))
   await page.screenshot({
     path: file,
     clip,
-    mask: masks.map((a) => page.locator(sel(a))),
+    mask: [page.locator('[data-guide-mask-exposed]')],
     maskColor: '#adb5bd',
   })
   await page.evaluate(() => document.getElementById('__guide_callouts')?.remove())
@@ -230,6 +319,11 @@ export async function captureGuide(page, guide, outDir, log = console.log, { unc
     try {
       await freshPage(page, guide)
       for (const anchor of screen.open || []) await clickAnchor(page, anchor)
+      // A tall modal scrolls inside itself: bring the part this figure is about into view.
+      if (screen.scrollTo) {
+        await page.locator(visibleSel(screen.scrollTo)).first().scrollIntoViewIfNeeded()
+        await page.waitForTimeout(300)
+      }
       const legend = await drawCallouts(page, items, { skip: explained })
       explained.push(...legend.map((l) => l.anchor))
       const file = `${guide.key.replace('/', '__')}-screen-${screen.id}.png`
@@ -245,6 +339,7 @@ export async function captureGuide(page, guide, outDir, log = console.log, { unc
     const company = flow.company === 'unconfigured' ? unconfiguredCompany : null
     if (flow.company === 'unconfigured' && !company) log(`  flow ${flow.id}: no --unconfigured-company, pictured on the default company`)
     await freshPage(page, guide, company)
+    await runActs(page, flow.start, log)
     const shots = []
     for (const [i, step] of flow.steps.entries()) {
       let image = null
@@ -265,6 +360,7 @@ export async function captureGuide(page, guide, outDir, log = console.log, { unc
           if (step.next === 'click') await clickAnchor(page, step.anchor).catch(() => {})
         }
       }
+      if (step.act) await runActs(page, step.act, log)
       shots.push(image)
     }
     result.flows[flow.id] = shots

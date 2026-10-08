@@ -173,6 +173,10 @@ export default defineGuide({
           title: 'Pick the company and location',
           text: 'Click the company, then the location whose employees the layer is for. Skip this if you are already on the layers step.',
           result: 'The leave types of that location are listed.',
+          act: [
+            { anchor: 'leave-signatory-layers.list', do: 'row' },
+            { anchor: 'leave-signatory-layers.list', do: 'row' },
+          ],
         },
         {
           anchor: 'leave-signatory-layers.expand',
@@ -185,6 +189,7 @@ export default defineGuide({
           title: 'Open the form',
           text: 'On the leave type you want, click **Add Layer**, or **Add First Layer** when it has no layers yet.',
           result: 'The **Create Signatory Layer** form opens with that leave type chosen.',
+          next: 'click',
         },
         {
           anchor: 'leave-signatory-layers.create.field.signatories',
@@ -202,6 +207,10 @@ export default defineGuide({
     {
       id: 'bulk-layers',
       title: 'Set the same approvers on several leave types',
+      start: [
+        { anchor: 'leave-signatory-layers.list', do: 'row' },
+        { anchor: 'leave-signatory-layers.list', do: 'row' },
+      ],
       steps: [
         {
           anchor: 'leave-signatory-layers.bulk_open',

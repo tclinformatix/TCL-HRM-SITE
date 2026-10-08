@@ -402,7 +402,7 @@ const CreateSignatoryLayerModal = ({
             title="Create Signatory Layer"
             guideId="leave-signatory-layers.create"
             size="lg"
-            submitText="Create Layer"
+            submitLabel="Create Layer"
             onSubmit={handleSubmit}
             isSubmitting={submitting}
         >

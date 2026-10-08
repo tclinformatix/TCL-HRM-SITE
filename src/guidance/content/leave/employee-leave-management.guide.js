@@ -296,11 +296,13 @@ export default defineGuide({
           anchor: 'employee-leave-management.list',
           title: 'Tick the requests',
           text: 'Tick the rows to act on.',
+          act: [{ anchor: 'employee-leave-management.list', do: 'tick', value: 2 }],
         },
         {
           anchor: 'employee-leave-management.bulk_approve',
           title: 'Choose the action',
           text: 'Click **Bulk Approve** (or **Bulk Reject**, which asks for a reason). A confirmation with the ticked requests opens.',
+          next: 'click',
         },
         {
           anchor: 'employee-leave-management.bulk.submit',

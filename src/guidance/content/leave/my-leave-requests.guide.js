@@ -164,11 +164,16 @@ export default defineGuide({
           title: 'Choose the leave type',
           text: 'Pick the **Leave Type**.',
           result: 'The balance panel shows your days for the year.',
+          act: [{ anchor: 'my-leave-requests.create.field.leave_policy', do: 'choose' }],
         },
         {
           anchor: 'my-leave-requests.create.field.leave_start_date',
           title: 'Set the dates',
           text: 'Pick the **Start Date** and the **End Date**.',
+          act: [
+            { anchor: 'my-leave-requests.create.field.leave_start_date', do: 'date' },
+            { anchor: 'my-leave-requests.create.field.leave_end_date', do: 'date' },
+          ],
         },
         {
           anchor: 'my-leave-requests.create.field.preview',

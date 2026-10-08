@@ -55,6 +55,7 @@ export default defineGuide({
           title: 'Pick a report',
           text: 'Click **Leave Register**, **Leave Balance** or **Leave Liability**.',
           result: 'Its filters and a preview open.',
+          act: [{ anchor: 'leave-reports.catalogue', do: 'item' }],
         },
         {
           anchor: 'leave-reports.filters',

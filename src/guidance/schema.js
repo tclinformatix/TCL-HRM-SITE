@@ -42,6 +42,13 @@
  *   ONLY for clicks with no side effect (open a modal, switch a tab): the PDF
  *   builder performs them against a real server.
  * @property {string} [fill]      - example value the PDF builder types into the field
+ * @property {GuideAct[]} [act]   - what the PDF builder does AFTER taking this step's picture to reach
+ *   the next one (pick a dropdown option, a date, a table row; tick boxes). Not shown in the app.
+ *
+ * @typedef {Object} GuideAct     One builder action, same no-side-effect rule as `next: 'click'`.
+ * @property {string} anchor
+ * @property {'click'|'row'|'item'|'choose'|'date'|'tick'} do
+ * @property {string|number} [value] - `choose`: option text (default the first); `tick`: how many (default 1)
  *
  * @typedef {Object} GuideFlow
  * @property {string} id
@@ -50,6 +57,8 @@
  * @property {'unconfigured'} [company] - the PDF builder pictures this flow on a
  *   company with nothing set up yet (its --unconfigured-company), for first-time
  *   setup steps that only show on an empty page.
+ * @property {GuideAct[]} [start] - builder actions run once after the page loads, before step 1
+ *   (for pages whose later steps sit behind a wizard: pick the company, then the location)
  * @property {GuideStep[]} steps
  *
  * @typedef {Object} GuideScreen  A state of the page worth a picture in the manual.
@@ -59,6 +68,7 @@
  * @property {string[]} [open]    - anchors the PDF builder clicks, in order, to reach the
  *   state from a fresh page load (open a modal, switch a tab). Same rule as
  *   `next: 'click'`: never anything that saves, deletes or sends.
+ * @property {string} [scrollTo]  - anchor scrolled into view after `open`, for a figure of the lower part of a tall modal
  *
  * @typedef {Object} GuideEntry   How the PDF builder reaches a page that has no URL of its own
  *   (an `[id]` detail page): open `route`, click the first row of the list table, wait for navigation.
@@ -150,6 +160,16 @@ export function validateGuide(guide) {
     seen.add(f.anchor)
   })
 
+  const ACT_KINDS = ['click', 'row', 'item', 'choose', 'date', 'tick']
+  const checkActs = (acts, where) => {
+    if (acts === undefined) return
+    if (!Array.isArray(acts)) return errors.push(`${where}: must be a list`)
+    acts.forEach((a, k) => {
+      if (!seen.has(a?.anchor)) errors.push(`${where}[${k}]: anchor "${a?.anchor}" is not declared in actions or fields`)
+      if (!ACT_KINDS.includes(a?.do)) errors.push(`${where}[${k}]: do must be one of ${ACT_KINDS.join(', ')}`)
+    })
+  }
+
   const flowIds = new Set()
   ;(guide.flows || []).forEach((flow, i) => {
     if (!nonEmpty(flow.id) || !nonEmpty(flow.title)) errors.push(`flows[${i}]: id and title are required`)
@@ -157,7 +177,9 @@ export function validateGuide(guide) {
     flowIds.add(flow.id)
     if (!Array.isArray(flow.steps) || flow.steps.length === 0) errors.push(`flows[${i}]: needs at least one step`)
     if (flow.company !== undefined && flow.company !== 'unconfigured') errors.push(`flows[${i}]: company must be "unconfigured"`)
+    checkActs(flow.start, `flows[${i}].start`)
     ;(flow.steps || []).forEach((s, j) => {
+      checkActs(s.act, `flows[${i}].steps[${j}].act`)
       if (!nonEmpty(s.title) || !nonEmpty(s.text)) errors.push(`flows[${i}].steps[${j}]: title and text are required`)
       if (s.anchor && !seen.has(s.anchor)) {
         errors.push(`flows[${i}].steps[${j}]: anchor "${s.anchor}" is not declared in actions or fields`)
@@ -172,6 +194,7 @@ export function validateGuide(guide) {
     if (!nonEmpty(screen.id) || !nonEmpty(screen.title)) errors.push(`screens[${i}]: id and title are required`)
     if (screenIds.has(screen.id)) errors.push(`screens[${i}]: duplicate id "${screen.id}"`)
     screenIds.add(screen.id)
+    if (screen.scrollTo && !seen.has(screen.scrollTo)) errors.push(`screens[${i}].scrollTo: anchor "${screen.scrollTo}" is not declared in actions or fields`)
     ;(screen.open || []).forEach((anchor, j) => {
       if (!seen.has(anchor)) errors.push(`screens[${i}].open[${j}]: anchor "${anchor}" is not declared in actions or fields`)
     })
