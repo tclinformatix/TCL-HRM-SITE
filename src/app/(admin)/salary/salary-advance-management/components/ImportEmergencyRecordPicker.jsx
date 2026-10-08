@@ -52,7 +52,7 @@ const ImportEmergencyRecordPicker = ({ companyId, selectedId, onSelect }) => {
                 <div className="text-danger fs-13 p-2">{error}</div>
             ) : records.length === 0 ? (
                 <div className="text-muted fs-13 p-2 text-center">
-                    No Not Migrated emergency advances to import.
+                    No records to import.
                 </div>
             ) : (
                 <div style={{ maxHeight: 220, overflowY: 'auto' }}>
