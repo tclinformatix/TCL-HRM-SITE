@@ -21,11 +21,12 @@ src/app/(admin)/[category]/[module-name]/
 │   ├── Create[Module]Modal.jsx# 4. Standardized create modal (CrudModal + RHF)
 │   └── Edit[Module]Modal.jsx  # 5. Standardized edit modal (CrudModal + RHF)
 ├── hooks/
-│   └── use[Module]TableConfig.js # Column definitions & row actions
-├── page.jsx                   # 6. Listing page (useCrudList + ModuleGuard + CrudFilterBar)
-├── [id]/page.jsx              # 7. Details page (DetailsStateGuard + DetailsHeader)
+│   ├── use[Module]TableConfig.js   # 6. Column definitions & row actions (Listing)
+│   └── use[Module]DetailsConfig.js # 7. Section cards & field definitions (Details)
+├── page.jsx                   # 8. Listing page (useCrudList + ModuleGuard + CrudFilterBar)
+├── [id]/page.jsx              # 9. Details page (DetailsStateGuard + DetailsHeader + DetailsGrid)
 └── __tests__/
-    └── [module].test.js       # 8. Declarative tests (crudTestKit)
+    └── [module].test.js       # 10. Declarative tests (crudTestKit)
 ```
 
 ---
@@ -42,6 +43,7 @@ src/app/(admin)/[category]/[module-name]/
 | Copy-pasting 404 "Record Not Found" card markup | Handled automatically by `<DetailsStateGuard />` | Single, styled, standardized error presentation. |
 | Writing raw `<Form.Group>` and `isInvalid` markup | `<RHFTextInput>`, `<RHFDropdown>`, `<RHFCurrencyInput>` | Standardized typography, auto-error labels, zero boilerplate. |
 | Calling raw `fetch()` or `tokenManager.getToken()` | `http.get`, `http.post`, `http.patch` | Transparent silent token refresh on 401 & multipart auto-detect. |
+| Manual download handlers with imperative `fetch`, `saveBlob`, and `<a download>` fallback | `<DocumentDownloadButton fileUrl={...} />` or `downloadFileFromUrl(url)` | Handles blob conversion, Content-Disposition headers, 404 toasts, and loading spinners. |
 
 ---
 
@@ -254,12 +256,11 @@ export default function ModuleListingPage() {
 
 ## 5. The Canonical Details Page Template (`[id]/page.jsx`)
 
-Keep `[id]/page.jsx` strictly declarative:
+Keep `[id]/page.jsx` strictly declarative by offloading section and field specifications to **`hooks/use[Module]DetailsConfig.js`** and rendering them via **`<DetailsGrid sections={sections} />`**:
 
 ```jsx
 'use client';
 
-import { Col, Row } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -268,11 +269,11 @@ import { useFeaturePermissions } from '@/context/PermissionsStore';
 import { useModal } from '@/hooks/useModalView';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import DetailsHeader from '@/components/details/DetailsHeader';
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import { showToast } from '@/utils/toast';
+import { DetailsGrid } from '@/components/details/DetailsCard';
 
 import { MODULE_CONFIG } from '../config/module.config';
 import { moduleApi } from '../utils/moduleApi';
+import { useModuleDetailsConfig } from '../hooks/useModuleDetailsConfig';
 import EditModal from '../modals/EditModal';
 
 export default function ModuleDetailsPage() {
@@ -304,6 +305,9 @@ export default function ModuleDetailsPage() {
     historyApiFn: moduleApi.getHistory,
   });
 
+  // 3. Declarative Details Sections Configuration Hook
+  const { sections } = useModuleDetailsConfig({ details });
+
   return (
     <DetailsStateGuard
       config={MODULE_CONFIG}
@@ -314,27 +318,34 @@ export default function ModuleDetailsPage() {
       error={fetchError}
     >
       <DetailsHeader
-        title={`${details?.title || 'Record'} Details`}
-        status={details?.status}
+        title={`${details?.employee_details?.name || 'Record'} - Details`}
+        subtitle={`${MODULE_CONFIG.title} • ID: ${id || '—'}`}
+        status={details?.status_display || details?.status}
         backUrl={MODULE_CONFIG.basePath}
         actions={['edit', 'submit', 'cancel', 'history']}
         record={details}
         can={can}
         handlers={{
           edit: editModal.show,
-          submit: () => submitMutation.mutate(),
           history: () => recordActions.recordHistoryModal.show(id),
         }}
       />
 
-      <Row className="g-3">
-        <Col xl={12}>
-          <DetailsCard title="General Information" titleIcon="solar:notes-broken">
-            <DetailsField label="Name" value={details?.name} />
-            <DetailsField label="Code" value={details?.code} fontMonospace />
-          </DetailsCard>
-        </Col>
-      </Row>
+      {/* Declarative Section Rows (Standard Full-Width Grid) */}
+      <DetailsGrid sections={sections} />
+
+      <EditModal
+        show={editModal.open}
+        onHide={editModal.hide}
+        record={details}
+        onSuccess={loadDetails}
+      />
+
+      <ModuleActionModals recordActions={recordActions} />
+    </DetailsStateGuard>
+  );
+}
+```
 
       <EditModal
         show={editModal.open}

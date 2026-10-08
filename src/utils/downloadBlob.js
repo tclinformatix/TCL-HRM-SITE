@@ -89,5 +89,44 @@ export const downloadBlobResponse = async (response, fallbackName = 'download') 
   return filename
 }
 
-export default downloadBlobResponse
+/**
+ * Download a file directly from a URL.
+ * Fetches the URL, reads the blob, extracts filename from Content-Disposition
+ * (or fallbackName), triggers browser save, and falls back to anchor download if needed.
+ *
+ * @param {string} fileUrl - Remote or relative file URL
+ * @param {object} [options]
+ * @param {string} [options.fallbackName='download'] - Fallback filename
+ * @returns {Promise<string>} downloaded filename
+ */
+export const downloadFileFromUrl = async (fileUrl, { fallbackName = 'download' } = {}) => {
+  if (!fileUrl) return;
+
+  const fallback = fallbackName || fileUrl.split('/').pop()?.split('?')[0] || 'download';
+
+  try {
+    const response = await fetch(fileUrl);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch file (${response.status})`);
+    }
+    const blob = await response.blob();
+    const filename = getDownloadFilename(response, fallback) || fallback;
+    saveBlob(blob, filename);
+    return filename;
+  } catch (err) {
+    if (typeof document !== 'undefined') {
+      const link = document.createElement('a');
+      link.href = fileUrl;
+      link.setAttribute('download', fallback);
+      link.setAttribute('target', '_self');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      return fallback;
+    }
+    throw err;
+  }
+};
+
+export default downloadBlobResponse;
 

@@ -91,4 +91,48 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
       },
     ],
   });
+
+  // 4. Details Sections Config Test
+  describe('Resignation Details Sections Config', () => {
+    it('returns the 3 standard full-width details sections', async () => {
+      const { buildResignationDetailsSections } = await import(
+        '../hooks/useResignationDetailsConfig'
+      );
+
+      const mockDetails = {
+        id: 12,
+        notice_period_type: 'standard',
+        employee_details: { employee_full_name: 'John Doe', employee_id: 'EMP-001' },
+      };
+
+      const sections = buildResignationDetailsSections(mockDetails);
+      expect(sections).toHaveLength(3);
+      expect(sections[0].title).toBe('Employee Profile');
+      expect(sections[1].title).toBe('Resignation Terms & Timeline');
+      expect(sections[2].title).toBe('Statement & Comments');
+
+      // Check conditional visibility of lieu amount
+      const termsSection = sections[1];
+      const lieuField = termsSection.fields.find((f) => f.label === 'Payment in Lieu Amount');
+      expect(lieuField?.hidden).toBe(true);
+    });
+
+    it('unhides payment in lieu amount when notice_period_type is payment_in_lieu', async () => {
+      const { buildResignationDetailsSections } = await import(
+        '../hooks/useResignationDetailsConfig'
+      );
+
+      const mockDetails = {
+        id: 13,
+        notice_period_type: 'payment_in_lieu',
+        payment_in_lieu_amount: 50000,
+        employee_details: { employee_full_name: 'Jane Doe' },
+      };
+
+      const sections = buildResignationDetailsSections(mockDetails);
+      const termsSection = sections[1];
+      const lieuField = termsSection.fields.find((f) => f.label === 'Payment in Lieu Amount');
+      expect(lieuField?.hidden).toBe(false);
+    });
+  });
 });

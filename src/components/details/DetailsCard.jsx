@@ -1,13 +1,27 @@
-import React from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form } from 'react-bootstrap'
+import React from 'react';
+import { Card, CardBody, CardHeader, Col, Row, Form, Badge } from 'react-bootstrap';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import formatDateText from '@/utils/formatDateText';
+import { formatCurrency } from '@/utils/numberFormatter';
+import StatusBadge from '@/components/ui/StatusBadge';
+import DocumentDownloadButton from '@/components/ui/DocumentDownloadButton';
 
 /**
  * DetailsField Component
  * Standardizes a single metadata field (label/value) inside a details page.
+ * Supports smart auto-formatting via `type`:
+ * - 'date': formatted with formatDateText
+ * - 'currency': formatted with formatCurrency (৳)
+ * - 'code': monospace font
+ * - 'status': rendered with StatusBadge
+ * - 'badge': soft pill badge
+ * - 'textBlock': pre-wrapped multiline text block
+ * - 'download': interactive DocumentDownloadButton
  */
 export const DetailsField = ({
   label,
   value,
+  type,
   xl = 3,
   lg = 4,
   md,
@@ -16,28 +30,77 @@ export const DetailsField = ({
   fontMonospace = false,
   fwSemibold = true,
   className = '',
+  badgeBg = 'info',
+  badgeClass = 'badge-soft-info fs-11 fw-medium px-2 py-0.5 rounded-pill',
+  fileName,
+  buttonLabel,
+  placeholder,
   children,
 }) => {
+  const isMonospace = fontMonospace || type === 'code' || type === 'currency';
+
+  const renderContent = () => {
+    if (children) return children;
+    if (value === null || value === undefined || value === '') {
+      if (type === 'download' || type === 'file') {
+        return <span className="text-muted fs-12">{placeholder || 'No document attached'}</span>;
+      }
+      return <span className="text-muted fs-12">{placeholder || '—'}</span>;
+    }
+
+    switch (type) {
+      case 'date':
+        return formatDateText(value);
+      case 'currency':
+        return formatCurrency(value);
+      case 'status':
+        return <StatusBadge value={value} />;
+      case 'badge':
+        return (
+          <Badge bg={badgeBg} className={badgeClass}>
+            {value}
+          </Badge>
+        );
+      case 'textBlock':
+        return (
+          <div style={{ whiteSpace: 'pre-wrap', lineHeight: '1.6' }} className="text-body fs-13">
+            {value}
+          </div>
+        );
+      case 'download':
+      case 'file':
+        return (
+          <DocumentDownloadButton
+            fileUrl={value}
+            fileName={fileName}
+            label={buttonLabel || 'Download Document'}
+          />
+        );
+      case 'code':
+      default:
+        return value;
+    }
+  };
+
+  const content = renderContent();
+  const isDirectElement = React.isValidElement(content);
+
   const valueClass = [
     'text-body-emphasis',
     'fs-13',
     fwSemibold ? 'fw-semibold' : '',
-    fontMonospace ? 'font-monospace' : '',
-  ].filter(Boolean).join(' ')
+    isMonospace ? 'font-monospace' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <Col xl={xl} lg={lg} md={md} sm={sm} xs={xs} className={className}>
       <span className="text-dark fs-12 mb-1 d-block select-none fw-semibold">{label}</span>
-      {children ? (
-        children
-      ) : (
-        <span className={valueClass}>
-          {value != null && value !== '' ? value : '—'}
-        </span>
-      )}
+      {isDirectElement ? content : <span className={valueClass}>{content}</span>}
     </Col>
-  )
-}
+  );
+};
 
 /**
  * DetailsFormField Component
@@ -63,46 +126,52 @@ export const DetailsFormField = ({
             {label} {required && <span className="text-danger">*</span>}
           </Form.Label>
         )}
-        {children ? (
-          children
-        ) : (
-          <Form.Control required={required} {...props} />
-        )}
+        {children ? children : <Form.Control required={required} {...props} />}
       </Form.Group>
     </Col>
-  )
-}
+  );
+};
 
 /**
- * DetailsCard Component
- * Wraps details page spec sections to provide consistent styling and automatic grid/form switching.
+ * DetailsCard Component (also aliased as DetailsSection)
+ * Wraps details page spec sections with consistent card styling, icons, and layout.
+ * Supports declarative `fields` config array or standard JSX `children`.
  */
-const DetailsCard = ({
+export const DetailsCard = ({
   title,
+  titleIcon,
   titleTrailing,
   isEditing,
+  fields,
   children,
   editContent,
   className = '',
   animationDelay,
   style,
 }) => {
-  const hasHeightClass = className.split(' ').some(c => c.startsWith('h-'));
+  const hasHeightClass = className.split(' ').some((c) => c.startsWith('h-'));
   const cardClass = [
     hasHeightClass ? '' : 'h-auto',
     'details-card-animated',
-    className
-  ].filter(Boolean).join(' ');
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const cardStyle = {
-    ...(animationDelay != null ? { animationDelay: typeof animationDelay === 'number' ? `${animationDelay}ms` : animationDelay } : {}),
+    ...(animationDelay != null
+      ? { animationDelay: typeof animationDelay === 'number' ? `${animationDelay}ms` : animationDelay }
+      : {}),
     ...style,
   };
 
   return (
     <Card className={cardClass} style={Object.keys(cardStyle).length > 0 ? cardStyle : undefined}>
       <CardHeader className="py-2 border-bottom d-flex align-items-center justify-content-between gap-2">
-        <h6 className="mb-0 fw-bold text-dark">{title}</h6>
+        <div className="d-flex align-items-center gap-2">
+          {titleIcon && <IconifyIcon icon={titleIcon} className="text-primary fs-18" />}
+          <h6 className="mb-0 fw-bold text-dark">{title}</h6>
+        </div>
         {titleTrailing && <div>{titleTrailing}</div>}
       </CardHeader>
       <CardBody className="p-3">
@@ -110,12 +179,66 @@ const DetailsCard = ({
           editContent
         ) : (
           <Row className="gy-3 gx-3">
-            {children}
+            {Array.isArray(fields)
+              ? fields
+                  .filter((f) => !f?.hidden)
+                  .map((f, idx) => (
+                    <DetailsField
+                      key={f.key || f.label || idx}
+                      label={f.label}
+                      value={f.value}
+                      type={f.type}
+                      xl={f.xl}
+                      lg={f.lg}
+                      md={f.md}
+                      sm={f.sm}
+                      xs={f.xs}
+                      fontMonospace={f.fontMonospace}
+                      fwSemibold={f.fwSemibold}
+                      className={f.className}
+                      badgeBg={f.badgeBg}
+                      badgeClass={f.badgeClass}
+                      fileName={f.fileName}
+                      buttonLabel={f.buttonLabel}
+                      placeholder={f.placeholder}
+                    >
+                      {f.render ? f.render(f.value, f) : f.children}
+                    </DetailsField>
+                  ))
+              : children}
           </Row>
         )}
       </CardBody>
     </Card>
-  )
-}
+  );
+};
 
-export default DetailsCard
+export const DetailsSection = DetailsCard;
+
+/**
+ * DetailsGrid Component
+ * Standard grid renderer for an array of section definitions.
+ * Automatically wraps each section in a responsive Col (defaulting to xl={12} full width).
+ */
+export const DetailsGrid = ({ sections = [], className = 'g-3', children }) => {
+  return (
+    <Row className={className}>
+      {sections.map((section, idx) => (
+        <Col
+          key={section.key || section.title || idx}
+          xl={section.xl ?? 12}
+          lg={section.lg ?? 12}
+          md={section.md ?? 12}
+          sm={section.sm ?? 12}
+          xs={section.xs}
+          className={section.colClassName}
+        >
+          <DetailsCard {...section} />
+        </Col>
+      ))}
+      {children}
+    </Row>
+  );
+};
+
+export default DetailsCard;
