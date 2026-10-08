@@ -25,6 +25,7 @@ export default function EditResignationModal({
   show,
   onHide,
   record,
+  companyId: propCompanyId,
   onSubmit: parentOnSubmit,
   reasonOptions,
   noticePeriodOptions,
@@ -32,7 +33,8 @@ export default function EditResignationModal({
   onSuccess,
 }) {
   const queryClient = useQueryClient();
-  const companyId = record?.company || record?.company_id || record?.employee_details?.company || '';
+  // Take company_id directly from details API (no fallback)
+  const companyId = propCompanyId || record?.company_id;
 
   const form = useForm({
     resolver: zodResolver(resignationSchema),

@@ -7,8 +7,11 @@ import { scrollTableToTop } from '@/utils/scrollUtils'
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50, 100]
 
-const PaginationBar = ({ info, onPage, pageSize, onPageSizeChange, pageSizeOptions = PAGE_SIZE_OPTIONS, disabled = false, compact = false }) => {
-  const { currentPage, totalPage, previousPage, nextPage } = info
+const PaginationBar = ({ info = {}, onPage, pageSize, onPageSizeChange, pageSizeOptions = PAGE_SIZE_OPTIONS, disabled = false, compact = false }) => {
+  const currentPage = Number(info?.currentPage ?? info?.current_page ?? 1)
+  const totalPage = Number(info?.totalPage ?? info?.total_pages ?? 1)
+  const previousPage = info?.previousPage ?? info?.previous ?? (currentPage > 1 ? currentPage - 1 : null)
+  const nextPage = info?.nextPage ?? info?.next ?? (currentPage < totalPage ? currentPage + 1 : null)
   const pages = Array.from({ length: totalPage }, (_, i) => i + 1).filter((p) => p !== 1 && p !== totalPage && Math.abs(p - currentPage) <= 2)
 
   const dropdownOptions = useMemo(() => {

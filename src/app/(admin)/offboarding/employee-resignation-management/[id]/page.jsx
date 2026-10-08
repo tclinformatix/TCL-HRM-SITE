@@ -1,6 +1,6 @@
 'use client';
 
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
@@ -19,10 +19,8 @@ import EditResignationModal from '../modals/EditResignationModal';
 export default function ResignationDetailsPage() {
   const params = useParams();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const recordId = params?.id;
-  const companyQuery = searchParams.get('company') || searchParams.get('company_id') || '';
 
   // 1. Declarative RBAC Permissions (Single Source of Truth)
   const { loading: permissionsLoading, can } = useFeaturePermissions(RESIGNATION_CONFIG);
@@ -34,11 +32,13 @@ export default function ResignationDetailsPage() {
     error: fetchError,
     refetch: loadDetails,
   } = useQuery({
-    queryKey: [RESIGNATION_CONFIG.queryKey, 'details', recordId, companyQuery],
-    queryFn: () =>
-      resignationApi.getById(recordId, companyQuery ? { company_id: companyQuery } : {}),
+    queryKey: [RESIGNATION_CONFIG.queryKey, 'details', recordId],
+    queryFn: () => resignationApi.getById(recordId),
     enabled: Boolean(recordId && can?.view !== false),
   });
+
+  // Extract company_id directly from the details API response (no fallback)
+  const companyId = details?.company_id;
 
   // 3. Modals & Action States
   const editModal = useModal();
@@ -67,12 +67,6 @@ export default function ResignationDetailsPage() {
       showToast(err.message || 'Failed to cancel resignation request.', 'danger');
     },
   });
-
-  const handleCancelWorkflow = () => {
-    if (window.confirm('Are you sure you want to cancel this resignation request?')) {
-      cancelMutation.mutate();
-    }
-  };
 
   const recordActions = useRecordActions({
     modelName: RESIGNATION_CONFIG.modelName,
@@ -112,7 +106,7 @@ export default function ResignationDetailsPage() {
         handlers={{
           edit: editModal.show,
           submit: () => submitMutation.mutate(),
-          cancel: handleCancelWorkflow,
+          cancel: () => cancelMutation.mutate(),
           history: () => recordActions.recordHistoryModal.show(recordId),
         }}
       />
@@ -125,6 +119,7 @@ export default function ResignationDetailsPage() {
         show={editModal.open}
         onHide={editModal.hide}
         record={details}
+        companyId={companyId}
         onSuccess={loadDetails}
       />
 

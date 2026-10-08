@@ -160,7 +160,7 @@ const SmartTableSection = ({
   })()
 
   const displayLabel = label || title || defaultLabel
-  const displayedRecordCount = recordCount ?? pagination?.totalRecords ?? data.length
+  const displayedRecordCount = recordCount ?? pagination?.totalRecords ?? pagination?.count ?? data.length
 
   // The top header only takes over as the collapsible control when there are
   // headerActions to show alongside the arrow. Otherwise the sub-header row
@@ -257,7 +257,7 @@ const SmartTableSection = ({
           onRowClick={onRowClick}
           rowLoading={rowLoading}
           rowClassName={rowClassName}
-          srStartsFrom={pagination ? (Number(pagination.currentPage || 1) - 1) * Number(pageSize || 0) : 0}
+          srStartsFrom={pagination ? (Number(pagination.currentPage ?? pagination.current_page ?? 1) - 1) * Number(pageSize || 0) : 0}
           showSerial={showSerial}
           striped={striped}
           bordered={bordered}
@@ -274,9 +274,9 @@ const SmartTableSection = ({
         <div className="mt-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2" {...subAnchor(guideId, 'pagination')}>
           <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
             <span>Page</span>
-            <span className="fw-semibold text-primary font-monospace">{pagination?.currentPage}</span>
+            <span className="fw-semibold text-primary font-monospace">{pagination?.currentPage ?? pagination?.current_page ?? 1}</span>
             <span className="text-muted">of</span>
-            <span className="fw-semibold text-dark font-monospace">{pagination?.totalPage}</span>
+            <span className="fw-semibold text-dark font-monospace">{pagination?.totalPage ?? pagination?.total_pages ?? 1}</span>
           </div>
           <PaginationBar
             info={pagination}

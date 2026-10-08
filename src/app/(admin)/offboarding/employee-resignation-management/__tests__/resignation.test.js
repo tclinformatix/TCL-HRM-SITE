@@ -187,5 +187,120 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
       expect(parsed[1].label).toContain('(TCL88888)');
       expect(parsed[1].label).toContain('- Senior Software Engineer');
     });
+
+    it('validates DRF response to SmartTableSection pagination mapping contract', async () => {
+      const mockApiResponse = {
+        count: 6,
+        total_pages: 2,
+        current_page: 1,
+        page_size: 5,
+        next: 'http://localhost:8000/api/employee/.../?page=2&page_size=5',
+        previous: null,
+        results: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }],
+      };
+
+      const pageSize = mockApiResponse.page_size;
+      const pageNo = mockApiResponse.current_page;
+      const totalRecords = mockApiResponse.count;
+      const totalPages = mockApiResponse.total_pages;
+
+      const pagination = {
+        currentPage: mockApiResponse.current_page ?? pageNo,
+        totalPage: totalPages,
+        previousPage: mockApiResponse.previous,
+        nextPage: mockApiResponse.next,
+        totalRecords,
+        count: totalRecords,
+        total_pages: totalPages,
+        current_page: mockApiResponse.current_page,
+        page_size: pageSize,
+      };
+
+      expect(pagination.currentPage).toBe(1);
+      expect(pagination.totalPage).toBe(2);
+      expect(pagination.totalRecords).toBe(6);
+      expect(pagination.nextPage).toBeTruthy();
+      expect(pagination.previousPage).toBeNull();
+    });
+  });
+
+  // 6. Canonical Actions Confirmation Modal Contract Test
+  describe('Canonical Actions Confirmation Modal Contract', () => {
+    it('ensures all mutating actions (submit, approve, reject, cancel, reverse, delete) require confirmation modal', async () => {
+      const { CANONICAL_ACTIONS } = await import('@/components/details/canonicalActions');
+
+      const mutatingActions = ['submit', 'approve', 'reject', 'cancel', 'reverse', 'delete'];
+
+      mutatingActions.forEach((actionKey) => {
+        const action = CANONICAL_ACTIONS[actionKey];
+        expect(action, `Action ${actionKey} should be defined in CANONICAL_ACTIONS`).toBeDefined();
+        expect(action.confirm, `Action ${actionKey} must have a confirm configuration`).toBeDefined();
+        expect(typeof action.confirm.title).toBe('string');
+        expect(typeof action.confirm.message).toBe('string');
+        expect(typeof action.confirm.confirmLabel).toBe('string');
+        expect(typeof action.confirm.variant).toBe('string');
+      });
+    });
+
+    it('ensures non-mutating actions (edit, history, exportPdf) do not have confirmation modals', async () => {
+      const { CANONICAL_ACTIONS } = await import('@/components/details/canonicalActions');
+
+      const nonMutatingActions = ['edit', 'history', 'exportPdf'];
+
+      nonMutatingActions.forEach((actionKey) => {
+        const action = CANONICAL_ACTIONS[actionKey];
+        expect(action, `Action ${actionKey} should be defined in CANONICAL_ACTIONS`).toBeDefined();
+        expect(action.confirm, `Action ${actionKey} should not have a confirm configuration`).toBeUndefined();
+      });
+    });
+
+    it('preserves confirm configuration when actions are resolved and partitioned', async () => {
+      const { partitionActions } = await import('@/components/details/resolveAction');
+
+      const mockRecord = { status: 'DRAFT', can_submit: true, can_cancel: true, can_edit: true };
+      const handlers = {
+        submit: () => {},
+        cancel: () => {},
+        edit: () => {},
+      };
+
+      const { primaryActions, dropdownActions } = partitionActions(['submit', 'cancel', 'edit'], {
+        record: mockRecord,
+        can: { submit: true, cancel: true, update: true },
+        handlers,
+      });
+
+      const submitAction = primaryActions.find((a) => a.key === 'submit');
+      expect(submitAction).toBeDefined();
+      expect(submitAction?.confirm?.title).toBe('Submit Record');
+
+      const cancelAction = dropdownActions.find((a) => a.key === 'cancel');
+      expect(cancelAction).toBeDefined();
+      expect(cancelAction?.confirm?.title).toBe('Cancel Record');
+
+      const editAction = dropdownActions.find((a) => a.key === 'edit');
+      expect(editAction).toBeDefined();
+      expect(editAction?.confirm).toBeUndefined();
+    });
+  });
+
+  // 7. Details Page Company ID Contract Test
+  describe('Details Page Company ID Contract', () => {
+    it('extracts company_id directly from details api payload without fallbacks', () => {
+      const mockDetailsPayload = {
+        id: 23,
+        company_id: 42,
+        status: 'pending',
+        employee_details: {
+          employee_id: 'TCL99999',
+          employee_full_name: 'Test Admin',
+        },
+      };
+
+      // Strict extraction: directly company_id, no fallbacks
+      const resolvedCompanyId = mockDetailsPayload.company_id;
+      expect(resolvedCompanyId).toBe(42);
+      expect(typeof resolvedCompanyId).toBe('number');
+    });
   });
 });

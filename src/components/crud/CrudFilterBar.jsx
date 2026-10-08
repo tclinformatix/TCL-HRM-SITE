@@ -25,6 +25,8 @@ export default function CrudFilterBar({
   canAuditViewModel = false,
   onCreateClick,
   onOpenHistory,
+  showReset = true,
+  resetDisabled,
   extraFilters = null,
   extraActions = null,
   defaultCollapsed = true,
@@ -41,6 +43,8 @@ export default function CrudFilterBar({
     });
     return count;
   }, [filterValues]);
+
+  const isResetDisabled = resetDisabled !== undefined ? resetDisabled : activeFilterCount === 0;
 
   // Compute applied filter badge items for FilterContainer
   const appliedFilters = useMemo(() => {
@@ -110,6 +114,9 @@ export default function CrudFilterBar({
 
       {/* 4. Action Buttons (Direct child of FilterContainer so action extractor places it below cleanly) */}
       <FilterActionButtons
+        showReset={showReset && Boolean(onResetFilters)}
+        onReset={onResetFilters}
+        resetDisabled={isResetDisabled}
         showCreate={canCreate}
         onCreate={onCreateClick}
         createLabel={`Create ${config.modelName || 'Record'}`}

@@ -10,6 +10,7 @@ const ActionConfirmModal = ({
   onHide,
   onConfirm,
   icon = 'solar:question-broken',
+  title = '',
   actionName = 'Submit',
   actionTimeName = '',
   variant = 'success',
@@ -62,13 +63,21 @@ const ActionConfirmModal = ({
     }
   }, [error])
 
+  const cleanVariant = (variant || '').replace('outline-', '') || 'primary'
+  const headerIcon =
+    cleanVariant === 'danger' || cleanVariant === 'warning'
+      ? 'solar:danger-triangle-broken'
+      : cleanVariant === 'success'
+      ? 'solar:check-circle-broken'
+      : 'solar:info-circle-broken'
+
   return (
     <Modal show={show} onHide={onHide} centered>
       <div ref={containerRef} style={{ display: 'none' }} />
       <Modal.Header closeButton className="border-0 pb-0">
-        <Modal.Title className={`text-${variant}`}>
-          <IconifyIcon icon={`solar:${variant}-triangle-broken`} className="me-2" />
-          Confirm {actionName}
+        <Modal.Title className={`text-${cleanVariant}`}>
+          <IconifyIcon icon={headerIcon} className="me-2" />
+          {title || `Confirm ${actionName}`}
         </Modal.Title>
       </Modal.Header>
       <Modal.Body className="pt-2">
@@ -92,7 +101,7 @@ const ActionConfirmModal = ({
           disabled={submitting}>
           Cancel
         </AppButton>
-        <AppButton variant={variant} onClick={onConfirm} disabled={submitting}>
+        <AppButton variant={cleanVariant} onClick={onConfirm} disabled={submitting}>
           {submitting ? (
             <>
               <span className="spinner-border spinner-border-sm me-2" />

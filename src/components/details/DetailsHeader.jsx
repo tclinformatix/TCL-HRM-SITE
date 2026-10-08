@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import BackButton from '@/components/ui/BackButton';
 import AppButton from '@/components/ui/AppButton';
 import StatusBadge from '@/components/ui/StatusBadge';
 import RichActionDropdown from '@/components/ui/RichActionDropdown';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import { partitionActions } from './resolveAction';
 
 /**
@@ -34,19 +35,54 @@ export default function DetailsHeader({
   actionLoading = false,
   children,
 }) {
+  const [pendingConfirm, setPendingConfirm] = useState(null);
+  const [confirmSubmitting, setConfirmSubmitting] = useState(false);
+
+  const isBusy = actionLoading || confirmSubmitting;
+
   const { primaryActions, dropdownActions } = useMemo(() => {
     return partitionActions(actions, { record, can, handlers });
   }, [actions, record, can, handlers]);
+
+  const handleActionClick = (act) => {
+    if (act?.confirm) {
+      setPendingConfirm(act);
+    } else if (typeof act?.handler === 'function') {
+      act.handler();
+    }
+  };
+
+  const handleConfirmAction = async () => {
+    if (!pendingConfirm) return;
+    const actionToRun = pendingConfirm;
+    if (typeof actionToRun.handler !== 'function') {
+      setPendingConfirm(null);
+      return;
+    }
+
+    try {
+      setConfirmSubmitting(true);
+      const res = actionToRun.handler();
+      if (res && typeof res.then === 'function') {
+        await res;
+      }
+      setPendingConfirm(null);
+    } catch {
+      // Errors handled by handler / toast
+    } finally {
+      setConfirmSubmitting(false);
+    }
+  };
 
   const richActionItems = useMemo(() => {
     return dropdownActions.map((act) => ({
       label: act.label,
       icon: act.icon,
       iconVariant: act.variant === 'danger' ? 'danger' : act.variant || 'secondary',
-      onClick: act.handler,
-      disabled: actionLoading,
+      onClick: () => handleActionClick(act),
+      disabled: isBusy,
     }));
-  }, [dropdownActions, actionLoading]);
+  }, [dropdownActions, isBusy]);
 
   return (
     <div className="page-title-box align-items-center pt-3 pb-2 mb-3">
@@ -73,8 +109,8 @@ export default function DetailsHeader({
             <AppButton
               key={act.key}
               variant={act.variant || 'primary'}
-              onClick={act.handler}
-              disabled={actionLoading}
+              onClick={() => handleActionClick(act)}
+              disabled={isBusy}
               icon={act.icon}
             >
               {act.label}
@@ -88,7 +124,7 @@ export default function DetailsHeader({
               icon="solar:menu-dots-bold"
               variant="outline-secondary"
               size="sm"
-              disabled={actionLoading}
+              disabled={isBusy}
               items={richActionItems}
             />
           )}
@@ -96,6 +132,49 @@ export default function DetailsHeader({
           {children}
         </div>
       </div>
+
+      {/* Declarative Action Confirmation Modal for Mutating Actions */}
+      {pendingConfirm && (
+        <ActionConfirmModal
+          show={Boolean(pendingConfirm)}
+          onHide={() => {
+            if (!isBusy) {
+              setPendingConfirm(null);
+            }
+          }}
+          onConfirm={handleConfirmAction}
+          title={
+            (typeof pendingConfirm.confirm === 'object' && pendingConfirm.confirm.title) ||
+            `Confirm ${pendingConfirm.label}`
+          }
+          actionName={
+            (typeof pendingConfirm.confirm === 'object' &&
+              (pendingConfirm.confirm.confirmLabel || pendingConfirm.confirm.actionName)) ||
+            pendingConfirm.label
+          }
+          variant={
+            (typeof pendingConfirm.confirm === 'object' && pendingConfirm.confirm.variant) ||
+            (pendingConfirm.variant === 'outline-danger' ? 'danger' : pendingConfirm.variant) ||
+            'primary'
+          }
+          icon={
+            (typeof pendingConfirm.confirm === 'object' && pendingConfirm.confirm.icon) ||
+            pendingConfirm.icon ||
+            'solar:question-broken'
+          }
+          message={
+            (typeof pendingConfirm.confirm === 'object' && pendingConfirm.confirm.message) ||
+            `Are you sure you want to ${pendingConfirm.label?.toLowerCase() || 'perform this action'}?`
+          }
+          itemName={typeof title === 'string' ? title : ''}
+          submitting={isBusy}
+          irreversible={
+            typeof pendingConfirm.confirm === 'object' && pendingConfirm.confirm.irreversible !== undefined
+              ? pendingConfirm.confirm.irreversible
+              : true
+          }
+        />
+      )}
     </div>
   );
 }

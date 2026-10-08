@@ -14,13 +14,15 @@ export const CANONICAL_ACTIONS = {
     placement: 'primary',
     variant: 'success',
     icon: 'solar:check-circle-broken',
-    label: 'Submit for Approval',
+    label: 'Submit',
     statusFallback: (s) => !s || String(s).toUpperCase() === 'DRAFT',
     confirm: {
-      title: 'Submit for Approval',
+      title: 'Submit Record',
       message: 'Are you sure you want to submit this record for approval?',
       confirmLabel: 'Submit',
       variant: 'success',
+      icon: 'solar:check-circle-broken',
+      irreversible: false,
     },
   },
 
@@ -39,6 +41,8 @@ export const CANONICAL_ACTIONS = {
       message: 'Are you sure you want to approve this request?',
       confirmLabel: 'Approve',
       variant: 'success',
+      icon: 'solar:shield-check-bold',
+      irreversible: false,
     },
   },
 
@@ -53,20 +57,28 @@ export const CANONICAL_ACTIONS = {
     label: 'Reject',
     statusFallback: (s) => String(s).toUpperCase() === 'PENDING' || String(s).toUpperCase() === 'SUBMITTED',
     requiresReason: true,
+    confirm: {
+      title: 'Reject Record',
+      message: 'Are you sure you want to reject this request?',
+      confirmLabel: 'Reject',
+      variant: 'danger',
+      icon: 'solar:close-circle-broken',
+      irreversible: true,
+    },
   },
 
+  // ─── 2. DROPDOWN ACTIONS (Rendered Inside "Actions ▾" Menu) ───────────────────
   edit: {
     key: 'edit',
     permission: 'update',
     recordKey: 'can_edit',
-    placement: 'primary',
+    placement: 'dropdown',
     variant: 'warning',
     icon: 'solar:pen-2-broken',
     label: 'Edit',
     statusFallback: (s) => !s || ['DRAFT', 'PENDING'].includes(String(s).toUpperCase()),
   },
 
-  // ─── 2. DROPDOWN ACTIONS (Rendered Inside "Actions ▾" Menu) ───────────────────
   cancel: {
     key: 'cancel',
     permission: 'cancel',
@@ -75,9 +87,17 @@ export const CANONICAL_ACTIONS = {
     placement: 'dropdown',
     variant: 'danger',
     icon: 'solar:close-circle-broken',
-    label: 'Cancel Request',
+    label: 'Cancel',
     statusFallback: (s) => ['DRAFT', 'PENDING', 'SUBMITTED'].includes(String(s).toUpperCase()),
     requiresReason: true,
+    confirm: {
+      title: 'Cancel Record',
+      message: 'Are you sure you want to cancel this record? This action cannot be undone.',
+      confirmLabel: 'Cancel',
+      variant: 'danger',
+      icon: 'solar:close-circle-broken',
+      irreversible: true,
+    },
   },
 
   reverse: {
@@ -88,9 +108,17 @@ export const CANONICAL_ACTIONS = {
     placement: 'dropdown',
     variant: 'danger',
     icon: 'solar:restart-broken',
-    label: 'Reverse Record',
+    label: 'Reverse',
     statusFallback: (s) => String(s).toUpperCase() === 'APPROVED',
     requiresReason: true,
+    confirm: {
+      title: 'Reverse Record',
+      message: 'Are you sure you want to reverse this approved record?',
+      confirmLabel: 'Reverse',
+      variant: 'danger',
+      icon: 'solar:restart-broken',
+      irreversible: true,
+    },
   },
 
   delete: {
@@ -101,13 +129,15 @@ export const CANONICAL_ACTIONS = {
     placement: 'dropdown',
     variant: 'danger',
     icon: 'solar:trash-bin-trash-broken',
-    label: 'Delete Record',
+    label: 'Delete',
     statusFallback: (s) => String(s).toUpperCase() === 'DRAFT',
     confirm: {
       title: 'Delete Record',
       message: 'Are you sure you want to delete this record? This action cannot be undone.',
       confirmLabel: 'Delete',
       variant: 'danger',
+      icon: 'solar:trash-bin-trash-broken',
+      irreversible: true,
     },
   },
 
@@ -117,7 +147,7 @@ export const CANONICAL_ACTIONS = {
     placement: 'dropdown',
     variant: 'secondary',
     icon: 'solar:history-broken',
-    label: 'Audit History',
+    label: 'Feature Record History',
     statusFallback: () => true,
   },
 
@@ -127,7 +157,7 @@ export const CANONICAL_ACTIONS = {
     placement: 'dropdown',
     variant: 'secondary',
     icon: 'solar:file-download-broken',
-    label: 'Download Letter / PDF',
+    label: 'Download PDF',
     statusFallback: () => true,
   },
 };

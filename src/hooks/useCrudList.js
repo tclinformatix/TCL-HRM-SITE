@@ -86,12 +86,31 @@ export function useCrudList(config, api, options = {}) {
   });
 
   const records = listData?.results || (Array.isArray(listData) ? listData : []);
-  const pagination = {
-    count: listData?.count || records.length,
-    total_pages: listData?.total_pages || Math.ceil((listData?.count || 1) / pageSize),
-    current_page: pageNo,
-    page_size: pageSize,
-  };
+  const totalRecords = listData?.count ?? records.length;
+  const totalPages = listData?.total_pages ?? Math.max(1, Math.ceil(totalRecords / pageSize));
+  const currentPage = listData?.current_page ?? pageNo;
+  const previousPage = listData?.previous ?? (currentPage > 1 ? currentPage - 1 : null);
+  const nextPage = listData?.next ?? (currentPage < totalPages ? currentPage + 1 : null);
+
+  const pagination = useMemo(
+    () => ({
+      // ERP Standard camelCase contract (consumed by SmartTableSection & PaginationBar)
+      currentPage,
+      totalPage: totalPages,
+      previousPage,
+      nextPage,
+      totalRecords,
+
+      // DRF snake_case mirror (for backward compatibility)
+      count: totalRecords,
+      total_pages: totalPages,
+      current_page: currentPage,
+      page_size: pageSize,
+      previous: previousPage,
+      next: nextPage,
+    }),
+    [currentPage, totalPages, previousPage, nextPage, totalRecords, pageSize]
+  );
 
   // 5. Filter & Pagination Handlers
   const handleFilterChange = useCallback(
