@@ -191,7 +191,8 @@ export function useCrudList(config, api, options = {}) {
       pageSize,
       onPageSizeChange,
       onPageChange,
-      company: requireCompany ? company : '',
+      company: requireCompany ? (company || '') : undefined,
+      requireCompany,
       searchPlaceholder: config.search?.placeholder || 'Search records...',
     }),
     [records, pagination, tableLoading, searchText, onSearchChange, pageSize, onPageSizeChange, onPageChange, requireCompany, company, config.search]

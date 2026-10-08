@@ -205,7 +205,9 @@ const SmartTableSection = ({
   // them also passed `requireCompany`, so in every other place the guidance was
   // dead and an unselected filter reported "No records found." instead of
   // saying what to do. Callers that never mention `company` are unaffected.
-  const companyGates = requireCompany === undefined ? company !== undefined : requireCompany
+  const companyGates = requireCompany === undefined
+    ? (company !== undefined && company !== '' && company !== null)
+    : Boolean(requireCompany)
   const isCompanyReady = companyGates ? Boolean(company) : true
 
   const subHeader = !hideSubHeader && (
@@ -216,7 +218,7 @@ const SmartTableSection = ({
       <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
         <div className="d-flex align-items-center gap-3 flex-wrap">
           {subHeaderIsCollapsible && arrowButton}
-          {isCompanyReady && titleBlock}
+          {titleBlock}
           {bulkActionsSection}
         </div>
 
@@ -270,7 +272,7 @@ const SmartTableSection = ({
         />
       </div>
 
-      {isCompanyReady && pagination && !tableLoading && data.length > 0 && (
+      {pagination && !tableLoading && data.length > 0 && (
         <div className="mt-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2" {...subAnchor(guideId, 'pagination')}>
           <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
             <span>Page</span>

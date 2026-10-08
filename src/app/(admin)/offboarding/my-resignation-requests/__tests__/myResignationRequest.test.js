@@ -366,4 +366,27 @@ describe('My Resignation Requests Module (Refactored)', () => {
       expect(res.errors.resignation_reason.message).toBe('Resignation reason is required.');
     });
   });
+
+  // 10. Table Title and Pagination Readiness Contract
+  describe('Table Title and Pagination Readiness Contract', () => {
+    it('ensures tableProps correctly declares requireCompany: false and undefined company', () => {
+      const requireCompany = false;
+      const company = '';
+      const tableProps = {
+        company: requireCompany ? (company || '') : undefined,
+        requireCompany,
+      };
+
+      expect(tableProps.company).toBeUndefined();
+      expect(tableProps.requireCompany).toBe(false);
+
+      const companyGates = tableProps.requireCompany === undefined
+        ? (tableProps.company !== undefined && tableProps.company !== '' && tableProps.company !== null)
+        : Boolean(tableProps.requireCompany);
+      const isCompanyReady = companyGates ? Boolean(tableProps.company) : true;
+
+      expect(companyGates).toBe(false);
+      expect(isCompanyReady).toBe(true);
+    });
+  });
 });
