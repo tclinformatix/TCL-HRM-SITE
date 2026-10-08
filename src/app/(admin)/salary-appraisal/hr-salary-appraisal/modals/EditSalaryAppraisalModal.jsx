@@ -6,6 +6,13 @@ import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import {
+    DESIGNATION_DROPDOWN_CONFIG,
+    SALARY_STRUCTURE_DROPDOWN_CONFIG,
+    LOCATION_DROPDOWN_CONFIG,
+    DEPARTMENT_DROPDOWN_CONFIG,
+} from '../utils/dropdownConfigs';
 import { hrSalaryAppraisalApi } from '../utils/hrSalaryAppraisalApi';
 
 const formatCurrency = (amount) => {
@@ -29,7 +36,7 @@ const EditSalaryAppraisalModal = ({
     submitting = false,
 }) => {
     const todayStr = useMemo(() => getTodayDateString(), []);
-    const companyId = record?.company_details?.id;
+    const companyId = record?.company_details?.id || record?.company?.id || record?.company || '';
 
     // Form fields
     const [appraisalType, setAppraisalType] = useState('increment');
@@ -40,7 +47,6 @@ const EditSalaryAppraisalModal = ({
     const [finalWorkingLocation, setFinalWorkingLocation] = useState('');
     const [finalDepartment, setFinalDepartment] = useState('');
     const [effectiveFrom, setEffectiveFrom] = useState('');
-    const [effectiveTo, setEffectiveTo] = useState('');
     const [exclude, setExclude] = useState(false);
 
     // Initial label / option states for UniversalSearchableDropdown
@@ -57,7 +63,6 @@ const EditSalaryAppraisalModal = ({
             setFinalAmount(initialFinal ? String(parseFloat(initialFinal)) : '');
             setChangeBy(record.change_by ? String(parseFloat(record.change_by)) : '');
             setEffectiveFrom(record.effective_from || '');
-            setEffectiveTo(record.effective_to || '');
             setExclude(Boolean(record.is_skipped_from_policy ?? record.exclude));
 
             // Designation
@@ -113,6 +118,61 @@ const EditSalaryAppraisalModal = ({
             }
         }
     }, [show, record]);
+
+    // Cascading dropdown configuration via useDependencyDropdowns
+    const dropdownConfig = useMemo(
+        () => ({
+            company: {
+                value: companyId,
+                queryParamKey: 'company_id',
+            },
+            designation: {
+                ...DESIGNATION_DROPDOWN_CONFIG,
+                label: 'Final Designation',
+                value: finalDesignation,
+                dependsOn: 'company',
+            },
+            salary_structure: {
+                ...SALARY_STRUCTURE_DROPDOWN_CONFIG,
+                label: 'Final Salary Structure',
+                value: finalSalaryStructure,
+                dependsOn: 'company',
+            },
+            location: {
+                ...LOCATION_DROPDOWN_CONFIG,
+                label: 'Final Working Location',
+                value: finalWorkingLocation,
+                dependsOn: 'company',
+                queryParamKey: 'location_id',
+            },
+            department: {
+                ...DEPARTMENT_DROPDOWN_CONFIG,
+                label: 'Final Department',
+                value: finalDepartment,
+                dependsOn: 'company',
+                optionalDependsOn: 'location',
+                queryParamKey: 'department_id',
+            },
+        }),
+        [
+            companyId,
+            finalDesignation,
+            finalSalaryStructure,
+            finalWorkingLocation,
+            finalDepartment,
+        ]
+    );
+
+    const { fields } = useDependencyDropdowns(
+        hrSalaryAppraisalApi.getUtils,
+        dropdownConfig,
+        { syncUrl: false }
+    );
+
+    const designationField = fields.find((f) => f.apiKey === 'designation');
+    const salaryStructureField = fields.find((f) => f.apiKey === 'salary_structure');
+    const locationField = fields.find((f) => f.apiKey === 'location');
+    const departmentField = fields.find((f) => f.apiKey === 'department');
 
     const currentBaseSalary = useMemo(() => {
         return Number(record?.current_salary || 0);
@@ -184,107 +244,6 @@ const EditSalaryAppraisalModal = ({
         return { currentSalary, deltaAmount, finalSalary };
     }, [currentBaseSalary, finalAmount, changeBy]);
 
-    // Fetchers
-    const fetchDesignationOptions = useCallback(
-        async (search = '', page = 1) => {
-            if (!companyId) return { results: [], options: [], hasMore: false };
-            const res = await hrSalaryAppraisalApi.getUtils({
-                designation: 'true',
-                company_id: companyId,
-                designation_search: search,
-                designations_page: page,
-            });
-            const list = res?.designations?.results || [];
-            const results = list.map((d) => ({
-                value: String(d.id),
-                label: `${d.title}${d.designation_code ? ` (${d.designation_code})` : ''}`,
-            }));
-            return {
-                results,
-                options: results,
-                next: res?.designations?.next || null,
-                hasMore: Boolean(res?.designations?.next),
-            };
-        },
-        [companyId]
-    );
-
-    const fetchSalaryStructureOptions = useCallback(
-        async (search = '', page = 1) => {
-            if (!companyId) return { results: [], options: [], hasMore: false };
-            const res = await hrSalaryAppraisalApi.getUtils({
-                salary_structure: 'true',
-                company_id: companyId,
-                salary_structure_search: search,
-                salary_structure_page: page,
-            });
-            const list = res?.salary_structure?.results || [];
-            const results = list.map((s) => ({
-                value: String(s.id),
-                label: `${s.structure_name}${s.base_salary ? ` (Base: ৳${Number(s.base_salary).toLocaleString()})` : ''}${s.hourly_rate ? ` (Hourly: ৳${Number(s.hourly_rate).toLocaleString()})` : ''}`,
-            }));
-            return {
-                results,
-                options: results,
-                next: res?.salary_structure?.next || null,
-                hasMore: Boolean(res?.salary_structure?.next),
-            };
-        },
-        [companyId]
-    );
-
-    const fetchLocationOptions = useCallback(
-        async (search = '', page = 1) => {
-            if (!companyId) return { results: [], options: [], hasMore: false };
-            const res = await hrSalaryAppraisalApi.getUtils({
-                location: 'true',
-                company_id: companyId,
-                location_search: search,
-                locations_page: page,
-            });
-            const list = res?.locations?.results || [];
-            const results = list.map((l) => ({
-                value: String(l.id),
-                label: `${l.name}${l.location_code ? ` (${l.location_code})` : ''}`,
-            }));
-            return {
-                results,
-                options: results,
-                next: res?.locations?.next || null,
-                hasMore: Boolean(res?.locations?.next),
-            };
-        },
-        [companyId]
-    );
-
-    const fetchDepartmentOptions = useCallback(
-        async (search = '', page = 1) => {
-            if (!companyId) return { results: [], options: [], hasMore: false };
-            const res = await hrSalaryAppraisalApi.getUtils({
-                department: 'true',
-                company_id: companyId,
-                department_search: search,
-                departments_page: page,
-            });
-            let list = res?.departments?.results || [];
-            if (finalWorkingLocation) {
-                const filtered = list.filter((d) => String(d.location__id) === String(finalWorkingLocation));
-                if (filtered.length > 0) list = filtered;
-            }
-            const results = list.map((d) => ({
-                value: String(d.id),
-                label: `${d.name}${d.location__name ? ` • ${d.location__name}` : ''}`,
-            }));
-            return {
-                results,
-                options: results,
-                next: res?.departments?.next || null,
-                hasMore: Boolean(res?.departments?.next),
-            };
-        },
-        [companyId, finalWorkingLocation]
-    );
-
     const appraisalTypeOptionsList = [
         { value: 'increment', label: 'Increment' },
         { value: 'decrement', label: 'Decrement' },
@@ -326,7 +285,6 @@ const EditSalaryAppraisalModal = ({
             final_working_location: Number(finalWorkingLocation),
             final_department: Number(finalDepartment),
             effective_from: normalizeDate(effectiveFrom),
-            effective_to: normalizeDate(effectiveTo),
             exclude: Boolean(exclude),
         };
 
@@ -479,58 +437,100 @@ const EditSalaryAppraisalModal = ({
 
                     {/* 4. Final Placement Details */}
                     <Col md={6}>
-                        <UniversalSearchableDropdown
-                            label="Final Designation"
-                            required
-                            fetchOptions={fetchDesignationOptions}
-                            value={finalDesignation}
-                            initialOption={initialDesignation}
-                            onChange={(e) => setFinalDesignation(e.target.value)}
-                            placeholder="Select Designation..."
-                            disabled={submitting}
-                        />
+                        {designationField && (
+                            <UniversalSearchableDropdown
+                                label="Final Designation"
+                                required
+                                options={designationField.options}
+                                fetchOptions={designationField.fetchOptions}
+                                value={finalDesignation}
+                                initialOption={initialDesignation}
+                                onChange={(e) => {
+                                    const val = e?.target?.value ?? e;
+                                    setFinalDesignation(val);
+                                    setInitialDesignation(null);
+                                }}
+                                placeholder="Select Designation..."
+                                disabled={designationField.disabled || submitting}
+                                hasMore={designationField.hasMore}
+                                nextUrl={designationField.nextUrl}
+                                key={`des-${companyId}`}
+                            />
+                        )}
                     </Col>
 
                     <Col md={6}>
-                        <UniversalSearchableDropdown
-                            label="Final Salary Structure"
-                            required
-                            fetchOptions={fetchSalaryStructureOptions}
-                            value={finalSalaryStructure}
-                            initialOption={initialSalaryStructure}
-                            onChange={(e) => setFinalSalaryStructure(e.target.value)}
-                            placeholder="Select Salary Structure..."
-                            disabled={submitting}
-                        />
+                        {salaryStructureField && (
+                            <UniversalSearchableDropdown
+                                label="Final Salary Structure"
+                                required
+                                options={salaryStructureField.options}
+                                fetchOptions={salaryStructureField.fetchOptions}
+                                value={finalSalaryStructure}
+                                initialOption={initialSalaryStructure}
+                                onChange={(e) => {
+                                    const val = e?.target?.value ?? e;
+                                    setFinalSalaryStructure(val);
+                                    setInitialSalaryStructure(null);
+                                }}
+                                placeholder="Select Salary Structure..."
+                                disabled={salaryStructureField.disabled || submitting}
+                                hasMore={salaryStructureField.hasMore}
+                                nextUrl={salaryStructureField.nextUrl}
+                                key={`sal-${companyId}`}
+                            />
+                        )}
                     </Col>
 
                     <Col md={6}>
-                        <UniversalSearchableDropdown
-                            label="Final Working Location"
-                            required
-                            fetchOptions={fetchLocationOptions}
-                            value={finalWorkingLocation}
-                            initialOption={initialLocation}
-                            onChange={(e) => setFinalWorkingLocation(e.target.value)}
-                            placeholder="Select Working Location..."
-                            disabled={submitting}
-                        />
+                        {locationField && (
+                            <UniversalSearchableDropdown
+                                label="Final Working Location"
+                                required
+                                options={locationField.options}
+                                fetchOptions={locationField.fetchOptions}
+                                value={finalWorkingLocation}
+                                initialOption={initialLocation}
+                                onChange={(e) => {
+                                    const val = e?.target?.value ?? e;
+                                    setFinalWorkingLocation(val);
+                                    setFinalDepartment('');
+                                    setInitialLocation(null);
+                                    setInitialDepartment(null);
+                                }}
+                                placeholder="Select Working Location..."
+                                disabled={locationField.disabled || submitting}
+                                hasMore={locationField.hasMore}
+                                nextUrl={locationField.nextUrl}
+                                key={`loc-${companyId}`}
+                            />
+                        )}
                     </Col>
 
                     <Col md={6}>
-                        <UniversalSearchableDropdown
-                            label="Final Department"
-                            required
-                            fetchOptions={fetchDepartmentOptions}
-                            value={finalDepartment}
-                            initialOption={initialDepartment}
-                            onChange={(e) => setFinalDepartment(e.target.value)}
-                            placeholder="Select Department..."
-                            disabled={submitting}
-                        />
+                        {departmentField && (
+                            <UniversalSearchableDropdown
+                                label="Final Department"
+                                required
+                                options={departmentField.options}
+                                fetchOptions={departmentField.fetchOptions}
+                                value={finalDepartment}
+                                initialOption={initialDepartment}
+                                onChange={(e) => {
+                                    const val = e?.target?.value ?? e;
+                                    setFinalDepartment(val);
+                                    setInitialDepartment(null);
+                                }}
+                                placeholder="Select Department..."
+                                disabled={departmentField.disabled || submitting}
+                                hasMore={departmentField.hasMore}
+                                nextUrl={departmentField.nextUrl}
+                                key={`dept-${companyId}-${finalWorkingLocation}`}
+                            />
+                        )}
                     </Col>
 
-                    {/* 5. Effective Dates */}
+                    {/* 5. Effective Date */}
                     <Col md={6}>
                         <UniversalDatePicker
                             label="Effective From"
@@ -543,20 +543,6 @@ const EditSalaryAppraisalModal = ({
                             }}
                             disabled={submitting}
                             placeholder="YYYY-MM-DD"
-                        />
-                    </Col>
-
-                    <Col md={6}>
-                        <UniversalDatePicker
-                            label="Effective To"
-                            min={effectiveFrom || todayStr}
-                            value={effectiveTo}
-                            onChange={(e) => {
-                                const val = e?.target ? e.target.value : e;
-                                setEffectiveTo(val || '');
-                            }}
-                            disabled={submitting}
-                            placeholder="YYYY-MM-DD (Optional)"
                         />
                     </Col>
 
