@@ -3,6 +3,7 @@
 import React from 'react';
 import { FormProvider } from 'react-hook-form';
 import AppModal from '@/components/ui/AppModal';
+import { showToast } from '@/utils/toast';
 
 /**
  * Universal CrudModal integrated with React Hook Form and AppModal
@@ -42,7 +43,35 @@ export function CrudModal({
       onSubmit?.();
       return;
     }
-    return form.handleSubmit(onSubmit)(e);
+
+    const onInvalid = (errors) => {
+      // Find the first error message and display via toast
+      const findFirstError = (errObj) => {
+        if (!errObj || typeof errObj !== 'object') return null;
+        if (errObj.message && typeof errObj.message === 'string') return errObj.message;
+        for (const key of Object.keys(errObj)) {
+          const found = findFirstError(errObj[key]);
+          if (found) return found;
+        }
+        return null;
+      };
+
+      const msg = findFirstError(errors);
+      if (msg) {
+        showToast(msg, 'danger');
+      }
+    };
+
+    try {
+      return form.handleSubmit(onSubmit, onInvalid)(e);
+    } catch (err) {
+      const issues = err?.errors || err?.issues;
+      if (Array.isArray(issues) && issues.length > 0) {
+        showToast(issues[0]?.message || 'Please check the form for errors.', 'danger');
+      } else if (err?.message) {
+        showToast(err.message, 'danger');
+      }
+    }
   };
 
   const content = form ? (

@@ -433,5 +433,29 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
       const submitResolved = resolveAction('submit', { record: realPayload, handlers });
       expect(submitResolved).toBeNull();
     });
+
+    it('editResignationSchema permits updating without employee ID requirement', async () => {
+      const { editResignationSchema } = await import('../schemas/resignationSchema');
+      const validEditPayload = {
+        resignation_reason: 'family_reasons',
+        notice_period_type: '3',
+        notice_period_days: 30,
+        notice_period_start_date: '2026-10-08',
+      };
+      const result = editResignationSchema.safeParse(validEditPayload);
+      expect(result.success).toBe(true);
+    });
+
+    it('universal zodResolver gracefully returns nested errors for Zod v4 without throwing', async () => {
+      const { zodResolver } = await import('@/utils/zodResolver');
+      const { resignationSchema } = await import('../schemas/resignationSchema');
+
+      const resolver = zodResolver(resignationSchema);
+      const res = await resolver({ employee: '' });
+
+      expect(res.values).toEqual({});
+      expect(res.errors.employee).toBeDefined();
+      expect(res.errors.employee.message).toBe('Employee selection is required.');
+    });
   });
 });

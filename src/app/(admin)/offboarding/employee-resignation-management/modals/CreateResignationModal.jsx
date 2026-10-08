@@ -3,7 +3,7 @@
 import React, { useMemo, useEffect } from 'react';
 import { Row, Col, Badge } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import CrudModal from '@/components/crud/CrudModal';

@@ -3,7 +3,7 @@
 import React, { useMemo, useEffect } from 'react';
 import { Row, Col, Badge } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import CrudModal from '@/components/crud/CrudModal';
@@ -16,7 +16,7 @@ import {
   RHFDatePicker,
 } from '@/components/form/rhf';
 import { resignationApi } from '../utils/resignationApi';
-import { resignationSchema } from '../schemas/resignationSchema';
+import { editResignationSchema } from '../schemas/resignationSchema';
 import { RESIGNATION_CONFIG } from '../config/module.config';
 import { applyServerErrors } from '@/utils/applyServerErrors';
 import { showToast } from '@/utils/toast';
@@ -37,7 +37,7 @@ export default function EditResignationModal({
   const companyId = propCompanyId || record?.company_id;
 
   const form = useForm({
-    resolver: zodResolver(resignationSchema),
+    resolver: zodResolver(editResignationSchema),
     defaultValues: {
       employee: '',
       resignation_reason: '',
@@ -73,7 +73,13 @@ export default function EditResignationModal({
         30;
 
       reset({
-        employee: String(record.employee || record.employee_id || record.employee_details?.id || ''),
+        employee: String(
+          record.employee ||
+          record.employee_id ||
+          record.employee_details?.employee_id ||
+          record.employee_details?.id ||
+          ''
+        ),
         resignation_reason: record.resignation_reason || '',
         reason_details: record.reason_details || '',
         notice_period_type: recTypeId,
