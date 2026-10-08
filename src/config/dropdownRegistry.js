@@ -1,0 +1,191 @@
+/**
+ * Global Dropdown Registry
+ * Single source of truth for all dropdown mappings, query parameters,
+ * and label/value formatting across the ERP system.
+ */
+
+export const DROPDOWN_REGISTRY = {
+  // ─── Static Lookups ──────────────────────────────────────────────────────────
+  status: {
+    isStatic: true,
+    responseKey: 'status',
+    label: 'Status',
+    placeholder: 'Select Status...',
+    queryParamKey: 'status',
+  },
+  company: {
+    isStatic: true,
+    responseKey: 'companies',
+    valueKey: 'id',
+    labelKey: 'name',
+    label: 'Company',
+    placeholder: 'Select Company...',
+    queryParamKey: 'company_id',
+  },
+  resignation_reason: {
+    isStatic: true,
+    responseKey: 'resignation_reason',
+    label: 'Resignation Reason',
+    placeholder: 'Select Reason...',
+    queryParamKey: 'resignation_reason',
+  },
+  notice_period: {
+    isStatic: true,
+    responseKey: 'notice_period',
+    label: 'Notice Period',
+    placeholder: 'Select Notice Period...',
+    queryParamKey: 'notice_period',
+  },
+
+  // ─── Dynamic Lookups ─────────────────────────────────────────────────────────
+  employee: {
+    apiKey: 'employee',
+    responseKey: 'employees',
+    queryParamKey: 'employee_id',
+    searchParam: 'employee_search',
+    pageParam: 'employees_page',
+    requiresCompany: true,
+    valueKey: 'employee_id',
+    labelKey: (emp) => {
+      const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
+        .filter(Boolean)
+        .join(' ') || emp.employee_full_name || emp.full_name || emp.name || '';
+      const id = emp.employee_id ? ` (${emp.employee_id})` : '';
+      const desig = emp.employee_designation__title ? ` - ${emp.employee_designation__title}` : '';
+      return `${name}${id}${desig}`.trim();
+    },
+    label: 'Employee',
+    placeholder: 'Select Employee...',
+  },
+
+  resignation_policy: {
+    apiKey: 'resignation_policy',
+    responseKey: 'resignation_policy',
+    queryParamKey: 'notice_period_type',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (p) => {
+      const name = p.notice_period_name || `Policy #${p.id}`;
+      const days = p.notice_period_days !== undefined && p.notice_period_days !== null
+        ? ` (${p.notice_period_days} Days)`
+        : '';
+      return `${name}${days}`.trim();
+    },
+    label: 'Notice Period Policy',
+    placeholder: 'Select Policy...',
+  },
+
+  location: {
+    apiKey: 'location',
+    responseKey: 'locations',
+    queryParamKey: 'location_id',
+    searchParam: 'location_search',
+    pageParam: 'locations_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (l) => `${l.name || l.title}${l.location_code ? ` (${l.location_code})` : ''}`,
+    label: 'Working Location',
+    placeholder: 'Select Working Location...',
+  },
+
+  department: {
+    apiKey: 'department',
+    responseKey: 'departments',
+    queryParamKey: 'department_id',
+    searchParam: 'department_search',
+    pageParam: 'departments_page',
+    requiresCompany: true,
+    optionalDependencies: {
+      locationId: 'location_id',
+    },
+    valueKey: 'id',
+    labelKey: (d) => `${d.name || d.title}${d.location__name ? ` • ${d.location__name}` : ''}`,
+    label: 'Department',
+    placeholder: 'Select Department...',
+  },
+
+  designation: {
+    apiKey: 'designation',
+    responseKey: 'designations',
+    queryParamKey: 'final_designation',
+    searchParam: 'designation_search',
+    pageParam: 'designations_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (d) => `${d.title || d.name}${d.designation_code ? ` (${d.designation_code})` : ''}`,
+    label: 'Designation',
+    placeholder: 'Select Designation...',
+  },
+};
+
+export function getDropdownConfig(type) {
+  if (!type) return null;
+  if (DROPDOWN_REGISTRY[type]) return DROPDOWN_REGISTRY[type];
+  return Object.values(DROPDOWN_REGISTRY).find((item) => item.queryParamKey === type) || null;
+}
+
+/**
+ * Normalize raw API response data into standardized options array [{ value, label, raw }]
+ *
+ * @param {any} rawData
+ * @param {object} config
+ * @returns {Array<{ value: string, label: string, raw: any }>}
+ */
+export function parseDropdownOptions(rawData, config = {}) {
+  if (!rawData) return [];
+
+  // 1. If rawData contains the specified responseKey, unwrap it
+  let data = rawData;
+  if (config.responseKey && rawData[config.responseKey] !== undefined) {
+    data = rawData[config.responseKey];
+  }
+
+  // 2. If it's a paginated wrapper ({ results: [...], count: ... }), unwrap .results
+  if (data && typeof data === 'object' && Array.isArray(data.results)) {
+    data = data.results;
+  }
+
+  // 3. If it's a key-value dictionary (e.g. { draft: "Draft", approved: "Approved" })
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    return Object.entries(data).map(([key, val]) => ({
+      value: String(key),
+      label: String(val),
+      raw: { key, val },
+    }));
+  }
+
+  // 4. If it's an array of items
+  if (Array.isArray(data)) {
+    const { valueKey = 'id', labelKey = 'name' } = config;
+
+    return data.map((item) => {
+      let value = '';
+      if (typeof valueKey === 'function') {
+        value = valueKey(item);
+      } else if (item[valueKey] !== undefined) {
+        value = item[valueKey];
+      } else {
+        value = item.value ?? item.id ?? '';
+      }
+
+      let label = '';
+      if (typeof labelKey === 'function') {
+        label = labelKey(item);
+      } else if (item[labelKey] !== undefined) {
+        label = item[labelKey];
+      } else {
+        label = item.label ?? item.name ?? item.title ?? String(value);
+      }
+
+      return {
+        value: String(value ?? ''),
+        label: String(label ?? ''),
+        raw: item,
+      };
+    });
+  }
+
+  return [];
+}
+
+export default DROPDOWN_REGISTRY;

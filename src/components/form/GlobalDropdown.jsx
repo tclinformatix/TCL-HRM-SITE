@@ -1,0 +1,105 @@
+'use client';
+
+import React, { useMemo } from 'react';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { useDropdownSource } from '@/services/dropdown/useDropdownSource';
+import { getDropdownConfig } from '@/config/dropdownRegistry';
+
+/**
+ * Universal Dropdown Component integrated with TanStack Query and Global Dropdown Registry.
+ *
+ * @param {object} props
+ * @param {string} props.type - Registry lookup key ('employee', 'status', 'company', etc.)
+ * @param {Function} [props.utilsApi] - Function to fetch utils
+ * @param {string|number} [props.companyId] - Active company ID
+ * @param {Record<string, any>} [props.dependencies] - Dependent filter values
+ * @param {Array} [props.options] - Pre-supplied options array (skips network fetch)
+ * @param {any} props.value - Selected value
+ * @param {Function} props.onChange - Selection callback
+ * @param {string} [props.label] - Label override
+ * @param {string} [props.placeholder] - Placeholder override
+ * @param {boolean} [props.required] - Mark field as required
+ * @param {boolean} [props.disabled] - Disabled state
+ * @param {boolean} [props.isInvalid] - Invalid validation state
+ * @param {string} [props.errorMessage] - Validation error message to render below
+ * @param {boolean} [props.isClearable=true] - Allows clearing selection
+ * @param {boolean} [props.isMulti=false] - Multi-select mode
+ * @param {string} [props.name] - Form field name
+ * @param {string} [props.className] - Extra class name
+ */
+export default function GlobalDropdown({
+  type,
+  utilsApi,
+  companyId,
+  dependencies,
+  options: directOptions,
+  value,
+  onChange,
+  label,
+  placeholder,
+  required = false,
+  disabled = false,
+  isInvalid = false,
+  errorMessage,
+  isClearable = true,
+  isMulti = false,
+  name,
+  className = '',
+  ...rest
+}) {
+  const registryConfig = useMemo(() => getDropdownConfig(type) || {}, [type]);
+
+  const {
+    options: fetchedOptions,
+    isLoading,
+    config,
+  } = useDropdownSource(type, {
+    utilsApi,
+    companyId,
+    dependencies,
+    options: directOptions,
+  });
+
+  const resolvedLabel = label !== undefined ? label : config.label;
+  const resolvedPlaceholder = placeholder !== undefined ? placeholder : (config.placeholder || 'Select...');
+  const resolvedDisabled = disabled || (Boolean(config.requiresCompany) && !companyId);
+
+  // Standardize change event handler so it accepts both (e) with e.target.value or raw (value)
+  const handleChange = (e, opt) => {
+    if (!onChange) return;
+    const resolvedValue = e && e.target ? e.target.value : e;
+    onChange(resolvedValue, opt);
+  };
+
+  return (
+    <div className={`global-dropdown-container ${className}`}>
+      {resolvedLabel && (
+        <label className="form-label fs-13 fw-semibold">
+          {resolvedLabel}
+          {required && <span className="text-danger ms-1">*</span>}
+        </label>
+      )}
+
+      <UniversalSearchableDropdown
+        name={name || type}
+        options={fetchedOptions}
+        value={value}
+        onChange={(e, opt) => handleChange(e, opt)}
+        placeholder={isLoading ? 'Loading options...' : resolvedPlaceholder}
+        disabled={resolvedDisabled || isLoading}
+        isClearable={isClearable}
+        isMulti={isMulti}
+        isInvalid={isInvalid}
+        loading={isLoading}
+        showIcon={false}
+        {...rest}
+      />
+
+      {isInvalid && errorMessage && (
+        <div className="text-danger mt-1 small fw-semibold">
+          {errorMessage}
+        </div>
+      )}
+    </div>
+  );
+}

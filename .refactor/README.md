@@ -54,6 +54,7 @@ The goal is to transition from **imperative, repetitive, copy-pasted module code
 
 | Document | Topic | Key Benefit |
 |---|---|---|
+| [17_DEVELOPER_GUIDE_AND_MAINTENANCE_CHEATSHEET.md](./17_DEVELOPER_GUIDE_AND_MAINTENANCE_CHEATSHEET.md) | **Developer Migration & Maintenance Guide** (How-To Cookbooks, Canonical Templates, Golden Rules) | Definitive step-by-step practical manual for developers modifying or creating modules |
 | [14_MASTER_IMPLEMENTATION_PLAN.md](./14_MASTER_IMPLEMENTATION_PLAN.md) | **Master Execution Roadmap** (4 Milestones, Step-by-Step Checklist, Pilot Test Protocol) | Definitive sequential execution guide from foundation to pilot module verification |
 | [15_TESTING_STRATEGY_AND_PLAN.md](./15_TESTING_STRATEGY_AND_PLAN.md) | **Testing Strategy & Plan** (Vitest Unit Tests + Playwright Smoke Tests) | Fixes Vitest jsdom config; verifies core primitives & schemas with zero regressions |
 | [16_GENERALIZED_TESTING_ARCHITECTURE.md](./16_GENERALIZED_TESTING_ARCHITECTURE.md) | **Generalized CRUD TestKit** (`testModuleConfig`, `testCrudApi`, `testZodSchema`) | Enables testing any CRUD module in 30 lines of code; eliminates repetitive test mocks |
