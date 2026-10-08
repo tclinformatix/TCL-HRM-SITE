@@ -135,4 +135,57 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
       expect(lieuField?.hidden).toBe(false);
     });
   });
+
+  // 5. Paginated Utils & Next URL Dropdown Test
+  describe('Paginated Utils & Next URL Handling', () => {
+    it('unwraps paginated responses and parses employee options correctly', async () => {
+      const { parseDropdownOptions, getDropdownConfig } = await import(
+        '@/config/dropdownRegistry'
+      );
+
+      const mockUtilsResponse = {
+        employees: {
+          count: 428,
+          next: 'http://localhost:8000/api/employee/employee/employee-resignation-management/utils/?employee=true&company_id=1&employees_page=2',
+          results: [
+            {
+              employee_id: 'TCL99999',
+              employee_first_name: 'TCL',
+              employee_middle_name: 'Informatix',
+              employee_last_name: 'Ltd Admin',
+              employee_department__name: 'test 4',
+              employee_designation__title: 'test-1',
+            },
+            {
+              employee_id: 'TCL88888',
+              employee_first_name: 'Bilkis',
+              employee_middle_name: '',
+              employee_last_name: 'Ahmed',
+              employee_department__name: 'test 4',
+              employee_designation__title: 'Senior Software Engineer',
+            },
+          ],
+        },
+      };
+
+      const employeeConfig = getDropdownConfig('employee');
+      expect(employeeConfig).toBeDefined();
+      expect(employeeConfig.apiKey).toBe('employee');
+      expect(employeeConfig.responseKey).toBe('employees');
+      expect(employeeConfig.pageParam).toBe('employees_page');
+      expect(employeeConfig.searchParam).toBe('employee_search');
+
+      const parsed = parseDropdownOptions(mockUtilsResponse, employeeConfig);
+      expect(parsed).toHaveLength(2);
+      expect(parsed[0].value).toBe('TCL99999');
+      expect(parsed[0].label).toContain('TCL Informatix Ltd Admin');
+      expect(parsed[0].label).toContain('(TCL99999)');
+      expect(parsed[0].label).toContain('- test-1');
+
+      expect(parsed[1].value).toBe('TCL88888');
+      expect(parsed[1].label).toContain('Bilkis Ahmed');
+      expect(parsed[1].label).toContain('(TCL88888)');
+      expect(parsed[1].label).toContain('- Senior Software Engineer');
+    });
+  });
 });

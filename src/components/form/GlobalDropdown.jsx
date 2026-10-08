@@ -51,6 +51,9 @@ export default function GlobalDropdown({
 
   const {
     options: fetchedOptions,
+    hasMore,
+    nextUrl,
+    fetchOptions,
     isLoading,
     config,
   } = useDropdownSource(type, {
@@ -63,6 +66,10 @@ export default function GlobalDropdown({
   const resolvedLabel = label !== undefined ? label : config.label;
   const resolvedPlaceholder = placeholder !== undefined ? placeholder : (config.placeholder || 'Select...');
   const resolvedDisabled = disabled || (Boolean(config.requiresCompany) && !companyId);
+
+  const resolvedHasMore = rest.hasMore !== undefined ? rest.hasMore : hasMore;
+  const resolvedNextUrl = rest.nextUrl !== undefined ? rest.nextUrl : nextUrl;
+  const resolvedFetchOptions = rest.fetchOptions !== undefined ? rest.fetchOptions : fetchOptions;
 
   // Standardize change event handler so it accepts both (e) with e.target.value or raw (value)
   const handleChange = (e, opt) => {
@@ -92,6 +99,9 @@ export default function GlobalDropdown({
         isInvalid={isInvalid}
         loading={isLoading}
         showIcon={false}
+        hasMore={resolvedHasMore}
+        nextUrl={resolvedNextUrl}
+        fetchOptions={resolvedFetchOptions}
         {...rest}
       />
 

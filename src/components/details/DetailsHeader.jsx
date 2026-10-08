@@ -1,11 +1,10 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Row, Col, Dropdown } from 'react-bootstrap';
 import BackButton from '@/components/ui/BackButton';
 import AppButton from '@/components/ui/AppButton';
 import StatusBadge from '@/components/ui/StatusBadge';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import { partitionActions } from './resolveAction';
 
 /**
@@ -39,21 +38,36 @@ export default function DetailsHeader({
     return partitionActions(actions, { record, can, handlers });
   }, [actions, record, can, handlers]);
 
+  const richActionItems = useMemo(() => {
+    return dropdownActions.map((act) => ({
+      label: act.label,
+      icon: act.icon,
+      iconVariant: act.variant === 'danger' ? 'danger' : act.variant || 'secondary',
+      onClick: act.handler,
+      disabled: actionLoading,
+    }));
+  }, [dropdownActions, actionLoading]);
+
   return (
-    <div className="details-header mb-3">
-      <Row className="align-items-center g-2">
-        <Col className="d-flex align-items-center gap-2">
-          {backUrl && <BackButton href={typeof backUrl === 'string' ? backUrl : undefined} onClick={typeof backUrl === 'function' ? backUrl : undefined} />}
+    <div className="page-title-box align-items-center pt-3 pb-2 mb-3">
+      <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 w-100">
+        <div className="d-flex align-items-center gap-2 min-w-0">
+          {backUrl && (
+            <BackButton
+              href={typeof backUrl === 'string' ? backUrl : undefined}
+              onClick={typeof backUrl === 'function' ? backUrl : undefined}
+            />
+          )}
           <div>
             {subtitle && <div className="text-muted small fw-medium">{subtitle}</div>}
-            <div className="d-flex align-items-center gap-2">
+            <div className="d-flex align-items-center gap-2 flex-wrap">
               <h4 className="mb-0 fw-bold">{title}</h4>
-              {status && <StatusBadge status={status} />}
+              {status && <StatusBadge value={status} />}
             </div>
           </div>
-        </Col>
+        </div>
 
-        <Col xs="auto" className="d-flex align-items-center gap-2">
+        <div className="d-flex align-items-center gap-2 ms-auto flex-wrap">
           {/* Primary Outside Actions */}
           {primaryActions.map((act) => (
             <AppButton
@@ -67,36 +81,21 @@ export default function DetailsHeader({
             </AppButton>
           ))}
 
-          {/* Dropdown Menu Actions */}
-          {dropdownActions.length > 0 && (
-            <Dropdown align="end">
-              <Dropdown.Toggle
-                variant="outline-secondary"
-                id="dropdown-details-actions"
-                disabled={actionLoading}
-                className="d-flex align-items-center gap-1"
-              >
-                <span>Actions</span>
-              </Dropdown.Toggle>
-
-              <Dropdown.Menu>
-                {dropdownActions.map((act) => (
-                  <Dropdown.Item
-                    key={act.key}
-                    onClick={act.handler}
-                    className={`d-flex align-items-center gap-2 ${act.variant === 'danger' ? 'text-danger' : ''}`}
-                  >
-                    {act.icon && <IconifyIcon icon={act.icon} />}
-                    <span>{act.label}</span>
-                  </Dropdown.Item>
-                ))}
-              </Dropdown.Menu>
-            </Dropdown>
+          {/* Styled Rich Dropdown Menu Actions */}
+          {richActionItems.length > 0 && (
+            <RichActionDropdown
+              label="Actions"
+              icon="solar:menu-dots-bold"
+              variant="outline-secondary"
+              size="sm"
+              disabled={actionLoading}
+              items={richActionItems}
+            />
           )}
 
           {children}
-        </Col>
-      </Row>
+        </div>
+      </div>
     </div>
   );
 }

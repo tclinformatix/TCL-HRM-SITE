@@ -186,12 +186,12 @@ const UniversalSearchableDropdown = ({
         } else {
           loadData('', 1)
         }
-      } else if (!searchTerm && mappedOptions.length > 0) {
+      } else if (!searchTerm && mappedOptions.length > 0 && localPage === 1) {
         setLocalHasMore(Boolean(hasMore))
         if (nextUrl) setLocalNextUrl(nextUrl)
       }
     }
-  }, [isOpen, fetchOptions, loadData, mappedOptions, hasMore, nextUrl, searchTerm])
+  }, [isOpen, fetchOptions, loadData, mappedOptions, hasMore, nextUrl, searchTerm, localPage])
 
   // Reset local state when dropdown is closed
   useEffect(() => {
@@ -415,8 +415,9 @@ const UniversalSearchableDropdown = ({
     // Surface the pre-selected option only when not actively searching. Otherwise a
     // search that matches nothing would still list the current selection as if it were
     // a result — the menu must be empty when the query finds nothing.
-    if (!searchTerm && mappedInitialOption && !finalOptions.some(opt => String(opt.value) === String(mappedInitialOption.value))) {
-      finalOptions.unshift(mappedInitialOption)
+    const activeSelectedOpt = mappedInitialOption || (!isMulti && selected ? selected : null);
+    if (!searchTerm && activeSelectedOpt && !finalOptions.some(opt => String(opt.value) === String(activeSelectedOpt.value))) {
+      finalOptions.unshift(activeSelectedOpt)
     }
 
     let filtered = finalOptions.filter((opt) => {

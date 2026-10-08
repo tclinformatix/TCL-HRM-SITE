@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getDropdownConfig, parseDropdownOptions } from '@/config/dropdownRegistry';
 
@@ -104,6 +104,27 @@ export function useDropdownSource(type, {
     refetchOnWindowFocus: false,
   });
 
+  // Extract target pagination metadata from rawData
+  const targetData = useMemo(() => {
+    if (!rawData) return null;
+    if (config.responseKey && rawData[config.responseKey] !== undefined) {
+      return rawData[config.responseKey];
+    }
+    return rawData;
+  }, [rawData, config.responseKey]);
+
+  const nextUrl = useMemo(() => {
+    return targetData?.next || rawData?.next || null;
+  }, [targetData, rawData]);
+
+  const hasMore = useMemo(() => {
+    if (nextUrl) return true;
+    if (typeof targetData?.count === 'number' && Array.isArray(targetData?.results)) {
+      return targetData.count > targetData.results.length;
+    }
+    return false;
+  }, [nextUrl, targetData]);
+
   // Parse and normalize into [{ value, label, raw }]
   const formattedOptions = useMemo(() => {
     if (hasDirectOptions) {
@@ -113,9 +134,94 @@ export function useDropdownSource(type, {
     return parseDropdownOptions(rawData, config);
   }, [hasDirectOptions, directOptions, rawData, config]);
 
+  // Pagination fetcher function compatible with UniversalSearchableDropdown
+  const fetchOptions = useCallback(
+    async (searchTerm, page, currentNextUrl) => {
+      if (!utilsApi) {
+        return { results: [], next: null, hasMore: false };
+      }
+
+      if (isStatic) {
+        return {
+          results: formattedOptions,
+          next: null,
+          hasMore: false,
+        };
+      }
+
+      const params = {};
+      if (config.apiKey) {
+        params[config.apiKey] = 'true';
+      }
+      if (companyId) {
+        params.company_id = companyId;
+      }
+      if (config.optionalDependencies && dependencies) {
+        Object.entries(config.optionalDependencies).forEach(([depKey, apiKey]) => {
+          const val = dependencies[depKey];
+          if (val !== undefined && val !== null && val !== '') {
+            params[apiKey] = val;
+          }
+        });
+      }
+
+      // If currentNextUrl is provided (e.g. from UniversalSearchableDropdown's load more),
+      // extract query parameters from it to ensure exact backend pagination contract
+      if (currentNextUrl) {
+        try {
+          const parsed = new URL(currentNextUrl, 'http://localhost');
+          parsed.searchParams.forEach((val, key) => {
+            params[key] = val;
+          });
+        } catch (_) { }
+      }
+
+      const searchParamKey = config.searchParam || (config.apiKey ? `${config.apiKey}_search` : 'search');
+      if (searchTerm && searchParamKey) {
+        params[searchParamKey] = searchTerm.trim();
+      }
+
+      const pageParamKey = config.pageParam || (config.apiKey ? `${config.apiKey}s_page` : 'page');
+      if (page && pageParamKey && !currentNextUrl) {
+        params[pageParamKey] = page;
+      }
+
+      try {
+        const res = await utilsApi(params);
+        const parsedResults = parseDropdownOptions(res, config);
+        const resTarget = (config.responseKey && res?.[config.responseKey]) || res;
+        const newNext = resTarget?.next || res?.next || null;
+        const nextHasMore = Boolean(
+          newNext ||
+          (typeof resTarget?.count === 'number' &&
+            Array.isArray(resTarget?.results) &&
+            resTarget.count > (page * resTarget.results.length))
+        );
+
+        return {
+          results: parsedResults,
+          next: newNext,
+          hasMore: nextHasMore,
+          count: resTarget?.count,
+        };
+      } catch (err) {
+        console.error(`[useDropdownSource] Error fetching options for ${type}:`, err);
+        return {
+          results: [],
+          next: null,
+          hasMore: false,
+        };
+      }
+    },
+    [utilsApi, isStatic, config, companyId, dependencies, type, formattedOptions]
+  );
+
   return {
     options: formattedOptions,
     rawData,
+    hasMore,
+    nextUrl,
+    fetchOptions: (!isStatic && !hasDirectOptions && typeof utilsApi === 'function') ? fetchOptions : null,
     isLoading: queryEnabled ? queryLoading : false,
     isFetching,
     error,

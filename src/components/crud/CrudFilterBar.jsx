@@ -27,6 +27,7 @@ export default function CrudFilterBar({
   onOpenHistory,
   extraFilters = null,
   extraActions = null,
+  defaultCollapsed = true,
 }) {
   const filterKeys = config.filterKeys || [];
 
@@ -63,6 +64,7 @@ export default function CrudFilterBar({
       appliedFilters={appliedFilters}
       onRemoveFilter={(key) => onFilterChange?.(key, '')}
       onClearFilters={onResetFilters}
+      defaultCollapsed={defaultCollapsed}
     >
       <Row className="align-items-end g-2">
         {/* 1. Global Company Selector */}
@@ -104,19 +106,17 @@ export default function CrudFilterBar({
 
         {/* 3. Extra Custom Filters */}
         {extraFilters}
-
-        {/* 4. Action Buttons (Create, History, Extra) */}
-        <Col xs={12} className="ms-auto text-end">
-          <FilterActionButtons
-            showCreate={canCreate}
-            onCreate={onCreateClick}
-            createLabel={`Create ${config.modelName || 'Record'}`}
-            showHistory={canAuditViewModel}
-            onHistory={onOpenHistory}
-            postActions={extraActions}
-          />
-        </Col>
       </Row>
+
+      {/* 4. Action Buttons (Direct child of FilterContainer so action extractor places it below cleanly) */}
+      <FilterActionButtons
+        showCreate={canCreate}
+        onCreate={onCreateClick}
+        createLabel={`Create ${config.modelName || 'Record'}`}
+        showHistory={canAuditViewModel}
+        onHistory={onOpenHistory}
+        postActions={extraActions}
+      />
     </FilterContainer>
   );
 }
