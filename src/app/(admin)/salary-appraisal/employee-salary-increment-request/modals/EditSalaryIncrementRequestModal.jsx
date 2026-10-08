@@ -26,6 +26,7 @@ const EditSalaryIncrementRequestModal = ({
     submitting = false,
 }) => {
     const [formData, setFormData] = useState({
+        final_amount: '',
         increment_percentage: '',
         final_designation: '',
         final_salary_structure: '',
@@ -40,7 +41,19 @@ const EditSalaryIncrementRequestModal = ({
     // Prepopulate form state from record
     useEffect(() => {
         if (show && record) {
+            const base = parseFloat(record?.current_salary || 0);
+            const pct = record.increment_percentage !== undefined && record.increment_percentage !== null
+                ? parseFloat(record.increment_percentage)
+                : 0;
+            const computedFinal =
+                base > 0 && pct > 0
+                    ? (base * (1 + pct / 100)).toFixed(2)
+                    : record?.final_salary
+                    ? String(parseFloat(record.final_salary))
+                    : '';
+
             setFormData({
+                final_amount: computedFinal,
                 increment_percentage: record.increment_percentage !== undefined && record.increment_percentage !== null
                     ? String(record.increment_percentage)
                     : '',
@@ -54,29 +67,59 @@ const EditSalaryIncrementRequestModal = ({
         }
     }, [show, record]);
 
+    const baseSalary = useMemo(() => {
+        return parseFloat(record?.current_salary || 0);
+    }, [record?.current_salary]);
+
+    const handleFinalAmountChange = (val) => {
+        const parsed = parseFloat(val);
+        const base = baseSalary;
+        let pct = '';
+        if (base > 0 && !isNaN(parsed) && parsed > base) {
+            pct = (((parsed - base) / base) * 100).toFixed(2);
+        }
+        setFormData((prev) => ({
+            ...prev,
+            final_amount: val,
+            increment_percentage: pct,
+        }));
+    };
+
+    const finalAmountError = useMemo(() => {
+        if (!formData.final_amount) return '';
+        const parsed = parseFloat(formData.final_amount);
+        if (isNaN(parsed) || parsed <= 0) {
+            return 'Please enter a valid final amount greater than 0.';
+        }
+        if (baseSalary > 0 && parsed <= baseSalary) {
+            return `Final amount must be greater than current salary (${formatCurrency(baseSalary)}) for an increment.`;
+        }
+        return '';
+    }, [formData.final_amount, baseSalary]);
+
     // Live Calculation of Increment & Final Salary
     const calculation = useMemo(() => {
-        const base = parseFloat(record?.current_salary || 0);
+        const base = baseSalary;
+        const parsedFinal = parseFloat(formData.final_amount);
         const pct = parseFloat(formData.increment_percentage);
 
-        if (isNaN(pct) || pct < 0 || isNaN(base) || base <= 0) {
+        if (isNaN(parsedFinal) || parsedFinal <= base || isNaN(pct) || pct <= 0 || base <= 0) {
             return {
                 baseSalary: base,
                 incrementAmount: 0,
                 finalSalary: base,
-                isValidPct: !isNaN(pct) && pct >= 0,
+                isValidPct: false,
             };
         }
 
-        const incAmount = (base * pct) / 100;
-        const total = base + incAmount;
+        const incAmount = parsedFinal - base;
         return {
             baseSalary: base,
             incrementAmount: incAmount,
-            finalSalary: total,
+            finalSalary: parsedFinal,
             isValidPct: true,
         };
-    }, [record?.current_salary, formData.increment_percentage]);
+    }, [baseSalary, formData.final_amount, formData.increment_percentage]);
 
     // Cascading dropdown configuration using shared dropdown configs
     const dropdownConfig = useMemo(
@@ -102,12 +145,15 @@ const EditSalaryIncrementRequestModal = ({
                 label: 'Proposed Working Location',
                 value: formData.final_working_location,
                 dependsOn: 'company',
+                queryParamKey: 'location_id',
             },
             department: {
                 ...DEPARTMENT_DROPDOWN_CONFIG,
                 label: 'Proposed Department',
                 value: formData.final_department,
                 dependsOn: 'company',
+                optionalDependsOn: 'location',
+                queryParamKey: 'department_id',
             },
         }),
         [
@@ -131,8 +177,16 @@ const EditSalaryIncrementRequestModal = ({
     const departmentField = fields.find((f) => f.apiKey === 'department');
 
     const validate = () => {
-        if (!formData.increment_percentage || isNaN(formData.increment_percentage) || Number(formData.increment_percentage) < 0) {
-            showToast('Please enter a valid increment percentage (>= 0)', 'warning');
+        if (!formData.final_amount || parseFloat(formData.final_amount) <= 0) {
+            showToast('Please enter a valid final amount', 'warning');
+            return false;
+        }
+        if (baseSalary > 0 && parseFloat(formData.final_amount) <= baseSalary) {
+            showToast(`Final amount must be greater than current salary (${formatCurrency(baseSalary)})`, 'warning');
+            return false;
+        }
+        if (!formData.increment_percentage || isNaN(formData.increment_percentage) || Number(formData.increment_percentage) <= 0) {
+            showToast('Please enter a final amount that results in an increment', 'warning');
             return false;
         }
         if (!formData.effective_from) {
@@ -198,65 +252,63 @@ const EditSalaryIncrementRequestModal = ({
                         </div>
                         <div className="text-end">
                             <span className="text-muted fs-11 text-uppercase fw-semibold d-block">
-                                Current Structure
+                                Reference Status
                             </span>
-                            <span className="fw-medium text-dark fs-13">
-                                {record?.current_salary_structure_details?.structure_name || '—'}
+                            <span className="badge bg-secondary-subtle text-secondary fs-12">
+                                {record?.status_display || record?.status || 'Draft'}
                             </span>
                         </div>
                     </div>
                 </Col>
 
-                {/* 2. Increment Percentage Input */}
+                {/* 2. Final Amount & Increment Percentage Inputs */}
+                <Col md={6}>
+                    <Form.Group>
+                        <Form.Label className="fw-semibold fs-12">
+                            Final Amount (৳) <span className="text-danger">*</span>
+                        </Form.Label>
+                        <Form.Control
+                            type="number"
+                            step="0.01"
+                            min="0.01"
+                            placeholder={
+                                baseSalary > 0
+                                    ? `e.g. ${baseSalary + 1000}`
+                                    : 'Enter final amount'
+                            }
+                            value={formData.final_amount}
+                            onChange={(e) => handleFinalAmountChange(e.target.value)}
+                            disabled={submitting}
+                            required
+                            isInvalid={Boolean(finalAmountError)}
+                        />
+                        {finalAmountError && (
+                            <Form.Control.Feedback type="invalid" className="fs-12">
+                                {finalAmountError}
+                            </Form.Control.Feedback>
+                        )}
+                    </Form.Group>
+                </Col>
+
                 <Col md={6}>
                     <Form.Group>
                         <Form.Label className="fw-semibold fs-12">
                             Increment Percentage (%) <span className="text-danger">*</span>
                         </Form.Label>
-                        <div className="input-group">
-                            <Form.Control
-                                type="number"
-                                step="0.01"
-                                min="0"
-                                max="100"
-                                placeholder="e.g. 10.00"
-                                value={formData.increment_percentage}
-                                onChange={(e) =>
-                                    setFormData((prev) => ({
-                                        ...prev,
-                                        increment_percentage: e.target.value,
-                                    }))
-                                }
-                                required
-                            />
-                            <span className="input-group-text">%</span>
-                        </div>
-                    </Form.Group>
-                </Col>
-
-                {/* 3. Effective From */}
-                <Col md={6}>
-                    <Form.Group>
-                        <Form.Label className="fw-semibold fs-12">
-                            Effective From <span className="text-danger">*</span>
-                        </Form.Label>
-                        <UniversalDatePicker
-                            name="effective_from"
-                            value={formData.effective_from}
-                            min="today"
-                            onChange={(e) => {
-                                const val = e?.target ? e.target.value : e;
-                                setFormData((prev) => ({
-                                    ...prev,
-                                    effective_from: val,
-                                }));
-                            }}
-                            required
+                        <Form.Control
+                            type="text"
+                            value={formData.increment_percentage ? `${formData.increment_percentage}%` : ''}
+                            placeholder="0.00%"
+                            disabled
+                            className="bg-light font-monospace fw-semibold"
                         />
+                        <Form.Text className="text-muted fs-11">
+                            Calculated automatically from final amount
+                        </Form.Text>
                     </Form.Group>
                 </Col>
 
-                {/* 4. Live Salary Increment Preview Card */}
+                {/* 3. Live Salary Increment Preview Card */}
                 {calculation.isValidPct && calculation.baseSalary > 0 && (
                     <Col md={12}>
                         <div className="p-2 px-3 border border-success-subtle rounded-2 bg-success-subtle bg-opacity-25 d-flex align-items-center justify-content-between flex-wrap gap-2">
@@ -276,7 +328,7 @@ const EditSalaryIncrementRequestModal = ({
                     </Col>
                 )}
 
-                {/* 5. Proposed Designation & Salary Structure */}
+                {/* 4. Proposed Designation & Salary Structure */}
                 <Col md={6}>
                     <UniversalSearchableDropdown
                         label="Proposed Designation"
@@ -298,7 +350,7 @@ const EditSalaryIncrementRequestModal = ({
                         }}
                         placeholder="Search & select designation..."
                         showIcon={false}
-                        disabled={designationField?.disabled}
+                        disabled={designationField?.disabled || !activeCompanyId}
                         hasMore={designationField?.hasMore}
                         nextUrl={designationField?.nextUrl}
                     />
@@ -324,13 +376,13 @@ const EditSalaryIncrementRequestModal = ({
                         }}
                         placeholder="Search & select structure..."
                         showIcon={false}
-                        disabled={salaryStructureField?.disabled}
+                        disabled={salaryStructureField?.disabled || !activeCompanyId}
                         hasMore={salaryStructureField?.hasMore}
                         nextUrl={salaryStructureField?.nextUrl}
                     />
                 </Col>
 
-                {/* 6. Proposed Location & Department */}
+                {/* 5. Proposed Location & Department */}
                 <Col md={6}>
                     <UniversalSearchableDropdown
                         label="Proposed Working Location"
@@ -351,12 +403,12 @@ const EditSalaryIncrementRequestModal = ({
                             setFormData((prev) => ({
                                 ...prev,
                                 final_working_location: val,
-                                final_department: '', // Clear department selection when location changes
+                                final_department: '',
                             }));
                         }}
                         placeholder="Search & select location..."
                         showIcon={false}
-                        disabled={locationField?.disabled}
+                        disabled={locationField?.disabled || !activeCompanyId}
                         hasMore={locationField?.hasMore}
                         nextUrl={locationField?.nextUrl}
                     />
@@ -382,10 +434,32 @@ const EditSalaryIncrementRequestModal = ({
                         }}
                         placeholder="Search & select department..."
                         showIcon={false}
-                        disabled={departmentField?.disabled}
+                        disabled={departmentField?.disabled || !activeCompanyId}
                         hasMore={departmentField?.hasMore}
                         nextUrl={departmentField?.nextUrl}
                     />
+                </Col>
+
+                {/* 6. Effective From */}
+                <Col md={12}>
+                    <Form.Group>
+                        <Form.Label className="fw-semibold fs-12">
+                            Effective From <span className="text-danger">*</span>
+                        </Form.Label>
+                        <UniversalDatePicker
+                            name="effective_from"
+                            value={formData.effective_from}
+                            min="today"
+                            onChange={(e) => {
+                                const val = e?.target ? e.target.value : e;
+                                setFormData((prev) => ({
+                                    ...prev,
+                                    effective_from: val,
+                                }));
+                            }}
+                            required
+                        />
+                    </Form.Group>
                 </Col>
 
                 {/* 7. Remarks */}
