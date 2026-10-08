@@ -1,12 +1,19 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { employeeSalaryIncrementRequestApi } from '../utils/employeeSalaryIncrementRequestApi';
+import {
+    DESIGNATION_DROPDOWN_CONFIG,
+    SALARY_STRUCTURE_DROPDOWN_CONFIG,
+    LOCATION_DROPDOWN_CONFIG,
+    DEPARTMENT_DROPDOWN_CONFIG,
+} from '@/utils/dropdownConfigs';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 
@@ -25,7 +32,6 @@ const EditSalaryIncrementRequestModal = ({
         final_working_location: '',
         final_department: '',
         effective_from: '',
-        effective_to: '',
         remarks: '',
     });
 
@@ -43,7 +49,6 @@ const EditSalaryIncrementRequestModal = ({
                 final_working_location: record.final_working_location ? String(record.final_working_location) : '',
                 final_department: record.final_department ? String(record.final_department) : '',
                 effective_from: record.effective_from || '',
-                effective_to: record.effective_to || '',
                 remarks: record.remarks || '',
             });
         }
@@ -73,107 +78,57 @@ const EditSalaryIncrementRequestModal = ({
         };
     }, [record?.current_salary, formData.increment_percentage]);
 
-    // Fetch helper: Designations
-    const fetchDesignations = useCallback(
-        async (search = '', page = 1) => {
-            try {
-                const params = {
-                    designation: 'true',
-                    company_id: activeCompanyId,
-                    designations_page: page,
-                };
-                if (search.trim()) params.designation_search = search.trim();
-                const res = await employeeSalaryIncrementRequestApi.getUtils(params);
-                const items = res?.designations?.results || [];
-                const mapped = items.map((d) => ({
-                    value: String(d.id),
-                    label: d.title + (d.designation_code ? ` (${d.designation_code})` : ''),
-                }));
-                return { results: mapped, next: res?.designations?.next };
-            } catch (err) {
-                console.error(err);
-                return { results: [], next: null };
-            }
-        },
-        [activeCompanyId]
+    // Cascading dropdown configuration using shared dropdown configs
+    const dropdownConfig = useMemo(
+        () => ({
+            company: {
+                value: activeCompanyId,
+                queryParamKey: 'company_id',
+            },
+            designation: {
+                ...DESIGNATION_DROPDOWN_CONFIG,
+                label: 'Proposed Designation',
+                value: formData.final_designation,
+                dependsOn: 'company',
+            },
+            salary_structure: {
+                ...SALARY_STRUCTURE_DROPDOWN_CONFIG,
+                label: 'Proposed Salary Structure',
+                value: formData.final_salary_structure,
+                dependsOn: 'company',
+            },
+            location: {
+                ...LOCATION_DROPDOWN_CONFIG,
+                label: 'Proposed Working Location',
+                value: formData.final_working_location,
+                dependsOn: 'company',
+            },
+            department: {
+                ...DEPARTMENT_DROPDOWN_CONFIG,
+                label: 'Proposed Department',
+                value: formData.final_department,
+                dependsOn: 'company',
+            },
+        }),
+        [
+            activeCompanyId,
+            formData.final_designation,
+            formData.final_salary_structure,
+            formData.final_working_location,
+            formData.final_department,
+        ]
     );
 
-    // Fetch helper: Salary Structures
-    const fetchSalaryStructures = useCallback(
-        async (search = '', page = 1) => {
-            try {
-                const params = {
-                    salary_structure: 'true',
-                    company_id: activeCompanyId,
-                    salary_structure_page: page,
-                };
-                if (search.trim()) params.salary_structure_search = search.trim();
-                const res = await employeeSalaryIncrementRequestApi.getUtils(params);
-                const items = res?.salary_structure?.results || [];
-                const mapped = items.map((s) => ({
-                    value: String(s.id),
-                    label:
-                        s.structure_name +
-                        (s.base_salary ? ` (Base: ৳${Number(s.base_salary).toLocaleString()})` : ''),
-                }));
-                return { results: mapped, next: res?.salary_structure?.next };
-            } catch (err) {
-                console.error(err);
-                return { results: [], next: null };
-            }
-        },
-        [activeCompanyId]
+    const { fields } = useDependencyDropdowns(
+        employeeSalaryIncrementRequestApi.getUtils,
+        dropdownConfig,
+        { syncUrl: false }
     );
 
-    // Fetch helper: Locations
-    const fetchLocations = useCallback(
-        async (search = '', page = 1) => {
-            try {
-                const params = {
-                    location: 'true',
-                    company_id: activeCompanyId,
-                    locations_page: page,
-                };
-                if (search.trim()) params.location_search = search.trim();
-                const res = await employeeSalaryIncrementRequestApi.getUtils(params);
-                const items = res?.locations?.results || [];
-                const mapped = items.map((l) => ({
-                    value: String(l.id),
-                    label: l.name + (l.location_code ? ` (${l.location_code})` : ''),
-                }));
-                return { results: mapped, next: res?.locations?.next };
-            } catch (err) {
-                console.error(err);
-                return { results: [], next: null };
-            }
-        },
-        [activeCompanyId]
-    );
-
-    // Fetch helper: Departments
-    const fetchDepartments = useCallback(
-        async (search = '', page = 1) => {
-            try {
-                const params = {
-                    department: 'true',
-                    company_id: activeCompanyId,
-                    departments_page: page,
-                };
-                if (search.trim()) params.department_search = search.trim();
-                const res = await employeeSalaryIncrementRequestApi.getUtils(params);
-                const items = res?.departments?.results || [];
-                const mapped = items.map((d) => ({
-                    value: String(d.id),
-                    label: d.name + (d.location__name ? ` • ${d.location__name}` : ''),
-                }));
-                return { results: mapped, next: res?.departments?.next };
-            } catch (err) {
-                console.error(err);
-                return { results: [], next: null };
-            }
-        },
-        [activeCompanyId]
-    );
+    const designationField = fields.find((f) => f.apiKey === 'designation');
+    const salaryStructureField = fields.find((f) => f.apiKey === 'salary_structure');
+    const locationField = fields.find((f) => f.apiKey === 'location');
+    const departmentField = fields.find((f) => f.apiKey === 'department');
 
     const validate = () => {
         if (!formData.increment_percentage || isNaN(formData.increment_percentage) || Number(formData.increment_percentage) < 0) {
@@ -214,7 +169,6 @@ const EditSalaryIncrementRequestModal = ({
             final_working_location: Number(formData.final_working_location),
             final_department: Number(formData.final_department),
             effective_from: formData.effective_from,
-            effective_to: formData.effective_to || null,
             remarks: formData.remarks || '',
         });
     };
@@ -280,8 +234,8 @@ const EditSalaryIncrementRequestModal = ({
                     </Form.Group>
                 </Col>
 
-                {/* 3. Effective Dates */}
-                <Col md={3}>
+                {/* 3. Effective From */}
+                <Col md={6}>
                     <Form.Group>
                         <Form.Label className="fw-semibold fs-12">
                             Effective From <span className="text-danger">*</span>
@@ -298,25 +252,6 @@ const EditSalaryIncrementRequestModal = ({
                                 }));
                             }}
                             required
-                        />
-                    </Form.Group>
-                </Col>
-                <Col md={3}>
-                    <Form.Group>
-                        <Form.Label className="fw-semibold fs-12 text-muted">
-                            Effective To (Optional)
-                        </Form.Label>
-                        <UniversalDatePicker
-                            name="effective_to"
-                            value={formData.effective_to}
-                            min={formData.effective_from || 'today'}
-                            onChange={(e) => {
-                                const val = e?.target ? e.target.value : e;
-                                setFormData((prev) => ({
-                                    ...prev,
-                                    effective_to: val,
-                                }));
-                            }}
                         />
                     </Form.Group>
                 </Col>
@@ -346,7 +281,8 @@ const EditSalaryIncrementRequestModal = ({
                     <UniversalSearchableDropdown
                         label="Proposed Designation"
                         required
-                        fetchOptions={fetchDesignations}
+                        options={designationField?.options || []}
+                        fetchOptions={designationField?.fetchOptions}
                         initialOption={
                             record?.final_designation_details
                                 ? {
@@ -362,13 +298,17 @@ const EditSalaryIncrementRequestModal = ({
                         }}
                         placeholder="Search & select designation..."
                         showIcon={false}
+                        disabled={designationField?.disabled}
+                        hasMore={designationField?.hasMore}
+                        nextUrl={designationField?.nextUrl}
                     />
                 </Col>
                 <Col md={6}>
                     <UniversalSearchableDropdown
                         label="Proposed Salary Structure"
                         required
-                        fetchOptions={fetchSalaryStructures}
+                        options={salaryStructureField?.options || []}
+                        fetchOptions={salaryStructureField?.fetchOptions}
                         initialOption={
                             record?.final_salary_structure_details
                                 ? {
@@ -384,6 +324,9 @@ const EditSalaryIncrementRequestModal = ({
                         }}
                         placeholder="Search & select structure..."
                         showIcon={false}
+                        disabled={salaryStructureField?.disabled}
+                        hasMore={salaryStructureField?.hasMore}
+                        nextUrl={salaryStructureField?.nextUrl}
                     />
                 </Col>
 
@@ -392,7 +335,8 @@ const EditSalaryIncrementRequestModal = ({
                     <UniversalSearchableDropdown
                         label="Proposed Working Location"
                         required
-                        fetchOptions={fetchLocations}
+                        options={locationField?.options || []}
+                        fetchOptions={locationField?.fetchOptions}
                         initialOption={
                             record?.final_working_location_details
                                 ? {
@@ -404,17 +348,25 @@ const EditSalaryIncrementRequestModal = ({
                         value={formData.final_working_location}
                         onChange={(e) => {
                             const val = e?.target ? e.target.value : e;
-                            setFormData((prev) => ({ ...prev, final_working_location: val }));
+                            setFormData((prev) => ({
+                                ...prev,
+                                final_working_location: val,
+                                final_department: '', // Clear department selection when location changes
+                            }));
                         }}
                         placeholder="Search & select location..."
                         showIcon={false}
+                        disabled={locationField?.disabled}
+                        hasMore={locationField?.hasMore}
+                        nextUrl={locationField?.nextUrl}
                     />
                 </Col>
                 <Col md={6}>
                     <UniversalSearchableDropdown
                         label="Proposed Department"
                         required
-                        fetchOptions={fetchDepartments}
+                        options={departmentField?.options || []}
+                        fetchOptions={departmentField?.fetchOptions}
                         initialOption={
                             record?.final_department_details
                                 ? {
@@ -430,6 +382,9 @@ const EditSalaryIncrementRequestModal = ({
                         }}
                         placeholder="Search & select department..."
                         showIcon={false}
+                        disabled={departmentField?.disabled}
+                        hasMore={departmentField?.hasMore}
+                        nextUrl={departmentField?.nextUrl}
                     />
                 </Col>
 

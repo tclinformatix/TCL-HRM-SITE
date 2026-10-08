@@ -188,8 +188,15 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             optionals.forEach((optKey) => {
                 const parentConf = configRef.current[optKey];
                 const parentVal = depValuesRef.current[optKey];
-                if (parentConf && parentConf.queryParamKey && parentVal) {
-                    paramsObj[parentConf.queryParamKey] = parentVal;
+                if (parentConf && parentVal) {
+                    const paramKey =
+                        fieldConf.optionalQueryParamKey?.[optKey] ||
+                        parentConf.filterParamKey ||
+                        (parentConf.queryParamKey === 'final_working_location' ? 'location_id' : parentConf.queryParamKey) ||
+                        (optKey === 'location' ? 'location_id' : optKey);
+                    if (paramKey) {
+                        paramsObj[paramKey] = parentVal;
+                    }
                 }
             });
         }

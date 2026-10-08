@@ -147,9 +147,11 @@ export const salaryIncrementManagementApi = {
             final_working_location: Number(data.final_working_location),
             final_department: Number(data.final_department),
             effective_from: data.effective_from,
-            effective_to: data.effective_to || null,
             remarks: data.remarks || '',
         };
+        if (data.effective_to) {
+            payload.effective_to = data.effective_to;
+        }
 
         const response = await fetch(
             `${API_BASE_URL}/api/salary_appraisal/salary-increment-management/create/`,
@@ -175,7 +177,7 @@ export const salaryIncrementManagementApi = {
             final_working_location: Number(data.final_working_location),
             final_department: Number(data.final_department),
             effective_from: data.effective_from,
-            effective_to: data.effective_to || null,
+            ...(data.effective_to !== undefined ? { effective_to: data.effective_to } : {}),
             ...(data.remarks !== undefined ? { remarks: data.remarks || '' } : {}),
         };
 

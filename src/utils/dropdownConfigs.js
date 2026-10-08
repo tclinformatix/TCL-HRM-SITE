@@ -47,7 +47,8 @@ export const SALARY_STRUCTURE_DROPDOWN_CONFIG = {
 export const LOCATION_DROPDOWN_CONFIG = {
     apiKey: 'location',
     responseKey: 'locations',
-    queryParamKey: 'final_working_location',
+    queryParamKey: 'location_id',
+    filterParamKey: 'location_id',
     searchParam: 'location_search',
     pageParam: 'locations_page',
     label: 'Working Location',
@@ -58,7 +59,8 @@ export const LOCATION_DROPDOWN_CONFIG = {
 export const DEPARTMENT_DROPDOWN_CONFIG = {
     apiKey: 'department',
     responseKey: 'departments',
-    queryParamKey: 'final_department',
+    queryParamKey: 'department_id',
+    optionalDependsOn: 'location',
     searchParam: 'department_search',
     pageParam: 'departments_page',
     label: 'Department',

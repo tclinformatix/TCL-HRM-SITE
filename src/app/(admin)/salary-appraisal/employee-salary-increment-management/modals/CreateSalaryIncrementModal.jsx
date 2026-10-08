@@ -28,7 +28,6 @@ const INITIAL_FORM = {
     final_working_location: '',
     final_department: '',
     effective_from: '',
-    effective_to: '',
     remarks: '',
 };
 
@@ -82,11 +81,14 @@ const CreateSalaryIncrementModal = ({
                 ...LOCATION_DROPDOWN_CONFIG,
                 value: formData.final_working_location,
                 dependsOn: 'company',
+                queryParamKey: 'location_id',
             },
             department: {
                 ...DEPARTMENT_DROPDOWN_CONFIG,
                 value: formData.final_department,
                 dependsOn: 'company',
+                optionalDependsOn: 'location',
+                queryParamKey: 'department_id',
             },
         }),
         [selectedCompany, formData.employee, formData.final_designation, formData.final_salary_structure, formData.final_working_location, formData.final_department]
@@ -100,11 +102,11 @@ const CreateSalaryIncrementModal = ({
         syncUrl: false,
     });
 
-    const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
-    const designationField = fields.find((f) => f.queryParamKey === 'final_designation');
-    const salaryStructureField = fields.find((f) => f.queryParamKey === 'final_salary_structure');
-    const locationField = fields.find((f) => f.queryParamKey === 'final_working_location');
-    const departmentField = fields.find((f) => f.queryParamKey === 'final_department');
+    const employeeField = fields.find((f) => f.apiKey === 'employee' || f.queryParamKey === 'employee_id');
+    const designationField = fields.find((f) => f.apiKey === 'designation' || f.queryParamKey === 'final_designation');
+    const salaryStructureField = fields.find((f) => f.apiKey === 'salary_structure' || f.queryParamKey === 'final_salary_structure');
+    const locationField = fields.find((f) => f.apiKey === 'location' || f.queryParamKey === 'location_id' || f.queryParamKey === 'final_working_location');
+    const departmentField = fields.find((f) => f.apiKey === 'department' || f.queryParamKey === 'department_id' || f.queryParamKey === 'final_department');
 
     // Fetch employee's current salary info when employee selection changes
     const fetchCurrentSalary = useCallback(async (empId) => {
@@ -212,7 +214,6 @@ const CreateSalaryIncrementModal = ({
             final_working_location: Number(formData.final_working_location),
             final_department: Number(formData.final_department),
             effective_from: formData.effective_from,
-            effective_to: formData.effective_to || null,
             remarks: formData.remarks || '',
         });
     };
@@ -436,7 +437,7 @@ const CreateSalaryIncrementModal = ({
                             value={formData.final_working_location}
                             onChange={(e) => {
                                 const val = e?.target?.value ?? e;
-                                setFormData((prev) => ({ ...prev, final_working_location: val }));
+                                setFormData((prev) => ({ ...prev, final_working_location: val, final_department: '' }));
                                 handleFilterChange('final_working_location', val);
                             }}
                             placeholder="Select Proposed Location..."
@@ -476,7 +477,7 @@ const CreateSalaryIncrementModal = ({
                 </Col>
 
                 {/* 9. Effective From Date Picker */}
-                <Col md={6}>
+                <Col md={12}>
                     <UniversalDatePicker
                         label="Effective From"
                         required
@@ -484,18 +485,6 @@ const CreateSalaryIncrementModal = ({
                         value={formData.effective_from}
                         onChange={(e) =>
                             setFormData((prev) => ({ ...prev, effective_from: e.target.value }))
-                        }
-                    />
-                </Col>
-
-                {/* 10. Effective To Date Picker (Optional) */}
-                <Col md={6}>
-                    <UniversalDatePicker
-                        label="Effective To (Optional)"
-                        min={formData.effective_from || today}
-                        value={formData.effective_to}
-                        onChange={(e) =>
-                            setFormData((prev) => ({ ...prev, effective_to: e.target.value }))
                         }
                     />
                 </Col>

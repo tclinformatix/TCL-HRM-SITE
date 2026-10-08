@@ -44,17 +44,6 @@ const getNotificationStyle = (type, title = '') => {
   return styles[resolvedType] || styles.info;
 };
 
-// Time-ago grouping
-const getTimeGroup = (timeAgo) => {
-  if (!timeAgo) return 'Earlier';
-  const lower = timeAgo.toLowerCase();
-  if (lower.includes('just now') || lower.includes('second') || lower.includes('minute')) return 'Recent';
-  if (lower.includes('hour')) return 'Today';
-  if (lower.includes('1 day') || lower.includes('yesterday')) return 'Yesterday';
-  if (lower.includes('day') || lower.includes('week')) return 'This Week';
-  return 'Earlier';
-};
-
 // Individual notification item
 const NotificationItem = ({ userNotification, onMarkAsRead }) => {
   const { notification, read, time_ago, id } = userNotification;
@@ -287,16 +276,6 @@ const Notifications = () => {
     }
   }, [hasMore, loadingMore, loadMore, activeTab]);
 
-  // Group notifications by time
-  const grouped = {};
-  notificationsToShow.forEach((n) => {
-    const group = getTimeGroup(n.time_ago);
-    if (!grouped[group]) grouped[group] = [];
-    grouped[group].push(n);
-  });
-
-  const groupOrder = ['Recent', 'Today', 'Yesterday', 'This Week', 'Earlier'];
-  const sortedGroups = groupOrder.filter((g) => grouped[g]);
 
   return (
     <div className="topbar-item position-relative" ref={dropdownRef}>
@@ -417,17 +396,12 @@ const Notifications = () => {
               </div>
             ) : (
               <>
-                {sortedGroups.map((group) => (
-                  <div key={group} className="ntf-group">
-                    <div className="ntf-group-label">{group}</div>
-                    {grouped[group].map((notification) => (
-                      <NotificationItem
-                        key={notification.id}
-                        userNotification={notification}
-                        onMarkAsRead={handleMarkAsRead}
-                      />
-                    ))}
-                  </div>
+                {notificationsToShow.map((notification) => (
+                  <NotificationItem
+                    key={notification.id}
+                    userNotification={notification}
+                    onMarkAsRead={handleMarkAsRead}
+                  />
                 ))}
                 {loadingMore && (
                   <div className="d-flex justify-content-center align-items-center py-2 gap-2 text-muted" style={{ fontSize: '12px' }}>
@@ -699,17 +673,6 @@ const Notifications = () => {
           background: #fff;
         }
 
-        /* ══════════════════════════════════════
-           TIME GROUP LABELS
-           ══════════════════════════════════════ */
-        :global(.ntf-group-label) {
-          padding: 8px 20px 4px;
-          font-size: 10px;
-          font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: 0.8px;
-          color: #94a3b8;
-        }
 
         /* ══════════════════════════════════════
            NOTIFICATION ITEM
@@ -1097,10 +1060,6 @@ const Notifications = () => {
           background: #1a2332;
         }
 
-        :global([data-bs-theme="dark"]) :global(.ntf-group-label) {
-          color: #94a3b8;
-          font-weight: 700;
-        }
 
         :global([data-bs-theme="dark"]) :global(.ntf-item) {
           border-color: rgba(255, 255, 255, 0.05) !important;
