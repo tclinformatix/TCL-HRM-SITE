@@ -1,184 +1,113 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Badge, Col, Row } from 'react-bootstrap';
 import { useParams, useRouter } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import { useModal } from '@/hooks/useModalView';
-import DetailsPageHeader from '@/components/details/DetailsPageHeader';
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import formatDateText from '@/utils/formatDateText';
-import { showToast } from '@/utils/toast';
+import { useQuery } from '@tanstack/react-query';
 
+import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
+import { useModal } from '@/hooks/useModalView';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useDetailsWorkflow from '@/hooks/useDetailsWorkflow';
+import DetailsHeader from '@/components/details/DetailsHeader';
+import { DetailsGrid } from '@/components/details/DetailsCard';
+
+import { TERMINATION_POLICY_CONFIG } from '../config/module.config';
 import { terminationPolicyApi } from '../utils/terminationPolicyApi';
+import { useTerminationPolicyDetailsConfig } from '../hooks/useTerminationPolicyDetailsConfig';
 import EditTerminationPolicyModal from '../modals/EditTerminationPolicyModal';
 
-const FEATURE_NAME = 'company-termination-policy-settings';
-
 export default function TerminationPolicyDetailsPage() {
-    const params = useParams();
-    const router = useRouter();
-    const recordId = params?.id;
+  const params = useParams();
+  const router = useRouter();
+  const recordId = params?.id;
 
-    // 1. RBAC Permissions
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
-    ]);
+  // 1. Declarative RBAC Permissions (Single Source of Truth)
+  const { loading: permissionsLoading, can } = useFeaturePermissions(TERMINATION_POLICY_CONFIG);
 
-    // 2. States & Modals
-    const [details, setDetails] = useState(null);
-    const [pageLoading, setPageLoading] = useState(true);
-    const [submitting, setSubmitting] = useState(false);
-    const editModal = useModal();
+  // 2. TanStack Query for record details
+  const {
+    data: details,
+    isLoading: pageLoading,
+    error: fetchError,
+    refetch: loadDetails,
+  } = useQuery({
+    queryKey: [TERMINATION_POLICY_CONFIG.queryKey, 'details', recordId],
+    queryFn: () => terminationPolicyApi.getById(recordId),
+    enabled: Boolean(recordId && can?.view !== false),
+  });
 
-    const loadDetails = useCallback(async () => {
-        if (!recordId) return;
-        setPageLoading(true);
-        try {
-            const data = await terminationPolicyApi.getById(recordId);
-            setDetails(data);
-        } catch (err) {
-            showToast(err.message || 'Failed to load termination policy details.', 'danger');
-        } finally {
-            setPageLoading(false);
-        }
-    }, [recordId]);
+  // Extract company_id directly without arbitrary fallbacks
+  const companyId = details?.company_id || details?.company;
 
-    useEffect(() => {
-        loadDetails();
-    }, [loadDetails]);
+  // 3. Modals & Actions
+  const editModal = useModal();
 
-    const handleUpdate = async (id, payload) => {
-        setSubmitting(true);
-        try {
-            await terminationPolicyApi.update(id, payload);
-            showToast('Termination policy updated successfully.', 'success');
-            editModal.hide();
-            await loadDetails();
-        } catch (err) {
-            showToast(err.message || 'Failed to update termination policy.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
+  const recordActions = useRecordActions({
+    modelName: TERMINATION_POLICY_CONFIG.modelName,
+    basePath: TERMINATION_POLICY_CONFIG.basePath,
+    deleteApiFn: terminationPolicyApi.delete,
+    historyApiFn: terminationPolicyApi.getHistory,
+    recordLabel: (row) => row?.notice_period_name || 'Termination Policy',
+    onDeleteSuccess: () => {
+      router.push(TERMINATION_POLICY_CONFIG.basePath);
+    },
+  });
 
-    if (permissionsLoading || pageLoading || !details) {
-        return (
-            <LoadingComponent
-                subName="Offboarding"
-                title="Termination Policy Details"
-                message="Loading termination policy details..."
-            />
-        );
-    }
+  // 4. Universal Workflow Actions Hook
+  const { handlers, actionLoading } = useDetailsWorkflow({
+    config: TERMINATION_POLICY_CONFIG,
+    api: terminationPolicyApi,
+    recordId,
+    onSuccess: loadDetails,
+    customHandlers: {
+      edit: editModal.show,
+      delete: () => recordActions.deleteConfirmModal.show(details),
+      history: () => recordActions.recordHistoryModal.show(recordId),
+    },
+  });
 
-    const terminationCount = Number(details?.termination_count) || 0;
+  // 5. Declarative Details Sections Configuration Hook
+  const { sections } = useTerminationPolicyDetailsConfig({ details });
 
-    return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <PageTitle title="Termination Policy Details" />
+  const policyTitle = details?.notice_period_name || 'Termination Policy';
 
-            {/* Standard Details Page Header with Smart Navigation, Actions Dropdown (Edit, Delete, Audit History) */}
-            <DetailsPageHeader
-                record={{
-                    ...details,
-                    name: details?.notice_period_name,
-                }}
-                title={details?.notice_period_name || 'Termination Policy'}
-                subTitle={`Company: ${details?.company_name || '—'}`}
-                can={can}
-                api={terminationPolicyApi}
-                modelName="Termination Policy"
-                setIsEditing={editModal.show}
-                fallbackUrl="/offboarding/termination-policy"
-                onDeleteSuccess={() => {
-                    router.push('/offboarding/termination-policy');
-                }}
-                historyFetchData={() => terminationPolicyApi.getHistory(recordId)}
-            />
+  return (
+    <DetailsStateGuard
+      config={TERMINATION_POLICY_CONFIG}
+      can={can}
+      permissionsLoading={permissionsLoading}
+      dataLoading={pageLoading}
+      record={details}
+      error={fetchError}
+    >
+      {/* Declarative Details Header */}
+      <DetailsHeader
+        title={policyTitle}
+        subtitle={TERMINATION_POLICY_CONFIG.title}
+        backUrl={TERMINATION_POLICY_CONFIG.basePath}
+        actions={['edit', 'delete', 'history']}
+        record={details}
+        can={can}
+        actionLoading={actionLoading}
+        handlers={handlers}
+        config={TERMINATION_POLICY_CONFIG}
+        api={terminationPolicyApi}
+        isHrm={false}
+      />
 
-            <Row className="g-3">
-                {/* Policy Specifications Card */}
-                <Col xl={12}>
-                    <DetailsCard
-                        title="Policy Specifications"
-                        titleIcon="solar:shield-check-broken"
-                    >
-                        <DetailsField
-                            label="Notice Period Name"
-                            value={details?.notice_period_name}
-                        />
+      {/* Declarative Details Section Rows */}
+      <DetailsGrid sections={sections} />
 
-                        <DetailsField label="Notice Period">
-                            <span className="badge bg-light text-primary border font-monospace fs-12 px-2 py-1">
-                                <IconifyIcon icon="solar:clock-circle-bold-duotone" className="me-1 fs-13 align-middle" />
-                                {details?.notice_period_days !== null && details?.notice_period_days !== undefined
-                                    ? `${details.notice_period_days} Days`
-                                    : '—'}
-                            </span>
-                        </DetailsField>
+      {/* Edit Modal */}
+      <EditTerminationPolicyModal
+        show={editModal.open}
+        onHide={editModal.hide}
+        record={details}
+        onSuccess={loadDetails}
+      />
 
-                        <DetailsField
-                            label="Company"
-                            value={details?.company_name}
-                        />
-
-                        <DetailsField label="Linked Terminations">
-                            <Badge
-                                bg={terminationCount > 0 ? 'info' : 'secondary'}
-                                className="bg-opacity-10 text-dark border px-2 py-1 fs-12 fw-medium"
-                            >
-                                <IconifyIcon
-                                    icon="solar:users-group-rounded-bold-duotone"
-                                    className="me-1 fs-13 align-middle text-primary"
-                                />
-                                {terminationCount} {terminationCount === 1 ? 'Record' : 'Records'}
-                            </Badge>
-                        </DetailsField>
-
-                        <DetailsField
-                            label="Created At"
-                            value={details?.created_at ? formatDateText(details.created_at) : '—'}
-                            fontMonospace
-                        />
-
-                        <DetailsField
-                            label="Last Updated At"
-                            value={details?.updated_at ? formatDateText(details.updated_at) : '—'}
-                            fontMonospace
-                        />
-
-                        <DetailsField
-                            label="Description"
-                            xl={12}
-                            lg={12}
-                            md={12}
-                            sm={12}
-                        >
-                            {details?.description ? (
-                                <div style={{ whiteSpace: 'pre-wrap', lineHeight: '1.6' }} className="text-body fs-13">
-                                    {details.description}
-                                </div>
-                            ) : (
-                                <span className="text-muted fs-12">No description provided.</span>
-                            )}
-                        </DetailsField>
-                    </DetailsCard>
-                </Col>
-            </Row>
-
-            {/* Edit Policy Modal (Triggered via Actions menu in Header) */}
-            <EditTerminationPolicyModal
-                show={editModal.open}
-                onHide={editModal.hide}
-                onSubmit={handleUpdate}
-                record={details}
-                submitting={submitting}
-            />
-        </PageAccessGuard>
-    );
+      {/* Global Record Actions Modals (Delete Confirm & History) */}
+      <ModuleActionModals recordActions={recordActions} />
+    </DetailsStateGuard>
+  );
 }

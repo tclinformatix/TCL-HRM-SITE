@@ -1,170 +1,154 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import React, { useEffect } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@/utils/zodResolver';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-const EditTerminationPolicyModal = ({
-    show,
-    onHide,
-    onSubmit,
-    record = null,
-    submitting = false,
-}) => {
-    const [formData, setFormData] = useState({
-        notice_period_name: '',
-        notice_period_days: 30,
-        description: '',
-    });
-    const [validated, setValidated] = useState(false);
+import CrudModal from '@/components/crud/CrudModal';
+import { RHFTextInput, RHFNumberInput, RHFTextarea } from '@/components/form/rhf';
+import CompanyFilter from '@/components/ui/CompanyFilter';
+import { terminationPolicyApi } from '../utils/terminationPolicyApi';
+import { editTerminationPolicySchema } from '../schemas/terminationPolicySchema';
+import { TERMINATION_POLICY_CONFIG } from '../config/module.config';
+import { applyServerErrors } from '@/utils/applyServerErrors';
+import { showToast } from '@/utils/toast';
 
-    useEffect(() => {
-        if (show && record) {
-            setFormData({
-                notice_period_name: record.notice_period_name || '',
-                notice_period_days:
-                    record.notice_period_days !== undefined && record.notice_period_days !== null
-                        ? record.notice_period_days
-                        : 30,
-                description: record.description || '',
-            });
-            setValidated(false);
-        }
-    }, [show, record]);
+export default function EditTerminationPolicyModal({
+  show,
+  onHide,
+  record,
+  companies = [],
+  onSubmit: parentOnSubmit,
+  submitting: parentSubmitting = false,
+  onSuccess,
+}) {
+  const queryClient = useQueryClient();
 
-    const handleChange = (field, value) => {
-        setFormData((prev) => ({
-            ...prev,
-            [field]: value,
-        }));
+  const form = useForm({
+    resolver: zodResolver(editTerminationPolicySchema),
+    defaultValues: {
+      company: '',
+      notice_period_name: '',
+      notice_period_days: 30,
+      description: '',
+    },
+  });
+
+  const { watch, setValue, reset, setError } = form;
+  const watchedCompany = watch('company');
+
+  useEffect(() => {
+    if (show && record) {
+      reset({
+        company: record.company ? Number(record.company) : '',
+        notice_period_name: record.notice_period_name || '',
+        notice_period_days:
+          record.notice_period_days !== undefined && record.notice_period_days !== null
+            ? record.notice_period_days
+            : 30,
+        description: record.description || '',
+      });
+    }
+  }, [show, record, reset]);
+
+  const mutation = useMutation({
+    mutationFn: (payload) => terminationPolicyApi.update(record.id, payload),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [TERMINATION_POLICY_CONFIG.queryKey] });
+      queryClient.invalidateQueries({ queryKey: [TERMINATION_POLICY_CONFIG.queryKey, 'details', record?.id] });
+      showToast('Termination policy updated successfully.', 'success');
+      onHide();
+      onSuccess?.(data);
+    },
+    onError: (err) => {
+      const fieldErrorsApplied = applyServerErrors(err, setError);
+      if (!fieldErrorsApplied) {
+        showToast(err.message || 'Failed to update termination policy.', 'danger');
+      }
+    },
+  });
+
+  const handleSubmit = (values) => {
+    const payload = {
+      company: Number(values.company || record?.company),
+      notice_period_name: values.notice_period_name.trim(),
+      notice_period_days: Number(values.notice_period_days),
+      description: values.description?.trim() || null,
     };
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        setValidated(true);
+    if (typeof parentOnSubmit === 'function') {
+      parentOnSubmit(record.id, payload);
+    } else {
+      mutation.mutate(payload);
+    }
+  };
 
-        const name = (formData.notice_period_name || '').trim();
-        const days = Number(formData.notice_period_days);
+  const isSubmitting = mutation.isPending || parentSubmitting;
 
-        if (!name || isNaN(days) || days < 0) {
-            return;
-        }
+  if (!record) return null;
 
-        const payload = {
-            notice_period_name: name,
-            notice_period_days: days,
-            description: (formData.description || '').trim(),
-        };
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Edit Termination Policy"
+      size="md"
+      form={form}
+      onSubmit={handleSubmit}
+      submitting={isSubmitting}
+      submitLabel="Save Changes"
+      submitIcon="solar:diskette-broken"
+    >
+      <Row className="g-3">
+        {/* Company Selector */}
+        {companies.length > 0 && (
+          <Col xs={12}>
+            <CompanyFilter
+              options={companies}
+              value={watchedCompany}
+              onChange={(e) => setValue('company', Number(e.target.value), { shouldValidate: true })}
+              valueKey="id"
+              labelKey="name"
+              label="Company"
+              placeholder="Select Company"
+            />
+          </Col>
+        )}
 
-        onSubmit(record.id, payload);
-    };
+        {/* Notice Period Name */}
+        <Col xs={12}>
+          <RHFTextInput
+            name="notice_period_name"
+            label="Notice Period Name"
+            placeholder="e.g. Standard Notice Period"
+            required
+          />
+        </Col>
 
-    if (!record) return null;
+        {/* Notice Period (Days) */}
+        <Col xs={12}>
+          <RHFNumberInput
+            name="notice_period_days"
+            label="Notice Period (Days)"
+            placeholder="e.g. 30"
+            min={0}
+            max={365}
+            required
+          />
+        </Col>
 
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title={
-                <div className="d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:pen-new-square-bold-duotone" className="fs-18 text-warning" />
-                    <span>Edit Termination Policy</span>
-                </div>
-            }
-            size="md"
-            centered
-            onSubmit={handleSubmit}
-            submitLabel="Save Changes"
-            submitting={submitting}
-            submitIcon="solar:diskette-broken"
-            submitVariant="primary"
-        >
-            <Form noValidate validated={validated} onSubmit={handleSubmit}>
-                <Row className="g-3">
-                    {/* Company (Read-Only) */}
-                    <Col xs={12}>
-                        <Form.Group controlId="edit_policy_company">
-                            <Form.Label className="fs-12 fw-semibold text-dark mb-1">Company</Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={record.company_name || 'Tanvir Constructions Limited'}
-                                disabled
-                                readOnly
-                                className="bg-light fs-13"
-                            />
-                        </Form.Group>
-                    </Col>
-
-                    {/* Notice Period Name */}
-                    <Col xs={12}>
-                        <Form.Group controlId="edit_notice_period_name">
-                            <Form.Label className="fs-12 fw-semibold text-dark mb-1">
-                                Notice Period Name <span className="text-danger">*</span>
-                            </Form.Label>
-                            <Form.Control
-                                type="text"
-                                placeholder="e.g. Standard"
-                                value={formData.notice_period_name}
-                                onChange={(e) => handleChange('notice_period_name', e.target.value)}
-                                required
-                                isInvalid={validated && !formData.notice_period_name.trim()}
-                                className="fs-13"
-                            />
-                            <Form.Control.Feedback type="invalid">
-                                Notice period name is required.
-                            </Form.Control.Feedback>
-                        </Form.Group>
-                    </Col>
-
-                    {/* Notice Period (Days) */}
-                    <Col xs={12}>
-                        <Form.Group controlId="edit_notice_period_days">
-                            <Form.Label className="fs-12 fw-semibold text-dark mb-1">
-                                Notice Period (Days) <span className="text-danger">*</span>
-                            </Form.Label>
-                            <Form.Control
-                                type="number"
-                                min="0"
-                                max="365"
-                                placeholder="e.g. 30"
-                                value={formData.notice_period_days}
-                                onChange={(e) => handleChange('notice_period_days', e.target.value)}
-                                required
-                                isInvalid={
-                                    validated &&
-                                    (formData.notice_period_days === '' ||
-                                        isNaN(Number(formData.notice_period_days)) ||
-                                        Number(formData.notice_period_days) < 0)
-                                }
-                                className="fs-13 font-monospace"
-                            />
-                            <Form.Control.Feedback type="invalid">
-                                Please enter a valid number of days (0 or greater).
-                            </Form.Control.Feedback>
-                        </Form.Group>
-                    </Col>
-
-                    {/* Description */}
-                    <Col xs={12}>
-                        <Form.Group controlId="edit_policy_description">
-                            <Form.Label className="fs-12 fw-semibold text-dark mb-1">
-                                Description <span className="text-muted fw-normal">(Optional)</span>
-                            </Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                placeholder="Add termination policy conditions, terms, or guidelines..."
-                                value={formData.description}
-                                onChange={(e) => handleChange('description', e.target.value)}
-                                className="fs-13"
-                            />
-                        </Form.Group>
-                    </Col>
-                </Row>
-            </Form>
-        </AppModal>
-    );
-};
-
-export default React.memo(EditTerminationPolicyModal);
+        {/* Description */}
+        <Col xs={12}>
+          <RHFTextarea
+            name="description"
+            label="Description (Optional)"
+            placeholder="Add policy conditions, terms, or guidelines..."
+            rows={3}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

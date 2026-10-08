@@ -1,216 +1,116 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import { useModal } from '@/hooks/useModalView';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import useCompanyFilter from '@/hooks/useCompanyFilter';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import useFetchList from '@/hooks/useFetchList';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import { showToast } from '@/utils/toast';
 
-// Module-Specific API, Components, Modals, and Table Config
+import ModuleGuard from '@/components/guards/ModuleGuard';
+import PageTitle from '@/components/ui/PageTitle';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import CrudFilterBar from '@/components/crud/CrudFilterBar';
+import { useModal } from '@/hooks/useModalView';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useCrudList from '@/hooks/useCrudList';
+
+import { TERMINATION_POLICY_CONFIG } from './config/module.config';
 import { terminationPolicyApi } from './utils/terminationPolicyApi';
-import TerminationPolicyFilters from './components/TerminationPolicyFilters';
 import { useTerminationPolicyTableConfig } from './hooks/useTerminationPolicyTableConfig';
 import CreateTerminationPolicyModal from './modals/CreateTerminationPolicyModal';
-
-const FEATURE_NAME = 'company-termination-policy-settings';
+import EditTerminationPolicyModal from './modals/EditTerminationPolicyModal';
 
 export default function TerminationPolicyPage() {
-    const router = useRouter();
+  const router = useRouter();
 
-    // 1. RBAC Permissions
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
-    ]);
+  // 1. Declarative RBAC Permissions
+  const { loading: permissionsLoading, can } = useFeaturePermissions(TERMINATION_POLICY_CONFIG);
 
-    // 2. Global Company Filter Context
-    const {
-        companies,
-        companyId: company,
-        loading: companyLoading,
-        handleCompanyChange,
-    } = useCompanyFilter(
-        async () => {
-            const res = await terminationPolicyApi.getUtils({ static: 'true' });
-            return res?.companies || [];
-        },
-        { urlKey: 'company_id' }
-    );
+  // 2. Universal CRUD List Engine (handles company, URL sync, pagination, TanStack Query)
+  const crud = useCrudList(TERMINATION_POLICY_CONFIG, terminationPolicyApi);
 
-    // 3. Dropdowns & URL Synchronization
-    const dropdownConfig = useMemo(
-        () => ({
-            company: {
-                value: company,
-                queryParamKey: 'company_id',
-            },
-        }),
-        [company]
-    );
+  // 3. Modals & Actions
+  const createModal = useModal();
+  const editModal = useModal();
+  const [selectedRecord, setSelectedRecord] = useState(null);
 
-    const {
-        appliedFilters,
-        handleClearFilters,
-        searchText,
-        setSearchText,
-        pageNo,
-        pageSize,
-        activeFilters,
-        activeFilterCount,
-        patchUrl,
-    } = useDependencyDropdowns(terminationPolicyApi.getUtils, dropdownConfig, {
-        defaultPageSize: 20,
-    });
+  const recordActions = useRecordActions({
+    modelName: TERMINATION_POLICY_CONFIG.modelName,
+    basePath: TERMINATION_POLICY_CONFIG.basePath,
+    selectedCompany: crud.company,
+    urlCompanyKey: 'company_id',
+    deleteApiFn: terminationPolicyApi.delete,
+    historyApiFn: terminationPolicyApi.getHistory,
+    modelHistoryApiFn: terminationPolicyApi.getModelHistory,
+    recordLabel: (row) => row?.notice_period_name || `#${row?.id}`,
+    onDeleteSuccess: () => crud.refetch(),
+  });
 
-    // 4. Paginated List Fetching
-    const {
-        dataList: policies,
-        pagination,
-        loading: tableLoading,
-        apiError,
-        setApiError,
-        fetchList,
-    } = useFetchList(terminationPolicyApi.get, {
-        companyId: company,
-        page: pageNo,
-        pageSize: pageSize,
-        filters: activeFilters,
-        passAsObject: true,
-        autoFetch: Boolean(company) && !companyLoading,
-        errorMessage: 'Failed to fetch termination policies.',
-    });
+  const { columns, actions } = useTerminationPolicyTableConfig({
+    can,
+    onView: recordActions.handleView,
+    onEdit: (row) => {
+      setSelectedRecord(row);
+      editModal.show();
+    },
+    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
+  });
 
-    // 5. Modal Controllers
-    const createModal = useModal();
-    const [submitting, setSubmitting] = useState(false);
+  return (
+    <ModuleGuard
+      config={TERMINATION_POLICY_CONFIG}
+      can={can}
+      loading={permissionsLoading || crud.companyLoading}
+      apiError={crud.apiError}
+    >
+      <PageTitle title={TERMINATION_POLICY_CONFIG.title} />
 
-    // 6. Record Actions (Row History, Model History)
-    const recordActions = useRecordActions({
-        modelName: 'Termination Policy',
-        basePath: '/offboarding/termination-policy',
-        selectedCompany: company,
-        urlCompanyKey: 'company_id',
-        historyApiFn: terminationPolicyApi.getHistory,
-        modelHistoryApiFn: terminationPolicyApi.getModelHistory,
-        recordLabel: (row) => row?.notice_period_name || `#${row?.id}`,
-    });
+      <Row>
+        <Col xl={12}>
+          {/* Declarative Filter Bar */}
+          <CrudFilterBar
+            {...crud.filterProps}
+            canCreate={can.create}
+            canAuditViewModel={can.auditViewModel}
+            onCreateClick={createModal.show}
+            onOpenHistory={recordActions.modelHistoryModal.show}
+          />
 
-    // Handlers
-    const handleView = (row) => {
-        if (!row?.id) return;
-        const companyQuery = company ? `?company_id=${company}` : '';
-        router.push(`/offboarding/termination-policy/${row.id}${companyQuery}`);
-    };
+          {/* Smart Table with TanStack Query caching */}
+          <SmartTableSection
+            title="Termination Policies"
+            titleIcon="solar:shield-check-broken"
+            columns={columns}
+            actions={actions}
+            can={can}
+            onRowClick={recordActions.handleView}
+            rowClassName="entity-list-row cursor-pointer"
+            emptyText="No termination policies found for the selected company."
+            {...crud.tableProps}
+          />
+        </Col>
+      </Row>
 
-    const handleHistory = (row) => {
-        recordActions.recordHistoryModal.show(row);
-    };
+      {/* Create Policy Modal */}
+      <CreateTerminationPolicyModal
+        show={createModal.open}
+        onHide={createModal.hide}
+        companies={crud.companies}
+        preselectedCompany={crud.company}
+        onSuccess={crud.refetch}
+      />
 
-    const handleCreate = async (payload) => {
-        setSubmitting(true);
-        try {
-            const res = await terminationPolicyApi.create(payload);
-            showToast('Termination policy created successfully.', 'success');
-            createModal.hide();
-            const newId = res?.id || res?.data?.id;
-            if (newId) {
-                const companyQuery = company ? `?company_id=${company}` : '';
-                router.push(`/offboarding/termination-policy/${newId}${companyQuery}`);
-            } else {
-                fetchList(company, pageNo, pageSize, activeFilters);
-            }
-        } catch (err) {
-            showToast(err.message || 'Failed to create termination policy.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
+      {/* Edit Policy Modal */}
+      <EditTerminationPolicyModal
+        show={editModal.open}
+        onHide={editModal.hide}
+        record={selectedRecord}
+        companies={crud.companies}
+        onSuccess={crud.refetch}
+      />
 
-    // 7. Table Configuration (Only View Details & Record History - Edit and Delete are excluded from list page)
-    const { columns, actions } = useTerminationPolicyTableConfig({
-        can,
-        onView: handleView,
-        onHistory: handleHistory,
-    });
-
-    return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || companyLoading}
-                selectedCompany={company}
-                subName="Offboarding"
-                title="Termination Policy"
-            >
-                <PageTitle title="Termination Policy" />
-
-                <Row>
-                    <Col xl={12}>
-                        {/* Filters & Actions Header */}
-                        <TerminationPolicyFilters
-                            companyOptions={companies}
-                            company={company}
-                            onCompanyChange={handleCompanyChange}
-                            onResetFilters={handleClearFilters}
-                            activeFilterCount={activeFilterCount}
-                            appliedFilters={appliedFilters}
-                            canCreate={can.create}
-                            canAuditViewModel={can.auditViewModel}
-                            onCreateClick={createModal.show}
-                            onOpenHistory={recordActions.modelHistoryModal.show}
-                        />
-
-                        {/* Smart Table */}
-                        <SmartTableSection
-                            title="Termination Policies"
-                            titleIcon="solar:shield-check-broken"
-                            data={policies}
-                            columns={columns}
-                            actions={actions}
-                            can={can}
-                            searchPlaceholder="search by period name"
-                            pagination={pagination}
-                            tableLoading={tableLoading}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
-                            pageSize={pageSize}
-                            onPageSizeChange={(size) =>
-                                patchUrl({
-                                    page_size: String(size),
-                                    page: '1',
-                                })
-                            }
-                            onPageChange={(p) => patchUrl({ page: String(p) })}
-                            company={company}
-                            onRowClick={handleView}
-                            rowClassName="entity-list-row cursor-pointer"
-                            emptyText="No termination policies found for the selected company."
-                        />
-                    </Col>
-                </Row>
-
-                {/* Create Policy Modal */}
-                <CreateTerminationPolicyModal
-                    show={createModal.open}
-                    onHide={createModal.hide}
-                    onSubmit={handleCreate}
-                    companies={companies}
-                    preselectedCompany={company}
-                    submitting={submitting}
-                />
-
-                {/* Action Modals (Record History, Model History) */}
-                <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
-    );
+      {/* Global Action Modals (Delete Confirm, Record History & Model History) */}
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleGuard>
+  );
 }
