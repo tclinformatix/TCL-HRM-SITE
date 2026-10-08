@@ -36,7 +36,7 @@ const HowTotalsWork = ({ record }) => (
             </li>
             <li className="mb-1">
               In the Financial Summary, each PO-level <b>adjustment</b> is added or deducted once →{' '}
-              <b>Grand Total</b>. Those marked <i>part of item cost</i> are also spread over the lines by
+              <b>Net Payable</b> (after the subtotal after VAT and AIT). Those marked <i>part of item cost</i> are also spread over the lines by
               value, so they land in the stock cost when goods are received.
             </li>
           </ol>
@@ -91,6 +91,9 @@ const PurchaseOrderLineItemsSection = ({
     setLineAitPercent,
     lineDiscount,
     setLineDiscount,
+    lineChallanId,
+    setLineChallanId,
+    shopBills,
     itemOptions,
     uomOptions,
     submitting,
@@ -251,6 +254,9 @@ const PurchaseOrderLineItemsSection = ({
     setLineAitPercent,
     lineDiscount,
     setLineDiscount,
+    lineChallanId,
+    setLineChallanId,
+    shopBills,
     lineDesc,
     setLineDesc,
     submitting,
@@ -331,7 +337,7 @@ const PurchaseOrderLineItemsSection = ({
           {isPreview && <span className="badge bg-primary-subtle text-primary me-2 fw-medium">Preview incl. unsaved row</span>}
           Totals{record.purchase_currency_code ? ` (${record.purchase_currency_code})` : ''}
         </span>,
-        { colSpan: 4 } // serial, item, qty, unit price
+        { colSpan: record?.settlement_mode === 'EMPLOYEE' ? 5 : 4 } // serial, [shop bill], item, qty, unit price
       ),
       cell(<FooterAmount value={columnTotals.gross} />),
       cell(<FooterAmount sign="+" value={columnTotals.vat} />),
@@ -345,7 +351,7 @@ const PurchaseOrderLineItemsSection = ({
       ),
       cell(null, { colSpan: 2, className: 'bg-light-subtle' }), // remarks, actions
     ]
-  }, [record.purchase_currency_code, columnTotals, isPreview, stockCostTotal])
+  }, [record.purchase_currency_code, record?.settlement_mode, columnTotals, isPreview, stockCostTotal])
 
   return (
     <>
