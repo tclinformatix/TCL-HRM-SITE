@@ -302,6 +302,18 @@ const CreateSalaryIncrementModal = ({
 
                                     <Row className="g-2 text-muted fs-12 mb-2">
                                         <Col sm={6}>
+                                            <span className="text-secondary d-block">Department:</span>
+                                            <span className="fw-semibold text-dark">
+                                                {currentSalaryData?.employee_department || '—'}
+                                            </span>
+                                        </Col>
+                                        <Col sm={6}>
+                                            <span className="text-secondary d-block">Designation:</span>
+                                            <span className="fw-semibold text-dark">
+                                                {currentSalaryData?.employee_designation || '—'}
+                                            </span>
+                                        </Col>
+                                        <Col sm={6}>
                                             <span className="text-secondary d-block">Current Salary Structure:</span>
                                             <span className="fw-semibold text-dark">
                                                 {currentSalaryData?.salary_structure?.structure_name || currentSalaryData?.structure_name || '—'}
