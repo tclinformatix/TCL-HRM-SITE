@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { Modal } from 'react-bootstrap';
 import BackButton from '@/components/ui/BackButton';
 import AppButton from '@/components/ui/AppButton';
 import StatusBadge from '@/components/ui/StatusBadge';
 import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
+import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard';
 import { partitionActions } from './resolveAction';
 
 /**
@@ -21,6 +23,18 @@ import { partitionActions } from './resolveAction';
  * @param {Record<string, boolean>} [props.can={}] - RBAC permissions map
  * @param {Record<string, Function>} [props.handlers={}] - Action callbacks
  * @param {boolean} [props.actionLoading=false] - Global loading state during action dispatch
+ * @param {object} [props.config] - Module configuration object (e.g. RESIGNATION_CONFIG)
+ * @param {boolean} [props.isHrm] - Flag indicating HRM module
+ * @param {object} [props.signatory_details] - Signatory details workflow structure
+ * @param {object} [props.signatory_history] - Signatory history structure
+ * @param {string|number} [props.signatoryTaskId] - Task content type id
+ * @param {string|number} [props.signatoryObjectId] - Task object id
+ * @param {string} [props.signatoryModelName] - Model name
+ * @param {string} [props.signatoryStatus] - Status string
+ * @param {string} [props.taskType] - Task type
+ * @param {boolean} [props.showSignatory=true] - Toggle visibility of signatory button/modal
+ * @param {Function} [props.onSignatorySuccess] - Callback when signatory action completes
+ * @param {object} [props.api] - API service
  * @param {React.ReactNode} [props.children] - Additional header contents (modals, etc.)
  */
 export default function DetailsHeader({
@@ -33,16 +47,65 @@ export default function DetailsHeader({
   can = {},
   handlers = {},
   actionLoading = false,
+  config,
+  isHrm,
+  signatory_details,
+  signatory_history,
+  signatoryTaskId,
+  signatoryObjectId,
+  signatoryStatus,
+  signatoryModelName,
+  taskType,
+  showSignatory = true,
+  onSignatorySuccess,
+  api,
   children,
 }) {
   const [pendingConfirm, setPendingConfirm] = useState(null);
   const [confirmSubmitting, setConfirmSubmitting] = useState(false);
+  const [showSignatoryModal, setShowSignatoryModal] = useState(false);
+  const [childModalOpen, setChildModalOpen] = useState(false);
 
   const isBusy = actionLoading || confirmSubmitting;
 
+  // Signatory Resolvers
+  const resolvedSignatoryDetails =
+    signatory_details !== undefined ? signatory_details : (record?.signatory_details || null);
+  const resolvedSignatoryHistory =
+    signatory_history !== undefined ? signatory_history : (record?.signatory_history || null);
+  const resolvedIsHrm =
+    isHrm !== undefined ? isHrm : Boolean(config?.isHrm ?? record?.is_hrm ?? true);
+  const resolvedSignatoryObjectId =
+    signatoryObjectId ||
+    (resolvedIsHrm ? resolvedSignatoryDetails?.task_object_id : null) ||
+    record?.id ||
+    record?.pk;
+  const resolvedSignatoryTaskId =
+    signatoryTaskId ||
+    (resolvedIsHrm
+      ? (resolvedSignatoryDetails?.task_content_type_id || record?.task_content_type_id)
+      : (record?.signatory_task_id || record?.task_content_type_id || resolvedSignatoryDetails?.task_content_type_id)) ||
+    null;
+  const resolvedSignatoryModelName =
+    signatoryModelName || config?.modelName || '';
+  const resolvedSignatoryStatus =
+    signatoryStatus || record?.status_display || record?.status || '';
+  const resolvedTaskType =
+    taskType || (resolvedIsHrm ? resolvedSignatoryDetails?.task_type : undefined);
+
+  const hasSignatories = showSignatory && hasSignatoryData(resolvedSignatoryDetails);
+
+  // Filter out any explicit 'signatory' string from actions to prevent duplicate rendering
+  const filteredActions = useMemo(() => {
+    return actions.filter((act) => {
+      const key = typeof act === 'string' ? act : act?.key;
+      return key !== 'signatory';
+    });
+  }, [actions]);
+
   const { primaryActions, dropdownActions } = useMemo(() => {
-    return partitionActions(actions, { record, can, handlers });
-  }, [actions, record, can, handlers]);
+    return partitionActions(filteredActions, { record, can, handlers });
+  }, [filteredActions, record, can, handlers]);
 
   const handleActionClick = (act) => {
     if (act?.confirm) {
@@ -84,6 +147,10 @@ export default function DetailsHeader({
     }));
   }, [dropdownActions, isBusy]);
 
+  const handleCloseSignatoryModal = () => {
+    setShowSignatoryModal(false);
+  };
+
   return (
     <div className="page-title-box align-items-center pt-3 pb-2 mb-3">
       <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 w-100">
@@ -117,6 +184,21 @@ export default function DetailsHeader({
             </AppButton>
           ))}
 
+          {/* Standalone Signatory Approvals Button */}
+          {hasSignatories && (
+            <AppButton
+              key="action-signatory"
+              variant="soft-primary"
+              size="sm"
+              onClick={() => setShowSignatoryModal(true)}
+              disabled={isBusy}
+              icon="solar:users-group-two-rounded-broken"
+              className="d-inline-flex align-items-center text-nowrap gap-1"
+            >
+              <span>Signatory Approvals</span>
+            </AppButton>
+          )}
+
           {/* Styled Rich Dropdown Menu Actions */}
           {richActionItems.length > 0 && (
             <RichActionDropdown
@@ -132,6 +214,45 @@ export default function DetailsHeader({
           {children}
         </div>
       </div>
+
+      {/* Signatory Approvals Modal */}
+      {hasSignatories && showSignatoryModal && (
+        <Modal
+          show={showSignatoryModal}
+          onHide={handleCloseSignatoryModal}
+          size="lg"
+          dialogClassName="modal-fixed-height"
+          centered
+          className={childModalOpen ? 'd-none' : ''}
+          backdropClassName={childModalOpen ? 'd-none' : ''}
+        >
+          <Modal.Body>
+            <SignatoryCard
+              asModal
+              onModalClose={handleCloseSignatoryModal}
+              signatory_details={resolvedSignatoryDetails}
+              signatory_history={resolvedSignatoryHistory}
+              objectId={resolvedSignatoryObjectId}
+              taskId={resolvedSignatoryTaskId}
+              modelName={resolvedSignatoryModelName}
+              status={resolvedSignatoryStatus}
+              uiPermissions={can}
+              api={api}
+              onActionSuccess={async () => {
+                handleCloseSignatoryModal();
+                if (typeof onSignatorySuccess === 'function') {
+                  await onSignatorySuccess();
+                } else if (typeof handlers?.onSuccess === 'function') {
+                  await handlers.onSuccess();
+                }
+              }}
+              isHrm={resolvedIsHrm}
+              taskType={resolvedTaskType}
+              onChildModalToggle={setChildModalOpen}
+            />
+          </Modal.Body>
+        </Modal>
+      )}
 
       {/* Declarative Action Confirmation Modal for Mutating Actions */}
       {pendingConfirm && (

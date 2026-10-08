@@ -17,10 +17,10 @@ export const useResignationTableConfig = ({
                 className: 'text-start',
                 render: (_, row) => {
                     const emp = row?.employee_details || {};
-                    const fullName = emp?.employee_full_name || emp?.name || emp?.employee_name || '—';
-                    const employeeId = emp?.employee_id || emp?.code || '';
-                    const department = emp?.employee_department_name || emp?.department || '';
-                    const designation = emp?.employee_designation_name || emp?.designation || '';
+                    const fullName = emp?.employee_full_name || '—';
+                    const employeeId = emp?.employee_id || '';
+                    const department = emp?.employee_department_name || '';
+                    const designation = emp?.employee_designation_name || '';
 
                     return (
                         <div className="d-flex flex-column">
@@ -40,9 +40,9 @@ export const useResignationTableConfig = ({
                 label: 'Reason',
                 headerClassName: 'text-start',
                 className: 'text-start',
-                render: (val, row) => (
+                render: (_, row) => (
                     <span className="text-dark fs-13">
-                        {row?.resignation_reason_display || (val ? String(val).replace(/_/g, ' ') : '—')}
+                        {row?.resignation_reason_display || '—'}
                     </span>
                 ),
             },
@@ -51,9 +51,9 @@ export const useResignationTableConfig = ({
                 label: 'Notice Type',
                 headerClassName: 'text-start',
                 className: 'text-start',
-                render: (val, row) => (
+                render: (_, row) => (
                     <span className="badge bg-light text-secondary border fs-12 text-capitalize">
-                        {row?.notice_period_type_display || (val ? String(val).replace(/_/g, ' ') : 'Standard')}
+                        {row?.notice_period_type_display || '—'}
                     </span>
                 ),
             },
@@ -86,7 +86,7 @@ export const useResignationTableConfig = ({
                 headerClassName: 'text-center',
                 className: 'text-center',
                 render: (val, row) => {
-                    const statusText = row?.status_display || val || 'draft';
+                    const statusText = row?.status_display || val;
                     return <StatusBadge value={statusText} />;
                 },
             },

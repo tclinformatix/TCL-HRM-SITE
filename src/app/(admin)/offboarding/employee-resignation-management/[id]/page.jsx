@@ -1,15 +1,15 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import { useModal } from '@/hooks/useModalView';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useDetailsWorkflow from '@/hooks/useDetailsWorkflow';
 import DetailsHeader from '@/components/details/DetailsHeader';
 import { DetailsGrid } from '@/components/details/DetailsCard';
-import { showToast } from '@/utils/toast';
 
 import { RESIGNATION_CONFIG } from '../config/module.config';
 import { resignationApi } from '../utils/resignationApi';
@@ -19,7 +19,6 @@ import EditResignationModal from '../modals/EditResignationModal';
 export default function ResignationDetailsPage() {
   const params = useParams();
   const router = useRouter();
-  const queryClient = useQueryClient();
   const recordId = params?.id;
 
   // 1. Declarative RBAC Permissions (Single Source of Truth)
@@ -40,49 +39,35 @@ export default function ResignationDetailsPage() {
   // Extract company_id directly from the details API response (no fallback)
   const companyId = details?.company_id;
 
-  // 3. Modals & Action States
+  // 3. Modals & Actions
   const editModal = useModal();
-
-  // Workflow mutations
-  const submitMutation = useMutation({
-    mutationFn: () => resignationApi.submit(recordId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [RESIGNATION_CONFIG.queryKey] });
-      showToast('Resignation request submitted for approval successfully.', 'success');
-      loadDetails();
-    },
-    onError: (err) => {
-      showToast(err.message || 'Failed to submit resignation request.', 'danger');
-    },
-  });
-
-  const cancelMutation = useMutation({
-    mutationFn: () => resignationApi.cancel(recordId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [RESIGNATION_CONFIG.queryKey] });
-      showToast('Resignation request cancelled successfully.', 'success');
-      loadDetails();
-    },
-    onError: (err) => {
-      showToast(err.message || 'Failed to cancel resignation request.', 'danger');
-    },
-  });
 
   const recordActions = useRecordActions({
     modelName: RESIGNATION_CONFIG.modelName,
     basePath: RESIGNATION_CONFIG.basePath,
     historyApiFn: resignationApi.getHistory,
     recordLabel: (row) =>
-      row?.employee_details?.employee_full_name || row?.employee_details?.name || 'Resignation Request',
+      row?.employee_details?.employee_full_name || 'Resignation Request',
   });
 
-  // 4. Declarative Details Sections Configuration Hook
+  // 4. Universal Workflow Actions Hook (TanStack Query + Dynamic Backend Toasts)
+  const { handlers, actionLoading } = useDetailsWorkflow({
+    config: RESIGNATION_CONFIG,
+    api: resignationApi,
+    recordId,
+    onSuccess: loadDetails,
+    customHandlers: {
+      edit: editModal.show,
+      history: () => recordActions.recordHistoryModal.show(recordId),
+    },
+  });
+
+  // 5. Declarative Details Sections Configuration Hook
   const { sections } = useResignationDetailsConfig({ details });
 
   const employee = details?.employee_details || {};
-  const fullName = employee?.employee_full_name || employee?.name || 'Employee';
+  const fullName = employee?.employee_full_name || 'Resignation Request';
   const employeeId = employee?.employee_id || '';
-  const actionLoading = submitMutation.isPending || cancelMutation.isPending;
 
   return (
     <DetailsStateGuard
@@ -97,18 +82,17 @@ export default function ResignationDetailsPage() {
       <DetailsHeader
         title={`${fullName} - Resignation`}
         subtitle={`${RESIGNATION_CONFIG.title} • ID: ${employeeId || '—'}`}
-        status={details?.status_display || details?.status}
+        status={details?.status_display}
         backUrl={RESIGNATION_CONFIG.basePath}
         actions={['edit', 'submit', 'cancel', 'history']}
         record={details}
         can={can}
         actionLoading={actionLoading}
-        handlers={{
-          edit: editModal.show,
-          submit: () => submitMutation.mutate(),
-          cancel: () => cancelMutation.mutate(),
-          history: () => recordActions.recordHistoryModal.show(recordId),
-        }}
+        handlers={handlers}
+        config={RESIGNATION_CONFIG}
+        api={resignationApi}
+        isHrm={true}
+        onSignatorySuccess={loadDetails}
       />
 
       {/* Declarative Details Section Rows */}

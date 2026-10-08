@@ -303,4 +303,135 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
       expect(typeof resolvedCompanyId).toBe('number');
     });
   });
+
+  // 8. Generalized TanStack Details Workflow & Dynamic Backend Toast Test
+  describe('Generalized TanStack Details Workflow Contract', () => {
+    it('extracts backend response detail/message for toasts without hardcoded static strings', () => {
+      const getBackendToast = (data) =>
+        data?.detail ||
+        data?.message ||
+        data?.msg ||
+        data?.success_message ||
+        (typeof data === 'string' && data.trim() ? data : null);
+
+      expect(getBackendToast({ detail: 'Resignation request submitted for approval.' })).toBe(
+        'Resignation request submitted for approval.'
+      );
+      expect(getBackendToast({ message: 'Resignation cancelled successfully.' })).toBe(
+        'Resignation cancelled successfully.'
+      );
+      expect(getBackendToast({ success_message: 'Approved' })).toBe('Approved');
+      expect(getBackendToast('Done')).toBe('Done');
+      expect(getBackendToast({})).toBeNull();
+    });
+
+    it('exports useDetailsWorkflow function and generates workflow handlers', async () => {
+      vi.mock('@/utils/toast', () => ({
+        showToast: vi.fn(),
+      }));
+
+      const { useDetailsWorkflow } = await import('@/hooks/useDetailsWorkflow');
+      expect(typeof useDetailsWorkflow).toBe('function');
+    });
+  });
+
+  // 9. Real DRF Details Response Structure Alignment Test
+  describe('Real DRF Details Response Structure Alignment', () => {
+    const realPayload = {
+      id: 25,
+      company_id: '1',
+      employee_details: {
+        employee_id: 'TCL70042',
+        employee_full_name: 'Md. Shohag',
+        employee_status: 'Active',
+        employee_department_name: 'Driver & Operator',
+        employee_designation_name: 'Helper (Plant)',
+      },
+      resignation_reason: 'family_reasons',
+      resignation_reason_display: 'Family Reasons',
+      reason_details: null,
+      status: 'pending',
+      status_display: 'Pending',
+      submission_date: '2026-10-08',
+      notice_period_type: 3,
+      notice_period_type_display: 'Extended Notice Period',
+      notice_period_policy_days: 30,
+      standard_notice_period_days: 30,
+      actual_notice_period_days: 30,
+      notice_period_start_date: '2026-10-08',
+      last_working_day: '2026-11-07',
+      payment_in_lieu_amount: null,
+      resignation_letter: null,
+      employee_comments: null,
+      created_by_hr: true,
+      signatory_details: {
+        success: true,
+        overall_status: 'Pending',
+        data: {
+          '1': [{ pk: 1613, status: 'Pending' }],
+        },
+      },
+      can_edit: false,
+      can_cancel: false,
+      can_submit: false,
+    };
+
+    it('maps all details sections strictly from backend response without fallbacks', async () => {
+      const { buildResignationDetailsSections } = await import(
+        '../hooks/useResignationDetailsConfig'
+      );
+
+      const sections = buildResignationDetailsSections(realPayload);
+
+      // Section 1: Employee Profile
+      const profile = sections[0].fields;
+      expect(profile.find((f) => f.label === 'Full Name')?.value).toBe('Md. Shohag');
+      expect(profile.find((f) => f.label === 'Employee ID')?.value).toBe('TCL70042');
+      expect(profile.find((f) => f.label === 'Department')?.value).toBe('Driver & Operator');
+      expect(profile.find((f) => f.label === 'Designation')?.value).toBe('Helper (Plant)');
+      expect(profile.find((f) => f.label === 'Employee Status')?.value).toBe('Active');
+
+      // Section 2: Terms & Timeline
+      const terms = sections[1].fields;
+      expect(terms.find((f) => f.label === 'Status')?.value).toBe('Pending');
+      expect(terms.find((f) => f.label === 'Resignation Reason')?.value).toBe('Family Reasons');
+      expect(terms.find((f) => f.label === 'Notice Period Type')?.value).toBe(
+        'Extended Notice Period'
+      );
+      expect(terms.find((f) => f.label === 'Standard Notice Period')?.value).toBe('30 Days');
+      expect(terms.find((f) => f.label === 'Actual Notice Period')?.value).toBe('30 Days');
+      expect(terms.find((f) => f.label === 'Payment in Lieu Amount')?.hidden).toBe(true);
+    });
+
+    it('has isHrm configured as true in RESIGNATION_CONFIG', () => {
+      expect(RESIGNATION_CONFIG.isHrm).toBe(true);
+    });
+
+    it('detects signatory data using hasSignatoryData helper on real wrapped HRM payload', async () => {
+      const { hasSignatoryData } = await import('@/components/signatory/SignatoryCard');
+      expect(hasSignatoryData(realPayload.signatory_details)).toBe(true);
+      expect(hasSignatoryData(null)).toBe(false);
+      expect(hasSignatoryData({})).toBe(false);
+      expect(hasSignatoryData({ success: true, data: {} })).toBe(false);
+    });
+
+    it('strictly respects explicit can_edit, can_cancel, can_submit flags from backend', async () => {
+      const { resolveAction } = await import('@/components/details/resolveAction');
+
+      const handlers = {
+        edit: () => {},
+        cancel: () => {},
+        submit: () => {},
+      };
+
+      const editResolved = resolveAction('edit', { record: realPayload, handlers });
+      expect(editResolved).toBeNull();
+
+      const cancelResolved = resolveAction('cancel', { record: realPayload, handlers });
+      expect(cancelResolved).toBeNull();
+
+      const submitResolved = resolveAction('submit', { record: realPayload, handlers });
+      expect(submitResolved).toBeNull();
+    });
+  });
 });

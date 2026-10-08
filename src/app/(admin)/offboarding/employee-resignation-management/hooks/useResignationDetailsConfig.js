@@ -9,7 +9,7 @@ import { useMemo } from 'react';
  */
 export const buildResignationDetailsSections = (details = {}) => {
   const employee = details?.employee_details || {};
-  const fullName = employee?.employee_full_name || employee?.name || 'Employee';
+  const fullName = employee?.employee_full_name || '—';
   const employeeId = employee?.employee_id || '';
 
   return [
@@ -22,15 +22,15 @@ export const buildResignationDetailsSections = (details = {}) => {
         { label: 'Employee ID', value: employeeId, type: 'code' },
         {
           label: 'Department',
-          value: employee?.employee_department_name || employee?.department || '—',
+          value: employee?.employee_department_name || '—',
         },
         {
           label: 'Designation',
-          value: employee?.employee_designation_name || employee?.designation || '—',
+          value: employee?.employee_designation_name || '—',
         },
         {
           label: 'Employee Status',
-          value: employee?.employee_status || 'Active',
+          value: employee?.employee_status || '—',
           type: 'badge',
           badgeBg: 'info',
         },
@@ -44,16 +44,16 @@ export const buildResignationDetailsSections = (details = {}) => {
       fields: [
         {
           label: 'Status',
-          value: details?.status_display || details?.status,
+          value: details?.status_display,
           type: 'status',
         },
         {
           label: 'Resignation Reason',
-          value: details?.resignation_reason_display || details?.resignation_reason || '—',
+          value: details?.resignation_reason_display || '—',
         },
         {
           label: 'Notice Period Type',
-          value: details?.notice_period_type_display || details?.notice_period_type || 'Standard',
+          value: details?.notice_period_type_display || '—',
         },
         {
           label: 'Submission Date',
@@ -90,7 +90,7 @@ export const buildResignationDetailsSections = (details = {}) => {
           label: 'Payment in Lieu Amount',
           value: details?.payment_in_lieu_amount,
           type: 'currency',
-          hidden: details?.notice_period_type !== 'payment_in_lieu',
+          hidden: !details?.payment_in_lieu_amount,
         },
       ],
     },

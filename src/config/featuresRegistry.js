@@ -26,6 +26,7 @@ export const FEATURES_REGISTRY = {
     category: 'Offboarding',
     parentKey: 'offboarding',
     icon: 'solar:user-cross-broken',
+    isHrm: true,
     keywords: ['resignation', 'offboarding', 'exit', 'quit', 'notice period'],
     actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
   },
@@ -128,6 +129,7 @@ export function defineModuleConfig(featureKeyOrObject, overrides = {}) {
     basePath: overrides.basePath || feature.url || `/${featureKey}`,
     actions: overrides.actions || feature.actions || ['view', 'create', 'update', 'delete'],
     queryKey: overrides.queryKey || feature.queryKey || featureKey,
+    isHrm: overrides.isHrm ?? feature.isHrm ?? false,
     ...overrides,
   };
 }

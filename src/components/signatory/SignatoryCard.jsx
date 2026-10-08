@@ -86,8 +86,9 @@ const MODEL_NAME_ALIAS_MAP = {
 // ─── Main Panel ───────────────────────────────────────────────────────────────
 
 const SignatoryCard = ({ 
-  signatory_details = {}, 
+  signatory_details: rawSignatoryDetails, 
   signatory_history = {},
+  signatoryData,
   objectId, 
   taskId, 
   modelName, 
@@ -101,7 +102,8 @@ const SignatoryCard = ({
   onModalClose,
   onChildModalToggle,
 }) => {
-  const isWrapped = isHrm && signatory_details && signatory_details.success === true && signatory_details.data
+  const signatory_details = rawSignatoryDetails || signatoryData || {}
+  const isWrapped = Boolean((isHrm || signatory_details?.success === true) && signatory_details?.success === true && signatory_details?.data)
   const actualDetails = isWrapped ? signatory_details.data : signatory_details
   const taskType = (isWrapped && signatory_details.task_type) ? signatory_details.task_type : propTaskType
 
