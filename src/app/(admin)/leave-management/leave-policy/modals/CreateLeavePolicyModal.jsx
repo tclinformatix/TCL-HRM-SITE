@@ -7,6 +7,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { showToast } from '@/utils/toast';
 import ApprovalWorkflowConfig from '../components/ApprovalWorkflowConfig';
+import { guideAnchor } from '@/guidance/anchor';
 
 const INITIAL_FORM_STATE = {
     company: '',
@@ -168,6 +169,7 @@ const CreateLeavePolicyModal = ({
             show={show}
             onHide={onHide}
             title="Create Leave Policy"
+            guideId="leave-policy.create"
             size="lg"
             onSubmit={handleSubmit}
             submitLabel="Create Policy"
@@ -185,7 +187,7 @@ const CreateLeavePolicyModal = ({
                     </Card.Header>
                     <Card.Body className="p-3">
                         <Row className="g-3">
-                            <Col md={12}>
+                            <Col {...guideAnchor('leave-policy.create.field.company')} md={12}>
                                 <CompanyFilter
                                     options={companies}
                                     value={formData.company}
@@ -197,7 +199,7 @@ const CreateLeavePolicyModal = ({
                                 />
                             </Col>
 
-                            <Col md={6}>
+                            <Col {...guideAnchor('leave-policy.create.field.leave_type')} md={6}>
                                 <Form.Group>
                                     <Form.Label className="fs-13 fw-semibold">
                                         Leave Type Name <span className="text-danger">*</span>
@@ -222,7 +224,7 @@ const CreateLeavePolicyModal = ({
                                 </Form.Group>
                             </Col>
 
-                            <Col md={3}>
+                            <Col {...guideAnchor('leave-policy.create.field.leave_days_per_year')} md={3}>
                                 <Form.Group>
                                     <Form.Label className="fs-13 fw-semibold">Days Per Year</Form.Label>
                                     <Form.Control
@@ -236,7 +238,7 @@ const CreateLeavePolicyModal = ({
                                 </Form.Group>
                             </Col>
 
-                            <Col md={3}>
+                            <Col {...guideAnchor('leave-policy.create.field.max_carry_forward_days')} md={3}>
                                 <Form.Group>
                                     <Form.Label className="fs-13 fw-semibold">Max Carry Forward</Form.Label>
                                     <Form.Control
@@ -250,7 +252,7 @@ const CreateLeavePolicyModal = ({
                                 </Form.Group>
                             </Col>
 
-                            <Col sm={6} md={3}>
+                            <Col {...guideAnchor('leave-policy.create.field.is_paid')} sm={6} md={3}>
                                 <Form.Check
                                     type="switch"
                                     id="create-is-paid"
@@ -262,7 +264,7 @@ const CreateLeavePolicyModal = ({
                                 />
                             </Col>
 
-                            <Col sm={6} md={3}>
+                            <Col {...guideAnchor('leave-policy.create.field.is_active')} sm={6} md={3}>
                                 <Form.Check
                                     type="switch"
                                     id="create-is-active"
@@ -274,7 +276,7 @@ const CreateLeavePolicyModal = ({
                                 />
                             </Col>
 
-                            <Col sm={6} md={3}>
+                            <Col {...guideAnchor('leave-policy.create.field.is_special_leave')} sm={6} md={3}>
                                 <Form.Check
                                     type="switch"
                                     id="create-is-special-leave"
@@ -300,7 +302,7 @@ const CreateLeavePolicyModal = ({
                     </Card.Header>
                     <Card.Body className="p-3">
                         <Row className="g-3">
-                            <Col sm={6} md={4}>
+                            <Col {...guideAnchor('leave-policy.create.field.include_holidays')} sm={6} md={4}>
                                 <Form.Check
                                     type="switch"
                                     id="create-include-holidays"
@@ -312,7 +314,7 @@ const CreateLeavePolicyModal = ({
                                 />
                             </Col>
 
-                            <Col sm={6} md={4}>
+                            <Col {...guideAnchor('leave-policy.create.field.allow_document_upload')} sm={6} md={4}>
                                 <Form.Check
                                     type="switch"
                                     id="create-allow-document-upload"
@@ -324,7 +326,7 @@ const CreateLeavePolicyModal = ({
                                 />
                             </Col>
 
-                            <Col sm={6} md={4}>
+                            <Col {...guideAnchor('leave-policy.create.field.allow_previous_date')} sm={6} md={4}>
                                 <Form.Check
                                     type="switch"
                                     id="create-allow-previous-date"
@@ -340,7 +342,7 @@ const CreateLeavePolicyModal = ({
                 </Card>
 
                 {/* 3. Terms and Conditions */}
-                <Card className="border shadow-none mb-0">
+                <Card {...guideAnchor('leave-policy.create.field.terms_and_conditions')} className="border shadow-none mb-0">
                     <Card.Header className="py-2 px-3 bg-light border-bottom">
                         <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
                             <IconifyIcon icon="solar:notes-broken" className="fs-16 text-primary me-1" />
@@ -369,6 +371,7 @@ const CreateLeavePolicyModal = ({
                         <Form.Check
                             type="switch"
                             id="create-include-earned-leave"
+                            {...guideAnchor('leave-policy.create.field.include_earned_leave')}
                             name="include_earned_leave"
                             label="Enable Earned Leave"
                             checked={formData.include_earned_leave}
@@ -380,7 +383,7 @@ const CreateLeavePolicyModal = ({
                     {formData.include_earned_leave && (
                         <Card.Body className="p-3 bg-light bg-opacity-25">
                             <Row className="g-3">
-                                <Col sm={6} md={3}>
+                                <Col {...guideAnchor('leave-policy.create.field.employee_eligibilty')} sm={6} md={3}>
                                     <Form.Group>
                                         <Form.Label className="fs-13 fw-semibold">Eligibility (Months)</Form.Label>
                                         <Form.Control
@@ -393,7 +396,7 @@ const CreateLeavePolicyModal = ({
                                         />
                                     </Form.Group>
                                 </Col>
-                                <Col sm={6} md={3}>
+                                <Col {...guideAnchor('leave-policy.create.field.max_earned_leave_balance')} sm={6} md={3}>
                                     <Form.Group>
                                         <Form.Label className="fs-13 fw-semibold">Max Balance (Days)</Form.Label>
                                         <Form.Control
@@ -406,7 +409,7 @@ const CreateLeavePolicyModal = ({
                                         />
                                     </Form.Group>
                                 </Col>
-                                <Col sm={6} md={3}>
+                                <Col {...guideAnchor('leave-policy.create.field.encashment_requests_per_year')} sm={6} md={3}>
                                     <Form.Group>
                                         <Form.Label className="fs-13 fw-semibold">Encashments / Year</Form.Label>
                                         <Form.Control
@@ -419,7 +422,7 @@ const CreateLeavePolicyModal = ({
                                         />
                                     </Form.Group>
                                 </Col>
-                                <Col sm={6} md={3}>
+                                <Col {...guideAnchor('leave-policy.create.field.encashment_policy')} sm={6} md={3}>
                                     <Form.Group>
                                         <Form.Label className="fs-13 fw-semibold">Encashment Policy (%)</Form.Label>
                                         <Form.Control
@@ -434,7 +437,7 @@ const CreateLeavePolicyModal = ({
                                         />
                                     </Form.Group>
                                 </Col>
-                                <Col sm={6} md={6}>
+                                <Col {...guideAnchor('leave-policy.create.field.number_of_days')} sm={6} md={6}>
                                     <Form.Group>
                                         <Form.Label className="fs-13 fw-semibold">Work Days Required</Form.Label>
                                         <Form.Control
@@ -450,7 +453,7 @@ const CreateLeavePolicyModal = ({
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>
-                                <Col sm={6} md={6}>
+                                <Col {...guideAnchor('leave-policy.create.field.leave_earned_for_number_of_days')} sm={6} md={6}>
                                     <Form.Group>
                                         <Form.Label className="fs-13 fw-semibold">Leave Days Earned</Form.Label>
                                         <Form.Control
@@ -472,7 +475,7 @@ const CreateLeavePolicyModal = ({
                 </Card>
 
                 {/* 5. Approval Workflow Configuration */}
-                <ApprovalWorkflowConfig formData={formData} onChange={handleChange} />
+                <ApprovalWorkflowConfig formData={formData} onChange={handleChange} guideId="leave-policy.workflow" />
             </div>
         </AppModal>
     );

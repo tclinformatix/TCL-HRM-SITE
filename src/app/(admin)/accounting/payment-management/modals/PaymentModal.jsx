@@ -70,6 +70,11 @@ const JournalPreview = ({ billsAmount, advanceAmount, ait }) => {
 const PaymentModal = ({ show, companyId, onHide, onSaved }) => {
   const [form, setForm] = useState(emptyForm())
   const [supplier, setSupplier] = useState(null)   // { id, name }
+  // EMPLOYEE payments: who is being paid, their running balance, and (optionally)
+  // the purchase this relates to.
+  const [employee, setEmployee] = useState(null)   // { id, name }
+  const [employeeBalance, setEmployeeBalance] = useState(null)
+  const [relatedPo, setRelatedPo] = useState(null) // { id, name }
   const [allocations, setAllocations] = useState([]) // [{ vendor_bill, allocated_amount, bill_no, ait_withheld_on_bill }]
   const [showAlloc, setShowAlloc] = useState(false)
   const [settlement, setSettlement] = useState(null) // VendorSettlementPanel output
@@ -78,11 +83,13 @@ const PaymentModal = ({ show, companyId, onHide, onSaved }) => {
   const [error, setError] = useState('')
 
   const isVendor = form.payment_type === 'VENDOR'
+  const isEmployee = form.payment_type === 'EMPLOYEE'
   const isCheque = form.payment_method === 'CHEQUE'
 
   useEffect(() => {
     if (!show) return
     setForm(emptyForm()); setSupplier(null); setAllocations([]); setSettlement(null); setError('')
+    setEmployee(null); setEmployeeBalance(null); setRelatedPo(null)
   }, [show])
 
   // Fetchers are company-scoped; UniversalSearchableDropdown calls them on open (fetch-after-company).
@@ -94,6 +101,27 @@ const PaymentModal = ({ show, companyId, onHide, onSaved }) => {
   const fetchChequeBooks = useCallback((search) =>
     paymentApi.lookups.chequeBooks(companyId, form.bank_account, search), [companyId, form.bank_account])
   const fetchProjects = useCallback((search) => paymentApi.lookups.projects(companyId, search), [companyId])
+  const fetchEmployees = useCallback(
+    (search) => paymentApi.lookups.employees(companyId, search), [companyId],
+  )
+  const fetchEmployeePos = useCallback(
+    (search) => paymentApi.lookups.employeePurchaseOrders(companyId, employee?.id, search),
+    [companyId, employee],
+  )
+
+  // The balance is the whole point of the hint: it says whether this payment is an
+  // advance or a reimbursement, and how much is outstanding either way.
+  useEffect(() => {
+    if (!isEmployee || !companyId || !employee?.id) {
+      setEmployeeBalance(null)
+      return
+    }
+    let cancelled = false
+    paymentApi.lookups.employeeBalance(companyId, employee.id)
+      .then((result) => { if (!cancelled) setEmployeeBalance(result) })
+      .catch(() => { if (!cancelled) setEmployeeBalance(null) })
+    return () => { cancelled = true }
+  }, [isEmployee, companyId, employee])
 
   const effectiveAmount = isVendor ? (settlement?.amount || 0) : (parseFloat(form.amount) || 0)
   const advanceAmount = isVendor ? (settlement?.advance_amount || 0) : 0
@@ -121,6 +149,7 @@ name: opt?.label
     setError('')
     if (!form.bank_account) return setError('Bank account is required.')
     if (isVendor && !supplier?.id) return setError('Select a supplier for a vendor payment.')
+    if (isEmployee && !employee?.id) return setError('Select the employee being paid.')
     if (isVendor && settleMeta.mode === 'FIFO' && settleMeta.leftover > 0 && settleMeta.leftoverChoice !== 'ADVANCE') {
       return setError('Decide what happens to the leftover: pay it as an advance, or reduce the amount.')
     }
@@ -168,6 +197,12 @@ name: opt?.label
       payload.advance_over_cap_reason = settlement.advance_over_cap_reason
       payload.allocation_strategy = settlement.allocation_strategy
       payload.allocation_criteria = settlement.allocation_criteria
+    } else if (isEmployee) {
+      payload.payee_employee = employee?.id
+      payload.related_purchase_order = relatedPo?.id || null
+      payload.payee_name = form.payee_name || employee?.name || ''
+      // Left blank, the backend defaults it to the employee purchase account.
+      payload.ap_account = form.ap_account || null
     } else {
       payload.payee_name = form.payee_name
       payload.ap_account = form.ap_account || null
@@ -320,6 +355,92 @@ cheque_project: e.target.value
                     onOpenManualPicker={() => setShowAlloc(true)}
                     onChange={(result, meta) => { setSettlement(result); setSettleMeta(meta || {}) }}
                   />
+                </Col>
+              </>
+            ) : isEmployee ? (
+              <>
+                <Col md={6}>
+                  <UniversalSearchableDropdown
+                    label="Employee" required name="payee_employee"
+                    value={employee?.id || ''}
+                    valueKey="id" labelKey="label"
+                    fetchOptions={fetchEmployees}
+                    onChange={(e, opt) => {
+                      const id = e.target.value
+                      setEmployee(id ? { id, name: opt?.label } : null)
+                      setRelatedPo(null)
+                    }}
+                    disabled={!companyId} placeholder="Select the employee"
+                    emptyPlaceholder="No employees found" showIcon={false}
+                  />
+                </Col>
+                <Col md={6}>
+                  <UniversalSearchableDropdown
+                    label="Related purchase (optional)" name="related_purchase_order"
+                    value={relatedPo?.id || ''}
+                    valueKey="id" labelKey="label"
+                    fetchOptions={fetchEmployeePos}
+                    onChange={(e, opt) => {
+                      const id = e.target.value
+                      setRelatedPo(id ? { id, name: opt?.label } : null)
+                    }}
+                    disabled={!companyId || !employee?.id}
+                    placeholder={employee?.id ? 'Link a cash purchase' : 'Pick the employee first'}
+                    emptyPlaceholder="No employee-paid purchases" showIcon={false}
+                  />
+                  <Form.Text className="text-muted">
+                    Traceability only — the balance below is what settles.
+                  </Form.Text>
+                </Col>
+                {employeeBalance && (
+                  <Col xs={12}>
+                    <Alert
+                      variant={
+                        employeeBalance.company_owes_employee
+                          ? 'danger'
+                          : employeeBalance.employee_holds_advance ? 'info' : 'success'
+                      }
+                      className="py-2 mb-0 fs-13"
+                    >
+                      <IconifyIcon icon="solar:wallet-money-broken" className="me-1" />
+                      {employeeBalance.company_owes_employee && (
+                        <>
+                          The company owes <b>{employee?.name}</b>{' '}
+                          {fmt(employeeBalance.amount_to_settle)} — this payment reimburses them.
+                        </>
+                      )}
+                      {employeeBalance.employee_holds_advance && (
+                        <>
+                          <b>{employee?.name}</b> already holds an advance of{' '}
+                          {fmt(employeeBalance.amount_to_settle)}. A further payment adds to it.
+                        </>
+                      )}
+                      {!employeeBalance.company_owes_employee && !employeeBalance.employee_holds_advance && (
+                        <>
+                          <b>{employee?.name}</b> is settled — nothing is owed either way, so this
+                          payment is an advance for a purchase still to come.
+                        </>
+                      )}
+                      {employeeBalance.note && (
+                        <span className="d-block text-muted mt-1">{employeeBalance.note}</span>
+                      )}
+                    </Alert>
+                  </Col>
+                )}
+                <Col md={6}>
+                  <UniversalSearchableDropdown
+                    label="Debit account" name="ap_account"
+                    value={form.ap_account}
+                    valueKey="id" labelKey="label"
+                    fetchOptions={fetchAccounts}
+                    onChange={(e) => setForm((f) => ({ ...f, ap_account: e.target.value }))}
+                    disabled={!companyId}
+                    placeholder="Employee purchase account (default)"
+                    emptyPlaceholder="No accounts" showIcon={false}
+                  />
+                  <Form.Text className="text-muted">
+                    Left blank, the company&apos;s employee purchase account is used.
+                  </Form.Text>
                 </Col>
               </>
             ) : (

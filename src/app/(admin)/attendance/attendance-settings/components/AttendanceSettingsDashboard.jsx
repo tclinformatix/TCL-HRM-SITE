@@ -75,6 +75,7 @@ const AttendanceSettingsDashboard = ({ settings, choices }) => {
 
             <Col lg={4} md={6}>
                 <SettingsCard
+                    guideId="attendance-settings.card.general"
                     title="General & Shifts"
                     icon="ri:calendar-line"
                     variant="primary"
@@ -100,6 +101,7 @@ const AttendanceSettingsDashboard = ({ settings, choices }) => {
 
             <Col lg={4} md={6}>
                 <SettingsCard
+                    guideId="attendance-settings.card.tracking"
                     title="Tracking & Access"
                     icon="ri:scan-line"
                     variant="success"
@@ -125,6 +127,7 @@ const AttendanceSettingsDashboard = ({ settings, choices }) => {
 
             <Col lg={4} md={6}>
                 <SettingsCard
+                    guideId="attendance-settings.card.rules"
                     title="Rules & Control"
                     icon="ri:lock-line"
                     variant="danger"

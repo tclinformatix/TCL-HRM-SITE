@@ -18,6 +18,7 @@ import AppButton from '@/components/ui/AppButton'
 
 import { overtimeRecordApi } from '../utils/overtimeRecordApi'
 import CreateEditOvertimeRecordModal from '../modals/CreateEditOvertimeRecordModal'
+import { guideAnchor } from '@/guidance/anchor'
 
 const OvertimeRecordDetailsPage = () => {
   const params = useParams()
@@ -127,24 +128,26 @@ const OvertimeRecordDetailsPage = () => {
 
   const extraActions = (
     <div className="d-flex flex-wrap gap-2">
-      {record?.can_approve && can.approve && (
-        <AppButton
-          variant="success"
-          size="sm"
-          onClick={() => openApprovalModal('APPROVED')}
-          icon="solar:check-circle-broken"
-        >
-          Approve
-        </AppButton>
-      )}
       {record?.can_reject && can.approve && (
         <AppButton
+          {...guideAnchor('overtime/detail.reject')}
           variant="danger"
           size="sm"
           onClick={() => openApprovalModal('REJECTED')}
           icon="solar:close-circle-broken"
         >
           Reject
+        </AppButton>
+      )}
+      {record?.can_approve && can.approve && (
+        <AppButton
+          {...guideAnchor('overtime/detail.approve')}
+          variant="success"
+          size="sm"
+          onClick={() => openApprovalModal('APPROVED')}
+          icon="solar:check-circle-broken"
+        >
+          Approve
         </AppButton>
       )}
     </div>
@@ -156,6 +159,8 @@ const OvertimeRecordDetailsPage = () => {
         <PageTitle title="Overtime Record Details" />
 
         <DetailsPageHeader
+          guideKey="overtime/detail"
+          guideId="overtime/detail.header"
           record={record}
           title={record ? `${record.employee_name} - ${record.overtime_type_name}` : 'Overtime Record Details'}
           can={can}
@@ -174,7 +179,7 @@ const OvertimeRecordDetailsPage = () => {
 
         <Row className="g-3">
           {/* Employee Information */}
-          <Col md={6}>
+          <Col md={6} {...guideAnchor('overtime/detail.employee')}>
             <DetailsCard title="Employee Information">
               <DetailsField
                 label="Employee Name"
@@ -197,7 +202,7 @@ const OvertimeRecordDetailsPage = () => {
           </Col>
 
           {/* Overtime Details */}
-          <Col md={6}>
+          <Col md={6} {...guideAnchor('overtime/detail.overtime_details')}>
             <DetailsCard title="Overtime Details">
               <DetailsField
                 label="Overtime Type"
@@ -238,7 +243,7 @@ const OvertimeRecordDetailsPage = () => {
 
           {/* Approval / Rejection Status Info */}
           {(record?.approved_by_name || record?.approved_at || record?.remarks) && (
-            <Col md={12}>
+            <Col md={12} {...guideAnchor('overtime/detail.action_log')}>
               <DetailsCard title="Action & Remarks Log">
                 {record?.approved_by_name && (
                   <DetailsField
@@ -290,7 +295,7 @@ const OvertimeRecordDetailsPage = () => {
               </Modal.Title>
             </Modal.Header>
             <Modal.Body>
-              <Form.Group controlId="remarks">
+              <Form.Group controlId="remarks" {...guideAnchor('overtime/detail.approval.remarks')}>
                 <Form.Label className="fs-13 text-dark fw-medium">
                   Remarks {approvalType === 'REJECTED' ? <span className="text-danger">*</span> : '(Optional)'}
                 </Form.Label>

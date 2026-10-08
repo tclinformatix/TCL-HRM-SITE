@@ -19,6 +19,7 @@ import moment from 'moment';
 import { workShiftApi } from '../utils/workShiftApi';
 import EditWorkShiftModal from '../modals/EditWorkShiftModal';
 import { useAssignedEmployeesTableConfig } from '../hooks/useAssignedEmployeesTableConfig';
+import { guideAnchor } from '@/guidance/anchor';
 
 const WorkShiftDetailsPage = () => {
     const params = useParams();
@@ -141,6 +142,8 @@ const WorkShiftDetailsPage = () => {
             <PageTitle title="Work Shift Details" />
 
             <DetailsPageHeader
+                guideKey="workshifts/detail"
+                guideId="workshifts/detail.header"
                 record={{
                     ...details,
                     name: details?.name,
@@ -155,7 +158,7 @@ const WorkShiftDetailsPage = () => {
             />
 
             <Row className="g-3">
-                <Col xl={12}>
+                <Col xl={12} {...guideAnchor('workshifts/detail.specs')}>
                     <Card className="h-100">
                         <CardHeader className="py-2 border-bottom">
                             <h6 className="mb-0">Work Shift Specifications</h6>
@@ -242,6 +245,7 @@ const WorkShiftDetailsPage = () => {
                 {/* Assigned Employees */}
                 <Col xl={12}>
                     <SmartTableSection
+                        guideId="workshifts/detail.employees"
                         data={employeesList}
                         columns={employeeColumns}
                         actions={[]}

@@ -60,6 +60,13 @@ const BulkUploadModal = ({
   templateParams,
   /** Optional node rendered above the format cards — e.g. Budget Items' update/revision picker. */
   settings,
+  /**
+   * Optional. When given, the review stage offers "Fix these rows" for a job with
+   * rejected rows: the caller receives the job and usually opens the job history
+   * on it, where the fix form lives. Omitted — as in every module that has not
+   * opted in — the review stage behaves exactly as before.
+   */
+  onFixRows,
 }) => {
   const [specs, setSpecs] = useState([])
   const [specKey, setSpecKey] = useState('')
@@ -248,6 +255,16 @@ const BulkUploadModal = ({
           >
             Discard
           </AppButton>
+          {onFixRows && job?.invalid_rows > 0 && (
+            <AppButton
+              variant="outline-secondary"
+              icon="solar:pen-new-square-broken"
+              onClick={() => onFixRows(job)}
+              disabled={busy}
+            >
+              {`Fix ${job.invalid_rows} rejected row${job.invalid_rows === 1 ? '' : 's'}`}
+            </AppButton>
+          )}
           <AppButton
             variant="success"
             icon="solar:check-read-broken"

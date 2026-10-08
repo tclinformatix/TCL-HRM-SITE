@@ -7,6 +7,8 @@ import { Form, Badge, Alert } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
+import { todayDhaka } from '@/utils/dhakaDate'
+import { guideAnchor } from '@/guidance/anchor'
 const LockModal = ({
   show,
   onHide,
@@ -42,6 +44,7 @@ const LockModal = ({
 
   return (
     <AppModal
+      guideId="record-attendance.lock"
       show={show}
       onHide={onHide}
       title={`${lockAction === 'lock' ? 'Lock' : 'Unlock'} Attendance Records`}
@@ -78,7 +81,7 @@ const LockModal = ({
           </div>
 
           {/* Start Date */}
-          <div className="col-12 mt-2">
+          <div className="col-12 mt-2" {...guideAnchor('record-attendance.lock.field.start_date')}>
             <Form.Group>
               <Form.Label>
                 Start Date <span className="text-danger">*</span>
@@ -87,14 +90,14 @@ const LockModal = ({
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                max={endDate || new Date().toISOString().split('T')[0]}
+                max={endDate || todayDhaka()}
                 required
               />
             </Form.Group>
           </div>
 
           {/* End Date */}
-          <div className="col-12 mt-2">
+          <div className="col-12 mt-2" {...guideAnchor('record-attendance.lock.field.end_date')}>
             <Form.Group>
               <Form.Label>
                 End Date <span className="text-danger">*</span>
@@ -104,7 +107,7 @@ const LockModal = ({
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
                 min={startDate}
-                max={new Date().toISOString().split('T')[0]}
+                max={todayDhaka()}
                 required
               />
             </Form.Group>

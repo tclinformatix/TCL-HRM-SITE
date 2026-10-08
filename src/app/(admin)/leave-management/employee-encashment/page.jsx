@@ -241,6 +241,7 @@ export default function HREncashmentManagementPage() {
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={recordActions.handleView}
+                            guideId="hr-encashment.list"
                             emptyMessage="No encashment records found for the selected company and filters."
                         />
                     </Col>

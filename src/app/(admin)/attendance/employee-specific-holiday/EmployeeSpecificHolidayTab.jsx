@@ -271,6 +271,7 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
               onResetFilters={handleClearFilters}
               isResetDisabled={activeFilterCount === 0}
               canCreate={can.create}
+              canUpdate={can.update}
               onCreateClick={handleOpenCreate}
               onBulkUpdateClick={handleOpenBulk}
               canAuditViewModel={can.auditViewModel}
@@ -280,6 +281,7 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
             />
 
             <SmartTableSection
+              guideId="holiday.employee.list"
               title="Employee Specific Holidays List"
               columns={columns}
               data={holidays}

@@ -17,6 +17,7 @@ import { attendanceReportApi } from './utils/attendanceReportApi'
  */
 const AttendanceReportsPage = () => (
   <ReportHub
+    guideId="attendance-reports"
     reportApi={attendanceReportApi}
     featureName="attendance-reports"
     title="Attendance Reports"

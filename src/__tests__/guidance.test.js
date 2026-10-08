@@ -98,8 +98,12 @@ describe.each(keys)('guide %s', (key) => {
       for (const part of ['create', 'reset', 'more', 'search', 'pagination', 'submit', 'cancel', 'actions']) derived.add(`${id}.${part}`)
     }
     // Modals shared between pages take a guideId and call subAnchor(guideId, 'field.x').
+    // Expand from a snapshot of the guideIds only. Expanding `derived` while it grows
+    // compounds every part onto every earlier expansion and the set explodes
+    // (millions of entries, minutes of runtime, several GB).
+    const baseIds = [...derived].filter((id) => !id.split('.').slice(-1)[0].match(/^(create|reset|more|search|pagination|submit|cancel|actions)$/))
     for (const [, part] of source.matchAll(/subAnchor\(guideId,\s*'([^']+)'\)/g)) {
-      for (const id of [...derived]) if (!id.split('.').slice(-1)[0].match(/^(create|reset|more|search|pagination|submit|cancel|actions)$/)) derived.add(`${id}.${part}`)
+      for (const id of baseIds) derived.add(`${id}.${part}`)
     }
     const missing = [...new Set(referencedAnchors(guide))].filter(
       (a) => !derived.has(a) && !source.includes(`'${a}'`) && !source.includes(`"${a}"`)

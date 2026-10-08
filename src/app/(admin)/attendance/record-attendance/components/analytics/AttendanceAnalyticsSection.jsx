@@ -13,6 +13,7 @@ import StatusDonut from '@/components/dashboard/StatusDonut'
 import TrendChart from '@/components/dashboard/TrendChart'
 import { fmtDuration, fmtInt, fmtMinutes, fmtPercent } from '@/components/dashboard/dashboardHelpers'
 
+import { guideAnchor } from '@/guidance/anchor'
 import {
   buildAttentionChips,
   buildKpiTiles,
@@ -37,6 +38,7 @@ const MAX_RANKED_DEPARTMENTS = 8
  * the same layout can be reused by any other module's dashboard.
  */
 const AttendanceAnalyticsSection = ({
+  guideId,
   analytics,
   loading = false,
   open,
@@ -289,6 +291,7 @@ const AttendanceAnalyticsSection = ({
   )
 
   return (
+    <div {...guideAnchor(guideId)}>
     <CollapsibleDashboardSection
       title="Attendance Analytics"
       subtitle="Company-wide for the selected day — unaffected by the status filter below"
@@ -442,6 +445,7 @@ const AttendanceAnalyticsSection = ({
         </>
       )}
     </CollapsibleDashboardSection>
+    </div>
   )
 }
 

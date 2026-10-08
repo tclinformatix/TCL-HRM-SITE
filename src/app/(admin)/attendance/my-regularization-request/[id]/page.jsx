@@ -17,6 +17,7 @@ import EditMyRegularizationRequestModal from '../modals/EditMyRegularizationRequ
 import formatDate from '@/utils/formatDate';
 import formatTime from '@/utils/formatTime';
 import StatusBadge from '@/components/ui/StatusBadge';
+import { guideAnchor } from '@/guidance/anchor';
 
 const MyRegularizationRequestDetailsPage = () => {
     const params = useParams();
@@ -87,6 +88,8 @@ const MyRegularizationRequestDetailsPage = () => {
             <PageTitle title="Regularization Request Details" />
 
             <DetailsPageHeader
+                guideKey="attendance-regularization-request/detail"
+                guideId="attendance-regularization-request/detail.header"
                 record={{
                     ...details,
                     id: details?.id,
@@ -111,7 +114,7 @@ const MyRegularizationRequestDetailsPage = () => {
 
             <Row className="g-2">
                 {/* Left Side: Employee & Original Attendance Info */}
-                <Col xs={12}>
+                <Col xs={12} {...guideAnchor('attendance-regularization-request/detail.employee_attendance')}>
                     <DetailsCard title="Employee & Current Attendance">
                         <DetailsField
                             label="Employee Name"
@@ -169,7 +172,7 @@ const MyRegularizationRequestDetailsPage = () => {
                 </Col>
 
                 {/* Right Side: Requested Regularization Changes */}
-                <Col xs={12}>
+                <Col xs={12} {...guideAnchor('attendance-regularization-request/detail.requested_changes')}>
                     <DetailsCard title="Requested Changes">
                         <DetailsField
                             label="Requested Date"
@@ -227,7 +230,7 @@ const MyRegularizationRequestDetailsPage = () => {
 
                 {/* Approval details block if request is reviewed */}
                 {(apr.reviewed_by || apr.reviewer_comments || apr.approved_requested_status) && (
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('attendance-regularization-request/detail.approval')}>
                         <DetailsCard title="Approval & Review Details">
                             <DetailsField
                                 label="Approved Status"

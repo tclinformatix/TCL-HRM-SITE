@@ -51,6 +51,14 @@ const PurchaseOrderFilters = ({
     },
   ]
 
+  // Who the purchase is settled with. The two shapes behave differently all the
+  // way through — one is billed by a supplier, the other reimbursed to a buyer —
+  // so they are worth separating in a list.
+  const settlementOptions = [
+    { value: 'SUPPLIER', label: 'Supplier (on credit)' },
+    { value: 'EMPLOYEE', label: 'Employee paid cash' },
+  ]
+
   const filterFieldMeta = [
     {
       key: 'status',
@@ -76,6 +84,11 @@ const PurchaseOrderFilters = ({
       key: 'po_creation_type',
       label: 'Creation Type',
       options: creationTypeOptions,
+    },
+    {
+      key: 'settlement_mode',
+      label: 'Settlement',
+      options: settlementOptions,
     },
     {
       key: 'date_from',
@@ -180,6 +193,20 @@ const PurchaseOrderFilters = ({
             label="Creation Type"
             onChange={(e) => onFilterChange('po_creation_type', e.target.value)}
             placeholder="All Types"
+            showIcon={false}
+            disabled={!company}
+          />
+        </Col>
+
+        {/* Settlement */}
+        <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            options={settlementOptions}
+            value={filters.settlement_mode || ''}
+            label="Settlement"
+            onChange={(e) => onFilterChange('settlement_mode', e.target.value)}
+            placeholder="All"
             showIcon={false}
             disabled={!company}
           />

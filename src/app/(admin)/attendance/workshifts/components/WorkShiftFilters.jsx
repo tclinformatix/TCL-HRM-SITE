@@ -4,6 +4,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import { guideAnchor } from '@/guidance/anchor';
 
 const WorkShiftFilters = ({
     companyOptions = [],
@@ -31,7 +32,7 @@ const WorkShiftFilters = ({
             onRemoveFilter={handleRemoveFilter}
         >
             <Row className="align-items-end g-2">
-                <Col xs={12} md={3}>
+                <Col xs={12} md={3} {...guideAnchor('workshifts.filter.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -42,7 +43,7 @@ const WorkShiftFilters = ({
                 </Col>
 
                 {fields.map((field) => (
-                    <Col xs={12} md={3} key={field.queryParamKey}>
+                    <Col xs={12} md={3} key={field.queryParamKey} {...guideAnchor(field.queryParamKey === 'location_id' ? 'workshifts.filter.location' : 'workshifts.filter.department')}>
                         <UniversalSearchableDropdown
                             label={field.label}
                             options={field.options}
@@ -64,6 +65,7 @@ const WorkShiftFilters = ({
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
+                        guideId="workshifts.filters"
                         showReset={true}
                         onReset={onResetFilters}
                         resetDisabled={activeFilterCount === 0}

@@ -237,6 +237,7 @@ export default function MyEncashmentRequestsPage() {
                             onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             onRowClick={recordActions.handleView}
+                            guideId="employee-encashment.list"
                             emptyMessage="No encashment requests found."
                         />
                     </Col>

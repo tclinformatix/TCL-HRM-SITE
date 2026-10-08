@@ -146,6 +146,7 @@ const EmployeeRegularizationPage = () => {
                     />
 
                     <SmartTableSection
+                            guideId="attendance-regularization.list"
                         data={dataList}
                         columns={columns}
                         actions={actions}

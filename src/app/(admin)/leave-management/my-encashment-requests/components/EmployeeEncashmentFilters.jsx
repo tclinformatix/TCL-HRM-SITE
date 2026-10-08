@@ -5,6 +5,7 @@ import { Row, Col } from 'react-bootstrap';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import { guideAnchor } from '@/guidance/anchor';
 
 const EmployeeEncashmentFilters = ({
     statusOptions = [],
@@ -35,7 +36,7 @@ const EmployeeEncashmentFilters = ({
             onRemoveFilter={(key) => onFilterChange?.(key, '')}
         >
             <Row className="align-items-end g-2">
-                <Col xs={12} xl={3} lg={4} md={6}>
+                <Col {...guideAnchor('employee-encashment.filters.status')} xs={12} xl={3} lg={4} md={6}>
                     <UniversalSearchableDropdown
                         label="Status"
                         options={statusOptions}
@@ -48,7 +49,7 @@ const EmployeeEncashmentFilters = ({
                     />
                 </Col>
 
-                <Col xs={12} xl={3} lg={4} md={6}>
+                <Col {...guideAnchor('employee-encashment.filters.year')} xs={12} xl={3} lg={4} md={6}>
                     <UniversalSearchableDropdown
                         label="Year"
                         options={yearOptions}
@@ -63,6 +64,7 @@ const EmployeeEncashmentFilters = ({
             </Row>
 
             <FilterActionButtons
+                guideId="employee-encashment.filters"
                 showCreate={canCreate}
                 onCreate={onCreateClick}
                 createLabel="Request Encashment"

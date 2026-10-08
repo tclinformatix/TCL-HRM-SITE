@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Row, Col, Form, Card, Alert, Collapse } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import { todayDhaka, inclusiveDayCount } from '@/utils/dhakaDate';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -18,7 +19,7 @@ const EditLeaveRequestModal = ({
     submitting = false,
     formErrors = {},
 }) => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayDhaka();
 
     const [formData, setFormData] = useState({
         leave_policy: '',
@@ -112,11 +113,7 @@ const EditLeaveRequestModal = ({
     const calculatedDays = useMemo(() => {
         if (previewLeaveDays !== null) return previewLeaveDays;
         if (!formData.leave_start_date || !formData.leave_end_date) return 0;
-        const start = new Date(formData.leave_start_date);
-        const end = new Date(formData.leave_end_date);
-        if (end < start) return 0;
-        const diffTime = Math.abs(end - start);
-        return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+        return inclusiveDayCount(formData.leave_start_date, formData.leave_end_date);
     }, [previewLeaveDays, formData.leave_start_date, formData.leave_end_date]);
 
     // Server verdict, covering every year a cross-year request touches.

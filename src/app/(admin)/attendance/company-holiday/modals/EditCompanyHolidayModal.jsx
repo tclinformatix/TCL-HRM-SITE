@@ -6,6 +6,7 @@ import AppModal from '@/components/ui/AppModal'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+import { guideAnchor } from '@/guidance/anchor'
 
 const DAYS_OF_WEEK = [
   { value: 'monday', label: 'Monday' },
@@ -185,6 +186,7 @@ const EditCompanyHolidayModal = ({
 
   return (
     <AppModal
+      guideId="holiday.company.edit"
       show={show}
       onHide={onHide}
       title="Edit Company Holiday"
@@ -194,7 +196,7 @@ const EditCompanyHolidayModal = ({
       submitting={submitting}
     >
       <Row className="g-3">
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('holiday.company.edit.field.company')}>
           <Form.Group>
             <CompanyFilter
               options={companies}
@@ -208,7 +210,7 @@ const EditCompanyHolidayModal = ({
             />
           </Form.Group>
         </Col>
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('holiday.company.edit.field.location')}>
           <Form.Group>
             <Form.Label>Location</Form.Label>
             <UniversalSearchableDropdown
@@ -227,7 +229,7 @@ const EditCompanyHolidayModal = ({
           </Form.Group>
         </Col>
 
-        <Col md={12}>
+        <Col md={12} {...guideAnchor('holiday.company.edit.field.name')}>
           <Form.Group>
             <Form.Label>Holiday Name <span className="text-danger">*</span></Form.Label>
             <Form.Control
@@ -245,7 +247,7 @@ const EditCompanyHolidayModal = ({
           </Form.Group>
         </Col>
 
-        <Col md={12}>
+        <Col md={12} {...guideAnchor('holiday.company.edit.field.type')}>
           <Form.Label className="d-block mb-2">Holiday Type</Form.Label>
           <div className="d-flex align-items-center gap-4 flex-wrap">
             <Form.Check
@@ -282,7 +284,7 @@ const EditCompanyHolidayModal = ({
         </Col>
 
         {formData.is_recurring_weekly ? (
-          <Col md={12}>
+          <Col md={12} {...guideAnchor('holiday.company.edit.field.non_working_days')}>
             <Form.Group>
               <Form.Label className="d-block mb-2">Non-working Days <span className="text-danger">*</span></Form.Label>
               <div className="d-flex flex-wrap gap-2">
@@ -311,7 +313,7 @@ const EditCompanyHolidayModal = ({
           </Col>
         ) : (
           <>
-            <Col md={6}>
+            <Col md={6} {...guideAnchor('holiday.company.edit.field.date')}>
               <Form.Group>
                 <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
                 <UniversalDatePicker
@@ -326,7 +328,7 @@ const EditCompanyHolidayModal = ({
                 </Form.Control.Feedback>
               </Form.Group>
             </Col>
-            <Col md={6}>
+            <Col md={6} {...guideAnchor('holiday.company.edit.field.end_date')}>
               <Form.Group>
                 <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
                 <UniversalDatePicker
@@ -344,7 +346,7 @@ const EditCompanyHolidayModal = ({
           </>
         )}
 
-        <Col md={12}>
+        <Col md={12} {...guideAnchor('holiday.company.edit.field.description')}>
           <Form.Group>
             <Form.Label>Description</Form.Label>
             <Form.Control

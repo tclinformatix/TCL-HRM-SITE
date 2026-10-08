@@ -4,6 +4,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import { guideAnchor } from '@/guidance/anchor';
 
 const STATUS_OPTIONS = [
     { value: 'true', label: 'Active' },
@@ -40,7 +41,7 @@ const LeavePolicyFilters = ({
             onClearFilters={onResetFilters}
         >
             <Row className="row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-2 align-items-end">
-                <Col>
+                <Col {...guideAnchor('leave-policy.filters.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -50,7 +51,7 @@ const LeavePolicyFilters = ({
                     />
                 </Col>
 
-                <Col>
+                <Col {...guideAnchor('leave-policy.filters.status')}>
                     <UniversalSearchableDropdown
                         label="Status"
                         options={STATUS_OPTIONS}
@@ -64,6 +65,7 @@ const LeavePolicyFilters = ({
             </Row>
 
             <FilterActionButtons
+                guideId="leave-policy.filters"
                 showCreate={canCreate}
                 onCreate={onCreateClick}
                 createLabel="Create Leave Policy"

@@ -9,6 +9,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import formatDate from '@/utils/formatDate';
 import { showToast } from '@/utils/toast';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const STATUS_MAP = {
     Pending: { bg: 'warning', text: 'white', icon: 'solar:clock-circle-broken' },
@@ -43,10 +44,11 @@ const summarizeApprovers = (signatories = []) => {
     return `${names.slice(0, 2).join(', ')}... +${names.length - 2} more`;
 };
 
-const SignatoryActionButton = ({ variant, icon, label, disabled, onClick }) => {
+const SignatoryActionButton = ({ variant, icon, label, disabled, onClick, anchor }) => {
     const softVariant = variant === 'success' ? 'soft-success' : variant === 'danger' ? 'soft-danger' : variant;
     return (
         <AppButton
+            {...guideAnchor(anchor)}
             size="sm"
             variant={softVariant}
             className="d-inline-flex align-items-center gap-1"
@@ -190,6 +192,7 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
                                                     variant="success"
                                                     icon="solar:check-circle-broken"
                                                     label="Approve"
+                                                    anchor="employee-leave-management/detail.approve"
                                                     disabled={actionLoading}
                                                     onClick={() => onAction('approve', sig)}
                                                 />
@@ -199,6 +202,7 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
                                                     variant="danger"
                                                     icon="solar:close-circle-broken"
                                                     label="Reject"
+                                                    anchor="employee-leave-management/detail.reject"
                                                     disabled={actionLoading}
                                                     onClick={() => onAction('reject', sig)}
                                                 />
@@ -208,6 +212,7 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
                                                     variant="success"
                                                     icon="solar:shield-check-broken"
                                                     label="Override Approve"
+                                                    anchor="employee-leave-management/detail.override_approve"
                                                     disabled={actionLoading}
                                                     onClick={() => onAction('overrideApprove', sig)}
                                                 />
@@ -217,6 +222,7 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
                                                     variant="danger"
                                                     icon="solar:shield-cross-broken"
                                                     label="Override Reject"
+                                                    anchor="employee-leave-management/detail.override_reject"
                                                     disabled={actionLoading}
                                                     onClick={() => onAction('overrideReject', sig)}
                                                 />
@@ -352,6 +358,7 @@ const LeaveSignatoryModal = ({
                 show={show && !activeActionModal}
                 onHide={onHide}
                 title="Signatory Approvals Flow"
+                guideId="employee-leave-management/detail.signatories"
                 size="lg"
                 showSubmit={false}
                 cancelLabel="Close"
@@ -416,7 +423,7 @@ const LeaveSignatoryModal = ({
                     onConfirm={handleConfirmAction}
                     submitting={submitting}
                 >
-                    <Form.Group className="mt-2">
+                    <Form.Group className="mt-2" {...guideAnchor('employee-leave-management/detail.action.comments')}>
                         <Form.Label className="fw-semibold fs-13">
                             Comments {activeActionModal.includes('reject') || activeActionModal.includes('Reject') ? <span className="text-danger">*</span> : <small className="text-muted">(Optional)</small>}
                         </Form.Label>

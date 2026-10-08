@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Row, Col, Form, Card, Alert, Collapse } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import { todayDhaka, inclusiveDayCount } from '@/utils/dhakaDate';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
@@ -10,6 +11,7 @@ import LeaveBalanceBreakdown from '@/components/leave/LeaveBalanceBreakdown';
 import LeaveRequestPreview from '@/components/leave/LeaveRequestPreview';
 import { useLeaveRequestPreview } from '@/hooks/useLeaveRequestPreview';
 import myLeaveRequestApi from '../utils/myLeaveRequestApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const CreateLeaveRequestModal = ({
     show,
@@ -25,7 +27,7 @@ const CreateLeaveRequestModal = ({
     // Empty keeps the original behaviour: an unseeded form.
     preselectedDate = '',
 }) => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayDhaka();
 
     const [formData, setFormData] = useState({
         company: '',
@@ -38,6 +40,7 @@ const CreateLeaveRequestModal = ({
     const [documents, setDocuments] = useState([]);
     const [previewDoc, setPreviewDoc] = useState(null);
     const [policies, setPolicies] = useState([]);
+    const [policyLoadError, setPolicyLoadError] = useState('');
     const [loadingPolicies, setLoadingPolicies] = useState(false);
     const [initialLoading, setInitialLoading] = useState(false);
     const [showTerms, setShowTerms] = useState(false);
@@ -69,6 +72,7 @@ const CreateLeaveRequestModal = ({
             return;
         }
         setLoadingPolicies(true);
+        setPolicyLoadError('');
         try {
             const res = await myLeaveRequestApi.getUtils({ leave: 'true', company_id: companyId });
             const policyResults = res?.leave?.results || res?.leave || [];
@@ -76,6 +80,7 @@ const CreateLeaveRequestModal = ({
         } catch (err) {
             console.error('Failed to load leave policies:', err);
             setPolicies([]);
+            setPolicyLoadError(err?.message || 'Could not load the leave types. Close this window and try again.');
         } finally {
             setLoadingPolicies(false);
             setInitialLoading(false);
@@ -126,11 +131,7 @@ const CreateLeaveRequestModal = ({
     const calculatedDays = useMemo(() => {
         if (previewLeaveDays !== null) return previewLeaveDays;
         if (!formData.leave_start_date || !formData.leave_end_date) return 0;
-        const start = new Date(formData.leave_start_date);
-        const end = new Date(formData.leave_end_date);
-        if (end < start) return 0;
-        const diffTime = Math.abs(end - start);
-        return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+        return inclusiveDayCount(formData.leave_start_date, formData.leave_end_date);
     }, [previewLeaveDays, formData.leave_start_date, formData.leave_end_date]);
 
     // The preview is produced by the same evaluator that validates the create
@@ -213,6 +214,7 @@ const CreateLeaveRequestModal = ({
                 show={show && !previewDoc}
                 onHide={onHide}
                 title="Apply for Leave"
+                guideId="my-leave-requests.create"
             size="lg"
             loading={initialLoading || (show && policies.length === 0 && loadingPolicies)}
             onSubmit={handleFormSubmit}
@@ -236,7 +238,7 @@ const CreateLeaveRequestModal = ({
                 )}
 
                 {/* Leave Policy Selection */}
-                <Col md={12}>
+                <Col {...guideAnchor('my-leave-requests.create.field.leave_policy')} md={12}>
                     <Form.Group>
                         <Form.Label className="fw-semibold">
                             Leave Type <span className="text-danger">*</span>
@@ -246,12 +248,19 @@ const CreateLeaveRequestModal = ({
                             value={formData.leave_policy}
                             onChange={(e) => {
                                 const val = e.target.value;
-                                setFormData((prev) => ({
-                                    ...prev,
-                                    leave_policy: val,
-                                    leave_start_date: '',
-                                    leave_end_date: '',
-                                }));
+                                const next = policies.find((p) => String(p.id) === String(val));
+                                setFormData((prev) => {
+                                    // Keep a date picked beforehand (e.g. from the workspace
+                                    // calendar); only drop it when this policy cannot start
+                                    // in the past and the date is.
+                                    const startsInPast = !next?.allow_previous_date && prev.leave_start_date && prev.leave_start_date < today;
+                                    return {
+                                        ...prev,
+                                        leave_policy: val,
+                                        leave_start_date: startsInPast ? '' : prev.leave_start_date,
+                                        leave_end_date: startsInPast ? '' : prev.leave_end_date,
+                                    };
+                                });
                                 setDocuments([]);
                             }}
                             placeholder={loadingPolicies ? 'Loading policies...' : 'Select Leave Policy'}
@@ -259,6 +268,9 @@ const CreateLeaveRequestModal = ({
                             showIcon={false}
                             isInvalid={!!formErrors.leave_policy}
                         />
+                        {policyLoadError && (
+                            <div className="text-danger mt-1 small fw-semibold">{policyLoadError}</div>
+                        )}
                         {formErrors.leave_policy && (
                             <div className="text-danger mt-1 small fw-semibold">
                                 {Array.isArray(formErrors.leave_policy)
@@ -271,7 +283,7 @@ const CreateLeaveRequestModal = ({
 
                 {/* Policy Details & Balance Breakdown Preview */}
                 {selectedPolicy && (
-                    <Col md={12}>
+                    <Col {...guideAnchor('my-leave-requests.create.field.preview')} md={12}>
                         <Card className="border bg-light mb-0 shadow-none">
                             <Card.Body className="p-3">
                                 {/* Balance for the dates chosen, per year they fall in */}
@@ -337,7 +349,7 @@ const CreateLeaveRequestModal = ({
                 )}
 
                 {/* Start Date */}
-                <Col md={6}>
+                <Col {...guideAnchor('my-leave-requests.create.field.leave_start_date')} md={6}>
                     <UniversalDatePicker
                         label="Start Date"
                         required
@@ -364,7 +376,7 @@ const CreateLeaveRequestModal = ({
                 </Col>
 
                 {/* End Date */}
-                <Col md={6}>
+                <Col {...guideAnchor('my-leave-requests.create.field.leave_end_date')} md={6}>
                     <UniversalDatePicker
                         label="End Date"
                         required
@@ -387,7 +399,7 @@ const CreateLeaveRequestModal = ({
                     any shortfall, including which year is short, so this only states
                     the duration and whether it is accepted. */}
                 {calculatedDays > 0 && (
-                    <Col md={12}>
+                    <Col {...guideAnchor('my-leave-requests.create.field.duration')} md={12}>
                         <div
                             className={`d-flex align-items-center justify-content-between p-2 px-3 rounded border ${isExceedingUsable
                                 ? 'bg-danger-subtle border-danger-subtle text-danger'
@@ -412,7 +424,7 @@ const CreateLeaveRequestModal = ({
                 )}
 
                 {/* Reason */}
-                <Col md={12}>
+                <Col {...guideAnchor('my-leave-requests.create.field.leave_reason')} md={12}>
                     <Form.Group>
                         <Form.Label className="fw-semibold">
                             Reason for Leave <span className="text-danger">*</span>
@@ -438,7 +450,7 @@ const CreateLeaveRequestModal = ({
 
                 {/* Document Upload (if allowed by policy) */}
                 {selectedPolicy?.allow_document_upload && (
-                    <Col md={12}>
+                    <Col {...guideAnchor('my-leave-requests.create.field.documents')} md={12}>
                         <Form.Group>
                             <Form.Label className="fw-semibold d-flex align-items-center justify-content-between">
                                 <span>Supporting Documents</span>

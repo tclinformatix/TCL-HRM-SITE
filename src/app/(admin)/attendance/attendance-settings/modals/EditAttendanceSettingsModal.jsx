@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, Tabs, Tab } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import { guideAnchor } from '@/guidance/anchor';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 
@@ -93,6 +94,7 @@ const EditAttendanceSettingsModal = ({
 
     return (
         <AppModal
+            guideId="attendance-settings.edit"
             show={show}
             onHide={onHide}
             title="Edit Attendance Settings"
@@ -101,7 +103,7 @@ const EditAttendanceSettingsModal = ({
             submitLabel="Update Settings"
             submitting={submitting}
         >
-            <div className="mb-3">
+            <div className="mb-3" {...guideAnchor('attendance-settings.edit.field.company')}>
                 <CompanyFilter
                     options={companies}
                     value={formData.company}
@@ -116,9 +118,9 @@ const EditAttendanceSettingsModal = ({
                 onSelect={(k) => setActiveTab(k || 'general')}
                 className="mb-3"
             >
-                <Tab eventKey="general" title="General Settings">
+                <Tab eventKey="general" title={<span {...guideAnchor('attendance-settings.edit.tab.general')}>General Settings</span>}>
                     <Row className="g-3 mt-1">
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('attendance-settings.edit.field.standard_work_hours')}>
                             <Form.Group>
                                 <Form.Label>Standard Work Hours</Form.Label>
                                 <Form.Control
@@ -133,7 +135,7 @@ const EditAttendanceSettingsModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('attendance-settings.edit.field.week_start_date')}>
                             <Form.Group>
                                 <UniversalSearchableDropdown
                                     label="Week Start Date"
@@ -149,9 +151,9 @@ const EditAttendanceSettingsModal = ({
                     </Row>
                 </Tab>
 
-                <Tab eventKey="days-methods" title="Working Days & Tracking">
+                <Tab eventKey="days-methods" title={<span {...guideAnchor('attendance-settings.edit.tab.days-methods')}>Working Days & Tracking</span>}>
                     <Row className="g-3 mt-1">
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('attendance-settings.edit.field.working_days')}>
                             <Form.Label className="fw-semibold">Working Days</Form.Label>
                             <div className="border rounded p-3 bg-light-subtle" style={{ maxHeight: '250px', overflowY: 'auto' }}>
                                 {Object.entries(dayChoices).map(([key, val]) => (
@@ -168,7 +170,7 @@ const EditAttendanceSettingsModal = ({
                             </div>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('attendance-settings.edit.field.tracking_methods')}>
                             <Form.Label className="fw-semibold">Tracking Methods</Form.Label>
                             <div className="border rounded p-3 bg-light-subtle" style={{ maxHeight: '250px', overflowY: 'auto' }}>
                                 {Object.entries(trackingMethods).map(([key, val]) => (
@@ -187,9 +189,10 @@ const EditAttendanceSettingsModal = ({
                     </Row>
                 </Tab>
 
-                <Tab eventKey="rules" title="Validation & Locking">
+                <Tab eventKey="rules" title={<span {...guideAnchor('attendance-settings.edit.tab.rules')}>Validation & Locking</span>}>
                     <Row className="g-3 mt-1">
                         <Col md={6}>
+                            <div {...guideAnchor('attendance-settings.edit.field.overtime_enabled')}>
                             <Form.Check
                                 type="switch"
                                 id="edit-overtime-enabled"
@@ -198,6 +201,8 @@ const EditAttendanceSettingsModal = ({
                                 onChange={(e) => handleInputChange('overtime_enabled', e.target.checked)}
                                 className="mb-3"
                             />
+                            </div>
+                            <div {...guideAnchor('attendance-settings.edit.field.geolocation_required')}>
                             <Form.Check
                                 type="switch"
                                 id="edit-geolocation-required"
@@ -206,9 +211,11 @@ const EditAttendanceSettingsModal = ({
                                 onChange={(e) => handleInputChange('geolocation_required', e.target.checked)}
                                 className="mb-3"
                             />
+                            </div>
                         </Col>
 
                         <Col md={6}>
+                            <div {...guideAnchor('attendance-settings.edit.field.strict_attendance')}>
                             <Form.Check
                                 type="switch"
                                 id="edit-strict-attendance"
@@ -217,6 +224,8 @@ const EditAttendanceSettingsModal = ({
                                 onChange={(e) => handleInputChange('strict_attendance', e.target.checked)}
                                 className="mb-3"
                             />
+                            </div>
+                            <div {...guideAnchor('attendance-settings.edit.field.auto_lock_enabled')}>
                             <Form.Check
                                 type="switch"
                                 id="edit-auto-lock-enabled"
@@ -225,8 +234,9 @@ const EditAttendanceSettingsModal = ({
                                 onChange={(e) => handleInputChange('auto_lock_enabled', e.target.checked)}
                                 className="mb-3"
                             />
+                            </div>
                             {formData.auto_lock_enabled && (
-                                <Form.Group className="mt-2 ms-4">
+                                <Form.Group className="mt-2 ms-4" {...guideAnchor('attendance-settings.edit.field.lock_day_of_month')}>
                                     <Form.Label>Lock Day of Month</Form.Label>
                                     <Form.Control
                                         type="number"

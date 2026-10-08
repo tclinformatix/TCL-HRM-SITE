@@ -5,6 +5,7 @@ import { Card, CardBody, Row, Col, Alert } from 'react-bootstrap';
 import Link from 'next/link';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
+import { guideAnchor } from '@/guidance/anchor';
 
 const EncashableSummaryBanner = ({ encashable, loading = false }) => {
     if (loading) {
@@ -41,7 +42,7 @@ const EncashableSummaryBanner = ({ encashable, loading = false }) => {
     } = encashable;
 
     return (
-        <Card className="border shadow-none mb-3 bg-light-subtle">
+        <Card {...guideAnchor('employee-encashment.banner')} className="border shadow-none mb-3 bg-light-subtle">
             <CardBody className="p-3">
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                     <div className="d-flex align-items-center gap-2">

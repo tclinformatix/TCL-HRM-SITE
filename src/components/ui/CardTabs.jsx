@@ -3,12 +3,14 @@
 import React from 'react'
 import { Nav, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { guideAnchor } from '@/guidance/anchor'
 
 /**
  * Reusable Card-Style Tab Navigation component.
  *
  * @param {Array} props.tabs - List of tab configurations:
  *   - {string} eventKey - Unique key for the tab pane
+ *   - {string} [guideId] - page-guide anchor for the tab button (src/guidance/anchor.js)
  *   - {string} label - Display label
  *   - {string} icon - Iconify icon name
  *   - {number|string} [badge] - Optional badge number
@@ -29,6 +31,7 @@ const CardTabs = ({ tabs = [], activeKey, onSelect }) => {
               <Nav.Link
                 eventKey={tab.eventKey}
                 active={isActive}
+                {...guideAnchor(tab.guideId)}
                 onClick={(e) => {
                   e.preventDefault();
                   onSelect?.(tab.eventKey);

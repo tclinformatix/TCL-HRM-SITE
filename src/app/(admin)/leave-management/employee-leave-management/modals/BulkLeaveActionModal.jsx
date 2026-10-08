@@ -10,6 +10,7 @@ import formatDate from '@/utils/formatDate';
 import { truncateText } from '@/utils/text';
 import { showToast } from '@/utils/toast';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const BulkLeaveActionModal = ({
     show,
@@ -197,6 +198,7 @@ const BulkLeaveActionModal = ({
                 </div>
             }
             size="lg"
+            guideId="employee-leave-management.bulk"
             showSubmit={true}
             submitLabel={isApprove ? 'Approve Selected' : 'Reject Selected'}
             submitVariant={isApprove ? 'success' : 'danger'}
@@ -277,7 +279,7 @@ const BulkLeaveActionModal = ({
                 </div>
 
                 {/* Comments Field */}
-                <Form.Group>
+                <Form.Group {...guideAnchor('employee-leave-management.bulk.field.comments')}>
                     <Form.Label className="fw-semibold fs-13">
                         {isApprove ? 'Comments / Remarks' : 'Rejection Reason'}{' '}
                         {isApprove ? (
