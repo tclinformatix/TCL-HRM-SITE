@@ -29,6 +29,7 @@ const EditSalaryIncrementModal = ({
     const effectiveCompanyId = companyId || record?.company_id || record?.company || '1';
 
     const [formData, setFormData] = useState({
+        final_amount: '',
         increment_percentage: '',
         final_designation: '',
         final_salary_structure: '',
@@ -42,7 +43,17 @@ const EditSalaryIncrementModal = ({
 
     useEffect(() => {
         if (show && record) {
+            const base = parseFloat(record?.current_salary || 0);
+            const pct = record.increment_percentage ? parseFloat(record.increment_percentage) : 0;
+            const computedFinal =
+                base > 0 && pct > 0
+                    ? (base * (1 + pct / 100)).toFixed(2)
+                    : record?.final_salary
+                    ? String(parseFloat(record.final_salary))
+                    : '';
+
             setFormData({
+                final_amount: computedFinal,
                 increment_percentage: record.increment_percentage ? String(record.increment_percentage) : '',
                 final_designation: record.final_designation ? String(record.final_designation) : (record.final_designation_details?.id ? String(record.final_designation_details.id) : ''),
                 final_salary_structure: record.final_salary_structure ? String(record.final_salary_structure) : (record.final_salary_structure_details?.id ? String(record.final_salary_structure_details.id) : ''),
@@ -100,37 +111,71 @@ const EditSalaryIncrementModal = ({
     const locationField = fields.find((f) => f.apiKey === 'location' || f.queryParamKey === 'location_id' || f.queryParamKey === 'final_working_location');
     const departmentField = fields.find((f) => f.apiKey === 'department' || f.queryParamKey === 'department_id' || f.queryParamKey === 'final_department');
 
+    const baseSalary = useMemo(() => {
+        return parseFloat(record?.current_salary || 0);
+    }, [record?.current_salary]);
+
+    const handleFinalAmountChange = (val) => {
+        const parsed = parseFloat(val);
+        const base = baseSalary;
+        let pct = '';
+        if (base > 0 && !isNaN(parsed) && parsed > base) {
+            pct = (((parsed - base) / base) * 100).toFixed(2);
+        }
+        setFormData((prev) => ({
+            ...prev,
+            final_amount: val,
+            increment_percentage: pct,
+        }));
+    };
+
+    const finalAmountError = useMemo(() => {
+        if (!formData.final_amount) return '';
+        const parsed = parseFloat(formData.final_amount);
+        if (isNaN(parsed) || parsed <= 0) {
+            return 'Please enter a valid final amount greater than 0.';
+        }
+        if (baseSalary > 0 && parsed <= baseSalary) {
+            return `Final amount must be greater than current salary (${formatCurrency(baseSalary)}) for an increment.`;
+        }
+        return '';
+    }, [formData.final_amount, baseSalary]);
+
     // Live calculation based on current salary and increment %
     const calculation = useMemo(() => {
-        const base = parseFloat(record?.current_salary || 0);
+        const base = baseSalary;
+        const parsedFinal = parseFloat(formData.final_amount);
         const pct = parseFloat(formData.increment_percentage);
 
-        if (isNaN(pct) || pct < 0 || isNaN(base) || base <= 0) {
+        if (isNaN(parsedFinal) || parsedFinal <= base || isNaN(pct) || pct <= 0 || base <= 0) {
             return {
                 baseSalary: base,
                 incrementAmount: 0,
                 finalSalary: base,
-                isValidPct: !isNaN(pct) && pct >= 0,
+                isValidPct: false,
             };
         }
 
-        const incAmount = (base * pct) / 100;
-        const total = base + incAmount;
+        const incAmount = parsedFinal - base;
         return {
             baseSalary: base,
             incrementAmount: incAmount,
-            finalSalary: total,
+            finalSalary: parsedFinal,
             isValidPct: true,
         };
-    }, [record?.current_salary, formData.increment_percentage]);
+    }, [baseSalary, formData.final_amount, formData.increment_percentage]);
 
     const validate = () => {
-        if (
-            formData.increment_percentage === '' ||
-            isNaN(formData.increment_percentage) ||
-            Number(formData.increment_percentage) < 0
-        ) {
-            showToast('Please enter a valid increment percentage (>= 0)', 'warning');
+        if (!formData.final_amount || parseFloat(formData.final_amount) <= 0) {
+            showToast('Please enter a valid final amount', 'warning');
+            return false;
+        }
+        if (baseSalary > 0 && parseFloat(formData.final_amount) <= baseSalary) {
+            showToast(`Final amount must be greater than current salary (${formatCurrency(baseSalary)})`, 'warning');
+            return false;
+        }
+        if (!formData.increment_percentage || isNaN(formData.increment_percentage) || Number(formData.increment_percentage) <= 0) {
+            showToast('Please enter a final amount that results in an increment', 'warning');
             return false;
         }
         if (!formData.final_designation) {
@@ -239,26 +284,50 @@ const EditSalaryIncrementModal = ({
                     </div>
                 </Col>
 
-                {/* 2. Increment Percentage Input */}
+                {/* 2. Final Amount & Increment Percentage */}
                 <Col md={6}>
                     <Form.Group>
-                        <Form.Label>
-                            Increment Percentage (%) <span className="text-danger">*</span>
+                        <Form.Label className="fs-13 fw-medium">
+                            Final Amount (৳) <span className="text-danger">*</span>
                         </Form.Label>
                         <Form.Control
                             type="number"
                             step="0.01"
-                            min="0"
-                            placeholder="e.g. 10.00"
-                            value={formData.increment_percentage}
-                            onChange={(e) =>
-                                setFormData((prev) => ({
-                                    ...prev,
-                                    increment_percentage: e.target.value,
-                                }))
+                            min="0.01"
+                            placeholder={
+                                baseSalary > 0
+                                    ? `e.g. ${baseSalary + 5000}`
+                                    : 'Enter final amount'
                             }
+                            value={formData.final_amount}
+                            onChange={(e) => handleFinalAmountChange(e.target.value)}
+                            disabled={submitting}
                             required
+                            isInvalid={Boolean(finalAmountError)}
                         />
+                        {finalAmountError && (
+                            <Form.Control.Feedback type="invalid" className="fs-12">
+                                {finalAmountError}
+                            </Form.Control.Feedback>
+                        )}
+                    </Form.Group>
+                </Col>
+
+                <Col md={6}>
+                    <Form.Group>
+                        <Form.Label className="fs-13 fw-medium">
+                            Increment Percentage (%) <span className="text-danger">*</span>
+                        </Form.Label>
+                        <Form.Control
+                            type="text"
+                            value={formData.increment_percentage ? `${formData.increment_percentage}%` : ''}
+                            placeholder="0.00%"
+                            disabled
+                            className="bg-light font-monospace fw-semibold"
+                        />
+                        <Form.Text className="text-muted fs-11">
+                            Calculated automatically from final amount
+                        </Form.Text>
                     </Form.Group>
                 </Col>
 
@@ -403,7 +472,7 @@ const EditSalaryIncrementModal = ({
                     />
                 </Col>
 
-                {/* 9. Remarks */}
+                {/* 8. Remarks */}
                 <Col md={12}>
                     <Form.Group>
                         <Form.Label>Remarks</Form.Label>
