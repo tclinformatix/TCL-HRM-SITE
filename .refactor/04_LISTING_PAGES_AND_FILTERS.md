@@ -1,0 +1,183 @@
+# 04. Listing Pages & Filter Bars (with TanStack Query)
+
+## 1. Context: Modernizing Table Data Fetching
+
+Currently, every listing page relies on `useFetchList.js`, which manually manages:
+* `useState` for `dataList`, `pagination`, `loading`, `apiError`.
+* Ref synchronization (`companyIdRef`, `pageRef`, `pageSizeRef`, `filtersRef`).
+* Manual request ID counters (`requestIdRef`) to fight race conditions.
+* Prop-drilling `fetchList` callbacks into child modals and action handlers.
+
+---
+
+## 2. The Architectural Solution with TanStack Query
+
+By migrating listing pages to TanStack Query's `useQuery` with `keepPreviousData`:
+
+```mermaid
+graph TD
+    UserFilter[User changes Filter / Page] --> QueryKey[Query Key Changes]
+    QueryKey --> QueryEngine[TanStack Query Engine]
+    QueryEngine --> PreviousData[keepPreviousData: No table flicker!]
+    QueryEngine --> HTTP[httpClient / Backend]
+    HTTP --> FreshData[Updates SmartTableSection]
+    ModalMutation[Modal creates/updates record] -.->|invalidateQueries| QueryEngine
+```
+
+### Key Advantages:
+1. **Zero Table Flicker (`keepPreviousData`):** When navigating from Page 1 to Page 2, the table keeps displaying Page 1 data with a subtle loading indicator until Page 2 arrives. No white screen flashes.
+2. **Automatic Race Condition Resolution:** Rapid search keystrokes or filter changes automatically cancel outdated HTTP requests via `AbortController`.
+3. **Decoupled Refresh:** Create, edit, and delete operations in modals simply call `invalidateQueries()`. The table updates itself automatically.
+
+---
+
+## 3. The Composable Listing Page (`page.jsx`)
+
+Here is how a complete listing page looks with this architecture:
+
+```jsx
+// src/app/(admin)/salary-appraisal/employee-salary-increment-management/page.jsx
+'use client';
+
+import { useMemo, useState } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
+
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+import PageTitle from '@/components/ui/PageTitle';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import { CrudFilterBar } from '@/components/crud/CrudFilterBar';
+import { useModal } from '@/hooks/useModalView';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import useCompanyFilter from '@/hooks/useCompanyFilter';
+import useUrlFilter from '@/hooks/useUrlFilter';
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
+
+import { salaryIncrementApi } from './utils/api';
+import { useSalaryIncrementTableConfig } from './hooks/useTableConfig';
+import CreateSalaryIncrementModal from './modals/CreateSalaryIncrementModal';
+
+const FEATURE_NAME = 'employee-salary-increment-management';
+
+export default function SalaryIncrementManagementPage() {
+  const router = useRouter();
+  const patchUrl = useUrlFilter();
+
+  // 1. RBAC Permissions
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+    'view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'
+  ]);
+
+  // 2. Global Company Context
+  const { companies, companyId: company, loading: companyLoading, handleCompanyChange } = useCompanyFilter(
+    async () => {
+      const res = await salaryIncrementApi.getUtils({ static: 'true' });
+      return res?.companies || [];
+    }
+  );
+
+  // 3. Modals & Actions
+  const createModal = useModal();
+  const recordActions = useRecordActions({
+    modelName: 'Salary Increment',
+    basePath: '/salary-appraisal/employee-salary-increment-management',
+    selectedCompany: company,
+    historyApiFn: salaryIncrementApi.getHistory,
+    modelHistoryApiFn: salaryIncrementApi.getModelHistory,
+  });
+
+  // 4. Data Query via TanStack Query
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState({});
+
+  const { data, isLoading: tableLoading, error: apiError } = useQuery({
+    queryKey: ['salary-increments', 'list', company, page, pageSize, search, filters],
+    queryFn: () => salaryIncrementApi.list({
+      company_id: company,
+      page,
+      page_size: pageSize,
+      search,
+      ...filters,
+    }),
+    enabled: Boolean(company),
+    placeholderData: keepPreviousData, // Keeps old page visible while next page loads
+  });
+
+  const { columns, actions } = useSalaryIncrementTableConfig({
+    can,
+    onView: (row) => router.push(`/salary-appraisal/employee-salary-increment-management/${row.id}`),
+    onHistory: recordActions.recordHistoryModal.show,
+  });
+
+  return (
+    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        initLoading={permissionsLoading || companyLoading}
+        title="Employee Salary Increment Management"
+      >
+        <PageTitle title="Employee Salary Increment Management" />
+
+        <Row>
+          <Col xl={12}>
+            {/* Standardized Composable Filter Bar */}
+            <CrudFilterBar
+              companyOptions={companies}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              onFilterChange={(key, val) => setFilters(prev => ({ ...prev, [key]: val }))}
+              onResetFilters={() => { setFilters({}); setSearch(''); }}
+              canCreate={can.create}
+              onCreateClick={createModal.show}
+              createLabel="New Increment Request"
+              canAuditViewModel={can.auditViewModel}
+              onOpenHistory={recordActions.modelHistoryModal.show}
+            />
+
+            {/* Smart Table with TanStack Query Data */}
+            <SmartTableSection
+              data={data?.results || []}
+              columns={columns}
+              actions={actions}
+              can={can}
+              pagination={{
+                currentPage: data?.current_page || page,
+                totalPage: data?.total_pages || 1,
+                totalRecords: data?.count || 0,
+              }}
+              tableLoading={tableLoading}
+              searchText={search}
+              onSearchChange={setSearch}
+              pageSize={pageSize}
+              onPageSizeChange={setPageSize}
+              onPageChange={setPage}
+              company={company}
+              onRowClick={(row) => router.push(`/salary-appraisal/employee-salary-increment-management/${row.id}`)}
+            />
+          </Col>
+        </Row>
+
+        {/* Create Modal (No prop drilling of fetchList!) */}
+        <CreateSalaryIncrementModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          companyId={company}
+        />
+
+        <ModuleActionModals recordActions={recordActions} />
+      </ModuleStateGuard>
+    </PageAccessGuard>
+  );
+}
+```
+
+---
+
+## 4. Key Improvements
+1. **Simplified State:** No manual `dataList` or `loading` states in the component; TanStack Query manages query status declaratively.
+2. **Decoupled Modals:** The `CreateSalaryIncrementModal` does not receive `fetchList` or `setLoading`. When it creates a record, it simply invalidates `['salary-increments', 'list']`, and the table updates automatically.
+3. **Smooth UX:** Page switching and searches happen seamlessly without layout jarring.
