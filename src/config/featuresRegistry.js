@@ -8,7 +8,7 @@ export const FEATURE_KEYS = {
   EMPLOYEE_RESIGNATION_MANAGEMENT: 'employee-resignation-management',
   EMPLOYEE_RESIGNATION_REQUEST: 'employee-resignation-request',
   EMPLOYEE_TERMINATION_MANAGEMENT: 'employee-termination-management',
-  RESIGNATION_POLICY: 'resignation-policy',
+  RESIGNATION_POLICY: 'company-resignation-policy-settings',
   TERMINATION_POLICY: 'termination-policy',
 
   // ─── Salary Appraisal Group ─────────────────────────────────────────────────
@@ -60,7 +60,7 @@ export const FEATURES_REGISTRY = {
     parentKey: 'offboarding',
     icon: 'solar:document-text-broken',
     keywords: ['policy', 'notice rules', 'resignation guidelines'],
-    actions: ['view', 'create', 'update', 'delete', 'audit-view'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
   [FEATURE_KEYS.TERMINATION_POLICY]: {
     key: FEATURE_KEYS.TERMINATION_POLICY,

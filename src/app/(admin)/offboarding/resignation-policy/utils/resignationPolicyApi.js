@@ -1,101 +1,48 @@
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
-import { handleApiError } from '@/utils/api';
+import { http } from '@/utils/httpClient';
+import { RESIGNATION_POLICY_CONFIG } from '../config/module.config';
 
-const API_BASE_URL = BaseURL;
-
-const getHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-    };
-};
+const BASE = RESIGNATION_POLICY_CONFIG.apiBasePath;
 
 export const resignationPolicyApi = {
-    getUtils: async (params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                const apiKey = key === 'companyId' || key === 'company' ? 'company_id' : key;
-                queryParams.append(apiKey, val);
-            }
-        });
+  getUtils: (params = {}) => {
+    const resolvedParams = { ...params };
+    if (params.companyId) resolvedParams.company_id = params.companyId;
+    return http.get(`${BASE}/utils/`, { params: resolvedParams });
+  },
 
-        const queryString = queryParams.toString();
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/company-resignation-policy-settings/utils/${queryString ? '?' + queryString : ''}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  get: ({
+    companyId,
+    company_id,
+    pageSize,
+    page_size,
+    ...rest
+  } = {}) => {
+    const params = {
+      ...(companyId || company_id ? { company_id: companyId || company_id } : {}),
+      page_size: pageSize || page_size,
+      ...rest,
+    };
+    return http.get(`${BASE}/fetch/`, { params });
+  },
 
-    get: async ({ companyId, company_id, search, page = 1, pageSize = 20, page_size } = {}) => {
-        const queryParams = new URLSearchParams();
-        const resolvedCompanyId = companyId || company_id;
-        if (resolvedCompanyId) queryParams.append('company_id', resolvedCompanyId);
-        if (search) queryParams.append('search', search);
-        if (page) queryParams.append('page', page);
-        const resolvedPageSize = pageSize || page_size;
-        if (resolvedPageSize) queryParams.append('page_size', resolvedPageSize);
+  getById: (id, params = {}) => {
+    const resolvedParams = { ...params };
+    if (params.companyId) resolvedParams.company_id = params.companyId;
+    return http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
+  },
 
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/company-resignation-policy-settings/fetch/?${queryParams.toString()}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  create: (payload) => http.post(`${BASE}/create/`, payload),
 
-    create: async (payload) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/company-resignation-policy-settings/create/`,
-            {
-                method: 'POST',
-                headers: getHeaders(),
-                body: JSON.stringify(payload),
-            }
-        );
-        return handleApiError(response);
-    },
+  update: (id, payload) => http.patch(`${BASE}/${id}/update/`, payload),
 
-    update: async (id, payload) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/company-resignation-policy-settings/${id}/update/`,
-            {
-                method: 'PATCH',
-                headers: getHeaders(),
-                body: JSON.stringify(payload),
-            }
-        );
-        return handleApiError(response);
-    },
+  delete: (id) => http.delete(`${BASE}/${id}/delete/`),
 
-    delete: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/company-resignation-policy-settings/${id}/delete/`,
-            {
-                method: 'DELETE',
-                headers: getHeaders(),
-            }
-        );
-        return handleApiError(response);
-    },
+  getHistory: (id = null) => {
+    const url = id ? `${BASE}/${id}/history/` : `${BASE}/model-history/`;
+    return http.get(url);
+  },
 
-    getHistory: async (id = null) => {
-        const url = id
-            ? `${API_BASE_URL}/api/employee/employee/company-resignation-policy-settings/${id}/history/`
-            : `${API_BASE_URL}/api/employee/employee/company-resignation-policy-settings/model-history/`;
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
-    },
-
-    getModelHistory: async () => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/company-resignation-policy-settings/model-history/`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  getModelHistory: () => http.get(`${BASE}/model-history/`),
 };
 
 export default resignationPolicyApi;
