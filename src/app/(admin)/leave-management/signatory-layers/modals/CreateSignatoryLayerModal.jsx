@@ -9,6 +9,7 @@ import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { useDependencyDropdowns } from '@/hooks/useDependencyDropdowns';
 import { toggleEmployeeId } from '@/utils/employeeToggle';
 import { signatoryLayerApi } from '../utils/signatoryLayerApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const CreateSignatoryLayerModal = ({
     show,
@@ -399,6 +400,7 @@ const CreateSignatoryLayerModal = ({
             show={show}
             onHide={onHide}
             title="Create Signatory Layer"
+            guideId="leave-signatory-layers.create"
             size="lg"
             submitText="Create Layer"
             onSubmit={handleSubmit}
@@ -407,7 +409,7 @@ const CreateSignatoryLayerModal = ({
             <Form onSubmit={handleSubmit} noValidate>
                 <Row className="g-3">
                     {/* 1. Company Selection */}
-                    <Col xs={12} md={6}>
+                    <Col {...guideAnchor('leave-signatory-layers.create.field.company')} xs={12} md={6}>
                         <CompanyFilter
                             options={companyOptions}
                             value={selectedCompany}
@@ -421,7 +423,7 @@ const CreateSignatoryLayerModal = ({
                     </Col>
 
                     {/* 2. Leave Policy */}
-                    <Col xs={12} md={6}>
+                    <Col {...guideAnchor('leave-signatory-layers.create.field.company_leave_policy')} xs={12} md={6}>
                         <UniversalSearchableDropdown
                             label="Leave Policy"
                             options={policyField?.options || []}
@@ -444,7 +446,7 @@ const CreateSignatoryLayerModal = ({
                     </Col>
 
                     {/* 3. Signatory Location */}
-                    <Col xs={12} md={6}>
+                    <Col {...guideAnchor('leave-signatory-layers.create.field.signatory_location')} xs={12} md={6}>
                         <UniversalSearchableDropdown
                             label="Signatory Location"
                             options={locationField?.options || []}
@@ -467,7 +469,7 @@ const CreateSignatoryLayerModal = ({
                     </Col>
 
                     {/* 4. Signatory Department (Optional) */}
-                    <Col xs={12} md={6}>
+                    <Col {...guideAnchor('leave-signatory-layers.create.field.signatory_department')} xs={12} md={6}>
                         <UniversalSearchableDropdown
                             label="Signatory Department (Optional)"
                             options={departmentField?.options || []}
@@ -478,7 +480,7 @@ const CreateSignatoryLayerModal = ({
                                     ? 'Select company first...'
                                     : departmentField?.loading
                                     ? 'Loading departments...'
-                                    : 'All Departments (Leave blank)'
+                                    : 'No department (Leave blank)'
                             }
                             disabled={!selectedCompany || departmentField?.disabled || submitting}
                             clearable={true}
@@ -486,12 +488,12 @@ const CreateSignatoryLayerModal = ({
                             hasMore={departmentField?.hasMore}
                         />
                         <Form.Text className="text-muted fs-11">
-                            Leave unselected to apply this signatory layer to all departments in this location.
+                            A label for this layer. It does not narrow whose requests the layer approves: every employee at the location goes through it.
                         </Form.Text>
                     </Col>
 
                     {/* 5. Signatories Multi-Select Employee List */}
-                    <Col xs={12}>
+                    <Col {...guideAnchor('leave-signatory-layers.create.field.signatories')} xs={12}>
                         <Form.Label className="fw-semibold text-dark fs-13 d-flex justify-content-between align-items-center">
                             <span>
                                 Select Signatories <span className="text-danger">*</span>

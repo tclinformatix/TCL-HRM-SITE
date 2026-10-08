@@ -59,6 +59,17 @@ export const GUIDE_LOADERS = {
   'attendance-regularization': () => import('./content/attendance/attendance-regularization.guide.js'),
   'attendance-regularization/detail': () => import('./content/attendance/attendance-regularization.detail.guide.js'),
   'attendance-reports': () => import('./content/attendance/attendance-reports.guide.js'),
+  'leave-policy': () => import('./content/leave/leave-policy.guide.js'),
+  'leave-signatory-layers': () => import('./content/leave/leave-signatory-layers.guide.js'),
+  'leave-balance': () => import('./content/leave/leave-balance.guide.js'),
+  'leave-balance/detail': () => import('./content/leave/leave-balance.detail.guide.js'),
+  'my-leave-requests': () => import('./content/leave/my-leave-requests.guide.js'),
+  'my-leave-requests/detail': () => import('./content/leave/my-leave-requests.detail.guide.js'),
+  'employee-leave-management': () => import('./content/leave/employee-leave-management.guide.js'),
+  'employee-leave-management/detail': () => import('./content/leave/employee-leave-management.detail.guide.js'),
+  'employee-encashment': () => import('./content/leave/employee-encashment.guide.js'),
+  'hr-encashment': () => import('./content/leave/hr-encashment.guide.js'),
+  'leave-reports': () => import('./content/leave/leave-reports.guide.js'),
   'employee-reports': () => import('./content/employees/employee-reports.guide.js'),
 }
 

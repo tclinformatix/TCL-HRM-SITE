@@ -7,6 +7,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { leaveBalanceApi } from '../utils/leaveBalanceApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const BulkCarryForwardModal = ({
     show,
@@ -87,6 +88,7 @@ const BulkCarryForwardModal = ({
             show={show}
             onHide={onHide}
             title="Bulk Carry Forward Leave Balances"
+            guideId="leave-balance.carry"
             size="md"
             onSubmit={handleSubmit}
             submitLabel="Execute Carry Forward"
@@ -99,13 +101,13 @@ const BulkCarryForwardModal = ({
                     <Alert variant="warning" className="d-flex align-items-start gap-2 mb-0 py-2 fs-12">
                         <IconifyIcon icon="solar:info-circle-bold" className="fs-18 flex-shrink-0 mt-0.5" />
                         <div>
-                            This will calculate and apply unused leave balances from the selected year to the subsequent year for all eligible employees in the company.
+                            This will calculate and apply unused leave balances from the selected year to the subsequent year for all eligible employees in the company. Unused days of the chosen year move into the following year, up to the Max Carry Forward of each leave type.
                         </div>
                     </Alert>
                 </Col>
 
                 {/* Company */}
-                <Col md={12}>
+                <Col {...guideAnchor('leave-balance.carry.field.company')} md={12}>
                     {loadingCompanies ? (
                         <div className="text-center py-2">
                             <Spinner animation="border" size="sm" variant="primary" />
@@ -133,10 +135,10 @@ const BulkCarryForwardModal = ({
                 </Col>
 
                 {/* Year */}
-                <Col md={12}>
+                <Col {...guideAnchor('leave-balance.carry.field.year')} md={12}>
                     <Form.Group>
                         <UniversalSearchableDropdown
-                            label="Target Year"
+                            label="Carry Forward From Year"
                             options={yearOptions}
                             value={selectedYear}
                             onChange={(e) => {

@@ -10,6 +10,7 @@ import CardTabs from '@/components/ui/CardTabs';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import { showToast } from '@/utils/toast';
+import { guideAnchor } from '@/guidance/anchor';
 
 // Global Hooks
 import { useModal } from '@/hooks/useModalView';
@@ -139,12 +140,14 @@ const MyLeaveRequestsPage = () => {
             {
                 eventKey: 'requests',
                 label: 'My Requests',
+                guideId: 'my-leave-requests.tab.requests',
                 icon: 'solar:document-text-broken',
                 badge: pagination?.count ?? (leaveRequests?.length || undefined),
             },
             {
                 eventKey: 'balance',
                 label: 'Leave Balance',
+                guideId: 'my-leave-requests.tab.balance',
                 icon: 'solar:wallet-money-broken',
             },
         ],
@@ -330,6 +333,7 @@ const MyLeaveRequestsPage = () => {
                                 onPageChange={handlePageChange}
                                 company={company}
                                 onRowClick={handleViewRequest}
+                                guideId="my-leave-requests.list"
                                 title="Leave Requests"
                                 titleIcon="solar:document-text-broken"
                                 className="mt-2"
@@ -337,11 +341,13 @@ const MyLeaveRequestsPage = () => {
                         )}
 
                         {activeTab === 'balance' && (
-                            <LeaveBalanceTab
-                                company={company}
-                                year={balanceYear}
-                                onYearChange={setBalanceYear}
-                            />
+                            <div {...guideAnchor('my-leave-requests.balance')}>
+                                <LeaveBalanceTab
+                                    company={company}
+                                    year={balanceYear}
+                                    onYearChange={setBalanceYear}
+                                />
+                            </div>
                         )}
                     </Col>
                 </Row>

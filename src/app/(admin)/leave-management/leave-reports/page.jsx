@@ -16,6 +16,7 @@ const LeaveReportsPage = () => (
   <ReportHub
     reportApi={leaveReportApi}
     featureName="leave-reports"
+    guideId="leave-reports"
     title="Leave Reports"
     subName="Leave Management"
     companyNameKey="name"

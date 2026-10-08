@@ -22,6 +22,7 @@ import { leaveManagementApi } from '../utils/leaveManagementApi';
 import EditLeaveModal from '../modals/EditLeaveModal';
 import LeaveSignatoryModal from '../modals/LeaveSignatoryModal';
 import AppButton from '@/components/ui/AppButton';
+import { guideAnchor } from '@/guidance/anchor';
 
 const FEATURE_NAME = 'employee-leave-management';
 const LIST_URL = '/leave-management/employee-leave-management';
@@ -188,6 +189,7 @@ const LeaveManagementDetailsPage = () => {
         <>
             {approvals.length > 0 && (
                 <AppButton
+                    {...guideAnchor('employee-leave-management/detail.signatories_button')}
                     variant="soft-primary"
                     size="sm"
                     icon="solar:users-group-two-rounded-broken"
@@ -228,6 +230,8 @@ const LeaveManagementDetailsPage = () => {
                 canExport={Boolean(can.export)}
                 onWorkflowSuccess={loadDetails}
                 canDelete={false}
+                guideKey="employee-leave-management/detail"
+                guideId="employee-leave-management/detail.header"
                 historyFetchData={() => leaveManagementApi.getHistory(leaveId)}
             />
 
@@ -241,7 +245,7 @@ const LeaveManagementDetailsPage = () => {
             />
 
             {/* KPI Metric Tiles */}
-            <Row className="g-2 mb-3">
+            <Row className="g-2 mb-3" {...guideAnchor('employee-leave-management/detail.summary')}>
                 <Col xs={6} lg={3}>
                     <KpiTile
                         label="Requested Duration"
@@ -280,7 +284,7 @@ const LeaveManagementDetailsPage = () => {
 
             {/* Employee Profile Information */}
             <Row className="g-3">
-                <Col md={12}>
+                <Col {...guideAnchor('employee-leave-management/detail.employee')} md={12}>
                     <DetailsCard title="Employee Profile Information">
                         <DetailsField
                             label="Employee Full Name"
@@ -315,7 +319,7 @@ const LeaveManagementDetailsPage = () => {
 
             {/* Leave Application Specifications */}
             <Row className="g-3 mt-1">
-                <Col md={12}>
+                <Col {...guideAnchor('employee-leave-management/detail.specifications')} md={12}>
                     <DetailsCard title="Leave Application Specifications">
                         <DetailsField
                             label="Leave Type"
@@ -360,7 +364,7 @@ const LeaveManagementDetailsPage = () => {
 
             {/* Reason for Leave */}
             <Row className="g-3 mt-1">
-                <Col md={12}>
+                <Col {...guideAnchor('employee-leave-management/detail.reason')} md={12}>
                     <DetailsCard title="Reason for Leave">
                         <DetailsField label="Justification / Statement" xl={12} lg={12} md={12} sm={12}>
                             <div
@@ -379,7 +383,7 @@ const LeaveManagementDetailsPage = () => {
             {/* Policy Terms & Conditions if available */}
             {policy.terms_and_conditions && (
                 <Row className="g-3 mt-1">
-                    <Col md={12}>
+                    <Col {...guideAnchor('employee-leave-management/detail.terms')} md={12}>
                         <DetailsCard title="Policy Terms & Guidelines">
                             <DetailsField label="Terms and Conditions" xl={12} lg={12} md={12} sm={12}>
                                 <div
@@ -397,7 +401,7 @@ const LeaveManagementDetailsPage = () => {
             {/* Supporting Documents */}
             {documents.length > 0 && (
                 <Row className="g-3 mt-1">
-                    <Col md={12}>
+                    <Col {...guideAnchor('employee-leave-management/detail.documents')} md={12}>
                         <DetailsCard title={`Supporting Documents (${documents.length})`}>
                             <Col xs={12}>
                                 <Row className="g-3 my-1">

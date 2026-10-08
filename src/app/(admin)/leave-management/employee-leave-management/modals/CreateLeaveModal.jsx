@@ -14,6 +14,7 @@ import LeaveRequestPreview from '@/components/leave/LeaveRequestPreview';
 import { useLeaveRequestPreview } from '@/hooks/useLeaveRequestPreview';
 import { useDependencyDropdowns } from '@/hooks/useDependencyDropdowns';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const CreateLeaveModal = ({
     show,
@@ -236,6 +237,7 @@ const CreateLeaveModal = ({
                 show={show && !previewDoc}
                 onHide={onHide}
                 title="Create Leave Request"
+            guideId="employee-leave-management.create"
             size="lg"
             onSubmit={handleFormSubmit}
             submitLabel="Create Leave Request"
@@ -258,7 +260,7 @@ const CreateLeaveModal = ({
                 )}
 
                 {/* Employee Selection */}
-                <Col md={12}>
+                <Col {...guideAnchor('employee-leave-management.create.field.employee')} md={12}>
                     <Form.Group>
                         <Form.Label className="fw-semibold">
                             Employee <span className="text-danger">*</span>
@@ -306,7 +308,7 @@ const CreateLeaveModal = ({
                 </Col>
 
                 {/* Leave Policy Selection */}
-                <Col md={12}>
+                <Col {...guideAnchor('employee-leave-management.create.field.leave_policy')} md={12}>
                     <Form.Group>
                         <Form.Label className="fw-semibold">
                             Eligible Leave Policy <span className="text-danger">*</span>
@@ -347,7 +349,7 @@ const CreateLeaveModal = ({
 
                 {/* Policy Details & Balance Breakdown Preview */}
                 {selectedPolicy && (
-                    <Col md={12}>
+                    <Col {...guideAnchor('employee-leave-management.create.field.preview')} md={12}>
                         <Card className="border bg-light mb-0 shadow-none">
                             <Card.Body className="p-3">
                                 {/* Balance for the dates chosen, per year they fall in */}
@@ -411,7 +413,7 @@ const CreateLeaveModal = ({
                 )}
 
                 {/* Start Date */}
-                <Col md={6}>
+                <Col {...guideAnchor('employee-leave-management.create.field.leave_start_date')} md={6}>
                     <UniversalDatePicker
                         label="Start Date"
                         required
@@ -440,7 +442,7 @@ const CreateLeaveModal = ({
                 </Col>
 
                 {/* End Date */}
-                <Col md={6}>
+                <Col {...guideAnchor('employee-leave-management.create.field.leave_end_date')} md={6}>
                     <UniversalDatePicker
                         label="End Date"
                         required
@@ -462,7 +464,7 @@ const CreateLeaveModal = ({
                 {/* Calculated Duration Indicator. The per-year ledger above already
                     explains any shortfall, including which year is short. */}
                 {calculatedDays > 0 && (
-                    <Col md={12}>
+                    <Col {...guideAnchor('employee-leave-management.create.field.duration')} md={12}>
                         <div
                             className={`d-flex align-items-center justify-content-between p-2 px-3 rounded border ${isExceedingUsable
                                 ? 'bg-danger-subtle border-danger-subtle text-danger'
@@ -487,7 +489,7 @@ const CreateLeaveModal = ({
                 )}
 
                 {/* Reason Textarea */}
-                <Col md={12}>
+                <Col {...guideAnchor('employee-leave-management.create.field.leave_reason')} md={12}>
                     <Form.Group>
                         <Form.Label className="fw-semibold">
                             Reason for Leave <span className="text-danger">*</span>
@@ -514,7 +516,7 @@ const CreateLeaveModal = ({
 
                 {/* Document Upload if allowed by policy */}
                 {selectedPolicy?.allow_document_upload && (
-                    <Col md={12}>
+                    <Col {...guideAnchor('employee-leave-management.create.field.documents')} md={12}>
                         <Form.Group>
                             <Form.Label className="fw-semibold d-flex align-items-center justify-content-between">
                                 <span>Attach Supporting Documents</span>

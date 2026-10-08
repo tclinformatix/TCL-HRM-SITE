@@ -252,6 +252,7 @@ const LeaveBalancesPage = () => {
                             company={company}
                             isNavigation={true}
                             onRowClick={recordActions.handleView}
+                            guideId="leave-balance.list"
                             title="Employee Leave Balances"
                             titleIcon="solar:wallet-money-broken"
                             className="mt-3"

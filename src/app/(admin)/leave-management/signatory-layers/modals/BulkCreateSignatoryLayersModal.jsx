@@ -8,6 +8,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { signatoryLayerApi } from '../utils/signatoryLayerApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const extractList = (data) => {
     if (!data) return [];
@@ -518,6 +519,7 @@ const BulkCreateSignatoryLayersModal = ({
                 </div>
             }
             size="xl"
+            guideId="leave-signatory-layers.bulk"
             submitText="Create All Layers"
             onSubmit={handleSubmit}
             isSubmitting={submitting}
@@ -528,7 +530,7 @@ const BulkCreateSignatoryLayersModal = ({
                     <CardBody className="p-3">
                         <Row className="g-3">
                             {/* Company */}
-                            <Col xs={12} md={4}>
+                            <Col {...guideAnchor('leave-signatory-layers.bulk.field.company')} xs={12} md={4}>
                                 <CompanyFilter
                                     options={companyOptions}
                                     value={selectedCompany}
@@ -547,7 +549,7 @@ const BulkCreateSignatoryLayersModal = ({
                             </Col>
 
                             {/* Location */}
-                            <Col xs={12} md={4}>
+                            <Col {...guideAnchor('leave-signatory-layers.bulk.field.signatory_location')} xs={12} md={4}>
                                 <UniversalSearchableDropdown
                                     label="Signatory Location"
                                     options={locationOptions}
@@ -568,7 +570,7 @@ const BulkCreateSignatoryLayersModal = ({
                             </Col>
 
                             {/* Department (Optional) */}
-                            <Col xs={12} md={4}>
+                            <Col {...guideAnchor('leave-signatory-layers.bulk.field.signatory_department')} xs={12} md={4}>
                                 <UniversalSearchableDropdown
                                     label="Signatory Department (Optional)"
                                     options={departmentOptions}
@@ -579,7 +581,7 @@ const BulkCreateSignatoryLayersModal = ({
                                             ? 'Select company first...'
                                             : departmentsLoading
                                             ? 'Loading departments...'
-                                            : 'All Departments (Applied to all layers)'
+                                            : 'No department (Applied to all layers)'
                                     }
                                     disabled={!selectedCompany || departmentsLoading || submitting}
                                     clearable={true}
@@ -590,7 +592,7 @@ const BulkCreateSignatoryLayersModal = ({
                 </Card>
 
                 {/* 2. Leave Policies Multi-Select using SearchableCheckboxList */}
-                <Card className="border shadow-none mb-3">
+                <Card {...guideAnchor('leave-signatory-layers.bulk.field.leave_policies')} className="border shadow-none mb-3">
                     <CardBody className="p-3">
                         <div className="d-flex flex-wrap align-items-center justify-content-between mb-2">
                             <Form.Label className="fw-semibold text-dark fs-13 mb-0">
@@ -645,6 +647,7 @@ const BulkCreateSignatoryLayersModal = ({
                             </div>
 
                             <Button
+                                {...guideAnchor('leave-signatory-layers.bulk.field.add_layer')}
                                 variant="outline-primary"
                                 size="sm"
                                 onClick={handleAddLayer}
@@ -656,7 +659,7 @@ const BulkCreateSignatoryLayersModal = ({
                             </Button>
                         </div>
 
-                        <div className="d-flex flex-column gap-3">
+                        <div className="d-flex flex-column gap-3" {...guideAnchor('leave-signatory-layers.bulk.field.layers')}>
                             {[...layers]
                                 .map((layer, idx) => ({ layer, idx }))
                                 .reverse()

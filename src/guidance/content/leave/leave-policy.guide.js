@@ -1,0 +1,381 @@
+import { defineGuide } from '../../schema.js'
+
+/**
+ * Leave Policy — src/app/(admin)/leave-management/leave-policy/
+ * (create form: modals/CreateLeavePolicyModal.jsx, workflow card: components/ApprovalWorkflowConfig.jsx)
+ */
+export default defineGuide({
+  key: 'leave-policy',
+  version: 1,
+  updated: '2026-10-08',
+  module: 'Leave Management',
+  title: 'Leave Policy',
+  route: '/leave-management/leave-policy',
+  summary: 'A leave policy is one kind of leave a company offers, such as Casual, Sick or Earned Leave: how many days a year, whether it is paid, and who has to approve a request for it. Everything else in leave management hangs off the policies, so set them up first, then add their signatory layers.',
+  audience: 'HR administrators.',
+  sections: [
+    {
+      title: 'Before you start',
+      body: 'You need a company with its employees. After saving a policy, add its approval layers on **Signatory Layers**; without at least one layer for an employee’s location (or for all locations) nobody in that location can apply for the leave.',
+    },
+    {
+      title: 'Three kinds of policy',
+      body: '**Standard** leave gives a fixed number of days each year and can carry unused days into the next year. **Special** leave is granted fresh every year, never carries over, and can be booked only when the employee has no regular leave left to use. **Earned** leave is not given up front: days are credited from attendance (for example 1 day for every 18 days present) up to a cap, and it is the only kind that can be encashed. A company can have only one active earned policy and one active special policy.',
+    },
+    {
+      title: 'Who approves',
+      body: 'A request goes to the **Line Manager**, then the **Department Lead** (if those steps are switched on), and then up through the **signatory layers** in order. Layers always apply. A leave entered by HR for an employee skips the line manager and department lead steps.',
+    },
+    {
+      title: 'Changing a policy later',
+      body: 'Open the policy from the list to edit it. Changes apply to new requests; days already charged to an approved request stay as they were charged. Switching an earned policy off stops its daily accrual for the whole company.',
+    },
+  ],
+  actions: [
+    {
+      anchor: 'leave-policy.filters.company',
+      label: 'Company filter',
+      does: 'Chooses the company whose policies are listed. **Create Leave Policy** stays greyed out until one is chosen.',
+    },
+    {
+      anchor: 'leave-policy.filters.status',
+      label: 'Status filter',
+      does: 'Shows only active or only inactive policies.',
+    },
+    {
+      anchor: 'leave-policy.filters.create',
+      label: 'Create Leave Policy',
+      does: 'Opens the form to add a policy. After saving, it opens the new policy’s details page.',
+      permission: 'create',
+    },
+    {
+      anchor: 'leave-policy.filters.reset',
+      label: 'Reset',
+      does: 'Clears the status filter. It is greyed out while no filter is applied.',
+    },
+    {
+      anchor: 'leave-policy.list',
+      label: 'Leave policies list',
+      does: 'One row per policy with its days a year and status. Click a row to open its details, where you can edit it. Row actions show the audit history or delete the policy.',
+    },
+    {
+      anchor: 'leave-policy.list.search',
+      label: 'Search',
+      does: 'Finds policies by leave type name.',
+    },
+    {
+      anchor: 'leave-policy.create.submit',
+      label: 'Create Policy',
+      does: 'Saves the policy. It is greyed out until the Leave Type Name is filled in.',
+      permission: 'create',
+    },
+  ],
+  fields: [
+    {
+      anchor: 'leave-policy.create.field.company',
+      group: 'Basic Information',
+      label: 'Company',
+      required: true,
+      meaning: 'The company that offers this leave. Policies are never shared between companies.',
+    },
+    {
+      anchor: 'leave-policy.create.field.leave_type',
+      group: 'Basic Information',
+      label: 'Leave Type Name',
+      required: true,
+      meaning: 'What employees see when they apply: the name of this kind of leave.',
+      format: 'Up to 255 characters.',
+      example: 'Casual Leave',
+      rules: 'Must be different from every other policy name in the same company.',
+    },
+    {
+      anchor: 'leave-policy.create.field.leave_days_per_year',
+      group: 'Basic Information',
+      label: 'Days Per Year',
+      meaning: 'How many days of this leave each employee gets every year. The balance is opened with this many days.',
+      format: 'Whole number, 0 or more.',
+      example: '14',
+      rules: 'Locked at 0 for an earned policy, whose days come from attendance instead.',
+    },
+    {
+      anchor: 'leave-policy.create.field.max_carry_forward_days',
+      group: 'Basic Information',
+      label: 'Max Carry Forward',
+      meaning: 'The most unused days an employee can bring into next year. Anything above this is lost when the year is carried forward.',
+      format: 'Whole number, 0 or more.',
+      example: '5',
+      rules: 'Locked at 0 for earned and special leave. Carry-forward is run from **Leave Balance**.',
+    },
+    {
+      anchor: 'leave-policy.create.field.is_paid',
+      group: 'Basic Information',
+      label: 'Paid Leave',
+      meaning: 'Whether the days are paid. Switch off for unpaid leave.',
+    },
+    {
+      anchor: 'leave-policy.create.field.is_active',
+      group: 'Basic Information',
+      label: 'Active Policy',
+      meaning: 'Only active policies can be applied for. Switch off to retire a policy without deleting its history.',
+    },
+    {
+      anchor: 'leave-policy.create.field.is_special_leave',
+      group: 'Basic Information',
+      label: 'Special Leave',
+      meaning: 'Marks this as the company’s special leave: extra days that can be booked only once the employee has no usable regular leave left.',
+      rules: 'Only one active special policy per company. It cannot be combined with earned leave, and it never carries over.',
+    },
+    {
+      anchor: 'leave-policy.create.field.include_holidays',
+      group: 'Application Rules',
+      label: 'Include Holidays & Weekends',
+      meaning: 'When on, holidays and weekly offs inside the leave dates also use up days of balance. When off, only working days are counted, and a request made only of holidays or days off is refused.',
+    },
+    {
+      anchor: 'leave-policy.create.field.allow_document_upload',
+      group: 'Application Rules',
+      label: 'Allow Document Upload',
+      meaning: 'Lets the employee attach supporting documents, such as a medical certificate, when applying.',
+    },
+    {
+      anchor: 'leave-policy.create.field.allow_previous_date',
+      group: 'Application Rules',
+      label: 'Allow Backdated Requests',
+      meaning: 'Lets employees apply for dates that have already started or passed. When off, the start date cannot be earlier than today.',
+    },
+    {
+      anchor: 'leave-policy.create.field.terms_and_conditions',
+      group: 'Terms & Conditions',
+      label: 'Terms & Conditions',
+      meaning: 'Optional wording employees can read when they pick this leave type, and that appears on the request details.',
+    },
+    {
+      anchor: 'leave-policy.create.field.include_earned_leave',
+      group: 'Earned Leave & Encashment',
+      label: 'Enable Earned Leave',
+      meaning: 'Makes this the company’s earned leave: days are credited every day from attendance rather than given up front, and employees may encash them.',
+      rules: 'Only one active earned policy per company. Turning it on sets Days Per Year and Max Carry Forward to 0 and turns Special Leave off.',
+    },
+    {
+      anchor: 'leave-policy.create.field.employee_eligibilty',
+      group: 'Earned Leave & Encashment',
+      label: 'Eligibility (Months)',
+      meaning: 'How many months after the joining date an employee must wait before they can take or encash earned leave.',
+      format: 'Whole number of months.',
+      example: '6',
+      rules: 'Fill this in for an earned policy; leaving it empty stops earned-leave requests from working.',
+    },
+    {
+      anchor: 'leave-policy.create.field.max_earned_leave_balance',
+      group: 'Earned Leave & Encashment',
+      label: 'Max Balance (Days)',
+      meaning: 'The most earned days an employee can hold at once. Days earned while at the cap are lost, and a balance already above the cap is not reduced.',
+      format: 'Whole number above 0. Leave empty for no limit.',
+      example: '40',
+    },
+    {
+      anchor: 'leave-policy.create.field.encashment_requests_per_year',
+      group: 'Earned Leave & Encashment',
+      label: 'Encashments / Year',
+      meaning: 'How many encashment requests (pending or approved) one employee may make in a calendar year.',
+      format: 'Whole number.',
+      example: '2',
+    },
+    {
+      anchor: 'leave-policy.create.field.encashment_policy',
+      group: 'Earned Leave & Encashment',
+      label: 'Encashment Policy (%)',
+      meaning: 'The share of the employee’s usable earned balance that may be encashed, rounded down to whole days. At 10%, a balance of 25 days allows 2 days.',
+      format: '0 to 100, two decimals.',
+      example: '10.00',
+      rules: 'At 0% encashment is not allowed at all.',
+    },
+    {
+      anchor: 'leave-policy.create.field.number_of_days',
+      group: 'Earned Leave & Encashment',
+      label: 'Work Days Required',
+      meaning: 'How many days an employee must be present (or late) to complete one earning cycle.',
+      format: 'Whole number.',
+      example: '18',
+    },
+    {
+      anchor: 'leave-policy.create.field.leave_earned_for_number_of_days',
+      group: 'Earned Leave & Encashment',
+      label: 'Leave Days Earned',
+      meaning: 'How many leave days are credited for each completed cycle of Work Days Required. 18 days present and 1 day earned means 1 leave day for every 18 days at work.',
+      format: 'Whole number.',
+      example: '1',
+    },
+    {
+      anchor: 'leave-policy.workflow.field.approval_workflow',
+      group: 'Approval Workflow',
+      label: 'Approval Workflow Configuration',
+      meaning: 'The collapsed card at the bottom of the form that sets who reviews a request before the signatory layers. Click its header to open it. A live strip shows the resulting order.',
+    },
+    {
+      anchor: 'leave-policy.workflow.field.is_line_manager_first_signatory',
+      group: 'Approval Workflow',
+      label: 'Line Manager Approval',
+      meaning: 'When on, the employee’s line manager reviews the request first. Leaves entered by HR skip this step.',
+    },
+    {
+      anchor: 'leave-policy.workflow.field.skip_line_manager_if_in_signatory',
+      group: 'Approval Workflow',
+      label: 'Skip if Line Manager is also a Signatory',
+      meaning: 'Avoids asking the same person twice: a line manager who also sits in one of the signatory layers is not asked as line manager. Appears once Line Manager Approval is on.',
+    },
+    {
+      anchor: 'leave-policy.workflow.field.is_department_lead_first_signatory',
+      group: 'Approval Workflow',
+      label: 'Department Lead Approval',
+      meaning: 'When on, the head of the employee’s department reviews the request after the line manager. It is skipped when the employee is the department head, and for leaves entered by HR.',
+    },
+    {
+      anchor: 'leave-policy.workflow.field.skip_department_lead_if_in_signatory',
+      group: 'Approval Workflow',
+      label: 'Skip if Department Lead is also a Signatory',
+      meaning: 'Does not ask a department head who is also a signatory in the department-lead step. Appears once Department Lead Approval is on.',
+    },
+  ],
+  flows: [
+    {
+      id: 'create-policy',
+      title: 'Create a standard leave policy',
+      summary: 'Needs a company. Add its signatory layers afterwards.',
+      steps: [
+        {
+          anchor: 'leave-policy.filters.company',
+          title: 'Choose the company',
+          text: 'Pick the company in **Company**.',
+        },
+        {
+          anchor: 'leave-policy.filters.create',
+          title: 'Open the form',
+          text: 'Click **Create Leave Policy**.',
+          next: 'click',
+        },
+        {
+          anchor: 'leave-policy.create.field.leave_type',
+          title: 'Name the leave',
+          text: 'Type the **Leave Type Name**.',
+          fill: 'Casual Leave',
+        },
+        {
+          anchor: 'leave-policy.create.field.leave_days_per_year',
+          title: 'Set the entitlement',
+          text: 'Enter **Days Per Year** and, if unused days may carry over, **Max Carry Forward**.',
+          fill: '10',
+        },
+        {
+          anchor: 'leave-policy.create.field.include_holidays',
+          title: 'Choose the rules',
+          text: 'Under **Application Rules**, switch on what applies: holidays counted, documents, backdated requests.',
+        },
+        {
+          anchor: 'leave-policy.workflow.field.approval_workflow',
+          title: 'Set who reviews first',
+          text: 'Open **Approval Workflow Configuration** and switch on **Line Manager Approval** and **Department Lead Approval** if you want them.',
+        },
+        {
+          anchor: 'leave-policy.create.submit',
+          title: 'Save',
+          text: 'Click **Create Policy**.',
+          result: 'The policy’s details page opens. Next, add its approval layers on **Signatory Layers**.',
+        },
+      ],
+    },
+    {
+      id: 'create-earned',
+      title: 'Create the earned leave policy',
+      summary: 'One active earned policy per company. Leave days come from attendance.',
+      steps: [
+        {
+          anchor: 'leave-policy.filters.create',
+          title: 'Open the form',
+          text: 'Choose the company, then click **Create Leave Policy**.',
+          next: 'click',
+        },
+        {
+          anchor: 'leave-policy.create.field.include_earned_leave',
+          title: 'Switch on earned leave',
+          text: 'Turn on **Enable Earned Leave** in the **Earned Leave & Encashment Settings** card.',
+          result: 'Days Per Year and Max Carry Forward are set to 0 and the earned-leave fields open.',
+          next: 'click',
+        },
+        {
+          anchor: 'leave-policy.create.field.number_of_days',
+          title: 'Set the earning rate',
+          text: 'Enter **Work Days Required** and **Leave Days Earned**.',
+          fill: '18',
+        },
+        {
+          anchor: 'leave-policy.create.field.employee_eligibilty',
+          title: 'Set eligibility and cap',
+          text: 'Enter **Eligibility (Months)** and **Max Balance (Days)**.',
+          fill: '6',
+        },
+        {
+          anchor: 'leave-policy.create.field.encashment_policy',
+          title: 'Set encashment',
+          text: 'Enter **Encashments / Year** and the **Encashment Policy (%)**.',
+        },
+        {
+          anchor: 'leave-policy.create.submit',
+          title: 'Save',
+          text: 'Click **Create Policy**.',
+          result: 'Balances start filling from the next daily accrual run.',
+        },
+      ],
+    },
+  ],
+  screens: [
+    {
+      id: 'list',
+      title: 'Leave Policy',
+      caption: 'Choose a company to see its policies.',
+    },
+    {
+      id: 'form',
+      title: 'Create Leave Policy',
+      open: ['leave-policy.filters.create'],
+    },
+    {
+      id: 'form-earned',
+      title: 'Create Leave Policy — Earned Leave',
+      caption: 'Switching on Enable Earned Leave opens the earning and encashment settings.',
+      open: ['leave-policy.filters.create', 'leave-policy.create.field.include_earned_leave'],
+    },
+    {
+      id: 'form-workflow',
+      title: 'Create Leave Policy — Approval Workflow',
+      open: ['leave-policy.filters.create', 'leave-policy.workflow.field.approval_workflow'],
+    },
+  ],
+  faqs: [
+    {
+      q: 'Why can’t I click Create Leave Policy?',
+      a: 'No company is chosen yet, or you do not have the create permission. Choose a company first.',
+    },
+    {
+      q: 'Why can’t I turn on Earned Leave or Special Leave?',
+      a: 'A company can have only one active earned policy and one active special policy, and the two cannot be mixed in one policy. Edit or switch off the existing one first.',
+    },
+    {
+      q: 'An employee says they cannot apply for a leave type.',
+      a: 'Check that the policy is active, that it has signatory layers for the employee’s location (or for all locations), that every signatory is an active employee, and, for earned leave, that the employee has passed the **Eligibility (Months)**.',
+    },
+    {
+      q: 'What happens to approved leave if I change a policy?',
+      a: 'Nothing. The days charged when a request was approved are kept as they were, and a cancelled or rejected request gives back exactly those days.',
+    },
+    {
+      q: 'Why did earned leave stop growing?',
+      a: 'Earned leave grows once a day from attendance while a policy with **Enable Earned Leave** is active. It stops when that policy is switched off, and it never goes past **Max Balance (Days)**.',
+    },
+    {
+      q: 'Where are the default earned-leave numbers from?',
+      a: 'Many companies start from one day for every 18 days worked with a cap of 40 days, which follows the Bangladesh Labour Act 2006. Confirm the figures you need with HR before you save.',
+    },
+  ],
+  related: ['leave-signatory-layers', 'leave-balance', 'my-leave-requests', 'holiday'],
+})

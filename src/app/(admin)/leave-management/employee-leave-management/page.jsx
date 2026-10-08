@@ -29,6 +29,7 @@ import ExportLeaveSummaryModal from './modals/ExportLeaveSummaryModal';
 import BulkLeaveActionModal from './modals/BulkLeaveActionModal';
 import { leaveManagementApi } from './utils/leaveManagementApi';
 import { useLeaveManagementTableConfig } from './hooks/useLeaveManagementTableConfig';
+import { guideAnchor } from '@/guidance/anchor';
 
 const LeaveManagementPage = () => {
     const FEATURE_NAME = 'employee-leave-management';
@@ -293,12 +294,13 @@ const LeaveManagementPage = () => {
                             onPageChange={handlePageChange}
                             company={company}
                             onRowClick={recordActions.handleView}
+                            guideId="employee-leave-management.list"
                             title="Leave Requests"
                             titleIcon="solar:document-text-broken"
                             className="mt-3"
                             searchActions={
                                 company && can.bulk ? (
-                                    <AppButton
+                                    <AppButton {...guideAnchor('employee-leave-management.multi_select')}
                                         variant={selection.active ? 'danger' : 'outline-primary'}
                                         icon={
                                             selection.active
@@ -318,7 +320,7 @@ const LeaveManagementPage = () => {
                                             {selection.validIds.length} request
                                             {selection.validIds.length === 1 ? '' : 's'} selected
                                         </span>
-                                        <AppButton
+                                        <AppButton {...guideAnchor('employee-leave-management.bulk_approve')}
                                             variant="success"
                                             size="sm"
                                             icon="solar:check-circle-broken"
@@ -327,7 +329,7 @@ const LeaveManagementPage = () => {
                                         >
                                             Bulk Approve
                                         </AppButton>
-                                        <AppButton
+                                        <AppButton {...guideAnchor('employee-leave-management.bulk_reject')}
                                             variant="danger"
                                             size="sm"
                                             icon="solar:close-circle-broken"

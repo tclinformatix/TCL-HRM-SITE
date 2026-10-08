@@ -11,6 +11,7 @@ import LeaveBalanceBreakdown from '@/components/leave/LeaveBalanceBreakdown';
 import LeaveRequestPreview from '@/components/leave/LeaveRequestPreview';
 import { useLeaveRequestPreview } from '@/hooks/useLeaveRequestPreview';
 import myLeaveRequestApi from '../utils/myLeaveRequestApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const CreateLeaveRequestModal = ({
     show,
@@ -213,6 +214,7 @@ const CreateLeaveRequestModal = ({
                 show={show && !previewDoc}
                 onHide={onHide}
                 title="Apply for Leave"
+                guideId="my-leave-requests.create"
             size="lg"
             loading={initialLoading || (show && policies.length === 0 && loadingPolicies)}
             onSubmit={handleFormSubmit}
@@ -236,7 +238,7 @@ const CreateLeaveRequestModal = ({
                 )}
 
                 {/* Leave Policy Selection */}
-                <Col md={12}>
+                <Col {...guideAnchor('my-leave-requests.create.field.leave_policy')} md={12}>
                     <Form.Group>
                         <Form.Label className="fw-semibold">
                             Leave Type <span className="text-danger">*</span>
@@ -281,7 +283,7 @@ const CreateLeaveRequestModal = ({
 
                 {/* Policy Details & Balance Breakdown Preview */}
                 {selectedPolicy && (
-                    <Col md={12}>
+                    <Col {...guideAnchor('my-leave-requests.create.field.preview')} md={12}>
                         <Card className="border bg-light mb-0 shadow-none">
                             <Card.Body className="p-3">
                                 {/* Balance for the dates chosen, per year they fall in */}
@@ -347,7 +349,7 @@ const CreateLeaveRequestModal = ({
                 )}
 
                 {/* Start Date */}
-                <Col md={6}>
+                <Col {...guideAnchor('my-leave-requests.create.field.leave_start_date')} md={6}>
                     <UniversalDatePicker
                         label="Start Date"
                         required
@@ -374,7 +376,7 @@ const CreateLeaveRequestModal = ({
                 </Col>
 
                 {/* End Date */}
-                <Col md={6}>
+                <Col {...guideAnchor('my-leave-requests.create.field.leave_end_date')} md={6}>
                     <UniversalDatePicker
                         label="End Date"
                         required
@@ -397,7 +399,7 @@ const CreateLeaveRequestModal = ({
                     any shortfall, including which year is short, so this only states
                     the duration and whether it is accepted. */}
                 {calculatedDays > 0 && (
-                    <Col md={12}>
+                    <Col {...guideAnchor('my-leave-requests.create.field.duration')} md={12}>
                         <div
                             className={`d-flex align-items-center justify-content-between p-2 px-3 rounded border ${isExceedingUsable
                                 ? 'bg-danger-subtle border-danger-subtle text-danger'
@@ -422,7 +424,7 @@ const CreateLeaveRequestModal = ({
                 )}
 
                 {/* Reason */}
-                <Col md={12}>
+                <Col {...guideAnchor('my-leave-requests.create.field.leave_reason')} md={12}>
                     <Form.Group>
                         <Form.Label className="fw-semibold">
                             Reason for Leave <span className="text-danger">*</span>
@@ -448,7 +450,7 @@ const CreateLeaveRequestModal = ({
 
                 {/* Document Upload (if allowed by policy) */}
                 {selectedPolicy?.allow_document_upload && (
-                    <Col md={12}>
+                    <Col {...guideAnchor('my-leave-requests.create.field.documents')} md={12}>
                         <Form.Group>
                             <Form.Label className="fw-semibold d-flex align-items-center justify-content-between">
                                 <span>Supporting Documents</span>

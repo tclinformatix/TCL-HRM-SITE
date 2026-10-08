@@ -4,6 +4,7 @@ import React, { useState, useRef } from 'react';
 import { Card, Collapse } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useLayoutContext } from '@/context/useLayoutContext';
+import { subAnchor } from '@/guidance/anchor';
 
 const ApprovalWorkflowConfig = ({
     formData = {},
@@ -11,6 +12,7 @@ const ApprovalWorkflowConfig = ({
     readOnly = false,
     defaultCollapsed = true,
     className = '',
+    guideId,
 }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
@@ -46,6 +48,7 @@ const ApprovalWorkflowConfig = ({
     return (
         <Card
             ref={cardRef}
+            {...subAnchor(guideId, 'field.approval_workflow')}
             className={`approval-workflow-wrapper border shadow-none mb-3 overflow-hidden ${className}`}
             style={{
                 backgroundColor: isDark ? '#141c2e' : '#ffffff',
@@ -235,6 +238,7 @@ const ApprovalWorkflowConfig = ({
                                                         type="checkbox"
                                                         role="switch"
                                                         id="workflow-step1-line-manager"
+                                                        {...subAnchor(guideId, 'field.is_line_manager_first_signatory')}
                                                         checked={isLineManagerActive}
                                                         onChange={(e) => {
                                                             e.stopPropagation();
@@ -304,6 +308,7 @@ const ApprovalWorkflowConfig = ({
                                                     <input
                                                         type="checkbox"
                                                         id="workflow-skip-step1"
+                                                        {...subAnchor(guideId, 'field.skip_line_manager_if_in_signatory')}
                                                         checked={skipLineManager}
                                                         onChange={(e) => {
                                                             e.stopPropagation();
@@ -420,6 +425,7 @@ const ApprovalWorkflowConfig = ({
                                                         type="checkbox"
                                                         role="switch"
                                                         id="workflow-step2-dept-lead"
+                                                        {...subAnchor(guideId, 'field.is_department_lead_first_signatory')}
                                                         checked={isDeptLeadActive}
                                                         onChange={(e) => {
                                                             e.stopPropagation();
@@ -489,6 +495,7 @@ const ApprovalWorkflowConfig = ({
                                                     <input
                                                         type="checkbox"
                                                         id="workflow-skip-step2"
+                                                        {...subAnchor(guideId, 'field.skip_department_lead_if_in_signatory')}
                                                         checked={skipDeptLead}
                                                         onChange={(e) => {
                                                             e.stopPropagation();

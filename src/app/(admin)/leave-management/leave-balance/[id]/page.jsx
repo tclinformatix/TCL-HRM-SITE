@@ -23,6 +23,7 @@ import { useModal } from '@/hooks/useModalView';
 // Modals & Api
 import EditLeaveBalanceModal from '../modals/EditLeaveBalanceModal';
 import { leaveBalanceApi } from '../utils/leaveBalanceApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const FEATURE_NAME = 'leave-balance';
 
@@ -138,6 +139,8 @@ const LeaveBalanceDetailsPage = () => {
                         setIsEditing={editModal.show}
                         onBack={handleBack}
                         canDelete={false}
+                        guideKey="leave-balance/detail"
+                        guideId="leave-balance/detail.header"
                         historyFetchData={() => leaveBalanceApi.getHistory(id)}
                         extraDropdownItems={
                             can.update
@@ -157,7 +160,7 @@ const LeaveBalanceDetailsPage = () => {
 
                     <Row className="g-3">
                         {/* 1. Employee & Policy Context Card */}
-                        <Col xl={12}>
+                        <Col {...guideAnchor('leave-balance/detail.overview')} xl={12}>
                             <DetailsCard title="Employee & Policy Overview">
                                 <DetailsField
                                     label="Employee Name"
@@ -223,7 +226,7 @@ const LeaveBalanceDetailsPage = () => {
                         </Col>
 
                         {/* 2. Leave Balance Summary & Metrics Card */}
-                        <Col xl={12}>
+                        <Col {...guideAnchor('leave-balance/detail.metrics')} xl={12}>
                             <DetailsCard title="Leave Balance Metrics">
                                 {/* This year's allocation, not the remaining balance:
                                     `leave_balance` is the stored remainder, so showing it
@@ -273,7 +276,7 @@ const LeaveBalanceDetailsPage = () => {
                         </Col>
 
                         {/* 3. Leave requests drawing on this balance */}
-                        <Col xl={12}>
+                        <Col {...guideAnchor('leave-balance/detail.leaves_taken')} xl={12}>
                             <Card className="border">
                                 <CardHeader className="py-2.5 d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom">
                                     <div className="d-flex align-items-center gap-2">

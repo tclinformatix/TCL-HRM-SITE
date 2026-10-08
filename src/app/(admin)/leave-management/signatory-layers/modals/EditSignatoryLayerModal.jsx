@@ -404,7 +404,7 @@ const EditSignatoryLayerModal = ({
                                         signatory_department: e.target.value,
                                     }))
                                 }
-                                placeholder="All Departments (Default)"
+                                placeholder="No department (Default)"
                                 disabled={submitting || departmentField?.disabled}
                                 loading={departmentField?.loading}
                                 fetchOptions={departmentField?.fetchOptions}
@@ -412,7 +412,7 @@ const EditSignatoryLayerModal = ({
                                 clearable={true}
                             />
                             <Form.Text className="text-muted">
-                                Leave unselected to apply this signatory layer across all departments at the selected location.
+                                A label for this layer. It does not narrow whose requests the layer approves: every employee at the location goes through it.
                             </Form.Text>
                         </Form.Group>
                     </Col>
