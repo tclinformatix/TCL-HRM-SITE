@@ -150,13 +150,15 @@ export const DROPDOWN_REGISTRY = {
     searchParam: 'employee_search',
     pageParam: 'employees_page',
     requiresCompany: true,
-    valueKey: 'employee_id',
+    valueKey: (emp) => String(emp.employee_code || emp.employee_id || emp.employee || emp.id || ''),
     labelKey: (emp) => {
       const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
         .filter(Boolean)
         .join(' ') || emp.employee_full_name || emp.full_name || emp.name || '';
-      const id = emp.employee_id ? ` (${emp.employee_id})` : '';
-      const desig = emp.employee_designation__title ? ` - ${emp.employee_designation__title}` : '';
+      const id = emp.employee_code || emp.employee_id ? ` (${emp.employee_code || emp.employee_id})` : '';
+      const desig = emp.employee_designation__title || emp.designation_name || emp.designation?.title
+        ? ` - ${emp.employee_designation__title || emp.designation_name || emp.designation?.title}`
+        : '';
       return `${name}${id}${desig}`.trim();
     },
     label: 'Employee',

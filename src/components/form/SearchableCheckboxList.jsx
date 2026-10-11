@@ -159,9 +159,31 @@ const SearchableCheckboxList = ({
     return new Set((selectedIds || []).map((id) => String(id)))
   }, [selectedIds])
 
+  const selectedCacheRef = useRef(new Map())
+
+  useEffect(() => {
+    if (Array.isArray(items)) {
+      items.forEach((item) => {
+        if (item && item.id !== undefined && item.id !== null) {
+          selectedCacheRef.current.set(String(item.id), item)
+        }
+      })
+    }
+  }, [items])
+
   const allSelectedList = useMemo(() => {
-    return items.filter((item) => selectedIdsSet.has(String(item.id)))
-  }, [items, selectedIdsSet])
+    return (selectedIds || []).map((id) => {
+      const strId = String(id)
+      const cached = selectedCacheRef.current.get(strId)
+      if (cached) return cached
+      const found = (items || []).find((item) => String(item.id) === strId)
+      if (found) {
+        selectedCacheRef.current.set(strId, found)
+        return found
+      }
+      return { id: strId, name: `Selected (${strId})` }
+    })
+  }, [selectedIds, items])
 
   const filteredItems = useMemo(() => {
     const q = search.toLowerCase()
@@ -190,9 +212,9 @@ const SearchableCheckboxList = ({
   }, [filteredItems, selectedIdsSet])
 
   const dropdownOptions = useMemo(() => {
-    if (!dropdown) return filteredItems
+    if (!dropdown || search) return filteredItems
     return filteredItems.filter((item) => !selectedIdsSet.has(String(item.id)))
-  }, [filteredItems, selectedIdsSet, dropdown])
+  }, [filteredItems, selectedIdsSet, dropdown, search])
 
   const showGroups = !dropdown && selectedIds.length > 0 && !search
 

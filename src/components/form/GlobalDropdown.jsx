@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import UniversalMultiSelectDropdown from '@/components/form/UniversalMultiSelectDropdown';
 import { useDropdownSource } from '@/services/dropdown/useDropdownSource';
 import { getDropdownConfig } from '@/config/dropdownRegistry';
 
@@ -78,6 +79,28 @@ export default function GlobalDropdown({
     onChange(resolvedValue, opt);
   };
 
+  if (isMulti) {
+    return (
+      <div className={`global-dropdown-container ${className}`}>
+        <UniversalMultiSelectDropdown
+          type={type}
+          utilsApi={utilsApi}
+          companyId={companyId}
+          dependencies={dependencies}
+          items={directOptions}
+          value={value}
+          onChange={handleChange}
+          label={resolvedLabel}
+          placeholder={resolvedPlaceholder}
+          disabled={resolvedDisabled || isLoading}
+          required={required}
+          error={errorMessage || (isInvalid ? 'Invalid selection' : '')}
+          {...rest}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={`global-dropdown-container ${className}`}>
       {resolvedLabel && (
@@ -95,7 +118,7 @@ export default function GlobalDropdown({
         placeholder={isLoading ? 'Loading options...' : resolvedPlaceholder}
         disabled={resolvedDisabled || isLoading}
         isClearable={isClearable}
-        isMulti={isMulti}
+        isMulti={false}
         isInvalid={isInvalid}
         loading={isLoading}
         showIcon={false}
