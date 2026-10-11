@@ -15,16 +15,20 @@ The legacy architecture in this codebase resulted in modules with **1,500 to 2,5
 
 ---
 
-## 2. Standard Directory & File Structure
+## 2. Standard Directory & Module Archetypes
 
-Every refactored module follows this exact folder structure under `src/app/(admin)/<category>/<module-name>/`:
+Modules in this ERP fall into one of two standardized architectural archetypes depending on data density:
 
+### Archetype A: Full Workflow / Lifecycle Module (with Dedicated Details Page)
+Used for entities with approval workflows, state machines, audit trails, signatories, sub-tables, and multi-tab layouts (e.g. Resignations, Terminations, Salary Increment Management).
+* **Row Click Behavior:** Navigates to `/category/module-name/[id]`
+* **Folder Structure:**
 ```text
 src/app/(admin)/<category>/<module-name>/
 ├── config/
 │   └── module.config.js                 # Central module metadata, API paths, filter keys
 ├── utils/
-│   └── <name>Api.js                     # REST API client via createModuleApi factory
+│   └── <name>Api.js                     # REST API client via httpClient
 ├── schemas/
 │   └── <name>Schema.js                  # Zod validation schemas (create + edit)
 ├── hooks/
@@ -34,7 +38,32 @@ src/app/(admin)/<category>/<module-name>/
 │   ├── Create<Name>Modal.jsx            # Creation modal using CrudModal + RHF inputs
 │   └── Edit<Name>Modal.jsx              # Edit modal using CrudModal + editSchema
 ├── page.jsx                             # Listing page container
-├── [id]/page.jsx                        # Details page container
+├── [id]/page.jsx                        # Dedicated details page container
+└── __tests__/
+    └── <name>.test.js                   # Unit & contract test suite (via testKit)
+```
+
+### Archetype B: Configuration / Master Data Module (Modal-Based Quick View)
+Used for compact master records, configuration tiers, settings, and lookup types with simple attribute sets that do not warrant a separate URL route (e.g. Salary Grades, Bonus Types, Allowance Types, Deduction Types).
+* **Row Click Behavior:** Opens `<NameDetailsModal />` in place (`isNavigation={false}`)
+* **Folder Structure (No `[id]` folder):**
+```text
+src/app/(admin)/<category>/<module-name>/
+├── config/
+│   └── module.config.js                 # Central module metadata, API paths, filter keys
+├── utils/
+│   └── <name>Api.js                     # REST API client via httpClient
+├── schemas/
+│   └── <name>Schema.js                  # Zod validation schemas (create + edit)
+├── hooks/
+│   ├── use<Name>TableConfig.js          # Table columns, badges, row action dropdown
+│   └── use<Name>DetailsConfig.js        # Shared details sections (consumed by DetailsModal)
+├── modals/
+│   ├── Create<Name>Modal.jsx            # Creation modal using CrudModal + RHF inputs
+│   ├── Edit<Name>Modal.jsx              # Edit modal using CrudModal + editSchema
+│   ├── Clone<Name>Modal.jsx             # (Optional) Clone modal for templated records
+│   └── <Name>DetailsModal.jsx           # Quick-view modal using DetailsGrid + sections
+├── page.jsx                             # Listing page container (isNavigation={false})
 └── __tests__/
     └── <name>.test.js                   # Unit & contract test suite (via testKit)
 ```

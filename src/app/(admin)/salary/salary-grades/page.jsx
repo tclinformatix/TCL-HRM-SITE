@@ -1,391 +1,213 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Col, Row } from 'react-bootstrap';
-import { useSearchParams } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import { useModal } from '@/hooks/useModalView';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import useCompanyFilter from '@/hooks/useCompanyFilter';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import useFetchList from '@/hooks/useFetchList';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import { showToast } from '@/utils/toast';
 
-// Module-Specific API, Components, Modals, and Table Config
+import ModuleGuard from '@/components/guards/ModuleGuard';
+import PageTitle from '@/components/ui/PageTitle';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import CrudFilterBar from '@/components/crud/CrudFilterBar';
+import { useModal } from '@/hooks/useModalView';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useCrudList from '@/hooks/useCrudList';
+
+import { SALARY_GRADE_CONFIG } from './config/module.config';
 import { salaryGradeApi } from './utils/salaryGradeApi';
-import SalaryGradeFilters from './components/SalaryGradeFilters';
 import { useSalaryGradeTableConfig } from './hooks/useSalaryGradeTableConfig';
 import CreateSalaryGradeModal from './modals/CreateSalaryGradeModal';
 import EditSalaryGradeModal from './modals/EditSalaryGradeModal';
 import CloneSalaryGradeModal from './modals/CloneSalaryGradeModal';
 import SalaryGradeDetailsModal from './modals/SalaryGradeDetailsModal';
 
-const FEATURE_NAME = 'salary-grade';
-
 export default function SalaryGradesPage() {
-    const searchParams = useSearchParams();
+  // 1. Declarative RBAC Permissions (Single Source of Truth)
+  const { loading: permissionsLoading, can } = useFeaturePermissions(SALARY_GRADE_CONFIG);
 
-    // 1. RBAC Permissions
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
-    ]);
+  // 2. Universal CRUD List Engine (handles company, URL filters, pagination, TanStack Query)
+  const crud = useCrudList(SALARY_GRADE_CONFIG, salaryGradeApi, {
+    extraFilterKeys: ['min_salary', 'max_salary'],
+  });
 
-    // 2. Global Company Filter Context
-    const {
-        companies,
-        companyId: company,
-        loading: companyLoading,
-        handleCompanyChange,
-    } = useCompanyFilter(async () => {
-        const res = await salaryGradeApi.getUtils({ static: 'true' });
-        return res?.companies || [];
-    });
+  // 3. Modals & Actions
+  const createModal = useModal();
+  const editModal = useModal();
+  const cloneModal = useModal();
+  const detailsModal = useModal();
+  const [selectedRecord, setSelectedRecord] = useState(null);
 
-    // 3. Status and Cascading Dropdowns Config
-    const dropdownConfig = useMemo(
-        () => ({
-            company: {
-                value: company,
-                queryParamKey: 'company_id',
-            },
-            is_active: {
-                apiKey: 'static',
-                queryParamKey: 'is_active',
-                label: 'Status',
-                options: [
-                    { value: 'true', label: 'Active' },
-                    { value: 'false', label: 'Inactive' },
-                ],
-                isStatic: true,
-            },
-        }),
-        [company]
-    );
+  const handleOpenDetails = (row) => {
+    setSelectedRecord(row);
+    detailsModal.show();
+  };
 
-    const {
-        appliedFilters: baseAppliedFilters,
-        fields,
-        handleFilterChange,
-        handleClearFilters,
-        searchText,
-        setSearchText,
-        pageNo,
-        pageSize,
-        activeFilters: baseActiveFilters,
-        patchUrl,
-    } = useDependencyDropdowns(salaryGradeApi.getUtils, dropdownConfig, {
-        defaultPageSize: 20,
-    });
+  const handleOpenEdit = (row) => {
+    setSelectedRecord(row);
+    editModal.show();
+  };
 
-    // 4. Min/Max Salary Filters from URL search params
-    const minSalary = searchParams.get('min_salary') || '';
-    const maxSalary = searchParams.get('max_salary') || '';
+  const handleOpenClone = (row) => {
+    setSelectedRecord(row);
+    cloneModal.show();
+  };
 
-    const handleMinSalaryChange = useCallback(
-        (val) => {
-            patchUrl({ min_salary: val || null, page: '1' });
-        },
-        [patchUrl]
-    );
+  const recordActions = useRecordActions({
+    modelName: SALARY_GRADE_CONFIG.modelName,
+    basePath: SALARY_GRADE_CONFIG.basePath,
+    selectedCompany: crud.company,
+    deleteApiFn: salaryGradeApi.delete,
+    historyApiFn: salaryGradeApi.getHistory,
+    modelHistoryApiFn: salaryGradeApi.getModelHistory,
+    recordLabel: (row) => row?.grade_name || `Salary Grade #${row?.id}`,
+    onDeleteSuccess: crud.refetch,
+  });
 
-    const handleMaxSalaryChange = useCallback(
-        (val) => {
-            patchUrl({ max_salary: val || null, page: '1' });
-        },
-        [patchUrl]
-    );
+  const { columns, actions } = useSalaryGradeTableConfig({
+    can,
+    onView: handleOpenDetails,
+    onEdit: handleOpenEdit,
+    onClone: handleOpenClone,
+    onHistory: recordActions.recordHistoryModal.show,
+    onDelete: recordActions.deleteConfirmModal.show,
+  });
 
-    // Merge active filters with min_salary & max_salary
-    const activeFilters = useMemo(() => {
-        const filters = { ...baseActiveFilters };
-        if (minSalary) filters.min_salary = minSalary;
-        if (maxSalary) filters.max_salary = maxSalary;
-        return filters;
-    }, [baseActiveFilters, minSalary, maxSalary]);
+  // 4. Debounced inputs for custom numeric filters (Min / Max Salary)
+  const [minSalaryInput, setMinSalaryInput] = useState(crud.filterValues.min_salary || '');
+  const [maxSalaryInput, setMaxSalaryInput] = useState(crud.filterValues.max_salary || '');
 
-    // Combine applied filters for display and removal tags in FilterContainer
-    const appliedFilters = useMemo(() => {
-        const list = baseAppliedFilters.map((f) => {
-            if (f.key === 'is_active') {
-                const isTrue = String(f.value) === 'true';
-                return {
-                    ...f,
-                    value: isTrue ? 'Active' : 'Inactive',
-                };
-            }
-            return f;
-        });
+  useEffect(() => {
+    setMinSalaryInput(crud.filterValues.min_salary || '');
+  }, [crud.filterValues.min_salary]);
 
-        if (minSalary) {
-            list.push({
-                key: 'min_salary',
-                label: 'Min Salary',
-                value: `≥ ৳${minSalary}`,
-            });
-        }
-        if (maxSalary) {
-            list.push({
-                key: 'max_salary',
-                label: 'Max Salary',
-                value: `≤ ৳${maxSalary}`,
-            });
-        }
-        return list;
-    }, [baseAppliedFilters, minSalary, maxSalary]);
+  useEffect(() => {
+    setMaxSalaryInput(crud.filterValues.max_salary || '');
+  }, [crud.filterValues.max_salary]);
 
-    const activeFilterCount = appliedFilters.length;
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (minSalaryInput !== (crud.filterValues.min_salary || '')) {
+        crud.handleFilterChange('min_salary', minSalaryInput);
+      }
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [minSalaryInput, crud.filterValues.min_salary, crud.handleFilterChange]);
 
-    const handleRemoveFilter = useCallback(
-        (filterKey) => {
-            if (filterKey === 'min_salary') {
-                patchUrl({ min_salary: null, page: '1' });
-            } else if (filterKey === 'max_salary') {
-                patchUrl({ max_salary: null, page: '1' });
-            } else if (filterKey === 'is_active') {
-                handleFilterChange('is_active', '');
-                patchUrl({ is_active: null, page: '1' });
-            }
-        },
-        [patchUrl, handleFilterChange]
-    );
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (maxSalaryInput !== (crud.filterValues.max_salary || '')) {
+        crud.handleFilterChange('max_salary', maxSalaryInput);
+      }
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [maxSalaryInput, crud.filterValues.max_salary, crud.handleFilterChange]);
 
-    const handleResetAllFilters = useCallback(() => {
-        handleClearFilters();
-        patchUrl({ is_active: null, min_salary: null, max_salary: null, page: '1' });
-    }, [handleClearFilters, patchUrl]);
+  const extraFilters = (
+    <>
+      <Col xs={12} xl={3} lg={3} md={6}>
+        <div className="d-flex flex-column">
+          <label className="form-label fs-13 fw-semibold">Min Salary</label>
+          <input
+            type="number"
+            className="form-control"
+            placeholder="Min Salary (≥ ৳)"
+            value={minSalaryInput}
+            onChange={(e) => setMinSalaryInput(e.target.value)}
+          />
+        </div>
+      </Col>
+      <Col xs={12} xl={3} lg={3} md={6}>
+        <div className="d-flex flex-column">
+          <label className="form-label fs-13 fw-semibold">Max Salary</label>
+          <input
+            type="number"
+            className="form-control"
+            placeholder="Max Salary (≤ ৳)"
+            value={maxSalaryInput}
+            onChange={(e) => setMaxSalaryInput(e.target.value)}
+          />
+        </div>
+      </Col>
+    </>
+  );
 
-    // 5. Paginated List Fetching
-    const {
-        dataList: salaryGrades,
-        pagination,
-        loading: tableLoading,
-        apiError,
-        setApiError,
-        fetchList,
-    } = useFetchList(salaryGradeApi.get, {
-        companyId: company,
-        page: pageNo,
-        pageSize: pageSize,
-        filters: activeFilters,
-        passAsObject: true,
-        autoFetch: Boolean(company) && !companyLoading,
-        errorMessage: 'Failed to fetch salary grades.',
-    });
+  return (
+    <ModuleGuard
+      config={SALARY_GRADE_CONFIG}
+      can={can}
+      loading={permissionsLoading || crud.companyLoading}
+      apiError={crud.apiError}
+    >
+      <PageTitle title={SALARY_GRADE_CONFIG.title} />
 
-    // 6. Modal States & Record Actions
-    const detailsModal = useModal();
-    const createModal = useModal();
-    const editModal = useModal();
-    const cloneModal = useModal();
+      <Row>
+        <Col xl={12}>
+          {/* Declarative Filter Bar */}
+          <CrudFilterBar
+            {...crud.filterProps}
+            extraFilters={extraFilters}
+            canCreate={can.create}
+            canAuditViewModel={can.auditViewModel}
+            onCreateClick={createModal.show}
+            onOpenHistory={recordActions.modelHistoryModal.show}
+          />
 
-    const [selectedGradeForDetails, setSelectedGradeForDetails] = useState(null);
-    const [selectedGradeToEdit, setSelectedGradeToEdit] = useState(null);
-    const [selectedGradeToClone, setSelectedGradeToClone] = useState(null);
-    const [submitting, setSubmitting] = useState(false);
-    const [updating, setUpdating] = useState(false);
-    const [cloning, setCloning] = useState(false);
+          {/* Smart Table with in-modal details preview (isNavigation={false}) */}
+          <SmartTableSection
+            title="Salary Grades"
+            titleIcon="solar:card-broken"
+            columns={columns}
+            actions={actions}
+            can={can}
+            isNavigation={false}
+            onRowClick={handleOpenDetails}
+            rowClassName="entity-list-row cursor-pointer"
+            emptyText="No salary grades found."
+            {...crud.tableProps}
+          />
+        </Col>
+      </Row>
 
-    const recordActions = useRecordActions({
-        modelName: 'Salary Grade',
-        basePath: '/salary/salary-grades',
-        selectedCompany: company,
-        deleteApiFn: salaryGradeApi.delete,
-        historyApiFn: salaryGradeApi.getHistory,
-        modelHistoryApiFn: salaryGradeApi.getModelHistory,
-        recordLabel: (row) => row?.grade_name || `Salary Grade #${row?.id}`,
-        onDeleteSuccess: () => fetchList(company, pageNo, pageSize, activeFilters),
-    });
+      {/* Modals */}
+      <CreateSalaryGradeModal
+        show={createModal.open}
+        onHide={createModal.hide}
+        companies={crud.companies}
+        preselectedCompany={crud.company}
+        onSuccess={crud.refetch}
+      />
 
-    const handleViewClick = (row) => {
-        setSelectedGradeForDetails(row);
-        detailsModal.show();
-    };
+      <EditSalaryGradeModal
+        show={editModal.open}
+        onHide={() => {
+          editModal.hide();
+          setSelectedRecord(null);
+        }}
+        record={selectedRecord}
+        onSuccess={crud.refetch}
+      />
 
-    const handleEditClick = (row) => {
-        setSelectedGradeToEdit(row);
-        editModal.show();
-    };
+      <CloneSalaryGradeModal
+        show={cloneModal.open}
+        onHide={() => {
+          cloneModal.hide();
+          setSelectedRecord(null);
+        }}
+        record={selectedRecord}
+        onSuccess={crud.refetch}
+      />
 
-    const handleCloneClick = (row) => {
-        setSelectedGradeToClone(row);
-        cloneModal.show();
-    };
+      {/* Declarative Quick-View Details Modal */}
+      <SalaryGradeDetailsModal
+        show={detailsModal.open}
+        onHide={() => {
+          detailsModal.hide();
+          setSelectedRecord(null);
+        }}
+        record={selectedRecord}
+      />
 
-    // 7. Table Configuration (View Details, Edit, Clone, Audit History, Delete)
-    const { columns, actions } = useSalaryGradeTableConfig({
-        can,
-        onView: handleViewClick,
-        onEdit: handleEditClick,
-        onClone: handleCloneClick,
-        onHistory: recordActions.recordHistoryModal.show,
-        onDelete: recordActions.deleteConfirmModal.show,
-    });
-
-    // 8. Create Handler
-    const handleCreate = async (formData) => {
-        setSubmitting(true);
-        try {
-            await salaryGradeApi.create(formData);
-            showToast('Salary grade created successfully.', 'success');
-            createModal.hide();
-            fetchList(company, pageNo, pageSize, activeFilters);
-        } catch (err) {
-            showToast(err.message || 'Failed to create salary grade.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    // 9. Update Handler
-    const handleUpdate = async (formData) => {
-        if (!selectedGradeToEdit?.id) return;
-        setUpdating(true);
-        try {
-            await salaryGradeApi.update(selectedGradeToEdit.id, formData);
-            showToast('Salary grade updated successfully.', 'success');
-            editModal.hide();
-            setSelectedGradeToEdit(null);
-            fetchList(company, pageNo, pageSize, activeFilters);
-        } catch (err) {
-            showToast(err.message || 'Failed to update salary grade.', 'danger');
-        } finally {
-            setUpdating(false);
-        }
-    };
-
-    // 10. Clone Handler
-    const handleConfirmClone = async (grade) => {
-        if (!grade?.id) return;
-        setCloning(true);
-        try {
-            await salaryGradeApi.clone(grade.id);
-            showToast(`Salary grade "${grade.grade_name}" cloned successfully.`, 'success');
-            cloneModal.hide();
-            setSelectedGradeToClone(null);
-            fetchList(company, pageNo, pageSize, activeFilters);
-        } catch (err) {
-            showToast(err.message || 'Failed to clone salary grade.', 'danger');
-        } finally {
-            setCloning(false);
-        }
-    };
-
-    const statusField = fields.find((f) => f.queryParamKey === 'is_active');
-
-    return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || companyLoading}
-                selectedCompany={company}
-                subName="Salary"
-                title="Salary Grades"
-            >
-                <PageTitle title="Salary Grades" />
-
-                <Row>
-                    <Col xl={12}>
-                        <SalaryGradeFilters
-                            companyOptions={companies}
-                            company={company}
-                            onCompanyChange={handleCompanyChange}
-                            status={statusField ? statusField.value : (searchParams.get('is_active') || '')}
-                            onStatusChange={(val) => handleFilterChange('is_active', val)}
-                            minSalary={minSalary}
-                            onMinSalaryChange={handleMinSalaryChange}
-                            maxSalary={maxSalary}
-                            onMaxSalaryChange={handleMaxSalaryChange}
-                            onResetFilters={handleResetAllFilters}
-                            onRemoveFilter={handleRemoveFilter}
-                            activeFilterCount={activeFilterCount}
-                            appliedFilters={appliedFilters}
-                            canCreate={can.create}
-                            canAuditViewModel={can.auditViewModel}
-                            onCreateClick={createModal.show}
-                            onOpenHistory={recordActions.modelHistoryModal.show}
-                        />
-
-                        <SmartTableSection
-                            title="Salary Grades"
-                            titleIcon="solar:card-broken"
-                            data={salaryGrades}
-                            columns={columns}
-                            actions={actions}
-                            can={can}
-                            isNavigation={false}
-                            searchPlaceholder="search by grade name, grade code"
-                            pagination={pagination}
-                            tableLoading={tableLoading}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
-                            pageSize={pageSize}
-                            onPageSizeChange={(size) =>
-                                patchUrl({
-                                    page_size: String(size),
-                                    page: '1',
-                                })
-                            }
-                            onPageChange={(p) => patchUrl({ page: String(p) })}
-                            company={company}
-                            onRowClick={handleViewClick}
-                            rowClassName="entity-list-row cursor-pointer"
-                            emptyText="No salary grades found."
-                        />
-                    </Col>
-                </Row>
-
-                {/* View Salary Grade Details Modal */}
-                <SalaryGradeDetailsModal
-                    show={detailsModal.open}
-                    onHide={() => {
-                        detailsModal.hide();
-                        setSelectedGradeForDetails(null);
-                    }}
-                    record={selectedGradeForDetails}
-                />
-
-                {/* Create Salary Grade Modal */}
-                <CreateSalaryGradeModal
-                    show={createModal.open}
-                    onHide={createModal.hide}
-                    onSubmit={handleCreate}
-                    companies={companies}
-                    preselectedCompany={company}
-                    submitting={submitting}
-                />
-
-                {/* Edit Salary Grade Modal */}
-                <EditSalaryGradeModal
-                    show={editModal.open}
-                    onHide={() => {
-                        editModal.hide();
-                        setSelectedGradeToEdit(null);
-                    }}
-                    onSubmit={handleUpdate}
-                    record={selectedGradeToEdit}
-                    submitting={updating}
-                />
-
-                {/* Clone Salary Grade Modal */}
-                <CloneSalaryGradeModal
-                    show={cloneModal.open}
-                    onHide={() => {
-                        cloneModal.hide();
-                        setSelectedGradeToClone(null);
-                    }}
-                    onConfirm={handleConfirmClone}
-                    record={selectedGradeToClone}
-                    submitting={cloning}
-                />
-
-                {/* Global Action Modals (Delete Confirm, Record History, Model History) */}
-                <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
-    );
+      {/* Global Action Modals (Delete Confirm, Record History & Model History) */}
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleGuard>
+  );
 }

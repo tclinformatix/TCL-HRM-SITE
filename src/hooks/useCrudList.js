@@ -46,10 +46,12 @@ export function useCrudList(config, api, options = {}) {
   const pageSize = parseInt(searchParams.get('page_size') || String(defaultPageSize), 10);
   const searchText = searchParams.get('search') || '';
 
-  // 3. Dynamic Filter Extraction (Auto-mapped from config.filterKeys)
+  // 3. Dynamic Filter Extraction (Auto-mapped from config.filterKeys + optional extraFilterKeys)
+  const extraFilterKeys = useMemo(() => options.extraFilterKeys || [], [options.extraFilterKeys]);
+
   const filterValues = useMemo(() => {
     const filters = {};
-    const keys = config.filterKeys || [];
+    const keys = [...(config.filterKeys || []), ...extraFilterKeys];
 
     keys.forEach((key) => {
       const reg = getDropdownConfig(key);
@@ -62,7 +64,7 @@ export function useCrudList(config, api, options = {}) {
     });
 
     return filters;
-  }, [config.filterKeys, searchParams]);
+  }, [config.filterKeys, extraFilterKeys, searchParams]);
 
   // 4. TanStack Query with zero-flicker cached listing
   const {
@@ -130,14 +132,14 @@ export function useCrudList(config, api, options = {}) {
       search: undefined,
       page: '1',
     };
-    (config.filterKeys || []).forEach((k) => {
+    [...(config.filterKeys || []), ...extraFilterKeys].forEach((k) => {
       const reg = getDropdownConfig(k);
       const queryKey = reg?.queryParamKey || k;
       resetObj[queryKey] = undefined;
       resetObj[k] = undefined;
     });
     patchUrl(resetObj);
-  }, [config.filterKeys, patchUrl]);
+  }, [config.filterKeys, extraFilterKeys, patchUrl]);
 
   const onPageChange = useCallback(
     (p) => {

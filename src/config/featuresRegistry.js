@@ -14,6 +14,9 @@ export const FEATURE_KEYS = {
   // ─── Salary Appraisal Group ─────────────────────────────────────────────────
   EMPLOYEE_SALARY_INCREMENT_MANAGEMENT: 'employee-salary-increment-management',
   HR_SALARY_APPRAISAL: 'hr-salary-appraisal',
+
+  // ─── Salary Group ───────────────────────────────────────────────────────────
+  SALARY_GRADE: 'salary-grade',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -94,6 +97,18 @@ export const FEATURES_REGISTRY = {
     icon: 'solar:chart-square-broken',
     keywords: ['appraisal review', 'evaluation', 'rating'],
     actions: ['view', 'create', 'update', 'submit', 'audit-view'],
+  },
+
+  // ─── Salary Group ───────────────────────────────────────────────────────────
+  [FEATURE_KEYS.SALARY_GRADE]: {
+    key: FEATURE_KEYS.SALARY_GRADE,
+    label: 'Salary Grades',
+    url: '/salary/salary-grades',
+    category: 'Salary',
+    parentKey: 'salary',
+    icon: 'solar:card-broken',
+    keywords: ['salary grade', 'pay grade', 'pay scale', 'min salary', 'max salary', 'salary'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
 };
 

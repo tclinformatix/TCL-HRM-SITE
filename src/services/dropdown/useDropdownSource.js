@@ -29,8 +29,9 @@ export function useDropdownSource(type, {
   const isStatic = Boolean(config.isStatic);
   const requiresCompany = Boolean(config.requiresCompany);
 
-  // If direct options are provided, skip network request
-  const hasDirectOptions = Array.isArray(directOptions) && directOptions.length > 0;
+  // If direct options are provided or defined in config, skip network request
+  const effectiveDirectOptions = directOptions || config.options;
+  const hasDirectOptions = Array.isArray(effectiveDirectOptions) && effectiveDirectOptions.length > 0;
 
   // Determine if query should execute
   const queryEnabled = Boolean(
@@ -128,11 +129,11 @@ export function useDropdownSource(type, {
   // Parse and normalize into [{ value, label, raw }]
   const formattedOptions = useMemo(() => {
     if (hasDirectOptions) {
-      return parseDropdownOptions(directOptions, config);
+      return parseDropdownOptions(effectiveDirectOptions, config);
     }
     if (!rawData) return [];
     return parseDropdownOptions(rawData, config);
-  }, [hasDirectOptions, directOptions, rawData, config]);
+  }, [hasDirectOptions, effectiveDirectOptions, rawData, config]);
 
   // Pagination fetcher function compatible with UniversalSearchableDropdown
   const fetchOptions = useCallback(

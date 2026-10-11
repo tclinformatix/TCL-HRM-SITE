@@ -57,6 +57,24 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Notice Period...',
     queryParamKey: 'notice_period',
   },
+  is_active: {
+    isStatic: true,
+    label: 'Status',
+    placeholder: 'All Statuses',
+    queryParamKey: 'is_active',
+    options: [
+      { value: 'true', label: 'Active' },
+      { value: 'false', label: 'Inactive' },
+    ],
+  },
+  min_salary: {
+    label: 'Min Salary',
+    queryParamKey: 'min_salary',
+  },
+  max_salary: {
+    label: 'Max Salary',
+    queryParamKey: 'max_salary',
+  },
 
   // ─── Dynamic Lookups ─────────────────────────────────────────────────────────
   employee: {

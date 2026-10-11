@@ -1,212 +1,168 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
+import React, { useMemo, useEffect } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@/utils/zodResolver';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+import CrudModal from '@/components/crud/CrudModal';
+import {
+  RHFTextInput,
+  RHFCurrencyInput,
+  RHFTextarea,
+  RHFSwitch,
+} from '@/components/form/rhf';
 import CompanyFilter from '@/components/ui/CompanyFilter';
+import { salaryGradeApi } from '../utils/salaryGradeApi';
+import { salaryGradeSchema } from '../schemas/salaryGradeSchema';
+import { SALARY_GRADE_CONFIG } from '../config/module.config';
+import { applyServerErrors } from '@/utils/applyServerErrors';
 import { showToast } from '@/utils/toast';
 
-const CreateSalaryGradeModal = ({
-    show,
-    onHide,
-    onSubmit,
-    companies = [],
-    preselectedCompany = '',
-    submitting = false,
-}) => {
-    const [formData, setFormData] = useState({
-        company: '',
-        grade_name: '',
-        min_salary: '',
-        max_salary: '',
-        description: '',
-        is_active: true,
-    });
+export default function CreateSalaryGradeModal({
+  show,
+  onHide,
+  companies = [],
+  companyId,
+  preselectedCompany,
+  onSubmit: parentOnSubmit,
+  submitting: parentSubmitting = false,
+  onSuccess,
+}) {
+  const queryClient = useQueryClient();
+  const activeCompany = companyId || preselectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
 
-    useEffect(() => {
-        if (show) {
-            setFormData({
-                company: preselectedCompany || (companies[0]?.id ? String(companies[0].id) : ''),
-                grade_name: '',
-                min_salary: '',
-                max_salary: '',
-                description: '',
-                is_active: true,
-            });
-        }
-    }, [show, preselectedCompany, companies]);
+  const defaultValues = useMemo(
+    () => ({
+      company: activeCompany || '',
+      grade_name: '',
+      min_salary: '',
+      max_salary: '',
+      description: '',
+      is_active: true,
+    }),
+    [activeCompany]
+  );
 
-    const handleChange = (field, value) => {
-        setFormData((prev) => ({ ...prev, [field]: value }));
+  const form = useForm({
+    resolver: zodResolver(salaryGradeSchema),
+    defaultValues,
+  });
+
+  const { reset, setError, setValue, watch } = form;
+  const currentCompany = watch('company');
+
+  useEffect(() => {
+    if (show) {
+      reset(defaultValues);
+    }
+  }, [show, reset, defaultValues]);
+
+  const mutation = useMutation({
+    mutationFn: (values) => salaryGradeApi.create(values),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [SALARY_GRADE_CONFIG.queryKey] });
+      const toastMsg = data?.detail || data?.message || data?.msg || 'Salary grade created successfully.';
+      showToast(toastMsg, 'success');
+      onHide();
+      onSuccess?.(data);
+    },
+    onError: (err) => {
+      const fieldErrorsApplied = applyServerErrors(err, setError);
+      if (!fieldErrorsApplied) {
+        showToast(err.message || 'Failed to create salary grade.', 'danger');
+      }
+    },
+  });
+
+  const handleSubmit = (values) => {
+    const payload = {
+      ...values,
+      company: Number(values.company),
+      company_id: Number(values.company),
+      min_salary: Number(values.min_salary).toFixed(2),
+      max_salary: Number(values.max_salary).toFixed(2),
     };
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
+    if (typeof parentOnSubmit === 'function') {
+      parentOnSubmit(payload);
+    } else {
+      mutation.mutate(payload);
+    }
+  };
 
-        if (!formData.company) {
-            showToast('Please select a company.', 'danger');
-            return;
-        }
+  const isSubmitting = mutation.isPending || parentSubmitting;
 
-        if (!formData.grade_name.trim()) {
-            showToast('Grade Name is required.', 'danger');
-            return;
-        }
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Create Salary Grade"
+      size="lg"
+      form={form}
+      onSubmit={handleSubmit}
+      submitting={isSubmitting}
+      submitLabel="Create Grade"
+    >
+      <Row className="g-3">
+        {companies.length > 0 && (
+          <Col md={12}>
+            <CompanyFilter
+              options={companies}
+              value={currentCompany}
+              onChange={(e) => setValue('company', e.target.value, { shouldValidate: true })}
+              valueKey="id"
+              labelKey="name"
+              placeholder="Select Company"
+            />
+          </Col>
+        )}
 
-        if (formData.min_salary === '' || isNaN(Number(formData.min_salary))) {
-            showToast('Please enter a valid Minimum Salary.', 'danger');
-            return;
-        }
+        <Col md={12}>
+          <RHFTextInput
+            name="grade_name"
+            label="Grade Name"
+            placeholder="e.g. Executive Grade A"
+            required
+          />
+        </Col>
 
-        if (formData.max_salary === '' || isNaN(Number(formData.max_salary))) {
-            showToast('Please enter a valid Maximum Salary.', 'danger');
-            return;
-        }
+        <Col md={6}>
+          <RHFCurrencyInput
+            name="min_salary"
+            label="Minimum Salary"
+            placeholder="0.00"
+            required
+          />
+        </Col>
 
-        const minVal = parseFloat(formData.min_salary);
-        const maxVal = parseFloat(formData.max_salary);
+        <Col md={6}>
+          <RHFCurrencyInput
+            name="max_salary"
+            label="Maximum Salary"
+            placeholder="0.00"
+            required
+          />
+        </Col>
 
-        if (minVal < 0) {
-            showToast('Minimum Salary cannot be negative.', 'danger');
-            return;
-        }
+        <Col md={12}>
+          <RHFSwitch
+            name="is_active"
+            label="Active Status"
+            helperText="Inactive grades will not appear in employee salary assignments"
+          />
+        </Col>
 
-        if (maxVal < minVal) {
-            showToast('Maximum Salary cannot be less than Minimum Salary.', 'danger');
-            return;
-        }
-
-        onSubmit({
-            company_id: Number(formData.company),
-            company: Number(formData.company),
-            grade_name: formData.grade_name.trim(),
-            min_salary: minVal.toFixed(2),
-            max_salary: maxVal.toFixed(2),
-            description: formData.description.trim(),
-            is_active: Boolean(formData.is_active),
-        });
-    };
-
-    const isSubmitDisabled =
-        !formData.company ||
-        !formData.grade_name.trim() ||
-        formData.min_salary === '' ||
-        formData.max_salary === '' ||
-        submitting;
-
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Create Salary Grade"
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Create Salary Grade"
-            submitIcon="solar:add-circle-broken"
-            submitting={submitting}
-            submitDisabled={isSubmitDisabled}
-        >
-            <Row className="g-3">
-                {/* Company Selection */}
-                <Col md={12}>
-                    <CompanyFilter
-                        options={companies}
-                        value={formData.company}
-                        onChange={(e) => handleChange('company', e.target.value)}
-                        disabled={Boolean(preselectedCompany) && companies.length <= 1}
-                        required
-                        valueKey="id"
-                        labelKey="name"
-                    />
-                </Col>
-
-                {/* Grade Name */}
-                <Col md={12}>
-                    <Form.Group>
-                        <Form.Label className="fs-13 fw-medium">
-                            Grade Name <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                            type="text"
-                            placeholder="e.g. Senior Level, Fourth Grade"
-                            value={formData.grade_name}
-                            onChange={(e) => handleChange('grade_name', e.target.value)}
-                            required
-                        />
-                    </Form.Group>
-                </Col>
-
-                {/* Min Salary */}
-                <Col md={6}>
-                    <Form.Group>
-                        <Form.Label className="fs-13 fw-medium">
-                            Minimum Salary (৳) <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                            type="number"
-                            placeholder="0.00"
-                            min="0"
-                            step="0.01"
-                            value={formData.min_salary}
-                            onChange={(e) => handleChange('min_salary', e.target.value)}
-                            required
-                        />
-                    </Form.Group>
-                </Col>
-
-                {/* Max Salary */}
-                <Col md={6}>
-                    <Form.Group>
-                        <Form.Label className="fs-13 fw-medium">
-                            Maximum Salary (৳) <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                            type="number"
-                            placeholder="0.00"
-                            min="0"
-                            step="0.01"
-                            value={formData.max_salary}
-                            onChange={(e) => handleChange('max_salary', e.target.value)}
-                            required
-                        />
-                    </Form.Group>
-                </Col>
-
-                {/* Description */}
-                <Col md={12}>
-                    <Form.Group>
-                        <Form.Label className="fs-13 fw-medium">
-                            Description
-                        </Form.Label>
-                        <Form.Control
-                            as="textarea"
-                            rows={3}
-                            placeholder="Optional description or notes about this salary grade..."
-                            value={formData.description}
-                            onChange={(e) => handleChange('description', e.target.value)}
-                        />
-                    </Form.Group>
-                </Col>
-
-                {/* Status Switch */}
-                <Col md={12}>
-                    <Form.Group>
-                        <Form.Check
-                            type="switch"
-                            id="create-salary-grade-active-switch"
-                            label={formData.is_active ? 'Active' : 'Inactive'}
-                            checked={formData.is_active}
-                            onChange={(e) => handleChange('is_active', e.target.checked)}
-                            className="fs-13 fw-medium"
-                        />
-                        <Form.Text className="text-muted fs-11">
-                            Active grades are available for employee salary assignments.
-                        </Form.Text>
-                    </Form.Group>
-                </Col>
-            </Row>
-        </AppModal>
-    );
-};
-
-export default CreateSalaryGradeModal;
+        <Col md={12}>
+          <RHFTextarea
+            name="description"
+            label="Description"
+            rows={3}
+            placeholder="Enter grade description or notes..."
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}
