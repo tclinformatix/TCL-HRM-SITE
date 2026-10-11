@@ -1,290 +1,229 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import React, { useEffect } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@/utils/zodResolver';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+import CrudModal from '@/components/crud/CrudModal';
+import {
+  RHFTextInput,
+  RHFCurrencyInput,
+  RHFPercentInput,
+  RHFTextarea,
+  RHFSwitch,
+  RHFDropdown,
+} from '@/components/form/rhf';
+import { salaryDeductionApi } from '../utils/salaryDeductionApi';
+import { editSalaryDeductionSchema } from '../schemas/salaryDeductionSchema';
+import { SALARY_DEDUCTION_CONFIG } from '../config/module.config';
+import { applyServerErrors } from '@/utils/applyServerErrors';
 import { showToast } from '@/utils/toast';
 
 const CATEGORY_OPTIONS = [
-    { value: 'STATUTORY', label: 'Statutory Deduction' },
-    { value: 'TAX', label: 'Tax' },
-    { value: 'INSURANCE', label: 'Insurance' },
-    { value: 'LOAN', label: 'Loan Repayment' },
-    { value: 'ADVANCE', label: 'Salary Advance' },
-    { value: 'VOLUNTARY', label: 'Voluntary Deduction' },
-    { value: 'OTHER', label: 'Other' },
+  { value: 'STATUTORY', label: 'Statutory Deduction' },
+  { value: 'TAX', label: 'Tax' },
+  { value: 'INSURANCE', label: 'Insurance' },
+  { value: 'LOAN', label: 'Loan Repayment' },
+  { value: 'ADVANCE', label: 'Salary Advance' },
+  { value: 'VOLUNTARY', label: 'Voluntary Deduction' },
+  { value: 'OTHER', label: 'Other' },
 ];
 
 const CALCULATION_TYPES = [
-    { value: 'FIXED', label: 'Fixed Amount' },
-    { value: 'PERCENTAGE', label: 'Percentage of Gross Salary' },
+  { value: 'FIXED', label: 'Fixed Amount' },
+  { value: 'PERCENTAGE', label: 'Percentage of Gross Salary' },
 ];
 
-const EditSalaryDeductionModal = ({
-    show,
-    onHide,
-    onSubmit,
-    record = null,
-    submitting = false,
-}) => {
-    const [formData, setFormData] = useState({
-        deduction_name: '',
-        category: 'STATUTORY',
-        calculation_type: 'FIXED',
-        default_amount: '',
-        max_deduction_amount: '',
-        is_mandatory: false,
-        is_active: true,
-        description: '',
-    });
+export default function EditSalaryDeductionModal({
+  show,
+  onHide,
+  record = null,
+  onSubmit: parentOnSubmit,
+  submitting: parentSubmitting = false,
+  onSuccess,
+}) {
+  const queryClient = useQueryClient();
 
-    useEffect(() => {
-        if (show && record) {
-            setFormData({
-                deduction_name: record.deduction_name || '',
-                category: record.category || 'STATUTORY',
-                calculation_type: record.calculation_type || 'FIXED',
-                default_amount:
-                    record.default_amount !== undefined && record.default_amount !== null
-                        ? String(record.default_amount)
-                        : '',
-                max_deduction_amount:
-                    record.max_deduction_amount !== undefined &&
-                    record.max_deduction_amount !== null
-                        ? String(record.max_deduction_amount)
-                        : '',
-                is_mandatory:
-                    record.is_mandatory !== undefined ? Boolean(record.is_mandatory) : false,
-                is_active:
-                    record.is_active !== undefined ? Boolean(record.is_active) : true,
-                description: record.description || '',
-            });
-        }
-    }, [show, record]);
+  const form = useForm({
+    resolver: zodResolver(editSalaryDeductionSchema),
+    defaultValues: {
+      deduction_name: '',
+      category: 'STATUTORY',
+      calculation_type: 'FIXED',
+      default_amount: '',
+      max_deduction_amount: '',
+      is_mandatory: false,
+      is_active: true,
+      description: '',
+    },
+  });
 
-    const handleChange = (field, value) => {
-        setFormData((prev) => ({ ...prev, [field]: value }));
+  const { reset, setError, watch } = form;
+  const watchedCalcType = watch('calculation_type');
+
+  useEffect(() => {
+    if (show && record) {
+      reset({
+        deduction_name: record.deduction_name || '',
+        category: record.category || 'STATUTORY',
+        calculation_type: record.calculation_type || 'FIXED',
+        default_amount: record.default_amount !== undefined && record.default_amount !== null ? Number(record.default_amount) : '',
+        max_deduction_amount: record.max_deduction_amount !== undefined && record.max_deduction_amount !== null && record.max_deduction_amount !== '' ? Number(record.max_deduction_amount) : '',
+        is_mandatory: record.is_mandatory !== undefined ? Boolean(record.is_mandatory) : false,
+        is_active: record.is_active !== undefined ? Boolean(record.is_active) : true,
+        description: record.description || '',
+      });
+    }
+  }, [show, record, reset]);
+
+  const mutation = useMutation({
+    mutationFn: (values) => salaryDeductionApi.update(record?.id, values),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [SALARY_DEDUCTION_CONFIG.queryKey] });
+      const toastMsg = data?.detail || data?.message || data?.msg || 'Salary deduction updated successfully.';
+      showToast(toastMsg, 'success');
+      onHide();
+      onSuccess?.(data);
+    },
+    onError: (err) => {
+      const fieldErrorsApplied = applyServerErrors(err, setError);
+      if (!fieldErrorsApplied) {
+        showToast(err.message || 'Failed to update salary deduction.', 'danger');
+      }
+    },
+  });
+
+  const handleSubmit = (values) => {
+    if (!record?.id) return;
+
+    const payload = {
+      deduction_name: values.deduction_name,
+      category: values.category,
+      calculation_type: values.calculation_type,
+      default_amount: String(values.default_amount),
+      max_deduction_amount:
+        values.max_deduction_amount !== '' && values.max_deduction_amount !== null && values.max_deduction_amount !== undefined
+          ? String(values.max_deduction_amount)
+          : null,
+      is_mandatory: Boolean(values.is_mandatory),
+      is_active: Boolean(values.is_active),
+      description: values.description || '',
     };
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
+    if (typeof parentOnSubmit === 'function') {
+      parentOnSubmit(payload);
+    } else {
+      mutation.mutate(payload);
+    }
+  };
 
-        if (!formData.deduction_name.trim()) {
-            showToast('Deduction Name is required.', 'danger');
-            return;
-        }
+  const isSubmitting = mutation.isPending || parentSubmitting;
+  const isPercentage = watchedCalcType === 'PERCENTAGE';
 
-        if (!formData.category) {
-            showToast('Please select a category.', 'danger');
-            return;
-        }
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={record ? `Edit Deduction: ${record.deduction_name}` : 'Edit Salary Deduction'}
+      size="lg"
+      form={form}
+      onSubmit={handleSubmit}
+      submitting={isSubmitting}
+      submitLabel="Save Changes"
+    >
+      <Row className="g-3">
+        {record?.company_details?.name && (
+          <Col md={12}>
+            <div className="bg-light p-2 px-3 rounded border fs-12 text-muted">
+              Company:{' '}
+              <span className="fw-semibold text-dark">
+                {record.company_details.name}
+              </span>
+            </div>
+          </Col>
+        )}
 
-        if (formData.default_amount === '' || isNaN(Number(formData.default_amount))) {
-            showToast('Please enter a valid default amount.', 'danger');
-            return;
-        }
+        <Col md={12}>
+          <RHFTextInput
+            name="deduction_name"
+            label="Deduction Name"
+            placeholder="e.g. Provident Fund, Health Insurance"
+            required
+          />
+        </Col>
 
-        const amt = Number(formData.default_amount);
-        if (amt < 0) {
-            showToast('Default amount cannot be negative.', 'danger');
-            return;
-        }
+        <Col md={6}>
+          <RHFDropdown
+            name="category"
+            label="Category"
+            options={CATEGORY_OPTIONS}
+            required
+          />
+        </Col>
 
-        if (formData.calculation_type === 'PERCENTAGE' && amt > 100) {
-            showToast('Percentage cannot exceed 100%.', 'danger');
-            return;
-        }
+        <Col md={6}>
+          <RHFDropdown
+            name="calculation_type"
+            label="Calculation Type"
+            options={CALCULATION_TYPES}
+            required
+          />
+        </Col>
 
-        let maxAmt = null;
-        if (formData.max_deduction_amount !== '' && formData.max_deduction_amount !== null) {
-            const parsedMax = Number(formData.max_deduction_amount);
-            if (isNaN(parsedMax) || parsedMax < 0) {
-                showToast('Please enter a valid maximum deduction amount.', 'danger');
-                return;
-            }
-            maxAmt = String(parsedMax);
-        }
+        <Col md={6}>
+          {isPercentage ? (
+            <RHFPercentInput
+              name="default_amount"
+              label="Default Percentage"
+              placeholder="e.g. 5.00"
+              required
+            />
+          ) : (
+            <RHFCurrencyInput
+              name="default_amount"
+              label="Default Amount"
+              placeholder="0.00"
+              required
+            />
+          )}
+        </Col>
 
-        onSubmit({
-            deduction_name: formData.deduction_name.trim(),
-            category: formData.category,
-            calculation_type: formData.calculation_type,
-            default_amount: String(amt),
-            max_deduction_amount: maxAmt,
-            is_mandatory: Boolean(formData.is_mandatory),
-            is_active: Boolean(formData.is_active),
-            description: formData.description.trim(),
-        });
-    };
+        <Col md={6}>
+          <RHFCurrencyInput
+            name="max_deduction_amount"
+            label="Maximum Deduction Cap"
+            placeholder="Optional cap limit"
+            helperText="Maximum allowed deduction per month (optional)"
+          />
+        </Col>
 
-    const isSubmitDisabled =
-        !formData.deduction_name.trim() ||
-        formData.default_amount === '' ||
-        submitting;
+        <Col md={6}>
+          <RHFSwitch
+            name="is_mandatory"
+            label="Mandatory"
+            helperText="Applies to all employees"
+          />
+        </Col>
 
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title={`Edit Salary Deduction: ${record?.deduction_name || ''}`}
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Save Changes"
-            submitIcon="solar:check-circle-broken"
-            submitVariant="primary"
-            submitting={submitting}
-            submitDisabled={isSubmitDisabled}
-        >
-            <Row className="g-3">
-                {/* Deduction Code (Read-only reference) */}
-                {record?.deduction_code && (
-                    <Col md={12}>
-                        <div className="p-2 bg-light border rounded d-flex align-items-center justify-content-between">
-                            <span className="text-muted fs-12 fw-medium">
-                                Deduction Code:
-                            </span>
-                            <span className="badge bg-secondary-subtle text-secondary font-monospace fs-12">
-                                {record.deduction_code}
-                            </span>
-                        </div>
-                    </Col>
-                )}
+        <Col md={6}>
+          <RHFSwitch
+            name="is_active"
+            label="Active Status"
+            helperText="Available for assignment"
+          />
+        </Col>
 
-                {/* Deduction Name */}
-                <Col md={12}>
-                    <Form.Group>
-                        <Form.Label className="fs-13 fw-medium">
-                            Deduction Name <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                            type="text"
-                            placeholder="e.g. Provident Fund, Mess Fooding"
-                            value={formData.deduction_name}
-                            onChange={(e) => handleChange('deduction_name', e.target.value)}
-                            required
-                        />
-                    </Form.Group>
-                </Col>
-
-                {/* Category Dropdown */}
-                <Col md={6}>
-                    <UniversalSearchableDropdown
-                        label="Category"
-                        required
-                        options={CATEGORY_OPTIONS}
-                        value={formData.category}
-                        onChange={(e) => handleChange('category', e.target.value)}
-                        placeholder="Select category..."
-                        showIcon={false}
-                        isClearable={false}
-                    />
-                </Col>
-
-                {/* Calculation Type Dropdown */}
-                <Col md={6}>
-                    <UniversalSearchableDropdown
-                        label="Calculation Type"
-                        required
-                        options={CALCULATION_TYPES}
-                        value={formData.calculation_type}
-                        onChange={(e) => handleChange('calculation_type', e.target.value)}
-                        placeholder="Select calculation type..."
-                        showIcon={false}
-                        isClearable={false}
-                    />
-                </Col>
-
-                {/* Default Amount */}
-                <Col md={6}>
-                    <Form.Group>
-                        <Form.Label className="fs-13 fw-medium">
-                            {formData.calculation_type === 'PERCENTAGE'
-                                ? 'Percentage of Gross Salary (%)'
-                                : 'Default Amount (৳)'}{' '}
-                            <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                            type="number"
-                            placeholder={formData.calculation_type === 'PERCENTAGE' ? 'e.g. 10' : '0.00'}
-                            min="0"
-                            max={formData.calculation_type === 'PERCENTAGE' ? '100' : undefined}
-                            step="any"
-                            value={formData.default_amount}
-                            onChange={(e) => handleChange('default_amount', e.target.value)}
-                            required
-                        />
-                    </Form.Group>
-                </Col>
-
-                {/* Max Deduction Amount */}
-                <Col md={6}>
-                    <Form.Group>
-                        <Form.Label className="fs-13 fw-medium">
-                            Maximum Deduction Cap (৳)
-                        </Form.Label>
-                        <Form.Control
-                            type="number"
-                            placeholder="Optional maximum limit (e.g. 8000.00)"
-                            min="0"
-                            step="any"
-                            value={formData.max_deduction_amount}
-                            onChange={(e) => handleChange('max_deduction_amount', e.target.value)}
-                        />
-                    </Form.Group>
-                </Col>
-
-                {/* Description */}
-                <Col md={12}>
-                    <Form.Group>
-                        <Form.Label className="fs-13 fw-medium">
-                            Description
-                        </Form.Label>
-                        <Form.Control
-                            as="textarea"
-                            rows={3}
-                            placeholder="Optional description or policy details about this deduction..."
-                            value={formData.description}
-                            onChange={(e) => handleChange('description', e.target.value)}
-                        />
-                    </Form.Group>
-                </Col>
-
-                {/* Settings & Flags */}
-                <Col md={6}>
-                    <Form.Group className="border rounded p-2 bg-light bg-opacity-50">
-                        <Form.Check
-                            type="switch"
-                            id="edit-deduction-mandatory-switch"
-                            label="Mandatory Deduction"
-                            checked={formData.is_mandatory}
-                            onChange={(e) => handleChange('is_mandatory', e.target.checked)}
-                            className="fs-13 fw-medium"
-                        />
-                        <Form.Text className="text-muted fs-11 d-block mt-1">
-                            Compulsory for all eligible employees in payroll.
-                        </Form.Text>
-                    </Form.Group>
-                </Col>
-
-                <Col md={6}>
-                    <Form.Group className="border rounded p-2 bg-light bg-opacity-50">
-                        <Form.Check
-                            type="switch"
-                            id="edit-deduction-active-switch"
-                            label={formData.is_active ? 'Active' : 'Inactive'}
-                            checked={formData.is_active}
-                            onChange={(e) => handleChange('is_active', e.target.checked)}
-                            className="fs-13 fw-medium"
-                        />
-                        <Form.Text className="text-muted fs-11 d-block mt-1">
-                            Available for assignment in salary structures.
-                        </Form.Text>
-                    </Form.Group>
-                </Col>
-            </Row>
-        </AppModal>
-    );
-};
-
-export default EditSalaryDeductionModal;
+        <Col md={12}>
+          <RHFTextarea
+            name="description"
+            label="Description & Policy Guidelines"
+            rows={3}
+            placeholder="Enter deduction description or guidelines..."
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

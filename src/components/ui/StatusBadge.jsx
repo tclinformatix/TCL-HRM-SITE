@@ -141,7 +141,6 @@ const STATUS_VARIANTS = {
   stopped: 'dark',
   superseded: 'dark',
   released: 'dark',
-  resolved: 'dark',
   archived: 'dark',
   reversed: 'dark',
 

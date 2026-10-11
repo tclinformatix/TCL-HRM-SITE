@@ -1,260 +1,133 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
-import { useRouter } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import { useModal } from '@/hooks/useModalView';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import useCompanyFilter from '@/hooks/useCompanyFilter';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import useFetchList from '@/hooks/useFetchList';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import { showToast } from '@/utils/toast';
 
-// Module-Specific API, Components, Modals, and Table Config
+import ModuleGuard from '@/components/guards/ModuleGuard';
+import PageTitle from '@/components/ui/PageTitle';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import CrudFilterBar from '@/components/crud/CrudFilterBar';
+import { useModal } from '@/hooks/useModalView';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useCrudList from '@/hooks/useCrudList';
+
+import { SALARY_DEDUCTION_CONFIG } from './config/module.config';
 import { salaryDeductionApi } from './utils/salaryDeductionApi';
-import SalaryDeductionFilters from './components/SalaryDeductionFilters';
 import { useSalaryDeductionTableConfig } from './hooks/useSalaryDeductionTableConfig';
 import CreateSalaryDeductionModal from './modals/CreateSalaryDeductionModal';
-
-const FEATURE_NAME = 'salary-deduction-type';
-
-const CATEGORY_OPTIONS = [
-    { value: 'STATUTORY', label: 'Statutory Deduction' },
-    { value: 'TAX', label: 'Tax' },
-    { value: 'INSURANCE', label: 'Insurance' },
-    { value: 'LOAN', label: 'Loan Repayment' },
-    { value: 'ADVANCE', label: 'Salary Advance' },
-    { value: 'VOLUNTARY', label: 'Voluntary Deduction' },
-    { value: 'OTHER', label: 'Other' },
-];
-
-const CALCULATION_TYPE_OPTIONS = [
-    { value: 'FIXED', label: 'Fixed Amount' },
-    { value: 'PERCENTAGE', label: 'Percentage of Gross Salary' },
-];
+import EditSalaryDeductionModal from './modals/EditSalaryDeductionModal';
+import SalaryDeductionDetailsModal from './modals/SalaryDeductionDetailsModal';
 
 export default function SalaryDeductionTypesPage() {
-    const router = useRouter();
+  // 1. Declarative RBAC Permissions (Single Source of Truth)
+  const { loading: permissionsLoading, can } = useFeaturePermissions(SALARY_DEDUCTION_CONFIG);
 
-    // 1. RBAC Permissions
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view',
-        'create',
-        'update',
-        'delete',
-        'audit-view',
-        'audit-view-model',
-    ]);
+  // 2. Universal CRUD List Engine (handles company, URL filters, pagination, TanStack Query)
+  const crud = useCrudList(SALARY_DEDUCTION_CONFIG, salaryDeductionApi);
 
-    // 2. Global Company Filter Context
-    const {
-        companies,
-        companyId: company,
-        loading: companyLoading,
-        handleCompanyChange,
-    } = useCompanyFilter(async () => {
-        const res = await salaryDeductionApi.getUtils({ static: 'true' });
-        return res?.companies || [];
-    });
+  // 3. Modals & Actions
+  const createModal = useModal();
+  const editModal = useModal();
+  const detailsModal = useModal();
+  const [selectedRecord, setSelectedRecord] = useState(null);
 
-    // 3. Dropdown Config for Dependencies, Status, and URL Sync
-    const dropdownConfig = useMemo(
-        () => ({
-            company: {
-                value: company,
-                queryParamKey: 'company_id',
-            },
-            category: {
-                apiKey: 'static',
-                queryParamKey: 'category',
-                label: 'Category',
-                options: CATEGORY_OPTIONS,
-                isStatic: true,
-            },
-            calculation_type: {
-                apiKey: 'static',
-                queryParamKey: 'calculation_type',
-                label: 'Calculation Type',
-                options: CALCULATION_TYPE_OPTIONS,
-                isStatic: true,
-            },
-            is_mandatory: {
-                apiKey: 'static',
-                queryParamKey: 'is_mandatory',
-                label: 'Mandatory Status',
-                options: [
-                    { value: 'true', label: 'Mandatory' },
-                    { value: 'false', label: 'Optional' },
-                ],
-                isStatic: true,
-            },
-            is_active: {
-                apiKey: 'static',
-                queryParamKey: 'is_active',
-                label: 'Status',
-                options: [
-                    { value: 'true', label: 'Active' },
-                    { value: 'false', label: 'Inactive' },
-                ],
-                isStatic: true,
-            },
-        }),
-        [company]
-    );
+  const handleOpenDetails = (row) => {
+    setSelectedRecord(row);
+    detailsModal.show();
+  };
 
-    const {
-        appliedFilters,
-        fields,
-        handleFilterChange,
-        handleClearFilters,
-        searchText,
-        setSearchText,
-        pageNo,
-        pageSize,
-        activeFilters,
-        activeFilterCount,
-        handlePageChange,
-        handlePageSizeChange,
-    } = useDependencyDropdowns(salaryDeductionApi.getUtils, dropdownConfig, {
-        defaultPageSize: 20,
-    });
+  const handleOpenEdit = (row) => {
+    setSelectedRecord(row);
+    editModal.show();
+  };
 
-    // 4. Filter Removal Callback
-    const handleRemoveFilter = useCallback(
-        (filterKey) => {
-            handleFilterChange(filterKey, '');
-        },
-        [handleFilterChange]
-    );
+  const recordActions = useRecordActions({
+    modelName: SALARY_DEDUCTION_CONFIG.modelName,
+    basePath: SALARY_DEDUCTION_CONFIG.basePath,
+    selectedCompany: crud.company,
+    deleteApiFn: salaryDeductionApi.delete,
+    historyApiFn: salaryDeductionApi.getHistory,
+    modelHistoryApiFn: salaryDeductionApi.getModelHistory,
+    recordLabel: (row) => row?.deduction_name || `Deduction #${row?.id}`,
+    onDeleteSuccess: crud.refetch,
+  });
 
-    // 5. Paginated List Fetching
-    const {
-        dataList: deductions,
-        pagination,
-        loading: tableLoading,
-        apiError,
-        setApiError,
-        fetchList,
-    } = useFetchList(salaryDeductionApi.get, {
-        companyId: company,
-        page: pageNo,
-        pageSize: pageSize,
-        filters: activeFilters,
-        passAsObject: true,
-        autoFetch: Boolean(company) && !companyLoading,
-        errorMessage: 'Failed to fetch salary deduction types.',
-    });
+  const { columns, actions } = useSalaryDeductionTableConfig({
+    can,
+    onView: handleOpenDetails,
+    onEdit: handleOpenEdit,
+    onHistory: recordActions.recordHistoryModal.show,
+    onDelete: recordActions.deleteConfirmModal.show,
+  });
 
-    // 6. Record Actions (View Details, Model History, Record History)
-    const createModal = useModal();
-    const [submitting, setSubmitting] = useState(false);
+  return (
+    <ModuleGuard
+      config={SALARY_DEDUCTION_CONFIG}
+      can={can}
+      loading={permissionsLoading || crud.companyLoading}
+      apiError={crud.apiError}
+    >
+      <PageTitle title={SALARY_DEDUCTION_CONFIG.title} />
 
-    const recordActions = useRecordActions({
-        modelName: 'Salary Deduction Type',
-        basePath: '/salary/salary-deduction-type',
-        selectedCompany: company,
-        deleteApiFn: salaryDeductionApi.delete,
-        historyApiFn: salaryDeductionApi.getHistory,
-        modelHistoryApiFn: salaryDeductionApi.getModelHistory,
-        recordLabel: (row) => row?.deduction_name || `Deduction #${row?.id}`,
-        onDeleteSuccess: () => fetchList(company, pageNo, pageSize, activeFilters),
-    });
+      <Row>
+        <Col xl={12}>
+          {/* Declarative Filter Bar (Auto-renders company, category, calculation_type, is_mandatory, is_active) */}
+          <CrudFilterBar
+            {...crud.filterProps}
+            canCreate={can.create}
+            canAuditViewModel={can.auditViewModel}
+            onCreateClick={createModal.show}
+            onOpenHistory={recordActions.modelHistoryModal.show}
+          />
 
-    // 7. Table Configuration (View Details, Record History - Edit and Delete handled in Details Page)
-    const { columns, actions } = useSalaryDeductionTableConfig({
-        can,
-        onView: recordActions.handleView,
-        onHistory: recordActions.recordHistoryModal.show,
-    });
+          {/* Smart Table with in-modal details preview (isNavigation={false}) */}
+          <SmartTableSection
+            title="Salary Deduction Types"
+            titleIcon="solar:card-recive-broken"
+            columns={columns}
+            actions={actions}
+            can={can}
+            isNavigation={false}
+            onRowClick={handleOpenDetails}
+            rowClassName="entity-list-row cursor-pointer"
+            emptyText="No salary deduction types found."
+            {...crud.tableProps}
+          />
+        </Col>
+      </Row>
 
-    // 8. Create Handler (Redirects to Details Page upon creation)
-    const handleCreate = async (formData) => {
-        setSubmitting(true);
-        try {
-            const res = await salaryDeductionApi.create(formData);
-            showToast('Salary deduction created successfully.', 'success');
-            createModal.hide();
-            const newId = res?.id || res?.data?.id || res?.pk;
-            if (newId) {
-                router.push(`/salary/salary-deduction-type/${newId}`);
-            } else {
-                fetchList(company, pageNo, pageSize, activeFilters);
-            }
-        } catch (err) {
-            showToast(err.message || 'Failed to create salary deduction.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
+      {/* Modals */}
+      <CreateSalaryDeductionModal
+        show={createModal.open}
+        onHide={createModal.hide}
+        companies={crud.companies}
+        preselectedCompany={crud.company}
+        onSuccess={crud.refetch}
+      />
 
-    return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || companyLoading}
-                subName="Salary"
-                title="Salary Deduction Types"
-            >
-                <PageTitle title="Salary Deduction Types" />
+      <EditSalaryDeductionModal
+        show={editModal.open}
+        onHide={() => {
+          editModal.hide();
+          setSelectedRecord(null);
+        }}
+        record={selectedRecord}
+        onSuccess={crud.refetch}
+      />
 
-                <Row>
-                    <Col xl={12}>
-                        {/* High-density Filter Bar */}
-                        <SalaryDeductionFilters
-                            companyOptions={companies}
-                            company={company}
-                            onCompanyChange={handleCompanyChange}
-                            fields={fields}
-                            onFilterChange={handleFilterChange}
-                            onResetFilters={handleClearFilters}
-                            onRemoveFilter={handleRemoveFilter}
-                            activeFilterCount={activeFilterCount}
-                            appliedFilters={appliedFilters}
-                            canCreate={can.create}
-                            canAuditViewModel={can.auditViewModel}
-                            onCreateClick={createModal.show}
-                            onOpenHistory={recordActions.modelHistoryModal.show}
-                        />
+      {/* Declarative Quick-View Details Modal */}
+      <SalaryDeductionDetailsModal
+        show={detailsModal.open}
+        onHide={() => {
+          detailsModal.hide();
+          setSelectedRecord(null);
+        }}
+        record={selectedRecord}
+      />
 
-                        {/* Paginated Data Grid with Row Click Navigation */}
-                        <SmartTableSection
-                            data={deductions}
-                            columns={columns}
-                            actions={actions}
-                            can={can}
-                            pagination={pagination}
-                            tableLoading={tableLoading}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
-                            searchPlaceholder="Search by name or code..."
-                            pageSize={pageSize}
-                            onPageSizeChange={handlePageSizeChange}
-                            onPageChange={handlePageChange}
-                            company={company}
-                            onRowClick={recordActions.handleView}
-                        />
-                    </Col>
-                </Row>
-
-                {/* Create Modal Dialog */}
-                <CreateSalaryDeductionModal
-                    show={createModal.open}
-                    onHide={createModal.hide}
-                    onSubmit={handleCreate}
-                    companies={companies}
-                    preselectedCompany={company}
-                    submitting={submitting}
-                />
-
-                {/* Global Delete Confirm & History Modals */}
-                <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
-    );
+      {/* Global Action Modals (Delete Confirm, Record History & Model History) */}
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleGuard>
+  );
 }

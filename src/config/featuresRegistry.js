@@ -18,6 +18,7 @@ export const FEATURE_KEYS = {
   // ─── Salary Group ───────────────────────────────────────────────────────────
   SALARY_GRADE: 'salary-grade',
   SALARY_ALLOWANCE_TYPE: 'salary-allowance-type',
+  SALARY_DEDUCTION_TYPE: 'salary-deduction-type',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -119,6 +120,16 @@ export const FEATURES_REGISTRY = {
     parentKey: 'salary',
     icon: 'solar:wallet-money-broken',
     keywords: ['allowance', 'benefit', 'salary allowance', 'fixed amount', 'percentage'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.SALARY_DEDUCTION_TYPE]: {
+    key: FEATURE_KEYS.SALARY_DEDUCTION_TYPE,
+    label: 'Salary Deduction Types',
+    url: '/salary/salary-deduction-type',
+    category: 'Salary',
+    parentKey: 'salary',
+    icon: 'solar:card-recive-broken',
+    keywords: ['deduction', 'tax', 'statutory', 'insurance', 'loan', 'salary deduction'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
 };

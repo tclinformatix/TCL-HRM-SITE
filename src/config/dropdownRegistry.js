@@ -105,6 +105,21 @@ export const DROPDOWN_REGISTRY = {
       { value: 'false', label: 'Optional' },
     ],
   },
+  category: {
+    isStatic: true,
+    label: 'Category',
+    placeholder: 'All Categories',
+    queryParamKey: 'category',
+    options: [
+      { value: 'STATUTORY', label: 'Statutory Deduction' },
+      { value: 'TAX', label: 'Tax' },
+      { value: 'INSURANCE', label: 'Insurance' },
+      { value: 'LOAN', label: 'Loan Repayment' },
+      { value: 'ADVANCE', label: 'Salary Advance' },
+      { value: 'VOLUNTARY', label: 'Voluntary Deduction' },
+      { value: 'OTHER', label: 'Other' },
+    ],
+  },
 
   // ─── Dynamic Lookups ─────────────────────────────────────────────────────────
   employee: {
