@@ -30,8 +30,11 @@
   margin-top: 0;
 }
 
+// Body wrapper (form, or plain div when AppModal has no onSubmit) must stay a flex
+// column so a scrollable modal's .modal-body scrolls instead of being clipped.
 .modal-content {
-  form {
+  form,
+  .app-modal-wrapper {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;

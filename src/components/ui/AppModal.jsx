@@ -175,7 +175,7 @@ const AppModal = ({
           {modalFooter}
         </Form>
       ) : (
-        <div onKeyDown={handleKeyDown}>
+        <div className="app-modal-wrapper" onKeyDown={handleKeyDown}>
           {modalBody}
           {modalFooter}
         </div>
