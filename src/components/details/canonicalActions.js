@@ -187,7 +187,7 @@ export const CANONICAL_ACTIONS = {
     placement: 'dropdown',
     variant: 'secondary',
     icon: 'solar:history-broken',
-    label: 'Records Audit History',
+    label: 'Record Audit History',
     statusFallback: () => true,
   },
 

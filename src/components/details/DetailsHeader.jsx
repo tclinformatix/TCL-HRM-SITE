@@ -138,13 +138,16 @@ export default function DetailsHeader({
   };
 
   const richActionItems = useMemo(() => {
-    return dropdownActions.map((act) => ({
-      label: act.label,
-      icon: act.icon,
-      iconVariant: act.variant === 'danger' ? 'danger' : act.variant || 'secondary',
-      onClick: () => handleActionClick(act),
-      disabled: isBusy,
-    }));
+    return dropdownActions.map((act) => {
+      const cleanVariant = (act.variant || 'secondary').replace(/^(outline|soft)-/, '');
+      return {
+        label: act.label,
+        icon: act.icon,
+        iconVariant: cleanVariant || 'secondary',
+        onClick: () => handleActionClick(act),
+        disabled: isBusy,
+      };
+    });
   }, [dropdownActions, isBusy]);
 
   const handleCloseSignatoryModal = () => {

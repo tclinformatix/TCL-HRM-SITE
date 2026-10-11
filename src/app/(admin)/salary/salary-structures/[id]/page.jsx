@@ -7,7 +7,6 @@ import useUrlFilter from '@/hooks/useUrlFilter';
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
 import DetailsHeader from '@/components/details/DetailsHeader';
 import { DetailsGrid } from '@/components/details/DetailsCard';
-import PageTitle from '@/components/ui/PageTitle';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import { useModal } from '@/hooks/useModalView';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
@@ -492,8 +491,6 @@ export default function SalaryStructureDetailsPage() {
       record={details}
       error={apiError}
     >
-      <PageTitle title="Salary Structure Details" subName={SALARY_STRUCTURE_CONFIG.category} />
-
         {/* Declarative Details Header */}
         <DetailsHeader
           title={details?.structure_name || 'Salary Structure'}
