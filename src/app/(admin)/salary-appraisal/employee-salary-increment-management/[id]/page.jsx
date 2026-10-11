@@ -1,363 +1,159 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Col, Row, Badge, Table } from 'react-bootstrap';
+import { useState } from 'react';
+import { Col, Row } from 'react-bootstrap';
 import { useParams, useRouter } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import { useQuery } from '@tanstack/react-query';
+
+import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
 import { useModal } from '@/hooks/useModalView';
-import DetailsPageHeader from '@/components/details/DetailsPageHeader';
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useDetailsWorkflow from '@/hooks/useDetailsWorkflow';
+import DetailsHeader from '@/components/details/DetailsHeader';
+import { DetailsGrid } from '@/components/details/DetailsCard';
 import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import StatusBadge from '@/components/ui/StatusBadge';
-import AppButton from '@/components/ui/AppButton';
-import formatDateText from '@/utils/formatDateText';
-import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 
+import { EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG } from '../config/module.config';
 import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
+import { useSalaryIncrementDetailsConfig } from '../hooks/useSalaryIncrementDetailsConfig';
+import AssignmentComparisonCard from '../components/AssignmentComparisonCard';
 import EditSalaryIncrementModal from '../modals/EditSalaryIncrementModal';
 
-const FEATURE_NAME = 'employee-salary-increment-management';
+export default function EmployeeSalaryIncrementDetailsPage() {
+  const params = useParams();
+  const router = useRouter();
+  const recordId = params?.id;
 
-export default function SalaryIncrementDetailsPage() {
-    const params = useParams();
-    const router = useRouter();
-    const recordId = params?.id;
+  // 1. Declarative RBAC Permissions
+  const { loading: permissionsLoading, can } = useFeaturePermissions(
+    EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG
+  );
 
-    // 1. RBAC Permissions
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view',
-        'update',
-        'cancel',
-        'submit',
-        'audit-view',
-    ]);
+  // 2. TanStack Query for record details
+  const {
+    data: details,
+    isLoading: pageLoading,
+    error: fetchError,
+    refetch: loadDetails,
+  } = useQuery({
+    queryKey: [EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG.queryKey, 'details', recordId],
+    queryFn: () => salaryIncrementManagementApi.getById(recordId),
+    enabled: Boolean(recordId && can?.view !== false),
+  });
 
-    // 2. State & Modals
-    const [details, setDetails] = useState(null);
-    const [pageLoading, setPageLoading] = useState(true);
-    const [fetchError, setFetchError] = useState(null);
-    const [submittingUpdate, setSubmittingUpdate] = useState(false);
-    const editModal = useModal();
+  const companyId =
+    details?.company_id
 
-    const loadDetails = useCallback(async () => {
-        if (!recordId) return;
-        setPageLoading(true);
-        setFetchError(null);
-        try {
-            const data = await salaryIncrementManagementApi.getById(recordId);
-            setDetails(data);
-        } catch (err) {
-            console.error('Failed to load salary increment details:', err);
-            setFetchError(err.message || 'Failed to load salary increment details.');
-            showToast(err.message || 'Failed to load details.', 'danger');
-        } finally {
-            setPageLoading(false);
-        }
-    }, [recordId]);
+  // 3. Modals & Actions
+  const editModal = useModal();
+  const [submittingUpdate, setSubmittingUpdate] = useState(false);
 
-    useEffect(() => {
-        loadDetails();
-    }, [loadDetails]);
+  const recordActions = useRecordActions({
+    modelName: EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG.modelName,
+    basePath: EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG.basePath,
+    historyApiFn: salaryIncrementManagementApi.getHistory,
+    record: details,
+    recordLabel: (row) =>
+      row?.employee_details?.employee_full_name || 'Salary Increment Request',
+  });
 
-    // Update Handler
-    const handleUpdate = async (formData) => {
-        setSubmittingUpdate(true);
-        try {
-            await salaryIncrementManagementApi.update(recordId, formData);
-            showToast('Salary increment request updated successfully.', 'success');
-            editModal.hide();
-            await loadDetails();
-        } catch (err) {
-            console.error('Failed to update salary increment:', err);
-            showToast(err.message || 'Failed to update salary increment request.', 'danger');
-        } finally {
-            setSubmittingUpdate(false);
-        }
-    };
+  // 4. Universal Workflow Actions Hook
+  const { handlers, actionLoading } = useDetailsWorkflow({
+    config: EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG,
+    api: salaryIncrementManagementApi,
+    recordId,
+    onSuccess: loadDetails,
+    customHandlers: {
+      edit: editModal.show,
+      history: () => recordActions.recordHistoryModal.show(details || recordId),
+    },
+  });
 
-    if (permissionsLoading || pageLoading) {
-        return (
-            <LoadingComponent
-                subName="Salary Appraisal"
-                title="Salary Increment Details"
-                message="Loading salary increment details..."
-            />
-        );
+  // 5. Declarative Details Sections Configuration Hook
+  const { sections } = useSalaryIncrementDetailsConfig({ details });
+
+  const employee = details?.employee_details || {};
+  const fullName = employee?.employee_full_name || 'Salary Increment';
+  const employeeId = employee?.employee_id || '';
+
+  const handleUpdate = async (formData) => {
+    setSubmittingUpdate(true);
+    try {
+      await salaryIncrementManagementApi.update(recordId, formData);
+      showToast('Salary increment request updated successfully.', 'success');
+      editModal.hide();
+      await loadDetails();
+    } catch (err) {
+      console.error('Failed to update salary increment:', err);
+      showToast(err.message || 'Failed to update salary increment request.', 'danger');
+    } finally {
+      setSubmittingUpdate(false);
     }
+  };
 
-    if (fetchError || !details) {
-        return (
-            <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-                <div className="card my-3">
-                    <div className="card-body text-center py-5">
-                        <IconifyIcon
-                            icon="solar:danger-triangle-broken"
-                            className="text-warning mb-3"
-                            style={{ fontSize: '48px' }}
-                        />
-                        <h5>Salary Increment Record Not Found</h5>
-                        <p className="text-muted">
-                            {fetchError || 'The requested salary increment record could not be loaded.'}
-                        </p>
-                        <AppButton
-                            variant="primary"
-                            onClick={() => router.push('/salary-appraisal/employee-salary-increment-management')}
-                        >
-                            Back to Increment List
-                        </AppButton>
-                    </div>
-                </div>
-            </PageAccessGuard>
-        );
-    }
+  return (
+    <DetailsStateGuard
+      config={EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG}
+      can={can}
+      permissionsLoading={permissionsLoading}
+      dataLoading={pageLoading}
+      record={details}
+      error={fetchError}
+    >
+      {/* Declarative Details Header */}
+      <DetailsHeader
+        title={`${fullName} - Salary Increment`}
+        subtitle={`${EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG.title} • ID: ${employeeId || '—'}`}
+        status={details?.status_display || details?.status}
+        backUrl={EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG.basePath}
+        actions={['edit', 'submit', 'cancel', 'history']}
+        record={details}
+        can={can}
+        actionLoading={actionLoading}
+        handlers={handlers}
+        config={EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG}
+        api={salaryIncrementManagementApi}
+        isHrm={true}
+        onSignatorySuccess={loadDetails}
+      />
 
-    const emp = details?.employee_details || {};
-    const fullName = emp.employee_full_name || 'Employee';
-    const employeeId = emp.employee_id || '';
+      <Row className="g-3">
+        {/* Declarative Details Section Rows */}
+        <Col xl={12}>
+          <DetailsGrid sections={sections} />
+        </Col>
 
-    return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <DetailsPageHeader
-                record={details}
-                title={`${fullName} - Salary Increment`}
-                subTitle={`ID: ${employeeId || '—'} | Submitted: ${details?.created_at ? formatDateText(details.created_at) : '—'}`}
-                can={can}
-                api={salaryIncrementManagementApi}
-                modelName="Salary Increment"
-                isHrm={true}
-                enableWorkflow={true}
-                onWorkflowSuccess={loadDetails}
-                setIsEditing={editModal.show}
-                fallbackUrl="/salary-appraisal/employee-salary-increment-management"
-                historyFetchData={() => salaryIncrementManagementApi.getHistory(recordId)}
+        {/* Side-by-Side Assignment Progression Comparison */}
+        <Col xl={12}>
+          <AssignmentComparisonCard details={details} colProps={null} />
+        </Col>
+
+        {/* Signatory Approval Workflow Card (if present) */}
+        {hasSignatoryData(details?.signatory_details) && (
+          <Col xl={12}>
+            <SignatoryCard
+              signatoryData={details.signatory_details}
+              isHrm={true}
+              onActionSuccess={loadDetails}
             />
+          </Col>
+        )}
+      </Row>
 
-            <Row className="g-3">
-                {/* 1. Employee Profile Summary Card */}
-                <Col xl={12}>
-                    <DetailsCard
-                        title="Employee Profile"
-                        titleIcon="solar:user-id-broken"
-                    >
-                        <DetailsField label="Full Name" value={fullName} />
-                        <DetailsField label="Employee ID" value={employeeId} fontMonospace />
-                        <DetailsField
-                            label="Department"
-                            value={emp.employee_department_name || '—'}
-                        />
-                        <DetailsField
-                            label="Designation"
-                            value={emp.employee_designation_name || '—'}
-                        />
-                        <DetailsField label="Employee Status">
-                            <Badge
-                                bg={emp.employee_status === 'Active' ? 'success' : 'secondary'}
-                                className={`badge-soft-${emp.employee_status === 'Active' ? 'success' : 'secondary'} fs-11 fw-medium px-2 py-0.5 rounded-pill`}
-                            >
-                                {emp.employee_status || 'Active'}
-                            </Badge>
-                        </DetailsField>
-                    </DetailsCard>
-                </Col>
+      {/* Edit Modal */}
+      <EditSalaryIncrementModal
+        show={editModal.open}
+        onHide={editModal.hide}
+        record={details}
+        companyId={companyId}
+        submitting={submittingUpdate}
+        onSubmit={handleUpdate}
+      />
 
-                {/* 2. Salary Appraisal & Increment Breakdown Card */}
-                <Col xl={12}>
-                    <div className="card shadow-sm border">
-                        <div className="card-header bg-transparent border-bottom py-3 d-flex align-items-center gap-2">
-                            <IconifyIcon
-                                icon="solar:wallet-money-broken"
-                                className="text-primary fs-18"
-                            />
-                            <h6 className="card-title mb-0 fw-semibold fs-14">
-                                Salary Appraisal Breakdown
-                            </h6>
-                        </div>
-                        <div className="card-body">
-                            <Row className="g-3 text-center">
-                                <Col xs={6} md={3}>
-                                    <div className="p-3 border rounded bg-light-subtle h-100 d-flex flex-column justify-content-center">
-                                        <span className="text-muted fs-12 mb-1">Current Base Salary</span>
-                                        <span className="fs-18 fw-bold text-dark font-monospace">
-                                            {formatCurrency(details?.current_salary)}
-                                        </span>
-                                    </div>
-                                </Col>
-                                <Col xs={6} md={3}>
-                                    <div className="p-3 border rounded bg-primary-subtle h-100 d-flex flex-column justify-content-center">
-                                        <span className="text-primary fs-12 mb-1">Increment Rate</span>
-                                        <span className="fs-18 fw-bold text-primary font-monospace">
-                                            +{parseFloat(details?.increment_percentage || 0).toFixed(2)}%
-                                        </span>
-                                    </div>
-                                </Col>
-                                <Col xs={6} md={3}>
-                                    <div className="p-3 border rounded bg-light-subtle h-100 d-flex flex-column justify-content-center">
-                                        <span className="text-muted fs-12 mb-1">Increment Amount</span>
-                                        <span className="fs-18 fw-bold text-primary font-monospace">
-                                            +{formatCurrency(details?.final_increment)}
-                                        </span>
-                                    </div>
-                                </Col>
-                                <Col xs={6} md={3}>
-                                    <div className="p-3 border rounded bg-success-subtle h-100 d-flex flex-column justify-content-center">
-                                        <span className="text-success fs-12 mb-1">Final Proposed Salary</span>
-                                        <span className="fs-18 fw-bold text-success font-monospace">
-                                            {formatCurrency(details?.final_salary)}
-                                        </span>
-                                    </div>
-                                </Col>
-                            </Row>
-                        </div>
-                    </div>
-                </Col>
-
-                {/* 3. Assignment Progression Comparison (Current vs Proposed) */}
-                <Col xl={12}>
-                    <div className="card shadow-sm border">
-                        <div className="card-header bg-transparent border-bottom py-3 d-flex align-items-center gap-2">
-                            <IconifyIcon
-                                icon="solar:transfer-horizontal-broken"
-                                className="text-primary fs-18"
-                            />
-                            <h6 className="card-title mb-0 fw-semibold fs-14">
-                                Assignment Progression Comparison
-                            </h6>
-                        </div>
-                        <div className="card-body p-0">
-                            <div className="table-responsive">
-                                <Table hover className="table align-middle mb-0">
-                                    <thead className="bg-light-subtle text-muted fs-12">
-                                        <tr>
-                                            <th style={{ width: '25%' }}>Attribute</th>
-                                            <th style={{ width: '37.5%' }}>Current Assignment</th>
-                                            <th style={{ width: '37.5%' }}>Proposed Assignment</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="fs-13">
-                                        <tr>
-                                            <td className="fw-semibold text-muted">Designation</td>
-                                            <td>
-                                                <span className="fw-medium text-body">
-                                                    {details?.current_designation_details?.title || '—'}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span className="fw-bold text-primary">
-                                                    {details?.final_designation_details?.title || '—'}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td className="fw-semibold text-muted">Salary Structure</td>
-                                            <td>
-                                                <span className="fw-medium text-body">
-                                                    {details?.current_salary_structure_details?.structure_name || '—'}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span className="fw-bold text-primary">
-                                                    {details?.final_salary_structure_details?.structure_name || '—'}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td className="fw-semibold text-muted">Working Location</td>
-                                            <td>
-                                                <span className="fw-medium text-body">
-                                                    {details?.current_working_location_details?.name || '—'}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span className="fw-bold text-primary">
-                                                    {details?.final_working_location_details?.name || '—'}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td className="fw-semibold text-muted">Department</td>
-                                            <td>
-                                                <span className="fw-medium text-body">
-                                                    {details?.current_department_details?.name || '—'}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span className="fw-bold text-primary">
-                                                    {details?.final_department_details?.name || '—'}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </Table>
-                            </div>
-                        </div>
-                    </div>
-                </Col>
-
-                {/* 4. Timeline & Lifecycle Status Card */}
-                <Col xl={12}>
-                    <DetailsCard
-                        title="Timeline & Status Lifecycle"
-                        titleIcon="solar:calendar-date-broken"
-                    >
-                        <DetailsField label="Status">
-                            <StatusBadge value={details?.status_display || details?.status} />
-                        </DetailsField>
-                        <DetailsField label="Applied Status">
-                            <Badge
-                                bg={details?.is_applied ? 'success' : 'secondary'}
-                                className={`badge-soft-${details?.is_applied ? 'success' : 'secondary'} fs-11 px-2 py-0.5 rounded-pill`}
-                            >
-                                {details?.is_applied
-                                    ? `Applied ${details?.applied_at ? `on ${formatDateText(details.applied_at)}` : ''}`
-                                    : 'Pending Application'}
-                            </Badge>
-                        </DetailsField>
-                        <DetailsField
-                            label="Effective From"
-                            value={details?.effective_from ? formatDateText(details.effective_from) : '—'}
-                            fontMonospace
-                        />
-                        <DetailsField
-                            label="Effective To"
-                            value={details?.effective_to ? formatDateText(details.effective_to) : 'Indefinite / Permanent'}
-                            fontMonospace
-                        />
-                        <DetailsField
-                            label="Created By HR"
-                            value={details?.created_by_hr ? 'Yes' : 'No'}
-                        />
-                        <DetailsField
-                            label="Remarks"
-                            value={details?.remarks || 'No remarks provided.'}
-                        />
-                    </DetailsCard>
-                </Col>
-
-                {/* 5. Signatory Approval Workflow Card (if present) */}
-                {hasSignatoryData(details?.signatory_details) && (
-                    <Col xl={12}>
-                        <SignatoryCard
-                            signatoryData={details.signatory_details}
-                            isHrm={true}
-                            onActionSuccess={loadDetails}
-                        />
-                    </Col>
-                )}
-            </Row>
-
-            {/* Edit Modal Overlay */}
-            <EditSalaryIncrementModal
-                show={editModal.open}
-                onHide={editModal.hide}
-                onSubmit={handleUpdate}
-                record={details}
-                companyId={details?.current_working_location_details?.company_id}
-                submitting={submittingUpdate}
-            />
-        </PageAccessGuard>
-    );
+      {/* Global Action Modals (Record History & Model History) */}
+      <ModuleActionModals recordActions={recordActions} />
+    </DetailsStateGuard>
+  );
 }
