@@ -148,6 +148,43 @@ import DetailsCard, { DetailsField, DetailsFormField } from '@/components/detail
 
 ---
 
+## 🧩 Modular Details Sub-Cards & Domain Components
+
+When a details page includes complex sub-sections (e.g., breakdown cards, assigned entity tables, formula calculators):
+1. **Never Inline Heavy JSX in `[id]/page.jsx`**:
+   - Inlining 150–300 lines of sub-cards, modals, or tables makes the page controller unreadable, hard to test, and prone to merge conflicts.
+2. **Dedicated Component per Logical Card**:
+   - Create focused components inside the module's `components/` directory (e.g., `SalaryStructureComponentsCard.jsx`, `SalaryStructureAssignedEmployeesCard.jsx`).
+   - Each sub-card should encapsulate its own layout, badges, collapse animations, and empty states, while accepting data, callbacks, and permission flags (`can`) as props.
+3. **Declarative Page Assembly**:
+   - The root `[id]/page.jsx` should read like a clean, high-level manifest:
+   ```jsx
+   <Row className="g-3">
+     <Col xl={12}><DetailsGrid sections={sections} /></Col>
+     <SalaryStructureComponentsCard
+       allowances={resolvedAllowances}
+       deductions={resolvedDeductions}
+       canUpdate={can.update}
+       onAddAllowances={manageAllowancesModal.show}
+       onAddDeductions={manageDeductionsModal.show}
+       onRemoveAllowance={promptRemoveAllowance}
+       onRemoveDeduction={promptRemoveDeduction}
+     />
+     <SalaryStructureAssignedEmployeesCard
+       employees={effectiveEmployeesList}
+       columns={employeeTableColumns}
+       loading={employeesLoading}
+       pagination={empPagination}
+       can={can}
+       onSearchChange={handleSearchChange}
+       onAssignEmployees={assignModal.show}
+       onRemoveSelected={handleRemoveSelected}
+     />
+   </Row>
+   ```
+
+---
+
 ## 🖼️ Brand & Visual Assets Standards
 
 When designing logo and visual asset upload/preview components:

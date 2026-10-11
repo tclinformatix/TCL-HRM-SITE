@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
-import { Badge, Col, Row, Card, CardBody, Table, Spinner, Collapse } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import useUrlFilter from '@/hooks/useUrlFilter';
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
@@ -12,9 +12,7 @@ import { useModal } from '@/hooks/useModalView';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
-import TableSearch from '@/components/table/TableSearch';
-import PaginationBar from '@/components/table/PaginationBar';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import { showToast } from '@/utils/toast';
 
@@ -34,6 +32,8 @@ import CompareSalaryStructuresModal from '../modals/CompareSalaryStructuresModal
 import RemoveEmployeesModal from '../modals/RemoveEmployeesModal';
 import AssignEmployeesModal from '../modals/AssignEmployeesModal';
 import ManageStructureComponentsModal from '../modals/ManageStructureComponentsModal';
+import SalaryStructureComponentsCard from '../components/SalaryStructureComponentsCard';
+import SalaryStructureAssignedEmployeesCard from '../components/SalaryStructureAssignedEmployeesCard';
 
 export default function SalaryStructureDetailsPage() {
   const params = useParams();
@@ -66,7 +66,6 @@ export default function SalaryStructureDetailsPage() {
   const [componentToRemove, setComponentToRemove] = useState(null);
   const confirmRemoveModal = useModal();
   const [peerStructures, setPeerStructures] = useState([]);
-  const [isComponentsOpen, setIsComponentsOpen] = useState(true);
 
   // Assigned Employees State
   const [assignedEmployees, setAssignedEmployees] = useState([]);
@@ -510,478 +509,42 @@ export default function SalaryStructureDetailsPage() {
           </Col>
 
           {/* 2. Components Card: Allowances and Deductions Breakdown */}
-          <Col xl={12}>
-            <Card className="border shadow-none mb-3">
-              <div
-                className={`card-header bg-transparent py-2 d-flex align-items-center justify-content-between flex-wrap gap-2 ${
-                  isComponentsOpen ? 'border-bottom' : ''
-                }`}
-                style={{ cursor: 'pointer', userSelect: 'none' }}
-                onClick={() => setIsComponentsOpen((prev) => !prev)}
-              >
-                <div className="d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:wallet-money-broken" className="fs-18 text-primary" />
-                  <h5 className="fs-14 fw-semibold mb-0 text-dark">
-                    Components & Structure Adjustments
-                  </h5>
-                  <div className="d-flex align-items-center gap-1 ms-1">
-                    <Badge
-                      bg="success"
-                      className="bg-opacity-10 text-success border border-success border-opacity-25 fs-11 fw-normal"
-                    >
-                      {resolvedAllowances.length} Allowance
-                      {resolvedAllowances.length !== 1 ? 's' : ''}
-                    </Badge>
-                    <Badge
-                      bg="warning"
-                      className="bg-opacity-10 text-warning border border-warning border-opacity-25 fs-11 fw-normal"
-                    >
-                      {resolvedDeductions.length} Deduction
-                      {resolvedDeductions.length !== 1 ? 's' : ''}
-                    </Badge>
-                  </div>
-                </div>
-                <div className="d-flex align-items-center gap-2">
-                  <span className="text-muted fs-12 d-none d-sm-inline">
-                    {isComponentsOpen ? 'Click to collapse' : 'Click to expand'}
-                  </span>
-                  <span
-                    className="btn btn-sm btn-ghost-secondary p-0 d-flex align-items-center justify-content-center text-muted"
-                    style={{ width: '26px', height: '26px' }}
-                  >
-                    <IconifyIcon
-                      icon={
-                        isComponentsOpen
-                          ? 'solar:alt-arrow-up-broken'
-                          : 'solar:alt-arrow-down-broken'
-                      }
-                      className="fs-16"
-                    />
-                  </span>
-                </div>
-              </div>
-              <Collapse in={isComponentsOpen}>
-                <div>
-                  <CardBody className="p-3">
-                    <Row className="g-3">
-                      {/* Allowances Column */}
-                      <Col md={6}>
-                        <div className="p-3 border rounded bg-light-subtle h-100 d-flex flex-column">
-                          <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2 flex-wrap gap-2">
-                            <div className="d-flex align-items-center gap-2">
-                              <IconifyIcon
-                                icon="solar:add-circle-broken"
-                                className="text-success fs-16"
-                              />
-                              <span className="fw-semibold text-dark fs-13">
-                                Configured Allowances
-                              </span>
-                              <Badge
-                                bg="success"
-                                className="bg-opacity-10 text-success border border-success border-opacity-25 fs-11"
-                              >
-                                {resolvedAllowances.length}
-                              </Badge>
-                            </div>
-                            {can.update && (
-                              <AppButton
-                                size="sm"
-                                variant="outline-success"
-                                pill
-                                icon="solar:add-circle-broken"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  manageAllowancesModal.show();
-                                }}
-                                style={{ height: '28px', fontSize: '11.5px', padding: '0 10px' }}
-                              >
-                                Add Allowances
-                              </AppButton>
-                            )}
-                          </div>
-
-                          {resolvedAllowances.length > 0 ? (
-                            <div className="d-flex flex-column gap-2 flex-grow-1">
-                              {resolvedAllowances.map((item, idx) => {
-                                const allowanceId = item.id || idx;
-                                const isRemoving =
-                                  removingComponentId === `allowance-${item.id}`;
-                                return (
-                                  <div
-                                    key={allowanceId}
-                                    className="d-flex align-items-center justify-content-between p-2 bg-white rounded border"
-                                  >
-                                    <div className="d-flex align-items-center gap-2">
-                                      <span className="fw-medium text-dark fs-13">
-                                        {item.allowance_name ||
-                                          item.name ||
-                                          `Allowance #${item.id}`}
-                                      </span>
-                                      {item.allowance_code && (
-                                        <span className="badge bg-light text-dark border font-monospace fs-11 px-2 py-1">
-                                          {item.allowance_code}
-                                        </span>
-                                      )}
-                                    </div>
-                                    {can.update && (
-                                      <AppButton
-                                        size="sm"
-                                        variant="ghost-danger"
-                                        className="btn-icon p-1 text-danger border-0"
-                                        icon="solar:trash-bin-minimalistic-broken"
-                                        title="Remove this allowance"
-                                        loading={isRemoving}
-                                        disabled={isRemoving}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          promptRemoveAllowance(item);
-                                        }}
-                                      />
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          ) : (
-                            <div className="text-center py-4 text-muted fs-12 flex-grow-1 d-flex flex-column justify-content-center">
-                              <IconifyIcon
-                                icon="solar:wallet-broken"
-                                className="fs-28 mb-1 opacity-50 d-block mx-auto"
-                              />
-                              <p className="mb-2">No allowances assigned to this structure.</p>
-                              {can.update && (
-                                <div>
-                                  <AppButton
-                                    size="sm"
-                                    variant="outline-success"
-                                    pill
-                                    icon="solar:add-circle-broken"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      manageAllowancesModal.show();
-                                    }}
-                                  >
-                                    Add Allowances
-                                  </AppButton>
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </Col>
-
-                      {/* Deductions Column */}
-                      <Col md={6}>
-                        <div className="p-3 border rounded bg-light-subtle h-100 d-flex flex-column">
-                          <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2 flex-wrap gap-2">
-                            <div className="d-flex align-items-center gap-2">
-                              <IconifyIcon
-                                icon="solar:minus-circle-broken"
-                                className="text-warning fs-16"
-                              />
-                              <span className="fw-semibold text-dark fs-13">
-                                Configured Deductions
-                              </span>
-                              <Badge
-                                bg="warning"
-                                className="bg-opacity-10 text-warning border border-warning border-opacity-25 fs-11"
-                              >
-                                {resolvedDeductions.length}
-                              </Badge>
-                            </div>
-                            {can.update && (
-                              <AppButton
-                                size="sm"
-                                variant="outline-warning"
-                                pill
-                                icon="solar:add-circle-broken"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  manageDeductionsModal.show();
-                                }}
-                                style={{ height: '28px', fontSize: '11.5px', padding: '0 10px' }}
-                              >
-                                Add Deductions
-                              </AppButton>
-                            )}
-                          </div>
-
-                          {resolvedDeductions.length > 0 ? (
-                            <div className="d-flex flex-column gap-2 flex-grow-1">
-                              {resolvedDeductions.map((item, idx) => {
-                                const deductionId = item.id || idx;
-                                const isRemoving =
-                                  removingComponentId === `deduction-${item.id}`;
-                                return (
-                                  <div
-                                    key={deductionId}
-                                    className="d-flex align-items-center justify-content-between p-2 bg-white rounded border"
-                                  >
-                                    <div className="d-flex align-items-center gap-2">
-                                      <span className="fw-medium text-dark fs-13">
-                                        {item.deduction_name ||
-                                          item.allowance_name ||
-                                          item.name ||
-                                          `Deduction #${item.id}`}
-                                      </span>
-                                      {(item.deduction_code || item.allowance_code) && (
-                                        <span className="badge bg-light text-dark border font-monospace fs-11 px-2 py-1">
-                                          {item.deduction_code || item.allowance_code}
-                                        </span>
-                                      )}
-                                    </div>
-                                    {can.update && (
-                                      <AppButton
-                                        size="sm"
-                                        variant="ghost-danger"
-                                        className="btn-icon p-1 text-danger border-0"
-                                        icon="solar:trash-bin-minimalistic-broken"
-                                        title="Remove this deduction"
-                                        loading={isRemoving}
-                                        disabled={isRemoving}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          promptRemoveDeduction(item);
-                                        }}
-                                      />
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          ) : (
-                            <div className="text-center py-4 text-muted fs-12 flex-grow-1 d-flex flex-column justify-content-center">
-                              <IconifyIcon
-                                icon="solar:hand-money-broken"
-                                className="fs-28 mb-1 opacity-50 d-block mx-auto"
-                              />
-                              <p className="mb-2">No deductions assigned to this structure.</p>
-                              {can.update && (
-                                <div>
-                                  <AppButton
-                                    size="sm"
-                                    variant="outline-warning"
-                                    pill
-                                    icon="solar:add-circle-broken"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      manageDeductionsModal.show();
-                                    }}
-                                  >
-                                    Add Deductions
-                                  </AppButton>
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </Col>
-                    </Row>
-                  </CardBody>
-                </div>
-              </Collapse>
-            </Card>
-          </Col>
+          <SalaryStructureComponentsCard
+            allowances={resolvedAllowances}
+            deductions={resolvedDeductions}
+            canUpdate={can.update}
+            onAddAllowances={manageAllowancesModal.show}
+            onAddDeductions={manageDeductionsModal.show}
+            onRemoveAllowance={promptRemoveAllowance}
+            onRemoveDeduction={promptRemoveDeduction}
+            removingComponentId={removingComponentId}
+          />
 
           {/* 3. Assigned Employees Card & Table */}
-          <Col xl={12}>
-            <Card className="border shadow-none mb-3">
-              <div className="card-header bg-transparent py-2 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div className="d-flex align-items-center gap-2">
-                  <IconifyIcon
-                    icon="solar:users-group-two-rounded-broken"
-                    className="fs-18 text-primary"
-                  />
-                  <h5 className="fs-14 fw-semibold mb-0 text-dark">Assigned Employees</h5>
-                  <Badge
-                    bg="primary"
-                    className="bg-opacity-10 text-primary border border-primary border-opacity-25 fs-11"
-                  >
-                    {empPagination.count ?? effectiveEmployeesList.length}
-                  </Badge>
-                </div>
-                <div className="d-flex align-items-center gap-2 flex-wrap">
-                  <TableSearch
-                    value={empSearch}
-                    onChange={handleSearchChange}
-                    placeholder="Search name or ID..."
-                    width={210}
-                  />
-                  <div style={{ width: '130px' }}>
-                    <UniversalSearchableDropdown
-                      size="sm"
-                      compact={true}
-                      style={{ height: '34px', minHeight: '34px' }}
-                      options={[
-                        { value: '', label: 'All Status' },
-                        { value: 'true', label: 'Active' },
-                        { value: 'false', label: 'Inactive' },
-                      ]}
-                      value={empStatus}
-                      onChange={(e) => handleStatusChange(e.target.value)}
-                      placeholder="All Status"
-                      showIcon={false}
-                      searchable={false}
-                      isClearable={false}
-                    />
-                  </div>
-                  {can.create && (
-                    <AppButton
-                      size="sm"
-                      variant="primary"
-                      pill
-                      icon="solar:user-plus-broken"
-                      onClick={assignModal.show}
-                    >
-                      Assign Employees
-                    </AppButton>
-                  )}
-                  {selectedRowIds.length > 0 && can.update && (
-                    <AppButton
-                      size="sm"
-                      variant="danger"
-                      pill
-                      icon="solar:user-minus-broken"
-                      onClick={handleRemoveSelected}
-                    >
-                      Remove Selected ({selectedRowIds.length})
-                    </AppButton>
-                  )}
-                  {effectiveEmployeesList.length > 0 && can.update && (
-                    <AppButton
-                      size="sm"
-                      variant="outline-danger"
-                      pill
-                      icon="solar:user-minus-broken"
-                      onClick={() => handleOpenRemoveModal(effectiveEmployeesList)}
-                    >
-                      Remove All
-                    </AppButton>
-                  )}
-                </div>
-              </div>
-              <CardBody className="p-0">
-                {employeesLoading ? (
-                  <div className="text-center py-4 text-muted fs-12">
-                    <Spinner size="sm" animation="border" className="me-2 text-primary" />
-                    Loading assigned employees...
-                  </div>
-                ) : effectiveEmployeesList.length > 0 ? (
-                  <div className="table-responsive">
-                    <Table hover className="align-middle mb-0 fs-13">
-                      <thead className="table-light text-uppercase fs-11 text-muted">
-                        <tr>
-                          {employeeTableColumns.map((col) => (
-                            <th
-                              key={col.key}
-                              scope="col"
-                              style={col.width ? { width: col.width } : undefined}
-                              className={col.align === 'end' ? 'text-end' : undefined}
-                            >
-                              {col.headerRender ? col.headerRender() : col.label}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {effectiveEmployeesList.map((emp, index) => {
-                          const empCode =
-                            emp.employee_code || emp.employee || emp.employee_id || emp.id;
-                          return (
-                            <tr key={emp.id || empCode || index}>
-                              {employeeTableColumns.map((col) => (
-                                <td
-                                  key={col.key}
-                                  className={col.align === 'end' ? 'text-end' : undefined}
-                                >
-                                  {col.render
-                                    ? col.render(emp[col.key], emp)
-                                    : (emp[col.key] ?? '—')}
-                                </td>
-                              ))}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </Table>
-                  </div>
-                ) : (
-                  <div className="text-center py-5 px-3">
-                    <IconifyIcon
-                      icon="solar:users-group-two-rounded-broken"
-                      className="fs-48 text-muted opacity-50 mb-2 d-block mx-auto"
-                    />
-                    {empSearch || empStatus !== '' ? (
-                      <>
-                        <h6 className="text-dark fw-semibold mb-1">
-                          No matching employees found
-                        </h6>
-                        <p className="text-muted fs-12 mb-3">
-                          Try adjusting your search query or status filter.
-                        </p>
-                        <AppButton
-                          size="sm"
-                          variant="outline-secondary"
-                          pill
-                          icon="solar:restart-broken"
-                          onClick={() => {
-                            setEmpSearch('');
-                            setEmpStatus('');
-                            setEmpPage(1);
-                          }}
-                        >
-                          Clear Filters
-                        </AppButton>
-                      </>
-                    ) : (
-                      <>
-                        <h6 className="text-dark fw-semibold mb-1">
-                          No employees assigned to this structure
-                        </h6>
-                        <p className="text-muted fs-12 mb-3">
-                          Assign employees to this salary structure to configure their compensation.
-                        </p>
-                        {can.create && (
-                          <AppButton
-                            size="sm"
-                            variant="primary"
-                            pill
-                            icon="solar:user-plus-broken"
-                            onClick={assignModal.show}
-                          >
-                            Assign Employees
-                          </AppButton>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )}
-              </CardBody>
-              {empPagination.count > 0 && (
-                <div className="card-footer py-2 bg-transparent border-top d-flex align-items-center justify-content-between flex-wrap gap-2">
-                  <span className="text-muted fs-12">
-                    Showing{' '}
-                    {assignedEmployees.length > 0
-                      ? (empPagination.current_page - 1) * empPageSize + 1
-                      : 0}{' '}
-                    to {Math.min(empPagination.current_page * empPageSize, empPagination.count)} of{' '}
-                    {empPagination.count} employee{empPagination.count !== 1 ? 's' : ''}
-                  </span>
-                  <PaginationBar
-                    info={{
-                      currentPage: empPagination.current_page || empPage,
-                      totalPage: empPagination.total_pages || 1,
-                      previousPage: empPagination.previous,
-                      nextPage: empPagination.next,
-                    }}
-                    pageSize={empPageSize}
-                    onPage={handlePageChange}
-                    onPageSizeChange={handlePageSizeChange}
-                  />
-                </div>
-              )}
-            </Card>
-          </Col>
+          <SalaryStructureAssignedEmployeesCard
+            employees={effectiveEmployeesList}
+            columns={employeeTableColumns}
+            loading={employeesLoading}
+            pagination={empPagination}
+            page={empPage}
+            pageSize={empPageSize}
+            search={empSearch}
+            status={empStatus}
+            selectedRowIds={selectedRowIds}
+            can={can}
+            onSearchChange={handleSearchChange}
+            onStatusChange={handleStatusChange}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            onClearFilters={() => {
+              setEmpSearch('');
+              setEmpStatus('');
+              setEmpPage(1);
+            }}
+            onAssignEmployees={assignModal.show}
+            onRemoveSelected={handleRemoveSelected}
+            onRemoveAll={() => handleOpenRemoveModal(effectiveEmployeesList)}
+          />
         </Row>
 
         {/* Edit Salary Structure Modal Dialog */}

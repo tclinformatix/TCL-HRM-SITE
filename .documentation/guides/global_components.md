@@ -106,6 +106,49 @@ The `UniversalSearchableDropdown` (located in `src/components/form/UniversalSear
 
 ---
 
+## 2.1. `UniversalMultiSelectDropdown` (Portal-Rendered Multi-Select with Server Pagination)
+
+The `UniversalMultiSelectDropdown` (located in `src/components/form/UniversalMultiSelectDropdown.jsx`) is the enterprise multi-selection component designed for assigning and selecting entities (e.g., employees, locations, departments). It natively handles portal popovers, flip positioning, search debouncing, infinite scrolling, and registry-driven lookups.
+
+### Key Features
+* **Registry Integration (`type`)**: Connects directly to `dropdownRegistry.js` by simply specifying `type="employee"`, automatically resolving API parameters, search keys, and label formatters.
+* **Module Utils API Support (`utilsApi`)**: Seamlessly connects to module utils endpoints (e.g. `salaryStructureApi.getUtils`) passing `companyId`.
+* **Zero Clipping via Portal**: Renders the options dropdown via React `createPortal` to `document.body` so it will never be clipped by modal bodies or scrollable card containers.
+* **Smart Auto-Flip Positioning**: Calculates available viewport space dynamically, automatically opening upward if rendered near the bottom edge of the screen.
+* **Infinite Scroll & Server Search**: Debounces server search requests and appends paginated items as users scroll down.
+* **Pill Chips & Batch Controls**: Displays removable selection badges with count indicators, a "Select All" toggle, and a "Clear All" action.
+
+### Component Props API
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `type` | `string` | `""` | Dropdown registry key (e.g. `'employee'`, `'location'`). Automatically wires registry config. |
+| `utilsApi` | `Function` | `null` | Module utils API method (e.g. `salaryStructureApi.getUtils`). |
+| `companyId` | `string \| number` | `null` | Active company context for filtering options. |
+| `value` | `Array<string \| number>` | `[]` | Array of selected IDs. |
+| `onChange` | `Function` | `required` | Callback when selection changes: `(newIds, selectedItems) => void`. |
+| `options` | `Array<Object>` | `[]` | Static options array if not using registry or server fetching. |
+| `fetchOptions` | `Function` | `null` | Custom async option fetcher: `({ search, page }) => Promise<{ results, hasMore }>`. |
+| `placeholder` | `string` | `"Select items..."` | Search input placeholder. |
+| `disabled` | `boolean` | `false` | Disables selector interaction. |
+| `renderOption` | `Function` | `null` | Custom renderer for option rows in the dropdown. |
+
+```jsx
+import UniversalMultiSelectDropdown from '@/components/form/UniversalMultiSelectDropdown';
+
+// Assign employees via registry and module utils API
+<UniversalMultiSelectDropdown
+  type="employee"
+  utilsApi={salaryStructureApi.getUtils}
+  companyId={companyId}
+  value={selectedEmployeeIds}
+  onChange={(ids) => setSelectedEmployeeIds(ids)}
+  placeholder="Search employees by name, ID, or designation..."
+/>
+```
+
+---
+
 ## 3. `AppButton` (Standardized Action Button)
 
 The `AppButton` (located in `src/components/ui/AppButton.jsx`) replaces legacy Bootstrap buttons. It guarantees a standard height of `32px` for data density and natively handles centering, loading indicators, and icon spacing.

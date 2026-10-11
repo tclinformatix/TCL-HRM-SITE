@@ -11,6 +11,8 @@ import {
   editSalaryStructureSchema,
 } from '../schemas/salaryStructureSchema';
 import { buildSalaryStructureDetailsSections } from '../hooks/useSalaryStructureDetailsConfig';
+import SalaryStructureComponentsCard from '../components/SalaryStructureComponentsCard';
+import SalaryStructureAssignedEmployeesCard from '../components/SalaryStructureAssignedEmployeesCard';
 
 describe('Salary Structure Module (Refactored)', () => {
   beforeEach(() => {
@@ -257,6 +259,20 @@ describe('Salary Structure Module (Refactored)', () => {
         expect.stringContaining('/7/remove-employees/'),
         expect.objectContaining({ employees: ['EMP001'] })
       );
+    });
+  });
+
+  describe('SalaryStructureComponentsCard Component', () => {
+    it('is properly exported as a functional React component', () => {
+      expect(SalaryStructureComponentsCard).toBeDefined();
+      expect(typeof SalaryStructureComponentsCard).toBe('function');
+    });
+  });
+
+  describe('SalaryStructureAssignedEmployeesCard Component', () => {
+    it('is properly exported as a functional React component', () => {
+      expect(SalaryStructureAssignedEmployeesCard).toBeDefined();
+      expect(typeof SalaryStructureAssignedEmployeesCard).toBe('function');
     });
   });
 });

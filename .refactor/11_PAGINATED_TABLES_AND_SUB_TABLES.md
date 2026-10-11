@@ -9,13 +9,14 @@ In enterprise ERPs, paginated tables do not only appear on primary listing pages
 
 ### The Current Problems in the Codebase:
 1. **120+ Lines of Copy-Pasted Boilerplate per Sub-Table:**
-   In [salary-structures/[id]/page.jsx](file:///d:/Projects/ERP%20Project/Frontend/TCL-HRM-SITE/src/app/(admin)/salary/salary-structures/[id]/page.jsx#L80-L200), lines 80 to 200 (~120 lines) are written **exclusively** for a single sub-table of assigned employees:
+   Historically in [salary-structures/[id]/page.jsx](file:///d:/Projects/ERP%20Project/Frontend/TCL-HRM-SITE/src/app/(admin)/salary/salary-structures/[id]/page.jsx), ~120 lines were written **exclusively** for a single sub-table of assigned employees:
    - Managing `urlPage`, `urlPageSize`, `empSearch`, `debouncedEmpSearch`, `empStatus`.
    - URL synchronization with `searchParams` and custom `patchUrl`.
    - Debounce timeouts and resetting page to 1 on search.
    - Pagination state object (`count`, `total_pages`, `current_page`, `page_size`, `next`, `previous`).
    - Manual `fetchAssignedEmployees` callback with try/catch, error toasts, and spinner flags.
    - Manual `<TableSearch>`, `<Table>`, and `<PaginationBar>` wiring.
+   *(Note: This has now been extracted into a dedicated `SalaryStructureAssignedEmployeesCard.jsx` component, but illustrates the sub-table orchestration tax).*
 2. **URL Parameter Collisions:**
    If a details page has two tables, or if a table lives on a page that already uses `?page=1` for something else, standard pagination hooks overwrite each other unless manually prefixed.
 3. **Modal Bugs:**
