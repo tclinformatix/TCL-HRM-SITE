@@ -234,7 +234,65 @@ export default function EditSalaryIncrementModal({ show, onHide, recordId, compa
 
 ---
 
-## 5. Key Metrics
+## 5. Standard Workflow Decision Modals (`<ApproveModal />` & `<RejectModal />`)
+
+In addition to entity CRUD modals, ERP/HRM workflows require approval, rejection, and verification decision prompts. 
+
+**Rule:** Never write raw Bootstrap `<Modal>` blocks for approvals and rejections. Always import standard modals from `@/components/modals`:
+
+```jsx
+import { ApproveModal, RejectModal } from '@/components/modals';
+
+// 1. Positive Action (Approval / Verification / Mark as Paid)
+<ApproveModal
+  show={showApproveModal}
+  onHide={() => setShowApproveModal(false)}
+  onConfirm={async (remarks) => {
+    await api.approve(id, remarks);
+    showToast('Approved successfully.', 'success');
+  }}
+  title="Approve Record"
+  message="Are you sure you want to approve this item?"
+  submitting={submitting}
+/>
+
+// 2. Negative Action (Rejection / Return / Disapproval)
+<RejectModal
+  show={showRejectModal}
+  onHide={() => setShowRejectModal(false)}
+  onConfirm={async (remarks) => {
+    await api.reject(id, remarks);
+    showToast('Rejected successfully.', 'success');
+  }}
+  title="Reject Record"
+  message="You are about to reject this item."
+  submitting={submitting}
+/>
+
+// 3. Simple Positive Action without remarks (e.g. Mark as Paid)
+<ApproveModal
+  show={showPaidModal}
+  onHide={() => setShowPaidModal(false)}
+  onConfirm={handleMarkAsPaid}
+  title="Mark as Paid"
+  icon="solar:wallet-money-broken"
+  confirmLabel="Confirm Mark as Paid"
+  showRemarks={false}
+  submitting={submitting}
+  message="Are you sure you want to mark this item as Paid?"
+/>
+```
+
+### Key Contract Rules:
+* `<ApproveModal>`: Preconfigured with `success` variant, `solar:shield-check-bold` icon, and optional remarks.
+* `<RejectModal>`: Preconfigured with `danger` variant, `solar:close-circle-broken` icon, and **mandatory** rejection reason (`*`) with submit-guard validation.
+* Remarks are managed internally by the modal and delivered cleanly to `onConfirm(remarks)`, eliminating page-level `actionRemarks` state.
+
+---
+
+## 6. Key Metrics
 * Lines of code in modal reduced from **~650 lines** to **~75 lines**.
+* Workflow decision boilerplate reduced by **~90%** (from 150 lines of raw JSX to 10 lines).
 * Zero prop drilling for re-fetching.
 * Automatic dirty checks, schema validation, and error feedback.
+

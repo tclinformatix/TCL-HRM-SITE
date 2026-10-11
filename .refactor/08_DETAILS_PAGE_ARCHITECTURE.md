@@ -473,6 +473,25 @@ export default function SalaryIncrementDetailsPage() {
         onClose={editModal.hide}
         record={record}
       />
+
+      {/* Standard Reusable Workflow Decision Modals */}
+      <ApproveModal
+        show={showApproveModal}
+        onHide={() => setShowApproveModal(false)}
+        onConfirm={handleConfirmApprove}
+        title="Approve Increment"
+        submitting={submitting}
+        message={<>Are you sure you want to approve this increment for <strong>{record.employee_details?.employee_full_name}</strong>?</>}
+      />
+
+      <RejectModal
+        show={showRejectModal}
+        onHide={() => setShowRejectModal(false)}
+        onConfirm={handleConfirmReject}
+        title="Reject Increment"
+        submitting={submitting}
+        message={<>You are about to reject the increment for <strong>{record.employee_details?.employee_full_name}</strong>.</>}
+      />
     </PageAccessGuard>
   );
 }

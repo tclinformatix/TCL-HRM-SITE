@@ -10,6 +10,9 @@ const AppModal = ({
   show,
   onHide,
   title,
+  titleClassName = 'text-primary',
+  headerClassName = '',
+  footerClassName = '',
   size = 'md',
   centered = true,
   backdrop = 'static',
@@ -134,6 +137,7 @@ const AppModal = ({
       extraRight={extraRight}
       submitType="submit"
       guideId={guideId}
+      className={footerClassName}
     >
       {extraFooterContent}
     </ModalFooter>
@@ -153,8 +157,8 @@ const AppModal = ({
       scrollable={scrollable}
       enforceFocus={false}
     >
-      <Modal.Header closeButton={!submitting}>
-        <Modal.Title className="fs-16 fw-semibold text-primary d-flex align-items-center">
+      <Modal.Header closeButton={!submitting} className={headerClassName}>
+        <Modal.Title className={['fs-16 fw-semibold d-flex align-items-center', titleClassName].filter(Boolean).join(' ')}>
           {title}
           {onRefresh && (
             <button

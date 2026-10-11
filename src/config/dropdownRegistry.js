@@ -228,6 +228,32 @@ export const DROPDOWN_REGISTRY = {
     label: 'Designation',
     placeholder: 'Select Designation...',
   },
+
+  bonus_type: {
+    apiKey: 'bonus_type',
+    responseKey: 'bonus_type',
+    queryParamKey: 'bonus_type_id',
+    searchParam: 'bonus_type_search',
+    pageParam: 'bonus_types_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (item) => `${item.bonus_name} (${item.bonus_code})`,
+    label: 'Bonus Type',
+    placeholder: 'Select Bonus Type...',
+  },
+
+  pay_period: {
+    apiKey: 'pay_period',
+    responseKey: 'payperiods',
+    queryParamKey: 'pay_period_id',
+    searchParam: 'pay_period_search',
+    pageParam: 'payperiods_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: 'period_name',
+    label: 'Pay Period',
+    placeholder: 'Select Pay Period...',
+  },
 };
 
 export function getDropdownConfig(type) {

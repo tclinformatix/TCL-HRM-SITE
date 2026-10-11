@@ -31,8 +31,13 @@ export function resolveAction(actionConfig, { record = {}, can = {}, handlers = 
 
   // 1. RBAC Permission check
   const permKey = base.permission;
-  if (permKey && can[permKey] === false) {
-    return null;
+  if (permKey) {
+    const camelPerm = permKey.includes('-')
+      ? permKey.replace(/-([a-z])/g, (g) => g[1].toUpperCase())
+      : permKey;
+    if (can[permKey] === false || can[camelPerm] === false) {
+      return null;
+    }
   }
 
   // 2. Explicit Record Flag vs Status Fallback

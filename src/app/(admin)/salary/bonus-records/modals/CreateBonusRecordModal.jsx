@@ -1,452 +1,273 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Form, InputGroup, Spinner } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
-import { bonusRecordsApi } from '../utils/bonusRecordsApi';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import BonusBreakdownCard from '../components/BonusBreakdownCard';
+import { Row, Col } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@/utils/zodResolver';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-const INITIAL_FORM_STATE = {
-    company: '',
-    employee: '',
-    bonus_type: '',
-    pay_period: '',
-    bonus_amount: '',
-    bonus_date: new Date().toISOString().split('T')[0],
-    remarks: '',
-};
+import CrudModal from '@/components/crud/CrudModal';
+import {
+  RHFDropdown,
+  RHFCurrencyInput,
+  RHFDatePicker,
+  RHFTextarea,
+} from '@/components/form/rhf';
+import CompanyFilter from '@/components/ui/CompanyFilter';
+import { bonusRecordsApi } from '../utils/bonusRecordsApi';
+import { bonusRecordSchema } from '../schemas/bonusRecordSchema';
+import { BONUS_RECORD_CONFIG } from '../config/module.config';
+import BonusBreakdownCard from '../components/BonusBreakdownCard';
+import { applyServerErrors } from '@/utils/applyServerErrors';
+import { showToast } from '@/utils/toast';
 
 export default function CreateBonusRecordModal({
-    show,
-    onHide,
-    onSubmit,
-    companies = [],
-    preselectedCompany = '',
-    submitting = false,
+  show,
+  onHide,
+  companies = [],
+  companyId,
+  preselectedCompany,
+  onSubmit: parentOnSubmit,
+  submitting: parentSubmitting = false,
+  onSuccess,
 }) {
-    const [formData, setFormData] = useState(INITIAL_FORM_STATE);
-    const [clientErrors, setClientErrors] = useState({});
+  const queryClient = useQueryClient();
+  const [breakdown, setBreakdown] = useState(null);
+  const [calculatingAmount, setCalculatingAmount] = useState(false);
 
-    // Auto-calc bonus amount state
-    const [calculatingAmount, setCalculatingAmount] = useState(false);
-    const [breakdown, setBreakdown] = useState(null);
+  const activeCompany =
+    companyId ||
+    preselectedCompany ||
+    (companies[0]?.id ? String(companies[0].id) : '');
 
-    // Selected company resolver
-    const activeCompany = formData.company || preselectedCompany;
+  const defaultValues = useMemo(
+    () => ({
+      company: activeCompany || '',
+      employee: '',
+      bonus_type: '',
+      pay_period: '',
+      bonus_amount: '',
+      bonus_date: new Date().toISOString().split('T')[0],
+      remarks: '',
+    }),
+    [activeCompany]
+  );
 
-    // Declarative dependency dropdowns with server-side pagination & searching
-    const {
-        fields,
-        handleFilterChange,
-        handleClearFilters,
-    } = useDependencyDropdowns(
-        bonusRecordsApi.getUtils,
-        {
-            company: {
-                value: activeCompany,
-                queryParamKey: 'company_id',
-            },
-            employee: {
-                value: formData.employee,
-                dependsOn: 'company',
-                apiKey: 'employee',
-                queryParamKey: 'employee_id',
-                responseKey: 'employees',
-                searchParam: 'employee_search',
-                pageParam: 'employees_page',
-                label: 'Employee',
-                valueKey: 'employee_id',
-                labelKey: (emp) => {
-                    const fullName = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
-                        .filter(Boolean)
-                        .join(' ');
-                    return `${emp.employee_id} - ${fullName}`;
-                },
-            },
-            bonus_type: {
-                value: formData.bonus_type,
-                dependsOn: 'company',
-                apiKey: 'bonus_type',
-                queryParamKey: 'bonus_type_id',
-                responseKey: 'bonus_type',
-                searchParam: 'bonus_type_search',
-                pageParam: 'bonus_types_page',
-                label: 'Bonus Type',
-                valueKey: 'id',
-                labelKey: (item) => `${item.bonus_name} (${item.bonus_code})`,
-            },
-            pay_period: {
-                value: formData.pay_period,
-                dependsOn: 'company',
-                apiKey: 'pay_period',
-                queryParamKey: 'pay_period_id',
-                responseKey: 'payperiods',
-                searchParam: 'pay_period_search',
-                pageParam: 'payperiods_page',
-                label: 'Pay Period',
-                valueKey: 'id',
-                labelKey: 'period_name',
-            },
-        },
-        { syncUrl: false }
-    );
+  const form = useForm({
+    resolver: zodResolver(bonusRecordSchema),
+    defaultValues,
+  });
 
-    const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
-    const bonusTypeField = fields.find((f) => f.queryParamKey === 'bonus_type_id');
-    const payPeriodField = fields.find((f) => f.queryParamKey === 'pay_period_id');
+  const { reset, setError, setValue, watch } = form;
+  const watchedCompany = watch('company');
+  const watchedEmployee = watch('employee');
+  const watchedBonusType = watch('bonus_type');
+  const watchedBonusAmount = watch('bonus_amount');
 
-    // Reset when modal opens
-    useEffect(() => {
-        if (show) {
-            handleClearFilters();
-            const initialCompany = preselectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
-            setFormData({
-                ...INITIAL_FORM_STATE,
-                company: initialCompany,
-                bonus_date: new Date().toISOString().split('T')[0],
-            });
-            setClientErrors({});
-            setBreakdown(null);
+  // Reset form when modal opens
+  useEffect(() => {
+    if (show) {
+      reset({
+        ...defaultValues,
+        company: activeCompany || '',
+      });
+      setBreakdown(null);
+      setCalculatingAmount(false);
+    }
+  }, [show, reset, defaultValues, activeCompany]);
+
+  // Auto-calculate bonus amount when employee and bonus_type are selected
+  useEffect(() => {
+    let isMounted = true;
+    const triggerCalc = async () => {
+      if (!watchedEmployee || !watchedBonusType) {
+        setBreakdown(null);
+        return;
+      }
+
+      setCalculatingAmount(true);
+      try {
+        const res = await bonusRecordsApi.fetchBonusAmount(
+          watchedEmployee,
+          watchedBonusType
+        );
+        if (!isMounted) return;
+
+        setBreakdown(res || null);
+        if (res && res.calculated_amount !== undefined && res.calculated_amount !== null) {
+          setValue('bonus_amount', String(res.calculated_amount), { shouldValidate: true });
         }
-    }, [show, preselectedCompany, companies, handleClearFilters]);
-
-    // Helper to safely extract scalar value whether UniversalSearchableDropdown emits an event object { target: { value } } or raw value
-    const extractValue = (val) => {
-        if (val && typeof val === 'object' && val.target !== undefined) {
-            return val.target.value;
-        }
-        if (val && typeof val === 'object' && val.value !== undefined) {
-            return val.value;
-        }
-        return val;
+      } catch (err) {
+        if (isMounted) setBreakdown(null);
+        console.warn('Failed to calculate bonus amount:', err);
+      } finally {
+        if (isMounted) setCalculatingAmount(false);
+      }
     };
 
-    // Handle field updates
-    const handleChange = (field, rawValue) => {
-        const value = extractValue(rawValue);
-        setFormData((prev) => {
-            const next = { ...prev, [field]: value };
+    triggerCalc();
 
-            if (field === 'company') {
-                next.employee = '';
-                next.bonus_type = '';
-                next.pay_period = '';
-                next.bonus_amount = '';
-                setBreakdown(null);
-                handleFilterChange('employee_id', '');
-                handleFilterChange('bonus_type_id', '');
-                handleFilterChange('pay_period_id', '');
-            } else if (field === 'employee') {
-                handleFilterChange('employee_id', value);
-            } else if (field === 'bonus_type') {
-                handleFilterChange('bonus_type_id', value);
-            } else if (field === 'pay_period') {
-                handleFilterChange('pay_period_id', value);
-            }
-
-            return next;
-        });
-
-        if (clientErrors[field]) {
-            setClientErrors((prev) => {
-                const next = { ...prev };
-                delete next[field];
-                return next;
-            });
-        }
+    return () => {
+      isMounted = false;
     };
+  }, [watchedEmployee, watchedBonusType, setValue]);
 
-    // Auto-calculate bonus amount when both employee and bonus_type are selected
-    useEffect(() => {
-        let isMounted = true;
-        const triggerBonusCalc = async () => {
-            if (!formData.employee || !formData.bonus_type) {
-                setBreakdown(null);
-                return;
-            }
+  // Mutation for creating record
+  const mutation = useMutation({
+    mutationFn: (values) => {
+      const payload = {
+        employee: String(values.employee || '').trim(),
+        bonus_type: Number(values.bonus_type),
+        pay_period: Number(values.pay_period),
+        bonus_amount: String(values.bonus_amount).trim(),
+        bonus_date: values.bonus_date,
+        remarks: values.remarks ? String(values.remarks).trim() : '',
+      };
+      return bonusRecordsApi.create(payload);
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [BONUS_RECORD_CONFIG.queryKey] });
+      const toastMsg =
+        data?.detail || data?.message || data?.msg || 'Bonus record created successfully.';
+      showToast(toastMsg, 'success');
+      onHide();
+      onSuccess?.(data);
+    },
+    onError: (err) => {
+      const fieldErrorsApplied = applyServerErrors(err, setError);
+      if (!fieldErrorsApplied) {
+        showToast(err.message || 'Failed to create bonus record.', 'danger');
+      }
+    },
+  });
 
-            setCalculatingAmount(true);
-            try {
-                const res = await bonusRecordsApi.fetchBonusAmount(formData.employee, formData.bonus_type);
-                if (!isMounted) return;
+  const handleSubmit = (values) => {
+    if (parentOnSubmit) {
+      parentOnSubmit(values);
+    } else {
+      mutation.mutate(values);
+    }
+  };
 
-                setBreakdown(res || null);
-                if (res && res.calculated_amount !== undefined && res.calculated_amount !== null) {
-                    const calcAmount = String(res.calculated_amount);
-                    setFormData((prev) => ({
-                        ...prev,
-                        bonus_amount: calcAmount,
-                    }));
-                } else {
-                    // Fallback to bonus type's default amount if available
-                    const selectedBt = (bonusTypeField?.options || []).find((b) => b.value === String(formData.bonus_type));
-                    if (selectedBt?.default_amount) {
-                        const fallbackAmt = String(selectedBt.default_amount);
-                        setFormData((prev) => ({
-                            ...prev,
-                            bonus_amount: fallbackAmt,
-                        }));
-                    }
-                }
-            } catch (err) {
-                if (isMounted) setBreakdown(null);
-                console.warn('Failed to calculate bonus amount:', err);
-            } finally {
-                if (isMounted) setCalculatingAmount(false);
-            }
-        };
+  const isSubmitting = parentSubmitting || mutation.isPending;
 
-        triggerBonusCalc();
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Create Bonus Record"
+      size="lg"
+      form={form}
+      onSubmit={handleSubmit}
+      submitting={isSubmitting}
+      submitLabel="Create Record"
+    >
+      <Row className="g-3">
+        {/* 1. Company Selection */}
+        <Col xs={12}>
+          <CompanyFilter
+            options={companies}
+            value={watchedCompany}
+            onChange={(e) => {
+              const newCompany = e.target.value;
+              setValue('company', newCompany, { shouldValidate: true });
+              setValue('employee', '');
+              setValue('bonus_type', '');
+              setValue('pay_period', '');
+              setValue('bonus_amount', '');
+              setBreakdown(null);
+            }}
+            placeholder="Select Company"
+            valueKey="id"
+            labelKey="name"
+          />
+        </Col>
 
-        return () => {
-            isMounted = false;
-        };
-    }, [formData.employee, formData.bonus_type, bonusTypeField?.options]);
+        {/* 2. Employee Dropdown */}
+        <Col xs={12} md={6}>
+          <RHFDropdown
+            name="employee"
+            type="employee"
+            label="Employee"
+            placeholder={watchedCompany ? 'Select Employee...' : 'Select Company first'}
+            utilsApi={bonusRecordsApi.getUtils}
+            companyId={watchedCompany}
+            required
+            disabled={!watchedCompany}
+          />
+        </Col>
 
-    const validateForm = () => {
-        const errors = {};
+        {/* 3. Bonus Type Dropdown */}
+        <Col xs={12} md={6}>
+          <RHFDropdown
+            name="bonus_type"
+            type="bonus_type"
+            label="Bonus Type"
+            placeholder={watchedCompany ? 'Select Bonus Type...' : 'Select Company first'}
+            utilsApi={bonusRecordsApi.getUtils}
+            companyId={watchedCompany}
+            required
+            disabled={!watchedCompany}
+          />
+        </Col>
 
-        if (!activeCompany) {
-            errors.company = 'Company is required.';
-        }
-        if (!formData.employee) {
-            errors.employee = 'Employee is required.';
-        }
-        if (!formData.bonus_type) {
-            errors.bonus_type = 'Bonus Type is required.';
-        }
-        if (!formData.pay_period) {
-            errors.pay_period = 'Pay Period is required.';
-        }
-        if (!formData.bonus_amount || isNaN(Number(formData.bonus_amount)) || Number(formData.bonus_amount) < 0) {
-            errors.bonus_amount = 'Please enter a valid bonus amount (>= 0).';
-        }
-        if (!formData.bonus_date) {
-            errors.bonus_date = 'Bonus Date is required.';
-        }
+        {/* Bonus Calculation Breakdown Card */}
+        {(calculatingAmount || breakdown) && (
+          <Col xs={12}>
+            <BonusBreakdownCard
+              data={breakdown}
+              loading={calculatingAmount}
+              enteredAmount={watchedBonusAmount}
+              onUseAmount={(amount) =>
+                setValue('bonus_amount', String(amount), { shouldValidate: true })
+              }
+            />
+          </Col>
+        )}
 
-        setClientErrors(errors);
-        return Object.keys(errors).length === 0;
-    };
+        {/* 4. Pay Period Dropdown */}
+        <Col xs={12} md={6}>
+          <RHFDropdown
+            name="pay_period"
+            type="pay_period"
+            label="Pay Period"
+            placeholder={watchedCompany ? 'Select Pay Period...' : 'Select Company first'}
+            utilsApi={bonusRecordsApi.getUtils}
+            companyId={watchedCompany}
+            required
+            disabled={!watchedCompany}
+          />
+        </Col>
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
+        {/* 5. Awarded Bonus Amount */}
+        <Col xs={12} md={6}>
+          <RHFCurrencyInput
+            name="bonus_amount"
+            label="Awarded Bonus Amount"
+            placeholder="0.00"
+            required
+          />
+        </Col>
 
-        if (!validateForm()) {
-            return;
-        }
+        {/* 6. Bonus Effective Date */}
+        <Col xs={12} md={6}>
+          <RHFDatePicker
+            name="bonus_date"
+            label="Bonus Date"
+            required
+          />
+        </Col>
 
-        onSubmit({
-            company: activeCompany,
-            employee: formData.employee,
-            bonus_type: Number(formData.bonus_type),
-            pay_period: Number(formData.pay_period),
-            bonus_amount: formData.bonus_amount,
-            bonus_date: formData.bonus_date,
-            remarks: formData.remarks?.trim() || '',
-        });
-    };
-
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Create Bonus Record"
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Create Bonus Record"
-            submitting={submitting}
-            submitDisabled={submitting}
-        >
-            <Form noValidate onSubmit={handleSubmit}>
-                <Row className="g-3">
-                    {/* 1. Company Selection */}
-                    <Col md={12}>
-                        <CompanyFilter
-                            options={companies}
-                            value={activeCompany}
-                            onChange={(e) => handleChange('company', e.target.value)}
-                            disabled={Boolean(preselectedCompany)}
-                            required
-                        />
-                        {clientErrors.company && (
-                            <div className="text-danger fs-12 mt-1">{clientErrors.company}</div>
-                        )}
-                    </Col>
-
-                    {/* 2. Employee Selection */}
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold text-dark">
-                                Employee <span className="text-danger">*</span>
-                            </Form.Label>
-                            <UniversalSearchableDropdown
-                                options={employeeField?.options || []}
-                                fetchOptions={employeeField?.fetchOptions}
-                                hasMore={employeeField?.hasMore}
-                                nextUrl={employeeField?.nextUrl}
-                                value={formData.employee}
-                                onChange={(val) => handleChange('employee', val)}
-                                placeholder={
-                                    !activeCompany
-                                        ? 'Select Company first'
-                                        : 'Search and select employee...'
-                                }
-                                disabled={!activeCompany}
-                                isClearable={true}
-                                showIcon={false}
-                                isInvalid={Boolean(clientErrors.employee)}
-                            />
-                            {clientErrors.employee && (
-                                <div className="text-danger fs-12 mt-1">{clientErrors.employee}</div>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    {/* 3. Bonus Type */}
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold text-dark">
-                                Bonus Type <span className="text-danger">*</span>
-                            </Form.Label>
-                            <UniversalSearchableDropdown
-                                options={bonusTypeField?.options || []}
-                                fetchOptions={bonusTypeField?.fetchOptions}
-                                hasMore={bonusTypeField?.hasMore}
-                                nextUrl={bonusTypeField?.nextUrl}
-                                value={formData.bonus_type}
-                                onChange={(val) => handleChange('bonus_type', val)}
-                                placeholder={
-                                    !activeCompany
-                                        ? 'Select Company first'
-                                        : 'Select bonus type...'
-                                }
-                                disabled={!activeCompany}
-                                isClearable={true}
-                                showIcon={false}
-                                isInvalid={Boolean(clientErrors.bonus_type)}
-                            />
-                            {clientErrors.bonus_type && (
-                                <div className="text-danger fs-12 mt-1">{clientErrors.bonus_type}</div>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    {/* 4. Pay Period */}
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold text-dark">
-                                Pay Period <span className="text-danger">*</span>
-                            </Form.Label>
-                            <UniversalSearchableDropdown
-                                options={payPeriodField?.options || []}
-                                fetchOptions={payPeriodField?.fetchOptions}
-                                hasMore={payPeriodField?.hasMore}
-                                nextUrl={payPeriodField?.nextUrl}
-                                value={formData.pay_period}
-                                onChange={(val) => handleChange('pay_period', val)}
-                                placeholder={
-                                    !activeCompany
-                                        ? 'Select Company first'
-                                        : 'Select pay period...'
-                                }
-                                disabled={!activeCompany}
-                                isClearable={true}
-                                showIcon={false}
-                                isInvalid={Boolean(clientErrors.pay_period)}
-                            />
-                            {clientErrors.pay_period && (
-                                <div className="text-danger fs-12 mt-1">{clientErrors.pay_period}</div>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    {/* 5. Bonus Amount */}
-                    <Col md={6}>
-                        <Form.Group>
-                            <div className="d-flex align-items-center justify-content-between mb-1">
-                                <Form.Label className="fs-13 fw-semibold text-dark mb-0">
-                                    Bonus Amount <span className="text-danger">*</span>
-                                </Form.Label>
-                                {calculatingAmount && (
-                                    <span className="text-muted fs-11 d-inline-flex align-items-center gap-1">
-                                        <Spinner animation="border" size="sm" style={{ width: 10, height: 10 }} />
-                                        Calculating...
-                                    </span>
-                                )}
-                            </div>
-                            <InputGroup>
-                                <InputGroup.Text className="bg-light text-muted fw-bold">৳</InputGroup.Text>
-                                <Form.Control
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    placeholder="0.00"
-                                    value={formData.bonus_amount}
-                                    onChange={(e) => handleChange('bonus_amount', e.target.value)}
-                                    isInvalid={Boolean(clientErrors.bonus_amount)}
-                                    className="font-monospace fw-semibold"
-                                    required
-                                />
-                                {clientErrors.bonus_amount && (
-                                    <Form.Control.Feedback type="invalid">
-                                        {clientErrors.bonus_amount}
-                                    </Form.Control.Feedback>
-                                )}
-                            </InputGroup>
-                        </Form.Group>
-                    </Col>
-
-                    {/* 6. Bonus Date */}
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold text-dark mb-1">
-                                Bonus Date <span className="text-danger">*</span>
-                            </Form.Label>
-                            <UniversalDatePicker
-                                value={formData.bonus_date}
-                                onChange={(e) => handleChange('bonus_date', e.target.value)}
-                                required
-                            />
-                            {clientErrors.bonus_date && (
-                                <div className="text-danger fs-12 mt-1">{clientErrors.bonus_date}</div>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    {/* Bonus Breakdown */}
-                    {(calculatingAmount || breakdown) && (
-                        <Col md={12}>
-                            <BonusBreakdownCard
-                                data={breakdown}
-                                loading={calculatingAmount}
-                                enteredAmount={formData.bonus_amount}
-                                onUseAmount={(amount) => handleChange('bonus_amount', amount)}
-                            />
-                        </Col>
-                    )}
-
-                    {/* 7. Remarks */}
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold text-dark">
-                                Remarks / Notes <span className="text-muted fw-normal">(Optional)</span>
-                            </Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                value={formData.remarks}
-                                onChange={(e) => handleChange('remarks', e.target.value)}
-                                placeholder="Add any special remarks, justifications, or notes..."
-                            />
-                        </Form.Group>
-                    </Col>
-                </Row>
-            </Form>
-        </AppModal>
-    );
+        {/* 7. Remarks */}
+        <Col xs={12}>
+          <RHFTextarea
+            name="remarks"
+            label="Remarks / Notes"
+            placeholder="Optional comments or notes regarding this bonus allocation..."
+            rows={2}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }

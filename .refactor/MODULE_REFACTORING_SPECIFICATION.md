@@ -426,6 +426,7 @@ export default function MyModuleListPage() {
 ```jsx
 'use client';
 
+import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
@@ -435,6 +436,8 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import useDetailsWorkflow from '@/hooks/useDetailsWorkflow';
 import DetailsHeader from '@/components/details/DetailsHeader';
 import { DetailsGrid } from '@/components/details/DetailsCard';
+import { ApproveModal, RejectModal } from '@/components/modals';
+import { showToast } from '@/utils/toast';
 
 import { MY_MODULE_CONFIG } from '../config/module.config';
 import { myModuleApi } from '../utils/myModuleApi';
@@ -454,6 +457,8 @@ export default function MyModuleDetailsPage() {
 
   const companyId = details?.company_id; // Strict extraction, no fallback
   const editModal = useModal();
+  const [showApproveModal, setShowApproveModal] = useState(false);
+  const [showRejectModal, setShowRejectModal] = useState(false);
 
   const recordActions = useRecordActions({
     modelName: MY_MODULE_CONFIG.modelName,
@@ -467,10 +472,26 @@ export default function MyModuleDetailsPage() {
     recordId,
     onSuccess: refetch,
     customHandlers: {
+      approve: () => setShowApproveModal(true),
+      reject: () => setShowRejectModal(true),
       edit: editModal.show,
       history: () => recordActions.recordHistoryModal.show(recordId),
     },
   });
+
+  const handleConfirmApprove = async (remarks = '') => {
+    await myModuleApi.approve(recordId, remarks);
+    showToast('Record approved successfully.', 'success');
+    setShowApproveModal(false);
+    refetch();
+  };
+
+  const handleConfirmReject = async (remarks = '') => {
+    await myModuleApi.reject(recordId, remarks);
+    showToast('Record rejected successfully.', 'success');
+    setShowRejectModal(false);
+    refetch();
+  };
 
   const { sections } = useMyModuleDetailsConfig({ details });
 
@@ -481,7 +502,7 @@ export default function MyModuleDetailsPage() {
         subtitle={`${MY_MODULE_CONFIG.title} • #${recordId}`}
         status={details?.status_display}
         backUrl={MY_MODULE_CONFIG.basePath}
-        actions={['edit', 'submit', 'cancel', 'history']}
+        actions={['approve', 'reject', 'edit', 'submit', 'cancel', 'history']}
         record={details}
         can={can}
         actionLoading={actionLoading}
@@ -495,6 +516,26 @@ export default function MyModuleDetailsPage() {
       <DetailsGrid sections={sections} />
 
       <EditMyModuleModal show={editModal.open} onHide={editModal.hide} record={details} companyId={companyId} api={myModuleApi} onSuccess={refetch} />
+
+      {/* Standard Reusable Decision Modals */}
+      <ApproveModal
+        show={showApproveModal}
+        onHide={() => setShowApproveModal(false)}
+        onConfirm={handleConfirmApprove}
+        title="Approve Record"
+        submitting={actionLoading}
+        message={<>Are you sure you want to approve this record for <strong>{details?.employee_name}</strong>?</>}
+      />
+
+      <RejectModal
+        show={showRejectModal}
+        onHide={() => setShowRejectModal(false)}
+        onConfirm={handleConfirmReject}
+        title="Reject Record"
+        submitting={actionLoading}
+        message={<>You are about to reject this record for <strong>{details?.employee_name}</strong>.</>}
+      />
+
       <ModuleActionModals recordActions={recordActions} />
     </DetailsStateGuard>
   );
@@ -555,4 +596,6 @@ Before considering any module refactoring complete, verify every item:
 | **5. Zod v4 Safe Resolver** | Always import `zodResolver` from `@/utils/zodResolver`. | Check modal imports. |
 | **6. HRM Signatory Support** | Set `isHrm: true` in config. `DetailsHeader` displays the modal button when `signatory_details` is present. | Check `module.config.js` and `isHrm` prop. |
 | **7. No Inline Signatory Duplication** | Signatory approvals belong in the header modal, not duplicated in an inline bottom card. | Ensure no redundant bottom cards. |
-| **8. Green Test Suite** | All `__tests__` must pass with `npx vitest run <path>`. | Run vitest. |
+| **8. Reusable Decision Modals** | Positive/negative decision prompts (`approve`, `reject`, `mark_as_paid`) must strictly use `<ApproveModal />` and `<RejectModal />` from `@/components/modals`. Never write raw Bootstrap `<Modal>` blocks. | Check details page modals. |
+| **9. Green Test Suite** | All `__tests__` must pass with `npx vitest run <path>`. | Run vitest. |
+

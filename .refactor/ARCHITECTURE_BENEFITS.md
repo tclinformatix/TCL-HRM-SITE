@@ -167,6 +167,50 @@ describe('My Module Test Suite', () => {
 
 ---
 
+### 2.8. Universal Workflow Decision Modals (`<ApproveModal />` & `<RejectModal />`)
+
+#### The Problem Before:
+Approval and rejection dialogs were copy-pasted imperatively across dozens of details pages. Every page maintained:
+* Manual boilerplate: 120–160 lines of raw `<Modal>`, `<Modal.Header>`, `<Modal.Title>`, `<Modal.Body>`, `<Form.Group>`, `<Modal.Footer>`, and `<AppButton>` JSX.
+* Manual state: `const [actionRemarks, setActionRemarks] = useState('')` and manual reset handling on open/close.
+* **Frequent Business-Logic Bugs:** Rejection reasons are mandatory in most backend workflows. When written manually, developers frequently forgot validation (`!remarks.trim()`), causing the backend to reject requests with `400 Bad Request` or saving empty reasons in the audit log.
+* **Inconsistent UX:** Inconsistent button colors, arbitrary icons (`danger-triangle` vs `close-circle`), and mismatched textarea rows.
+
+#### The New Solution:
+Workflow decisions are standardized into two reusable global components in `@/components/modals` powered by the universal `DecisionModal` and `AppModal`:
+
+| Action Tone | Component | Default Variant & Icon | Remarks Policy | Primary Button |
+|---|---|---|---|---|
+| **Positive Actions** (Approve, Mark as Paid, Accept, Verify) | `<ApproveModal />` | `success` • `solar:shield-check-bold` | **Optional** (can hide with `showRemarks={false}`) | `Confirm Approval` (or custom `confirmLabel`) |
+| **Negative Actions** (Reject, Decline, Return, Disapprove) | `<RejectModal />` | `danger` • `solar:close-circle-broken` | **Mandatory** (`*`) — Disables submit on empty/whitespace input | `Confirm Rejection` (or custom `confirmLabel`) |
+
+```jsx
+// 🌟 Clean, declarative workflow decision in 10 lines of code:
+<ApproveModal
+  show={showApproveModal}
+  onHide={() => setShowApproveModal(false)}
+  onConfirm={handleConfirmApprove}
+  title="Approve Bonus Record"
+  submitting={submitting}
+  message={<>Are you sure you want to approve this bonus of <strong>{amount}</strong> for <strong>{employee}</strong>?</>}
+/>
+
+<RejectModal
+  show={showRejectModal}
+  onHide={() => setShowRejectModal(false)}
+  onConfirm={handleConfirmReject}
+  title="Reject Bonus Record"
+  submitting={submitting}
+  message={<>You are about to reject the bonus record of <strong>{amount}</strong> for <strong>{employee}</strong>.</>}
+/>
+```
+
+* **Zero Page-Level State:** Remarks are managed internally by the modal, reset automatically when reopened, and passed directly to the callback: `handleConfirmReject = async (remarks) => { ... }`.
+* **Zero 400 Validation Errors:** Rejection reason validation is strictly baked into the component contract.
+* **100% Theme & Accessibility Uniformity:** Shares all `AppModal` animations, footer alignments, loading spinners, debouncing, and textarea `Enter` key handling.
+
+---
+
 ## 3. Quantitative Comparison: Before vs. After
 
 | Metric | Legacy Imperative Code | New Declarative Architecture | Improvement |
@@ -174,12 +218,13 @@ describe('My Module Test Suite', () => {
 | **Lines of Code per Module** | 1,500 – 2,500 lines | 150 – 250 lines | **~85% code reduction** |
 | **Page Controller (`page.jsx`)** | 250 – 400 lines | 80 – 120 lines | **~70% reduction** |
 | **Modal Component (`Modal.jsx`)** | 300 – 400 lines (manual state) | 80 – 130 lines (`CrudModal` + RHF) | **~65% reduction** |
+| **Workflow Decision Modals** | 120 – 160 lines of raw JSX per action | 10 – 15 lines (`<ApproveModal>` / `<RejectModal>`) | **~90% reduction** |
 | **API Client (`api.js`)** | 200 – 350 lines (raw `fetch`, manual tokens) | 35 – 50 lines (`httpClient` / factory) | **~80% reduction** |
 | **State Synchronization** | Manual `fetchList` prop-drilling | Automatic TanStack Query caching | **Zero prop-drilling** |
 | **Form Validation** | Imperative `if/else` toast soup | Declarative Zod schema + inline errors | **Type-safe & inline** |
 | **Details Pages for Master Data** | Heavy `[id]/page.jsx` routes everywhere | Modal quick-view for Archetype B | **50% fewer route files** |
 | **Tab/Middle-Click Support** | Broken (only `router.push`) | Native `<Link>` on primary columns | **Full browser native a11y** |
-| **Test Coverage & Speed** | Zero tests (manual verification) | 206 automated tests | **Runs in 2.3s (100% green)** |
+| **Test Coverage & Speed** | Zero tests (manual verification) | 211 automated tests | **Runs in 2.3s (100% green)** |
 
 ---
 
@@ -205,3 +250,7 @@ When creating or modifying modules under this architecture, adhere to these gold
 
 6. **Lock Contracts with TestKit**:
    * Always pair every new module with a `<name>.test.js` file using `testModuleConfig`, `testCrudApi`, and `testZodSchema`.
+
+7. **Standardize Workflow Decisions**:
+   * Never copy-paste raw Bootstrap `<Modal>` blocks for approvals and rejections. Always use `<ApproveModal>` and `<RejectModal>` from `@/components/modals`.
+

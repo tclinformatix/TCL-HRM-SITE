@@ -67,6 +67,46 @@ export const CANONICAL_ACTIONS = {
     },
   },
 
+  mark_as_paid: {
+    key: 'mark_as_paid',
+    permission: 'mark-as-paid',
+    apiMethod: 'markAsPaid',
+    recordKey: 'can_mark_as_paid',
+    placement: 'primary',
+    variant: 'soft-success',
+    icon: 'solar:wallet-money-broken',
+    label: 'Mark as Paid',
+    statusFallback: (s) => String(s).toUpperCase() === 'APPROVED',
+    confirm: {
+      title: 'Mark Record as Paid',
+      message: 'Are you sure you want to mark this record as Paid?',
+      confirmLabel: 'Mark as Paid',
+      variant: 'success',
+      icon: 'solar:wallet-money-broken',
+      irreversible: false,
+    },
+  },
+
+  markAsPaid: {
+    key: 'mark_as_paid',
+    permission: 'mark-as-paid',
+    apiMethod: 'markAsPaid',
+    recordKey: 'can_mark_as_paid',
+    placement: 'primary',
+    variant: 'soft-success',
+    icon: 'solar:wallet-money-broken',
+    label: 'Mark as Paid',
+    statusFallback: (s) => String(s).toUpperCase() === 'APPROVED',
+    confirm: {
+      title: 'Mark Record as Paid',
+      message: 'Are you sure you want to mark this record as Paid?',
+      confirmLabel: 'Mark as Paid',
+      variant: 'success',
+      icon: 'solar:wallet-money-broken',
+      irreversible: false,
+    },
+  },
+
   // ─── 2. DROPDOWN ACTIONS (Rendered Inside "Actions ▾" Menu) ───────────────────
   edit: {
     key: 'edit',
