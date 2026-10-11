@@ -1,643 +1,409 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Row, Col, Form, Card, Spinner, Alert } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Row, Col, Spinner } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { CrudModal } from '@/components/crud/CrudModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import {
-    EMPLOYEE_DROPDOWN_CONFIG,
-    DESIGNATION_DROPDOWN_CONFIG,
-    SALARY_STRUCTURE_DROPDOWN_CONFIG,
-    LOCATION_DROPDOWN_CONFIG,
-    DEPARTMENT_DROPDOWN_CONFIG,
-} from '../utils/dropdownConfigs';
+  RHFDropdown,
+  RHFPercentInput,
+  RHFCurrencyInput,
+  RHFDatePicker,
+  RHFSwitch,
+} from '@/components/form/rhf';
 import { hrSalaryAppraisalApi } from '../utils/hrSalaryAppraisalApi';
+import { createSalaryAppraisalSchema } from '../schemas/hrSalaryAppraisalSchema';
+import { formatCurrency } from '@/utils/numberFormatter';
+import { showToast } from '@/utils/toast';
 
-const formatCurrency = (amount) => {
-    if (amount === undefined || amount === null || amount === '') return '—';
-    const num = Number(amount);
-    if (isNaN(num)) return amount;
-    return `৳${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
+const APPRAISAL_TYPE_OPTIONS = [
+  { value: 'increment', label: 'Increment' },
+  { value: 'decrement', label: 'Decrement' },
+];
 
-const getTodayDateString = () => {
-    const d = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+export default function CreateSalaryAppraisalModal({
+  show,
+  onHide,
+  onSubmit,
+  companies = [],
+  preselectedCompany = '',
+  submitting = false,
+}) {
+  const [selectedCompany, setSelectedCompany] = useState(preselectedCompany);
+  const [currentSalaryData, setCurrentSalaryData] = useState(null);
+  const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
 
-const CreateSalaryAppraisalModal = ({
-    show,
-    onHide,
-    onSubmit,
-    companies = [],
-    preselectedCompany = '',
-    appraisalTypes = { increment: 'INCREMENT', decrement: 'DECREMENT' },
-    submitting = false,
-}) => {
-    const todayStr = useMemo(() => getTodayDateString(), []);
+  const form = useForm({
+    resolver: zodResolver(createSalaryAppraisalSchema),
+    defaultValues: {
+      employee: '',
+      appraisal_type: 'increment',
+      change_by: '',
+      final_amount: '',
+      final_designation: '',
+      final_salary_structure: '',
+      final_working_location: '',
+      final_department: '',
+      effective_from: '',
+      effective_to: '',
+      exclude: false,
+    },
+  });
 
-    // Form fields
-    const [selectedCompany, setSelectedCompany] = useState(preselectedCompany || '');
-    const [employeeId, setEmployeeId] = useState('');
-    const [selectedEmployeeObj, setSelectedEmployeeObj] = useState(null);
-    const [appraisalType, setAppraisalType] = useState('increment');
-    const [finalAmount, setFinalAmount] = useState('');
-    const [changeBy, setChangeBy] = useState('');
-    const [finalDesignation, setFinalDesignation] = useState('');
-    const [finalSalaryStructure, setFinalSalaryStructure] = useState('');
-    const [finalWorkingLocation, setFinalWorkingLocation] = useState('');
-    const [finalDepartment, setFinalDepartment] = useState('');
-    const [effectiveFrom, setEffectiveFrom] = useState('');
-    const [exclude, setExclude] = useState(false);
+  const { reset, setValue, watch } = form;
+  const watchedEmployee = watch('employee');
+  const watchedAppraisalType = watch('appraisal_type');
+  const selectedLocation = watch('final_working_location');
 
-    // Current salary loading & data
-    const [currentSalaryData, setCurrentSalaryData] = useState(null);
-    const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
-    const [salaryFetchError, setSalaryFetchError] = useState('');
-
-    // Reset when modal opens/closes
-    useEffect(() => {
-        if (show) {
-            setSelectedCompany(preselectedCompany || (companies[0]?.id ? String(companies[0].id) : ''));
-            setEmployeeId('');
-            setSelectedEmployeeObj(null);
-            setAppraisalType('increment');
-            setFinalAmount('');
-            setChangeBy('');
-            setFinalDesignation('');
-            setFinalSalaryStructure('');
-            setFinalWorkingLocation('');
-            setFinalDepartment('');
-            setEffectiveFrom('');
-            setExclude(false);
-            setCurrentSalaryData(null);
-            setSalaryFetchError('');
-        }
-    }, [show, preselectedCompany, companies]);
-
-    // Cascading dropdown configuration via useDependencyDropdowns
-    const dropdownConfig = useMemo(
-        () => ({
-            company: {
-                value: selectedCompany,
-                queryParamKey: 'company_id',
-            },
-            employee: {
-                ...EMPLOYEE_DROPDOWN_CONFIG,
-                value: employeeId,
-                dependsOn: 'company',
-            },
-            designation: {
-                ...DESIGNATION_DROPDOWN_CONFIG,
-                label: 'Final Designation',
-                value: finalDesignation,
-                dependsOn: 'company',
-            },
-            salary_structure: {
-                ...SALARY_STRUCTURE_DROPDOWN_CONFIG,
-                label: 'Final Salary Structure',
-                value: finalSalaryStructure,
-                dependsOn: 'company',
-            },
-            location: {
-                ...LOCATION_DROPDOWN_CONFIG,
-                label: 'Final Working Location',
-                value: finalWorkingLocation,
-                dependsOn: 'company',
-                queryParamKey: 'location_id',
-            },
-            department: {
-                ...DEPARTMENT_DROPDOWN_CONFIG,
-                label: 'Final Department',
-                value: finalDepartment,
-                dependsOn: 'company',
-                optionalDependsOn: 'location',
-                queryParamKey: 'department_id',
-            },
-        }),
-        [
-            selectedCompany,
-            employeeId,
-            finalDesignation,
-            finalSalaryStructure,
-            finalWorkingLocation,
-            finalDepartment,
-        ]
+  const baseSalary = useMemo(() => {
+    return parseFloat(
+      currentSalaryData?.custom_base_salary ??
+        currentSalaryData?.base_salary ??
+        currentSalaryData?.salary_structure?.base_salary ??
+        0
     );
+  }, [currentSalaryData]);
 
-    const { fields } = useDependencyDropdowns(
-        hrSalaryAppraisalApi.getUtils,
-        dropdownConfig,
-        { syncUrl: false }
-    );
+  // Synchronize company state on modal open
+  useEffect(() => {
+    if (show) {
+      setSelectedCompany(preselectedCompany || (companies.length === 1 ? companies[0]?.id : ''));
+      setCurrentSalaryData(null);
+      reset({
+        employee: '',
+        appraisal_type: 'increment',
+        change_by: '',
+        final_amount: '',
+        final_designation: '',
+        final_salary_structure: '',
+        final_working_location: '',
+        final_department: '',
+        effective_from: '',
+        effective_to: '',
+        exclude: false,
+      });
+    }
+  }, [show, preselectedCompany, companies, reset]);
 
-    const employeeField = fields.find((f) => f.apiKey === 'employee');
-    const designationField = fields.find((f) => f.apiKey === 'designation');
-    const salaryStructureField = fields.find((f) => f.apiKey === 'salary_structure');
-    const locationField = fields.find((f) => f.apiKey === 'location');
-    const departmentField = fields.find((f) => f.apiKey === 'department');
-
-    // Fetch employee current salary when employee changes
-    const fetchEmployeeCurrentSalary = useCallback(async (empId, compId) => {
-        if (!empId) {
-            setCurrentSalaryData(null);
-            return;
+  // Fetch current salary details when employee is selected
+  const handleEmployeeChange = (empVal) => {
+    setValue('employee', empVal ? String(empVal) : '', { shouldValidate: true });
+    if (!empVal) {
+      setCurrentSalaryData(null);
+      return;
+    }
+    setLoadingCurrentSalary(true);
+    hrSalaryAppraisalApi
+      .getCurrentSalary({
+        employee_id: empVal,
+        company_id: selectedCompany,
+      })
+      .then((data) => {
+        setCurrentSalaryData(data);
+        setValue('final_amount', '');
+        setValue('change_by', '');
+        if (data?.designation?.id) {
+          setValue('final_designation', Number(data.designation.id), { shouldValidate: true });
         }
-        setLoadingCurrentSalary(true);
-        setSalaryFetchError('');
-        try {
-            const data = await hrSalaryAppraisalApi.getCurrentSalary({
-                employee_id: empId,
-                company_id: compId,
-            });
-            setCurrentSalaryData(data);
-
-            // Pre-populate placement if available in current salary
-            if (data?.salary_structure?.id && !finalSalaryStructure) {
-                setFinalSalaryStructure(String(data.salary_structure.id));
-            }
-        } catch (err) {
-            console.warn('[CreateSalaryAppraisalModal] Failed to fetch current salary:', err);
-            setSalaryFetchError('Could not load current salary details for this employee.');
-        } finally {
-            setLoadingCurrentSalary(false);
+        if (data?.salary_structure?.id) {
+          setValue('final_salary_structure', Number(data.salary_structure.id), { shouldValidate: true });
         }
-    }, [finalSalaryStructure]);
+        if (data?.working_location?.id) {
+          setValue('final_working_location', Number(data.working_location.id), { shouldValidate: true });
+        }
+        if (data?.department?.id) {
+          setValue('final_department', Number(data.department.id), { shouldValidate: true });
+        }
+      })
+      .catch((err) => {
+        showToast(err.message || 'Failed to fetch employee salary details', 'warning');
+        setCurrentSalaryData(null);
+      })
+      .finally(() => {
+        setLoadingCurrentSalary(false);
+      });
+  };
 
-    const handleEmployeeChange = (e, option) => {
-        const newEmpId = e?.target?.value ?? e;
-        setEmployeeId(newEmpId);
-        setSelectedEmployeeObj(option?.raw || option || null);
-        setFinalAmount('');
-        setChangeBy('');
-        fetchEmployeeCurrentSalary(newEmpId, selectedCompany);
+  // Bi-directional math: Final Amount change -> Change By %
+  const handleFinalAmountChange = (val) => {
+    setValue('final_amount', val, { shouldValidate: true });
+    const parsed = parseFloat(val);
+    if (baseSalary > 0 && !isNaN(parsed) && parsed > 0) {
+      if (watchedAppraisalType === 'increment' && parsed > baseSalary) {
+        const pct = (((parsed - baseSalary) / baseSalary) * 100).toFixed(2);
+        setValue('change_by', pct, { shouldValidate: true });
+      } else if (watchedAppraisalType === 'decrement' && parsed < baseSalary) {
+        const pct = (((baseSalary - parsed) / baseSalary) * 100).toFixed(2);
+        setValue('change_by', pct, { shouldValidate: true });
+      } else {
+        setValue('change_by', '', { shouldValidate: false });
+      }
+    } else {
+      setValue('change_by', '', { shouldValidate: false });
+    }
+  };
+
+  // Bi-directional math: Change By % change -> Final Amount
+  const handleChangeByChange = (val) => {
+    setValue('change_by', val, { shouldValidate: true });
+    const pct = parseFloat(val);
+    if (baseSalary > 0 && !isNaN(pct) && pct > 0) {
+      if (watchedAppraisalType === 'increment') {
+        const finalAmt = (baseSalary * (1 + pct / 100)).toFixed(2);
+        setValue('final_amount', finalAmt, { shouldValidate: true });
+      } else if (watchedAppraisalType === 'decrement') {
+        const finalAmt = Math.max(0, baseSalary * (1 - pct / 100)).toFixed(2);
+        setValue('final_amount', finalAmt, { shouldValidate: true });
+      }
+    } else {
+      setValue('final_amount', '', { shouldValidate: false });
+    }
+  };
+
+  const handleAppraisalTypeChange = (typeVal) => {
+    setValue('appraisal_type', typeVal, { shouldValidate: true });
+    setValue('final_amount', '');
+    setValue('change_by', '');
+  };
+
+  const handleFormSubmit = (data) => {
+    const payload = {
+      employee: String(data.employee),
+      appraisal_type: data.appraisal_type,
+      change_by: String(parseFloat(data.change_by).toFixed(2)),
+      final_designation: Number(data.final_designation),
+      final_salary_structure: Number(data.final_salary_structure),
+      final_working_location: Number(data.final_working_location),
+      final_department: Number(data.final_department),
+      effective_from: data.effective_from,
+      effective_to: data.effective_to || null,
+      exclude: Boolean(data.exclude),
     };
+    onSubmit?.(payload);
+  };
 
-    // Current base salary value
-    const currentBaseSalary = useMemo(() => {
-        return Number(
-            currentSalaryData?.custom_base_salary ||
-            currentSalaryData?.base_salary ||
-            currentSalaryData?.salary_structure?.base_salary ||
-            0
-        );
-    }, [currentSalaryData]);
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Create Employee Salary Appraisal"
+      size="lg"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel="Create Appraisal"
+    >
+      <Row className="g-3">
+        {/* 1. Global Company Selector (if multiple exist) */}
+        {companies.length > 1 && (
+          <Col md={12}>
+            <CompanyFilter
+              options={companies}
+              value={selectedCompany}
+              onChange={(e) => {
+                const comp = e.target.value;
+                setSelectedCompany(comp);
+                setCurrentSalaryData(null);
+                reset({
+                  employee: '',
+                  appraisal_type: 'increment',
+                  change_by: '',
+                  final_amount: '',
+                  final_designation: '',
+                  final_salary_structure: '',
+                  final_working_location: '',
+                  final_department: '',
+                  effective_from: '',
+                  effective_to: '',
+                  exclude: false,
+                });
+              }}
+              label="Company"
+              placeholder="Select Company..."
+              required
+            />
+          </Col>
+        )}
 
-    // Calculate change percentage from final amount
-    const calculatePercentage = useCallback((amountVal, typeVal, baseSalary) => {
-        const parsedFinal = parseFloat(amountVal);
-        const base = Number(baseSalary || 0);
-        if (!base || isNaN(parsedFinal) || parsedFinal <= 0) {
-            return '';
-        }
+        {/* 2. Employee Selector (Abstracted via Dropdown Registry) */}
+        <Col md={12}>
+          <RHFDropdown
+            name="employee"
+            type="employee"
+            utilsApi={hrSalaryAppraisalApi.getUtils}
+            companyId={selectedCompany}
+            onValueChange={handleEmployeeChange}
+            label="Employee"
+            placeholder={selectedCompany ? 'Select Employee...' : 'Select Company first'}
+            disabled={!selectedCompany}
+            required
+          />
+        </Col>
 
-        if (typeVal === 'increment') {
-            if (parsedFinal > base) {
-                const pct = ((parsedFinal - base) / base) * 100;
-                return pct.toFixed(2);
+        {/* 3. Current Salary & Compensation Profile Banner */}
+        {watchedEmployee && (
+          <Col md={12}>
+            <div className="p-3 border rounded bg-light-subtle">
+              <div className="d-flex align-items-center justify-content-between mb-2">
+                <span className="text-muted fs-11 text-uppercase fw-semibold">
+                  Current Compensation Profile
+                </span>
+                {loadingCurrentSalary && (
+                  <span className="text-muted fs-11 d-flex align-items-center gap-1">
+                    <Spinner size="sm" animation="border" style={{ width: '12px', height: '12px' }} />
+                    Loading profile...
+                  </span>
+                )}
+              </div>
+
+              <Row className="g-2 text-dark fs-13">
+                <Col sm={6} md={3}>
+                  <span className="text-muted fs-11 d-block">Base Salary:</span>
+                  <span className="fw-bold font-monospace text-primary fs-14">
+                    {formatCurrency(baseSalary)}
+                  </span>
+                </Col>
+                <Col sm={6} md={3}>
+                  <span className="text-muted fs-11 d-block">Designation:</span>
+                  <span className="fw-semibold">
+                    {currentSalaryData?.designation?.title || '—'}
+                  </span>
+                </Col>
+                <Col sm={6} md={3}>
+                  <span className="text-muted fs-11 d-block">Structure:</span>
+                  <span className="fw-semibold">
+                    {currentSalaryData?.salary_structure?.structure_name || '—'}
+                  </span>
+                </Col>
+                <Col sm={6} md={3}>
+                  <span className="text-muted fs-11 d-block">Department:</span>
+                  <span className="fw-semibold">
+                    {currentSalaryData?.department?.name || '—'}
+                  </span>
+                </Col>
+              </Row>
+            </div>
+          </Col>
+        )}
+
+        {/* 4. Appraisal Type */}
+        <Col md={4}>
+          <RHFDropdown
+            name="appraisal_type"
+            label="Appraisal Type"
+            placeholder="Select Type..."
+            options={APPRAISAL_TYPE_OPTIONS}
+            onValueChange={handleAppraisalTypeChange}
+            disabled={!watchedEmployee}
+            required
+          />
+        </Col>
+
+        {/* 5. Change By Percentage & Proposed Final Salary */}
+        <Col md={4}>
+          <RHFPercentInput
+            name="change_by"
+            label={`Adjustment Rate (${watchedAppraisalType === 'decrement' ? '-' : '+'}%)`}
+            placeholder="e.g. 10.00"
+            onChangeCapture={(e) => handleChangeByChange(e.target.value)}
+            disabled={!watchedEmployee}
+            required
+          />
+        </Col>
+
+        <Col md={4}>
+          <RHFCurrencyInput
+            name="final_amount"
+            label="Proposed Final Salary"
+            placeholder={
+              baseSalary > 0
+                ? watchedAppraisalType === 'decrement'
+                  ? `e.g. ${Math.max(0, baseSalary - 5000)}`
+                  : `e.g. ${baseSalary + 5000}`
+                : 'Enter final amount'
             }
-            return '';
-        } else if (typeVal === 'decrement') {
-            if (parsedFinal < base && parsedFinal > 0) {
-                const pct = ((base - parsedFinal) / base) * 100;
-                return pct.toFixed(2);
-            }
-            return '';
-        }
-        return '';
-    }, []);
+            onChangeCapture={(e) => handleFinalAmountChange(e.target.value)}
+            disabled={!watchedEmployee}
+          />
+        </Col>
 
-    // Sync changeBy percentage whenever finalAmount, appraisalType, or currentBaseSalary changes
-    useEffect(() => {
-        const pct = calculatePercentage(finalAmount, appraisalType, currentBaseSalary);
-        setChangeBy(pct);
-    }, [finalAmount, appraisalType, currentBaseSalary, calculatePercentage]);
+        {/* 6. Proposed Placement Fields (Abstracted via Dropdown Registry) */}
+        <Col md={6}>
+          <RHFDropdown
+            name="final_designation"
+            type="designation"
+            utilsApi={hrSalaryAppraisalApi.getUtils}
+            companyId={selectedCompany}
+            label="Final Designation"
+            placeholder="Select Designation..."
+            disabled={!watchedEmployee}
+            required
+          />
+        </Col>
 
-    // Validation error text for final amount
-    const finalAmountError = useMemo(() => {
-        if (!finalAmount || !currentBaseSalary) return '';
-        const parsed = parseFloat(finalAmount);
-        if (isNaN(parsed) || parsed <= 0) {
-            return 'Please enter a valid final amount greater than 0.';
-        }
-        if (appraisalType === 'increment' && parsed <= currentBaseSalary) {
-            return `Final amount must be greater than current salary (${formatCurrency(currentBaseSalary)}) for an increment.`;
-        }
-        if (appraisalType === 'decrement' && parsed >= currentBaseSalary) {
-            return `Final amount must be less than current salary (${formatCurrency(currentBaseSalary)}) for a decrement.`;
-        }
-        return '';
-    }, [finalAmount, currentBaseSalary, appraisalType]);
+        <Col md={6}>
+          <RHFDropdown
+            name="final_salary_structure"
+            type="salary_structure"
+            utilsApi={hrSalaryAppraisalApi.getUtils}
+            companyId={selectedCompany}
+            label="Final Salary Structure"
+            placeholder="Select Salary Structure..."
+            disabled={!watchedEmployee}
+            required
+          />
+        </Col>
 
-    // Calculate projected salary for summary preview
-    const calculation = useMemo(() => {
-        const currentSalary = currentBaseSalary;
-        const parsedFinal = parseFloat(finalAmount || 0);
-        const percent = parseFloat(changeBy || 0);
+        <Col md={6}>
+          <RHFDropdown
+            name="final_working_location"
+            type="location"
+            utilsApi={hrSalaryAppraisalApi.getUtils}
+            companyId={selectedCompany}
+            resetFieldsOnChange={['final_department']}
+            label="Final Working Location"
+            placeholder="Select Location..."
+            disabled={!watchedEmployee}
+            required
+          />
+        </Col>
 
-        if (!currentSalary || isNaN(parsedFinal) || parsedFinal <= 0 || !percent || percent <= 0) {
-            return { currentSalary, deltaAmount: 0, finalSalary: currentSalary };
-        }
+        <Col md={6}>
+          <RHFDropdown
+            name="final_department"
+            type="department"
+            utilsApi={hrSalaryAppraisalApi.getUtils}
+            companyId={selectedCompany}
+            dependencies={{ locationId: selectedLocation }}
+            disabled={!watchedEmployee || !selectedLocation}
+            label="Final Department"
+            placeholder="Select Department..."
+            required
+          />
+        </Col>
 
-        const deltaAmount = Math.abs(parsedFinal - currentSalary);
-        const finalSalary = parsedFinal;
+        {/* 7. Effective Date & Policy Exclusion */}
+        <Col md={6}>
+          <RHFDatePicker
+            name="effective_from"
+            label="Effective From Date"
+            placeholder="Select effective start date..."
+            disabled={!watchedEmployee}
+            required
+          />
+        </Col>
 
-        return { currentSalary, deltaAmount, finalSalary };
-    }, [currentBaseSalary, finalAmount, changeBy]);
-
-    // Appraisal type options
-    const appraisalTypeOptionsList = useMemo(() => {
-        if (typeof appraisalTypes === 'object' && appraisalTypes !== null) {
-            return Object.entries(appraisalTypes).map(([k, v]) => {
-                const text = String(v || k || '').toLowerCase();
-                const capitalized = text.charAt(0).toUpperCase() + text.slice(1);
-                return {
-                    value: k,
-                    label: capitalized,
-                };
-            });
-        }
-        return [
-            { value: 'increment', label: 'Increment' },
-            { value: 'decrement', label: 'Decrement' },
-        ];
-    }, [appraisalTypes]);
-
-    // Validation
-    const isFormValid =
-        Boolean(employeeId) &&
-        Boolean(appraisalType) &&
-        Boolean(finalAmount) &&
-        !finalAmountError &&
-        Boolean(changeBy) &&
-        parseFloat(changeBy) > 0 &&
-        Boolean(finalDesignation) &&
-        Boolean(finalSalaryStructure) &&
-        Boolean(finalWorkingLocation) &&
-        Boolean(finalDepartment) &&
-        Boolean(effectiveFrom);
-
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        if (!isFormValid || submitting) return;
-
-        // Normalize date to YYYY-MM-DD format
-        const normalizeDate = (val) => {
-            if (!val) return null;
-            if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
-            const parsed = new Date(val);
-            if (!isNaN(parsed.getTime())) {
-                const pad = (n) => String(n).padStart(2, '0');
-                return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`;
-            }
-            return val;
-        };
-
-        const payload = {
-            employee: employeeId,
-            appraisal_type: appraisalType,
-            change_by: String(parseFloat(changeBy).toFixed(2)),
-            final_designation: Number(finalDesignation),
-            final_salary_structure: Number(finalSalaryStructure),
-            final_working_location: Number(finalWorkingLocation),
-            final_department: Number(finalDepartment),
-            effective_from: normalizeDate(effectiveFrom),
-            exclude: Boolean(exclude),
-        };
-
-        onSubmit(payload);
-    };
-
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Create Employee Salary Appraisal"
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Create Appraisal"
-            submitting={submitting}
-            submitDisabled={!isFormValid || submitting}
-        >
-            <Form onSubmit={handleSubmit}>
-                <Row className="g-3">
-                    {/* 1. Company Selection */}
-                    <Col md={12}>
-                        <CompanyFilter
-                            options={companies}
-                            value={selectedCompany}
-                            onChange={(e) => {
-                                const compVal = e.target.value;
-                                setSelectedCompany(compVal);
-                                setEmployeeId('');
-                                setSelectedEmployeeObj(null);
-                                setCurrentSalaryData(null);
-                                setFinalAmount('');
-                                setChangeBy('');
-                                setFinalDesignation('');
-                                setFinalSalaryStructure('');
-                                setFinalWorkingLocation('');
-                                setFinalDepartment('');
-                            }}
-                            disabled={submitting}
-                            required
-                        />
-                    </Col>
-
-                    {/* 2. Employee Picker */}
-                    <Col md={12}>
-                        {employeeField && (
-                            <UniversalSearchableDropdown
-                                label="Employee"
-                                required
-                                options={employeeField.options}
-                                fetchOptions={employeeField.fetchOptions}
-                                value={employeeId}
-                                onChange={handleEmployeeChange}
-                                placeholder="Search employee by name or ID..."
-                                disabled={employeeField.disabled || submitting}
-                                hasMore={employeeField.hasMore}
-                                nextUrl={employeeField.nextUrl}
-                                key={`emp-${selectedCompany}`}
-                            />
-                        )}
-                    </Col>
-
-                    {/* 3. Current Salary Info Banner */}
-                    {loadingCurrentSalary && (
-                        <Col md={12}>
-                            <div className="d-flex align-items-center gap-2 p-3 bg-light rounded text-muted fs-13">
-                                <Spinner animation="border" size="sm" variant="primary" />
-                                <span>Loading current salary details...</span>
-                            </div>
-                        </Col>
-                    )}
-
-                    {salaryFetchError && (
-                        <Col md={12}>
-                            <Alert variant="warning" className="py-2 fs-12 mb-0">
-                                {salaryFetchError}
-                            </Alert>
-                        </Col>
-                    )}
-
-                    {!loadingCurrentSalary && employeeId && currentBaseSalary <= 0 && !salaryFetchError && (
-                        <Col md={12}>
-                            <Alert variant="warning" className="py-2 fs-12 mb-0">
-                                This employee does not have an active base salary configured. Final amount percentage cannot be calculated.
-                            </Alert>
-                        </Col>
-                    )}
-
-                    {currentSalaryData && !loadingCurrentSalary && (
-                        <Col md={12}>
-                            <Card className="border border-primary-subtle bg-primary-subtle bg-opacity-10 mb-0 shadow-none">
-                                <Card.Body className="p-3">
-                                    <div className="d-flex justify-content-between align-items-center mb-2">
-                                        <div className="d-flex align-items-center gap-2">
-                                            <IconifyIcon icon="solar:user-bold" className="text-primary fs-16" />
-                                            <span className="fw-semibold text-dark fs-13">
-                                                {currentSalaryData.employee_full_name || selectedEmployeeObj?.employee_first_name || 'Selected Employee'}
-                                            </span>
-                                            <span className="text-muted fs-12 font-monospace">
-                                                ({currentSalaryData.employee?.employee_id || employeeId})
-                                            </span>
-                                        </div>
-                                        <span className="badge bg-primary-subtle text-primary fw-medium px-2 py-1">
-                                            {currentSalaryData.structure_name || currentSalaryData.salary_structure?.structure_name || 'Current Structure'}
-                                        </span>
-                                    </div>
-                                    <Row className="g-2 text-muted fs-12">
-                                        <Col sm={6}>
-                                            <span>Current Base Salary: </span>
-                                            <strong className="text-dark font-monospace fs-13">
-                                                {formatCurrency(currentSalaryData.custom_base_salary || currentSalaryData.base_salary)}
-                                            </strong>
-                                        </Col>
-                                        <Col sm={6}>
-                                            <span>Effective Since: </span>
-                                            <span className="text-dark font-monospace">
-                                                {currentSalaryData.effective_from || '—'}
-                                            </span>
-                                        </Col>
-                                    </Row>
-                                </Card.Body>
-                            </Card>
-                        </Col>
-                    )}
-
-                    {/* 4. Appraisal Type, Final Amount & Change Percentage */}
-                    <Col md={4}>
-                        <UniversalSearchableDropdown
-                            label="Appraisal Type"
-                            required
-                            options={appraisalTypeOptionsList}
-                            value={appraisalType}
-                            onChange={(e) => setAppraisalType(e.target.value)}
-                            placeholder="Select Type..."
-                            disabled={submitting}
-                            showIcon={false}
-                        />
-                    </Col>
-
-                    <Col md={4}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-medium">
-                                Final Amount (৳) <span className="text-danger">*</span>
-                            </Form.Label>
-                            <Form.Control
-                                type="number"
-                                step="0.01"
-                                min="0.01"
-                                value={finalAmount}
-                                onChange={(e) => setFinalAmount(e.target.value)}
-                                placeholder={
-                                    !employeeId
-                                        ? 'Select employee first'
-                                        : currentBaseSalary > 0
-                                        ? `e.g. ${appraisalType === 'increment' ? currentBaseSalary + 5000 : Math.max(0, currentBaseSalary - 2000)}`
-                                        : 'Enter final amount'
-                                }
-                                disabled={!employeeId || loadingCurrentSalary || submitting}
-                                required
-                                isInvalid={Boolean(finalAmountError)}
-                            />
-                            {finalAmountError && (
-                                <Form.Control.Feedback type="invalid" className="fs-12">
-                                    {finalAmountError}
-                                </Form.Control.Feedback>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    <Col md={4}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-medium">
-                                Change By (%) <span className="text-danger">*</span>
-                            </Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={changeBy ? `${changeBy}%` : ''}
-                                placeholder="0.00%"
-                                disabled
-                                className="bg-light font-monospace fw-semibold"
-                            />
-                            <Form.Text className="text-muted fs-11">
-                                Calculated automatically from final amount
-                            </Form.Text>
-                        </Form.Group>
-                    </Col>
-
-                    {/* 5. Live Salary Projection Box */}
-                    {calculation.currentSalary > 0 && parseFloat(changeBy) > 0 && (
-                        <Col md={12}>
-                            <div className="p-3 bg-light rounded border d-flex flex-wrap align-items-center justify-content-between gap-2">
-                                <div>
-                                    <span className="text-muted fs-12 d-block">Current Salary</span>
-                                    <span className="fs-14 fw-medium text-dark font-monospace">
-                                        {formatCurrency(calculation.currentSalary)}
-                                    </span>
-                                </div>
-                                <div className="text-center">
-                                    <span className="text-muted fs-12 d-block">Adjustment</span>
-                                    <span
-                                        className={`badge ${
-                                            appraisalType === 'increment'
-                                                ? 'bg-success-subtle text-success'
-                                                : 'bg-danger-subtle text-danger'
-                                        } fs-12 font-monospace`}
-                                    >
-                                        {appraisalType === 'increment' ? '+' : '-'}
-                                        {formatCurrency(calculation.deltaAmount)} ({parseFloat(changeBy).toFixed(2)}%)
-                                    </span>
-                                </div>
-                                <div className="text-end">
-                                    <span className="text-muted fs-12 d-block">Projected Final Salary</span>
-                                    <span className="fs-15 fw-bold text-primary font-monospace">
-                                        {formatCurrency(calculation.finalSalary)}
-                                    </span>
-                                </div>
-                            </div>
-                        </Col>
-                    )}
-
-                    {/* 6. Final Placement Details */}
-                    <Col md={6}>
-                        {designationField && (
-                            <UniversalSearchableDropdown
-                                label="Final Designation"
-                                required
-                                options={designationField.options}
-                                fetchOptions={designationField.fetchOptions}
-                                value={finalDesignation}
-                                onChange={(e) => setFinalDesignation(e?.target?.value ?? e)}
-                                placeholder="Select Designation..."
-                                disabled={designationField.disabled || submitting}
-                                hasMore={designationField.hasMore}
-                                nextUrl={designationField.nextUrl}
-                                key={`des-${selectedCompany}`}
-                            />
-                        )}
-                    </Col>
-
-                    <Col md={6}>
-                        {salaryStructureField && (
-                            <UniversalSearchableDropdown
-                                label="Final Salary Structure"
-                                required
-                                options={salaryStructureField.options}
-                                fetchOptions={salaryStructureField.fetchOptions}
-                                value={finalSalaryStructure}
-                                onChange={(e) => setFinalSalaryStructure(e?.target?.value ?? e)}
-                                placeholder="Select Salary Structure..."
-                                disabled={salaryStructureField.disabled || submitting}
-                                hasMore={salaryStructureField.hasMore}
-                                nextUrl={salaryStructureField.nextUrl}
-                                key={`sal-${selectedCompany}`}
-                            />
-                        )}
-                    </Col>
-
-                    <Col md={6}>
-                        {locationField && (
-                            <UniversalSearchableDropdown
-                                label="Final Working Location"
-                                required
-                                options={locationField.options}
-                                fetchOptions={locationField.fetchOptions}
-                                value={finalWorkingLocation}
-                                onChange={(e) => {
-                                    const val = e?.target?.value ?? e;
-                                    setFinalWorkingLocation(val);
-                                    setFinalDepartment('');
-                                }}
-                                placeholder="Select Working Location..."
-                                disabled={locationField.disabled || submitting}
-                                hasMore={locationField.hasMore}
-                                nextUrl={locationField.nextUrl}
-                                key={`loc-${selectedCompany}`}
-                            />
-                        )}
-                    </Col>
-
-                    <Col md={6}>
-                        {departmentField && (
-                            <UniversalSearchableDropdown
-                                label="Final Department"
-                                required
-                                options={departmentField.options}
-                                fetchOptions={departmentField.fetchOptions}
-                                value={finalDepartment}
-                                onChange={(e) => setFinalDepartment(e?.target?.value ?? e)}
-                                placeholder="Select Department..."
-                                disabled={departmentField.disabled || submitting}
-                                hasMore={departmentField.hasMore}
-                                nextUrl={departmentField.nextUrl}
-                                key={`dept-${selectedCompany}-${finalWorkingLocation}`}
-                            />
-                        )}
-                    </Col>
-
-                    {/* 7. Effective Date */}
-                    <Col md={6}>
-                        <UniversalDatePicker
-                            label="Effective From"
-                            required
-                            min={todayStr}
-                            value={effectiveFrom}
-                            onChange={(e) => {
-                                const val = e?.target ? e.target.value : e;
-                                setEffectiveFrom(val || '');
-                            }}
-                            disabled={submitting}
-                            placeholder="YYYY-MM-DD"
-                        />
-                    </Col>
-
-                    {/* 8. Exclusion Flag */}
-                    <Col md={12}>
-                        <Form.Check
-                            type="checkbox"
-                            id="exclude-from-policy"
-                            label="Exclude from Salary Appraisal Policy"
-                            checked={exclude}
-                            onChange={(e) => setExclude(e.target.checked)}
-                            disabled={submitting}
-                            className="fs-13"
-                        />
-                        <Form.Text className="text-muted fs-12 ms-4 d-block">
-                            When checked, this appraisal record will skip standard company appraisal eligibility checks.
-                        </Form.Text>
-                    </Col>
-                </Row>
-            </Form>
-        </AppModal>
-    );
-};
-
-export default CreateSalaryAppraisalModal;
+        <Col md={6} className="d-flex align-items-center pt-3">
+          <RHFSwitch
+            name="exclude"
+            label="Exclude from Appraisal Policy Rules"
+            description="Skip this record from standard automated policy evaluation."
+            disabled={!watchedEmployee}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

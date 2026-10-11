@@ -132,13 +132,13 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   },
   [FEATURE_KEYS.HR_SALARY_APPRAISAL]: {
     key: FEATURE_KEYS.HR_SALARY_APPRAISAL,
-    label: 'HR Salary Appraisal',
+    label: 'Employee Salary Appraisal Management',
     url: '/salary-appraisal/hr-salary-appraisal',
     category: 'Salary Appraisal',
     parentKey: 'salary-appraisal',
     icon: 'solar:chart-square-broken',
-    keywords: ['appraisal review', 'evaluation', 'rating'],
-    actions: ['view', 'create', 'update', 'submit', 'audit-view'],
+    keywords: ['appraisal review', 'evaluation', 'rating', 'salary appraisal'],
+    actions: ['view', 'create', 'update', 'delete', 'approve', 'reject', 'submit', 'audit-view', 'audit-view-model', 'export', 'excel_export'],
   },
 
   // ─── Salary Group
