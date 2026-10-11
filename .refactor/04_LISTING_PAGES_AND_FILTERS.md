@@ -135,6 +135,13 @@ export default function SalaryIncrementManagementPage() {
               createLabel="New Increment Request"
               canAuditViewModel={can.auditViewModel}
               onOpenHistory={recordActions.modelHistoryModal.show}
+              extraActions={
+                <ExportDropdown
+                  onExport={handleExport}
+                  can={can}
+                  exportFormat={exportFormat}
+                />
+              }
             />
 
             {/* Smart Table with TanStack Query Data */}

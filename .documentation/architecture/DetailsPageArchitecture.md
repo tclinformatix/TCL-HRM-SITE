@@ -42,37 +42,51 @@ The resulting `can` object must be passed directly into standard components:
 
 ---
 
-### 2. Header & Navigation (`DetailsPageHeader`)
+### 2. Header & Navigation (`DetailsHeader` & `DetailsPageHeader`)
 
-The `DetailsPageHeader` component handles page metadata, history-aware back navigation, status badges, edit-mode toggle (inline or modal), action dropdowns, workflow triggers, signatory approvals, and audit history.
+Headers handle page metadata, history-aware back navigation, status badges, action dropdowns, workflow triggers, signatory approvals, and audit history.
 
-#### Proptypes & Signature:
+#### Modern Declarative Architecture (`DetailsHeader`):
+```javascript
+import DetailsHeader from '@/components/details/DetailsHeader'
+
+<DetailsHeader
+  title={`${fullName} - Salary Increment`}
+  subtitle={MODULE_CONFIG.title}
+  status={details.status_display}
+  fallbackUrl={MODULE_CONFIG.basePath} // Safe fallback if history is empty (auto-resolved from config)
+  actions={['submit', 'edit', 'cancel', 'history']} // Declarative action keys
+  record={details}
+  can={can}
+  actionLoading={actionLoading}
+  handlers={handlers}
+  config={MODULE_CONFIG}
+  api={moduleApi}
+/>
+```
+
+#### Legacy/Master-Detail Signature (`DetailsPageHeader`):
 ```javascript
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 
 <DetailsPageHeader
-  record={details}                     // The detail record object (contains name, status, code, etc.)
-  can={can}                           // The permission context object (read, update, delete, etc.)
-  api={companyApi}                    // The API module wrapper (auto-resolves delete/getHistory/workflow)
-  modelName="Company"                 // Singular model name (for toasts, confirmation messages)
-  fallbackUrl="/business-company/company" // Optional: Fallback URL if history is empty (auto-resolved if omitted)
-  setIsEditing={editModal.show}       // Setter to open edit modal (or toggle inline edit mode)
-  onDeleteSuccess={handleDelete}      // Delete callback after API deletion resolves
-  historyFetchData={() => api.getHistory(id)} // History fetcher for audit modal
-  asDropdown={true}                   // Consolidates actions into a clean 'Actions' dropdown (default: true)
-  standaloneActions={null}            // High-priority actions rendered outside the dropdown
-  extraActions={customButtons}        // Page-specific actions (consolidated into Actions dropdown)
-  postActions={null}                  // Actions rendered between primary buttons and Actions dropdown
+  record={details}                     // Detail record object
+  can={can}                           // Permission context
+  api={companyApi}                    // API wrapper
+  modelName="Company"                 // Model name
+  fallbackUrl="/business-company/company" // Fallback URL
+  setIsEditing={editModal.show}       // Edit handler
+  onDeleteSuccess={handleDelete}      // Delete callback
 />
 ```
 
 #### 🧭 Smart Back Navigation & History Stack:
-- **Do NOT hardcode `onBack={() => router.push('/...')}`**:
-  Hardcoding `onBack` breaks browser history and prevents users from returning to their origin page (e.g. returning to *Company Group Details* when drilling into an *Affiliated Company*).
-- **History-Aware Navigation**:
-  `DetailsPageHeader` integrates directly with `NavigationHistoryContext` and `<BackButton />`. When a user navigates to the details page from anywhere (tables, search, related entity pages, dashboards), clicking **← Back** returns them directly to their previous origin page.
-- **Automatic `fallbackUrl` Resolution**:
-  If `fallbackUrl` is not provided, `DetailsPageHeader` automatically resolves the parent route from the current URL path (e.g. `/business-company/company/3` automatically resolves fallback to `/business-company/company` instead of root `/`).
+- **Never Use Static `href` or Hardcode `onBack={() => router.push('/...')}`**:
+  Hardcoding static navigation or using `href` breaks browser and sessionStorage history, preventing users from returning to their origin page with their active filter parameters, page index, and search query intact.
+- **Dynamic Global History Navigation**:
+  Both `DetailsHeader` and `DetailsPageHeader` integrate directly with `NavigationHistoryContext` and `<BackButton />`. When clicked, `<BackButton />` pops the origin route from the navigation stack (`goBack(fallbackUrl)`).
+- **`fallbackUrl` Contract**:
+  Provide `fallbackUrl={MODULE_CONFIG.basePath}` to guarantee a clean destination if the user opened the record link in a new tab or if the history stack is empty. If omitted, `DetailsHeader` automatically derives the fallback from `config.basePath`.
 - **Hiding Back Button**:
   Pass `onBack={false}` to explicitly hide the back button if not required.
 
