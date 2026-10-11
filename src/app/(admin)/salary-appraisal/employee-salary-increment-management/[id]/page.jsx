@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Col, Row } from 'react-bootstrap';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 
@@ -12,7 +11,6 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import useDetailsWorkflow from '@/hooks/useDetailsWorkflow';
 import DetailsHeader from '@/components/details/DetailsHeader';
 import { DetailsGrid } from '@/components/details/DetailsCard';
-import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard';
 import { showToast } from '@/utils/toast';
 
 import { EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG } from '../config/module.config';
@@ -43,8 +41,7 @@ export default function EmployeeSalaryIncrementDetailsPage() {
     enabled: Boolean(recordId && can?.view !== false),
   });
 
-  const companyId =
-    details?.company_id
+  const companyId = details?.company_id;
 
   // 3. Modals & Actions
   const editModal = useModal();
@@ -102,7 +99,7 @@ export default function EmployeeSalaryIncrementDetailsPage() {
       record={details}
       error={fetchError}
     >
-      {/* Declarative Details Header */}
+      {/* Declarative Details Header (Includes Signatory Modal Action Trigger) */}
       <DetailsHeader
         title={`${fullName} - Salary Increment`}
         subtitle={`${EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG.title} • ID: ${employeeId || '—'}`}
@@ -119,28 +116,11 @@ export default function EmployeeSalaryIncrementDetailsPage() {
         onSignatorySuccess={loadDetails}
       />
 
-      <Row className="g-3">
-        {/* Declarative Details Section Rows */}
-        <Col xl={12}>
-          <DetailsGrid sections={sections} />
-        </Col>
-
+      {/* Declarative Details Section Rows */}
+      <DetailsGrid sections={sections}>
         {/* Side-by-Side Assignment Progression Comparison */}
-        <Col xl={12}>
-          <AssignmentComparisonCard details={details} colProps={null} />
-        </Col>
-
-        {/* Signatory Approval Workflow Card (if present) */}
-        {hasSignatoryData(details?.signatory_details) && (
-          <Col xl={12}>
-            <SignatoryCard
-              signatoryData={details.signatory_details}
-              isHrm={true}
-              onActionSuccess={loadDetails}
-            />
-          </Col>
-        )}
-      </Row>
+        <AssignmentComparisonCard details={details} colProps={{ xl: 12 }} />
+      </DetailsGrid>
 
       {/* Edit Modal */}
       <EditSalaryIncrementModal
