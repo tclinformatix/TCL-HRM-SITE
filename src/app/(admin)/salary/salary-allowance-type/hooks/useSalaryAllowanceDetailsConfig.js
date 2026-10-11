@@ -1,0 +1,83 @@
+import { useMemo } from 'react';
+import { formatCurrency } from '@/utils/numberFormatter';
+
+export function buildSalaryAllowanceDetailsSections(details) {
+  if (!details) return [];
+
+  const company = details?.company_details || {};
+  const companyName = company?.name || details?.company_name || '—';
+  const shortName = company?.short_name ? ` (${company.short_name})` : '';
+
+  const isPercentage = details?.calculation_type === 'PERCENTAGE';
+  const numAmount = Number(details?.default_amount);
+  const formattedAmount = isPercentage
+    ? `${details?.default_amount}%`
+    : !isNaN(numAmount)
+    ? formatCurrency(numAmount)
+    : details?.default_amount || '—';
+
+  return [
+    {
+      title: 'Allowance Specifications',
+      titleIcon: 'solar:wallet-money-broken',
+      fields: [
+        {
+          label: 'Allowance Name',
+          value: details.allowance_name || '—',
+          className: 'fw-semibold text-dark',
+        },
+        {
+          label: 'Allowance Code',
+          value: details.allowance_code || '—',
+          className: 'font-monospace text-muted',
+        },
+        {
+          label: 'Calculation Type',
+          value: details.calculation_type_display || (isPercentage ? 'Percentage of Base Salary' : 'Fixed Amount'),
+        },
+        {
+          label: 'Default Amount',
+          value: formattedAmount,
+          className: 'font-monospace fw-semibold text-primary',
+        },
+        {
+          label: 'Associated Company',
+          value: `${companyName}${shortName}`,
+        },
+        {
+          label: 'Taxable Allowance',
+          value: details.is_taxable ? 'Subject to Tax' : 'Non-Taxable',
+          badge: details.is_taxable ? 'warning' : 'secondary',
+        },
+        {
+          label: 'Mandatory Status',
+          value: details.is_mandatory ? 'Mandatory for All' : 'Optional / Discretionary',
+          badge: details.is_mandatory ? 'danger' : 'light',
+        },
+        {
+          label: 'Status',
+          value: details.is_active ? 'Active' : 'Inactive',
+          badge: details.is_active ? 'active' : 'inactive',
+        },
+      ],
+    },
+    {
+      title: 'Description & Guidelines',
+      titleIcon: 'solar:document-text-broken',
+      fields: [
+        {
+          label: 'Description',
+          value: details.description?.trim() ? details.description : 'No description provided.',
+          colProps: { xs: 12 },
+        },
+      ],
+    },
+  ];
+}
+
+export function useSalaryAllowanceDetailsConfig({ details } = {}) {
+  const sections = useMemo(() => buildSalaryAllowanceDetailsSections(details), [details]);
+  return { sections };
+}
+
+export default useSalaryAllowanceDetailsConfig;

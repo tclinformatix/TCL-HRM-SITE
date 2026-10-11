@@ -1,244 +1,203 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import React, { useEffect } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@/utils/zodResolver';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+import CrudModal from '@/components/crud/CrudModal';
+import {
+  RHFTextInput,
+  RHFCurrencyInput,
+  RHFPercentInput,
+  RHFTextarea,
+  RHFSwitch,
+  RHFDropdown,
+} from '@/components/form/rhf';
+import { salaryAllowanceApi } from '../utils/salaryAllowanceApi';
+import { editSalaryAllowanceSchema } from '../schemas/salaryAllowanceSchema';
+import { SALARY_ALLOWANCE_CONFIG } from '../config/module.config';
+import { applyServerErrors } from '@/utils/applyServerErrors';
 import { showToast } from '@/utils/toast';
 
 const CALCULATION_TYPES = [
-    { value: 'FIXED', label: 'Fixed Amount' },
-    { value: 'PERCENTAGE', label: 'Percentage of Base Salary' },
+  { value: 'FIXED', label: 'Fixed Amount' },
+  { value: 'PERCENTAGE', label: 'Percentage of Base Salary' },
 ];
 
-const EditSalaryAllowanceModal = ({
-    show,
-    onHide,
-    onSubmit,
-    record = null,
-    submitting = false,
-}) => {
-    const [formData, setFormData] = useState({
-        allowance_name: '',
-        calculation_type: 'FIXED',
-        default_amount: '',
-        is_taxable: true,
-        is_mandatory: false,
-        is_active: true,
-        description: '',
-    });
+export default function EditSalaryAllowanceModal({
+  show,
+  onHide,
+  record = null,
+  onSubmit: parentOnSubmit,
+  submitting: parentSubmitting = false,
+  onSuccess,
+}) {
+  const queryClient = useQueryClient();
 
-    useEffect(() => {
-        if (show && record) {
-            setFormData({
-                allowance_name: record.allowance_name || '',
-                calculation_type: record.calculation_type || 'FIXED',
-                default_amount:
-                    record.default_amount !== undefined && record.default_amount !== null
-                        ? String(record.default_amount)
-                        : '',
-                is_taxable:
-                    record.is_taxable !== undefined ? Boolean(record.is_taxable) : true,
-                is_mandatory:
-                    record.is_mandatory !== undefined ? Boolean(record.is_mandatory) : false,
-                is_active:
-                    record.is_active !== undefined ? Boolean(record.is_active) : true,
-                description: record.description || '',
-            });
-        }
-    }, [show, record]);
+  const form = useForm({
+    resolver: zodResolver(editSalaryAllowanceSchema),
+    defaultValues: {
+      allowance_name: '',
+      calculation_type: 'FIXED',
+      default_amount: '',
+      is_taxable: true,
+      is_mandatory: false,
+      is_active: true,
+      description: '',
+    },
+  });
 
-    const handleChange = (field, value) => {
-        setFormData((prev) => ({ ...prev, [field]: value }));
+  const { reset, setError, watch } = form;
+  const watchedCalcType = watch('calculation_type');
+
+  useEffect(() => {
+    if (show && record) {
+      reset({
+        allowance_name: record.allowance_name || '',
+        calculation_type: record.calculation_type || 'FIXED',
+        default_amount: record.default_amount !== undefined && record.default_amount !== null ? Number(record.default_amount) : '',
+        is_taxable: record.is_taxable !== undefined ? Boolean(record.is_taxable) : true,
+        is_mandatory: record.is_mandatory !== undefined ? Boolean(record.is_mandatory) : false,
+        is_active: record.is_active !== undefined ? Boolean(record.is_active) : true,
+        description: record.description || '',
+      });
+    }
+  }, [show, record, reset]);
+
+  const mutation = useMutation({
+    mutationFn: (values) => salaryAllowanceApi.update(record?.id, values),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [SALARY_ALLOWANCE_CONFIG.queryKey] });
+      const toastMsg = data?.detail || data?.message || data?.msg || 'Salary allowance updated successfully.';
+      showToast(toastMsg, 'success');
+      onHide();
+      onSuccess?.(data);
+    },
+    onError: (err) => {
+      const fieldErrorsApplied = applyServerErrors(err, setError);
+      if (!fieldErrorsApplied) {
+        showToast(err.message || 'Failed to update salary allowance.', 'danger');
+      }
+    },
+  });
+
+  const handleSubmit = (values) => {
+    if (!record?.id) return;
+
+    const payload = {
+      allowance_name: values.allowance_name,
+      calculation_type: values.calculation_type,
+      default_amount: String(values.default_amount),
+      is_taxable: Boolean(values.is_taxable),
+      is_mandatory: Boolean(values.is_mandatory),
+      is_active: Boolean(values.is_active),
+      description: values.description || '',
     };
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
+    if (typeof parentOnSubmit === 'function') {
+      parentOnSubmit(payload);
+    } else {
+      mutation.mutate(payload);
+    }
+  };
 
-        if (!formData.allowance_name.trim()) {
-            showToast('Allowance Name is required.', 'danger');
-            return;
-        }
+  const isSubmitting = mutation.isPending || parentSubmitting;
+  const isPercentage = watchedCalcType === 'PERCENTAGE';
 
-        if (formData.default_amount === '' || isNaN(Number(formData.default_amount))) {
-            showToast('Please enter a valid default amount.', 'danger');
-            return;
-        }
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={record ? `Edit Allowance: ${record.allowance_name}` : 'Edit Salary Allowance'}
+      size="lg"
+      form={form}
+      onSubmit={handleSubmit}
+      submitting={isSubmitting}
+      submitLabel="Save Changes"
+    >
+      <Row className="g-3">
+        {record?.company_details?.name && (
+          <Col md={12}>
+            <div className="bg-light p-2 px-3 rounded border fs-12 text-muted">
+              Company:{' '}
+              <span className="fw-semibold text-dark">
+                {record.company_details.name}
+              </span>
+            </div>
+          </Col>
+        )}
 
-        const amt = Number(formData.default_amount);
-        if (amt < 0) {
-            showToast('Default amount cannot be negative.', 'danger');
-            return;
-        }
+        <Col md={12}>
+          <RHFTextInput
+            name="allowance_name"
+            label="Allowance Name"
+            placeholder="e.g. Medical Allowance, House Rent"
+            required
+          />
+        </Col>
 
-        if (formData.calculation_type === 'PERCENTAGE' && amt > 100) {
-            showToast('Percentage cannot exceed 100%.', 'danger');
-            return;
-        }
+        <Col md={6}>
+          <RHFDropdown
+            name="calculation_type"
+            label="Calculation Type"
+            options={CALCULATION_TYPES}
+            required
+          />
+        </Col>
 
-        onSubmit({
-            allowance_name: formData.allowance_name.trim(),
-            calculation_type: formData.calculation_type,
-            default_amount: String(amt),
-            is_taxable: Boolean(formData.is_taxable),
-            is_mandatory: Boolean(formData.is_mandatory),
-            is_active: Boolean(formData.is_active),
-            description: formData.description.trim(),
-        });
-    };
+        <Col md={6}>
+          {isPercentage ? (
+            <RHFPercentInput
+              name="default_amount"
+              label="Default Percentage"
+              placeholder="e.g. 15.00"
+              required
+            />
+          ) : (
+            <RHFCurrencyInput
+              name="default_amount"
+              label="Default Amount"
+              placeholder="0.00"
+              required
+            />
+          )}
+        </Col>
 
-    const isSubmitDisabled =
-        !formData.allowance_name.trim() ||
-        formData.default_amount === '' ||
-        submitting;
+        <Col md={4}>
+          <RHFSwitch
+            name="is_taxable"
+            label="Taxable Allowance"
+            helperText="Subject to income tax"
+          />
+        </Col>
 
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title={`Edit Salary Allowance Type: ${record?.allowance_name || ''}`}
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Save Changes"
-            submitIcon="solar:check-circle-broken"
-            submitVariant="primary"
-            submitting={submitting}
-            submitDisabled={isSubmitDisabled}
-        >
-            <Row className="g-3">
-                {/* Allowance Code (Read-only reference) */}
-                {record?.allowance_code && (
-                    <Col md={12}>
-                        <div className="p-2 bg-light border rounded d-flex align-items-center justify-content-between">
-                            <span className="text-muted fs-12 fw-medium">
-                                Allowance Code:
-                            </span>
-                            <span className="badge bg-secondary-subtle text-secondary font-monospace fs-12">
-                                {record.allowance_code}
-                            </span>
-                        </div>
-                    </Col>
-                )}
+        <Col md={4}>
+          <RHFSwitch
+            name="is_mandatory"
+            label="Mandatory"
+            helperText="Applies to all employees"
+          />
+        </Col>
 
-                {/* Allowance Name */}
-                <Col md={12}>
-                    <Form.Group>
-                        <Form.Label className="fs-13 fw-medium">
-                            Allowance Name <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                            type="text"
-                            placeholder="e.g. House Rent, Mobile Allowance"
-                            value={formData.allowance_name}
-                            onChange={(e) => handleChange('allowance_name', e.target.value)}
-                            required
-                        />
-                    </Form.Group>
-                </Col>
+        <Col md={4}>
+          <RHFSwitch
+            name="is_active"
+            label="Active Status"
+            helperText="Available for assignment"
+          />
+        </Col>
 
-                {/* Calculation Type */}
-                <Col md={6}>
-                    <UniversalSearchableDropdown
-                        label="Calculation Type"
-                        required
-                        options={CALCULATION_TYPES}
-                        value={formData.calculation_type}
-                        onChange={(e) => handleChange('calculation_type', e.target.value)}
-                        placeholder="Select calculation type..."
-                        showIcon={false}
-                        isClearable={false}
-                    />
-                </Col>
-
-                {/* Default Amount */}
-                <Col md={6}>
-                    <Form.Group>
-                        <Form.Label className="fs-13 fw-medium">
-                            {formData.calculation_type === 'PERCENTAGE'
-                                ? 'Percentage of Base Salary (%)'
-                                : 'Default Amount (৳)'}{' '}
-                            <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                            type="number"
-                            placeholder={formData.calculation_type === 'PERCENTAGE' ? 'e.g. 40' : '0.00'}
-                            min="0"
-                            max={formData.calculation_type === 'PERCENTAGE' ? '100' : undefined}
-                            step="any"
-                            value={formData.default_amount}
-                            onChange={(e) => handleChange('default_amount', e.target.value)}
-                            required
-                        />
-                    </Form.Group>
-                </Col>
-
-                {/* Description */}
-                <Col md={12}>
-                    <Form.Group>
-                        <Form.Label className="fs-13 fw-medium">
-                            Description
-                        </Form.Label>
-                        <Form.Control
-                            as="textarea"
-                            rows={3}
-                            placeholder="Optional description or details about this allowance..."
-                            value={formData.description}
-                            onChange={(e) => handleChange('description', e.target.value)}
-                        />
-                    </Form.Group>
-                </Col>
-
-                {/* Settings & Flags */}
-                <Col md={4}>
-                    <Form.Group className="border rounded p-2 bg-light bg-opacity-50">
-                        <Form.Check
-                            type="switch"
-                            id="edit-allowance-taxable-switch"
-                            label="Taxable Allowance"
-                            checked={formData.is_taxable}
-                            onChange={(e) => handleChange('is_taxable', e.target.checked)}
-                            className="fs-13 fw-medium"
-                        />
-                        <Form.Text className="text-muted fs-11 d-block mt-1">
-                            Subject to payroll income tax withholding.
-                        </Form.Text>
-                    </Form.Group>
-                </Col>
-
-                <Col md={4}>
-                    <Form.Group className="border rounded p-2 bg-light bg-opacity-50">
-                        <Form.Check
-                            type="switch"
-                            id="edit-allowance-mandatory-switch"
-                            label="Mandatory Allowance"
-                            checked={formData.is_mandatory}
-                            onChange={(e) => handleChange('is_mandatory', e.target.checked)}
-                            className="fs-13 fw-medium"
-                        />
-                        <Form.Text className="text-muted fs-11 d-block mt-1">
-                            Compulsory for all employees in grade.
-                        </Form.Text>
-                    </Form.Group>
-                </Col>
-
-                <Col md={4}>
-                    <Form.Group className="border rounded p-2 bg-light bg-opacity-50">
-                        <Form.Check
-                            type="switch"
-                            id="edit-allowance-active-switch"
-                            label={formData.is_active ? 'Active' : 'Inactive'}
-                            checked={formData.is_active}
-                            onChange={(e) => handleChange('is_active', e.target.checked)}
-                            className="fs-13 fw-medium"
-                        />
-                        <Form.Text className="text-muted fs-11 d-block mt-1">
-                            Available for assignment in payroll.
-                        </Form.Text>
-                    </Form.Group>
-                </Col>
-            </Row>
-        </AppModal>
-    );
-};
-
-export default EditSalaryAllowanceModal;
+        <Col md={12}>
+          <RHFTextarea
+            name="description"
+            label="Description & Guidelines"
+            rows={3}
+            placeholder="Enter allowance description or policy notes..."
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

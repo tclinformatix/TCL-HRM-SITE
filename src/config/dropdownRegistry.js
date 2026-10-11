@@ -75,6 +75,36 @@ export const DROPDOWN_REGISTRY = {
     label: 'Max Salary',
     queryParamKey: 'max_salary',
   },
+  calculation_type: {
+    isStatic: true,
+    label: 'Calculation Type',
+    placeholder: 'All Calculation Types',
+    queryParamKey: 'calculation_type',
+    options: [
+      { value: 'FIXED', label: 'Fixed Amount' },
+      { value: 'PERCENTAGE', label: 'Percentage' },
+    ],
+  },
+  is_taxable: {
+    isStatic: true,
+    label: 'Taxable Status',
+    placeholder: 'All Taxable Statuses',
+    queryParamKey: 'is_taxable',
+    options: [
+      { value: 'true', label: 'Taxable' },
+      { value: 'false', label: 'Non-Taxable' },
+    ],
+  },
+  is_mandatory: {
+    isStatic: true,
+    label: 'Mandatory Status',
+    placeholder: 'All Mandatory Statuses',
+    queryParamKey: 'is_mandatory',
+    options: [
+      { value: 'true', label: 'Mandatory' },
+      { value: 'false', label: 'Optional' },
+    ],
+  },
 
   // ─── Dynamic Lookups ─────────────────────────────────────────────────────────
   employee: {

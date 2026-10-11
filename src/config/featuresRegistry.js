@@ -17,6 +17,7 @@ export const FEATURE_KEYS = {
 
   // ─── Salary Group ───────────────────────────────────────────────────────────
   SALARY_GRADE: 'salary-grade',
+  SALARY_ALLOWANCE_TYPE: 'salary-allowance-type',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -108,6 +109,16 @@ export const FEATURES_REGISTRY = {
     parentKey: 'salary',
     icon: 'solar:card-broken',
     keywords: ['salary grade', 'pay grade', 'pay scale', 'min salary', 'max salary', 'salary'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.SALARY_ALLOWANCE_TYPE]: {
+    key: FEATURE_KEYS.SALARY_ALLOWANCE_TYPE,
+    label: 'Salary Allowance Types',
+    url: '/salary/salary-allowance-type',
+    category: 'Salary',
+    parentKey: 'salary',
+    icon: 'solar:wallet-money-broken',
+    keywords: ['allowance', 'benefit', 'salary allowance', 'fixed amount', 'percentage'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
 };
