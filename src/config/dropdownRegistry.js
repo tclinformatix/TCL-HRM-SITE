@@ -116,6 +116,16 @@ export const DROPDOWN_REGISTRY = {
       { value: 'false', label: 'Optional' },
     ],
   },
+  is_active: {
+    isStatic: true,
+    label: 'Status',
+    placeholder: 'All Statuses',
+    queryParamKey: 'is_active',
+    options: [
+      { value: 'true', label: 'Active' },
+      { value: 'false', label: 'Inactive' },
+    ],
+  },
   category: {
     isStatic: true,
     label: 'Category',
@@ -253,6 +263,30 @@ export const DROPDOWN_REGISTRY = {
     labelKey: 'period_name',
     label: 'Pay Period',
     placeholder: 'Select Pay Period...',
+  },
+
+  salary_grade: {
+    apiKey: 'salary_grade',
+    responseKey: 'salary_grade',
+    queryParamKey: 'salary_grade_id',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (item) =>
+      item.grade_code ? `${item.grade_name} (${item.grade_code})` : item.grade_name,
+    label: 'Salary Grade',
+    placeholder: 'Select Salary Grade...',
+  },
+
+  salary_type: {
+    isStatic: true,
+    responseKey: 'salary_type',
+    queryParamKey: 'salary_type',
+    label: 'Salary Type',
+    placeholder: 'All Salary Types',
+    options: [
+      { value: 'BASE_SALARY', label: 'Base Salary' },
+      { value: 'HOURLY', label: 'Hourly Rate' },
+    ],
   },
 };
 

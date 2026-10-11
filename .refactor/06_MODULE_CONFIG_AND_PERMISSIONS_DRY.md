@@ -85,7 +85,7 @@ export function useFeaturePermissions(config) {
   {/* Page content */}
 </ModuleGuard>
 ```
-* `<ModuleGuard>` automatically wraps `<PageAccessGuard featureName={config.featureName} requiredAction="view">` and sets up breadcrumb and page title.
+* `<ModuleGuard>` verifies pre-resolved permissions (zero duplicate network calls), handles loading/error boundaries, and renders AccessDeniedCard or children.
 
 ---
 

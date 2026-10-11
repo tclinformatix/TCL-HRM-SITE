@@ -22,6 +22,7 @@ export const FEATURE_KEYS = {
   SALARY_DEDUCTION_TYPE: 'salary-deduction-type',
   BONUS_TYPE: 'bonus-types',
   BONUS_RECORD: 'bonus-records',
+  SALARY_STRUCTURE: 'salary-structures',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -168,6 +169,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:gift-broken',
     keywords: ['bonus records', 'employee bonus', 'festival bonus', 'disbursement', 'payroll bonus'],
     actions: ['view', 'create', 'update', 'delete', 'approve', 'reject', 'mark-as-paid', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.SALARY_STRUCTURE]: {
+    key: FEATURE_KEYS.SALARY_STRUCTURE,
+    label: 'Salary Structures',
+    url: '/salary/salary-structures',
+    category: 'Salary',
+    parentKey: 'salary',
+    icon: 'solar:bill-list-broken',
+    keywords: ['salary structures', 'compensation plan', 'allowance deduction', 'base salary', 'hourly rate', 'payroll structure'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
 });
 

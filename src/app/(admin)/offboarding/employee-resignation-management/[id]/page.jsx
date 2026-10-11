@@ -46,6 +46,7 @@ export default function ResignationDetailsPage() {
     modelName: RESIGNATION_CONFIG.modelName,
     basePath: RESIGNATION_CONFIG.basePath,
     historyApiFn: resignationApi.getHistory,
+    record: details,
     recordLabel: (row) =>
       row?.employee_details?.employee_full_name || 'Resignation Request',
   });
@@ -58,7 +59,7 @@ export default function ResignationDetailsPage() {
     onSuccess: loadDetails,
     customHandlers: {
       edit: editModal.show,
-      history: () => recordActions.recordHistoryModal.show(recordId),
+      history: () => recordActions.recordHistoryModal.show(details || recordId),
     },
   });
 

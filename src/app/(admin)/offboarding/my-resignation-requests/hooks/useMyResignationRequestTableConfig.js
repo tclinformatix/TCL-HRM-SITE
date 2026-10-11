@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import Link from 'next/link';
+import TableLink from '@/components/table/TableLink';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 
@@ -17,25 +17,16 @@ export const useMyResignationRequestTableConfig = ({
         headerClassName: 'text-start',
         className: 'text-start',
         render: (val, row) => (
-          <div className="d-flex flex-column">
-            {row?.id ? (
-              <Link
-                href={`/offboarding/my-resignation-requests/${row.id}`}
-                className="fw-semibold text-dark fs-13 text-decoration-none row-hover-underline"
-              >
-                {row?.resignation_reason_display || (val ? String(val).replace(/_/g, ' ') : '—')}
-              </Link>
-            ) : (
-              <span className="fw-semibold text-dark fs-13">
-                {row?.resignation_reason_display || (val ? String(val).replace(/_/g, ' ') : '—')}
-              </span>
-            )}
-            {row?.reason_details && (
-              <span className="text-muted fs-11 text-truncate" style={{ maxWidth: '240px' }}>
-                {row.reason_details}
-              </span>
-            )}
-          </div>
+          <TableLink
+            basePath="/offboarding/my-resignation-requests"
+            id={row?.id}
+            variant="dark"
+            className="fs-13"
+            subText={row?.reason_details}
+            subTextTruncate={240}
+          >
+            {row?.resignation_reason_display || (val ? String(val).replace(/_/g, ' ') : '—')}
+          </TableLink>
         ),
       },
       {

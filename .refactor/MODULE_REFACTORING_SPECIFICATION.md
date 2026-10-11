@@ -201,8 +201,12 @@ export function useMyModuleTableConfig({ onEdit, onSubmit, onCancel, onViewHisto
     {
       header: 'Title',
       accessorKey: 'title',
-      // For Archetype A modules with details pages, render as Link so right-click gives "Open link in new tab":
-      // cell: ({ row }) => <Link href={`/category/module/${row.original.id}`} className="fw-semibold text-dark text-decoration-none row-hover-underline">{row.original.title}</Link>,
+      // For Archetype A modules with details pages, render using <TableLink> so left/middle/right-click navigation and styling work declaratively:
+      // cell: ({ row }) => (
+      //   <TableLink basePath="/category/module" id={row.original.id} subText={row.original.description}>
+      //     {row.original.title}
+      //   </TableLink>
+      // ),
     },
     {
       header: 'Status',
@@ -315,7 +319,7 @@ export default function CreateMyModuleModal({ show, onHide, companyId, onSuccess
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import AppButton from '@/components/ui/AppButton';
 import SmartTableSection from '@/components/table/SmartTableSection';
@@ -331,7 +335,7 @@ import EditMyModuleModal from './modals/EditMyModuleModal';
 
 export default function MyModuleListPage() {
   const router = useRouter();
-  const { can } = useFeaturePermissions(MY_MODULE_CONFIG);
+  const { loading: permissionsLoading, can } = useFeaturePermissions(MY_MODULE_CONFIG);
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -340,7 +344,7 @@ export default function MyModuleListPage() {
   const createModal = useModal();
   const editModal = useModal();
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: [MY_MODULE_CONFIG.queryKey, page, pageSize],
     queryFn: () => myModuleApi.get({ page, page_size: pageSize }),
     enabled: can?.view !== false,
@@ -361,7 +365,12 @@ export default function MyModuleListPage() {
   });
 
   return (
-    <PageAccessGuard featureName={MY_MODULE_CONFIG.featureName} requiredAction="view">
+    <ModuleGuard
+      config={MY_MODULE_CONFIG}
+      can={can}
+      loading={permissionsLoading}
+      apiError={error}
+    >
       <div className="d-flex align-items-center justify-content-between mb-3">
         <PageTitle title={MY_MODULE_CONFIG.title} />
         {can?.create && (
@@ -387,7 +396,7 @@ export default function MyModuleListPage() {
       <CreateMyModuleModal show={createModal.open} onHide={createModal.hide} api={myModuleApi} onSuccess={refetch} />
       <EditMyModuleModal show={editModal.open} onHide={editModal.hide} record={selectedRecord} api={myModuleApi} onSuccess={refetch} />
       <ModuleActionModals recordActions={recordActions} />
-    </PageAccessGuard>
+    </ModuleGuard>
   );
 }
 ```
@@ -464,6 +473,7 @@ export default function MyModuleDetailsPage() {
     modelName: MY_MODULE_CONFIG.modelName,
     basePath: MY_MODULE_CONFIG.basePath,
     historyApiFn: myModuleApi.getHistory,
+    record: details,
   });
 
   const { handlers, actionLoading } = useDetailsWorkflow({
@@ -475,7 +485,7 @@ export default function MyModuleDetailsPage() {
       approve: () => setShowApproveModal(true),
       reject: () => setShowRejectModal(true),
       edit: editModal.show,
-      history: () => recordActions.recordHistoryModal.show(recordId),
+      history: () => recordActions.recordHistoryModal.show(details || recordId),
     },
   });
 

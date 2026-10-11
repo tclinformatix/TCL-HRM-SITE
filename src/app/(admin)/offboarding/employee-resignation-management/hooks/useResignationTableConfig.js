@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import Link from 'next/link';
+import TableLink from '@/components/table/TableLink';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 
@@ -24,24 +24,22 @@ export const useResignationTableConfig = ({
                     const designation = emp?.employee_designation_name || '';
 
                     return (
-                        <div className="d-flex flex-column">
-                            {row?.id ? (
-                                <Link
-                                    href={`/offboarding/employee-resignation-management/${row.id}`}
-                                    className="fw-semibold text-dark fs-13 text-decoration-none row-hover-underline"
-                                >
-                                    {fullName}
-                                </Link>
-                            ) : (
-                                <span className="fw-semibold text-dark fs-13">
-                                    {fullName}
-                                </span>
-                            )}
-                            <span className="text-muted fs-11 font-monospace">
-                                {employeeId}
-                                {department || designation ? ` • ${[department, designation].filter(Boolean).join(' - ')}` : ''}
-                            </span>
-                        </div>
+                        <TableLink
+                            basePath="/offboarding/employee-resignation-management"
+                            id={row?.id}
+                            variant="dark"
+                            className="fs-13"
+                            subText={
+                                employeeId ? (
+                                    <span className="font-monospace">
+                                        {employeeId}
+                                        {department || designation ? ` • ${[department, designation].filter(Boolean).join(' - ')}` : ''}
+                                    </span>
+                                ) : null
+                            }
+                        >
+                            {fullName}
+                        </TableLink>
                     );
                 },
             },

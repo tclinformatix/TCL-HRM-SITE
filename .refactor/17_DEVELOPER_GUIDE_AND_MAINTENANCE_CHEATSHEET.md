@@ -131,7 +131,7 @@ src/app/(admin)/[category]/[module-name]/
 3. **Done!** `DetailsHeader` automatically:
    - Checks user RBAC permissions for `'approve'`.
    - Checks backend state flag (`record.can_approve` or status fallback).
-   - Places primary actions outside as buttons and secondary actions inside the "Actions ▾" dropdown menu.
+   - Places primary actions outside as buttons, and secondary actions inside the "Actions ▾" dropdown menu (or promotes the single secondary action directly as a standalone button if only 1 action is available, eliminating redundant clicks).
 
 ---
 
@@ -303,6 +303,7 @@ export default function ModuleDetailsPage() {
     modelName: MODULE_CONFIG.modelName,
     basePath: MODULE_CONFIG.basePath,
     historyApiFn: moduleApi.getHistory,
+    record: details,
   });
 
   // 3. Declarative Details Sections Configuration Hook
@@ -327,7 +328,7 @@ export default function ModuleDetailsPage() {
         can={can}
         handlers={{
           edit: editModal.show,
-          history: () => recordActions.recordHistoryModal.show(id),
+          history: () => recordActions.recordHistoryModal.show(details || id),
         }}
       />
 

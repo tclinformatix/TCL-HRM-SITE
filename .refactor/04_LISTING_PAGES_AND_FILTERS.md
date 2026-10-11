@@ -44,8 +44,7 @@ import { Row, Col } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { CrudFilterBar } from '@/components/crud/CrudFilterBar';
@@ -114,12 +113,12 @@ export default function SalaryIncrementManagementPage() {
   });
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        initLoading={permissionsLoading || companyLoading}
-        title="Employee Salary Increment Management"
-      >
+    <ModuleGuard
+      config={{ featureName: FEATURE_NAME, title: 'Employee Salary Increment Management' }}
+      can={can}
+      loading={permissionsLoading || companyLoading}
+      apiError={apiError}
+    >
         <PageTitle title="Employee Salary Increment Management" />
 
         <Row>
@@ -169,8 +168,7 @@ export default function SalaryIncrementManagementPage() {
         />
 
         <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
-    </PageAccessGuard>
+    </ModuleGuard>
   );
 }
 ```
@@ -181,3 +179,67 @@ export default function SalaryIncrementManagementPage() {
 1. **Simplified State:** No manual `dataList` or `loading` states in the component; TanStack Query manages query status declaratively.
 2. **Decoupled Modals:** The `CreateSalaryIncrementModal` does not receive `fetchList` or `setLoading`. When it creates a record, it simply invalidates `['salary-increments', 'list']`, and the table updates automatically.
 3. **Smooth UX:** Page switching and searches happen seamlessly without layout jarring.
+
+---
+
+## 5. Declarative Entity Links with `<TableLink />`
+
+Instead of writing manual ternaries, `Link` imports, and hover classes in table configs:
+
+```jsx
+// ❌ Legacy manual link boilerplate
+{
+  key: 'structure_name',
+  label: 'Structure Name',
+  render: (value, row) => (
+    <div>
+      {row?.id ? (
+        <Link
+          href={`/salary/salary-structures/${row.id}`}
+          className="fw-semibold text-primary text-decoration-none row-hover-underline"
+        >
+          {row?.structure_name}
+        </Link>
+      ) : (
+        <span className="fw-semibold text-primary">{row?.structure_name}</span>
+      )}
+      {row?.description && (
+        <div className="text-muted fs-11 text-truncate" style={{ maxWidth: 240 }}>
+          {row.description}
+        </div>
+      )}
+    </div>
+  ),
+}
+```
+
+Use the centralized, declarative `<TableLink />` primitive (`@/components/table/TableLink`):
+
+```jsx
+// ✅ Declarative, standardized TableLink
+import TableLink from '@/components/table/TableLink';
+
+{
+  key: 'structure_name',
+  label: 'Structure Name',
+  render: (value, row) => (
+    <TableLink
+      basePath="/salary/salary-structures"
+      id={row?.id}
+      subText={row?.description}
+      subTextTruncate={240}
+    >
+      {value || row?.structure_name || '—'}
+    </TableLink>
+  ),
+}
+```
+
+### TableLink Props:
+- `basePath` & `id`: Automatically formats `${basePath}/${id}` (or pass explicit `href`).
+- `subText`: Optional secondary metadata line (e.g. employee ID, designation, description) styled in `text-muted fs-11`.
+- `subTextTruncate`: Max width in pixels (or boolean) for auto text-truncation.
+- `variant`: `'primary'` (default), `'dark'`, `'info'`, etc.
+- `disabled`: When true (or when no `id`/`href` exists), gracefully falls back to plain `<span>` maintaining identical typography and layout.
+- Native right-click / middle-click "Open in new tab" works out of the box.
+

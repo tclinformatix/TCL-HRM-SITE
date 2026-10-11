@@ -414,31 +414,37 @@ Compare this with the legacy 364-line page:
 
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
 import DetailsHeader from '@/components/details/DetailsHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
 import { SALARY_INCREMENT_CONFIG } from '../config/module.config';
-import { usePermissions } from '@/context/PermissionsStore';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
 import { useModal } from '@/hooks/useModalView';
 import EditSalaryIncrementModal from '../modals/EditSalaryIncrementModal';
 
 export default function SalaryIncrementDetailsPage() {
   const { id } = useParams();
   const queryClient = useQueryClient();
-  const can = usePermissions(SALARY_INCREMENT_CONFIG.featureKey);
+  const { loading: permissionsLoading, can } = useFeaturePermissions(SALARY_INCREMENT_CONFIG);
   const editModal = useModal();
 
   // 1. Single TanStack Query for record details
-  const { data: record, isLoading } = useQuery({
+  const { data: record, isLoading, error } = useQuery({
     queryKey: ['salary-increments', id],
     queryFn: () => salaryIncrementManagementApi.getById(id),
+    enabled: Boolean(id && can?.view !== false),
   });
 
-  if (isLoading || !record) return <DetailsSkeleton />;
-
   return (
-    <PageAccessGuard featureKey={SALARY_INCREMENT_CONFIG.featureKey} action="view">
+    <DetailsStateGuard
+      config={SALARY_INCREMENT_CONFIG}
+      can={can}
+      permissionsLoading={permissionsLoading}
+      dataLoading={isLoading}
+      record={record}
+      error={error}
+    >
       {/* Declarative, zero-ceremony header */}
       <DetailsHeader
         title={`${record.employee_details?.employee_full_name} - Salary Increment`}
@@ -492,7 +498,7 @@ export default function SalaryIncrementDetailsPage() {
         submitting={submitting}
         message={<>You are about to reject the increment for <strong>{record.employee_details?.employee_full_name}</strong>.</>}
       />
-    </PageAccessGuard>
+    </DetailsStateGuard>
   );
 }
 ```

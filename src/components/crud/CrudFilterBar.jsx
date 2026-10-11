@@ -29,6 +29,8 @@ export default function CrudFilterBar({
   resetDisabled,
   extraFilters = null,
   extraActions = null,
+  preActions = null,
+  children = null,
   defaultCollapsed = true,
 }) {
   const filterKeys = config.filterKeys || [];
@@ -114,6 +116,7 @@ export default function CrudFilterBar({
 
       {/* 4. Action Buttons (Direct child of FilterContainer so action extractor places it below cleanly) */}
       <FilterActionButtons
+        preActions={preActions}
         showReset={showReset && Boolean(onResetFilters)}
         onReset={onResetFilters}
         resetDisabled={isResetDisabled}
@@ -123,7 +126,9 @@ export default function CrudFilterBar({
         showHistory={canAuditViewModel}
         onHistory={onOpenHistory}
         postActions={extraActions}
-      />
+      >
+        {children}
+      </FilterActionButtons>
     </FilterContainer>
   );
 }

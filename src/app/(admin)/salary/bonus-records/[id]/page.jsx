@@ -57,6 +57,7 @@ export default function BonusRecordDetailsPage() {
     modelName: BONUS_RECORD_CONFIG.modelName,
     basePath: BONUS_RECORD_CONFIG.basePath,
     historyApiFn: bonusRecordsApi.getHistory,
+    record: details,
     recordLabel: (row) =>
       row?.employee_details?.employee_full_name ||
       row?.employee_full_name ||
@@ -123,9 +124,9 @@ export default function BonusRecordDetailsPage() {
         showToast('Bonus record deleted successfully.', 'success');
         router.push(BONUS_RECORD_CONFIG.basePath);
       },
-      history: () => recordActions.recordHistoryModal.show(recordId),
+      history: () => recordActions.recordHistoryModal.show(details || recordId),
     }),
-    [recordId, router, editModal, recordActions]
+    [recordId, router, editModal, recordActions, details]
   );
 
   // 6. Declarative Details Sections Configuration Hook

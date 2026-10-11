@@ -199,8 +199,27 @@ export default function DetailsHeader({
             </AppButton>
           )}
 
-          {/* Styled Rich Dropdown Menu Actions */}
-          {richActionItems.length > 0 && (
+          {/* Promoted Single Action (When only 1 action in dropdown, render directly instead of a 1-item dropdown) */}
+          {dropdownActions.length === 1 && (
+            <AppButton
+              key={dropdownActions[0].key}
+              variant={
+                dropdownActions[0].variant === 'secondary'
+                  ? 'outline-secondary'
+                  : dropdownActions[0].variant || 'outline-secondary'
+              }
+              size="sm"
+              onClick={() => handleActionClick(dropdownActions[0])}
+              disabled={isBusy}
+              icon={dropdownActions[0].icon}
+              className="d-inline-flex align-items-center text-nowrap gap-1"
+            >
+              {dropdownActions[0].label}
+            </AppButton>
+          )}
+
+          {/* Styled Rich Dropdown Menu Actions (When 2 or more actions available) */}
+          {dropdownActions.length > 1 && (
             <RichActionDropdown
               label="Actions"
               icon="solar:menu-dots-bold"

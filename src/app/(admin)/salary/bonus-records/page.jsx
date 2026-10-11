@@ -4,8 +4,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
 
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
@@ -109,13 +108,12 @@ export default function BonusRecordsPage() {
   );
 
   return (
-    <PageAccessGuard featureName={BONUS_RECORD_CONFIG.featureName} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        initLoading={permissionsLoading || companyLoading}
-        title={BONUS_RECORD_CONFIG.title}
-        subName={BONUS_RECORD_CONFIG.category}
-      >
+    <ModuleGuard
+      config={BONUS_RECORD_CONFIG}
+      can={can}
+      loading={permissionsLoading || companyLoading}
+      apiError={apiError}
+    >
         <PageTitle title={BONUS_RECORD_CONFIG.title} subName={BONUS_RECORD_CONFIG.category} />
 
         <Row>
@@ -260,7 +258,6 @@ export default function BonusRecordsPage() {
 
         {/* Global Model and Row History Modals */}
         <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
-    </PageAccessGuard>
+    </ModuleGuard>
   );
 }

@@ -38,6 +38,7 @@ export function useRecordActions(options = {}) {
     errorMessage = `Failed to delete ${modelName.toLowerCase()}.`,
     onDeleteSuccess,
     recordLabel,
+    record: optionsRecord,
   } = options
 
   const router = useRouter()
@@ -73,26 +74,36 @@ export function useRecordActions(options = {}) {
   }, [selectedRecord, successMessage, errorMessage])
 
   const openHistory = useCallback((record) => {
-    if (record !== undefined && record !== null && typeof record === 'object') {
-      let normalizedRecord = record
-      if (record && !record.id && record.pk) {
-        normalizedRecord = { ...record, id: record.pk }
+    const candidate = record !== undefined && record !== null ? record : optionsRecord
+    if (candidate !== undefined && candidate !== null) {
+      let normalizedRecord = candidate
+      if (typeof candidate === 'object') {
+        if (!candidate.id && candidate.pk) {
+          normalizedRecord = { ...candidate, id: candidate.pk }
+        }
+      } else {
+        normalizedRecord = { id: candidate, pk: candidate }
       }
       setSelectedRecord(normalizedRecord)
     }
     recordHistoryModal.show()
-  }, [recordHistoryModal])
+  }, [recordHistoryModal, optionsRecord])
 
   const openDelete = useCallback((record) => {
-    if (record !== undefined && record !== null && typeof record === 'object') {
-      let normalizedRecord = record
-      if (record && !record.id && record.pk) {
-        normalizedRecord = { ...record, id: record.pk }
+    const candidate = record !== undefined && record !== null ? record : optionsRecord
+    if (candidate !== undefined && candidate !== null) {
+      let normalizedRecord = candidate
+      if (typeof candidate === 'object') {
+        if (!candidate.id && candidate.pk) {
+          normalizedRecord = { ...candidate, id: candidate.pk }
+        }
+      } else {
+        normalizedRecord = { id: candidate, pk: candidate }
       }
       setSelectedRecord(normalizedRecord)
     }
     deleteConfirmModal.show()
-  }, [deleteConfirmModal])
+  }, [deleteConfirmModal, optionsRecord])
 
   const closeHistory = useCallback(() => {
     recordHistoryModal.hide()
@@ -199,8 +210,16 @@ export function ModuleActionModals({ recordActions }) {
         <RecordHistoryModal
           show={recordHistoryModal.open}
           onHide={recordHistoryModal.hide}
-          fetchData={() => historyApiFn(selectedRecord?.id)}
-          modelName={`${modelName}: ${label}`}
+          fetchData={() => {
+            const id =
+              selectedRecord?.id ??
+              selectedRecord?.pk ??
+              (typeof selectedRecord === 'string' || typeof selectedRecord === 'number'
+                ? selectedRecord
+                : undefined)
+            return historyApiFn(id)
+          }}
+          modelName={label ? `${modelName}: ${label}` : modelName}
         />
       )}
 

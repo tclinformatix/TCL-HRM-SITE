@@ -46,6 +46,7 @@ export default function TerminationDetailsPage() {
     modelName: TERMINATION_CONFIG.modelName,
     basePath: TERMINATION_CONFIG.basePath,
     historyApiFn: terminationApi.getHistory,
+    record: details,
     recordLabel: (row) =>
       row?.employee_details?.employee_full_name || 'Termination Record',
   });
@@ -58,7 +59,7 @@ export default function TerminationDetailsPage() {
     onSuccess: loadDetails,
     customHandlers: {
       edit: editModal.show,
-      history: () => recordActions.recordHistoryModal.show(recordId),
+      history: () => recordActions.recordHistoryModal.show(details || recordId),
     },
   });
 

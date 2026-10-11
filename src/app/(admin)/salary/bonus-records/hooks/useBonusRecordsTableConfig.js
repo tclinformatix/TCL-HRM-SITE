@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import Link from 'next/link';
+import TableLink from '@/components/table/TableLink';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
@@ -26,26 +26,22 @@ export const useBonusRecordsTableConfig = ({
           const dept = emp?.department || '';
 
           return (
-            <div className="d-flex flex-column">
-              {row?.id ? (
-                <Link
-                  href={`/salary/bonus-records/${row.id}`}
-                  className="fw-semibold text-dark fs-13 text-decoration-none row-hover-underline"
-                >
-                  {fullName}
-                </Link>
-              ) : (
-                <span className="fw-semibold text-dark fs-13">
-                  {fullName}
-                </span>
-              )}
-              {employeeId && (
-                <span className="text-muted fs-11 font-monospace">
-                  ID: {employeeId}
-                  {desig || dept ? ` • ${[dept, desig].filter(Boolean).join(' - ')}` : ''}
-                </span>
-              )}
-            </div>
+            <TableLink
+              basePath="/salary/bonus-records"
+              id={row?.id}
+              variant="dark"
+              className="fs-13"
+              subText={
+                employeeId ? (
+                  <span className="font-monospace">
+                    ID: {employeeId}
+                    {desig || dept ? ` • ${[dept, desig].filter(Boolean).join(' - ')}` : ''}
+                  </span>
+                ) : null
+              }
+            >
+              {fullName}
+            </TableLink>
           );
         },
       },

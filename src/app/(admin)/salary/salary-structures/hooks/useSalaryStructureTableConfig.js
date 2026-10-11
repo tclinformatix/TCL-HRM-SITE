@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import TableLink from '@/components/table/TableLink';
 import { Badge } from 'react-bootstrap';
 import StatusBadge from '@/components/ui/StatusBadge';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -18,24 +19,16 @@ export const useSalaryStructureTableConfig = ({
             {
                 key: 'structure_name',
                 label: 'Structure Name',
-                render: (value, row) => {
-                    const record = row || {};
-                    const name = value || record.structure_name || '—';
-                    return (
-                        <div>
-                            <span className="fw-semibold text-primary">{name}</span>
-                            {record.description ? (
-                                <div
-                                    className="text-muted fs-11 text-truncate"
-                                    style={{ maxWidth: '240px' }}
-                                    title={record.description}
-                                >
-                                    {record.description}
-                                </div>
-                            ) : null}
-                        </div>
-                    );
-                },
+                render: (value, row) => (
+                    <TableLink
+                        basePath="/salary/salary-structures"
+                        id={row?.id}
+                        subText={row?.description}
+                        subTextTruncate={240}
+                    >
+                        {value || row?.structure_name || '—'}
+                    </TableLink>
+                ),
             },
             {
                 key: 'salary_grade_name',
