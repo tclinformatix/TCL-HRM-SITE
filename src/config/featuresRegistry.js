@@ -13,6 +13,7 @@ export const FEATURE_KEYS = {
   TERMINATION_POLICY: 'company-termination-policy-settings',
 
   // ─── Salary Appraisal Group (HRM) ───────────────────────────────────────────
+  COMPANY_SALARY_APPRAISAL_SETTINGS: 'company-salary-appraisal-settings',
   EMPLOYEE_SALARY_INCREMENT_MANAGEMENT: 'employee-salary-increment-management',
   HR_SALARY_APPRAISAL: 'hr-salary-appraisal',
 
@@ -98,6 +99,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
   },
 
   // ─── Salary Appraisal Group
+  [FEATURE_KEYS.COMPANY_SALARY_APPRAISAL_SETTINGS]: {
+    key: FEATURE_KEYS.COMPANY_SALARY_APPRAISAL_SETTINGS,
+    label: 'Salary Appraisal Settings',
+    url: '/salary-appraisal/company-salary-appraisal-settings',
+    category: 'Salary Appraisal',
+    parentKey: 'salary-appraisal',
+    icon: 'solar:settings-minimalistic-broken',
+    keywords: ['salary appraisal settings', 'policy', 'appraisal schedule', 'exempt employees', 'company setting'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
   [FEATURE_KEYS.EMPLOYEE_SALARY_INCREMENT_MANAGEMENT]: {
     key: FEATURE_KEYS.EMPLOYEE_SALARY_INCREMENT_MANAGEMENT,
     label: 'Employee Salary Increment Management',
