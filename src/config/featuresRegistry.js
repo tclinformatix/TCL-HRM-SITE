@@ -15,6 +15,7 @@ export const FEATURE_KEYS = {
   // ─── Salary Appraisal Group (HRM) ───────────────────────────────────────────
   COMPANY_SALARY_APPRAISAL_SETTINGS: 'company-salary-appraisal-settings',
   EMPLOYEE_SALARY_INCREMENT_MANAGEMENT: 'employee-salary-increment-management',
+  EMPLOYEE_SALARY_INCREMENT_REQUEST: 'employee-salary-increment-request',
   HR_SALARY_APPRAISAL: 'hr-salary-appraisal',
 
   // ─── Salary Group (HRM) ─────────────────────────────────────────────────────
@@ -117,6 +118,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     parentKey: 'salary-appraisal',
     icon: 'solar:dollar-minimalistic-broken',
     keywords: ['increment', 'appraisal', 'salary hike', 'raise'],
+    actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.EMPLOYEE_SALARY_INCREMENT_REQUEST]: {
+    key: FEATURE_KEYS.EMPLOYEE_SALARY_INCREMENT_REQUEST,
+    label: 'My Salary Increment Requests',
+    url: '/salary-appraisal/employee-salary-increment-request',
+    category: 'Salary Appraisal',
+    parentKey: 'salary-appraisal',
+    icon: 'solar:dollar-minimalistic-broken',
+    keywords: ['my salary increment', 'increment request', 'salary hike request', 'raise request'],
     actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
   },
   [FEATURE_KEYS.HR_SALARY_APPRAISAL]: {

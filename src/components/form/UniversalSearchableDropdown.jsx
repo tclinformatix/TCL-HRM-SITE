@@ -149,7 +149,7 @@ const UniversalSearchableDropdown = ({
     try {
       const res = await fetchOptions(search, page, append ? localNextUrl : null)
       const newResults = res?.results || (Array.isArray(res?.options) ? res.options : (Array.isArray(res) ? res : []))
-      const hasNext = Boolean(res?.next || res?.hasMore)
+      const hasNext = newResults.length > 0 && Boolean(res?.next || res?.hasMore)
 
       setLocalOptions(prev => {
         if (append) {

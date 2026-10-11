@@ -111,6 +111,12 @@ export function useDropdownSource(type, {
     if (config.responseKey && rawData[config.responseKey] !== undefined) {
       return rawData[config.responseKey];
     }
+    if (config.responseKey && rawData[`${config.responseKey}s`] !== undefined) {
+      return rawData[`${config.responseKey}s`];
+    }
+    if (config.responseKey && config.responseKey.endsWith('s') && rawData[config.responseKey.slice(0, -1)] !== undefined) {
+      return rawData[config.responseKey.slice(0, -1)];
+    }
     return rawData;
   }, [rawData, config.responseKey]);
 
@@ -119,12 +125,24 @@ export function useDropdownSource(type, {
   }, [targetData, rawData]);
 
   const hasMore = useMemo(() => {
+    // 1. If next URL is present, there is definitely a next page
     if (nextUrl) return true;
+
+    // 2. If 'next' key exists in the response and is null/empty (DRF standard), there are NO more pages
+    const hasNextKey =
+      (targetData && typeof targetData === 'object' && 'next' in targetData) ||
+      (rawData && typeof rawData === 'object' && 'next' in rawData);
+
+    if (hasNextKey) {
+      return false;
+    }
+
+    // 3. Fallback only for non-standard APIs that provide count but omit the 'next' property entirely
     if (typeof targetData?.count === 'number' && Array.isArray(targetData?.results)) {
       return targetData.count > targetData.results.length;
     }
     return false;
-  }, [nextUrl, targetData]);
+  }, [nextUrl, targetData, rawData]);
 
   // Parse and normalize into [{ value, label, raw }]
   const formattedOptions = useMemo(() => {
@@ -192,12 +210,18 @@ export function useDropdownSource(type, {
         const parsedResults = parseDropdownOptions(res, config);
         const resTarget = (config.responseKey && res?.[config.responseKey]) || res;
         const newNext = resTarget?.next || res?.next || null;
-        const nextHasMore = Boolean(
-          newNext ||
-          (typeof resTarget?.count === 'number' &&
-            Array.isArray(resTarget?.results) &&
-            resTarget.count > (page * resTarget.results.length))
-        );
+        let nextHasMore = false;
+        if (newNext) {
+          nextHasMore = true;
+        } else {
+          const hasExplicitNextKey =
+            (resTarget && typeof resTarget === 'object' && 'next' in resTarget) ||
+            (res && typeof res === 'object' && 'next' in res);
+
+          if (!hasExplicitNextKey && typeof resTarget?.count === 'number' && Array.isArray(resTarget?.results)) {
+            nextHasMore = resTarget.results.length > 0 && resTarget.count > (page * resTarget.results.length);
+          }
+        }
 
         return {
           results: parsedResults,

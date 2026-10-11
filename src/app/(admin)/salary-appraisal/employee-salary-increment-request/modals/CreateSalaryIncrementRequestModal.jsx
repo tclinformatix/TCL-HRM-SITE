@@ -1,500 +1,280 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Form, Badge, Spinner } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import { employeeSalaryIncrementRequestApi } from '../utils/employeeSalaryIncrementRequestApi';
+import { Row, Col, Spinner } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { CrudModal } from '@/components/crud/CrudModal';
 import {
-    DESIGNATION_DROPDOWN_CONFIG,
-    SALARY_STRUCTURE_DROPDOWN_CONFIG,
-    LOCATION_DROPDOWN_CONFIG,
-    DEPARTMENT_DROPDOWN_CONFIG,
-} from '@/utils/dropdownConfigs';
+  RHFDropdown,
+  RHFPercentInput,
+  RHFCurrencyInput,
+  RHFDatePicker,
+  RHFTextarea,
+} from '@/components/form/rhf';
+import { employeeSalaryIncrementRequestApi } from '../utils/employeeSalaryIncrementRequestApi';
+import { salaryIncrementRequestSchema } from '../schemas/salaryIncrementRequestSchema';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 
-const INITIAL_FORM_DATA = {
-    final_amount: '',
-    increment_percentage: '',
-    final_designation: '',
-    final_salary_structure: '',
-    final_working_location: '',
-    final_department: '',
-    effective_from: '',
-    remarks: '',
-};
+export default function CreateSalaryIncrementRequestModal({
+  show,
+  onHide,
+  onSubmit,
+  companyId = '',
+  submitting = false,
+}) {
+  const [currentSalaryData, setCurrentSalaryData] = useState(null);
+  const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
 
-const CreateSalaryIncrementRequestModal = ({
-    show,
-    onHide,
-    onSubmit,
-    companyId: initialCompanyId = '',
-    companies = [],
-    submitting = false,
-}) => {
-    const [formData, setFormData] = useState(INITIAL_FORM_DATA);
-    const [currentSalaryData, setCurrentSalaryData] = useState(null);
-    const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
-    const [selectedCompanyId, setSelectedCompanyId] = useState(initialCompanyId);
+  const form = useForm({
+    resolver: zodResolver(salaryIncrementRequestSchema),
+    defaultValues: {
+      increment_percentage: '',
+      final_amount: '',
+      final_designation: '',
+      final_salary_structure: '',
+      final_working_location: '',
+      final_department: '',
+      effective_from: '',
+      remarks: '',
+    },
+  });
 
-    // Load current employee salary and assignment details on modal open
-    useEffect(() => {
-        if (show) {
-            setFormData(INITIAL_FORM_DATA);
-            setLoadingCurrentSalary(true);
-            employeeSalaryIncrementRequestApi
-                .getCurrentSalary()
-                .then((data) => {
-                    setCurrentSalaryData(data);
-                    // If company is in the structure data, preselect it
-                    const detectedCompanyId =
-                        initialCompanyId ||
-                        data?.salary_structure?.company ||
-                        data?.company ||
-                        (companies.length === 1 ? companies[0]?.id : '');
-                    if (detectedCompanyId) {
-                        setSelectedCompanyId(String(detectedCompanyId));
-                    }
-                })
-                .catch((err) => {
-                    console.error('Failed to load current salary:', err);
-                    showToast(err.message || 'Failed to fetch current salary details', 'warning');
-                })
-                .finally(() => {
-                    setLoadingCurrentSalary(false);
-                });
-        }
-    }, [show, initialCompanyId, companies]);
+  const { reset, setValue, watch } = form;
+  const selectedLocation = watch('final_working_location');
 
-    const baseSalary = useMemo(() => {
-        return parseFloat(
-            currentSalaryData?.custom_base_salary ??
-            currentSalaryData?.base_salary ??
-            currentSalaryData?.salary_structure?.base_salary ??
-            0
-        );
-    }, [currentSalaryData]);
-
-    const handleFinalAmountChange = (val) => {
-        const parsed = parseFloat(val);
-        const base = baseSalary;
-        let pct = '';
-        if (base > 0 && !isNaN(parsed) && parsed > base) {
-            pct = (((parsed - base) / base) * 100).toFixed(2);
-        }
-        setFormData((prev) => ({
-            ...prev,
-            final_amount: val,
-            increment_percentage: pct,
-        }));
-    };
-
-    const finalAmountError = useMemo(() => {
-        if (!formData.final_amount) return '';
-        const parsed = parseFloat(formData.final_amount);
-        if (isNaN(parsed) || parsed <= 0) {
-            return 'Please enter a valid final amount greater than 0.';
-        }
-        if (baseSalary > 0 && parsed <= baseSalary) {
-            return `Final amount must be greater than current base salary (${formatCurrency(baseSalary)}) for an increment.`;
-        }
-        return '';
-    }, [formData.final_amount, baseSalary]);
-
-    // Live Calculation of Increment & Final Salary
-    const calculation = useMemo(() => {
-        const base = baseSalary;
-        const parsedFinal = parseFloat(formData.final_amount);
-        const pct = parseFloat(formData.increment_percentage);
-
-        if (isNaN(parsedFinal) || parsedFinal <= base || isNaN(pct) || pct <= 0 || base <= 0) {
-            return {
-                baseSalary: base,
-                incrementAmount: 0,
-                finalSalary: base,
-                isValidPct: false,
-            };
-        }
-
-        const incAmount = parsedFinal - base;
-        return {
-            baseSalary: base,
-            incrementAmount: incAmount,
-            finalSalary: parsedFinal,
-            isValidPct: true,
-        };
-    }, [baseSalary, formData.final_amount, formData.increment_percentage]);
-
-    // Cascading dropdown configuration using shared dropdown configs
-    const dropdownConfig = useMemo(
-        () => ({
-            company: {
-                value: selectedCompanyId,
-                queryParamKey: 'company_id',
-            },
-            designation: {
-                ...DESIGNATION_DROPDOWN_CONFIG,
-                label: 'Proposed Designation',
-                value: formData.final_designation,
-                dependsOn: 'company',
-            },
-            salary_structure: {
-                ...SALARY_STRUCTURE_DROPDOWN_CONFIG,
-                label: 'Proposed Salary Structure',
-                value: formData.final_salary_structure,
-                dependsOn: 'company',
-            },
-            location: {
-                ...LOCATION_DROPDOWN_CONFIG,
-                label: 'Proposed Working Location',
-                value: formData.final_working_location,
-                dependsOn: 'company',
-                queryParamKey: 'location_id',
-            },
-            department: {
-                ...DEPARTMENT_DROPDOWN_CONFIG,
-                label: 'Proposed Department',
-                value: formData.final_department,
-                dependsOn: 'company',
-                optionalDependsOn: 'location',
-                queryParamKey: 'department_id',
-            },
-        }),
-        [
-            selectedCompanyId,
-            formData.final_designation,
-            formData.final_salary_structure,
-            formData.final_working_location,
-            formData.final_department,
-        ]
+  const baseSalary = useMemo(() => {
+    return parseFloat(
+      currentSalaryData?.custom_base_salary ??
+        currentSalaryData?.base_salary ??
+        currentSalaryData?.salary_structure?.base_salary ??
+        0
     );
+  }, [currentSalaryData]);
 
-    const { fields } = useDependencyDropdowns(
-        employeeSalaryIncrementRequestApi.getUtils,
-        dropdownConfig,
-        { syncUrl: false }
-    );
-
-    const designationField = fields.find((f) => f.apiKey === 'designation');
-    const salaryStructureField = fields.find((f) => f.apiKey === 'salary_structure');
-    const locationField = fields.find((f) => f.apiKey === 'location');
-    const departmentField = fields.find((f) => f.apiKey === 'department');
-
-    // Validation
-    const validate = () => {
-        if (!formData.final_amount || parseFloat(formData.final_amount) <= 0) {
-            showToast('Please enter a valid final amount', 'warning');
-            return false;
-        }
-        if (baseSalary > 0 && parseFloat(formData.final_amount) <= baseSalary) {
-            showToast(`Final amount must be greater than current base salary (${formatCurrency(baseSalary)})`, 'warning');
-            return false;
-        }
-        if (!formData.increment_percentage || isNaN(formData.increment_percentage) || Number(formData.increment_percentage) <= 0) {
-            showToast('Please enter a final amount that results in an increment', 'warning');
-            return false;
-        }
-        if (!formData.effective_from) {
-            showToast('Please select an effective start date', 'warning');
-            return false;
-        }
-        if (!formData.final_designation) {
-            showToast('Please select a proposed designation', 'warning');
-            return false;
-        }
-        if (!formData.final_salary_structure) {
-            showToast('Please select a proposed salary structure', 'warning');
-            return false;
-        }
-        if (!formData.final_working_location) {
-            showToast('Please select a proposed working location', 'warning');
-            return false;
-        }
-        if (!formData.final_department) {
-            showToast('Please select a proposed department', 'warning');
-            return false;
-        }
-        return true;
-    };
-
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        if (!validate()) return;
-
-        onSubmit({
-            increment_percentage: String(parseFloat(formData.increment_percentage).toFixed(2)),
-            final_designation: Number(formData.final_designation),
-            final_salary_structure: Number(formData.final_salary_structure),
-            final_working_location: Number(formData.final_working_location),
-            final_department: Number(formData.final_department),
-            effective_from: formData.effective_from,
-            remarks: formData.remarks || '',
-        });
-    };
-
-    const employee = currentSalaryData?.employee;
-    const structure = currentSalaryData?.salary_structure;
-
+  const resolvedCompanyId = useMemo(() => {
     return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="New Salary Increment Request"
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Submit Request"
-            submitting={submitting}
-            submitDisabled={submitting || loadingCurrentSalary}
-        >
-            <Row className="g-3">
-                {/* 1. Current Employee Profile & Salary Overview Card */}
-                <Col md={12}>
-                    <div className="p-3 border rounded-2 bg-light-subtle">
-                        {loadingCurrentSalary ? (
-                            <div className="text-center py-2 text-muted fs-12">
-                                <Spinner size="sm" animation="border" className="me-2 text-primary" />
-                                Loading current salary information...
-                            </div>
-                        ) : currentSalaryData ? (
-                            <div>
-                                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom">
-                                    <div className="d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-22" />
-                                        <div>
-                                            <span className="fw-semibold text-dark fs-14 d-block">
-                                                {employee?.full_name || currentSalaryData?.employee_name || 'My Profile'}
-                                            </span>
-                                            <span className="text-muted fs-11 font-monospace">
-                                                ID: {employee?.employee_id || currentSalaryData?.employee_id || '—'}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <Badge
-                                        bg="light"
-                                        className={
-                                            employee?.employee_status === 'Active'
-                                                ? 'text-success border border-success-subtle'
-                                                : 'text-muted'
-                                        }
-                                    >
-                                        {employee?.employee_status || 'Active'}
-                                    </Badge>
-                                </div>
-
-                                <Row className="g-2 fs-12">
-                                    <Col sm={6}>
-                                        <span className="text-muted d-block">Current Salary Structure:</span>
-                                        <span className="fw-medium text-dark">
-                                            {structure?.structure_name || currentSalaryData?.structure_name || '—'}
-                                        </span>
-                                    </Col>
-                                    <Col sm={6}>
-                                        <span className="text-muted d-block">Current Base Salary:</span>
-                                        <span className="fw-semibold text-primary font-monospace">
-                                            {formatCurrency(baseSalary)}
-                                        </span>
-                                    </Col>
-                                </Row>
-                            </div>
-                        ) : (
-                            <div className="text-muted fs-12">
-                                Current salary profile could not be loaded. You may still proceed with submitting the request.
-                            </div>
-                        )}
-                    </div>
-                </Col>
-
-                {/* 2. Final Amount & Increment Percentage Inputs */}
-                <Col md={6}>
-                    <Form.Group>
-                        <Form.Label className="fw-semibold fs-12">
-                            Final Amount (৳) <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                            type="number"
-                            step="0.01"
-                            min="0.01"
-                            placeholder={
-                                baseSalary > 0
-                                    ? `e.g. ${baseSalary + 1000}`
-                                    : 'Enter final amount'
-                            }
-                            value={formData.final_amount}
-                            onChange={(e) => handleFinalAmountChange(e.target.value)}
-                            disabled={loadingCurrentSalary || submitting}
-                            required
-                            isInvalid={Boolean(finalAmountError)}
-                        />
-                        {finalAmountError && (
-                            <Form.Control.Feedback type="invalid" className="fs-12">
-                                {finalAmountError}
-                            </Form.Control.Feedback>
-                        )}
-                    </Form.Group>
-                </Col>
-
-                <Col md={6}>
-                    <Form.Group>
-                        <Form.Label className="fw-semibold fs-12">
-                            Increment Percentage (%) <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                            type="text"
-                            value={formData.increment_percentage ? `${formData.increment_percentage}%` : ''}
-                            placeholder="0.00%"
-                            disabled
-                            className="bg-light font-monospace fw-semibold"
-                        />
-                        <Form.Text className="text-muted fs-11">
-                            Calculated automatically from final amount
-                        </Form.Text>
-                    </Form.Group>
-                </Col>
-
-                {/* 3. Live Salary Increment Preview Card */}
-                {calculation.isValidPct && calculation.baseSalary > 0 && (
-                    <Col md={12}>
-                        <div className="p-2 px-3 border border-success-subtle rounded-2 bg-success-subtle bg-opacity-25 d-flex align-items-center justify-content-between flex-wrap gap-2">
-                            <div className="d-flex align-items-center gap-2">
-                                <IconifyIcon icon="solar:calculator-minimalistic-broken" className="text-success fs-20" />
-                                <span className="fs-12 text-dark">
-                                    Projected Increment: <strong>+{formatCurrency(calculation.incrementAmount)}</strong>
-                                </span>
-                            </div>
-                            <div className="fs-13">
-                                Projected Final Salary:{' '}
-                                <strong className="text-success font-monospace fs-14">
-                                    {formatCurrency(calculation.finalSalary)}
-                                </strong>
-                            </div>
-                        </div>
-                    </Col>
-                )}
-
-                {/* 4. Proposed Designation & Salary Structure */}
-                <Col md={6}>
-                    <UniversalSearchableDropdown
-                        label="Proposed Designation"
-                        required
-                        options={designationField?.options || []}
-                        fetchOptions={designationField?.fetchOptions}
-                        value={formData.final_designation}
-                        onChange={(e) => {
-                            const val = e?.target ? e.target.value : e;
-                            setFormData((prev) => ({ ...prev, final_designation: val }));
-                        }}
-                        placeholder="Search & select designation..."
-                        showIcon={false}
-                        disabled={designationField?.disabled || !selectedCompanyId}
-                        hasMore={designationField?.hasMore}
-                        nextUrl={designationField?.nextUrl}
-                    />
-                </Col>
-                <Col md={6}>
-                    <UniversalSearchableDropdown
-                        label="Proposed Salary Structure"
-                        required
-                        options={salaryStructureField?.options || []}
-                        fetchOptions={salaryStructureField?.fetchOptions}
-                        value={formData.final_salary_structure}
-                        onChange={(e) => {
-                            const val = e?.target ? e.target.value : e;
-                            setFormData((prev) => ({ ...prev, final_salary_structure: val }));
-                        }}
-                        placeholder="Search & select structure..."
-                        showIcon={false}
-                        disabled={salaryStructureField?.disabled || !selectedCompanyId}
-                        hasMore={salaryStructureField?.hasMore}
-                        nextUrl={salaryStructureField?.nextUrl}
-                    />
-                </Col>
-
-                {/* 5. Proposed Location & Department */}
-                <Col md={6}>
-                    <UniversalSearchableDropdown
-                        label="Proposed Working Location"
-                        required
-                        options={locationField?.options || []}
-                        fetchOptions={locationField?.fetchOptions}
-                        value={formData.final_working_location}
-                        onChange={(e) => {
-                            const val = e?.target ? e.target.value : e;
-                            setFormData((prev) => ({
-                                ...prev,
-                                final_working_location: val,
-                                final_department: '', // Clear department selection when location changes
-                            }));
-                        }}
-                        placeholder="Search & select location..."
-                        showIcon={false}
-                        disabled={locationField?.disabled || !selectedCompanyId}
-                        hasMore={locationField?.hasMore}
-                        nextUrl={locationField?.nextUrl}
-                    />
-                </Col>
-                <Col md={6}>
-                    <UniversalSearchableDropdown
-                        label="Proposed Department"
-                        required
-                        options={departmentField?.options || []}
-                        fetchOptions={departmentField?.fetchOptions}
-                        value={formData.final_department}
-                        onChange={(e) => {
-                            const val = e?.target ? e.target.value : e;
-                            setFormData((prev) => ({ ...prev, final_department: val }));
-                        }}
-                        placeholder="Search & select department..."
-                        showIcon={false}
-                        disabled={departmentField?.disabled || !selectedCompanyId}
-                        hasMore={departmentField?.hasMore}
-                        nextUrl={departmentField?.nextUrl}
-                    />
-                </Col>
-
-                {/* 6. Effective From */}
-                <Col md={12}>
-                    <Form.Group>
-                        <Form.Label className="fw-semibold fs-12">
-                            Effective From <span className="text-danger">*</span>
-                        </Form.Label>
-                        <UniversalDatePicker
-                            name="effective_from"
-                            value={formData.effective_from}
-                            min="today"
-                            onChange={(e) => {
-                                const val = e?.target ? e.target.value : e;
-                                setFormData((prev) => ({
-                                    ...prev,
-                                    effective_from: val,
-                                }));
-                            }}
-                            required
-                        />
-                    </Form.Group>
-                </Col>
-
-                {/* 7. Remarks */}
-                <Col md={12}>
-                    <Form.Group>
-                        <Form.Label className="fw-semibold fs-12">Remarks / Rationale</Form.Label>
-                        <Form.Control
-                            as="textarea"
-                            rows={3}
-                            placeholder="Provide any justification or notes regarding this increment request..."
-                            value={formData.remarks}
-                            onChange={(e) =>
-                                setFormData((prev) => ({ ...prev, remarks: e.target.value }))
-                            }
-                        />
-                    </Form.Group>
-                </Col>
-            </Row>
-        </AppModal>
+      companyId ||
+      currentSalaryData?.salary_structure?.company ||
+      currentSalaryData?.company ||
+      ''
     );
-};
+  }, [companyId, currentSalaryData]);
 
-export default React.memo(CreateSalaryIncrementRequestModal);
+  // Fetch current salary details and init form on modal open
+  useEffect(() => {
+    if (show) {
+      setLoadingCurrentSalary(true);
+      employeeSalaryIncrementRequestApi
+        .getCurrentSalary()
+        .then((data) => {
+          setCurrentSalaryData(data);
+          reset({
+            increment_percentage: '',
+            final_amount: '',
+            final_designation: data?.designation?.id ? Number(data.designation.id) : '',
+            final_salary_structure: data?.salary_structure?.id ? Number(data.salary_structure.id) : '',
+            final_working_location: data?.working_location?.id ? Number(data.working_location.id) : '',
+            final_department: data?.department?.id ? Number(data.department.id) : '',
+            effective_from: '',
+            remarks: '',
+          });
+        })
+        .catch((err) => {
+          showToast(err.message || 'Failed to fetch current salary details.', 'warning');
+        })
+        .finally(() => {
+          setLoadingCurrentSalary(false);
+        });
+    }
+  }, [show, reset]);
+
+  // Bi-directional calculation: Final Amount change -> Percentage
+  const handleFinalAmountChange = (val) => {
+    setValue('final_amount', val, { shouldValidate: true });
+    const parsed = parseFloat(val);
+    if (baseSalary > 0 && !isNaN(parsed) && parsed > baseSalary) {
+      const pct = (((parsed - baseSalary) / baseSalary) * 100).toFixed(2);
+      setValue('increment_percentage', pct, { shouldValidate: true });
+    } else if (isNaN(parsed) || parsed <= baseSalary) {
+      setValue('increment_percentage', '', { shouldValidate: false });
+    }
+  };
+
+  // Bi-directional calculation: Percentage change -> Final Amount
+  const handlePercentageChange = (val) => {
+    setValue('increment_percentage', val, { shouldValidate: true });
+    const pct = parseFloat(val);
+    if (baseSalary > 0 && !isNaN(pct) && pct > 0) {
+      const finalAmt = (baseSalary * (1 + pct / 100)).toFixed(2);
+      setValue('final_amount', finalAmt, { shouldValidate: true });
+    } else if (isNaN(pct) || pct <= 0) {
+      setValue('final_amount', '', { shouldValidate: false });
+    }
+  };
+
+  const handleFormSubmit = (data) => {
+    const payload = {
+      increment_percentage: String(parseFloat(data.increment_percentage).toFixed(2)),
+      final_designation: Number(data.final_designation),
+      final_salary_structure: Number(data.final_salary_structure),
+      final_working_location: Number(data.final_working_location),
+      final_department: Number(data.final_department),
+      effective_from: data.effective_from,
+      remarks: data.remarks || '',
+    };
+    onSubmit?.(payload);
+  };
+
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Create Salary Increment Request"
+      size="lg"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel="Submit Request"
+    >
+      <Row className="g-3">
+        {/* 1. Current Salary & Compensation Context Banner */}
+        <Col md={12}>
+          <div className="p-3 border rounded bg-light-subtle">
+            <div className="d-flex align-items-center justify-content-between mb-2">
+              <span className="text-muted fs-11 text-uppercase fw-semibold">
+                Current Compensation Profile
+              </span>
+              {loadingCurrentSalary && (
+                <span className="text-muted fs-11 d-flex align-items-center gap-1">
+                  <Spinner size="sm" animation="border" style={{ width: '12px', height: '12px' }} />
+                  Loading profile...
+                </span>
+              )}
+            </div>
+
+            <Row className="g-2 text-dark fs-13">
+              <Col sm={6} md={3}>
+                <span className="text-muted fs-11 d-block">Base Salary:</span>
+                <span className="fw-bold font-monospace text-primary fs-14">
+                  {formatCurrency(baseSalary)}
+                </span>
+              </Col>
+              <Col sm={6} md={3}>
+                <span className="text-muted fs-11 d-block">Designation:</span>
+                <span className="fw-semibold">
+                  {currentSalaryData?.designation?.title || '—'}
+                </span>
+              </Col>
+              <Col sm={6} md={3}>
+                <span className="text-muted fs-11 d-block">Structure:</span>
+                <span className="fw-semibold">
+                  {currentSalaryData?.salary_structure?.structure_name || '—'}
+                </span>
+              </Col>
+              <Col sm={6} md={3}>
+                <span className="text-muted fs-11 d-block">Department:</span>
+                <span className="fw-semibold">
+                  {currentSalaryData?.department?.name || '—'}
+                </span>
+              </Col>
+            </Row>
+          </div>
+        </Col>
+
+        {/* 2. Proposed Increment Percentage & Final Amount */}
+        <Col md={6}>
+          <RHFPercentInput
+            name="increment_percentage"
+            label="Increment Percentage"
+            placeholder="e.g. 10.00"
+            onChangeCapture={(e) => handlePercentageChange(e.target.value)}
+            required
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFCurrencyInput
+            name="final_amount"
+            label="Proposed Final Salary"
+            placeholder="e.g. 55,000"
+            onChangeCapture={(e) => handleFinalAmountChange(e.target.value)}
+          />
+        </Col>
+
+        {/* 3. Proposed Assignment Fields (Abstracted via Dropdown Registry) */}
+        <Col md={6}>
+          <RHFDropdown
+            name="final_designation"
+            type="designation"
+            utilsApi={employeeSalaryIncrementRequestApi.getUtils}
+            companyId={resolvedCompanyId}
+            label="Proposed Designation"
+            placeholder="Select Designation..."
+            required
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFDropdown
+            name="final_salary_structure"
+            type="salary_structure"
+            utilsApi={employeeSalaryIncrementRequestApi.getUtils}
+            companyId={resolvedCompanyId}
+            label="Proposed Salary Structure"
+            placeholder="Select Salary Structure..."
+            required
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFDropdown
+            name="final_working_location"
+            type="location"
+            utilsApi={employeeSalaryIncrementRequestApi.getUtils}
+            companyId={resolvedCompanyId}
+            resetFieldsOnChange={['final_department']}
+            label="Proposed Working Location"
+            placeholder="Select Location..."
+            required
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFDropdown
+            name="final_department"
+            type="department"
+            utilsApi={employeeSalaryIncrementRequestApi.getUtils}
+            companyId={resolvedCompanyId}
+            dependencies={{ locationId: selectedLocation }}
+            disabled={!selectedLocation}
+            label="Proposed Department"
+            placeholder="Select Department..."
+            required
+          />
+        </Col>
+
+        {/* 4. Effective Date */}
+        <Col md={12}>
+          <RHFDatePicker
+            name="effective_from"
+            label="Effective From Date"
+            placeholder="Select effective start date..."
+            required
+          />
+        </Col>
+
+        {/* 5. Remarks */}
+        <Col md={12}>
+          <RHFTextarea
+            name="remarks"
+            label="Justification & Remarks"
+            placeholder="Provide context or performance highlights for this increment request..."
+            rows={3}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

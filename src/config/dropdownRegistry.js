@@ -241,6 +241,24 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Designation...',
   },
 
+  salary_structure: {
+    apiKey: 'salary_structure',
+    responseKey: 'salary_structure',
+    queryParamKey: 'final_salary_structure',
+    searchParam: 'salary_structure_search',
+    pageParam: 'salary_structures_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (s) => {
+      const name = s.structure_name || s.name || `Structure #${s.id}`;
+      const base = s.base_salary ? ` (Base: ৳${Number(s.base_salary).toLocaleString()})` : '';
+      const hourly = s.hourly_rate ? ` (Hourly: ৳${Number(s.hourly_rate).toLocaleString()})` : '';
+      return `${name}${base}${hourly}`.trim();
+    },
+    label: 'Salary Structure',
+    placeholder: 'Select Salary Structure...',
+  },
+
   bonus_type: {
     apiKey: 'bonus_type',
     responseKey: 'bonus_type',
@@ -312,6 +330,10 @@ export function parseDropdownOptions(rawData, config = {}) {
   let data = rawData;
   if (config.responseKey && rawData[config.responseKey] !== undefined) {
     data = rawData[config.responseKey];
+  } else if (config.responseKey && rawData[`${config.responseKey}s`] !== undefined) {
+    data = rawData[`${config.responseKey}s`];
+  } else if (config.responseKey && config.responseKey.endsWith('s') && rawData[config.responseKey.slice(0, -1)] !== undefined) {
+    data = rawData[config.responseKey.slice(0, -1)];
   }
 
   // 2. If it's a paginated wrapper ({ results: [...], count: ... }), unwrap .results

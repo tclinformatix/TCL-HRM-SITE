@@ -272,7 +272,7 @@ const UniversalMultiSelectDropdown = ({
           res?.results ||
           (Array.isArray(res?.options) ? res.options : Array.isArray(res) ? res : []);
         const newResults = rawResults.map(normalizeOption);
-        const hasNext = Boolean(res?.hasMore ?? res?.next);
+        const hasNext = newResults.length > 0 && Boolean(res?.hasMore ?? res?.next);
 
         // Pre-cache all incoming results
         if (Array.isArray(newResults)) {
