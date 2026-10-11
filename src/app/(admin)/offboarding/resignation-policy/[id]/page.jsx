@@ -84,7 +84,7 @@ export default function ResignationPolicyDetailsPage() {
       <DetailsHeader
         title={policyTitle}
         subtitle={RESIGNATION_POLICY_CONFIG.title}
-        backUrl={RESIGNATION_POLICY_CONFIG.basePath}
+        fallbackUrl={RESIGNATION_POLICY_CONFIG.basePath}
         actions={['edit', 'delete', 'history']}
         record={details}
         can={can}

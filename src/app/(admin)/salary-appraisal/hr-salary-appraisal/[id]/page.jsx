@@ -111,7 +111,7 @@ export default function HrSalaryAppraisalDetailsPage() {
         title={`${fullName} (${employeeId || '—'})`}
         subtitle={`${HR_SALARY_APPRAISAL_CONFIG.title} • ID: ${employeeId || '—'}`}
         status={details?.auto_created_approval_status || details?.status}
-        backUrl={HR_SALARY_APPRAISAL_CONFIG.basePath}
+        fallbackUrl={HR_SALARY_APPRAISAL_CONFIG.basePath}
         actions={['edit', 'delete', 'history']}
         record={details}
         can={can}

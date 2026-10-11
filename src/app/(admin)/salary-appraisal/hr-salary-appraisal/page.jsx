@@ -8,7 +8,7 @@ import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
-import AppButton from '@/components/ui/AppButton';
+import ExportDropdown from '@/components/ui/ExportDropdown';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
@@ -99,35 +99,13 @@ export default function HrSalaryAppraisalPage() {
     }
   };
 
-  const exportButtons =
-    can.export || can.excel_export ? (
-      <div className="d-flex align-items-center gap-1">
-        {can.export && (
-          <AppButton
-            variant="outline-danger"
-            size="sm"
-            icon="solar:document-text-broken"
-            onClick={() => handleExport('pdf')}
-            loading={exportFormat === 'pdf'}
-            disabled={Boolean(exportFormat)}
-          >
-            PDF
-          </AppButton>
-        )}
-        {can.excel_export && (
-          <AppButton
-            variant="outline-success"
-            size="sm"
-            icon="solar:file-spreadsheet-broken"
-            onClick={() => handleExport('excel')}
-            loading={exportFormat === 'excel'}
-            disabled={Boolean(exportFormat)}
-          >
-            Excel
-          </AppButton>
-        )}
-      </div>
-    ) : null;
+  const exportAction = (
+    <ExportDropdown
+      onExport={handleExport}
+      can={can}
+      exportFormat={exportFormat}
+    />
+  );
 
   return (
     <ModuleGuard
@@ -147,7 +125,7 @@ export default function HrSalaryAppraisalPage() {
             canAuditViewModel={can.auditViewModel}
             onCreateClick={createModal.show}
             onOpenHistory={recordActions.modelHistoryModal.show}
-            extraActions={exportButtons}
+            extraActions={exportAction}
           />
 
           {/* Smart Table with flicker-free TanStack Query data */}

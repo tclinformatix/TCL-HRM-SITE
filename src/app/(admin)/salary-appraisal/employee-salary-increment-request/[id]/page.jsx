@@ -93,7 +93,7 @@ export default function EmployeeSalaryIncrementRequestDetailsPage() {
         title={pageTitle}
         subtitle={EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.title}
         status={details?.status_display}
-        backUrl={EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.basePath}
+        fallbackUrl={EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.basePath}
         actions={['edit', 'submit', 'cancel', 'history']}
         record={details}
         can={can}

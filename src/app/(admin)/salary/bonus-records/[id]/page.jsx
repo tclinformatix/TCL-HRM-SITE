@@ -155,7 +155,7 @@ export default function BonusRecordDetailsPage() {
         title={`${employeeName} - ${bonusName}`}
         subtitle={`${BONUS_RECORD_CONFIG.title} • ID: ${employeeId || '—'} • Period: ${payPeriod.period_name || '—'} • Company: ${companyName}`}
         status={details?.status_display || details?.status}
-        backUrl={BONUS_RECORD_CONFIG.basePath}
+        fallbackUrl={BONUS_RECORD_CONFIG.basePath}
         actions={BONUS_RECORD_DETAILS_ACTIONS}
         record={details}
         can={can}

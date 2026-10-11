@@ -177,7 +177,7 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
       <DetailsHeader
         title={companyName}
         subtitle={`${COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.title} • Policy: ${policyPercentage} • Schedule: Day ${day} of ${monthName}`}
-        backUrl={COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.basePath}
+        fallbackUrl={COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.basePath}
         actions={['edit', 'delete', 'history']}
         record={details}
         can={can}

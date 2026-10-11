@@ -42,6 +42,8 @@ export default function DetailsHeader({
   subtitle,
   status,
   backUrl,
+  fallbackUrl,
+  onBack,
   actions = [],
   record = {},
   can = {},
@@ -67,6 +69,20 @@ export default function DetailsHeader({
   const [childModalOpen, setChildModalOpen] = useState(false);
 
   const isBusy = actionLoading || confirmSubmitting;
+
+  // Back Navigation Resolver (Uses global NavigationHistory with fallbackUrl)
+  const resolvedFallbackUrl =
+    fallbackUrl ||
+    (typeof backUrl === 'string' ? backUrl : undefined) ||
+    config?.basePath ||
+    '/';
+  const showBackButton = onBack !== false && backUrl !== false;
+  const handleBackClick =
+    typeof onBack === 'function'
+      ? onBack
+      : typeof backUrl === 'function'
+      ? backUrl
+      : undefined;
 
   // Signatory Resolvers
   const resolvedSignatoryDetails =
@@ -158,10 +174,10 @@ export default function DetailsHeader({
     <div className="page-title-box align-items-center pt-3 pb-2 mb-3">
       <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 w-100">
         <div className="d-flex align-items-center gap-2 min-w-0">
-          {backUrl && (
+          {showBackButton && (
             <BackButton
-              href={typeof backUrl === 'string' ? backUrl : undefined}
-              onClick={typeof backUrl === 'function' ? backUrl : undefined}
+              fallbackUrl={resolvedFallbackUrl}
+              onClick={handleBackClick}
             />
           )}
           <div>

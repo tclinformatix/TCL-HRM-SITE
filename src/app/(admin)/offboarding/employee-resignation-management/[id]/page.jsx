@@ -84,7 +84,7 @@ export default function ResignationDetailsPage() {
         title={`${fullName} - Resignation`}
         subtitle={`${RESIGNATION_CONFIG.title} • ID: ${employeeId || '—'}`}
         status={details?.status_display}
-        backUrl={RESIGNATION_CONFIG.basePath}
+        fallbackUrl={RESIGNATION_CONFIG.basePath}
         actions={['edit', 'submit', 'cancel', 'history']}
         record={details}
         can={can}

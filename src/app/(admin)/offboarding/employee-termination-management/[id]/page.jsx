@@ -83,7 +83,7 @@ export default function TerminationDetailsPage() {
         title={`${fullName} - Termination`}
         subtitle={TERMINATION_CONFIG.title}
         status={details?.status_display}
-        backUrl={TERMINATION_CONFIG.basePath}
+        fallbackUrl={TERMINATION_CONFIG.basePath}
         actions={['edit', 'submit', 'cancel', 'history']}
         record={details}
         can={can}

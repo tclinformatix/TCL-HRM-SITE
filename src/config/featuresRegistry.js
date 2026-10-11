@@ -17,6 +17,7 @@ export const FEATURE_KEYS = {
   EMPLOYEE_SALARY_INCREMENT_MANAGEMENT: 'employee-salary-increment-management',
   EMPLOYEE_SALARY_INCREMENT_REQUEST: 'employee-salary-increment-request',
   HR_SALARY_APPRAISAL: 'hr-salary-appraisal',
+  AUTOMATED_SALARY_APPRAISAL: 'auto-created-appraisals',
 
   // ─── Salary Group (HRM) ─────────────────────────────────────────────────────
   SALARY_GRADE: 'salary-grade',
@@ -139,6 +140,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:chart-square-broken',
     keywords: ['appraisal review', 'evaluation', 'rating', 'salary appraisal'],
     actions: ['view', 'create', 'update', 'delete', 'approve', 'reject', 'submit', 'audit-view', 'audit-view-model', 'export', 'excel_export'],
+  },
+  [FEATURE_KEYS.AUTOMATED_SALARY_APPRAISAL]: {
+    key: FEATURE_KEYS.AUTOMATED_SALARY_APPRAISAL,
+    label: 'Automated Salary Appraisals',
+    url: '/salary-appraisal/automated-salary-appraisal',
+    category: 'Salary Appraisal',
+    parentKey: 'salary-appraisal',
+    icon: 'solar:hand-money-broken',
+    keywords: ['automated appraisal', 'auto appraisal', 'policy appraisal', 'scheduled appraisal'],
+    actions: ['view', 'create', 'update', 'delete', 'approve', 'reject', 'audit-view', 'audit-view-model', 'export', 'excel_export'],
   },
 
   // ─── Salary Group

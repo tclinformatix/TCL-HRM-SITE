@@ -1,262 +1,126 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
-import { useRouter } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+
+import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import useCompanyFilter from '@/hooks/useCompanyFilter';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import useFetchList from '@/hooks/useFetchList';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import SmartTableSection from '@/components/table/SmartTableSection';
+import CrudFilterBar from '@/components/crud/CrudFilterBar';
+import ExportDropdown from '@/components/ui/ExportDropdown';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useCrudList from '@/hooks/useCrudList';
 import { showToast } from '@/utils/toast';
 
+import { AUTOMATED_SALARY_APPRAISAL_CONFIG } from './config/module.config';
 import { automatedSalaryAppraisalApi } from './utils/automatedSalaryAppraisalApi';
-import AutomatedSalaryAppraisalFilters from './components/AutomatedSalaryAppraisalFilters';
 import { useAutomatedSalaryAppraisalTableConfig } from './hooks/useAutomatedSalaryAppraisalTableConfig';
-import {
-    EMPLOYEE_DROPDOWN_CONFIG,
-    APPRAISAL_TYPE_DROPDOWN_CONFIG,
-    APPROVAL_STATUS_DROPDOWN_CONFIG,
-} from './utils/dropdownConfigs';
-
-const FEATURE_NAME = 'auto-created-appraisals';
 
 export default function AutomatedSalaryAppraisalPage() {
-    const router = useRouter();
+  // 1. Declarative RBAC Permissions
+  const { loading: permissionsLoading, can } = useFeaturePermissions(
+    AUTOMATED_SALARY_APPRAISAL_CONFIG
+  );
 
-    // 1. RBAC Permissions
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view',
-        'create',
-        'update',
-        'delete',
-        'approve',
-        'reject',
-        'audit-view',
-        'audit-view-model',
-        'export',
-        'excel_export',
-    ]);
+  // 2. Universal CRUD List Engine (handles company scoping, URL filters, pagination, caching)
+  const crud = useCrudList(
+    AUTOMATED_SALARY_APPRAISAL_CONFIG,
+    automatedSalaryAppraisalApi
+  );
 
-    // 2. Global Company Filter Context
-    const {
-        companies,
-        companyId: company,
-        loading: companyLoading,
-        handleCompanyChange,
-    } = useCompanyFilter(async () => {
-        const res = await automatedSalaryAppraisalApi.getUtils({ static: 'true' });
-        return res?.companies || [];
-    });
+  // 3. Actions & Modals
+  const [exportFormat, setExportFormat] = useState(null);
 
-    // 3. Static Utilities (Appraisal types & Approval status)
-    const [staticUtils, setStaticUtils] = useState({
-        appraisalTypeOptions: [],
-        approvalStatusOptions: [],
-    });
+  const recordActions = useRecordActions({
+    modelName: AUTOMATED_SALARY_APPRAISAL_CONFIG.modelName,
+    basePath: AUTOMATED_SALARY_APPRAISAL_CONFIG.basePath,
+    selectedCompany: crud.company,
+    historyApiFn: automatedSalaryAppraisalApi.getHistory,
+    modelHistoryApiFn: automatedSalaryAppraisalApi.getModelHistory,
+    recordLabel: (row) =>
+      row?.employee_details?.employee_full_name ||
+      row?.employee_details?.employee_id ||
+      'Automated Appraisal',
+  });
 
-    useEffect(() => {
-        const loadStaticUtils = async () => {
-            try {
-                const res = await automatedSalaryAppraisalApi.getUtils({ static: 'true' });
-                const formatAppraisalType = (val, lbl) => {
-                    const text = String(lbl || val || '').toLowerCase();
-                    return text.charAt(0).toUpperCase() + text.slice(1);
-                };
-                const appraisalTypeOptions = Object.entries(res?.appraisal_types || {}).map(([val, lbl]) => ({
-                    value: val,
-                    label: formatAppraisalType(val, lbl),
-                }));
-                const approvalStatusOptions = Object.entries(res?.approval_status || {}).map(([val, lbl]) => ({
-                    value: val,
-                    label: lbl,
-                }));
-                setStaticUtils({
-                    appraisalTypeOptions,
-                    approvalStatusOptions,
-                });
-            } catch (err) {
-                console.error('[AutomatedSalaryAppraisalPage] Failed to fetch static utils:', err);
-            }
-        };
-        loadStaticUtils();
-    }, []);
+  const { columns, actions } = useAutomatedSalaryAppraisalTableConfig({
+    can,
+    onView: recordActions.handleView,
+    onHistory: recordActions.recordHistoryModal.show,
+  });
 
-    // 4. Cascading Dropdowns & URL Synchronization
-    const dropdownConfig = useMemo(
-        () => ({
-            company: {
-                value: company,
-                queryParamKey: 'company_id',
-            },
-            employee: {
-                ...EMPLOYEE_DROPDOWN_CONFIG,
-                dependsOn: 'company',
-            },
-            appraisal_type: {
-                ...APPRAISAL_TYPE_DROPDOWN_CONFIG,
-                options: staticUtils.appraisalTypeOptions,
-            },
-            approval_status: {
-                ...APPROVAL_STATUS_DROPDOWN_CONFIG,
-                options: staticUtils.approvalStatusOptions,
-            },
-        }),
-        [company, staticUtils.appraisalTypeOptions, staticUtils.approvalStatusOptions]
-    );
+  const handleExport = async (format) => {
+    if (!crud.company) {
+      showToast('Please select a company to export reports.', 'warning');
+      return;
+    }
+    setExportFormat(format);
+    try {
+      const params = {
+        company_id: crud.company,
+        ...(crud.activeFilters || {}),
+        search: crud.searchText || '',
+      };
+      if (format === 'pdf') {
+        await automatedSalaryAppraisalApi.exportPdf(params);
+      } else {
+        await automatedSalaryAppraisalApi.exportExcel(params);
+      }
+      showToast(`Exported ${format.toUpperCase()} report successfully.`, 'success');
+    } catch (err) {
+      console.error('Failed to export report:', err);
+      showToast(err.message || `Failed to export ${format.toUpperCase()} report`, 'danger');
+    } finally {
+      setExportFormat(null);
+    }
+  };
 
-    const {
-        appliedFilters,
-        fields,
-        handleFilterChange,
-        handleClearFilters,
-        searchText,
-        setSearchText,
-        pageNo,
-        pageSize,
-        activeFilters,
-        activeFilterCount,
-        patchUrl,
-    } = useDependencyDropdowns(automatedSalaryAppraisalApi.getUtils, dropdownConfig, {
-        defaultPageSize: 20,
-    });
+  const exportAction = (
+    <ExportDropdown
+      onExport={handleExport}
+      can={can}
+      exportFormat={exportFormat}
+    />
+  );
 
-    // 5. Paginated List Fetching
-    const {
-        dataList,
-        pagination,
-        loading: tableLoading,
-        apiError,
-        setApiError,
-        fetchList,
-    } = useFetchList(automatedSalaryAppraisalApi.get, {
-        companyId: company,
-        page: pageNo,
-        pageSize: pageSize,
-        filters: activeFilters,
-        passAsObject: true,
-        autoFetch: !companyLoading && Boolean(company),
-    });
+  return (
+    <ModuleGuard
+      config={AUTOMATED_SALARY_APPRAISAL_CONFIG}
+      can={can}
+      loading={permissionsLoading || crud.companyLoading}
+      apiError={crud.apiError}
+    >
+      <PageTitle title={AUTOMATED_SALARY_APPRAISAL_CONFIG.title} />
 
-    // 6. Record Actions Orchestration
-    const recordActions = useRecordActions({
-        modelName: 'Automated Salary Appraisal',
-        basePath: '/salary-appraisal/automated-salary-appraisal',
-        selectedCompany: company,
-        historyApiFn: automatedSalaryAppraisalApi.getHistory,
-        modelHistoryApiFn: automatedSalaryAppraisalApi.getModelHistory,
-        recordLabel: (row) =>
-            row?.employee_details?.employee_full_name ||
-            row?.employee_details?.employee_id ||
-            'Appraisal Record',
-    });
+      <Row>
+        <Col xl={12}>
+          {/* Declarative Filter Bar */}
+          <CrudFilterBar
+            {...crud.filterProps}
+            canCreate={false}
+            canAuditViewModel={can.auditViewModel}
+            onOpenHistory={recordActions.modelHistoryModal.show}
+            extraActions={exportAction}
+          />
 
-    const handleViewRecord = useCallback(
-        (row) => {
-            if (!row?.id) return;
-            router.push(`/salary-appraisal/automated-salary-appraisal/${row.id}`);
-        },
-        [router]
-    );
+          {/* Smart Table with flicker-free TanStack Query data */}
+          <SmartTableSection
+            title="Automated Appraisal Records"
+            titleIcon={AUTOMATED_SALARY_APPRAISAL_CONFIG.icon}
+            columns={columns}
+            actions={actions}
+            can={can}
+            onRowClick={recordActions.handleView}
+            rowClassName="entity-list-row cursor-pointer"
+            emptyText="No automated appraisal records found."
+            {...crud.tableProps}
+          />
+        </Col>
+      </Row>
 
-    // List view exposes strictly View Details and Record Audit History
-    const { columns, actions } = useAutomatedSalaryAppraisalTableConfig({
-        can,
-        onView: handleViewRecord,
-        onHistory: recordActions.recordHistoryModal.show,
-    });
-
-    // 7. Export Flow (List Page only)
-    const [exportFormat, setExportFormat] = useState(null);
-
-    const handleExport = async (format) => {
-        if (!company) {
-            showToast('Please select a company to export reports.', 'warning');
-            return;
-        }
-        setExportFormat(format);
-        try {
-            const params = {
-                company_id: company,
-                ...(activeFilters || {}),
-                search: searchText || '',
-            };
-            if (format === 'pdf') {
-                await automatedSalaryAppraisalApi.exportPdf(params);
-            } else {
-                await automatedSalaryAppraisalApi.exportExcel(params);
-            }
-            showToast(`Exported ${format.toUpperCase()} report successfully.`, 'success');
-        } catch (err) {
-            console.error('Failed to export report:', err);
-            showToast(err.message || `Failed to export ${format.toUpperCase()} report`, 'danger');
-        } finally {
-            setExportFormat(null);
-        }
-    };
-
-    return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || companyLoading}
-                subName="Salary Appraisal"
-                title="Automated Salary Appraisals"
-            >
-                <PageTitle title="Automated Salary Appraisals" />
-
-                <Row>
-                    <Col xl={12}>
-                        <AutomatedSalaryAppraisalFilters
-                            companyOptions={companies}
-                            company={company}
-                            onCompanyChange={handleCompanyChange}
-                            fields={fields}
-                            onFilterChange={handleFilterChange}
-                            onResetFilters={handleClearFilters}
-                            appraisalTypeOptions={staticUtils.appraisalTypeOptions}
-                            approvalStatusOptions={staticUtils.approvalStatusOptions}
-                            activeFilterCount={activeFilterCount}
-                            appliedFilters={appliedFilters}
-                            canAuditViewModel={can.auditViewModel}
-                            canExport={can.export}
-                            canExcelExport={can.excelExport || can.excel_export}
-                            exportFormat={exportFormat}
-                            onExport={handleExport}
-                            onOpenHistory={recordActions.modelHistoryModal.show}
-                        />
-
-                        <SmartTableSection
-                            title="Automated Appraisal Records"
-                            titleIcon="solar:hand-money-broken"
-                            data={dataList}
-                            columns={columns}
-                            actions={actions}
-                            can={can}
-                            pagination={pagination}
-                            tableLoading={tableLoading}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
-                            searchPlaceholder="search by name, employee id"
-                            pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-                            onPageChange={(p) => patchUrl({ page: String(p) })}
-                            company={company}
-                            onRowClick={handleViewRecord}
-                            rowClassName="entity-list-row cursor-pointer"
-                            emptyText="No automated salary appraisal records found."
-                        />
-                    </Col>
-                </Row>
-
-                {/* Global Action Modals (Record History & Model History) */}
-                <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
-    );
+      {/* Global Action Modals (Record History & Model History) */}
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleGuard>
+  );
 }

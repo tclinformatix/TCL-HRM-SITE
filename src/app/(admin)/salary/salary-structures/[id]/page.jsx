@@ -495,7 +495,7 @@ export default function SalaryStructureDetailsPage() {
           title={details?.structure_name || 'Salary Structure'}
           subtitle={`Grade: ${details?.salary_grade_details?.grade_name || '—'} • Company: ${details?.company_details?.name || '—'}`}
           status={details?.is_active ? 'ACTIVE' : 'INACTIVE'}
-          backUrl={SALARY_STRUCTURE_CONFIG.basePath}
+          fallbackUrl={SALARY_STRUCTURE_CONFIG.basePath}
           actions={SALARY_STRUCTURE_DETAILS_ACTIONS}
           record={details}
           can={can}

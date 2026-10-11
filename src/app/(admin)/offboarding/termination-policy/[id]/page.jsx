@@ -84,7 +84,7 @@ export default function TerminationPolicyDetailsPage() {
       <DetailsHeader
         title={policyTitle}
         subtitle={TERMINATION_POLICY_CONFIG.title}
-        backUrl={TERMINATION_POLICY_CONFIG.basePath}
+        fallbackUrl={TERMINATION_POLICY_CONFIG.basePath}
         actions={['edit', 'delete', 'history']}
         record={details}
         can={can}
