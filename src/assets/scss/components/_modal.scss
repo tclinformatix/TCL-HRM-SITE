@@ -30,13 +30,114 @@
   margin-top: 0;
 }
 
+// Flex containers inside modal content (form and div wrappers)
 .modal-content {
-  form {
+  form,
+  .app-modal-wrapper,
+  > div:not(.modal-header):not(.modal-footer) {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
-    max-height: inherit;
+    overflow: hidden;
+  }
+}
+
+// ── AppModal & Global Modal Scrollbar Styling ──────────────────
+.app-modal {
+  .modal-dialog {
+    max-height: calc(100vh - var(--bs-modal-margin, 1.75rem) * 2);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .modal-content {
+    max-height: calc(100vh - var(--bs-modal-margin, 1.75rem) * 2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .modal-header {
+    flex-shrink: 0;
+  }
+
+  .modal-footer {
+    flex-shrink: 0;
+  }
+
+  .modal-body,
+  .app-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--bs-border-color, #cbd5e1) transparent;
+
+    &::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: var(--bs-border-color, #cbd5e1);
+      border-radius: 4px;
+
+      &:hover {
+        background: var(--bs-secondary-color, #94a3b8);
+      }
+    }
+  }
+}
+
+// Support custom scrollbar for any scrollable modal
+.modal-dialog-scrollable {
+  .modal-body {
+    scrollbar-width: thin;
+    scrollbar-color: var(--bs-border-color, #cbd5e1) transparent;
+
+    &::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: var(--bs-border-color, #cbd5e1);
+      border-radius: 4px;
+
+      &:hover {
+        background: var(--bs-secondary-color, #94a3b8);
+      }
+    }
+  }
+}
+
+// Dark mode scrollbars
+html[data-bs-theme='dark'] {
+  .app-modal,
+  .modal-dialog-scrollable {
+    .modal-body,
+    .app-modal-body {
+      scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+
+      &::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.2);
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.35);
+        }
+      }
+    }
   }
 }
 

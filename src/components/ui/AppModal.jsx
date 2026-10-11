@@ -30,6 +30,7 @@ const AppModal = ({
   extraRight = null,
   className = '',
   bodyClassName = '',
+  bodyStyle = {},
   dialogClassName = '',
   scrollable = true,
   animation = true,
@@ -94,7 +95,11 @@ const AppModal = ({
   )
 
   const modalBody = (
-    <Modal.Body className={bodyClassName} {...guideAnchor(guideId)}>
+    <Modal.Body
+      className={['app-modal-body', bodyClassName].filter(Boolean).join(' ')}
+      style={{ overflowY: 'auto', ...bodyStyle }}
+      {...guideAnchor(guideId)}
+    >
       {loading ? (
         <div className="d-flex flex-column align-items-center justify-content-center py-5 my-3 text-center">
           <div
@@ -170,12 +175,19 @@ const AppModal = ({
         </Modal.Title>
       </Modal.Header>
       {onSubmit ? (
-        <Form onSubmit={handleFormSubmit} onKeyDown={handleKeyDown}>
+        <Form
+          onSubmit={handleFormSubmit}
+          onKeyDown={handleKeyDown}
+          className="app-modal-wrapper d-flex flex-column flex-grow-1 overflow-hidden"
+        >
           {modalBody}
           {modalFooter}
         </Form>
       ) : (
-        <div onKeyDown={handleKeyDown}>
+        <div
+          onKeyDown={handleKeyDown}
+          className="app-modal-wrapper d-flex flex-column flex-grow-1 overflow-hidden"
+        >
           {modalBody}
           {modalFooter}
         </div>
