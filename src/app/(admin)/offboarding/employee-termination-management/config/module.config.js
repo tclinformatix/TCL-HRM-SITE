@@ -10,7 +10,6 @@ export const TERMINATION_CONFIG = defineModuleConfig(
   {
     modelName: 'Termination Record',
     apiBasePath: '/api/employee/employee/employee-termination-management',
-    isHrm: true,
     filterKeys: ['employee', 'termination_type', 'termination_reason', 'notice_period_type', 'status'],
     search: {
       param: 'search',

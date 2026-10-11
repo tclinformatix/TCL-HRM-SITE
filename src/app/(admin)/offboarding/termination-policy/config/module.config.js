@@ -9,7 +9,6 @@ export const TERMINATION_POLICY_CONFIG = defineModuleConfig(
   {
     modelName: 'Termination Policy',
     apiBasePath: '/api/employee/employee/company-termination-policy-settings',
-    isHrm: false,
     filterKeys: [],
     search: {
       param: 'search',

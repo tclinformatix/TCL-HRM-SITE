@@ -3,185 +3,225 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 
-export const useBonusTypesTableConfig = ({
-    can = {},
-    onView,
-    onHistory,
-}) => {
-    const columns = useMemo(
-        () => [
+export function useBonusTypesTableConfig({
+  can = {},
+  onView,
+  onEdit,
+  onHistory,
+  onDelete,
+} = {}) {
+  const columns = useMemo(
+    () => [
+      {
+        key: 'bonus_code',
+        label: 'Code',
+        copyable: true,
+        headerClassName: 'text-center',
+        className: 'text-center',
+        render: (value, row) => {
+          const code = value || row?.bonus_code;
+          return code ? (
+            <span className="badge bg-light text-dark border font-monospace fs-12 px-2 py-1">
+              {code}
+            </span>
+          ) : (
+            <span className="text-muted fs-12 font-monospace">—</span>
+          );
+        },
+      },
+      {
+        key: 'bonus_name',
+        label: 'Bonus Name',
+        headerClassName: 'text-start',
+        className: 'text-start',
+        render: (value, row) => (
+          <span className="fw-semibold text-dark fs-13">
+            {value || row?.bonus_name || '—'}
+          </span>
+        ),
+      },
+      {
+        key: 'calculation_type',
+        label: 'Calculation Type',
+        headerClassName: 'text-start',
+        className: 'text-start',
+        render: (value, row) => {
+          const type = value || row?.calculation_type;
+          const display =
+            row?.calculation_type_display ||
+            (type === 'FIXED'
+              ? 'Fixed Amount'
+              : type === 'PERCENTAGE'
+              ? 'Percentage of Salary'
+              : type === 'PERFORMANCE'
+              ? 'Performance Based'
+              : type || '—');
 
-            {
-                key: 'bonus_code',
-                label: 'Bonus Code',
-                copyable: true,
-                render: (value, row) => {
-                    const record = row || {};
-                    const code = value || record.bonus_code;
-                    if (!code) return <span className="text-muted">—</span>;
-                    return (
-                        <span className="badge bg-light text-dark border font-monospace fs-11 px-2 py-1">
-                            {code}
-                        </span>
-                    );
-                },
-            },
-            {
-                key: 'bonus_name',
-                label: 'Bonus Name',
-                render: (value, row) => {
-                    const record = row || {};
-                    const name = value || record.bonus_name || '—';
-                    return <span className="fw-semibold text-primary">{name}</span>;
-                },
-            },
-            {
-                key: 'calculation_type',
-                label: 'Calculation Type',
-                render: (value, row) => {
-                    const record = row || {};
-                    const type = value || record.calculation_type;
-                    const display = record.calculation_type_display || (
-                        type === 'FIXED' ? 'Fixed Amount' :
-                            type === 'PERCENTAGE' ? 'Percentage of Salary' :
-                                type === 'PERFORMANCE' ? 'Performance Based' :
-                                    type || '—'
-                    );
+          let badgeClass = 'bg-primary-subtle text-primary border-primary-subtle';
+          let iconName = 'solar:calculator-minimalistic-broken';
 
-                    let badgeClass = 'bg-primary-subtle text-primary border-primary-subtle';
-                    let iconName = 'solar:calculator-minimalistic-broken';
+          if (type === 'FIXED') {
+            badgeClass = 'bg-info-subtle text-info border border-info-subtle';
+            iconName = 'solar:tag-price-broken';
+          } else if (type === 'PERCENTAGE') {
+            badgeClass = 'bg-primary-subtle text-primary border border-primary-subtle';
+            iconName = 'solar:pie-chart-2-broken';
+          } else if (type === 'PERFORMANCE') {
+            badgeClass = 'bg-warning-subtle text-warning border border-warning-subtle';
+            iconName = 'solar:chart-square-broken';
+          }
 
-                    if (type === 'FIXED') {
-                        badgeClass = 'bg-info-subtle text-info border-info-subtle';
-                        iconName = 'solar:tag-price-broken';
-                    } else if (type === 'PERCENTAGE') {
-                        badgeClass = 'bg-primary-subtle text-primary border-primary-subtle';
-                        iconName = 'solar:pie-chart-2-broken';
-                    } else if (type === 'PERFORMANCE') {
-                        badgeClass = 'bg-warning-subtle text-warning border-warning-subtle';
-                        iconName = 'solar:chart-square-broken';
-                    }
+          return (
+            <span className={`badge border fs-12 px-2 py-1 d-inline-flex align-items-center gap-1 ${badgeClass}`}>
+              <IconifyIcon icon={iconName} className="fs-13" />
+              {display}
+            </span>
+          );
+        },
+      },
+      {
+        key: 'value_display',
+        label: 'Amount / Rate',
+        align: 'end',
+        headerClassName: 'text-end',
+        className: 'text-end',
+        render: (_val, row) => {
+          const type = row?.calculation_type;
 
-                    return (
-                        <span className={`badge border fs-12 px-2 py-1 d-inline-flex align-items-center gap-1 ${badgeClass}`}>
-                            <IconifyIcon icon={iconName} className="fs-13" />
-                            {display}
-                        </span>
-                    );
-                },
-            },
-            {
-                key: 'value_display',
-                label: 'Amount / Rate',
-                render: (_val, row) => {
-                    const record = row || {};
-                    const type = record.calculation_type;
+          if (type === 'FIXED') {
+            const amt = row?.default_amount;
+            if (amt === undefined || amt === null || amt === '') return '—';
+            const num = Number(amt);
+            return (
+              <span className="fw-semibold text-dark font-monospace fs-13">
+                {row?.amount_display ? `৳${row.amount_display}` : !isNaN(num) ? formatCurrency(num) : amt}
+              </span>
+            );
+          }
 
-                    if (type === 'FIXED') {
-                        const amount = record.default_amount;
-                        return (
-                            <span className="fw-semibold text-dark font-monospace fs-13">
-                                {record.amount_display ? `৳${record.amount_display}` : formatCurrency(amount)}
-                            </span>
-                        );
-                    }
+          if (type === 'PERCENTAGE') {
+            const pct = row?.percentage;
+            if (pct !== null && pct !== undefined && pct !== '') {
+              return (
+                <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace fs-12 px-2 py-1">
+                  {pct}% of salary
+                </span>
+              );
+            }
+            return <span className="text-muted">—</span>;
+          }
 
-                    if (type === 'PERCENTAGE') {
-                        const pct = record.percentage;
-                        if (pct !== null && pct !== undefined && pct !== '') {
-                            return (
-                                <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace fs-12 px-2 py-1">
-                                    {pct}% of salary
-                                </span>
-                            );
-                        }
-                        return <span className="text-muted">—</span>;
-                    }
+          if (type === 'PERFORMANCE') {
+            if (row?.default_amount) {
+              const num = Number(row.default_amount);
+              return (
+                <span className="fw-semibold text-dark font-monospace fs-13">
+                  {row?.amount_display ? `৳${row.amount_display}` : !isNaN(num) ? formatCurrency(num) : row.default_amount}
+                </span>
+              );
+            }
+            return <span className="text-muted fst-italic fs-12">Performance Based</span>;
+          }
 
-                    if (type === 'PERFORMANCE') {
-                        if (record.default_amount) {
-                            return (
-                                <span className="fw-semibold text-dark font-monospace fs-13">
-                                    {record.amount_display ? `৳${record.amount_display}` : formatCurrency(record.default_amount)}
-                                </span>
-                            );
-                        }
-                        return <span className="text-muted fst-italic fs-12">Performance Based</span>;
-                    }
+          return <span className="text-muted">—</span>;
+        },
+      },
+      {
+        key: 'is_taxable',
+        label: 'Tax Treatment',
+        align: 'center',
+        headerClassName: 'text-center',
+        className: 'text-center',
+        render: (value, row) => {
+          const isTaxable = value !== undefined ? Boolean(value) : Boolean(row?.is_taxable);
+          return (
+            <span
+              className={`badge ${
+                isTaxable
+                  ? 'bg-warning-subtle text-warning border border-warning-subtle'
+                  : 'bg-light text-secondary border'
+              } px-2 py-1 fs-12 fw-medium`}
+            >
+              {isTaxable ? 'Taxable' : 'Non-Taxable'}
+            </span>
+          );
+        },
+      },
+      {
+        key: 'is_recurring',
+        label: 'Recurrence',
+        align: 'center',
+        headerClassName: 'text-center',
+        className: 'text-center',
+        render: (value, row) => {
+          const isRecurring = value !== undefined ? Boolean(value) : Boolean(row?.is_recurring);
+          return (
+            <span
+              className={`badge ${
+                isRecurring
+                  ? 'bg-success-subtle text-success border border-success-subtle'
+                  : 'bg-light text-muted border'
+              } px-2 py-1 fs-12 fw-medium`}
+            >
+              {isRecurring ? 'Recurring' : 'One-Time'}
+            </span>
+          );
+        },
+      },
+      {
+        key: 'is_active',
+        label: 'Status',
+        align: 'center',
+        headerClassName: 'text-center',
+        className: 'text-center',
+        render: (value, row) => {
+          const active = value !== undefined ? Boolean(value) : Boolean(row?.is_active);
+          return <StatusBadge value={active ? 'ACTIVE' : 'INACTIVE'} />;
+        },
+      },
+    ],
+    []
+  );
 
-                    return <span className="text-muted">—</span>;
-                },
-            },
-            {
-                key: 'is_taxable',
-                label: 'Tax Treatment',
-                render: (value, row) => {
-                    const record = row || {};
-                    const isTaxable = value !== undefined ? value : record.is_taxable;
-                    return isTaxable ? (
-                        <span className="badge bg-warning-subtle text-warning border border-warning-subtle fs-12 px-2 py-1 d-inline-flex align-items-center gap-1">
-                            <IconifyIcon icon="solar:shield-warning-broken" />
-                            Taxable
-                        </span>
-                    ) : (
-                        <span className="badge bg-light text-secondary border fs-12 px-2 py-1">
-                            Non-Taxable
-                        </span>
-                    );
-                },
-            },
-            {
-                key: 'is_recurring',
-                label: 'Recurrence',
-                render: (value, row) => {
-                    const record = row || {};
-                    const isRecurring = value !== undefined ? value : record.is_recurring;
-                    return isRecurring ? (
-                        <span className="badge bg-success-subtle text-success border border-success-subtle fs-12 px-2 py-1 d-inline-flex align-items-center gap-1">
-                            <IconifyIcon icon="solar:restart-broken" />
-                            Recurring
-                        </span>
-                    ) : (
-                        <span className="badge bg-light text-muted border fs-12 px-2 py-1">
-                            One-Time
-                        </span>
-                    );
-                },
-            },
-            {
-                key: 'is_active',
-                label: 'Status',
-                render: (value, row) => {
-                    const record = row || {};
-                    const isActive = value !== undefined ? value : record.is_active;
-                    return <StatusBadge value={isActive ? 'active' : 'inactive'} />;
-                },
-            },
-        ],
-        []
-    );
+  const actions = useMemo(
+    () => [
+      {
+        key: 'view',
+        label: 'View Details',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        visible: can.view !== false,
+        onClick: (row) => onView?.(row),
+      },
+      {
+        key: 'edit',
+        label: 'Edit Bonus Type',
+        icon: 'solar:pen-2-broken',
+        variant: 'soft-warning',
+        visible: (row) => row?.can_edit !== false && can.update !== false,
+        onClick: (row) => onEdit?.(row),
+      },
+      {
+        key: 'history',
+        label: 'Record Audit History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: can.auditView !== false || can.auditViewModel !== false,
+        onClick: (row) => onHistory?.(row),
+      },
+      {
+        key: 'delete',
+        label: 'Delete Bonus Type',
+        icon: 'solar:trash-bin-trash-broken',
+        variant: 'soft-danger',
+        visible: (row) => row?.can_delete !== false && can.delete !== false,
+        onClick: (row) => onDelete?.(row),
+      },
+    ],
+    [can, onView, onEdit, onHistory, onDelete]
+  );
 
-    // Row Actions: View Details and Record History
-    // (Edit and Delete are intentionally excluded from the List Page per specifications,
-    // they are auto-rendered on the Details Page using DetailsPageHeader / DetailsActionsRenderer)
-    const actions = useMemo(
-        () => [
-            {
-                key: 'view',
-                label: 'View Details',
-                icon: 'solar:eye-broken',
-                onClick: (row) => onView?.(row),
-            },
-            {
-                key: 'history',
-                visible: can.auditView,
-                onClick: (row) => onHistory?.(row),
-            },
-        ],
-        [can, onView, onHistory]
-    );
-
-    return { columns, actions };
-};
+  return { columns, actions };
+}
 
 export default useBonusTypesTableConfig;

@@ -9,7 +9,6 @@ export const SALARY_GRADE_CONFIG = defineModuleConfig(
   {
     modelName: 'Salary Grade',
     apiBasePath: '/api/service_payroll/salary-grades',
-    isHrm: false,
     filterKeys: ['is_active'],
     search: {
       param: 'search',

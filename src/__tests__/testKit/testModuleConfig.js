@@ -28,6 +28,11 @@ export function testModuleConfig(moduleConfig) {
       expect(moduleConfig.modelName).toBeDefined();
       expect(moduleConfig.title).toBeDefined();
     });
+
+    it('aligns isHrm flag with canonical features registry', () => {
+      const canonicalIsHrm = FEATURES_REGISTRY[featureKey]?.isHrm ?? false;
+      expect(Boolean(moduleConfig.isHrm)).toBe(Boolean(canonicalIsHrm));
+    });
   });
 }
 

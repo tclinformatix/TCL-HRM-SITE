@@ -9,7 +9,6 @@ export const SALARY_ALLOWANCE_CONFIG = defineModuleConfig(
   {
     modelName: 'Salary Allowance Type',
     apiBasePath: '/api/service_payroll/allowance-types',
-    isHrm: false,
     filterKeys: ['calculation_type', 'is_taxable', 'is_mandatory', 'is_active'],
     search: {
       param: 'search',

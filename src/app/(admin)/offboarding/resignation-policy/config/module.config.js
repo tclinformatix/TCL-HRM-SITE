@@ -9,7 +9,6 @@ export const RESIGNATION_POLICY_CONFIG = defineModuleConfig(
   {
     modelName: 'Resignation Policy',
     apiBasePath: '/api/employee/employee/company-resignation-policy-settings',
-    isHrm: false,
     filterKeys: [],
     search: {
       param: 'search',

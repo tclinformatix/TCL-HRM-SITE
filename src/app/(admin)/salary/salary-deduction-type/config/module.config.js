@@ -9,7 +9,6 @@ export const SALARY_DEDUCTION_CONFIG = defineModuleConfig(
   {
     modelName: 'Salary Deduction Type',
     apiBasePath: '/api/service_payroll/deduction-types',
-    isHrm: false,
     filterKeys: ['category', 'calculation_type', 'is_mandatory', 'is_active'],
     search: {
       param: 'search',

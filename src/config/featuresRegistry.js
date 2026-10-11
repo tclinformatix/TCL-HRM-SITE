@@ -1,30 +1,49 @@
 /**
  * Master Features Registry
  * Single source of truth for all module permissions, routes, titles, and search metadata.
+ * Domain separation: HRM modules vs ERP modules.
  */
 
 export const FEATURE_KEYS = {
-  // ─── Offboarding Group ──────────────────────────────────────────────────────
+  // ─── Offboarding Group (HRM) ────────────────────────────────────────────────
   EMPLOYEE_RESIGNATION_MANAGEMENT: 'employee-resignation-management',
   EMPLOYEE_RESIGNATION_REQUEST: 'employee-resignation-request',
   EMPLOYEE_TERMINATION_MANAGEMENT: 'employee-termination-management',
   RESIGNATION_POLICY: 'company-resignation-policy-settings',
   TERMINATION_POLICY: 'company-termination-policy-settings',
 
-  // ─── Salary Appraisal Group ─────────────────────────────────────────────────
+  // ─── Salary Appraisal Group (HRM) ───────────────────────────────────────────
   EMPLOYEE_SALARY_INCREMENT_MANAGEMENT: 'employee-salary-increment-management',
   HR_SALARY_APPRAISAL: 'hr-salary-appraisal',
 
-  // ─── Salary Group ───────────────────────────────────────────────────────────
+  // ─── Salary Group (HRM) ─────────────────────────────────────────────────────
   SALARY_GRADE: 'salary-grade',
   SALARY_ALLOWANCE_TYPE: 'salary-allowance-type',
   SALARY_DEDUCTION_TYPE: 'salary-deduction-type',
+  BONUS_TYPE: 'bonus-types',
 };
 
 export const FEATURES = FEATURE_KEYS;
 
-export const FEATURES_REGISTRY = {
-  // ─── Offboarding Group ──────────────────────────────────────────────────────
+/**
+ * Helper to automatically tag feature descriptors with domain flags (HRM vs ERP).
+ * Ensures developers never need to manually specify isHrm in individual module configs or features.
+ */
+function defineFeatureGroup(isHrm, features) {
+  return Object.fromEntries(
+    Object.entries(features).map(([key, feature]) => [
+      key,
+      {
+        ...feature,
+        isHrm,
+      },
+    ])
+  );
+}
+
+// ─── HRM Modules Group (isHrm = true) ─────────────────────────────────────────
+export const HRM_FEATURES = defineFeatureGroup(true, {
+  // ─── Offboarding Group
   [FEATURE_KEYS.EMPLOYEE_RESIGNATION_MANAGEMENT]: {
     key: FEATURE_KEYS.EMPLOYEE_RESIGNATION_MANAGEMENT,
     label: 'Employee Resignation Management',
@@ -32,7 +51,6 @@ export const FEATURES_REGISTRY = {
     category: 'Offboarding',
     parentKey: 'offboarding',
     icon: 'solar:user-cross-broken',
-    isHrm: true,
     keywords: ['resignation', 'offboarding', 'exit', 'quit', 'notice period'],
     actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
   },
@@ -43,7 +61,6 @@ export const FEATURES_REGISTRY = {
     category: 'Offboarding',
     parentKey: 'offboarding',
     icon: 'solar:user-cross-broken',
-    isHrm: true,
     keywords: ['my resignation', 'resignation request', 'quit', 'notice period', 'offboarding'],
     actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
   },
@@ -54,7 +71,6 @@ export const FEATURES_REGISTRY = {
     category: 'Offboarding',
     parentKey: 'offboarding',
     icon: 'solar:user-block-broken',
-    isHrm: true,
     keywords: ['termination', 'fire', 'dismiss', 'layoff', 'severance'],
     actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
   },
@@ -79,7 +95,7 @@ export const FEATURES_REGISTRY = {
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
 
-  // ─── Salary Appraisal Group ─────────────────────────────────────────────────
+  // ─── Salary Appraisal Group
   [FEATURE_KEYS.EMPLOYEE_SALARY_INCREMENT_MANAGEMENT]: {
     key: FEATURE_KEYS.EMPLOYEE_SALARY_INCREMENT_MANAGEMENT,
     label: 'Employee Salary Increment Management',
@@ -101,7 +117,7 @@ export const FEATURES_REGISTRY = {
     actions: ['view', 'create', 'update', 'submit', 'audit-view'],
   },
 
-  // ─── Salary Group ───────────────────────────────────────────────────────────
+  // ─── Salary Group
   [FEATURE_KEYS.SALARY_GRADE]: {
     key: FEATURE_KEYS.SALARY_GRADE,
     label: 'Salary Grades',
@@ -132,6 +148,27 @@ export const FEATURES_REGISTRY = {
     keywords: ['deduction', 'tax', 'statutory', 'insurance', 'loan', 'salary deduction'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
+  [FEATURE_KEYS.BONUS_TYPE]: {
+    key: FEATURE_KEYS.BONUS_TYPE,
+    label: 'Bonus Types',
+    url: '/salary/bonus-types',
+    category: 'Salary',
+    parentKey: 'salary',
+    icon: 'solar:gift-broken',
+    keywords: ['bonus', 'incentive', 'performance', 'festival bonus', 'salary bonus'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+});
+
+// ─── ERP Modules Group (isHrm = false) ─────────────────────────────────────────
+export const ERP_FEATURES = defineFeatureGroup(false, {
+  // When ERP modules (accounting, requisition, project management, etc.) are refactored, register here.
+});
+
+// ─── Master Unified Registry ──────────────────────────────────────────────────
+export const FEATURES_REGISTRY = {
+  ...HRM_FEATURES,
+  ...ERP_FEATURES,
 };
 
 /**

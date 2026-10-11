@@ -10,7 +10,6 @@ export const MY_RESIGNATION_CONFIG = defineModuleConfig(
   {
     modelName: 'Resignation Request',
     apiBasePath: '/api/employee/employee/employee-resignation-requests',
-    isHrm: true,
     filterKeys: ['status'],
     search: {
       param: 'search',

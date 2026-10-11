@@ -83,22 +83,22 @@ src/app/(admin)/<category>/<module-name>/
      MY_MODULE: 'my-module-name',
    };
 
-   export const FEATURES_REGISTRY = {
+   // Register in HRM_FEATURES (automatically gets isHrm: true) or ERP_FEATURES (isHrm: false)
+   export const HRM_FEATURES = defineFeatureGroup(true, {
      [FEATURE_KEYS.MY_MODULE]: {
        key: FEATURE_KEYS.MY_MODULE,
        label: 'My Module Title',
        url: '/my-category/my-module-name',
        category: 'My Category',
        parentKey: 'my-category',
-       isHrm: true, // Set to true if this is an HRM module (routes approvals to HRM backend)
        icon: 'solar:document-text-broken',
        keywords: ['search', 'keywords'],
        actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view'],
      },
-   };
+   });
    ```
 
-2. Create `config/module.config.js`:
+2. Create `config/module.config.js` (`isHrm` is automatically inherited from the registry — never pass it manually!):
    ```javascript
    import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
 
@@ -107,7 +107,6 @@ src/app/(admin)/<category>/<module-name>/
      {
        modelName: 'My Entity Name',
        apiBasePath: '/api/my-category/my-module-endpoint',
-       isHrm: true, // Must match whether this is HRM
        filterKeys: ['employee', 'status'], // Automatically generates cascading filter bar
        search: {
          param: 'search',

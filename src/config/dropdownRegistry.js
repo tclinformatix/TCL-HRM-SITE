@@ -83,6 +83,7 @@ export const DROPDOWN_REGISTRY = {
     options: [
       { value: 'FIXED', label: 'Fixed Amount' },
       { value: 'PERCENTAGE', label: 'Percentage' },
+      { value: 'PERFORMANCE', label: 'Performance Based' },
     ],
   },
   is_taxable: {
@@ -93,6 +94,16 @@ export const DROPDOWN_REGISTRY = {
     options: [
       { value: 'true', label: 'Taxable' },
       { value: 'false', label: 'Non-Taxable' },
+    ],
+  },
+  is_recurring: {
+    isStatic: true,
+    label: 'Recurrence',
+    placeholder: 'All Recurrence Types',
+    queryParamKey: 'is_recurring',
+    options: [
+      { value: 'true', label: 'Recurring' },
+      { value: 'false', label: 'One-Time' },
     ],
   },
   is_mandatory: {

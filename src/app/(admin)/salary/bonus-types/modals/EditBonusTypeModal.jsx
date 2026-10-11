@@ -1,340 +1,239 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Form, InputGroup } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import React, { useEffect } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@/utils/zodResolver';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-const DEFAULT_CALC_OPTIONS = [
-    { value: 'FIXED', label: 'Fixed Amount' },
-    { value: 'PERCENTAGE', label: 'Percentage of Salary' },
-    { value: 'PERFORMANCE', label: 'Performance Based' },
+import CrudModal from '@/components/crud/CrudModal';
+import {
+  RHFTextInput,
+  RHFCurrencyInput,
+  RHFPercentInput,
+  RHFTextarea,
+  RHFSwitch,
+  RHFDropdown,
+} from '@/components/form/rhf';
+import { bonusTypesApi } from '../utils/bonusTypesApi';
+import { editBonusTypeSchema } from '../schemas/bonusTypeSchema';
+import { BONUS_TYPES_CONFIG } from '../config/module.config';
+import { applyServerErrors } from '@/utils/applyServerErrors';
+import { showToast } from '@/utils/toast';
+
+const CALCULATION_TYPES = [
+  { value: 'FIXED', label: 'Fixed Amount' },
+  { value: 'PERCENTAGE', label: 'Percentage of Salary' },
+  { value: 'PERFORMANCE', label: 'Performance Based' },
 ];
 
 export default function EditBonusTypeModal({
-    show,
-    onHide,
-    onSubmit,
-    bonusType = null,
-    calculationTypes = DEFAULT_CALC_OPTIONS,
-    submitting = false,
+  show,
+  onHide,
+  record = null,
+  onSubmit: parentOnSubmit,
+  submitting: parentSubmitting = false,
+  onSuccess,
 }) {
-    const [formData, setFormData] = useState({
-        bonus_name: '',
-        calculation_type: 'FIXED',
-        default_amount: '',
-        percentage: '',
-        is_taxable: true,
-        is_recurring: false,
-        is_active: true,
-        description: '',
-    });
-    const [clientErrors, setClientErrors] = useState({});
+  const queryClient = useQueryClient();
 
-    useEffect(() => {
-        if (show && bonusType) {
-            setFormData({
-                bonus_name: bonusType.bonus_name || '',
-                calculation_type: bonusType.calculation_type || 'FIXED',
-                default_amount: bonusType.default_amount !== null && bonusType.default_amount !== undefined ? String(bonusType.default_amount) : '',
-                percentage: bonusType.percentage !== null && bonusType.percentage !== undefined ? String(bonusType.percentage) : '',
-                is_taxable: Boolean(bonusType.is_taxable ?? true),
-                is_recurring: Boolean(bonusType.is_recurring ?? false),
-                is_active: Boolean(bonusType.is_active ?? true),
-                description: bonusType.description || '',
-            });
-            setClientErrors({});
-        }
-    }, [show, bonusType]);
+  const form = useForm({
+    resolver: zodResolver(editBonusTypeSchema),
+    defaultValues: {
+      bonus_name: '',
+      calculation_type: 'FIXED',
+      default_amount: '',
+      percentage: '',
+      is_taxable: true,
+      is_recurring: false,
+      is_active: true,
+      description: '',
+    },
+  });
 
-    const calcOptions = useMemo(() => {
-        return calculationTypes?.length ? calculationTypes : DEFAULT_CALC_OPTIONS;
-    }, [calculationTypes]);
+  const { reset, setError, watch } = form;
+  const watchedCalcType = watch('calculation_type');
 
-    const handleChange = (field, value) => {
-        setFormData((prev) => {
-            const next = { ...prev, [field]: value };
-            if (field === 'calculation_type') {
-                if (value === 'FIXED' || value === 'PERFORMANCE') {
-                    next.percentage = '';
-                } else if (value === 'PERCENTAGE') {
-                    next.default_amount = '';
-                }
-            }
-            return next;
-        });
+  useEffect(() => {
+    if (show && record) {
+      reset({
+        bonus_name: record.bonus_name || '',
+        calculation_type: record.calculation_type || 'FIXED',
+        default_amount:
+          record.default_amount !== undefined && record.default_amount !== null
+            ? Number(record.default_amount)
+            : '',
+        percentage:
+          record.percentage !== undefined && record.percentage !== null
+            ? Number(record.percentage)
+            : '',
+        is_taxable: record.is_taxable !== undefined ? Boolean(record.is_taxable) : true,
+        is_recurring: record.is_recurring !== undefined ? Boolean(record.is_recurring) : false,
+        is_active: record.is_active !== undefined ? Boolean(record.is_active) : true,
+        description: record.description || '',
+      });
+    }
+  }, [show, record, reset]);
 
-        if (clientErrors[field]) {
-            setClientErrors((prev) => {
-                const next = { ...prev };
-                delete next[field];
-                return next;
-            });
-        }
+  const mutation = useMutation({
+    mutationFn: (values) => bonusTypesApi.update(record?.id, values),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [BONUS_TYPES_CONFIG.queryKey] });
+      const toastMsg = data?.detail || data?.message || data?.msg || 'Bonus type updated successfully.';
+      showToast(toastMsg, 'success');
+      onHide();
+      onSuccess?.(data);
+    },
+    onError: (err) => {
+      const fieldErrorsApplied = applyServerErrors(err, setError);
+      if (!fieldErrorsApplied) {
+        showToast(err.message || 'Failed to update bonus type.', 'danger');
+      }
+    },
+  });
+
+  const handleSubmit = (values) => {
+    if (!record?.id) return;
+
+    const calcType = values.calculation_type || 'FIXED';
+    const payload = {
+      bonus_name: values.bonus_name?.trim(),
+      calculation_type: calcType,
+      default_amount:
+        calcType === 'FIXED'
+          ? values.default_amount !== '' && values.default_amount !== null && values.default_amount !== undefined
+            ? String(values.default_amount)
+            : '0.00'
+          : calcType === 'PERFORMANCE' && values.default_amount !== '' && values.default_amount !== null && values.default_amount !== undefined
+          ? String(values.default_amount)
+          : null,
+      percentage:
+        calcType === 'PERCENTAGE'
+          ? values.percentage !== '' && values.percentage !== null && values.percentage !== undefined
+            ? String(values.percentage)
+            : null
+          : null,
+      is_taxable: Boolean(values.is_taxable),
+      is_recurring: Boolean(values.is_recurring),
+      is_active: Boolean(values.is_active),
+      description: values.description ? values.description.trim() : '',
     };
 
-    const validateForm = () => {
-        const errors = {};
+    if (typeof parentOnSubmit === 'function') {
+      parentOnSubmit(payload);
+    } else {
+      mutation.mutate(payload);
+    }
+  };
 
-        if (!formData.bonus_name?.trim()) {
-            errors.bonus_name = 'Bonus Name is required.';
-        }
+  const isSubmitting = mutation.isPending || parentSubmitting;
+  const isFixed = watchedCalcType === 'FIXED';
+  const isPercentage = watchedCalcType === 'PERCENTAGE';
+  const isPerformance = watchedCalcType === 'PERFORMANCE';
 
-        if (!formData.calculation_type) {
-            errors.calculation_type = 'Calculation Type is required.';
-        }
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={record ? `Edit Bonus Type: ${record.bonus_name}` : 'Edit Bonus Type'}
+      size="lg"
+      form={form}
+      onSubmit={handleSubmit}
+      submitting={isSubmitting}
+      submitLabel="Save Changes"
+    >
+      <Row className="g-3">
+        {record?.company_details?.name && (
+          <Col md={12}>
+            <div className="bg-light p-2 px-3 rounded border fs-12 text-muted">
+              Company:{' '}
+              <span className="fw-semibold text-dark">
+                {record.company_details.name}
+              </span>
+            </div>
+          </Col>
+        )}
 
-        if (formData.calculation_type === 'FIXED') {
-            if (!formData.default_amount || isNaN(Number(formData.default_amount)) || Number(formData.default_amount) < 0) {
-                errors.default_amount = 'Please enter a valid amount (>= 0).';
-            }
-        } else if (formData.calculation_type === 'PERCENTAGE') {
-            const pct = Number(formData.percentage);
-            if (formData.percentage === '' || isNaN(pct) || pct < 0 || pct > 100) {
-                errors.percentage = 'Please enter a valid percentage between 0 and 100.';
-            }
-        }
+        <Col md={12}>
+          <RHFTextInput
+            name="bonus_name"
+            label="Bonus Name"
+            placeholder="e.g. Festival Bonus, Annual Performance Incentive"
+            required
+          />
+        </Col>
 
-        setClientErrors(errors);
-        return Object.keys(errors).length === 0;
-    };
+        <Col md={6}>
+          <RHFDropdown
+            name="calculation_type"
+            label="Calculation Type"
+            options={CALCULATION_TYPES}
+            required
+          />
+        </Col>
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        if (!validateForm()) return;
+        <Col md={6}>
+          {isFixed && (
+            <RHFCurrencyInput
+              name="default_amount"
+              label="Default Amount"
+              placeholder="0.00"
+              required
+            />
+          )}
 
-        const payload = {
-            bonus_name: formData.bonus_name.trim(),
-            calculation_type: formData.calculation_type,
-            default_amount: formData.calculation_type === 'PERCENTAGE' ? null : (formData.default_amount ? formData.default_amount : null),
-            percentage: formData.calculation_type === 'PERCENTAGE' ? (formData.percentage ? formData.percentage : null) : null,
-            is_taxable: Boolean(formData.is_taxable),
-            is_recurring: Boolean(formData.is_recurring),
-            is_active: Boolean(formData.is_active),
-            description: formData.description ? formData.description.trim() : '',
-        };
+          {isPercentage && (
+            <RHFPercentInput
+              name="percentage"
+              label="Percentage Rate (% of Salary)"
+              placeholder="e.g. 50.00"
+              required
+            />
+          )}
 
-        const targetId = bonusType?.id || bonusType?.pk;
-        onSubmit(targetId, payload);
-    };
+          {isPerformance && (
+            <RHFCurrencyInput
+              name="default_amount"
+              label="Baseline Amount (Optional)"
+              placeholder="0.00"
+              helperText="Optional initial baseline or threshold"
+            />
+          )}
+        </Col>
 
-    const companyName = bonusType?.company_details?.name || bonusType?.company_name || '—';
-    const isSubmitDisabled = !formData.bonus_name?.trim();
+        <Col md={4}>
+          <RHFSwitch
+            name="is_taxable"
+            label="Taxable Benefit"
+            helperText="Subject to payroll withholding"
+          />
+        </Col>
 
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title={`Edit Bonus Type: ${bonusType?.bonus_name || ''}`}
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Save Changes"
-            submitting={submitting}
-            submitDisabled={isSubmitDisabled}
-        >
-            <Form noValidate onSubmit={handleSubmit}>
-                <Row className="g-3">
-                    {/* Readonly Company & Code Info Banner */}
-                    <Col md={12}>
-                        <div className="d-flex align-items-center justify-content-between p-2 px-3 bg-light rounded border">
-                            <div className="d-flex align-items-center gap-2">
-                                <span className="text-muted fs-12">Company:</span>
-                                <span className="fw-semibold text-dark fs-13">{companyName}</span>
-                            </div>
-                            {bonusType?.bonus_code && (
-                                <div className="d-flex align-items-center gap-2">
-                                    <span className="text-muted fs-12">Code:</span>
-                                    <span className="badge bg-secondary-subtle text-secondary font-monospace border fs-12">
-                                        {bonusType.bonus_code}
-                                    </span>
-                                </div>
-                            )}
-                        </div>
-                    </Col>
+        <Col md={4}>
+          <RHFSwitch
+            name="is_recurring"
+            label="Recurring Cycle"
+            helperText="Disbursed on every payroll"
+          />
+        </Col>
 
-                    {/* Bonus Name */}
-                    <Col md={7}>
-                        <Form.Group controlId="edit_bonus_name">
-                            <Form.Label className="fw-semibold">
-                                Bonus Name <span className="text-danger">*</span>
-                            </Form.Label>
-                            <Form.Control
-                                type="text"
-                                placeholder="e.g. Eid Bonus, Performance Bonus"
-                                value={formData.bonus_name}
-                                onChange={(e) => handleChange('bonus_name', e.target.value)}
-                                isInvalid={!!clientErrors.bonus_name}
-                                required
-                            />
-                            {clientErrors.bonus_name && (
-                                <Form.Control.Feedback type="invalid">
-                                    {clientErrors.bonus_name}
-                                </Form.Control.Feedback>
-                            )}
-                        </Form.Group>
-                    </Col>
+        <Col md={4}>
+          <RHFSwitch
+            name="is_active"
+            label="Active Status"
+            helperText="Available for assignment"
+          />
+        </Col>
 
-                    {/* Calculation Type */}
-                    <Col md={5}>
-                        <Form.Group controlId="edit_calculation_type">
-                            <UniversalSearchableDropdown
-                                label="Calculation Type"
-                                required
-                                options={calcOptions}
-                                value={formData.calculation_type}
-                                onChange={(e) => handleChange('calculation_type', e.target.value)}
-                                placeholder="Select Calculation Type"
-                                isClearable={false}
-                                showIcon={false}
-                            />
-                            {clientErrors.calculation_type && (
-                                <div className="text-danger fs-12 mt-1">{clientErrors.calculation_type}</div>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    {/* Conditional: Default Amount for FIXED */}
-                    {formData.calculation_type === 'FIXED' && (
-                        <Col md={6}>
-                            <Form.Group controlId="edit_default_amount">
-                                <Form.Label className="fw-semibold">
-                                    Default Amount (BDT) <span className="text-danger">*</span>
-                                </Form.Label>
-                                <InputGroup hasValidation>
-                                    <InputGroup.Text className="bg-light font-monospace fw-semibold">৳</InputGroup.Text>
-                                    <Form.Control
-                                        type="number"
-                                        step="0.01"
-                                        min="0"
-                                        placeholder="0.00"
-                                        value={formData.default_amount}
-                                        onChange={(e) => handleChange('default_amount', e.target.value)}
-                                        isInvalid={!!clientErrors.default_amount}
-                                        required
-                                    />
-                                    {clientErrors.default_amount && (
-                                        <Form.Control.Feedback type="invalid">
-                                            {clientErrors.default_amount}
-                                        </Form.Control.Feedback>
-                                    )}
-                                </InputGroup>
-                            </Form.Group>
-                        </Col>
-                    )}
-
-                    {/* Conditional: Percentage for PERCENTAGE */}
-                    {formData.calculation_type === 'PERCENTAGE' && (
-                        <Col md={6}>
-                            <Form.Group controlId="edit_percentage">
-                                <Form.Label className="fw-semibold">
-                                    Percentage of Base Salary (%) <span className="text-danger">*</span>
-                                </Form.Label>
-                                <InputGroup hasValidation>
-                                    <Form.Control
-                                        type="number"
-                                        step="0.01"
-                                        min="0"
-                                        max="100"
-                                        placeholder="e.g. 50"
-                                        value={formData.percentage}
-                                        onChange={(e) => handleChange('percentage', e.target.value)}
-                                        isInvalid={!!clientErrors.percentage}
-                                        required
-                                    />
-                                    <InputGroup.Text className="bg-light fw-semibold">%</InputGroup.Text>
-                                    {clientErrors.percentage && (
-                                        <Form.Control.Feedback type="invalid">
-                                            {clientErrors.percentage}
-                                        </Form.Control.Feedback>
-                                    )}
-                                </InputGroup>
-                            </Form.Group>
-                        </Col>
-                    )}
-
-                    {/* Optional Baseline Amount for PERFORMANCE */}
-                    {formData.calculation_type === 'PERFORMANCE' && (
-                        <Col md={6}>
-                            <Form.Group controlId="edit_perf_amount">
-                                <Form.Label className="fw-semibold">Baseline Amount (Optional)</Form.Label>
-                                <InputGroup>
-                                    <InputGroup.Text className="bg-light font-monospace fw-semibold">৳</InputGroup.Text>
-                                    <Form.Control
-                                        type="number"
-                                        step="0.01"
-                                        min="0"
-                                        placeholder="0.00"
-                                        value={formData.default_amount}
-                                        onChange={(e) => handleChange('default_amount', e.target.value)}
-                                    />
-                                </InputGroup>
-                                <Form.Text className="text-muted fs-11">
-                                    Disbursed based on employee evaluation and performance scores.
-                                </Form.Text>
-                            </Form.Group>
-                        </Col>
-                    )}
-
-                    {/* Policy Rules & Flags */}
-                    <Col md={12}>
-                        <div className="p-3 bg-light rounded-3 border">
-                            <span className="fw-semibold d-block mb-2 text-dark fs-13">Configuration & Policy Rules</span>
-                            <Row className="g-3">
-                                <Col sm={4}>
-                                    <Form.Check
-                                        type="switch"
-                                        id="edit_is_taxable"
-                                        label="Taxable"
-                                        checked={formData.is_taxable}
-                                        onChange={(e) => handleChange('is_taxable', e.target.checked)}
-                                    />
-                                    <small className="text-muted fs-11 d-block mt-1">
-                                        Subject to payroll tax withholding
-                                    </small>
-                                </Col>
-                                <Col sm={4}>
-                                    <Form.Check
-                                        type="switch"
-                                        id="edit_is_recurring"
-                                        label="Recurring"
-                                        checked={formData.is_recurring}
-                                        onChange={(e) => handleChange('is_recurring', e.target.checked)}
-                                    />
-                                    <small className="text-muted fs-11 d-block mt-1">
-                                        Repeats every payroll cycle automatically
-                                    </small>
-                                </Col>
-                                <Col sm={4}>
-                                    <Form.Check
-                                        type="switch"
-                                        id="edit_is_active"
-                                        label="Active"
-                                        checked={formData.is_active}
-                                        onChange={(e) => handleChange('is_active', e.target.checked)}
-                                    />
-                                    <small className="text-muted fs-11 d-block mt-1">
-                                        Available for assignment and calculation
-                                    </small>
-                                </Col>
-                            </Row>
-                        </div>
-                    </Col>
-
-                    {/* Description */}
-                    <Col md={12}>
-                        <Form.Group controlId="edit_description">
-                            <Form.Label className="fw-semibold">Description / Notes</Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={2}
-                                placeholder="Enter operational notes or policy guidelines for this bonus type..."
-                                value={formData.description}
-                                onChange={(e) => handleChange('description', e.target.value)}
-                            />
-                        </Form.Group>
-                    </Col>
-                </Row>
-            </Form>
-        </AppModal>
-    );
+        <Col md={12}>
+          <RHFTextarea
+            name="description"
+            label="Description & Eligibility Guidelines"
+            rows={3}
+            placeholder="Enter bonus guidelines, criteria, or policy notes..."
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 }
