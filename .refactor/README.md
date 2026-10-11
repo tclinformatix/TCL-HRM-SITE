@@ -54,6 +54,8 @@ The goal is to transition from **imperative, repetitive, copy-pasted module code
 
 | Document | Topic | Key Benefit |
 |---|---|---|
+| [ARCHITECTURE_BENEFITS.md](./ARCHITECTURE_BENEFITS.md) | **Architecture Transformation & Benefits Guide** | Full breakdown of architectural evolution, Archetypes A & B, domain separation, and quantitative comparison |
+| [MODULE_REFACTORING_SPECIFICATION.md](./MODULE_REFACTORING_SPECIFICATION.md) | **Module Refactoring Specification & Blueprint** | Practical step-by-step implementation guide for every refactored module |
 | [17_DEVELOPER_GUIDE_AND_MAINTENANCE_CHEATSHEET.md](./17_DEVELOPER_GUIDE_AND_MAINTENANCE_CHEATSHEET.md) | **Developer Migration & Maintenance Guide** (How-To Cookbooks, Canonical Templates, Golden Rules) | Definitive step-by-step practical manual for developers modifying or creating modules |
 | [14_MASTER_IMPLEMENTATION_PLAN.md](./14_MASTER_IMPLEMENTATION_PLAN.md) | **Master Execution Roadmap** (4 Milestones, Step-by-Step Checklist, Pilot Test Protocol) | Definitive sequential execution guide from foundation to pilot module verification |
 | [15_TESTING_STRATEGY_AND_PLAN.md](./15_TESTING_STRATEGY_AND_PLAN.md) | **Testing Strategy & Plan** (Vitest Unit Tests + Playwright Smoke Tests) | Fixes Vitest jsdom config; verifies core primitives & schemas with zero regressions |
