@@ -201,6 +201,8 @@ export function useMyModuleTableConfig({ onEdit, onSubmit, onCancel, onViewHisto
     {
       header: 'Title',
       accessorKey: 'title',
+      // For Archetype A modules with details pages, render as Link so right-click gives "Open link in new tab":
+      // cell: ({ row }) => <Link href={`/category/module/${row.original.id}`} className="fw-semibold text-dark text-decoration-none row-hover-underline">{row.original.title}</Link>,
     },
     {
       header: 'Status',

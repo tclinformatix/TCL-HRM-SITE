@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import Link from 'next/link';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 
@@ -17,9 +18,18 @@ export const useMyResignationRequestTableConfig = ({
         className: 'text-start',
         render: (val, row) => (
           <div className="d-flex flex-column">
-            <span className="fw-semibold text-dark fs-13">
-              {row?.resignation_reason_display || (val ? String(val).replace(/_/g, ' ') : '—')}
-            </span>
+            {row?.id ? (
+              <Link
+                href={`/offboarding/my-resignation-requests/${row.id}`}
+                className="fw-semibold text-dark fs-13 text-decoration-none row-hover-underline"
+              >
+                {row?.resignation_reason_display || (val ? String(val).replace(/_/g, ' ') : '—')}
+              </Link>
+            ) : (
+              <span className="fw-semibold text-dark fs-13">
+                {row?.resignation_reason_display || (val ? String(val).replace(/_/g, ' ') : '—')}
+              </span>
+            )}
             {row?.reason_details && (
               <span className="text-muted fs-11 text-truncate" style={{ maxWidth: '240px' }}>
                 {row.reason_details}

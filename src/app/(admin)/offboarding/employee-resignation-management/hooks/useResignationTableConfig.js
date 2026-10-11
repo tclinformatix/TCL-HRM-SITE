@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import Link from 'next/link';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 
@@ -24,9 +25,18 @@ export const useResignationTableConfig = ({
 
                     return (
                         <div className="d-flex flex-column">
-                            <span className="fw-semibold text-dark fs-13">
-                                {fullName}
-                            </span>
+                            {row?.id ? (
+                                <Link
+                                    href={`/offboarding/employee-resignation-management/${row.id}`}
+                                    className="fw-semibold text-dark fs-13 text-decoration-none row-hover-underline"
+                                >
+                                    {fullName}
+                                </Link>
+                            ) : (
+                                <span className="fw-semibold text-dark fs-13">
+                                    {fullName}
+                                </span>
+                            )}
                             <span className="text-muted fs-11 font-monospace">
                                 {employeeId}
                                 {department || designation ? ` • ${[department, designation].filter(Boolean).join(' - ')}` : ''}
