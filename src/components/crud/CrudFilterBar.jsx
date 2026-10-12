@@ -29,7 +29,9 @@ export default function CrudFilterBar({
   resetDisabled,
   extraFilters = null,
   extraActions = null,
+  secondaryActions = null,
   preActions = null,
+  postActions = null,
   children = null,
   defaultCollapsed = true,
 }) {
@@ -125,8 +127,10 @@ export default function CrudFilterBar({
         createLabel={`Create ${config.modelName || 'Record'}`}
         showHistory={canAuditViewModel}
         onHistory={onOpenHistory}
-        postActions={extraActions}
+        postActions={postActions}
       >
+        {secondaryActions}
+        {extraActions}
         {children}
       </FilterActionButtons>
     </FilterContainer>
