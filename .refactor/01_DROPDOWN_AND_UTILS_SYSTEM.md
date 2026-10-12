@@ -190,3 +190,47 @@ Developers still interact with simple, clean components:
 1. **No Manual Cache Invalidation:** TanStack Query handles caching, deduplication, and memory garbage collection out of the box.
 2. **Offline & Fast Browsing:** Dropdown options already visited load instantly from cache without loading spinners.
 3. **Resilient to Endpoint Quirkiness:** The `utilsApi` function is just a caller passed into the hook; whether an endpoint is `/utils/` or `/custom-lookups/`, it works uniformly.
+
+---
+
+## 4. Self-Service "My" Modules & Identity Resolution (`useCurrentEmployee`)
+
+In administrative modules, users select companies via a global company filter (`useCompanyFilter`). However, in **employee self-service ("My") portals** (e.g. *My Loans*, *My Advances*, *My Resignations*, *My Investment Requests*), the user is the authenticated employee applying on their own behalf.
+
+### The Problem:
+Relying on domain endpoints (such as `loan/employee/my-portfolio/`) to determine the user's company is brittle:
+* An employee with zero prior records has an empty portfolio.
+* Some backend serializers do not include `employee.company_id`.
+* Every module would reinvent its own fragile resolution logic.
+
+### The Solution: `useCurrentEmployee` Hook (`src/hooks/useCurrentEmployee.js`)
+We query the canonical profile endpoint:
+```http
+GET /api/system_manager/common-properties/my-profile/
+```
+Wrapped with TanStack Query (`queryKey: ['my-profile']`, `staleTime: 10 * 60 * 1000`):
+
+```javascript
+import useCurrentEmployee from '@/hooks/useCurrentEmployee';
+
+export default function MyLoansPage() {
+  // Canonical company ID and employee identity for self-service portals
+  const { companyId, employeeId, fullName } = useCurrentEmployee();
+  ...
+}
+```
+
+### Overriding `requiresCompany` on Self-Service Modals:
+When a dropdown in `dropdownRegistry.js` defines `requiresCompany: true` (e.g. `loan_type`), `<GlobalDropdown>` supports an explicit `requiresCompany={false}` override for self-service contexts where backend endpoints automatically scope to the authenticated user's organization:
+
+```jsx
+<GlobalDropdown
+  type="loan_type"
+  utilsApi={myLoanApi.getUtils}
+  companyId={companyId}
+  requiresCompany={false} // Prevents blocking dropdown fetch if companyId is resolving
+  value={watchedLoanType}
+  onChange={handleLoanTypeChange}
+/>
+```
+

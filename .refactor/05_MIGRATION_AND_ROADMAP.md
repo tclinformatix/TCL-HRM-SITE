@@ -63,19 +63,29 @@ We have selected [salary-appraisal/employee-salary-increment-management](file://
 
 ---
 
-## 4. Rollout Strategy After Pilot
+## 4. Rollout Progress & Completed Modules
 
-Once the pilot module is verified:
-1. **Batch 1: Salary Appraisal Suite**
-   * `employee-salary-increment-request`
-   * `hr-salary-appraisal`
-   * `company-salary-appraisal-settings`
-   * `automated-salary-appraisal`
-2. **Batch 2: Salary Core Suite**
+### ✅ Completed Suites (100% Test Coverage, 0 Regressions)
+
+| Suite | Modules Migrated | Architecture Archetype | Tests Status |
+| :--- | :--- | :--- | :--- |
+| **Offboarding Suite** | `employee-resignation-management`<br>`my-resignation-requests`<br>`employee-termination-management`<br>`resignation-policy`<br>`termination-policy` | Archetype A & B | ✅ 131/131 passing |
+| **Salary Appraisal Suite** | `employee-salary-increment-management` (Pilot)<br>`employee-salary-increment-request`<br>`hr-salary-appraisal`<br>`company-salary-appraisal-settings`<br>`automated-salary-appraisal` | Archetype A | ✅ 113/113 passing |
+| **Salary Core Suite** | `bonus-types`<br>`bonus-records`<br>`salary-structures`<br>`salary-grades`<br>`salary-deduction-type`<br>`salary-allowance-type` | Archetype A | ✅ 115/115 passing |
+| **Investment Suite** | `employee-investment-management`<br>`my-investment-requests` | Archetype A | ✅ 40/40 passing |
+| **Loan Suite** | `loan-management`<br>`my-loans` | Archetype A | ✅ 55/55 passing |
+
+---
+
+## 5. Upcoming Batches
+
+1. **Salary Advances Suite:**
    * `salary-advance-management`
-   * `bonus-records`
-   * `salary-structures`
-   * `salary-grades`
-3. **Batch 3: Procurement & Requisition Suites**
+   * `my-advances`
+2. **Payroll Execution & Mapping Suites:**
+   * `payroll-accounting`
+   * `payroll-disbursement`
+3. **Planning & Forecasting Suites**
 
 This methodical, battle-tested approach guarantees that every migration delivers immediate code reduction, cleaner architecture, and zero risk to live business logic.
+

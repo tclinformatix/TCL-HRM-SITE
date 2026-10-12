@@ -340,7 +340,22 @@ actions={[
 ]}
 ```
 
+### Visual Layout Order (Actions Menu Guaranteed Rightmost):
+
+The action cluster in `<DetailsHeader />` renders in a strict, predictable left-to-right hierarchy:
+
+```
+[ Primary Buttons (Submit, Approve) ]  [ Signatory Approvals ]  [ Custom Children (Download App) ]  [ ... Actions ▾ ]
+  ◄─────────────────────────────────────── Left to Right ────────────────────────────────────────►
+```
+
+1. **Primary Outside Actions:** Core prominent workflow buttons (e.g. `Submit`, `Approve`, `Edit`).
+2. **Signatory Approvals:** Standalone button shown when record has signatory workflow data.
+3. **Custom Children / Extension Buttons:** Custom slots passed as `{children}` (e.g. `<DownloadApplicationButton />`, direct quick actions).
+4. **Actions Dropdown (`RichActionDropdown`):** **Always placed rightmost** to anchor the secondary/overflow actions (`Edit`, `Delete`, `Cancel`, `Audit History`) cleanly on the far edge of the header.
+
 ---
+
 
 ## 7. Integrated Confirmation & Reason Modal Engine
 

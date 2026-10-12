@@ -154,6 +154,38 @@ src/app/(admin)/[category]/[module-name]/
 
 ---
 
+### Cookbook 5: How to Build an Employee Self-Service ("My") Page
+
+On self-service portals (e.g. *My Loans*, *My Advances*, *My Investments*), the authenticated user is the employee, so there is no company selector dropdown:
+
+1. **Resolve Identity via `useCurrentEmployee`**:
+   ```javascript
+   import useCurrentEmployee from '@/hooks/useCurrentEmployee';
+
+   export default function MyPage() {
+     // Canonical company ID and profile cached from /my-profile/
+     const { companyId, employeeId, fullName } = useCurrentEmployee();
+     ...
+   ```
+2. **Disable `requireCompany` in `useCrudList`**:
+   ```javascript
+   const crud = useCrudList(MY_CONFIG, myApi, { requireCompany: false });
+   ```
+3. **In Create/Edit Modals, use `requiresCompany={false}`**:
+   If a dropdown normally requires company in admin mode (e.g. `loan_type`), override it in the self-service modal so it loads immediately:
+   ```jsx
+   <GlobalDropdown
+     type="loan_type"
+     utilsApi={myLoanApi.getUtils}
+     companyId={companyId}
+     requiresCompany={false}
+     ...
+   />
+   ```
+
+---
+
+
 ## 4. The Canonical Listing Page Template (`page.jsx`)
 
 Keep `page.jsx` strictly under 90 lines:
