@@ -1,320 +1,205 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@/utils/zodResolver';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-const getInitialForm = () => ({
-    fiscal_year: String(new Date().getFullYear()),
-    investment_type: '',
-    investment_amount: '',
-    investment_date: new Date().toISOString().split('T')[0],
-    maturity_date: '',
-    investment_description: '',
-    investment_document: null,
-});
+import CrudModal from '@/components/crud/CrudModal';
+import {
+  RHFDropdown,
+  RHFCurrencyInput,
+  RHFTextarea,
+  RHFDatePicker,
+} from '@/components/form/rhf';
+import { employeeInvestmentRequestApi } from '../utils/employeeInvestmentRequestApi';
+import { myInvestmentRequestSchema } from '../schemas/myInvestmentRequestSchema';
+import { MY_INVESTMENT_CONFIG } from '../config/module.config';
+import { applyServerErrors } from '@/utils/applyServerErrors';
+import { showToast } from '@/utils/toast';
 
-const CreateEmployeeInvestmentRequestModal = ({
-    show,
-    onHide,
-    onSubmit,
-    investmentTypeOptions = [],
-    fiscalYearOptions = [],
-    submitting = false,
-}) => {
-    const [formData, setFormData] = useState(getInitialForm());
-    const [validationErrors, setValidationErrors] = useState({});
-    const [showValidationErrors, setShowValidationErrors] = useState(false);
+export default function CreateEmployeeInvestmentRequestModal({
+  show,
+  onHide,
+  onSubmit: parentOnSubmit,
+  submitting: parentSubmitting = false,
+  onSuccess,
+}) {
+  const queryClient = useQueryClient();
+  const [fileError, setFileError] = useState('');
 
-    useEffect(() => {
-        if (show) {
-            setFormData(getInitialForm());
-            setValidationErrors({});
-            setShowValidationErrors(false);
-        }
-    }, [show]);
+  const defaultValues = useMemo(
+    () => ({
+      fiscal_year: String(new Date().getFullYear()),
+      investment_type: '',
+      investment_amount: '',
+      investment_date: new Date().toISOString().split('T')[0],
+      maturity_date: '',
+      investment_description: '',
+      investment_document: null,
+    }),
+    []
+  );
 
-    const handleChange = (field, value) => {
-        setFormData((prev) => ({
-            ...prev,
-            [field]: value,
-        }));
-        if (validationErrors[field]) {
-            setValidationErrors((prev) => {
-                const next = { ...prev };
-                delete next[field];
-                return next;
-            });
-        }
-    };
+  const form = useForm({
+    resolver: zodResolver(myInvestmentRequestSchema),
+    defaultValues,
+  });
 
-    const handleFileChange = (e) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            if (file.size > 10 * 1024 * 1024) {
-                setValidationErrors((prev) => ({
-                    ...prev,
-                    investment_document: 'Document file size must be less than 10MB.',
-                }));
-                return;
-            }
-            setValidationErrors((prev) => {
-                const next = { ...prev };
-                delete next.investment_document;
-                return next;
-            });
-            setFormData((prev) => ({ ...prev, investment_document: file }));
-        } else {
-            setFormData((prev) => ({ ...prev, investment_document: null }));
-        }
-    };
+  const { setValue, reset, setError } = form;
 
-    const validate = () => {
-        const errors = {};
-        if (!formData.fiscal_year) {
-            errors.fiscal_year = 'Fiscal year is required.';
-        }
-        if (!formData.investment_type) {
-            errors.investment_type = 'Investment type is required.';
-        }
-        const amount = parseFloat(formData.investment_amount);
-        if (!formData.investment_amount || isNaN(amount) || amount <= 0) {
-            errors.investment_amount = 'Investment amount must be greater than 0.';
-        } else if (amount > 99999999.99) {
-            errors.investment_amount = 'Investment amount cannot exceed 99,999,999.99.';
-        }
+  useEffect(() => {
+    if (show) {
+      setFileError('');
+      reset(defaultValues);
+    }
+  }, [show, reset, defaultValues]);
 
-        if (!formData.investment_date) {
-            errors.investment_date = 'Investment date is required.';
-        } else {
-            const invDate = new Date(formData.investment_date);
-            const today = new Date();
-            today.setHours(23, 59, 59, 999);
-            if (invDate > today) {
-                errors.investment_date = 'Investment date cannot be in the future.';
-            }
-            if (formData.fiscal_year) {
-                const invYear = invDate.getFullYear();
-                const fYear = parseInt(formData.fiscal_year, 10);
-                if (!isNaN(fYear) && invYear !== fYear && invYear !== fYear + 1) {
-                    errors.investment_date = `Investment date must fall in fiscal year ${fYear} or ${fYear + 1}.`;
+  const mutation = useMutation({
+    mutationFn: (formData) => employeeInvestmentRequestApi.create(formData),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [MY_INVESTMENT_CONFIG.queryKey] });
+      showToast('Investment request submitted successfully.', 'success');
+      onHide();
+      onSuccess?.(data);
+    },
+    onError: (err) => {
+      const fieldErrorsApplied = applyServerErrors(err, setError);
+      if (!fieldErrorsApplied) {
+        showToast(err.message || 'Failed to submit investment request.', 'danger');
+      }
+    },
+  });
+
+  const handleSubmit = (values) => {
+    const data = new FormData();
+    data.append('fiscal_year', values.fiscal_year);
+    data.append('investment_type', values.investment_type);
+    data.append('investment_amount', String(values.investment_amount));
+    data.append('investment_date', values.investment_date);
+
+    if (values.maturity_date) {
+      data.append('maturity_date', values.maturity_date);
+    }
+    if (values.investment_description?.trim()) {
+      data.append('investment_description', values.investment_description.trim());
+    }
+    if (values.investment_document instanceof File) {
+      data.append('investment_document', values.investment_document);
+    }
+
+    if (typeof parentOnSubmit === 'function') {
+      parentOnSubmit(data);
+    } else {
+      mutation.mutate(data);
+    }
+  };
+
+  const isSubmitting = mutation.isPending || parentSubmitting;
+
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Create Investment Request"
+      titleIcon="solar:wallet-money-broken"
+      size="lg"
+      form={form}
+      onSubmit={handleSubmit}
+      submitting={isSubmitting}
+      submitLabel="Submit Request"
+    >
+      <Row className="g-3">
+        {/* Fiscal Year */}
+        <Col md={6}>
+          <RHFDropdown
+            name="fiscal_year"
+            type="fiscal_year"
+            label="Fiscal Year"
+            placeholder="Select Fiscal Year..."
+            required
+          />
+        </Col>
+
+        {/* Investment Type */}
+        <Col md={6}>
+          <RHFDropdown
+            name="investment_type"
+            type="investment_type"
+            utilsApi={employeeInvestmentRequestApi.getUtils}
+            label="Investment Type"
+            placeholder="Select Investment Type..."
+            required
+          />
+        </Col>
+
+        {/* Investment Amount */}
+        <Col md={12}>
+          <RHFCurrencyInput
+            name="investment_amount"
+            label="Investment Amount"
+            placeholder="Enter investment amount"
+            required
+          />
+        </Col>
+
+        {/* Investment Date */}
+        <Col md={6}>
+          <RHFDatePicker
+            name="investment_date"
+            label="Investment Date"
+            required
+          />
+        </Col>
+
+        {/* Maturity Date */}
+        <Col md={6}>
+          <RHFDatePicker
+            name="maturity_date"
+            label="Maturity Date (Optional)"
+          />
+        </Col>
+
+        {/* Investment Description */}
+        <Col md={12}>
+          <RHFTextarea
+            name="investment_description"
+            label="Investment Description (Optional)"
+            placeholder="Provide investment details or references..."
+            rows={3}
+            maxLength={500}
+          />
+        </Col>
+
+        {/* Supporting Document */}
+        <Col md={12}>
+          <Form.Group>
+            <Form.Label className="fs-13 fw-semibold">
+              Supporting Document (Optional)
+            </Form.Label>
+            <input
+              type="file"
+              className={`form-control ${fileError ? 'is-invalid' : ''}`}
+              accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+              onChange={(e) => {
+                const file = e.target.files?.[0] || null;
+                if (file && file.size > 10 * 1024 * 1024) {
+                  setFileError('File size must be less than 10MB.');
+                  setValue('investment_document', null);
+                  return;
                 }
-            }
-        }
-
-        if (formData.maturity_date) {
-            if (formData.investment_date && formData.maturity_date <= formData.investment_date) {
-                errors.maturity_date = 'Maturity date must be after investment date.';
-            }
-        }
-
-        return errors;
-    };
-
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        const errors = validate();
-        if (Object.keys(errors).length > 0) {
-            setValidationErrors(errors);
-            setShowValidationErrors(true);
-            return;
-        }
-
-        const payload = new FormData();
-        payload.append('fiscal_year', formData.fiscal_year);
-        payload.append('investment_type', formData.investment_type);
-        payload.append('investment_amount', String(formData.investment_amount));
-        payload.append('investment_date', formData.investment_date);
-
-        if (formData.maturity_date) {
-            payload.append('maturity_date', formData.maturity_date);
-        }
-        if (formData.investment_description?.trim()) {
-            payload.append('investment_description', formData.investment_description.trim());
-        }
-        if (formData.investment_document instanceof File) {
-            payload.append('investment_document', formData.investment_document);
-        }
-
-        onSubmit(payload);
-    };
-
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Request for Investment"
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Submit Request"
-            submitting={submitting}
-            submitDisabled={submitting}
-        >
-            <Form onSubmit={handleSubmit}>
-                <Row className="g-3">
-                    {/* 1. Fiscal Year */}
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold">
-                                Fiscal Year <span className="text-danger">*</span>
-                            </Form.Label>
-                            <UniversalSearchableDropdown
-                                options={fiscalYearOptions}
-                                value={formData.fiscal_year}
-                                onChange={(e) => handleChange('fiscal_year', e.target.value)}
-                                placeholder="Select Fiscal Year..."
-                                showIcon={false}
-                                valueKey="value"
-                                labelKey="label"
-                                isInvalid={showValidationErrors && Boolean(validationErrors.fiscal_year)}
-                            />
-                            {showValidationErrors && validationErrors.fiscal_year && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.fiscal_year}
-                                </div>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    {/* 2. Investment Type */}
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold">
-                                Investment Type <span className="text-danger">*</span>
-                            </Form.Label>
-                            <UniversalSearchableDropdown
-                                options={investmentTypeOptions}
-                                value={formData.investment_type}
-                                onChange={(e) => handleChange('investment_type', e.target.value)}
-                                placeholder="Select Investment Type..."
-                                showIcon={false}
-                                valueKey="value"
-                                labelKey="label"
-                                isInvalid={showValidationErrors && Boolean(validationErrors.investment_type)}
-                            />
-                            {showValidationErrors && validationErrors.investment_type && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.investment_type}
-                                </div>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    {/* 3. Investment Date */}
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold">
-                                Investment Date <span className="text-danger">*</span>
-                            </Form.Label>
-                            <UniversalDatePicker
-                                value={formData.investment_date}
-                                onChange={(e) => handleChange('investment_date', e.target.value)}
-                                max="today"
-                                isInvalid={showValidationErrors && Boolean(validationErrors.investment_date)}
-                            />
-                            {showValidationErrors && validationErrors.investment_date && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.investment_date}
-                                </div>
-                            )}
-                            <Form.Text className="text-muted fs-11">
-                                Must not be in future; within fiscal year or next.
-                            </Form.Text>
-                        </Form.Group>
-                    </Col>
-
-                    {/* 4. Maturity Date */}
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold">
-                                Maturity Date (Optional)
-                            </Form.Label>
-                            <UniversalDatePicker
-                                value={formData.maturity_date}
-                                onChange={(e) => handleChange('maturity_date', e.target.value)}
-                                min={formData.investment_date || 'today'}
-                                isInvalid={showValidationErrors && Boolean(validationErrors.maturity_date)}
-                            />
-                            {showValidationErrors && validationErrors.maturity_date && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.maturity_date}
-                                </div>
-                            )}
-                            <Form.Text className="text-muted fs-11">
-                                Must be after the investment date if provided.
-                            </Form.Text>
-                        </Form.Group>
-                    </Col>
-
-                    {/* 5. Investment Amount */}
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold">
-                                Investment Amount <span className="text-danger">*</span>
-                            </Form.Label>
-                            <Form.Control
-                                type="number"
-                                step="0.01"
-                                min="0.01"
-                                max="99999999.99"
-                                placeholder="e.g. 1500.00"
-                                value={formData.investment_amount}
-                                onChange={(e) => handleChange('investment_amount', e.target.value)}
-                                isInvalid={showValidationErrors && Boolean(validationErrors.investment_amount)}
-                                required
-                            />
-                            {showValidationErrors && validationErrors.investment_amount && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.investment_amount}
-                                </div>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    {/* 6. Document Upload */}
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold">
-                                Supporting Document (Optional)
-                            </Form.Label>
-                            <Form.Control
-                                type="file"
-                                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                                onChange={handleFileChange}
-                                isInvalid={showValidationErrors && Boolean(validationErrors.investment_document)}
-                            />
-                            {showValidationErrors && validationErrors.investment_document && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.investment_document}
-                                </div>
-                            )}
-                            <Form.Text className="text-muted fs-11">
-                                PDF, DOC, DOCX, JPG, PNG (Max: 10MB)
-                            </Form.Text>
-                        </Form.Group>
-                    </Col>
-
-                    {/* 7. Description */}
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label className="fs-13 fw-semibold">
-                                Investment Description (Optional)
-                            </Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                placeholder="Enter details or notes regarding this investment..."
-                                value={formData.investment_description}
-                                onChange={(e) => handleChange('investment_description', e.target.value)}
-                            />
-                        </Form.Group>
-                    </Col>
-                </Row>
-            </Form>
-        </AppModal>
-    );
-};
-
-export default CreateEmployeeInvestmentRequestModal;
+                setFileError('');
+                setValue('investment_document', file);
+              }}
+            />
+            {fileError && <div className="invalid-feedback d-block">{fileError}</div>}
+            <Form.Text className="text-muted fs-11">
+              Accepted formats: PDF, DOC, DOCX, PNG, JPG (Max 10MB)
+            </Form.Text>
+          </Form.Group>
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

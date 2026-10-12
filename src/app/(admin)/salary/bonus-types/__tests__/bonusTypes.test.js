@@ -158,7 +158,6 @@ describe('Bonus Types Module (Refactored Archetype B)', () => {
       expect(specFields.find((f) => f.label === 'Bonus Code')?.value).toBe('BNS-FEST-01');
       expect(specFields.find((f) => f.label === 'Calculation Type')?.value).toBe('Fixed Amount');
       expect(specFields.find((f) => f.label === 'Benefit Value / Rate')?.value).toBe('৳15,000.00');
-      expect(specFields.find((f) => f.label === 'Associated Company')?.value).toBe('TCL Informatix Ltd (TCL)');
       expect(specFields.find((f) => f.label === 'Tax Treatment')?.value).toContain('Taxable');
       expect(specFields.find((f) => f.label === 'Disbursement Recurrence')?.value).toBe('One-Time Ad-Hoc');
       expect(specFields.find((f) => f.label === 'Status')?.value).toBe('Active');

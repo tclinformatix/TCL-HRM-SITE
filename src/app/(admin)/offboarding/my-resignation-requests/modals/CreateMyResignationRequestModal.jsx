@@ -191,6 +191,7 @@ export default function CreateMyResignationRequestModal({
           <RHFDatePicker
             name="notice_period_start_date"
             label="Notice Start Date"
+            min="today"
             required
           />
         </Col>

@@ -181,11 +181,11 @@ export default function DetailsHeader({
             />
           )}
           <div>
-            {subtitle && <div className="text-muted small fw-medium">{subtitle}</div>}
             <div className="d-flex align-items-center gap-2 flex-wrap">
               <h4 className="mb-0 fw-bold">{title}</h4>
               {status && <StatusBadge value={status} />}
             </div>
+            {subtitle && <div className="text-muted small fw-medium mt-1">{subtitle}</div>}
           </div>
         </div>
 

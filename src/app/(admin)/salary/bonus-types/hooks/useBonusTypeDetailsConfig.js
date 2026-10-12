@@ -4,10 +4,6 @@ import { formatCurrency } from '@/utils/numberFormatter';
 export function buildBonusTypeDetailsSections(details) {
   if (!details) return [];
 
-  const company = details?.company_details || {};
-  const companyName = company?.name || details?.company_name || '—';
-  const shortName = company?.short_name ? ` (${company.short_name})` : '';
-
   const isFixed = details?.calculation_type === 'FIXED';
   const isPercentage = details?.calculation_type === 'PERCENTAGE';
   const isPerformance = details?.calculation_type === 'PERFORMANCE';
@@ -68,10 +64,6 @@ export function buildBonusTypeDetailsSections(details) {
           label: 'Benefit Value / Rate',
           value: benefitValueDisplay,
           className: 'font-monospace fw-semibold text-primary',
-        },
-        {
-          label: 'Associated Company',
-          value: `${companyName}${shortName}`,
         },
         {
           label: 'Tax Treatment',
