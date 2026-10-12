@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import { useModal } from '@/hooks/useModalView';
+import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import useDetailsWorkflow from '@/hooks/useDetailsWorkflow';
 import DetailsHeader from '@/components/details/DetailsHeader';
@@ -27,7 +28,10 @@ export default function EmployeeSalaryIncrementRequestDetailsPage() {
     EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG
   );
 
-  // 2. TanStack Query for record details
+  // 2. Authenticated Employee Profile & Company Context
+  const { companyId: profileCompanyId } = useCurrentEmployee();
+
+  // 3. TanStack Query for record details
   const {
     data: details,
     isLoading: pageLoading,
@@ -44,6 +48,7 @@ export default function EmployeeSalaryIncrementRequestDetailsPage() {
     details?.company_id ||
     details?.salary_structure_details?.company ||
     details?.employee_details?.company_id ||
+    profileCompanyId ||
     '';
 
   // 3. Modals & Actions

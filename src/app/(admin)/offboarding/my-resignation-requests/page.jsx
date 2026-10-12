@@ -2,7 +2,6 @@
 
 import { Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
 
 import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -10,6 +9,7 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
+import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import useCrudList from '@/hooks/useCrudList';
 
@@ -24,14 +24,8 @@ export default function MyResignationRequestsPage() {
   // 1. Declarative RBAC Permissions (Single Source of Truth)
   const { loading: permissionsLoading, can } = useFeaturePermissions(MY_RESIGNATION_CONFIG);
 
-  // 2. Static Utils for User Company Context
-  const { data: staticUtils } = useQuery({
-    queryKey: [MY_RESIGNATION_CONFIG.queryKey, 'utils', 'static'],
-    queryFn: () => myResignationRequestApi.getUtils({ static: 'true' }),
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const companyId = staticUtils?.company_id || staticUtils?.companies?.[0]?.id || '';
+  // 2. Authenticated Employee Profile & Company Context
+  const { companyId } = useCurrentEmployee();
 
   // 3. Universal CRUD List Engine (Self-service module: requireCompany: false)
   const crud = useCrudList(MY_RESIGNATION_CONFIG, myResignationRequestApi, {

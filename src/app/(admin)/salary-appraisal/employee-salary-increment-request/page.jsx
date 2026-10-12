@@ -10,6 +10,7 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
+import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 import useCrudList from '@/hooks/useCrudList';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import { showToast } from '@/utils/toast';
@@ -27,20 +28,26 @@ export default function EmployeeSalaryIncrementRequestPage() {
     EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG
   );
 
-  // 2. Standardized CRUD Listing Engine (TanStack Query, URL sync, Company caching)
+  // 2. Authenticated Employee Profile & Company Context
+  const { companyId } = useCurrentEmployee();
+
+  // 3. Universal CRUD List Engine (Self-service module: requireCompany: false)
   const crud = useCrudList(
     EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG,
-    employeeSalaryIncrementRequestApi
+    employeeSalaryIncrementRequestApi,
+    {
+      requireCompany: false,
+    }
   );
 
-  // 3. Modals & Actions
+  // 4. Modals & Actions
   const createModal = useModal();
   const [submitting, setSubmitting] = useState(false);
 
   const recordActions = useRecordActions({
     modelName: EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.modelName,
     basePath: EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.basePath,
-    selectedCompany: crud.company,
+    selectedCompany: companyId,
     urlCompanyKey: 'company_id',
     historyApiFn: employeeSalaryIncrementRequestApi.getHistory,
     modelHistoryApiFn: employeeSalaryIncrementRequestApi.getModelHistory,
@@ -120,7 +127,7 @@ export default function EmployeeSalaryIncrementRequestPage() {
       <CreateSalaryIncrementRequestModal
         show={createModal.open}
         onHide={createModal.hide}
-        companyId={crud.company}
+        companyId={companyId}
         onSubmit={handleCreate}
         submitting={submitting}
       />

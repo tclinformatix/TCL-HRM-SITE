@@ -23,6 +23,7 @@ export default function CreateEmployeeInvestmentRequestModal({
   show,
   onHide,
   onSubmit: parentOnSubmit,
+  companyId = '',
   submitting: parentSubmitting = false,
   onSuccess,
 }) {
@@ -128,6 +129,8 @@ export default function CreateEmployeeInvestmentRequestModal({
             name="investment_type"
             type="investment_type"
             utilsApi={employeeInvestmentRequestApi.getUtils}
+            companyId={companyId}
+            requiresCompany={false}
             label="Investment Type"
             placeholder="Select Investment Type..."
             required

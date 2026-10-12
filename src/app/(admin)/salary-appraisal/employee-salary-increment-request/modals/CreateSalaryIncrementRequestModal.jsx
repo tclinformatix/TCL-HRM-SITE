@@ -16,6 +16,7 @@ import { employeeSalaryIncrementRequestApi } from '../utils/employeeSalaryIncrem
 import { salaryIncrementRequestSchema } from '../schemas/salaryIncrementRequestSchema';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
+import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 
 export default function CreateSalaryIncrementRequestModal({
   show,
@@ -24,6 +25,7 @@ export default function CreateSalaryIncrementRequestModal({
   companyId = '',
   submitting = false,
 }) {
+  const { companyId: employeeCompanyId } = useCurrentEmployee();
   const [currentSalaryData, setCurrentSalaryData] = useState(null);
   const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
 
@@ -56,11 +58,12 @@ export default function CreateSalaryIncrementRequestModal({
   const resolvedCompanyId = useMemo(() => {
     return (
       companyId ||
+      employeeCompanyId ||
       currentSalaryData?.salary_structure?.company ||
       currentSalaryData?.company ||
       ''
     );
-  }, [companyId, currentSalaryData]);
+  }, [companyId, employeeCompanyId, currentSalaryData]);
 
   // Fetch current salary details and init form on modal open
   useEffect(() => {

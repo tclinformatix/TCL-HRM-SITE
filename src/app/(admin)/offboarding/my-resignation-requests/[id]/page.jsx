@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import { useModal } from '@/hooks/useModalView';
+import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import useDetailsWorkflow from '@/hooks/useDetailsWorkflow';
 import DetailsHeader from '@/components/details/DetailsHeader';
@@ -35,8 +36,9 @@ export default function MyResignationDetailsPage() {
     enabled: Boolean(recordId && can?.view !== false),
   });
 
-  // Extract company_id directly from the details API response (no fallback)
-  const companyId = details?.company_id;
+  // Authenticated Employee Profile & Company Context
+  const { companyId: profileCompanyId } = useCurrentEmployee();
+  const companyId = details?.company_id || profileCompanyId;
 
   // 3. Modals & Actions
   const editModal = useModal();

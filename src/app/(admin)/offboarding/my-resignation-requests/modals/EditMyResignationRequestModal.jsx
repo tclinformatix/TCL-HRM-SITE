@@ -20,6 +20,7 @@ import { editMyResignationRequestSchema } from '../schemas/myResignationRequestS
 import { MY_RESIGNATION_CONFIG } from '../config/module.config';
 import { applyServerErrors } from '@/utils/applyServerErrors';
 import { showToast } from '@/utils/toast';
+import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 
 export default function EditMyResignationRequestModal({
   show,
@@ -33,8 +34,9 @@ export default function EditMyResignationRequestModal({
   onSuccess,
 }) {
   const queryClient = useQueryClient();
-  // Take company_id directly from details API (no fallback)
-  const companyId = propCompanyId || record?.company_id;
+  const { companyId: profileCompanyId } = useCurrentEmployee();
+  // Take company_id directly from details API or profile fallback
+  const companyId = propCompanyId || record?.company_id || profileCompanyId;
 
   const form = useForm({
     resolver: zodResolver(editMyResignationRequestSchema),
@@ -181,6 +183,7 @@ export default function EditMyResignationRequestModal({
             options={noticePeriodOptions}
             utilsApi={myResignationRequestApi.getUtils}
             companyId={companyId}
+            requiresCompany={false}
             isClearable={false}
             required
             onValueChange={(val, opt) => {

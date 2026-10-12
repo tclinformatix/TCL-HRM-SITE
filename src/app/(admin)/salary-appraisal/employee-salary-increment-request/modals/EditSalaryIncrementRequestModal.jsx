@@ -16,6 +16,7 @@ import { employeeSalaryIncrementRequestApi } from '../utils/employeeSalaryIncrem
 import { editSalaryIncrementRequestSchema } from '../schemas/salaryIncrementRequestSchema';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
+import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 
 export default function EditSalaryIncrementRequestModal({
   show,
@@ -26,6 +27,7 @@ export default function EditSalaryIncrementRequestModal({
   onSuccess,
   submitting = false,
 }) {
+  const { companyId: employeeCompanyId } = useCurrentEmployee();
   const [internalSubmitting, setInternalSubmitting] = useState(false);
 
   const form = useForm({
@@ -57,9 +59,10 @@ export default function EditSalaryIncrementRequestModal({
       record?.company_id ||
       record?.salary_structure_details?.company ||
       record?.employee_details?.company_id ||
+      employeeCompanyId ||
       ''
     );
-  }, [companyId, record]);
+  }, [companyId, record, employeeCompanyId]);
 
   // Pre-populate form state on modal open
   useEffect(() => {

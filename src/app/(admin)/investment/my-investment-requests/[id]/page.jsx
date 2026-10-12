@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import { useModal } from '@/hooks/useModalView';
+import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import useDetailsWorkflow from '@/hooks/useDetailsWorkflow';
 import DetailsHeader from '@/components/details/DetailsHeader';
@@ -25,7 +26,10 @@ export default function MyInvestmentRequestDetailsPage() {
   // 1. Declarative RBAC Permissions (Single Source of Truth)
   const { loading: permissionsLoading, can } = useFeaturePermissions(MY_INVESTMENT_CONFIG);
 
-  // 2. TanStack Query for record details
+  // 2. Authenticated Employee Profile & Company Context
+  const { companyId: profileCompanyId } = useCurrentEmployee();
+
+  // 3. TanStack Query for record details
   const {
     data: details,
     isLoading: pageLoading,
@@ -36,6 +40,8 @@ export default function MyInvestmentRequestDetailsPage() {
     queryFn: () => employeeInvestmentRequestApi.getById(recordId),
     enabled: Boolean(recordId && can?.view !== false),
   });
+
+  const companyId = details?.company_id || details?.company || profileCompanyId || '';
 
   // 3. Modals & Actions
   const editModal = useModal();
@@ -105,6 +111,7 @@ export default function MyInvestmentRequestDetailsPage() {
         show={editModal.open}
         onHide={editModal.hide}
         record={details}
+        companyId={companyId}
         onSuccess={loadDetails}
       />
 

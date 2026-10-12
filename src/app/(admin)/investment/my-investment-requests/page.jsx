@@ -9,6 +9,7 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
+import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import useCrudList from '@/hooks/useCrudList';
 
@@ -23,7 +24,10 @@ export default function MyInvestmentRequestsPage() {
   // 1. Declarative RBAC Permissions (Single Source of Truth)
   const { loading: permissionsLoading, can } = useFeaturePermissions(MY_INVESTMENT_CONFIG);
 
-  // 2. Universal CRUD List Engine (Employee self-service: requireCompany: false)
+  // 2. Authenticated Employee Profile & Company Context
+  const { companyId } = useCurrentEmployee();
+
+  // 3. Universal CRUD List Engine (Employee self-service: requireCompany: false)
   const crud = useCrudList(MY_INVESTMENT_CONFIG, employeeInvestmentRequestApi, {
     requireCompany: false,
   });
@@ -78,6 +82,7 @@ export default function MyInvestmentRequestsPage() {
       <CreateEmployeeInvestmentRequestModal
         show={createModal.open}
         onHide={createModal.hide}
+        companyId={companyId}
         onSuccess={(res) => {
           if (res?.id) {
             router.push(`${MY_INVESTMENT_CONFIG.basePath}/${res.id}`);

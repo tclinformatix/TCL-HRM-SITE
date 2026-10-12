@@ -26,6 +26,7 @@ export default function EditEmployeeInvestmentRequestModal({
   onHide,
   onSubmit: parentOnSubmit,
   record,
+  companyId = '',
   submitting: parentSubmitting = false,
   onSuccess,
 }) {
@@ -149,6 +150,8 @@ export default function EditEmployeeInvestmentRequestModal({
             name="investment_type"
             type="investment_type"
             utilsApi={employeeInvestmentRequestApi.getUtils}
+            companyId={companyId}
+            requiresCompany={false}
             label="Investment Type"
             placeholder="Select Investment Type..."
             required

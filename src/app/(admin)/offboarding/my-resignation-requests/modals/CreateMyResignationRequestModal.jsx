@@ -20,6 +20,7 @@ import { myResignationRequestSchema } from '../schemas/myResignationRequestSchem
 import { MY_RESIGNATION_CONFIG } from '../config/module.config';
 import { applyServerErrors } from '@/utils/applyServerErrors';
 import { showToast } from '@/utils/toast';
+import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 
 export default function CreateMyResignationRequestModal({
   show,
@@ -32,6 +33,8 @@ export default function CreateMyResignationRequestModal({
   onSuccess,
 }) {
   const queryClient = useQueryClient();
+  const { companyId: profileCompanyId } = useCurrentEmployee();
+  const effectiveCompanyId = companyId || profileCompanyId;
 
   const defaultValues = useMemo(
     () => ({
@@ -163,7 +166,8 @@ export default function CreateMyResignationRequestModal({
             type="resignation_policy"
             options={noticePeriodOptions}
             utilsApi={myResignationRequestApi.getUtils}
-            companyId={companyId}
+            companyId={effectiveCompanyId}
+            requiresCompany={false}
             isClearable={false}
             required
             onValueChange={(val, opt) => {
