@@ -173,58 +173,35 @@ export default function MyAdvanceDetailsPage() {
         title={details?.purpose_display || details?.purpose || 'My Salary Advance'}
         subtitle={
           details
-            ? `Applied ${formatDate(details.advance_date, '—')} | ${formatCurrency(details.advance_amount)}`
+            ? `Application #${details.id} | Amount: ${formatCurrency(details.advance_amount)}`
             : ''
         }
         status={details?.status}
         status_display={details?.status_display}
         fallbackUrl={LIST_URL}
-        actions={[]}
-        extraActions={
-          <div className="d-flex align-items-center gap-2">
-            <AppButton
-              variant="outline-secondary"
-              size="sm"
-              icon="solar:printer-minimalistic-broken"
-              onClick={handleExportPdf}
-            >
-              Download Application
-            </AppButton>
-            {can?.update !== false && Boolean(details?.can_edit) && (
-              <AppButton
-                variant="outline-primary"
-                size="sm"
-                icon="solar:pen-broken"
-                onClick={editModal.show}
-              >
-                Edit
-              </AppButton>
-            )}
-            {can?.delete !== false && Boolean(details?.can_delete) && (
-              <AppButton
-                variant="outline-danger"
-                size="sm"
-                icon="solar:trash-bin-trash-broken"
-                onClick={handleDelete}
-              >
-                Delete
-              </AppButton>
-            )}
-            {can?.submit !== false && Boolean(details?.can_submit) && (
-              <AppButton
-                variant="primary"
-                size="sm"
-                icon="solar:plain-broken"
-                loading={busy}
-                disabled={busy}
-                onClick={handleSubmitForApproval}
-              >
-                Submit for Approval
-              </AppButton>
-            )}
-          </div>
-        }
-      />
+        actions={['edit', 'submit', 'delete']}
+        record={details}
+        can={can}
+        handlers={{
+          edit: editModal.show,
+          submit: handleSubmitForApproval,
+          delete: handleDelete,
+        }}
+        config={MY_ADVANCES_CONFIG}
+        api={myAdvanceApi}
+        isHrm={true}
+        showSignatory={true}
+        onSignatorySuccess={loadDetails}
+      >
+        <AppButton
+          variant="outline-secondary"
+          size="sm"
+          icon="solar:printer-minimalistic-broken"
+          onClick={handleExportPdf}
+        >
+          Download Application
+        </AppButton>
+      </DetailsHeader>
 
       {/* KPI Tiles */}
       <Row className="g-2 mb-3">
