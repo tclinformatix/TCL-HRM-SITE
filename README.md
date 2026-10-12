@@ -10,9 +10,10 @@
 
 - [Getting Started](GETTING_STARTED.md)
 - [Architecture Overview](ARCHITECTURE.md)
+- [Reusable Hooks & Components Handbook](docs/reusable-components-and-hooks/README.md)
 - [Pages Documentation](pages/)
 - [API Documentation](api/)
-- [Components](components/)
+- [Components](docs/reusable-components-and-hooks/README.md)
 - [Workflows](workflows/)
 
 ---
@@ -73,8 +74,8 @@ Documentation for all application pages and routes.
 ### [API Documentation](api/)
 Complete API endpoint documentation with examples.
 
-### [Components](components/)
-Reusable component library with usage examples.
+### [Reusable Components & Hooks Guide](docs/reusable-components-and-hooks/README.md)
+Complete documentation and code examples for all reusable hooks and components.
 
 ### [Workflows](workflows/)
 Business process documentation and flows.
