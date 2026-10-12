@@ -33,8 +33,7 @@
 // Flex containers inside modal content (form and div wrappers)
 .modal-content {
   form,
-  .app-modal-wrapper,
-  > div:not(.modal-header):not(.modal-footer) {
+  .app-modal-wrapper {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;

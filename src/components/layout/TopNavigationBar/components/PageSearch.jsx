@@ -2306,7 +2306,7 @@ const PageSearch = () => {
         contentClassName="page-search-modal-content"
         onEntered={() => inputRef.current?.focus()}
       >
-        <div className="page-search-header">
+        <div className="page-search-header d-flex flex-row align-items-center">
           {isSearchActive || Boolean(navigatingItem) || menuContext?.loading ? (
             <Spinner animation="border" size="sm" variant="primary" className="search-input-spinner me-1" />
           ) : (
@@ -2343,7 +2343,7 @@ const PageSearch = () => {
           )}
         </div>
 
-        <div className="page-search-body" ref={resultsContainerRef}>
+        <div className="page-search-body overflow-x-hidden" ref={resultsContainerRef}>
           {isSearchActive ? (
             /* Loading Spinner View while searching is in progress */
             <div className="page-search-loading text-center py-5">
@@ -2551,7 +2551,7 @@ const PageSearch = () => {
         </div>
 
         {/* Footer Shortcut Navigation Bar */}
-        <div className="page-search-footer">
+        <div className="page-search-footer d-flex flex-row align-items-center justify-content-between">
           <div className="shortcut-hints">
             <span className="hint-item">
               <kbd>↑</kbd> <kbd>↓</kbd> <span className="text-muted">to navigate</span>

@@ -62,6 +62,10 @@ const SmartTableSection = ({
   company,
   requireCompany,
   onRowClick = null,
+  getRowUrl = null,
+  rowUrl = null,
+  getRowHref = null,
+  rowHref = null,
   rowLoading = null,
   rowClassName = 'entity-list-row',
   emptyText = 'No records found.',
@@ -93,6 +97,14 @@ const SmartTableSection = ({
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
   const pathname = usePathname()
+
+  const resolvedGetRowUrl =
+    getRowUrl ||
+    getRowHref ||
+    (typeof rowUrl === 'function' ? rowUrl : null) ||
+    (typeof rowHref === 'function' ? rowHref : null) ||
+    (typeof rowUrl === 'string' ? () => rowUrl : null) ||
+    (typeof rowHref === 'string' ? () => rowHref : null)
   const patchUrl = useUrlFilter()
   const sectionRef = useRef(null)
 
@@ -257,6 +269,7 @@ const SmartTableSection = ({
           emptyText={companyGates && !company ? selectCompanyText : emptyText}
           emptyAction={emptyAction}
           onRowClick={onRowClick}
+          getRowUrl={resolvedGetRowUrl}
           rowLoading={rowLoading}
           rowClassName={rowClassName}
           srStartsFrom={pagination ? (Number(pagination.currentPage ?? pagination.current_page ?? 1) - 1) * Number(pageSize || 0) : 0}

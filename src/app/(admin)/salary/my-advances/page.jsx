@@ -320,6 +320,8 @@ export default function MyAdvancesPage() {
               onSubmit={handleSubmitForApproval}
               onDelete={handleDelete}
               onView={(row) => openDetails(row.id)}
+              basePath={MY_ADVANCES_CONFIG.basePath}
+              getRowUrl={(row) => `/salary/my-advances/${row.id}`}
               showType={false}
               canUpdate={can?.update !== false}
               canSubmit={can?.submit !== false}
@@ -336,6 +338,7 @@ export default function MyAdvancesPage() {
               caption="Advances that are recovered, rejected or cancelled"
               emptyMessage="No closed advances yet."
               onRowClick={openDetails}
+              getRowUrl={(id) => `/salary/my-advances/${id}`}
             />
           )}
         </CardBody>

@@ -1,31 +1,19 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Badge, Col, ProgressBar, Row, Table } from 'react-bootstrap'
+import { Col, ProgressBar, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import VoucherLink from '@/components/accounting/VoucherLink'
+import TableView from '@/components/table/TableView'
 import { formatCurrency } from '@/utils/numberFormatter'
+import useRepaymentScheduleTableConfig from '../hooks/useRepaymentScheduleTableConfig'
 
 /**
  * RepaymentScheduleTab — the full repayment schedule for one loan: every pay
  * period from the first repayment through to the final installment.
  *
  * It renders `current_loan.period_breakdown` from the employee-statistics
- * endpoint, which the backend already assembles by stitching together what was
- * actually collected, what is due this period, and the projection for the rest
- * (`EmployeeLoanStatistics._combined_period_breakdown`). The page used to draw
- * the raw `repayments` list instead — periods with no payment simply did not
- * appear, so nobody could see what was still owed or when.
+ * endpoint.
  */
-
-const STATUS_META = {
-  past: { label: 'Paid', variant: 'success', icon: 'solar:check-circle-bold' },
-  current: { label: 'Current', variant: 'info', icon: 'solar:play-circle-bold' },
-  future: { label: 'To Be Paid', variant: 'warning', icon: 'solar:clock-circle-bold' },
-  // A period payroll deliberately suspended the deduction for. It is neither a
-  // payment nor a missed one, and must not read as either.
-  skipped: { label: 'Skipped', variant: 'secondary', icon: 'solar:forbidden-circle-bold' },
-}
 
 const SummaryTile = ({ label, value, variant = 'dark', sub }) => (
   <div className="rounded-3 p-3 border h-100" style={{ background: 'var(--bs-tertiary-bg)' }}>
@@ -52,6 +40,11 @@ const RepaymentScheduleTab = ({ loan, breakdown = [], loading = false, companyId
       settled: rows.filter((row) => row.status === 'past').length,
     }
   }, [breakdown])
+
+  const { columns, footerCells } = useRepaymentScheduleTableConfig({
+    companyId,
+    totals,
+  })
 
   if (loading) {
     return (
@@ -106,88 +99,22 @@ const RepaymentScheduleTab = ({ loan, breakdown = [], loading = false, companyId
           </span>
         </div>
 
-        {breakdown.length === 0 ? (
-          <div className="text-center py-5 text-muted fs-13">
-            No repayment schedule yet — it appears once the loan is approved and a
-            repayment start date is set.
-          </div>
-        ) : (
-          <div className="table-responsive">
-            <Table hover className="mb-0 align-middle fs-13">
-              <thead className="table-light">
-                <tr>
-                  <th style={{ width: '56px' }}>#</th>
-                  <th>Pay Period</th>
-                  <th className="text-end">Amount Due</th>
-                  <th className="text-end">Amount Collected</th>
-                  <th style={{ width: '150px' }}>Status</th>
-                  {/* A repayment has no voucher of its own — it is a credit inside that
-                      month's payroll accrual, which is what this links to. */}
-                  <th style={{ width: '190px' }}>Recognised In</th>
-                </tr>
-              </thead>
-              <tbody>
-                {breakdown.map((row, index) => {
-                  const meta = STATUS_META[row.status] || STATUS_META.future
-                  const due = parseFloat(row.due) || 0
-                  const collected = parseFloat(row.collected) || 0
-                  return (
-                    <tr key={`${row.pay_period_id ?? 'est'}-${index}`}>
-                      <td className="text-muted">{index + 1}</td>
-                      <td>
-                        <span className="fw-medium">{row.pay_period_name || '—'}</span>
-                        {row.is_estimated && (
-                          <Badge bg="light" className="text-muted border ms-2 fw-normal fs-11">
-                            projected
-                          </Badge>
-                        )}
-                      </td>
-                      <td className="text-end font-monospace">
-                        <span className={due > 0 ? 'fw-semibold' : 'text-muted'}>
-                          {formatCurrency(due)}
-                        </span>
-                      </td>
-                      <td className="text-end font-monospace">
-                        <span className={collected > 0 ? 'fw-semibold text-success' : 'text-muted'}>
-                          {formatCurrency(collected)}
-                        </span>
-                      </td>
-                      <td>
-                        <Badge bg={`${meta.variant}-subtle`} className={`text-${meta.variant} fw-semibold`}>
-                          <IconifyIcon icon={meta.icon} className="me-1" />
-                          {meta.label}
-                        </Badge>
-                      </td>
-                      <td>
-                        {collected > 0 ? (
-                          <VoucherLink
-                            voucher={row.voucher}
-                            companyId={companyId}
-                            showStatus={false}
-                            emptyLabel="not posted yet"
-                          />
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-              <tfoot className="table-light">
-                <tr className="fw-bold">
-                  <td colSpan={2}>Total</td>
-                  <td className="text-end font-monospace">{formatCurrency(totals.due)}</td>
-                  <td className="text-end font-monospace text-success">{formatCurrency(totals.collected)}</td>
-                  <td colSpan={2} />
-                </tr>
-              </tfoot>
-            </Table>
-          </div>
-        )}
+        <div className="table-responsive">
+          <TableView
+            data={breakdown}
+            columns={columns}
+            loading={false}
+            showSerial={true}
+            emptyText="No repayment schedule yet — it appears once the loan is approved and a repayment start date is set."
+            footerCells={footerCells}
+            bordered={false}
+            striped={false}
+          />
+        </div>
       </div>
     </>
   )
 }
 
 export default RepaymentScheduleTab
+

@@ -175,6 +175,7 @@ const PayPeriodStatistics = ({ statistics, loading, onView, onClose }) => {
                         footerCells={footerCells}
                         wrapperStyle={{ maxHeight: '350px', overflowY: 'auto' }}
                         onRowClick={onView}
+                        getRowUrl={(row) => row?.id ? `/loan/loan-management/${row.id}` : null}
                     />
                 </div>
             </CardBody>

@@ -8,6 +8,8 @@ import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import { salaryAdvanceSchema, editSalaryAdvanceSchema } from '../schemas/salaryAdvanceSchema';
 import { buildSalaryAdvanceDetailsSections } from '../hooks/useSalaryAdvanceDetailsConfig';
+import { buildEmployeeAdvanceHistoryColumns, resolveAdvanceUrlHelper } from '../hooks/useEmployeeAdvanceHistoryTableConfig';
+import { buildRecoveryScheduleColumns, buildRecoveryScheduleFooterCells } from '../hooks/useRecoveryScheduleTableConfig';
 
 describe('Salary Advance Management Module (Refactored)', () => {
   beforeEach(() => {
@@ -237,5 +239,58 @@ describe('Salary Advance Management Module (Refactored)', () => {
       expect(sections[0].fields.find((f) => f.label === 'Employee Name')?.value).toBe('—');
     });
   });
+
+  // 6. Tab Table Configuration Contracts
+  describe('Tab Table Configurations (Dedicated Hooks)', () => {
+    describe('useEmployeeAdvanceHistoryTableConfig', () => {
+      it('builds columns with advance, date, amount, recovered, outstanding, progress and status', () => {
+        const columns = buildEmployeeAdvanceHistoryColumns({ companyId: '5' });
+        expect(columns).toBeInstanceOf(Array);
+        expect(columns.map((c) => c.key)).toEqual([
+          'advance',
+          'advance_date',
+          'advance_amount',
+          'recovered_amount',
+          'remaining_balance',
+          'progress',
+          'status',
+        ]);
+      });
+
+      it('resolves default advance URL and custom getRowUrl', () => {
+        const defaultUrl = resolveAdvanceUrlHelper({ id: 12 }, { companyId: '5' });
+        expect(defaultUrl).toBe('/salary/salary-advance-management/12?company_id=5');
+
+        const customGetRowUrl = (id) => `/salary/my-advances/${id}`;
+        const customUrl = resolveAdvanceUrlHelper({ id: 99 }, { getRowUrl: customGetRowUrl });
+        expect(customUrl).toBe('/salary/my-advances/99');
+      });
+    });
+
+    describe('useRecoveryScheduleTableConfig', () => {
+      it('builds recovery schedule columns with correct keys and alignment', () => {
+        const columns = buildRecoveryScheduleColumns({ companyId: '10' });
+        expect(columns.map((c) => c.key)).toEqual([
+          'pay_period_name',
+          'due',
+          'collected',
+          'status',
+          'voucher',
+        ]);
+        expect(columns.find((c) => c.key === 'due')?.align).toBe('end');
+        expect(columns.find((c) => c.key === 'collected')?.align).toBe('end');
+      });
+
+      it('builds footer cells with calculated totals', () => {
+        const footer = buildRecoveryScheduleFooterCells({ due: 15000, collected: 10000 });
+        expect(footer).toHaveLength(4);
+        expect(footer[0].content).toBe('Total');
+        expect(footer[0].colSpan).toBe(2);
+        expect(footer[1].align).toBe('end');
+        expect(footer[2].align).toBe('end');
+      });
+    });
+  });
 });
+
 

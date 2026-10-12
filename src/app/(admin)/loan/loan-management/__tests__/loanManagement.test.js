@@ -8,6 +8,9 @@ import { LOAN_MANAGEMENT_CONFIG } from '../config/module.config';
 import { loanApi } from '../utils/loanApi';
 import { loanSchema, editLoanSchema } from '../schemas/loanSchema';
 import { buildLoanDetailsSections } from '../hooks/useLoanDetailsConfig';
+import { buildEmployeeLoanHistoryColumns, resolveLoanUrlHelper } from '../hooks/useEmployeeLoanHistoryTableConfig';
+import { buildRepaymentScheduleColumns, buildRepaymentScheduleFooterCells } from '../hooks/useRepaymentScheduleTableConfig';
+import { buildAmortizationScheduleColumns, buildAmortizationScheduleFooterCells } from '../hooks/useAmortizationScheduleTableConfig';
 
 describe('Loan Management Module (Refactored)', () => {
   beforeEach(() => {
@@ -282,4 +285,88 @@ describe('Loan Management Module (Refactored)', () => {
       expect(sections.length).toBe(3); // Employee, Loan Details, Repayment Terms always exist
     });
   });
+
+  // 6. Tab Table Configuration Contracts
+  describe('Tab Table Configurations (Dedicated Hooks)', () => {
+    describe('useEmployeeLoanHistoryTableConfig', () => {
+      it('builds columns with loan_type, loan_date, loan_amount, recovered_amount, remaining_balance, progress, status', () => {
+        const columns = buildEmployeeLoanHistoryColumns({ companyId: '2' });
+        expect(columns.map((c) => c.key)).toEqual([
+          'loan_type',
+          'loan_date',
+          'loan_amount',
+          'recovered_amount',
+          'remaining_balance',
+          'progress',
+          'status',
+        ]);
+      });
+
+      it('resolves default loan URL and custom getRowUrl', () => {
+        const defaultUrl = resolveLoanUrlHelper({ id: 5 }, { companyId: '2' });
+        expect(defaultUrl).toBe('/loan/loan-management/5?company_id=2');
+
+        const customGetRowUrl = (id) => `/loan/my-loans/${id}`;
+        const customUrl = resolveLoanUrlHelper({ id: 8 }, { getRowUrl: customGetRowUrl });
+        expect(customUrl).toBe('/loan/my-loans/8');
+      });
+    });
+
+    describe('useRepaymentScheduleTableConfig', () => {
+      it('builds repayment schedule columns with correct keys and alignment', () => {
+        const columns = buildRepaymentScheduleColumns({ companyId: '2' });
+        expect(columns.map((c) => c.key)).toEqual([
+          'pay_period_name',
+          'due',
+          'collected',
+          'status',
+          'voucher',
+        ]);
+        expect(columns.find((c) => c.key === 'due')?.align).toBe('end');
+        expect(columns.find((c) => c.key === 'collected')?.align).toBe('end');
+      });
+
+      it('builds footer cells with calculated totals', () => {
+        const footer = buildRepaymentScheduleFooterCells({ due: 50000, collected: 25000 });
+        expect(footer).toHaveLength(4);
+        expect(footer[0].content).toBe('Total');
+        expect(footer[0].colSpan).toBe(2);
+        expect(footer[1].align).toBe('end');
+        expect(footer[2].align).toBe('end');
+      });
+    });
+
+    describe('useAmortizationScheduleTableConfig', () => {
+      it('builds amortization schedule columns with correct keys and installment number', () => {
+        const columns = buildAmortizationScheduleColumns();
+        expect(columns.map((c) => c.key)).toEqual([
+          'installment_no',
+          'due_date',
+          'principal_component',
+          'interest_component',
+          'total_amount',
+          'status',
+          'recovered_in',
+        ]);
+        expect(columns.find((c) => c.key === 'principal_component')?.align).toBe('end');
+        expect(columns.find((c) => c.key === 'interest_component')?.align).toBe('end');
+        expect(columns.find((c) => c.key === 'total_amount')?.align).toBe('end');
+      });
+
+      it('builds footer cells for principal, interest and total payable', () => {
+        const footer = buildAmortizationScheduleFooterCells({
+          principal: 100000,
+          interest: 10000,
+          total_payable: 110000,
+        });
+        expect(footer).toHaveLength(5);
+        expect(footer[0].content).toBe('Total');
+        expect(footer[0].colSpan).toBe(2);
+        expect(footer[1].align).toBe('end');
+        expect(footer[2].align).toBe('end');
+        expect(footer[3].align).toBe('end');
+      });
+    });
+  });
 });
+

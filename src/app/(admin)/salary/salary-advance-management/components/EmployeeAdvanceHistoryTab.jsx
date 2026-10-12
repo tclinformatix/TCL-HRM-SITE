@@ -1,11 +1,11 @@
 'use client'
 
-import { Badge, Col, ProgressBar, Row, Table } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import StatusBadge from '@/components/ui/StatusBadge'
+import TableView from '@/components/table/TableView'
 import { formatCurrency } from '@/utils/numberFormatter'
-import formatDate from '@/utils/formatDate'
+import useEmployeeAdvanceHistoryTableConfig from '../hooks/useEmployeeAdvanceHistoryTableConfig'
 
 /**
  * EmployeeAdvanceHistoryTab — every *other* salary advance this employee holds.
@@ -45,17 +45,14 @@ const EmployeeAdvanceHistoryTab = ({
   caption = 'Excludes the advance shown above',
   emptyMessage = 'This is the employee’s only salary advance on record.',
   onRowClick,
+  getRowUrl,
 }) => {
   const router = useRouter()
 
-  const openAdvance = (id) => {
-    if (onRowClick) {
-      onRowClick(id)
-      return
-    }
-    const query = companyId ? `?company_id=${companyId}` : ''
-    router.push(`/salary/salary-advance-management/${id}${query}`)
-  }
+  const { columns, resolveAdvanceUrl } = useEmployeeAdvanceHistoryTableConfig({
+    companyId,
+    getRowUrl,
+  })
 
   if (loading) {
     return (
@@ -63,6 +60,14 @@ const EmployeeAdvanceHistoryTab = ({
         <div className="spinner-border spinner-border-sm me-2" /> Loading advance history…
       </div>
     )
+  }
+
+  const handleRowClick = (record, e) => {
+    if (onRowClick) {
+      onRowClick(record.id, record, e)
+    } else {
+      router.push(resolveAdvanceUrl(record))
+    }
   }
 
   return (
@@ -107,81 +112,19 @@ const EmployeeAdvanceHistoryTab = ({
           {caption && <span className="text-muted fs-12 ms-auto">{caption}</span>}
         </div>
 
-        {advances.length === 0 ? (
-          <div className="text-center py-5 text-muted fs-13">
-            <IconifyIcon icon="solar:check-circle-broken" className="fs-32 text-success d-block mx-auto mb-2" />
-            {emptyMessage}
-          </div>
-        ) : (
-          <div className="table-responsive">
-            <Table hover className="mb-0 align-middle fs-13">
-              <thead className="table-light">
-                <tr>
-                  <th style={{ width: '56px' }}>#</th>
-                  <th>Advance</th>
-                  <th>Advance Date</th>
-                  <th className="text-end">Amount</th>
-                  <th className="text-end">Recovered</th>
-                  <th className="text-end">Outstanding</th>
-                  <th style={{ width: '150px' }}>Progress</th>
-                  <th style={{ width: '130px' }}>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {advances.map((advance, index) => {
-                  const progress = Number(advance.recovered_percentage) || 0
-                  const outstanding = parseFloat(advance.remaining_balance) || 0
-                  return (
-                    <tr
-                      key={advance.id}
-                      role="button"
-                      className="cursor-pointer"
-                      title="Open this advance"
-                      onClick={() => openAdvance(advance.id)}>
-                      <td className="text-muted">{index + 1}</td>
-                      <td>
-                        <span className="text-primary fw-medium text-decoration-underline">
-                          Salary Advance #{advance.id}
-                        </span>
-                        <small className="text-muted d-block">
-                          {advance.recovery_installments} × {formatCurrency(advance.installment_amount)}
-                        </small>
-                      </td>
-                      <td>{formatDate(advance.advance_date, '—')}</td>
-                      <td className="text-end font-monospace fw-semibold">
-                        {formatCurrency(advance.advance_amount)}
-                      </td>
-                      <td className="text-end font-monospace text-success">
-                        {formatCurrency(advance.recovered_amount)}
-                      </td>
-                      <td className={`text-end font-monospace ${outstanding > 0 ? 'text-danger fw-semibold' : 'text-muted'}`}>
-                        {formatCurrency(outstanding)}
-                      </td>
-                      <td>
-                        <ProgressBar
-                          now={progress}
-                          style={{ height: '6px' }}
-                          variant={advance.is_settled ? 'success' : 'info'}
-                        />
-                        <small className="text-muted">{progress.toFixed(0)}% recovered</small>
-                      </td>
-                      <td>
-                        {advance.is_settled ? (
-                          <Badge bg="success-subtle" className="text-success fw-semibold">
-                            <IconifyIcon icon="solar:check-circle-bold" className="me-1" />
-                            Cleared
-                          </Badge>
-                        ) : (
-                          <StatusBadge value={advance.status} status_display={advance.status_display} />
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </Table>
-          </div>
-        )}
+        <div className="table-responsive">
+          <TableView
+            data={advances}
+            columns={columns}
+            loading={false}
+            showSerial={true}
+            emptyText={emptyMessage}
+            onRowClick={handleRowClick}
+            getRowUrl={resolveAdvanceUrl}
+            bordered={false}
+            striped={false}
+          />
+        </div>
       </div>
     </>
   )

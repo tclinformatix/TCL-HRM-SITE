@@ -1,14 +1,18 @@
 import React, { useMemo } from 'react';
 import { ProgressBar } from 'react-bootstrap';
 import StatusBadge from '@/components/ui/StatusBadge';
+import TableLink from '@/components/table/TableLink';
 import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
+import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
 
 export const useSalaryAdvanceTableConfig = ({
   onView,
   onDelete,
   onHistory,
   can = {},
+  basePath = SALARY_ADVANCE_MANAGEMENT_CONFIG.basePath,
+  getRowUrl,
 } = {}) => {
   const columns = useMemo(
     () => [
@@ -19,11 +23,14 @@ export const useSalaryAdvanceTableConfig = ({
         render: (_, row) => {
           const empName = row?.employee_details?.employee_full_name || row?.employee_name || '—';
           const empId = row?.employee_details?.employee_id || row?.employee_id || '';
+          const href = typeof getRowUrl === 'function' ? getRowUrl(row) : `${basePath}/${row?.id}`;
           return (
-            <div>
-              <div className="fw-medium text-dark">{empName}</div>
-              {empId && <small className="text-muted font-monospace">ID: {empId}</small>}
-            </div>
+            <TableLink
+              href={href}
+              subText={empId ? `ID: ${empId}` : undefined}
+            >
+              {empName}
+            </TableLink>
           );
         },
       },

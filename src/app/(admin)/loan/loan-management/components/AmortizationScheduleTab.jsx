@@ -1,9 +1,10 @@
 'use client'
 
-import { Badge, Col, Row, Table } from 'react-bootstrap'
+import { Badge, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import TableView from '@/components/table/TableView'
 import { formatCurrency } from '@/utils/numberFormatter'
-import formatDate from '@/utils/formatDate'
+import useAmortizationScheduleTableConfig from '../hooks/useAmortizationScheduleTableConfig'
 
 /**
  * AmortizationScheduleTab — what each installment of a loan is made of.
@@ -32,6 +33,12 @@ const SummaryTile = ({ label, value, variant = 'dark', sub }) => (
 )
 
 const AmortizationScheduleTab = ({ data, loading = false }) => {
+  const schedule = data?.schedule || []
+  const totals = data?.totals || {}
+  const paidCount = schedule.filter((row) => row.is_paid).length
+
+  const { columns, footerCells } = useAmortizationScheduleTableConfig({ totals })
+
   if (loading) {
     return (
       <div className="text-center py-5 text-muted">
@@ -39,8 +46,6 @@ const AmortizationScheduleTab = ({ data, loading = false }) => {
       </div>
     )
   }
-
-  const schedule = data?.schedule || []
 
   if (schedule.length === 0) {
     return (
@@ -55,9 +60,6 @@ const AmortizationScheduleTab = ({ data, loading = false }) => {
       </div>
     )
   }
-
-  const totals = data?.totals || {}
-  const paidCount = schedule.filter((row) => row.is_paid).length
 
   return (
     <>
@@ -112,64 +114,16 @@ const AmortizationScheduleTab = ({ data, loading = false }) => {
 
       <div className="border rounded overflow-hidden">
         <div className="table-responsive">
-          <Table hover className="mb-0 align-middle fs-13">
-            <thead className="table-light">
-              <tr>
-                <th style={{ width: '56px' }}>#</th>
-                <th>Due Date</th>
-                <th className="text-end">Principal</th>
-                <th className="text-end">Interest</th>
-                <th className="text-end">Installment</th>
-                <th style={{ width: '120px' }}>Status</th>
-                <th>Recovered In</th>
-              </tr>
-            </thead>
-            <tbody>
-              {schedule.map((row) => (
-                <tr key={row.id ?? row.installment_no}>
-                  <td className="text-muted font-monospace">{row.installment_no}</td>
-                  <td>{formatDate(row.due_date, '—')}</td>
-                  <td className="text-end font-monospace">
-                    {formatCurrency(row.principal_component)}
-                  </td>
-                  <td className="text-end font-monospace text-warning">
-                    {formatCurrency(row.interest_component)}
-                  </td>
-                  <td className="text-end font-monospace fw-semibold">
-                    {formatCurrency(row.total_amount)}
-                  </td>
-                  <td>
-                    {row.is_paid ? (
-                      <Badge bg="success-subtle" className="text-success fs-11">Paid</Badge>
-                    ) : parseFloat(row.paid_amount) > 0 ? (
-                      // A bi-weekly payroll settles an installment in two halves,
-                      // so "part paid" is a normal state, not a shortfall.
-                      <Badge bg="info-subtle" className="text-info fs-11">
-                        Part paid
-                      </Badge>
-                    ) : (
-                      <Badge bg="warning-subtle" className="text-warning fs-11">Due</Badge>
-                    )}
-                  </td>
-                  <td className="text-muted">
-                    {row.pay_period_name
-                      || (parseFloat(row.paid_amount) > 0
-                        ? `${formatCurrency(row.paid_amount)} so far`
-                        : '—')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot className="table-light fw-semibold">
-              <tr>
-                <td colSpan={2}>Total</td>
-                <td className="text-end font-monospace">{formatCurrency(totals.principal)}</td>
-                <td className="text-end font-monospace">{formatCurrency(totals.interest)}</td>
-                <td className="text-end font-monospace">{formatCurrency(totals.total_payable)}</td>
-                <td colSpan={2} />
-              </tr>
-            </tfoot>
-          </Table>
+          <TableView
+            data={schedule}
+            columns={columns}
+            loading={false}
+            showSerial={false}
+            emptyText="No schedule available."
+            footerCells={footerCells}
+            bordered={false}
+            striped={false}
+          />
         </div>
       </div>
     </>
@@ -177,3 +131,4 @@ const AmortizationScheduleTab = ({ data, loading = false }) => {
 }
 
 export default AmortizationScheduleTab
+

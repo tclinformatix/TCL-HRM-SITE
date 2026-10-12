@@ -183,6 +183,16 @@ export function useCrudList(config, api, options = {}) {
     [config, requireCompany, company, handleCompanyChange, companies, filterValues, handleFilterChange, handleResetFilters, api]
   );
 
+  const getRowUrl = useCallback(
+    (record) => {
+      if (!config?.basePath || !record?.id) return null;
+      const cleanBasePath = config.basePath.replace(/\/$/, '');
+      const companyQuery = requireCompany && company ? `?company_id=${company}` : '';
+      return `${cleanBasePath}/${record.id}${companyQuery}`;
+    },
+    [config?.basePath, requireCompany, company]
+  );
+
   const tableProps = useMemo(
     () => ({
       data: records,
@@ -196,8 +206,9 @@ export function useCrudList(config, api, options = {}) {
       company: requireCompany ? (company || '') : undefined,
       requireCompany,
       searchPlaceholder: config.search?.placeholder || 'Search records...',
+      getRowUrl,
     }),
-    [records, pagination, tableLoading, searchText, onSearchChange, pageSize, onPageSizeChange, onPageChange, requireCompany, company, config.search]
+    [records, pagination, tableLoading, searchText, onSearchChange, pageSize, onPageSizeChange, onPageChange, requireCompany, company, config.search, getRowUrl]
   );
 
   return {
@@ -222,6 +233,7 @@ export function useCrudList(config, api, options = {}) {
     onPageChange,
     onPageSizeChange,
     onSearchChange,
+    getRowUrl,
 
     // Bundled props for zero boilerplate in JSX
     filterProps,

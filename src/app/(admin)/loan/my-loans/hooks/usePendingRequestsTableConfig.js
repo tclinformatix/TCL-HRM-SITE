@@ -20,24 +20,46 @@ export const usePendingRequestsTableConfig = ({
   onDelete,
   onView,
   showType = true,
+  basePath = MY_LOANS_CONFIG.basePath,
+  getRowUrl,
 } = {}) => {
+  const getHref = (row) => {
+    if (typeof getRowUrl === 'function') {
+      const url = getRowUrl(row)
+      if (typeof url === 'string') return url
+    }
+    return `${basePath}/${row.id}`
+  }
+
   const columns = useMemo(
     () =>
       [
-        showType && {
+        showType ? {
           key: 'loan_type',
           label: 'Type',
           underlineOnHover: true,
           render: (_, row) => (
             <TableLink
-              href={`${MY_LOANS_CONFIG.basePath}/${row.id}`}
+              href={getHref(row)}
               subText={row?.created_at ? formatDate(row.created_at) : undefined}
             >
               {row?.loan_type || row?.purpose_display || '—'}
             </TableLink>
           ),
+        } : {
+          key: 'loan_date',
+          label: 'Applied',
+          underlineOnHover: true,
+          render: (_, row) => (
+            <TableLink
+              href={getHref(row)}
+              subText={row?.created_at ? formatDate(row.created_at) : undefined}
+            >
+              {formatDate(row?.loan_date || row?.advance_date, '—')}
+            </TableLink>
+          ),
         },
-        {
+        showType && {
           key: 'loan_date',
           label: 'Applied',
           render: (_, row) => formatDate(row?.loan_date || row?.advance_date, '—'),

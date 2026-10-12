@@ -1,11 +1,11 @@
 'use client'
 
-import { Badge, Col, ProgressBar, Row, Table } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import StatusBadge from '@/components/ui/StatusBadge'
+import TableView from '@/components/table/TableView'
 import { formatCurrency } from '@/utils/numberFormatter'
-import formatDate from '@/utils/formatDate'
+import useEmployeeLoanHistoryTableConfig from '../hooks/useEmployeeLoanHistoryTableConfig'
 
 /**
  * EmployeeLoanHistoryTab — every *other* loan this employee holds.
@@ -46,17 +46,14 @@ const EmployeeLoanHistoryTab = ({
   caption = 'Excludes the loan shown above',
   emptyMessage = 'This is the employee’s only loan on record.',
   onRowClick,
+  getRowUrl,
 }) => {
   const router = useRouter()
 
-  const openLoan = (id) => {
-    if (onRowClick) {
-      onRowClick(id)
-      return
-    }
-    const query = companyId ? `?company_id=${companyId}` : ''
-    router.push(`/loan/loan-management/${id}${query}`)
-  }
+  const { columns, resolveLoanUrl } = useEmployeeLoanHistoryTableConfig({
+    companyId,
+    getRowUrl,
+  })
 
   if (loading) {
     return (
@@ -64,6 +61,14 @@ const EmployeeLoanHistoryTab = ({
         <div className="spinner-border spinner-border-sm me-2" /> Loading loan history…
       </div>
     )
+  }
+
+  const handleRowClick = (record, e) => {
+    if (onRowClick) {
+      onRowClick(record.id, record, e)
+    } else {
+      router.push(resolveLoanUrl(record))
+    }
   }
 
   return (
@@ -108,81 +113,19 @@ const EmployeeLoanHistoryTab = ({
           {caption && <span className="text-muted fs-12 ms-auto">{caption}</span>}
         </div>
 
-        {loans.length === 0 ? (
-          <div className="text-center py-5 text-muted fs-13">
-            <IconifyIcon icon="solar:check-circle-broken" className="fs-32 text-success d-block mx-auto mb-2" />
-            {emptyMessage}
-          </div>
-        ) : (
-          <div className="table-responsive">
-            <Table hover className="mb-0 align-middle fs-13">
-              <thead className="table-light">
-                <tr>
-                  <th style={{ width: '56px' }}>#</th>
-                  <th>Loan Type</th>
-                  <th>Loan Date</th>
-                  <th className="text-end">Amount</th>
-                  <th className="text-end">Repaid</th>
-                  <th className="text-end">Outstanding</th>
-                  <th style={{ width: '150px' }}>Progress</th>
-                  <th style={{ width: '130px' }}>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loans.map((loan, index) => {
-                  const progress = Number(loan.repaid_percentage) || 0
-                  const outstanding = parseFloat(loan.remaining_balance) || 0
-                  return (
-                    <tr
-                      key={loan.id}
-                      role="button"
-                      className="cursor-pointer"
-                      title="Open this loan"
-                      onClick={() => openLoan(loan.id)}>
-                      <td className="text-muted">{index + 1}</td>
-                      <td>
-                        <span className="text-primary fw-medium text-decoration-underline">
-                          {loan.loan_type || 'Loan'}
-                        </span>
-                        <small className="text-muted d-block">
-                          {loan.total_installments} × {formatCurrency(loan.installment_amount)}
-                        </small>
-                      </td>
-                      <td>{formatDate(loan.loan_date, '—')}</td>
-                      <td className="text-end font-monospace fw-semibold">
-                        {formatCurrency(loan.loan_amount)}
-                      </td>
-                      <td className="text-end font-monospace text-success">
-                        {formatCurrency(loan.recovered_amount)}
-                      </td>
-                      <td className={`text-end font-monospace ${outstanding > 0 ? 'text-danger fw-semibold' : 'text-muted'}`}>
-                        {formatCurrency(outstanding)}
-                      </td>
-                      <td>
-                        <ProgressBar
-                          now={progress}
-                          style={{ height: '6px' }}
-                          variant={loan.is_settled ? 'success' : 'info'}
-                        />
-                        <small className="text-muted">{progress.toFixed(0)}% repaid</small>
-                      </td>
-                      <td>
-                        {loan.is_settled ? (
-                          <Badge bg="success-subtle" className="text-success fw-semibold">
-                            <IconifyIcon icon="solar:check-circle-bold" className="me-1" />
-                            Cleared
-                          </Badge>
-                        ) : (
-                          <StatusBadge value={loan.status} status_display={loan.status_display} />
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </Table>
-          </div>
-        )}
+        <div className="table-responsive">
+          <TableView
+            data={loans}
+            columns={columns}
+            loading={false}
+            showSerial={true}
+            emptyText={emptyMessage}
+            onRowClick={handleRowClick}
+            getRowUrl={resolveLoanUrl}
+            bordered={false}
+            striped={false}
+          />
+        </div>
       </div>
     </>
   )

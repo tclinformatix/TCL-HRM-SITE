@@ -495,15 +495,21 @@ html[data-menu-size="hidden"] {
 
      .page-search-header {
           display: flex;
+          flex-direction: row;
           align-items: center;
           padding: 14px 18px;
           border-bottom: 1px solid #f1f5f9;
           gap: 12px;
           background: #ffffff;
+          flex-shrink: 0;
+          width: 100%;
+          box-sizing: border-box;
 
           .search-input-icon {
                flex-shrink: 0;
                color: #6366f1;
+               display: inline-flex;
+               align-items: center;
           }
 
           .search-input-spinner {
@@ -513,13 +519,16 @@ html[data-menu-size="hidden"] {
           }
 
           .page-search-input {
-               flex: 1;
+               flex: 1 1 auto;
+               width: 100%;
+               min-width: 0;
                border: none;
                outline: none;
                background: transparent;
                font-size: 15px;
                color: #0f172a;
                font-weight: 500;
+               text-align: left;
 
                &::placeholder {
                     color: #94a3b8;
@@ -563,7 +572,11 @@ html[data-menu-size="hidden"] {
      .page-search-body {
           max-height: 400px;
           overflow-y: auto;
+          overflow-x: hidden !important;
+          scrollbar-width: thin;
+          scrollbar-color: #cbd5e1 transparent;
           padding: 12px 14px;
+          box-sizing: border-box;
 
           .page-search-loading {
                .search-spinner-wrap {
@@ -576,6 +589,11 @@ html[data-menu-size="hidden"] {
 
           &::-webkit-scrollbar {
                width: 6px;
+               height: 0px;
+          }
+
+          &::-webkit-scrollbar-track {
+               background: transparent;
           }
 
           &::-webkit-scrollbar-thumb {
@@ -737,9 +755,11 @@ html[data-menu-size="hidden"] {
           // Quick Jump Grid
           .quick-jump-grid {
                display: grid;
-               grid-template-columns: repeat(2, 1fr);
+               grid-template-columns: repeat(2, minmax(0, 1fr));
                gap: 8px;
                padding: 4px 6px;
+               width: 100%;
+               box-sizing: border-box;
 
                @media (max-width: 500px) {
                     grid-template-columns: 1fr;
@@ -755,6 +775,8 @@ html[data-menu-size="hidden"] {
                     border: 1px solid #e2e8f0;
                     cursor: pointer;
                     transition: all 0.15s ease;
+                    min-width: 0;
+                    box-sizing: border-box;
 
                     .quick-jump-icon {
                          width: 32px;
@@ -810,11 +832,15 @@ html[data-menu-size="hidden"] {
 
      .page-search-footer {
           display: flex;
+          flex-direction: row;
           align-items: center;
           justify-content: space-between;
           padding: 10px 18px;
           border-top: 1px solid #f1f5f9;
           background: #f8fafc;
+          flex-shrink: 0;
+          width: 100%;
+          box-sizing: border-box;
 
           .shortcut-hints {
                display: flex;
@@ -905,6 +931,14 @@ html[data-bs-theme="dark"] {
           }
 
           .page-search-body {
+               scrollbar-color: #334155 transparent;
+               overflow-x: hidden !important;
+
+               &::-webkit-scrollbar {
+                    width: 6px;
+                    height: 0px;
+               }
+
                &::-webkit-scrollbar-thumb {
                     background: #334155;
                }
