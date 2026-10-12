@@ -1,382 +1,270 @@
 import BaseURL from '@/components/utils/BaseURL';
+import { http } from '@/utils/httpClient';
 import { secureTokenManager } from '@/utils/secureTokenManager';
-import { handleApiError } from '@/utils/api';
 import downloadBlobResponse from '@/utils/downloadBlob';
+import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
 
+const BASE = SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath;
 const API_BASE_URL = BaseURL;
 
-
-
-const getHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-    };
-};
-
 export const salaryAdvanceApi = {
-    getUtils: async (params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                const apiKey = key === 'companyId' ? 'company_id' : key;
-                queryParams.append(apiKey, val);
-            }
-        });
+  getUtils: (params = {}) => {
+    const resolvedParams = { ...params };
+    if (params.companyId) {
+      resolvedParams.company_id = params.companyId;
+      delete resolvedParams.companyId;
+    }
+    return http.get(`${BASE}/utils/`, { params: resolvedParams });
+  },
 
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  /**
+   * Not-migrated Emergency Advance records the create modal can import.
+   * Importing one sends `source_emergency_record` with the create payload.
+   */
+  getImportableEmergencyRecords: ({ companyId, employeeId, search, page = 1, pageSize = 50 } = {}) => {
+    const params = {
+      ...(companyId ? { company_id: companyId } : {}),
+      ...(employeeId ? { employee_id: employeeId } : {}),
+      ...(search ? { search } : {}),
+      page,
+      page_size: pageSize,
+    };
+    return http.get(`${BASE}/importable-emergency-records/`, { params });
+  },
 
-    /**
-     * Not-migrated Emergency Advance records the create modal can import.
-     * Importing one sends `source_emergency_record` with the create payload.
-     */
-    getImportableEmergencyRecords: async ({ companyId, employeeId, search, page = 1, pageSize = 50 } = {}) => {
-        const queryParams = new URLSearchParams();
-        if (companyId) queryParams.append('company_id', companyId);
-        if (employeeId) queryParams.append('employee_id', employeeId);
-        if (search) queryParams.append('search', search);
-        queryParams.append('page', page);
-        queryParams.append('page_size', pageSize);
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/importable-emergency-records/?${queryParams.toString()}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  get: ({
+    companyId,
+    company_id,
+    status,
+    employeeId,
+    employee_id,
+    pay_period_id,
+    start_date,
+    end_date,
+    startDate,
+    endDate,
+    search,
+    page = 1,
+    pageSize = 10,
+    page_size,
+    ...rest
+  } = {}) => {
+    const params = {
+      ...(companyId || company_id ? { company_id: companyId || company_id } : {}),
+      ...(status ? { status } : {}),
+      ...(employeeId || employee_id ? { employee_id: employeeId || employee_id } : {}),
+      ...(pay_period_id ? { pay_period_id } : {}),
+      ...(start_date || startDate ? { start_date: start_date || startDate } : {}),
+      ...(end_date || endDate ? { end_date: end_date || endDate } : {}),
+      ...(search ? { search } : {}),
+      page,
+      page_size: page_size || pageSize,
+      ...rest,
+    };
+    return http.get(`${BASE}/fetch-all/`, { params });
+  },
 
-    get: async ({ companyId, company_id, status, employeeId, employee_id, pay_period_id, start_date, end_date, startDate, endDate, search, page = 1, pageSize = 10 }) => {
-        const queryParams = new URLSearchParams();
-        const resolvedCompanyId = companyId || company_id;
-        if (resolvedCompanyId) queryParams.append('company_id', resolvedCompanyId);
-        if (status) queryParams.append('status', status);
-        const resolvedEmployeeId = employeeId || employee_id;
-        if (resolvedEmployeeId) queryParams.append('employee_id', resolvedEmployeeId);
-        if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
-        const resolvedStartDate = start_date || startDate;
-        const resolvedEndDate = end_date || endDate;
-        if (resolvedStartDate) queryParams.append('start_date', resolvedStartDate);
-        if (resolvedEndDate) queryParams.append('end_date', resolvedEndDate);
-        if (search) queryParams.append('search', search);
-        if (page) queryParams.append('page', page);
-        if (pageSize) queryParams.append('page_size', pageSize);
+  getById: (id, options = {}) => http.get(`${BASE}/${id}/fetch-advance/`, options),
 
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/fetch-all/?${queryParams.toString()}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  create: (data) => http.post(`${BASE}/create/`, data),
 
-    getById: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/fetch-advance/`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  update: (id, data) => http.patch(`${BASE}/${id}/update/`, data),
 
-    create: async (data) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/create/`,
-            {
-                method: 'POST',
-                headers: getHeaders(),
-                body: JSON.stringify(data),
-            }
-        );
-        return handleApiError(response);
-    },
+  delete: (id) => http.delete(`${BASE}/${id}/delete/`),
 
-    update: async (id, data) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/update/`,
-            {
-                method: 'PUT',
-                headers: getHeaders(),
-                body: JSON.stringify(data),
-            }
-        );
-        return handleApiError(response);
-    },
+  getHistory: (id = null) => {
+    const url = id ? `${BASE}/${id}/history/` : `${BASE}/history/`;
+    return http.get(url);
+  },
 
-    delete: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/delete/`,
-            {
-                method: 'DELETE',
-                headers: getHeaders(),
-            }
-        );
-        return handleApiError(response);
-    },
+  submit: (id) => http.post(`${BASE}/${id}/submit/`),
 
-    getHistory: async (id = null) => {
-        const url = id
-            ? `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/history/`
-            : `${API_BASE_URL}/api/service_payroll/salary-advances/history/`;
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
-    },
+  /**
+   * Pay out an approved advance and post the ERP voucher.
+   */
+  disburse: (id, payload = {}) => http.post(`${BASE}/${id}/disburse/`, payload),
 
-    submit: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/submit/`,
-            {
-                method: 'POST',
-                headers: getHeaders(),
-            }
-        );
-        return handleApiError(response);
-    },
+  /**
+   * Pay out several approved advances on ONE voucher.
+   */
+  disburseBatch: (items, payload = {}) => http.post(`${BASE}/disburse-batch/`, { ...payload, items }),
 
-    /**
-     * Pay out an approved advance and post the ERP voucher.
-     *
-     * Replaces the old `markPaid`, which hit `/mark-paid/` — a bare status flip with no
-     * amount, date or account behind it. That endpoint no longer exists: an advance that is
-     * "paid" without a record of what left the bank is what this whole integration removes.
-     *
-     * Blocking. If ERP refuses, nothing is written and the advance stays APPROVED, so the
-     * error is worth showing to the user verbatim.
-     */
-    /**
-     * Pay out several approved advances on ONE voucher.
-     *
-     * `disburse` above is unchanged and remains right for a single payment made
-     * deliberately. This exists because paying out a batch through it raised a voucher per
-     * employee — twenty advances, twenty vouchers awaiting approval, for one act of paying
-     * people. `items` is `[{ id, cheque? }]`; the rest of the body is the batch-wide
-     * method, account, date and cheque book each item falls back to.
-     *
-     * All or nothing: the voucher is one entry, so a refusal pays out nobody.
-     */
-    disburseBatch: async (items, payload = {}) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/disburse-batch/`,
-            { method: 'POST', headers: getHeaders(), body: JSON.stringify({ ...payload, items }) }
-        );
-        return handleApiError(response);
-    },
+  voidDisbursement: (disbursementId, payload = {}) =>
+    http.post(`${BASE}/${disbursementId}/void-disbursement/`, payload),
 
-    disburse: async (id, payload = {}) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/disburse/`,
-            { method: 'POST', headers: getHeaders(), body: JSON.stringify(payload) }
-        );
-        return handleApiError(response);
-    },
+  /** Disbursements against one advance, each with the ERP voucher it produced. */
+  getDisbursements: (id) => http.get(`${BASE}/${id}/disbursements/`),
 
-    voidDisbursement: async (disbursementId, payload = {}) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/${disbursementId}/void-disbursement/`,
-            { method: 'POST', headers: getHeaders(), body: JSON.stringify(payload) }
-        );
-        return handleApiError(response);
-    },
+  /** Bank accounts an advance may be paid from. Proxied from ERP, which owns the list. */
+  getErpBankAccounts: (companyId) =>
+    http.get(`${BASE}/erp-bank-accounts/`, { params: { company_id: companyId } }),
 
-    /** Disbursements against one advance, each with the ERP voucher it produced. */
-    getDisbursements: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/disbursements/`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  getCompanyStatistics: ({ companyId, company_id, pay_period_id, start_date, end_date } = {}) => {
+    const params = {
+      ...(companyId || company_id ? { company_id: companyId || company_id } : {}),
+      ...(pay_period_id ? { pay_period_id } : {}),
+      ...(start_date ? { start_date } : {}),
+      ...(end_date ? { end_date } : {}),
+    };
+    return http.get(`${BASE}/company-statistics/`, { params });
+  },
 
-    /** Bank accounts an advance may be paid from. Proxied from ERP, which owns the list. */
-    getErpBankAccounts: async (companyId) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/erp-bank-accounts/?company_id=${companyId}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  /**
+   * Recovery schedule + advance history for the employee who holds this advance.
+   */
+  getEmployeeStatistics: (advanceId, employeeId) => {
+    const params = {
+      advance_id: advanceId,
+      ...(employeeId ? { employee_id: employeeId } : {}),
+    };
+    return http.get(`${BASE}/employee-statistics/`, { params });
+  },
 
-    getCompanyStatistics: async ({ companyId, company_id, pay_period_id, start_date, end_date } = {}) => {
-        const queryParams = new URLSearchParams();
-        const resolvedCompanyId = companyId || company_id;
-        if (resolvedCompanyId) queryParams.append('company_id', resolvedCompanyId);
-        if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
-        if (start_date) queryParams.append('start_date', start_date);
-        if (end_date) queryParams.append('end_date', end_date);
+  exportReports: async (format, params = {}) => {
+    const queryParams = new URLSearchParams();
+    const cleanParams = {};
 
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/company-statistics/?${queryParams.toString()}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+    Object.entries(params).forEach(([key, value]) => {
+      let paramKey = key;
+      if (key === 'companyId') paramKey = 'company_id';
+      if (key === 'employeeId') paramKey = 'employee_id';
+      if (key === 'status') paramKey = 'status_filter';
+      if (key === 'status_filter') paramKey = 'status_filter';
+      if (key === 'start_date') paramKey = 'start_date';
+      if (key === 'end_date') paramKey = 'end_date';
+      if (key === 'location_id') paramKey = 'location_id';
 
-    /**
-     * `advanceId` is required by the endpoint — it scopes the recovery schedule
-     * to the advance being viewed. Omitting it 400s, which is what left the
-     * details page's whole bottom section empty. Matches loanApi's signature.
-     */
-    /**
-     * Recovery schedule + advance history for the employee who holds this
-     * advance. Takes the advance id alone — see loanApi.getEmployeeStatistics.
-     */
-    getEmployeeStatistics: async (advanceId, employeeId) => {
-        const params = new URLSearchParams({ advance_id: advanceId });
-        if (employeeId) params.set('employee_id', employeeId);
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/employee-statistics/?${params.toString()}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+      if (value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null') {
+        cleanParams[paramKey] = String(value);
+      }
+    });
 
-    exportReports: async (format, params = {}) => {
-        const queryParams = new URLSearchParams();
-        const cleanParams = {};
+    if (!cleanParams.company_id) {
+      console.warn('[salaryAdvanceApi.exportReports] Ignored call: company_id is required.');
+      throw new Error('Company ID is required');
+    }
 
-        Object.entries(params).forEach(([key, value]) => {
-            let paramKey = key;
-            if (key === 'companyId') paramKey = 'company_id';
-            if (key === 'employeeId') paramKey = 'employee_id';
-            if (key === 'status') paramKey = 'status_filter';
-            if (key === 'status_filter') paramKey = 'status_filter';
-            if (key === 'start_date') paramKey = 'start_date';
-            if (key === 'end_date') paramKey = 'end_date';
-            if (key === 'location_id') paramKey = 'location_id';
+    Object.entries(cleanParams).forEach(([key, value]) => {
+      queryParams.set(key, value);
+    });
 
-            if (value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null') {
-                cleanParams[paramKey] = String(value);
-            }
-        });
+    const endpoint = format === 'excel'
+      ? `${BASE}/export-excel/`
+      : `${BASE}/export-pdf/`;
 
-        if (!cleanParams.company_id) {
-            console.warn('[salaryAdvanceApi.exportReports] Ignored call: company_id is required.');
-            throw new Error('Company ID is required');
-        }
+    const token = secureTokenManager.getToken('access_token');
+    const headers = {
+      Authorization: `Bearer ${token}`,
+    };
 
-        Object.entries(cleanParams).forEach(([key, value]) => {
-            queryParams.set(key, value);
-        });
+    const response = await fetch(
+      `${API_BASE_URL}${endpoint}?${queryParams.toString()}`,
+      { headers }
+    );
 
-        const endpoint = format === 'excel'
-            ? '/api/service_payroll/salary-advances/export-excel/'
-            : '/api/service_payroll/salary-advances/export-pdf/';
+    const fallbackFilename = format === 'excel' ? 'salary_advance_reports.xlsx' : 'salary_advance_reports.pdf';
+    return downloadBlobResponse(response, fallbackFilename);
+  },
 
-        const token = secureTokenManager.getToken('access_token');
-        const headers = {
-            Authorization: `Bearer ${token}`,
-        };
+  exportPeriodicBreakdown: async (format, params = {}) => {
+    const queryParams = new URLSearchParams();
+    const cleanParams = {
+      export_type: format,
+    };
 
-        const response = await fetch(
-            `${API_BASE_URL}${endpoint}?${queryParams.toString()}`,
-            { headers }
-        );
+    Object.entries(params).forEach(([key, value]) => {
+      let paramKey = key;
+      if (key === 'companyId') paramKey = 'company_id';
+      if (key === 'employeeId') paramKey = 'employee_id';
+      if (key === 'status') paramKey = 'status_filter';
+      if (key === 'status_filter') paramKey = 'status_filter';
+      if (key === 'location_id') paramKey = 'location_id';
+      if (key === 'pay_period_id') paramKey = 'pay_period_id';
 
-        const fallbackFilename = format === 'excel' ? 'salary_advance_reports.xlsx' : 'salary_advance_reports.pdf';
-        return downloadBlobResponse(response, fallbackFilename);
-    },
+      if (value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null') {
+        cleanParams[paramKey] = String(value);
+      }
+    });
 
-    exportPeriodicBreakdown: async (format, params = {}) => {
-        const queryParams = new URLSearchParams();
-        const cleanParams = {
-            export_type: format,
-        };
+    if (!cleanParams.company_id) {
+      console.warn('[salaryAdvanceApi.exportPeriodicBreakdown] Ignored call: company_id is required.');
+      throw new Error('Company ID is required');
+    }
 
-        Object.entries(params).forEach(([key, value]) => {
-            let paramKey = key;
-            if (key === 'companyId') paramKey = 'company_id';
-            if (key === 'employeeId') paramKey = 'employee_id';
-            if (key === 'status') paramKey = 'status_filter';
-            if (key === 'status_filter') paramKey = 'status_filter';
-            if (key === 'location_id') paramKey = 'location_id';
-            if (key === 'pay_period_id') paramKey = 'pay_period_id';
+    Object.entries(cleanParams).forEach(([key, value]) => {
+      queryParams.set(key, value);
+    });
 
-            if (value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null') {
-                cleanParams[paramKey] = String(value);
-            }
-        });
+    const endpoint = `${BASE}/export-employee-advance-breakdown/`;
+    const token = secureTokenManager.getToken('access_token');
+    const headers = {
+      Authorization: `Bearer ${token}`,
+    };
 
-        if (!cleanParams.company_id) {
-            console.warn('[salaryAdvanceApi.exportPeriodicBreakdown] Ignored call: company_id is required.');
-            throw new Error('Company ID is required');
-        }
+    const response = await fetch(
+      `${API_BASE_URL}${endpoint}?${queryParams.toString()}`,
+      { headers }
+    );
 
-        Object.entries(cleanParams).forEach(([key, value]) => {
-            queryParams.set(key, value);
-        });
+    const fallbackFilename = format === 'excel' ? 'salary_advance_periodic_breakdown.xlsx' : 'salary_advance_periodic_breakdown.pdf';
+    return downloadBlobResponse(response, fallbackFilename);
+  },
 
-        const endpoint = '/api/service_payroll/salary-advances/export-employee-advance-breakdown/';
+  exportCompanyReport: async (format, params = {}) => {
+    const queryParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        const apiKey = key === 'companyId' ? 'company_id' : key;
+        queryParams.append(apiKey, value);
+      }
+    });
+    const pathSuffix = format === 'excel' ? 'company/excel/' : 'company/';
+    const url = `${API_BASE_URL}${BASE}/reports/${pathSuffix}?${queryParams.toString()}`;
+    const token = secureTokenManager.getToken('access_token');
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const fallbackFilename = format === 'excel' ? 'company_wise_salary_advance_report.xlsx' : 'company_wise_salary_advance_report.pdf';
+    return downloadBlobResponse(response, fallbackFilename);
+  },
 
-        const token = secureTokenManager.getToken('access_token');
-        const headers = {
-            Authorization: `Bearer ${token}`,
-        };
+  exportPayPeriodReport: async (format, params = {}) => {
+    const queryParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        const apiKey = key === 'companyId' ? 'company_id' : key === 'payPeriodId' || key === 'pay_period_id' ? 'pay_period_id' : key;
+        queryParams.append(apiKey, value);
+      }
+    });
+    const pathSuffix = format === 'excel' ? 'pay-period/excel/' : 'pay-period/';
+    const url = `${API_BASE_URL}${BASE}/reports/${pathSuffix}?${queryParams.toString()}`;
+    const token = secureTokenManager.getToken('access_token');
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const fallbackFilename = format === 'excel' ? 'pay_period_wise_salary_advance_report.xlsx' : 'pay_period_wise_salary_advance_report.pdf';
+    return downloadBlobResponse(response, fallbackFilename);
+  },
 
-        const response = await fetch(
-            `${API_BASE_URL}${endpoint}?${queryParams.toString()}`,
-            { headers }
-        );
+  exportEmployeeReport: async (format, params = {}) => {
+    const queryParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        const apiKey = key === 'companyId' ? 'company_id' : key === 'employeeId' || key === 'employee_id' ? 'employee_id' : key;
+        queryParams.append(apiKey, value);
+      }
+    });
+    const pathSuffix = format === 'excel' ? 'employee/excel/' : 'employee/';
+    const url = `${API_BASE_URL}${BASE}/reports/${pathSuffix}?${queryParams.toString()}`;
+    const token = secureTokenManager.getToken('access_token');
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const fallbackFilename = format === 'excel' ? 'employee_wise_salary_advance_report.xlsx' : 'employee_wise_salary_advance_report.pdf';
+    return downloadBlobResponse(response, fallbackFilename);
+  },
 
-        const fallbackFilename = format === 'excel' ? 'salary_advance_periodic_breakdown.xlsx' : 'salary_advance_periodic_breakdown.pdf';
-        return downloadBlobResponse(response, fallbackFilename);
-    },
-
-    exportCompanyReport: async (format, params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, value]) => {
-            if (value !== undefined && value !== null && value !== '') {
-                const apiKey = key === 'companyId' ? 'company_id' : key;
-                queryParams.append(apiKey, value);
-            }
-        });
-        const pathSuffix = format === 'excel' ? 'company/excel/' : 'company/';
-        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/${pathSuffix}?${queryParams.toString()}`;
-        const token = secureTokenManager.getToken('access_token');
-        const response = await fetch(url, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        const fallbackFilename = format === 'excel' ? 'company_wise_salary_advance_report.xlsx' : 'company_wise_salary_advance_report.pdf';
-        return downloadBlobResponse(response, fallbackFilename);
-    },
-
-    exportPayPeriodReport: async (format, params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, value]) => {
-            if (value !== undefined && value !== null && value !== '') {
-                const apiKey = (key === 'companyId' ? 'company_id' : (key === 'payPeriodId' || key === 'pay_period_id' ? 'pay_period_id' : key));
-                queryParams.append(apiKey, value);
-            }
-        });
-        const pathSuffix = format === 'excel' ? 'pay-period/excel/' : 'pay-period/';
-        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/${pathSuffix}?${queryParams.toString()}`;
-        const token = secureTokenManager.getToken('access_token');
-        const response = await fetch(url, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        const fallbackFilename = format === 'excel' ? 'pay_period_wise_salary_advance_report.xlsx' : 'pay_period_wise_salary_advance_report.pdf';
-        return downloadBlobResponse(response, fallbackFilename);
-    },
-
-    exportEmployeeReport: async (format, params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, value]) => {
-            if (value !== undefined && value !== null && value !== '') {
-                const apiKey = (key === 'companyId' ? 'company_id' : (key === 'employeeId' || key === 'employee_id' ? 'employee_id' : key));
-                queryParams.append(apiKey, value);
-            }
-        });
-        const pathSuffix = format === 'excel' ? 'employee/excel/' : 'employee/';
-        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/${pathSuffix}?${queryParams.toString()}`;
-        const token = secureTokenManager.getToken('access_token');
-        const response = await fetch(url, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        const fallbackFilename = format === 'excel' ? 'employee_wise_salary_advance_report.xlsx' : 'employee_wise_salary_advance_report.pdf';
-        return downloadBlobResponse(response, fallbackFilename);
-    },
-
-    /** See loanApi.statementPdfPath — same mechanism, same reasoning. */
-    statementPdfPath: (id) => `/api/service_payroll/salary-advances/reports/${id}/advance-detail/`,
+  statementPdfPath: (id) => `${BASE}/reports/${id}/advance-detail/`,
 };
+
+export default salaryAdvanceApi;

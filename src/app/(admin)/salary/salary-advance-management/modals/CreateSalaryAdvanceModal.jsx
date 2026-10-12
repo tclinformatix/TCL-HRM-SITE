@@ -1,514 +1,336 @@
+'use client';
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Form, InputGroup, Alert } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
+import { Row, Col, Form, Card } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@/utils/zodResolver';
+
+import CrudModal from '@/components/crud/CrudModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import {
+  RHFDropdown,
+  RHFCurrencyInput,
+  RHFDatePicker,
+  RHFNumberInput,
+  RHFTextarea,
+} from '@/components/form/rhf';
 import EarlyPayoutEligibleNotice from '@/components/payroll/EarlyPayoutEligibleNotice';
 import ImportEmergencyRecordPicker from '../components/ImportEmergencyRecordPicker';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { salaryAdvanceSchema } from '../schemas/salaryAdvanceSchema';
 import { formatCurrency } from '@/utils/numberFormatter';
+import { applyServerErrors } from '@/utils/applyServerErrors';
 
-const CreateSalaryAdvanceModal = ({
-    show,
-    onHide,
-    onSubmit,
-    companies = [],
-    preselectedCompany = '',
-    submitting = false,
-    formErrors = {}
-}) => {
-    const [formData, setFormData] = useState({
-        employee: '',
-        advance_amount: '',
-        advance_date: new Date().toISOString().split('T')[0],
-        recovery_start_period: '',
-        recovery_installments: 1,
-        reason: '',
-        remarks: ''
-    });
+export default function CreateSalaryAdvanceModal({
+  show,
+  onHide,
+  onSubmit,
+  companies = [],
+  companyId = '',
+  preselectedCompany = '',
+  submitting = false,
+  formErrors = {},
+  onSuccess,
+}) {
+  const [selectedCompany, setSelectedCompany] = useState(
+    companyId || preselectedCompany || ''
+  );
+  const activeCompany = selectedCompany || companyId || preselectedCompany;
 
-    const [showValidationErrors, setShowValidationErrors] = useState(false);
-    // Importing a Not Migrated record from Emergency Advance & Early Payouts.
-    const [importMode, setImportMode] = useState(false);
-    const [sourceRecord, setSourceRecord] = useState(null);
+  // Importing a Not Migrated record from Emergency Advance & Early Payouts
+  const [importMode, setImportMode] = useState(false);
+  const [sourceRecord, setSourceRecord] = useState(null);
+  const [selectedPeriodInfo, setSelectedPeriodInfo] = useState(null);
 
-    const today = new Date().toISOString().split('T')[0];
+  const defaultValues = useMemo(
+    () => ({
+      employee: '',
+      advance_amount: '',
+      advance_date: new Date().toISOString().split('T')[0],
+      recovery_start_period: '',
+      recovery_installments: 1,
+      reason: '',
+      remarks: '',
+      source_emergency_record: '',
+    }),
+    []
+  );
 
-    const constraintErrors = useMemo(() => {
-        const errors = {};
-        if (formData.advance_amount) {
-            const amt = parseFloat(formData.advance_amount);
-            if (isNaN(amt) || amt <= 0) {
-                errors.advance_amount = 'Advance amount must be greater than zero.';
-            }
-        }
-        if (formData.recovery_installments) {
-            const inst = parseInt(formData.recovery_installments);
-            if (isNaN(inst) || inst <= 0) {
-                errors.recovery_installments = 'Recovery installments must be greater than zero.';
-            }
-        }
-        if (formData.advance_date) {
-            if (new Date(formData.advance_date) > new Date(today)) {
-                errors.advance_date = 'Advance date cannot be in the future.';
-            }
-        }
-        return errors;
-    }, [formData.advance_amount, formData.recovery_installments, formData.advance_date, today]);
+  const form = useForm({
+    resolver: zodResolver(salaryAdvanceSchema),
+    defaultValues,
+  });
 
-    const requiredErrors = useMemo(() => {
-        const errors = {};
-        if (!formData.employee) errors.employee = 'Employee is required.';
-        if (!formData.advance_amount) errors.advance_amount = 'Advance amount is required.';
-        if (!formData.advance_date) errors.advance_date = 'Advance date is required.';
-        if (!formData.recovery_start_period) errors.recovery_start_period = 'Recovery start period is required.';
-        if (!formData.recovery_installments) errors.recovery_installments = 'Recovery installments is required.';
-        if (!formData.reason || !formData.reason.trim()) errors.reason = 'Reason is required.';
-        return errors;
-    }, [formData.employee, formData.advance_amount, formData.advance_date, formData.recovery_start_period, formData.recovery_installments, formData.reason]);
+  const {
+    setValue,
+    reset,
+    setError,
+    control,
+    formState: { errors },
+  } = form;
 
-    const validationErrors = useMemo(() => {
-        return { ...requiredErrors, ...constraintErrors };
-    }, [requiredErrors, constraintErrors]);
+  const watchedEmployee = useWatch({ control, name: 'employee' });
+  const watchedAmount = useWatch({ control, name: 'advance_amount' });
+  const watchedInstallments = useWatch({ control, name: 'recovery_installments' });
+  const watchedPeriod = useWatch({ control, name: 'recovery_start_period' });
+  const watchedReason = useWatch({ control, name: 'reason' });
+  const watchedRemarks = useWatch({ control, name: 'remarks' });
 
-    const {
-        fields,
-        handleFilterChange,
-        handleClearFilters,
-    } = useDependencyDropdowns(
-        salaryAdvanceApi.getUtils,
-        {
-            company: { value: preselectedCompany, queryParamKey: 'company_id' },
-            employee: {
-                // With syncUrl off, handleFilterChange is a no-op — the hook only
-                // sees a selection through `value`. Without it the pay periods
-                // below never re-fetch for the chosen employee.
-                value: formData.employee,
-                dependsOn: 'company',
-                apiKey: 'employee',
-                queryParamKey: 'employee_id',
-                responseKey: 'employees',
-                searchParam: 'employee_search',
-                pageParam: 'employees_page',
-                label: 'Employee',
-                valueKey: 'employee_id',
-                labelKey: (emp) => [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ') + ' (' + emp.employee_id + ')',
-            },
-            pay_period: {
-                dependsOn: 'company',
-                // Re-fetched per employee so each period says whether that
-                // employee's payroll for it is already approved.
-                optionalDependsOn: 'employee',
-                apiKey: 'pay_period',
-                queryParamKey: 'pay_period_id',
-                responseKey: 'payperiods',
-                label: 'Pay Period',
-                valueKey: 'id',
-                labelKey: 'period_name',
-            }
-        },
-        { syncUrl: false }
-    );
+  // Reset form when modal opens
+  useEffect(() => {
+    if (show) {
+      setSelectedCompany(companyId || preselectedCompany || '');
+      setImportMode(false);
+      setSourceRecord(null);
+      setSelectedPeriodInfo(null);
+      reset(defaultValues);
+    }
+  }, [show, companyId, preselectedCompany, reset, defaultValues]);
 
-    const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
-    const payPeriodField = fields.find((f) => f.queryParamKey === 'pay_period_id');
+  // Apply server errors from parent
+  useEffect(() => {
+    if (formErrors && Object.keys(formErrors).length > 0) {
+      applyServerErrors(formErrors, setError);
+    }
+  }, [formErrors, setError]);
 
-    // A period whose payroll is already approved for the selected employee comes
-    // back carrying that run's id. The advance form is locked and the only route
-    // left is an early payout for the same run.
-    const selectedPeriod = (payPeriodField?.options || []).find(
-        (o) => String(o.value) === String(formData.recovery_start_period)
-    );
-    const approvedPayrollRunId = formData.employee ? selectedPeriod?.approved_payroll_run_id : null;
+  // Handle emergency record import selection
+  const handleImportSelect = (record) => {
+    setSourceRecord(record);
+    if (!record) return;
+    setValue('employee', String(record.employee_id), { shouldValidate: true });
+    setValue('advance_amount', String(record.amount), { shouldValidate: true });
+    setValue('recovery_start_period', String(record.pay_period), { shouldValidate: true });
+    setValue('recovery_installments', 1, { shouldValidate: true });
+    setValue('source_emergency_record', String(record.id || ''));
+    if (record.reason) setValue('reason', record.reason, { shouldValidate: true });
+    if (record.remarks) setValue('remarks', record.remarks);
+  };
 
-    const buildEarlyPayoutHref = () => {
-        const params = new URLSearchParams();
-        if (preselectedCompany) params.set('company', preselectedCompany);
-        params.set('early_payout_run', approvedPayrollRunId);
-        params.set('early_payout_employee', formData.employee);
-        if (formData.reason?.trim()) params.set('early_payout_reason', formData.reason.trim());
-        if (formData.remarks?.trim()) params.set('early_payout_remarks', formData.remarks.trim());
-        return `/salary/employee-early-payouts?${params.toString()}`;
+  const handleImportToggle = (e) => {
+    const on = e.target.checked;
+    setImportMode(on);
+    if (!on) {
+      setSourceRecord(null);
+      setValue('source_emergency_record', '');
+    }
+  };
+
+  // Calculated installment projection
+  const installmentAmount = useMemo(() => {
+    const amt = parseFloat(watchedAmount) || 0;
+    const inst = parseInt(watchedInstallments, 10) || 1;
+    if (amt > 0 && inst > 0) {
+      return (amt / inst).toFixed(2);
+    }
+    return '0.00';
+  }, [watchedAmount, watchedInstallments]);
+
+  // Check if chosen period's payroll is already approved
+  const approvedPayrollRunId = watchedEmployee && selectedPeriodInfo?.raw?.approved_payroll_run_id;
+
+  const buildEarlyPayoutHref = () => {
+    const params = new URLSearchParams();
+    if (activeCompany) params.set('company', activeCompany);
+    if (approvedPayrollRunId) params.set('early_payout_run', approvedPayrollRunId);
+    if (watchedEmployee) params.set('early_payout_employee', watchedEmployee);
+    if (watchedReason?.trim()) params.set('early_payout_reason', watchedReason.trim());
+    if (watchedRemarks?.trim()) params.set('early_payout_remarks', watchedRemarks.trim());
+    return `/salary/employee-early-payouts?${params.toString()}`;
+  };
+
+  const handleSubmit = (values) => {
+    if (approvedPayrollRunId) return;
+    const payload = {
+      employee: values.employee,
+      advance_amount: String(values.advance_amount),
+      advance_date: values.advance_date,
+      recovery_start_period: values.recovery_start_period,
+      recovery_installments: parseInt(values.recovery_installments, 10),
+      reason: values.reason.trim(),
+      remarks: values.remarks ? values.remarks.trim() : '',
+      ...(values.source_emergency_record ? { source_emergency_record: values.source_emergency_record } : {}),
+      ...(activeCompany ? { company: activeCompany } : {}),
     };
 
-    useEffect(() => {
-        if (show) {
-            handleClearFilters();
-            setFormData({
-                employee: '',
-                advance_amount: '',
-                advance_date: new Date().toISOString().split('T')[0],
-                recovery_start_period: '',
-                recovery_installments: 1,
-                reason: '',
-                remarks: ''
-            });
-            setShowValidationErrors(false);
-            setImportMode(false);
-            setSourceRecord(null);
-        }
-    }, [show, handleClearFilters]);
+    if (typeof onSubmit === 'function') {
+      onSubmit(payload);
+    }
+  };
 
-    // Fill the form from the picked record: same employee, amount and pay period,
-    // recovered in one installment unless changed.
-    const handleImportSelect = (record) => {
-        setSourceRecord(record);
-        if (!record) return;
-        setFormData(prev => ({
-            ...prev,
-            employee: String(record.employee_id),
-            advance_amount: String(record.amount),
-            recovery_start_period: String(record.pay_period),
-            recovery_installments: 1,
-            reason: record.reason || prev.reason,
-            remarks: record.remarks || prev.remarks,
-        }));
-        handleFilterChange('employee_id', String(record.employee_id));
-        handleFilterChange('pay_period_id', String(record.pay_period));
-    };
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Create Salary Advance"
+      titleIcon="solar:money-bag-broken"
+      size="lg"
+      form={form}
+      onSubmit={handleSubmit}
+      submitting={submitting}
+      submitLabel="Create Advance"
+      submitDisabled={Boolean(approvedPayrollRunId)}
+    >
+      <Row className="g-3">
+        {/* Company Filter (if applicable) */}
+        {companies.length > 1 && (
+          <Col md={12}>
+            <CompanyFilter
+              companyOptions={companies}
+              company={activeCompany}
+              onCompanyChange={(c) => {
+                setSelectedCompany(c);
+                setValue('employee', '');
+                setValue('recovery_start_period', '');
+              }}
+            />
+          </Col>
+        )}
 
-    const handleImportToggle = (e) => {
-        const on = e.target.checked;
-        setImportMode(on);
-        if (!on) setSourceRecord(null);
-    };
-
-    const handleFormChange = (e) => {
-        const { name, value } = e.target;
-        
-        if (name === 'advance_amount') {
-            if (value.includes('.')) {
-                const parts = value.split('.');
-                if (parts[1] && parts[1].length > 2) {
-                    return;
+        {/* Import from Emergency Advance Toggle */}
+        <Col md={12}>
+          <div className="d-flex align-items-center justify-content-between p-2 rounded border bg-light-subtle">
+            <div>
+              <Form.Check
+                type="switch"
+                id="import-emergency-switch"
+                label={
+                  <span className="fw-medium fs-13">
+                    Import from Emergency Advance & Early Payouts
+                  </span>
                 }
-            }
-        }
+                checked={importMode}
+                onChange={handleImportToggle}
+              />
+              <div className="text-muted fs-11 ms-4 ps-1">
+                Import an existing un-migrated emergency record to populate advance details.
+              </div>
+            </div>
+          </div>
+        </Col>
 
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
-    };
+        {/* Emergency Record Picker */}
+        {importMode && activeCompany && (
+          <Col md={12}>
+            <ImportEmergencyRecordPicker
+              companyId={activeCompany}
+              selectedId={sourceRecord?.id}
+              onSelect={handleImportSelect}
+            />
+          </Col>
+        )}
 
-    const handleEmployeeChange = (e) => {
-        setFormData(prev => ({
-            ...prev,
-            employee: e.target.value
-        }));
-        handleFilterChange('employee_id', e.target.value);
-    };
+        {/* Employee */}
+        <Col md={6}>
+          <RHFDropdown
+            name="employee"
+            type="employee"
+            utilsApi={salaryAdvanceApi.getUtils}
+            companyId={activeCompany}
+            label="Employee"
+            placeholder="Select Employee..."
+            required
+            resetFieldsOnChange={['recovery_start_period']}
+          />
+        </Col>
 
-    const calculateInstallmentAmount = () => {
-        if (formData.advance_amount && formData.recovery_installments) {
-            const amt = parseFloat(formData.advance_amount);
-            const inst = parseInt(formData.recovery_installments);
-            if (!isNaN(amt) && !isNaN(inst) && inst > 0) {
-                return (amt / inst).toFixed(2);
-            }
-        }
-        return '0.00';
-    };
+        {/* Advance Date */}
+        <Col md={6}>
+          <RHFDatePicker
+            name="advance_date"
+            label="Advance Date"
+            placeholder="YYYY-MM-DD"
+            maxDate={new Date().toISOString().split('T')[0]}
+            required
+          />
+        </Col>
 
-    const handleSubmit = (e) => {
-        if (e && e.preventDefault) e.preventDefault();
-        if (approvedPayrollRunId) return;
-        setShowValidationErrors(true);
-        if (Object.keys(validationErrors).length > 0) return;
+        {/* Advance Amount */}
+        <Col md={6}>
+          <RHFCurrencyInput
+            name="advance_amount"
+            label="Advance Amount"
+            placeholder="e.g. 15,000"
+            required
+          />
+        </Col>
 
-        const payload = {
-            employee: formData.employee,
-            advance_amount: parseFloat(formData.advance_amount),
-            advance_date: formData.advance_date,
-            recovery_installments: parseInt(formData.recovery_installments),
-            recovery_start_period: String(formData.recovery_start_period),
-            reason: formData.reason,
-            remarks: formData.remarks || ''
-        };
-        if (sourceRecord) payload.source_emergency_record = sourceRecord.id;
-        onSubmit(payload);
-    };
+        {/* Recovery Installments */}
+        <Col md={6}>
+          <RHFNumberInput
+            name="recovery_installments"
+            label="Recovery Installments"
+            placeholder="Number of installments (e.g. 1)"
+            min={1}
+            max={120}
+            required
+          />
+        </Col>
 
-    const isSubmitDisabled = submitting || Boolean(approvedPayrollRunId);
+        {/* Recovery Start Period */}
+        <Col md={12}>
+          <RHFDropdown
+            name="recovery_start_period"
+            type="pay_period"
+            utilsApi={salaryAdvanceApi.getUtils}
+            companyId={activeCompany}
+            dependencies={watchedEmployee ? { employee: watchedEmployee } : {}}
+            label="Recovery Start Pay Period"
+            placeholder="Select Pay Period..."
+            required
+            onValueChange={(val, option) => {
+              setSelectedPeriodInfo(option);
+            }}
+          />
+        </Col>
 
-    const amountError = constraintErrors.advance_amount || (showValidationErrors ? requiredErrors.advance_amount : null);
-    const installmentsError = constraintErrors.recovery_installments || (showValidationErrors ? requiredErrors.recovery_installments : null);
-    const advanceDateError = constraintErrors.advance_date || (showValidationErrors ? requiredErrors.advance_date : null);
+        {/* Early Payout Notice if Period Payroll is already approved */}
+        {approvedPayrollRunId && (
+          <Col md={12}>
+            <EarlyPayoutEligibleNotice href={buildEarlyPayoutHref()} />
+          </Col>
+        )}
 
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Create Salary Advance"
-            size={importMode ? 'xl' : 'lg'}
-            onSubmit={handleSubmit}
-            submitLabel={submitting ? "Creating..." : "Create Salary Advance"}
-            submitting={submitting}
-            submitDisabled={isSubmitDisabled}
-        >
-            <Form onSubmit={handleSubmit}>
-                <Row className="g-3">
-                    {companies.length > 0 && (
-                        <Col md={12}>
-                            <CompanyFilter
-                                options={companies}
-                                value={preselectedCompany}
-                                onChange={() => {}}
-                                valueKey="id"
-                                labelKey="name"
-                                disabled
-                            />
-                        </Col>
-                    )}
+        {/* Installment Projection Tile */}
+        {parseFloat(watchedAmount) > 0 && (
+          <Col md={12}>
+            <Card className="bg-light-subtle border">
+              <Card.Body className="py-2 px-3 d-flex align-items-center justify-content-between">
+                <div>
+                  <span className="text-muted fs-12 fw-medium">Projected Monthly Deduction</span>
+                  <div className="fs-11 text-muted">
+                    Total: {formatCurrency(watchedAmount)} across {watchedInstallments || 1} installment(s)
+                  </div>
+                </div>
+                <div className="fs-16 fw-bold font-monospace text-primary">
+                  {formatCurrency(installmentAmount)} / mo
+                </div>
+              </Card.Body>
+            </Card>
+          </Col>
+        )}
 
-                    <Col md={12}>
-                        <Form.Check
-                            type="switch"
-                            id="import-emergency-advance"
-                            label="Import from Emergency Advance & Early Payouts"
-                            checked={importMode}
-                            onChange={handleImportToggle}
-                        />
-                        {importMode && (
-                            <div className="mt-2">
-                                <ImportEmergencyRecordPicker
-                                    companyId={preselectedCompany}
-                                    selectedId={sourceRecord?.id}
-                                    onSelect={handleImportSelect}
-                                />
-                                {sourceRecord && (
-                                    <div className="fs-13 text-muted mt-2">
-                                        Importing emergency advance #{sourceRecord.id} for {sourceRecord.employee_name},{' '}
-                                        {sourceRecord.pay_period_name}. It is marked <strong>Migrated</strong> once this
-                                        advance is created.
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </Col>
+        {/* Reason for Advance */}
+        <Col md={12}>
+          <RHFTextarea
+            name="reason"
+            label="Reason for Advance"
+            placeholder="Specify reason for advance..."
+            rows={2}
+            required
+          />
+        </Col>
 
-                    <Col md={12}>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                            <UniversalSearchableDropdown
-                                options={employeeField?.options || []}
-                                fetchOptions={employeeField?.fetchOptions}
-                                value={formData.employee}
-                                onChange={handleEmployeeChange}
-                                placeholder="Search & Select Employee..."
-                                name="employee"
-                                showIcon={false}
-                                // An imported record fixes the employee: the server refuses a mismatch.
-                                disabled={Boolean(sourceRecord)}
-                                initialOption={sourceRecord ? {
-                                    value: String(sourceRecord.employee_id),
-                                    label: `${sourceRecord.employee_name} (${sourceRecord.employee_id})`,
-                                } : null}
-                                isInvalid={!!formErrors.employee || (showValidationErrors && !!validationErrors.employee)}
-                                hasMore={employeeField?.hasMore}
-                                nextUrl={employeeField?.nextUrl}
-                            />
-                            {showValidationErrors && validationErrors.employee && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.employee}
-                                </div>
-                            )}
-                            {formErrors.employee && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {formErrors.employee}
-                                </div>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Advance Amount <span className="text-danger">*</span></Form.Label>
-                            <InputGroup>
-                                <InputGroup.Text>৳</InputGroup.Text>
-                                <Form.Control
-                                    type="number"
-                                    step="0.01"
-                                    name="advance_amount"
-                                    value={formData.advance_amount}
-                                    onChange={handleFormChange}
-                                    required
-                                    isInvalid={!!formErrors.advance_amount || !!amountError}
-                                />
-                            </InputGroup>
-                            {amountError && (
-                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
-                                    {amountError}
-                                </Form.Control.Feedback>
-                            )}
-                            {formErrors.advance_amount && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.advance_amount[0]}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Advance Date <span className="text-danger">*</span></Form.Label>
-                            <UniversalDatePicker
-                                type="date"
-                                name="advance_date"
-                                value={formData.advance_date}
-                                onChange={handleFormChange}
-                                required
-                                isInvalid={!!formErrors.advance_date || !!advanceDateError}
-                            />
-                            {advanceDateError && (
-                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
-                                    {advanceDateError}
-                                </Form.Control.Feedback>
-                            )}
-                            {formErrors.advance_date && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.advance_date[0]}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Recovery Start Period <span className="text-danger">*</span></Form.Label>
-                            <UniversalSearchableDropdown
-                                options={payPeriodField?.options || []}
-                                value={formData.recovery_start_period}
-                                onChange={(e) => {
-                                    setFormData(prev => ({
-                                        ...prev,
-                                        recovery_start_period: e.target.value
-                                    }));
-                                    handleFilterChange('pay_period_id', e.target.value);
-                                }}
-                                placeholder={payPeriodField?.loading ? "Loading Pay Periods..." : "Select Pay Period"}
-                                name="recovery_start_period"
-                                showIcon={false}
-                                initialOption={sourceRecord && String(sourceRecord.pay_period) === String(formData.recovery_start_period) ? {
-                                    value: String(sourceRecord.pay_period),
-                                    label: sourceRecord.pay_period_name,
-                                } : null}
-                                disabled={payPeriodField?.loading}
-                                isInvalid={!!formErrors.recovery_start_period || (showValidationErrors && !!validationErrors.recovery_start_period)}
-                            />
-                            {showValidationErrors && validationErrors.recovery_start_period && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.recovery_start_period}
-                                </div>
-                            )}
-                            {formErrors.recovery_start_period && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.recovery_start_period[0]}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Recovery Installments <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="number"
-                                min="1"
-                                name="recovery_installments"
-                                value={formData.recovery_installments}
-                                onChange={handleFormChange}
-                                required
-                                isInvalid={!!formErrors.recovery_installments || !!installmentsError}
-                            />
-                            {installmentsError && (
-                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
-                                    {installmentsError}
-                                </Form.Control.Feedback>
-                            )}
-                            {formErrors.recovery_installments && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.recovery_installments[0]}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    {approvedPayrollRunId && (
-                        <Col md={12}>
-                            <EarlyPayoutEligibleNotice
-                                periodName={selectedPeriod?.period_name}
-                                href={buildEarlyPayoutHref()}
-                                subject="This employee is"
-                            />
-                        </Col>
-                    )}
-
-                    {formData.advance_amount && formData.recovery_installments && !validationErrors.advance_amount && !validationErrors.recovery_installments && (
-                        <Col md={12}>
-                            <Alert variant="info" className="mb-0 py-2">
-                                <Row className="align-items-center">
-                                    <Col sm={6}>
-                                        <small className="text-muted d-block">Monthly Deduction</small>
-                                        <strong className="text-danger fs-18">
-                                            {formatCurrency(calculateInstallmentAmount())}
-                                        </strong>
-                                    </Col>
-                                    <Col sm={6} className="text-sm-end">
-                                        <small className="text-muted d-block">Total Installments</small>
-                                        <strong>{formData.recovery_installments} months</strong>
-                                    </Col>
-                                </Row>
-                            </Alert>
-                        </Col>
-                    )}
-
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                name="reason"
-                                value={formData.reason}
-                                onChange={handleFormChange}
-                                placeholder="Enter the reason for requesting salary advance..."
-                                required
-                                isInvalid={!!formErrors.reason || (showValidationErrors && !!validationErrors.reason)}
-                            />
-                            {showValidationErrors && validationErrors.reason && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.reason}
-                                </div>
-                            )}
-                            {formErrors.reason && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.reason[0] || formErrors.reason}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label>Remarks</Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={2}
-                                name="remarks"
-                                value={formData.remarks}
-                                onChange={handleFormChange}
-                                placeholder="Additional remarks or notes..."
-                            />
-                        </Form.Group>
-                    </Col>
-                </Row>
-            </Form>
-        </AppModal>
-    );
-};
-
-export default CreateSalaryAdvanceModal;
+        {/* Remarks */}
+        <Col md={12}>
+          <RHFTextarea
+            name="remarks"
+            label="Remarks (Optional)"
+            placeholder="Additional comments or notes..."
+            rows={2}
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

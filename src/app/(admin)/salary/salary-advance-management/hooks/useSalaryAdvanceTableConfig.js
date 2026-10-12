@@ -1,112 +1,133 @@
-import { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { ProgressBar } from 'react-bootstrap';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
 
 export const useSalaryAdvanceTableConfig = ({
-    onView,
-    onDelete,
-    onHistory,
-}) => {
-    const columns = useMemo(
-        () => [
-            {
-                key: 'employee_name',
-                label: 'Employee',
-                underlineOnHover: true,
-                render: (val, row) => (
-                    <div>
-                        <div className="fw-medium text-dark">{row.employee_name}</div>
-                        <small className="text-muted">ID: {row.employee_id}</small>
-                    </div>
-                ),
-            },
-            {
-                key: 'advance_amount',
-                label: 'Advance Amount',
-                align: 'end',
-                render: (val) => (
-                    <span className="fw-bold text-primary font-monospace">
-                        {formatCurrency(val)}
-                    </span>
-                ),
-            },
-            {
-                key: 'advance_date',
-                label: 'Advance Date',
-                render: (val) => formatDate(val, '—'),
-            },
-            {
-                key: 'recovery_period_name',
-                label: 'Recovery Period',
-                render: (val, row) => (
-                    <div>
-                        <div className="fw-medium text-dark">{row.recovery_period_name}</div>
-                        <small className="text-muted">
-                            {formatCurrency(row.installment_amount)} per installment
-                        </small>
-                    </div>
-                ),
-            },
-            {
-                key: 'recovery_installments',
-                label: 'Installments',
-                align: 'center',
-                render: (val) => val || '0',
-            },
-            {
-                key: 'recovery_status',
-                label: 'Recovery Status',
-                width: 200,
-                render: (val, row) => {
-                    const progress = ((row.total_recovered / row.advance_amount) * 100) || 0;
-                    return (
-                        <div style={{ minWidth: 150 }}>
-                            <div className="fs-12">Recovered: {formatCurrency(row.total_recovered)}</div>
-                            <div className="text-warning fs-12">Remaining: {formatCurrency(row.remaining_balance)}</div>
-                            <div className="mt-1">
-                                <ProgressBar
-                                    now={progress}
-                                    style={{ height: '6px' }}
-                                />
-                            </div>
-                        </div>
-                    );
-                },
-            },
-            {
-                key: 'status',
-                label: 'Status',
-                render: (val) => (
-                    <StatusBadge value={val} />
-                ),
-            },
-        ],
-        []
-    );
+  onView,
+  onDelete,
+  onHistory,
+  can = {},
+} = {}) => {
+  const columns = useMemo(
+    () => [
+      {
+        key: 'employee_name',
+        label: 'Employee',
+        underlineOnHover: true,
+        render: (_, row) => {
+          const empName = row?.employee_details?.employee_full_name || row?.employee_name || '—';
+          const empId = row?.employee_details?.employee_id || row?.employee_id || '';
+          return (
+            <div>
+              <div className="fw-medium text-dark">{empName}</div>
+              {empId && <small className="text-muted font-monospace">ID: {empId}</small>}
+            </div>
+          );
+        },
+      },
+      {
+        key: 'advance_amount',
+        label: 'Advance Amount',
+        align: 'end',
+        render: (val) => (
+          <span className="fw-bold text-primary font-monospace">
+            {formatCurrency(val)}
+          </span>
+        ),
+      },
+      {
+        key: 'advance_date',
+        label: 'Advance Date',
+        render: (val) => formatDate(val, '—'),
+      },
+      {
+        key: 'recovery_period_name',
+        label: 'Recovery Period',
+        render: (_, row) => {
+          const periodName = row?.recovery_period_name || row?.recovery_start_period_name || '—';
+          return (
+            <div>
+              <div className="fw-medium text-dark">{periodName}</div>
+              {row?.installment_amount && (
+                <small className="text-muted">
+                  {formatCurrency(row.installment_amount)} / installment
+                </small>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        key: 'recovery_installments',
+        label: 'Installments',
+        align: 'center',
+        render: (val) => val || '1',
+      },
+      {
+        key: 'recovery_status',
+        label: 'Recovery Status',
+        width: 200,
+        render: (_, row) => {
+          const total = parseFloat(row?.advance_amount) || 0;
+          const recovered = parseFloat(row?.total_recovered) || 0;
+          const remaining = parseFloat(row?.remaining_balance) || 0;
+          const progress = total > 0 ? (recovered / total) * 100 : 0;
+          return (
+            <div style={{ minWidth: 150 }}>
+              <div className="fs-12 text-muted">
+                Recovered: <span className="fw-medium text-dark">{formatCurrency(recovered)}</span>
+              </div>
+              <div className="fs-12 text-muted">
+                Remaining: <span className="text-warning fw-medium">{formatCurrency(remaining)}</span>
+              </div>
+              <div className="mt-1">
+                <ProgressBar
+                  now={progress}
+                  variant={progress >= 100 ? 'success' : 'primary'}
+                  style={{ height: '6px' }}
+                />
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        render: (val, row) => (
+          <StatusBadge value={row?.status_display || val} />
+        ),
+      },
+    ],
+    []
+  );
 
-    const actions = useMemo(
-        () => [
-            {
-                key: 'view',
-                onClick: onView,
-            },
-            {
-                key: 'delete',
-                onClick: onDelete,
-                visibleWhen: row => row?.can_delete ?? false,
-            },
-            {
-                key: 'history',
-                onClick: onHistory,
-            },
-        ],
-        [onView, onDelete, onHistory]
-    );
+  const actions = useMemo(
+    () => [
+      {
+        key: 'view',
+        onClick: onView,
+        disabled: can?.view === false,
+      },
+      {
+        key: 'delete',
+        onClick: onDelete,
+        visibleWhen: (row) => can?.delete !== false && Boolean(row?.can_delete),
+      },
+      {
+        key: 'history',
+        onClick: onHistory,
+      },
+    ],
+    [onView, onDelete, onHistory, can]
+  );
 
-    return {
-        columns,
-        actions,
-    };
+  return {
+    columns,
+    actions,
+  };
 };
+
+export default useSalaryAdvanceTableConfig;

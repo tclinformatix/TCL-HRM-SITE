@@ -1,398 +1,302 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, Col, ProgressBar, Row } from 'react-bootstrap'
-import { useParams, useRouter } from 'next/navigation'
+import React, { useState, useMemo, useCallback } from 'react';
+import { Card, CardBody, Col, Row } from 'react-bootstrap';
+import { useParams, useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import AppButton from '@/components/ui/AppButton'
-import StatusBadge from '@/components/ui/StatusBadge'
-import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useActionConfirm from '@/hooks/useActionConfirm'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import { formatCurrency } from '@/utils/numberFormatter'
-import formatDate from '@/utils/formatDate'
-import { openPdfPreview } from '@/utils/openPdfPreview'
+// Architecture Components & Guards
+import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
+import DetailsHeader from '@/components/details/DetailsHeader';
+import { DetailsGrid } from '@/components/details/DetailsCard';
+import KpiTile from '@/components/ui/KpiTile';
+import AppButton from '@/components/ui/AppButton';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 
-import { employeeSalaryAdvanceRequestApi } from '../../../employees/employee-salary-advance-request/utils/employeeSalaryAdvanceRequestApi'
-import EditAdvanceRequestModal from '../../../employees/employee-salary-advance-request/modals/EditAdvanceRequestModal'
-import RecoveryScheduleTab from '../../salary-advance-management/components/RecoveryScheduleTab'
-import KpiTile from '@/components/ui/KpiTile'
+// Architecture Hooks
+import { useFeaturePermissions } from '@/context/PermissionsStore';
+import useActionConfirm from '@/hooks/useActionConfirm';
+import { useModal } from '@/hooks/useModalView';
+import { showToast } from '@/utils/toast';
+import { formatCurrency } from '@/utils/numberFormatter';
+import formatDate from '@/utils/formatDate';
+import { openPdfPreview } from '@/utils/openPdfPreview';
 
-const FEATURE_NAME = 'my-advances'
-const LIST_URL = '/salary/my-advances'
+// Module Config, API & Hooks
+import { MY_ADVANCES_CONFIG } from '../config/module.config';
+import { myAdvanceApi } from '../utils/myAdvanceApi';
+import { useMyAdvanceDetailsConfig } from '../hooks/useMyAdvanceDetailsConfig';
 
-/**
- * My Advance details — the My Loan details page in advance vocabulary.
- *
- * Same shape, same two-call load, and the same reason for existing: an applicant
- * could see an advance sitting at PENDING with no way to find out who still had
- * to sign it. See the loan page for why the schedule comes from the portfolio
- * endpoint rather than from `details`.
- */
-const MyAdvanceDetailsPage = () => {
-  const params = useParams()
-  const router = useRouter()
-  const advanceId = params?.id
+// Modals & Tab Components
+import EditMyAdvanceModal from '../modals/EditMyAdvanceModal';
+import RecoveryScheduleTab from '../../salary-advance-management/components/RecoveryScheduleTab';
 
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-    'view',
-    'update',
-    'delete',
-    'submit',
-  ])
+const LIST_URL = '/salary/my-advances';
 
-  const [details, setDetails] = useState(null)
-  const [portfolio, setPortfolio] = useState(null)
-  const [pageLoading, setPageLoading] = useState(true)
-  const [scheduleLoading, setScheduleLoading] = useState(true)
-  const [submitting, setSubmitting] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [formErrors, setFormErrors] = useState({})
+export default function MyAdvanceDetailsPage() {
+  const params = useParams();
+  const router = useRouter();
+  const advanceId = params?.id;
 
-  const editModal = useModal()
-  const { triggerConfirm, confirmModalProps } = useActionConfirm()
+  // 1. Unified RBAC Permissions Store
+  const { loading: permissionsLoading, can } = useFeaturePermissions(MY_ADVANCES_CONFIG);
 
-  const loadDetails = useCallback(async () => {
-    if (!advanceId) return
-    setPageLoading(true)
-    try {
-      setDetails(await employeeSalaryAdvanceRequestApi.getById(advanceId))
-    } catch (err) {
-      showToast(err.message || 'Failed to load your salary advance.', 'danger')
-      setDetails(null)
-    } finally {
-      setPageLoading(false)
-    }
-  }, [advanceId])
+  // 2. TanStack Query for Advance Request Details
+  const {
+    data: details,
+    isLoading: pageLoading,
+    error: fetchError,
+    refetch: loadDetails,
+  } = useQuery({
+    queryKey: [MY_ADVANCES_CONFIG.queryKey, 'details', advanceId],
+    queryFn: () => myAdvanceApi.getById(advanceId),
+    enabled: Boolean(advanceId) && can?.view !== false,
+  });
 
-  const loadPortfolio = useCallback(async () => {
-    setScheduleLoading(true)
-    try {
-      setPortfolio(await employeeSalaryAdvanceRequestApi.getPortfolio())
-    } catch {
-      // Costs the schedule tab only — the terms and the approval chain come
-      // from `details`.
-      setPortfolio(null)
-    } finally {
-      setScheduleLoading(false)
-    }
-  }, [])
+  // 3. TanStack Query for Portfolio Schedule
+  const {
+    data: portfolio,
+    isLoading: scheduleLoading,
+    refetch: loadPortfolio,
+  } = useQuery({
+    queryKey: [MY_ADVANCES_CONFIG.queryKey, 'portfolio'],
+    queryFn: () => myAdvanceApi.getPortfolio(),
+    enabled: can?.view !== false,
+  });
 
-  useEffect(() => {
-    loadDetails()
-    loadPortfolio()
-  }, [loadDetails, loadPortfolio])
+  const [submitting, setSubmitting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [formErrors, setFormErrors] = useState({});
+
+  const editModal = useModal();
+  const { triggerConfirm, confirmModalProps } = useActionConfirm();
 
   const portfolioEntry = useMemo(() => {
-    if (!portfolio || !advanceId) return null
+    if (!portfolio || !advanceId) return null;
     const all = [
       ...(portfolio.active || []),
       ...(portfolio.pending || []),
       ...(portfolio.history || []),
-    ]
-    return all.find((row) => String(row.id) === String(advanceId)) || null
-  }, [portfolio, advanceId])
+    ];
+    return all.find((row) => String(row.id) === String(advanceId)) || null;
+  }, [portfolio, advanceId]);
 
-  // EditAdvanceRequestModal calls back as (recordId, payload) — not (payload) —
-  // so the signature has to match or the id lands in the request body.
+  // Declarative DetailsGrid Sections
+  const { sections } = useMyAdvanceDetailsConfig(details, portfolioEntry);
+
+  // Update handler
   const handleUpdate = async (recordId, payload) => {
-    setSubmitting(true)
-    setFormErrors({})
+    setSubmitting(true);
+    setFormErrors({});
     try {
-      await employeeSalaryAdvanceRequestApi.update(recordId || advanceId, payload)
-      showToast('Advance request updated.', 'success')
-      editModal.hide()
-      await Promise.all([loadDetails(), loadPortfolio()])
+      await myAdvanceApi.update(recordId || advanceId, payload);
+      showToast('Advance request updated.', 'success');
+      editModal.hide();
+      await Promise.all([loadDetails(), loadPortfolio()]);
     } catch (err) {
-      showToast(err.message || 'Failed to update the advance request.', 'danger')
+      showToast(err.message || 'Failed to update the advance request.', 'danger');
       try {
-        const parsed = JSON.parse(err.message)
-        if (parsed && typeof parsed === 'object') setFormErrors(parsed)
-      } catch (e) { /* the message was not a field-error payload */ }
+        const parsed = JSON.parse(err.message);
+        if (parsed && typeof parsed === 'object') setFormErrors(parsed);
+      } catch (e) {
+        // not a JSON error
+      }
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
+  // Submit for Approval handler
   const handleSubmitForApproval = () => {
     triggerConfirm({
       actionName: 'Submit',
       variant: 'primary',
-      message: `Send this ${formatCurrency(details?.advance_amount)} advance request to your approvers? `
-        + 'Once submitted you can no longer edit or withdraw it yourself.',
+      message: `Send this ${formatCurrency(details?.advance_amount)} advance request to your approvers? Once submitted you can no longer edit or withdraw it yourself.`,
       onConfirm: async () => {
-        setBusy(true)
+        setBusy(true);
         try {
-          await employeeSalaryAdvanceRequestApi.submit(advanceId)
-          showToast('Request submitted for approval.', 'success')
-          await Promise.all([loadDetails(), loadPortfolio()])
+          await myAdvanceApi.submit(advanceId);
+          showToast('Request submitted for approval.', 'success');
+          await Promise.all([loadDetails(), loadPortfolio()]);
         } catch (err) {
-          showToast(err.message || 'Failed to submit the request.', 'danger')
+          showToast(err.message || 'Failed to submit the request.', 'danger');
         } finally {
-          setBusy(false)
+          setBusy(false);
         }
       },
-    })
-  }
+    });
+  };
 
-  const handleDeleteSuccess = useCallback(() => {
-    router.push(LIST_URL)
-  }, [router])
+  // Delete handler
+  const handleDelete = () => {
+    triggerConfirm({
+      actionName: 'Delete',
+      variant: 'danger',
+      message: 'Are you sure you want to delete this advance request? This cannot be undone.',
+      onConfirm: async () => {
+        try {
+          await myAdvanceApi.delete(advanceId);
+          showToast('Advance request deleted.', 'success');
+          router.push(LIST_URL);
+        } catch (err) {
+          showToast(err.message || 'Failed to delete the advance request.', 'danger');
+        }
+      },
+    });
+  };
 
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
-        subName="Salary Advance"
-        title="My Advance"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
+  // PDF Preview
+  const handleExportPdf = () => {
+    openPdfPreview({
+      path: `/api/service_payroll/salary-advances/employee/${details?.id || advanceId}/application/pdf/`,
+    });
+  };
 
-  const taken = parseFloat(details?.advance_amount) || 0
-  const recovered = parseFloat(details?.total_recovered) || 0
-  const progress = taken > 0 ? (recovered / taken) * 100 : 0
+  const taken = parseFloat(details?.advance_amount) || 0;
+  const recovered = parseFloat(details?.total_recovered) || 0;
+  const progress = taken > 0 ? (recovered / taken) * 100 : 0;
 
-  // `total_recovered` is what the schedule reads; the portfolio row calls the
-  // same figure `recovered_amount`.
   const scheduleAdvance = portfolioEntry
-    ? { ...portfolioEntry, total_recovered: portfolioEntry.recovered_amount }
-    : details
+    ? { ...portfolioEntry, total_recovered: portfolioEntry.recovered_amount || portfolioEntry.total_recovered }
+    : details;
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <>
-        <PageTitle title="My Advance" />
-
-        <DetailsPageHeader
-          record={{ ...details, id: details?.id }}
-          title={details?.purpose_display || 'My Salary Advance'}
-          can={can}
-          api={employeeSalaryAdvanceRequestApi}
-          modelName="Advance Request"
-          isHrm={true}
-          setIsEditing={editModal.show}
-          fallbackUrl={LIST_URL}
-          onDeleteSuccess={handleDeleteSuccess}
-          canUpdate={can.update && details?.can_edit}
-          canDelete={can.delete && details?.can_delete}
-          deleteMessage="Are you sure you want to delete this advance request? This cannot be undone."
-          // No audit trail here: the model-history endpoints sit behind
-          // salary-advance-management, which an employee does not hold.
-          showHistory={false}
-          exportLabel="Download Application"
-          onExportPdf={() => {
-            openPdfPreview({
-              path: `/api/service_payroll/salary-advances/employee/${details?.id}/application/pdf/`,
-            })
-          }}
-          postActions={
-            can.submit && details?.can_submit ? (
+    <DetailsStateGuard
+      config={MY_ADVANCES_CONFIG}
+      can={can}
+      permissionsLoading={permissionsLoading}
+      dataLoading={pageLoading}
+      record={details}
+      error={fetchError}
+    >
+      <DetailsHeader
+        title={details?.purpose_display || details?.purpose || 'My Salary Advance'}
+        subtitle={
+          details
+            ? `Applied ${formatDate(details.advance_date, '—')} | ${formatCurrency(details.advance_amount)}`
+            : ''
+        }
+        status={details?.status}
+        status_display={details?.status_display}
+        fallbackUrl={LIST_URL}
+        actions={[]}
+        extraActions={
+          <div className="d-flex align-items-center gap-2">
+            <AppButton
+              variant="outline-secondary"
+              size="sm"
+              icon="solar:printer-minimalistic-broken"
+              onClick={handleExportPdf}
+            >
+              Download Application
+            </AppButton>
+            {can?.update !== false && Boolean(details?.can_edit) && (
+              <AppButton
+                variant="outline-primary"
+                size="sm"
+                icon="solar:pen-broken"
+                onClick={editModal.show}
+              >
+                Edit
+              </AppButton>
+            )}
+            {can?.delete !== false && Boolean(details?.can_delete) && (
+              <AppButton
+                variant="outline-danger"
+                size="sm"
+                icon="solar:trash-bin-trash-broken"
+                onClick={handleDelete}
+              >
+                Delete
+              </AppButton>
+            )}
+            {can?.submit !== false && Boolean(details?.can_submit) && (
               <AppButton
                 variant="primary"
                 size="sm"
                 icon="solar:plain-broken"
                 loading={busy}
                 disabled={busy}
-                onClick={handleSubmitForApproval}>
+                onClick={handleSubmitForApproval}
+              >
                 Submit for Approval
               </AppButton>
-            ) : null
-          }
-          subTitle={details ? `Applied ${formatDate(details.advance_date, '—')} | ${formatCurrency(details.advance_amount)}` : ''}
-        />
+            )}
+          </div>
+        }
+      />
 
-        <Row className="g-2 mb-3">
-          <Col xs={6} lg={3}>
-            <KpiTile
-              label="Advance Amount"
-              value={formatCurrency(details?.advance_amount)}
-              icon="solar:card-send-broken"
-              variant="primary"
-              sub={`${details?.recovery_installments || 0} installments`}
-            />
-          </Col>
-          <Col xs={6} lg={3}>
-            <KpiTile
-              label="Recovered"
-              value={formatCurrency(details?.total_recovered)}
-              icon="solar:card-recive-broken"
-              variant="success"
-              sub={`${progress.toFixed(1)}% recovered`}
-            />
-          </Col>
-          <Col xs={6} lg={3}>
-            <KpiTile
-              label="Outstanding"
-              value={formatCurrency(details?.remaining_balance)}
-              icon="solar:wallet-money-broken"
-              variant={parseFloat(details?.remaining_balance) > 0 ? 'danger' : 'success'}
-              sub={parseFloat(details?.remaining_balance) > 0 ? 'still to recover' : 'fully recovered'}
-            />
-          </Col>
-          <Col xs={6} lg={3}>
-            <KpiTile
-              label="Per Period"
-              value={formatCurrency(details?.installment_amount)}
-              icon="solar:calendar-mark-broken"
-              variant="info"
-              sub={details?.recovery_period_name || 'no recovery period set'}
-            />
-          </Col>
-        </Row>
-
-        <Row className="g-3">
-          <Col md={6}>
-            <DetailsCard title="Advance Details">
-              <DetailsField
-                label="Advance Amount"
-                value={formatCurrency(details?.advance_amount)}
-                xl={6} lg={6} md={12} sm={12}
-              />
-              <DetailsField
-                label="Advance Date"
-                value={formatDate(details?.advance_date, '—')}
-                xl={6} lg={6} md={12} sm={12}
-              />
-              <DetailsField
-                label="Total Recovered"
-                value={formatCurrency(details?.total_recovered)}
-                xl={6} lg={6} md={12} sm={12}
-              />
-              <DetailsField
-                label="Remaining Balance"
-                value={formatCurrency(details?.remaining_balance)}
-                xl={6} lg={6} md={12} sm={12}
-              />
-              <DetailsField label="Status" xl={12} lg={12} md={12} sm={12}>
-                <StatusBadge value={details?.status} />
-              </DetailsField>
-            </DetailsCard>
-          </Col>
-
-          {/* The question this page was built to answer: who still has to sign. */}
-          <Col md={6}>
-            <DetailsCard title="Approval Status">
-              <DetailsField label="Current Status" xl={6} lg={6} md={12} sm={12}>
-                <StatusBadge value={details?.status} />
-              </DetailsField>
-              <DetailsField
-                label="Approved By"
-                value={details?.approved_by_name}
-                xl={6} lg={6} md={12} sm={12}
-              />
-              <DetailsField
-                label="Approved At"
-                value={formatDate(details?.approved_at, '—')}
-                xl={6} lg={6} md={12} sm={12}
-              />
-              <DetailsField
-                label="Submitted"
-                value={formatDate(details?.created_at, '—')}
-                xl={6} lg={6} md={12} sm={12}
-              />
-
-            </DetailsCard>
-          </Col>
-        </Row>
-
-        <Row className="g-3 mt-1">
-          <Col md={12}>
-            <DetailsCard title="Recovery Information">
-              <DetailsField
-                label="Recovery Start Period"
-                value={details?.recovery_period_name}
-                xl={3} lg={3} md={6} sm={12}
-              />
-              <DetailsField
-                label="Total Installments"
-                value={details?.recovery_installments}
-                xl={3} lg={3} md={6} sm={12}
-              />
-              <DetailsField
-                label="Installment Amount"
-                value={formatCurrency(details?.installment_amount)}
-                xl={3} lg={3} md={6} sm={12}
-              />
-              <DetailsField
-                label="Purpose"
-                value={details?.purpose_display || details?.purpose}
-                xl={3} lg={3} md={6} sm={12}
-              />
-              <DetailsField label="Recovery Progress" xl={12} lg={12} md={12} sm={12}>
-                <div className="d-flex justify-content-between mb-2 fs-13">
-                  <span>Progress</span>
-                  <span className="fw-bold">{progress.toFixed(1)}%</span>
-                </div>
-                <ProgressBar
-                  now={progress}
-                  style={{ height: '8px' }}
-                  variant={parseFloat(details?.remaining_balance) > 0 ? 'info' : 'success'}
-                />
-              </DetailsField>
-            </DetailsCard>
-          </Col>
-
-          {(details?.reason || details?.remarks) && (
-            <Col md={12}>
-              <DetailsCard title="Additional Information">
-                {details?.reason && (
-                  <DetailsField label="Your Reason" xl={12} lg={12} md={12} sm={12}>
-                    <p
-                      className="fw-normal mb-0 p-2 rounded fs-13"
-                      style={{ whiteSpace: 'pre-wrap', background: 'var(--bs-tertiary-bg)' }}>
-                      {details.reason}
-                    </p>
-                  </DetailsField>
-                )}
-                {details?.remarks && (
-                  <DetailsField label="Remarks" xl={12} lg={12} md={12} sm={12}>
-                    <p
-                      className="fw-normal mb-0 p-2 rounded fs-13"
-                      style={{ whiteSpace: 'pre-wrap', background: 'var(--bs-tertiary-bg)' }}>
-                      {details.remarks}
-                    </p>
-                  </DetailsField>
-                )}
-              </DetailsCard>
-            </Col>
-          )}
-        </Row>
-
-        <Col md={12} className="mt-3">
-          <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
-            <CardBody className="p-3">
-              <RecoveryScheduleTab
-                advance={scheduleAdvance}
-                breakdown={portfolioEntry?.period_breakdown || []}
-                loading={scheduleLoading}
-              />
-            </CardBody>
-          </Card>
+      {/* KPI Tiles */}
+      <Row className="g-2 mb-3">
+        <Col xs={6} lg={3}>
+          <KpiTile
+            label="Advance Amount"
+            value={formatCurrency(details?.advance_amount)}
+            icon="solar:card-send-broken"
+            variant="primary"
+            sub={`${details?.recovery_installments || 1} installments`}
+          />
         </Col>
+        <Col xs={6} lg={3}>
+          <KpiTile
+            label="Recovered"
+            value={formatCurrency(details?.total_recovered)}
+            icon="solar:card-recive-broken"
+            variant="success"
+            sub={`${progress.toFixed(1)}% recovered`}
+          />
+        </Col>
+        <Col xs={6} lg={3}>
+          <KpiTile
+            label="Outstanding"
+            value={formatCurrency(details?.remaining_balance)}
+            icon="solar:wallet-money-broken"
+            variant={parseFloat(details?.remaining_balance) > 0 ? 'danger' : 'success'}
+            sub={parseFloat(details?.remaining_balance) > 0 ? 'still to recover' : 'fully recovered'}
+          />
+        </Col>
+        <Col xs={6} lg={3}>
+          <KpiTile
+            label="Per Period"
+            value={formatCurrency(details?.installment_amount)}
+            icon="solar:calendar-mark-broken"
+            variant="info"
+            sub={details?.recovery_period_name || 'no recovery period set'}
+          />
+        </Col>
+      </Row>
 
-        <EditAdvanceRequestModal
-          show={editModal.open}
-          onHide={editModal.hide}
-          onSubmit={handleUpdate}
-          record={details}
-          preselectedCompany={portfolio?.employee?.company_id || ''}
-          submitting={submitting}
-          formErrors={formErrors}
-        />
+      {/* Declarative Details Grid */}
+      <DetailsGrid sections={sections} />
 
-        <ActionConfirmModal {...confirmModalProps} />
-      </>
-    </PageAccessGuard>
-  )
+      {/* Recovery Schedule Tab */}
+      <div className="mt-3">
+        <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
+          <CardBody className="p-3">
+            <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+              <i className="solar:calendar-broken text-primary fs-18" />
+              Recovery Schedule
+            </h6>
+            <RecoveryScheduleTab
+              advance={scheduleAdvance}
+              breakdown={portfolioEntry?.period_breakdown || details?.period_breakdown || []}
+              loading={scheduleLoading}
+            />
+          </CardBody>
+        </Card>
+      </div>
+
+      <EditMyAdvanceModal
+        show={editModal.open}
+        onHide={editModal.hide}
+        onSubmit={handleUpdate}
+        record={details}
+        companyId={portfolio?.employee?.company_id || ''}
+        submitting={submitting}
+        formErrors={formErrors}
+      />
+
+      <ActionConfirmModal {...confirmModalProps} />
+    </DetailsStateGuard>
+  );
 }
-
-export default MyAdvanceDetailsPage

@@ -1,0 +1,241 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
+import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
+import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
+import { http } from '@/utils/httpClient';
+
+import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
+import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
+import { salaryAdvanceSchema, editSalaryAdvanceSchema } from '../schemas/salaryAdvanceSchema';
+import { buildSalaryAdvanceDetailsSections } from '../hooks/useSalaryAdvanceDetailsConfig';
+
+describe('Salary Advance Management Module (Refactored)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // 1. Generalized Config Contract Test
+  testModuleConfig(SALARY_ADVANCE_MANAGEMENT_CONFIG);
+
+  // 2. Generalized API Contract Test
+  testCrudApi(salaryAdvanceApi, {
+    basePath: SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath,
+    methods: ['get', 'getById', 'create', 'update', 'delete'],
+  });
+
+  // 3. Specialized Salary Advance API Endpoint Tests
+  describe('Specialized Advance Workflow API Endpoints', () => {
+    it('fetches importable emergency records via GET /importable-emergency-records/', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ results: [] });
+      const res = await salaryAdvanceApi.getImportableEmergencyRecords({ companyId: '1', search: 'john' });
+      expect(getSpy).toHaveBeenCalledWith(
+        `${SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath}/importable-emergency-records/`,
+        expect.objectContaining({
+          params: expect.objectContaining({ company_id: '1', search: 'john', page: 1, page_size: 50 }),
+        })
+      );
+      expect(res).toEqual({ results: [] });
+    });
+
+    it('fetches company statistics via GET /company-statistics/', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ total_advances: 15 });
+      const res = await salaryAdvanceApi.getCompanyStatistics({ companyId: '2', pay_period_id: '10' });
+      expect(getSpy).toHaveBeenCalledWith(
+        `${SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath}/company-statistics/`,
+        expect.objectContaining({
+          params: expect.objectContaining({ company_id: '2', pay_period_id: '10' }),
+        })
+      );
+      expect(res).toEqual({ total_advances: 15 });
+    });
+
+    it('fetches employee statistics via GET /employee-statistics/', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ current_advance: {} });
+      const res = await salaryAdvanceApi.getEmployeeStatistics(12, 'EMP99');
+      expect(getSpy).toHaveBeenCalledWith(
+        `${SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath}/employee-statistics/`,
+        expect.objectContaining({
+          params: expect.objectContaining({ advance_id: 12, employee_id: 'EMP99' }),
+        })
+      );
+      expect(res).toEqual({ current_advance: {} });
+    });
+
+    it('fetches disbursements via GET /disbursements/', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ disbursements: [] });
+      const res = await salaryAdvanceApi.getDisbursements(88);
+      expect(getSpy).toHaveBeenCalledWith(
+        `${SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath}/88/disbursements/`
+      );
+      expect(res).toEqual({ disbursements: [] });
+    });
+
+    it('fetches ERP bank accounts via GET /erp-bank-accounts/', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue([{ id: 1, account_name: 'Main Bank' }]);
+      const res = await salaryAdvanceApi.getErpBankAccounts(5);
+      expect(getSpy).toHaveBeenCalledWith(
+        `${SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath}/erp-bank-accounts/`,
+        expect.objectContaining({
+          params: { company_id: 5 },
+        })
+      );
+      expect(res).toEqual([{ id: 1, account_name: 'Main Bank' }]);
+    });
+
+    it('disburses single advance via POST /disburse/', async () => {
+      const postSpy = vi.spyOn(http, 'post').mockResolvedValue({ voucher_no: 'V-ADV-01' });
+      const payload = { amount: 15000, account_id: '2' };
+      const res = await salaryAdvanceApi.disburse(88, payload);
+      expect(postSpy).toHaveBeenCalledWith(
+        `${SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath}/88/disburse/`,
+        payload
+      );
+      expect(res).toEqual({ voucher_no: 'V-ADV-01' });
+    });
+
+    it('disburses batch advances via POST /disburse-batch/', async () => {
+      const postSpy = vi.spyOn(http, 'post').mockResolvedValue({ voucher_no: 'V-ADV-BATCH' });
+      const items = [{ id: 1 }, { id: 2 }];
+      const res = await salaryAdvanceApi.disburseBatch(items, { account_id: '10' });
+      expect(postSpy).toHaveBeenCalledWith(
+        `${SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath}/disburse-batch/`,
+        { account_id: '10', items }
+      );
+      expect(res).toEqual({ voucher_no: 'V-ADV-BATCH' });
+    });
+
+    it('voids disbursement via POST /void-disbursement/', async () => {
+      const postSpy = vi.spyOn(http, 'post').mockResolvedValue({ success: true });
+      const res = await salaryAdvanceApi.voidDisbursement(99, { reason: 'Wrong account' });
+      expect(postSpy).toHaveBeenCalledWith(
+        `${SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath}/99/void-disbursement/`,
+        { reason: 'Wrong account' }
+      );
+      expect(res).toEqual({ success: true });
+    });
+
+    it('submits advance for approval via POST /submit/', async () => {
+      const postSpy = vi.spyOn(http, 'post').mockResolvedValue({ status: 'PENDING' });
+      const res = await salaryAdvanceApi.submit(88);
+      expect(postSpy).toHaveBeenCalledWith(
+        `${SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath}/88/submit/`
+      );
+      expect(res).toEqual({ status: 'PENDING' });
+    });
+
+    it('returns the statement PDF path correctly', () => {
+      const path = salaryAdvanceApi.statementPdfPath(42);
+      expect(path).toBe(`${SALARY_ADVANCE_MANAGEMENT_CONFIG.apiBasePath}/reports/42/advance-detail/`);
+    });
+  });
+
+  // 4. Zod Schema Validation Tests
+  describe('Zod Schema Validation', () => {
+    const validPayload = {
+      employee: 'EMP001',
+      advance_amount: 25000,
+      advance_date: '2026-01-15',
+      recovery_start_period: '2026-02',
+      recovery_installments: 5,
+      reason: 'Medical emergency',
+      remarks: 'Urgent',
+    };
+
+    testZodSchema(salaryAdvanceSchema, {
+      validPayload,
+      invalidPayloads: [
+        {
+          description: 'rejects missing employee',
+          payload: { ...validPayload, employee: '' },
+          expectedPath: 'employee',
+        },
+        {
+          description: 'rejects zero or negative advance_amount',
+          payload: { ...validPayload, advance_amount: -500 },
+          expectedPath: 'advance_amount',
+        },
+        {
+          description: 'rejects missing reason',
+          payload: { ...validPayload, reason: '' },
+          expectedPath: 'reason',
+        },
+        {
+          description: 'rejects non-positive recovery_installments',
+          payload: { ...validPayload, recovery_installments: 0 },
+          expectedPath: 'recovery_installments',
+        },
+        {
+          description: 'rejects future advance_date',
+          payload: { ...validPayload, advance_date: '2099-12-31' },
+          expectedPath: 'advance_date',
+        },
+      ],
+    });
+
+    it('validates editSalaryAdvanceSchema with valid data', () => {
+      const editData = {
+        advance_amount: 10000,
+        advance_date: '2026-01-10',
+        recovery_start_period: '5',
+        recovery_installments: 2,
+        reason: 'Relocation expenses',
+      };
+      const result = editSalaryAdvanceSchema.safeParse(editData);
+      expect(result.success).toBe(true);
+    });
+  });
+
+  // 5. Details Section Config Builder Tests
+  describe('Details Section Config Builder', () => {
+    it('generates expected section configs from details payload', () => {
+      const sampleDetails = {
+        id: 77,
+        advance_amount: '50000.00',
+        total_recovered: '20000.00',
+        remaining_balance: '30000.00',
+        advance_date: '2026-02-01',
+        status: 'DISBURSED',
+        status_display: 'Disbursed',
+        recovery_start_period_name: 'February 2026',
+        recovery_installments: 5,
+        installment_amount: '10000.00',
+        reason: 'House rent advance',
+        remarks: 'Approved by HR',
+        created_at: '2026-01-20T10:00:00Z',
+        employee_details: {
+          employee_full_name: 'Rahim Khan',
+          employee_id: 'TCL100',
+          designation: 'Senior Engineer',
+          department: 'Construction',
+          company_name: 'Tanvir Constructions',
+        },
+      };
+
+      const sections = buildSalaryAdvanceDetailsSections(sampleDetails);
+      expect(sections).toHaveLength(5);
+
+      // Section 1: Employee
+      expect(sections[0].title).toBe('Employee Information');
+      expect(sections[0].fields.find((f) => f.label === 'Employee Name')?.value).toBe('Rahim Khan');
+      expect(sections[0].fields.find((f) => f.label === 'Employee ID')?.value).toBe('TCL100');
+
+      // Section 2: Advance
+      expect(sections[1].title).toBe('Advance Details');
+      expect(sections[1].fields.find((f) => f.label === 'Advance Amount')?.value).toBe('50000.00');
+      expect(sections[1].fields.find((f) => f.label === 'Recovery Start Period')?.value).toBe('February 2026');
+
+      // Section 3: Recovery Summary
+      expect(sections[2].title).toBe('Recovery Summary');
+      expect(sections[2].fields.find((f) => f.label === 'Total Recovered')?.value).toBe('20000.00');
+      expect(sections[2].fields.find((f) => f.label === 'Remaining Balance')?.value).toBe('30000.00');
+      expect(sections[2].fields.find((f) => f.label === 'Recovery Progress')?.value).toBe('40.0%');
+    });
+
+    it('handles empty details safely', () => {
+      const sections = buildSalaryAdvanceDetailsSections({});
+      expect(sections).toHaveLength(5);
+      expect(sections[0].fields.find((f) => f.label === 'Employee Name')?.value).toBe('—');
+    });
+  });
+});
+

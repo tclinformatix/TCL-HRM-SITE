@@ -74,14 +74,16 @@ We have selected [salary-appraisal/employee-salary-increment-management](file://
 | **Salary Core Suite** | `bonus-types`<br>`bonus-records`<br>`salary-structures`<br>`salary-grades`<br>`salary-deduction-type`<br>`salary-allowance-type` | Archetype A | ✅ 115/115 passing |
 | **Investment Suite** | `employee-investment-management`<br>`my-investment-requests` | Archetype A | ✅ 40/40 passing |
 | **Loan Suite** | `loan-management`<br>`my-loans` | Archetype A | ✅ 55/55 passing |
+| **Salary Advance Suite** | `salary-advance-management`<br>`my-advances` | Archetype A | ✅ 48/48 passing |
 
 ---
 
 ## 5. Upcoming Batches
 
-1. **Salary Advances Suite:**
-   * `salary-advance-management`
-   * `my-advances`
+1. **Salary Advance Support & Settings Modules:**
+   * `salary-advance-settings`
+   * `salary-advance-reports`
+   * `emergency-advance-payouts`
 2. **Payroll Execution & Mapping Suites:**
    * `payroll-accounting`
    * `payroll-disbursement`

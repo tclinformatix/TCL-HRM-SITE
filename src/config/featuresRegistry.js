@@ -39,6 +39,10 @@ export const FEATURE_KEYS = {
   LOAN_CALCULATOR: 'loan-calculator',
   LOAN_REPORT: 'loan-reports',
   LOAN_SETTING: 'loan-settings',
+
+  // ─── Salary Advance Group (HRM) ─────────────────────────────────────────────
+  SALARY_ADVANCE_MANAGEMENT: 'salary-advance-management',
+  MY_ADVANCES: 'my-advances',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -279,6 +283,28 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:settings-minimalistic-broken',
     keywords: ['loan types', 'interest rate', 'loan category', 'policy'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+
+  // ─── Salary Advance Group
+  [FEATURE_KEYS.SALARY_ADVANCE_MANAGEMENT]: {
+    key: FEATURE_KEYS.SALARY_ADVANCE_MANAGEMENT,
+    label: 'Salary Advance Management',
+    url: '/salary/salary-advance-management',
+    category: 'Salary Advance',
+    parentKey: 'salary-advance',
+    icon: 'solar:money-bag-broken',
+    keywords: ['salary advance', 'advance management', 'borrowing', 'disbursement', 'installments', 'recovery'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'disburse', 'export'],
+  },
+  [FEATURE_KEYS.MY_ADVANCES]: {
+    key: FEATURE_KEYS.MY_ADVANCES,
+    label: 'My Advances',
+    url: '/salary/my-advances',
+    category: 'Salary Advance',
+    parentKey: 'salary-advance',
+    icon: 'solar:wallet-money-broken',
+    keywords: ['my advances', 'advance request', 'personal advance', 'borrow'],
+    actions: ['view', 'create', 'update', 'delete', 'submit', 'cancel', 'audit-view'],
   },
 });
 
