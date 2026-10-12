@@ -318,7 +318,10 @@ export const DROPDOWN_REGISTRY = {
     pageParam: 'loan_types_page',
     requiresCompany: true,
     valueKey: 'id',
-    labelKey: (type) => `${type.loan_name} (${type.loan_code})`,
+    labelKey: (type) => {
+      const name = type?.loan_name || type?.name || '';
+      return type?.loan_code ? `${name} (${type.loan_code})` : name;
+    },
     label: 'Loan Type',
     placeholder: 'Select Loan Type...',
   },

@@ -23,11 +23,15 @@ export function useDropdownSource(type, {
   search = '',
   enabled = true,
   options: directOptions = null,
+  requiresCompany: requiresCompanyOverride,
 } = {}) {
   const config = useMemo(() => getDropdownConfig(type) || {}, [type]);
 
   const isStatic = Boolean(config.isStatic);
-  const requiresCompany = Boolean(config.requiresCompany);
+  const requiresCompany =
+    requiresCompanyOverride !== undefined
+      ? Boolean(requiresCompanyOverride)
+      : Boolean(config.requiresCompany);
 
   // If direct options are provided or defined in config, skip network request
   const effectiveDirectOptions = directOptions || config.options;

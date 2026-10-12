@@ -14,6 +14,7 @@ import {
   RHFTextarea,
 } from '@/components/form/rhf';
 import { editLoanSchema } from '../schemas/loanSchema';
+import { loanApi } from '../utils/loanApi';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { applyServerErrors } from '@/utils/applyServerErrors';
 
@@ -195,6 +196,7 @@ export default function EditLoanModal({
             </Form.Label>
             <GlobalDropdown
               type="loan_type"
+              utilsApi={loanApi.getUtils}
               companyId={activeCompany}
               value={watchedLoanType}
               onChange={handleLoanTypeChange}

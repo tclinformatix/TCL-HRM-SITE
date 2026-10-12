@@ -268,7 +268,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     parentKey: 'loan',
     icon: 'solar:wallet-money-broken',
     keywords: ['my loans', 'loan request', 'borrow', 'personal loan'],
-    actions: ['view', 'create', 'update', 'cancel', 'audit-view'],
+    actions: ['view', 'create', 'update', 'delete', 'submit', 'cancel', 'audit-view'],
   },
   [FEATURE_KEYS.LOAN_TYPE]: {
     key: FEATURE_KEYS.LOAN_TYPE,

@@ -224,6 +224,9 @@ export default function DetailsHeader({
             </AppButton>
           )}
 
+          {/* Extra Custom Action Buttons / Children */}
+          {children}
+
           {/* Promoted Single Action (When only 1 action in dropdown, render directly instead of a 1-item dropdown) */}
           {dropdownActions.length === 1 && (
             <AppButton
@@ -254,8 +257,6 @@ export default function DetailsHeader({
               items={richActionItems}
             />
           )}
-
-          {children}
         </div>
       </div>
 

@@ -234,6 +234,7 @@ export default function CreateLoanModal({
             </Form.Label>
             <GlobalDropdown
               type="employee"
+              utilsApi={loanApi.getUtils}
               companyId={activeCompany}
               value={watchedEmployee}
               onChange={(val) => setValue('employee', val, { shouldValidate: true })}
@@ -257,6 +258,7 @@ export default function CreateLoanModal({
             </Form.Label>
             <GlobalDropdown
               type="loan_type"
+              utilsApi={loanApi.getUtils}
               companyId={activeCompany}
               value={watchedLoanType}
               onChange={handleLoanTypeChange}

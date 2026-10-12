@@ -115,7 +115,7 @@ export const CANONICAL_ACTIONS = {
     placement: 'dropdown',
     variant: 'warning',
     icon: 'solar:pen-2-broken',
-    label: 'Edit',
+    label: 'Edit Record',
     statusFallback: (s) => !s || ['DRAFT', 'PENDING'].includes(String(s).toUpperCase()),
   },
 
@@ -169,7 +169,7 @@ export const CANONICAL_ACTIONS = {
     placement: 'dropdown',
     variant: 'danger',
     icon: 'solar:trash-bin-trash-broken',
-    label: 'Delete',
+    label: 'Delete Record',
     statusFallback: (s) => String(s).toUpperCase() === 'DRAFT',
     confirm: {
       title: 'Delete Record',

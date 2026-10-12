@@ -420,6 +420,7 @@ export default function LoanDetailsPage() {
         submitting={updating}
         formErrors={formErrors}
         record={details}
+        companyId={companyId}
       />
 
       <ModuleActionModals recordActions={recordActions} />
