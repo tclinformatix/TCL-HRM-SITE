@@ -1,160 +1,56 @@
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
-import { handleApiError } from '@/utils/api';
+import { http } from '@/utils/httpClient';
+import { EMPLOYEE_INVESTMENT_CONFIG } from '../config/module.config';
 
-const API_BASE_URL = BaseURL;
-
-const getHeaders = (isFormData = false) => {
-    const token = secureTokenManager.getToken('access_token');
-    const headers = {
-        Authorization: `Bearer ${token}`,
-    };
-    if (!isFormData) {
-        headers['Content-Type'] = 'application/json';
-    }
-    return headers;
-};
+const BASE = EMPLOYEE_INVESTMENT_CONFIG.apiBasePath;
 
 export const employeeInvestmentManagementApi = {
-    getUtils: async (params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                queryParams.append(key, val);
-            }
-        });
+  getUtils: (params = {}) => {
+    const resolvedParams = { ...params };
+    if (params.companyId) resolvedParams.company_id = params.companyId;
+    if (params.employeeId) resolvedParams.employee_id = params.employeeId;
+    return http.get(`${BASE}/utils/`, { params: resolvedParams });
+  },
 
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-investment-management/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  get: ({
+    companyId,
+    company_id,
+    employeeId,
+    employee_id,
+    pageSize,
+    page_size,
+    ...rest
+  } = {}) => {
+    const params = {
+      company_id: companyId || company_id,
+      employee_id: employeeId || employee_id,
+      page_size: pageSize || page_size,
+      ...rest,
+    };
+    return http.get(`${BASE}/fetch/`, { params });
+  },
 
-    get: async ({
-        company_id,
-        company,
-        status,
-        fiscal_year,
-        employee_id,
-        search,
-        page = 1,
-        pageSize = 20,
-        page_size,
-        filters = {},
-        ...rest
-    } = {}) => {
-        const queryParams = new URLSearchParams();
-        const mergedFilters = {
-            company_id: company_id || company,
-            status,
-            fiscal_year,
-            employee_id,
-            search,
-            ...filters,
-            ...rest,
-        };
+  getById: (id, params = {}) => {
+    const resolvedParams = { ...params };
+    if (params.companyId) resolvedParams.company_id = params.companyId;
+    return http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
+  },
 
-        if (page) queryParams.append('page', page);
-        const resolvedPageSize = pageSize || page_size || mergedFilters.page_size;
-        if (resolvedPageSize) queryParams.append('page_size', resolvedPageSize);
+  create: (payload) => http.post(`${BASE}/create/`, payload),
 
-        Object.entries(mergedFilters).forEach(([k, v]) => {
-            if (v !== undefined && v !== null && v !== '' && k !== 'page' && k !== 'page_size' && k !== 'pageSize') {
-                queryParams.append(k, v);
-            }
-        });
+  update: (id, payload) => http.patch(`${BASE}/${id}/update/`, payload),
 
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-investment-management/fetch/?${queryParams.toString()}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  cancel: (id) => http.patch(`${BASE}/${id}/cancel/`),
 
-    getById: async (id, params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                queryParams.append(key, val);
-            }
-        });
-        const query = queryParams.toString();
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-investment-management/${id}/details/${query ? '?' + query : ''}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  submit: (id) => http.post(`${BASE}/${id}/submit/`),
 
-    create: async (payload) => {
-        const isFormData = payload instanceof FormData;
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-investment-management/create/`,
-            {
-                method: 'POST',
-                headers: getHeaders(isFormData),
-                body: isFormData ? payload : JSON.stringify(payload),
-            }
-        );
-        return handleApiError(response);
-    },
+  getHistory: (id = null) => {
+    const url = id ? `${BASE}/${id}/history/` : `${BASE}/model-history/`;
+    return http.get(url);
+  },
 
-    update: async (id, payload) => {
-        const isFormData = payload instanceof FormData;
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-investment-management/${id}/update/`,
-            {
-                method: 'PATCH',
-                headers: getHeaders(isFormData),
-                body: isFormData ? payload : JSON.stringify(payload),
-            }
-        );
-        return handleApiError(response);
-    },
-
-    cancel: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-investment-management/${id}/cancel/`,
-            {
-                method: 'PATCH',
-                headers: getHeaders(),
-            }
-        );
-        return handleApiError(response);
-    },
-
-    submit: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-investment-management/${id}/submit/`,
-            {
-                method: 'POST',
-                headers: getHeaders(),
-            }
-        );
-        return handleApiError(response);
-    },
-
-    getHistory: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-investment-management/${id}/history/`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
-
-    getModelHistory: async (params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                queryParams.append(key, val);
-            }
-        });
-        const query = queryParams.toString();
-        const response = await fetch(
-            `${API_BASE_URL}/api/employee/employee/employee-investment-management/model-history/${query ? '?' + query : ''}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  getModelHistory: (params = {}) => {
+    return http.get(`${BASE}/model-history/`, { params });
+  },
 };
+
+export default employeeInvestmentManagementApi;

@@ -71,6 +71,30 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Approval Status...',
     queryParamKey: 'approval_status',
   },
+  fiscal_year: {
+    isStatic: true,
+    label: 'Fiscal Year',
+    placeholder: 'All Fiscal Years',
+    queryParamKey: 'fiscal_year',
+    options: Array.from({ length: 7 }, (_, i) => {
+      const year = String(new Date().getFullYear() - 3 + i);
+      return { value: year, label: year };
+    }),
+  },
+  investment_type: {
+    isStatic: true,
+    responseKey: 'investment_type',
+    label: 'Investment Type',
+    placeholder: 'All Investment Types',
+    queryParamKey: 'investment_type',
+  },
+  declaration_status: {
+    isStatic: true,
+    responseKey: 'declaration_status',
+    label: 'Declaration Status',
+    placeholder: 'All Statuses',
+    queryParamKey: 'status',
+  },
   is_active: {
     isStatic: true,
     label: 'Status',

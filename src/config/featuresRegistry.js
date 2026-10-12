@@ -26,6 +26,10 @@ export const FEATURE_KEYS = {
   BONUS_TYPE: 'bonus-types',
   BONUS_RECORD: 'bonus-records',
   SALARY_STRUCTURE: 'salary-structures',
+
+  // ─── Investment Group (HRM) ─────────────────────────────────────────────────
+  EMPLOYEE_INVESTMENT_MANAGEMENT: 'employee-investment-management',
+  EMPLOYEE_INVESTMENT_REQUEST: 'employee-investment-request',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -212,6 +216,28 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:bill-list-broken',
     keywords: ['salary structures', 'compensation plan', 'allowance deduction', 'base salary', 'hourly rate', 'payroll structure'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+
+  // ─── Investment Group
+  [FEATURE_KEYS.EMPLOYEE_INVESTMENT_MANAGEMENT]: {
+    key: FEATURE_KEYS.EMPLOYEE_INVESTMENT_MANAGEMENT,
+    label: 'Employee Investment Management',
+    url: '/investment/employee-investment-management',
+    category: 'Investment Management',
+    parentKey: 'investment-management',
+    icon: 'solar:wallet-money-broken',
+    keywords: ['investment', 'employee investment', 'tax exemption', 'declaration', 'fiscal year', 'maturity'],
+    actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.EMPLOYEE_INVESTMENT_REQUEST]: {
+    key: FEATURE_KEYS.EMPLOYEE_INVESTMENT_REQUEST,
+    label: 'My Investment Requests',
+    url: '/investment/my-investment-requests',
+    category: 'Investment Management',
+    parentKey: 'investment-management',
+    icon: 'solar:hand-money-broken',
+    keywords: ['my investments', 'investment request', 'declaration', 'tax rebate'],
+    actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view'],
   },
 });
 
