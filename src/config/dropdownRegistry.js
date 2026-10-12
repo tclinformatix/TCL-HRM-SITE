@@ -334,7 +334,7 @@ export const DROPDOWN_REGISTRY = {
     pageParam: 'payperiods_page',
     requiresCompany: true,
     valueKey: 'id',
-    labelKey: 'period_name',
+    labelKey: (p) => p?.period_name || (p?.month && p?.year ? `${p.month} ${p.year}` : p?.label || p?.name || `Period #${p?.id}`),
     label: 'Pay Period',
     placeholder: 'Select Pay Period...',
   },

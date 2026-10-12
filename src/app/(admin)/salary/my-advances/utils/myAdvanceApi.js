@@ -8,7 +8,7 @@ export const myAdvanceApi = {
    * Fetch employee dropdown utils (pay periods, company defaults)
    */
   getUtils: (params = {}) => {
-    const resolvedParams = { ...params };
+    const resolvedParams = { pay_period: 'true', ...params };
     if (params.companyId) resolvedParams.company_id = params.companyId;
     return http.get(`${BASE}/fetch-employee-utils/`, { params: resolvedParams });
   },

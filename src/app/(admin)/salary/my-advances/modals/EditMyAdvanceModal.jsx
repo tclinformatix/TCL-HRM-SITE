@@ -20,6 +20,8 @@ import { editMyAdvanceSchema } from '../schemas/myAdvanceSchema';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { applyServerErrors } from '@/utils/applyServerErrors';
 
+import useCurrentEmployee from '@/hooks/useCurrentEmployee';
+
 export default function EditMyAdvanceModal({
   show,
   onHide,
@@ -29,6 +31,10 @@ export default function EditMyAdvanceModal({
   submitting = false,
   formErrors = {},
 }) {
+  const { companyId: profileCompanyId } = useCurrentEmployee();
+  const activeCompanyId = companyId || profileCompanyId || record?.company_id || record?.company || '';
+  const [selectedPeriod, setSelectedPeriod] = useState(null);
+
   const defaultValues = useMemo(
     () => ({
       advance_amount: record?.advance_amount || '',
@@ -56,11 +62,11 @@ export default function EditMyAdvanceModal({
 
   const watchedAmount = useWatch({ control, name: 'advance_amount' });
   const watchedInstallments = useWatch({ control, name: 'recovery_installments' });
-  const watchedPeriod = useWatch({ control, name: 'recovery_start_period' });
 
   // Reset form when record or show changes
   useEffect(() => {
     if (show && record) {
+      setSelectedPeriod(null);
       reset({
         advance_amount: record?.advance_amount || '',
         advance_date: record?.advance_date || '',
@@ -78,32 +84,6 @@ export default function EditMyAdvanceModal({
       applyServerErrors(formErrors, setError);
     }
   }, [formErrors, setError]);
-
-  // Fetch pay periods utils
-  const activeCompanyId = companyId || record?.company_id || record?.company;
-  const { data: utilsData, isLoading: loadingUtils } = useQuery({
-    queryKey: ['my-advances', 'utils', activeCompanyId],
-    queryFn: () => myAdvanceApi.getUtils({ companyId: activeCompanyId }),
-    enabled: show,
-  });
-
-  const payperiods = utilsData?.payperiods || utilsData?.results?.payperiods || [];
-
-  const periodOptions = useMemo(
-    () =>
-      payperiods.map((p) => ({
-        value: String(p.id),
-        label: p.period_name || `${p.month} ${p.year}`,
-        approved_payroll_run_id: p.approved_payroll_run_id,
-        ...p,
-      })),
-    [payperiods]
-  );
-
-  const selectedPeriod = useMemo(
-    () => periodOptions.find((p) => String(p.value) === String(watchedPeriod)),
-    [periodOptions, watchedPeriod]
-  );
 
   const isApprovedPayrollPeriod = Boolean(selectedPeriod?.approved_payroll_run_id);
 
@@ -138,7 +118,7 @@ export default function EditMyAdvanceModal({
       onSubmit={handleFormSubmit}
       isSubmitting={submitting}
       submitText="Save Changes"
-      submitDisabled={isApprovedPayrollPeriod || loadingUtils}
+      submitDisabled={isApprovedPayrollPeriod}
       size="lg"
     >
       {isApprovedPayrollPeriod && selectedPeriod && (
@@ -175,13 +155,18 @@ export default function EditMyAdvanceModal({
         <Col md={6}>
           <RHFDropdown
             name="recovery_start_period"
+            type="pay_period"
+            utilsApi={myAdvanceApi.getUtils}
+            companyId={activeCompanyId}
+            requiresCompany={false}
             label="Recovery Start Period"
             control={control}
             errors={errors}
-            options={periodOptions}
-            loading={loadingUtils}
             required
             placeholder="Select recovery pay period"
+            onValueChange={(val, option) => {
+              setSelectedPeriod(option?.raw || option);
+            }}
           />
         </Col>
 
