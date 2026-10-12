@@ -310,6 +310,19 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Bonus Type...',
   },
 
+  loan_type: {
+    apiKey: 'loan_type',
+    responseKey: 'loan_types',
+    queryParamKey: 'loan_type_id',
+    searchParam: 'loan_type_search',
+    pageParam: 'loan_types_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (type) => `${type.loan_name} (${type.loan_code})`,
+    label: 'Loan Type',
+    placeholder: 'Select Loan Type...',
+  },
+
   pay_period: {
     apiKey: 'pay_period',
     responseKey: 'payperiods',

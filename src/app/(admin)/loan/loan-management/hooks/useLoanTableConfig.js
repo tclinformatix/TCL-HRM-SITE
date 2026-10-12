@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 import { ProgressBar } from 'react-bootstrap';
 import StatusBadge from '@/components/ui/StatusBadge';
+import TableLink from '@/components/table/TableLink';
 import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
+import { LOAN_MANAGEMENT_CONFIG } from '../config/module.config';
 
 export const useLoanTableConfig = ({
     onView,
@@ -15,16 +17,18 @@ export const useLoanTableConfig = ({
                 key: 'employee_name',
                 label: 'Employee',
                 underlineOnHover: true,
-                render: (val, row) => (
-                    <div>
-                        <div className="fw-medium text-dark">
-                            {row.employee_details?.employee_full_name || '—'}
-                        </div>
-                        <small className="text-muted">
-                            ID: {row.employee_details?.employee_id || '—'}
-                        </small>
-                    </div>
-                ),
+                render: (val, row) => {
+                    const empName = row.employee_details?.employee_full_name || row.employee_name || '—';
+                    const empId = row.employee_details?.employee_id || row.employee;
+                    return (
+                        <TableLink
+                            href={`${LOAN_MANAGEMENT_CONFIG.basePath}/${row.id}`}
+                            subText={empId ? `ID: ${empId}` : undefined}
+                        >
+                            {empName}
+                        </TableLink>
+                    );
+                },
             },
             {
                 key: 'loan_type_name',
@@ -125,3 +129,5 @@ export const useLoanTableConfig = ({
         actions,
     };
 };
+
+export default useLoanTableConfig;

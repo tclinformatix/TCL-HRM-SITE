@@ -30,6 +30,15 @@ export const FEATURE_KEYS = {
   // ─── Investment Group (HRM) ─────────────────────────────────────────────────
   EMPLOYEE_INVESTMENT_MANAGEMENT: 'employee-investment-management',
   EMPLOYEE_INVESTMENT_REQUEST: 'employee-investment-request',
+
+  // ─── Loan Group (HRM) ────────────────────────────────────────────────────────
+  LOAN_MANAGEMENT: 'loan-management',
+  MY_LOANS: 'my-loans',
+  LOAN_TYPE: 'loan-types',
+  LOAN_REPAYMENT: 'loan-repayments',
+  LOAN_CALCULATOR: 'loan-calculator',
+  LOAN_REPORT: 'loan-reports',
+  LOAN_SETTING: 'loan-settings',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -238,6 +247,38 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:hand-money-broken',
     keywords: ['my investments', 'investment request', 'declaration', 'tax rebate'],
     actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view'],
+  },
+
+  // ─── Loan Group
+  [FEATURE_KEYS.LOAN_MANAGEMENT]: {
+    key: FEATURE_KEYS.LOAN_MANAGEMENT,
+    label: 'Loan Management',
+    url: '/loan/loan-management',
+    category: 'Loan',
+    parentKey: 'loan',
+    icon: 'solar:hand-money-broken',
+    keywords: ['loan', 'loan management', 'advance', 'borrowing', 'disbursement', 'amortization', 'installments'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'disburse', 'export'],
+  },
+  [FEATURE_KEYS.MY_LOANS]: {
+    key: FEATURE_KEYS.MY_LOANS,
+    label: 'My Loans',
+    url: '/loan/my-loans',
+    category: 'Loan',
+    parentKey: 'loan',
+    icon: 'solar:wallet-money-broken',
+    keywords: ['my loans', 'loan request', 'borrow', 'personal loan'],
+    actions: ['view', 'create', 'update', 'cancel', 'audit-view'],
+  },
+  [FEATURE_KEYS.LOAN_TYPE]: {
+    key: FEATURE_KEYS.LOAN_TYPE,
+    label: 'Loan Types',
+    url: '/loan/loan-types',
+    category: 'Loan',
+    parentKey: 'loan',
+    icon: 'solar:settings-minimalistic-broken',
+    keywords: ['loan types', 'interest rate', 'loan category', 'policy'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
 });
 

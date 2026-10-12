@@ -28,6 +28,7 @@ export default function TableLink({
   id,
   children,
   label,
+  text,
   subText,
   subTextTruncate,
   variant = 'primary',
@@ -38,7 +39,7 @@ export default function TableLink({
   stopPropagation = false,
   ...restProps
 }) {
-  const content = children !== undefined ? children : (label || '—');
+  const content = children !== undefined ? children : (label || text || '—');
 
   // Compute resolved target URL
   let resolvedHref = href;
