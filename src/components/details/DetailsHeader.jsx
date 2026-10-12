@@ -41,6 +41,7 @@ export default function DetailsHeader({
   title,
   subtitle,
   status,
+  status_display,
   backUrl,
   fallbackUrl,
   onBack,
@@ -183,7 +184,12 @@ export default function DetailsHeader({
           <div>
             <div className="d-flex align-items-center gap-2 flex-wrap">
               <h4 className="mb-0 fw-bold">{title}</h4>
-              {status && <StatusBadge value={status} />}
+              {(status || status_display) && (
+                <StatusBadge
+                  value={status || record?.status || status_display}
+                  status_display={status_display || record?.status_display}
+                />
+              )}
             </div>
             {subtitle && <div className="text-muted small fw-medium mt-1">{subtitle}</div>}
           </div>

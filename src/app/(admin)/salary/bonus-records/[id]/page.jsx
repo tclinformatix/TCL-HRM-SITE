@@ -154,7 +154,8 @@ export default function BonusRecordDetailsPage() {
       <DetailsHeader
         title={`${employeeName} - ${bonusName}`}
         subtitle={`${BONUS_RECORD_CONFIG.title} • ID: ${employeeId || '—'} • Period: ${payPeriod.period_name || '—'} • Company: ${companyName}`}
-        status={details?.status_display || details?.status}
+        status={details?.status}
+        status_display={details?.status_display}
         fallbackUrl={BONUS_RECORD_CONFIG.basePath}
         actions={BONUS_RECORD_DETAILS_ACTIONS}
         record={details}

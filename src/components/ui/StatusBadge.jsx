@@ -224,9 +224,13 @@ const CUSTOM_LABELS = {
 }
 
 const prettify = (v) => {
-  const lowercaseVal = String(v ?? '').toLowerCase()
+  const lowercaseVal = String(v ?? '').trim().toLowerCase()
   if (CUSTOM_LABELS[lowercaseVal]) {
     return CUSTOM_LABELS[lowercaseVal]
+  }
+  const snake = lowercaseVal.replace(/[\s-]+/g, '_')
+  if (CUSTOM_LABELS[snake]) {
+    return CUSTOM_LABELS[snake]
   }
   return lowercaseVal
     .replace(/_/g, ' ')
@@ -242,7 +246,9 @@ export const getStatusVariant = (value) => {
     if (lower === 'true') normalizedValue = 'active'
     else if (lower === 'false') normalizedValue = 'inactive'
   }
-  return STATUS_VARIANTS[String(normalizedValue ?? '').toLowerCase()] || 'secondary'
+  const raw = String(normalizedValue ?? '').trim().toLowerCase()
+  const snake = raw.replace(/[\s-]+/g, '_')
+  return STATUS_VARIANTS[raw] || STATUS_VARIANTS[snake] || 'secondary'
 }
 
 const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold', style }) => {
