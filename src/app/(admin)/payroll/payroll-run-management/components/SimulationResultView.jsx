@@ -227,7 +227,7 @@ const SimulationResultView = ({ result, onShowLineItems, onShowOutstanding, onSh
                             <th className="text-end">Gross</th>
                             <th className="text-end">Deductions</th>
                             <th className="text-end">Net</th>
-                            <th className="text-center">Details</th>
+                            <th className="text-end">Details</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -262,22 +262,22 @@ const SimulationResultView = ({ result, onShowLineItems, onShowOutstanding, onSh
                                         <td className="text-end font-monospace">{formatCurrency(num(r.gross_salary))}</td>
                                         <td className="text-end font-monospace text-danger">{formatCurrency(num(r.total_deductions))}</td>
                                         <td className="text-end font-monospace fw-semibold">{formatCurrency(num(r.net_salary))}</td>
-                                        <td className="text-center" onClick={(e) => e.stopPropagation()}>
+                                        <td className="text-end" onClick={(e) => e.stopPropagation()}>
                                             {/* Shown only when there is something to open: a disabled
                                                 icon looked clickable and its tooltip never appeared. */}
-                                            <div className="d-inline-flex gap-1">
-                                                {r.line_items?.length > 0 && (
-                                                    <AppButton size="sm" variant="soft-primary" icon="solar:list-broken"
-                                                        title="Line items: every amount added or deducted"
-                                                        onClick={() => onShowLineItems?.(r)}>
-                                                        {r.line_items.length}
-                                                    </AppButton>
-                                                )}
+                                            <div className="d-flex justify-content-end align-items-center gap-1">
                                                 {r.outstanding_items?.length > 0 && (
                                                     <AppButton size="sm" variant="soft-warning" icon="solar:clipboard-list-broken"
                                                         title="Carried forward: deductions this salary could not cover, owed next period"
                                                         onClick={() => onShowOutstanding?.(r)}>
                                                         Carried
+                                                    </AppButton>
+                                                )}
+                                                {r.line_items?.length > 0 && (
+                                                    <AppButton size="sm" variant="soft-primary" icon="solar:list-broken"
+                                                        title="Line items: every amount added or deducted"
+                                                        onClick={() => onShowLineItems?.(r)}>
+                                                        {r.line_items.length}
                                                     </AppButton>
                                                 )}
                                                 {!r.line_items?.length && !r.outstanding_items?.length && (
