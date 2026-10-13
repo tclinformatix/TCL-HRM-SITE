@@ -223,7 +223,7 @@ const FilterContainer = ({
   const renderedActions = useMemo(() => {
     if (!actionElements) return null
     return (
-      <div className={`w-100 bg-transparent ${hasActionableFilters ? 'mt-2' : ''} mb-3 filter-container-actions`}>
+      <div className={`w-100 bg-transparent ${hasActionableFilters ? 'mt-2' : 'mt-1'} mb-3 pb-1 filter-container-actions`}>
         {React.Children.map(actionElements, (node, idx) => {
           if (!React.isValidElement(node)) return node
           // Clean existing top margin classes on the action node so the gap below the card remains unified
