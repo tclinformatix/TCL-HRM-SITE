@@ -981,6 +981,12 @@ const TableView = ({
   footerCells = null,
   underlineColumn = '', // ← specify column key to underline on row hover
   can = null, // ← pass can object for standard permission checking
+  actionHandlers = null,
+  onView = null,
+  onEdit = null,
+  onDelete = null,
+  onHistory = null,
+  onClone = null,
   wrapperStyle = null,
   isNavigation = true,
   asDropdown = true, // ← unified dropdown mode (default: true)
@@ -996,8 +1002,41 @@ const TableView = ({
     (typeof rowUrl === 'string' ? () => rowUrl : null) ||
     (typeof rowHref === 'string' ? () => rowHref : null)
 
+  const normalizedActions = useMemo(() => {
+    if (!Array.isArray(actions)) return []
+    const handlers = {
+      view: onView || actionHandlers?.view || actionHandlers?.onView || (resolvedGetRowUrl ? (r) => router.push(resolvedGetRowUrl(r)) : onRowClick),
+      edit: onEdit || actionHandlers?.edit || actionHandlers?.onEdit,
+      history: onHistory || actionHandlers?.history || actionHandlers?.onHistory,
+      delete: onDelete || actionHandlers?.delete || actionHandlers?.onDelete,
+      clone: onClone || actionHandlers?.clone || actionHandlers?.onClone,
+      ...actionHandlers,
+    }
+
+    return actions.map((act) => {
+      if (typeof act === 'string') {
+        const handler =
+          handlers[act] ||
+          handlers[`on${act.charAt(0).toUpperCase() + act.slice(1)}`]
+        return {
+          key: act,
+          onClick: handler,
+        }
+      }
+      if (act && typeof act === 'object' && !act.onClick) {
+        const fallbackHandler =
+          handlers[act.key] ||
+          handlers[`on${act.key?.charAt(0).toUpperCase() + act.key?.slice(1)}`]
+        if (fallbackHandler) {
+          return { ...act, onClick: fallbackHandler }
+        }
+      }
+      return act
+    })
+  }, [actions, actionHandlers, onView, onEdit, onHistory, onDelete, onClone, resolvedGetRowUrl, onRowClick, router])
+
   const orderedActions = useMemo(() => {
-    return [...actions].sort((a, b) => {
+    return [...normalizedActions].sort((a, b) => {
       if (a.key === 'history' && b.key !== 'history') return 1
       if (b.key === 'history' && a.key !== 'history') return -1
       if (a.key === 'delete' && b.key !== 'delete') return 1
@@ -1006,10 +1045,10 @@ const TableView = ({
       const bi = ROW_ACTION_ORDER.indexOf(b.key)
       return (ai === -1 ? Infinity : ai) - (bi === -1 ? Infinity : bi)
     })
-  }, [actions])
+  }, [normalizedActions])
 
   const hasAnyInlineAction = useMemo(() => {
-    return actions.some(
+    return normalizedActions.some(
       (a) =>
         a.inline === true ||
         a.isInline === true ||
@@ -1017,7 +1056,7 @@ const TableView = ({
         a.key === 'save' ||
         a.key === 'inlineSave'
     )
-  }, [actions])
+  }, [normalizedActions])
 
   const [clickedRowId, setClickedRowId] = useState(null)
 
@@ -1073,7 +1112,7 @@ const TableView = ({
       (clickedRowId === (record.id ?? idx))
   }
 
-  const hasActions = actions.length > 0
+  const hasActions = normalizedActions.length > 0
   const colSpan = columns.length + (hasActions ? 1 : 0) + (showSerial ? 1 : 0)
 
   const checkboxCol = columns.find((col) => col.key === 'checkbox')

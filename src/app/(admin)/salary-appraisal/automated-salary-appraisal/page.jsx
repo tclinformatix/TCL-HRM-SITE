@@ -38,11 +38,7 @@ export default function AutomatedSalaryAppraisalPage() {
   // 3. Actions & Modals
   const [exportFormat, setExportFormat] = useState(null);
 
-  const { columns, actions } = useAutomatedSalaryAppraisalTableConfig({
-    can,
-    onView: crud.handleView,
-    onHistory: crud.onRowHistory,
-  });
+  const { columns, actions } = useAutomatedSalaryAppraisalTableConfig();
 
   const handleExport = async (format) => {
     if (!crud.company) {

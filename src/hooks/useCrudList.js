@@ -214,6 +214,28 @@ export function useCrudList(config, api, options = {}) {
     [config?.basePath, requireCompany, company]
   );
 
+  const getActions = useCallback(
+    (keysOrActions = ['view', 'edit', 'history', 'delete'], overrides = {}) => {
+      const handlers = {
+        view: overrides.onView || overrides.view || recordActions?.handleView,
+        edit: overrides.onEdit || overrides.edit,
+        history: overrides.onHistory || overrides.history || recordActions?.recordHistoryModal?.show,
+        delete: overrides.onDelete || overrides.delete || recordActions?.deleteConfirmModal?.show,
+        clone: overrides.onClone || overrides.clone,
+        ...overrides,
+      };
+
+      return keysOrActions.map((item) => {
+        if (typeof item === 'string') {
+          const fn = handlers[item] || handlers[`on${item.charAt(0).toUpperCase() + item.slice(1)}`];
+          return { key: item, onClick: fn };
+        }
+        return item;
+      });
+    },
+    [recordActions]
+  );
+
   const tableProps = useMemo(
     () => ({
       data: records,
@@ -228,8 +250,13 @@ export function useCrudList(config, api, options = {}) {
       requireCompany,
       searchPlaceholder: config.search?.placeholder || 'Search records...',
       getRowUrl,
+      actionHandlers: {
+        view: recordActions?.handleView,
+        history: recordActions?.recordHistoryModal?.show,
+        delete: recordActions?.deleteConfirmModal?.show,
+      },
     }),
-    [records, pagination, tableLoading, searchText, onSearchChange, pageSize, onPageSizeChange, onPageChange, requireCompany, company, config.search, getRowUrl]
+    [records, pagination, tableLoading, searchText, onSearchChange, pageSize, onPageSizeChange, onPageChange, requireCompany, company, config.search, getRowUrl, recordActions]
   );
 
   return {
@@ -259,6 +286,7 @@ export function useCrudList(config, api, options = {}) {
 
     // Integrated Record Actions & Modals
     recordActions,
+    getActions,
     onOpenHistory: recordActions?.modelHistoryModal?.show,
     onRowHistory: recordActions?.recordHistoryModal?.show,
     onDelete: recordActions?.deleteConfirmModal?.show,

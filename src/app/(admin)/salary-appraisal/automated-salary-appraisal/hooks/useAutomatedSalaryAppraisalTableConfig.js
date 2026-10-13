@@ -18,11 +18,7 @@ const formatCurrency = (amount) => {
  * Approve, Reject, and Delete actions are strictly handled on the Details Page
  * via DetailsPageHeader and DetailsActionsRenderer.
  */
-export const useAutomatedSalaryAppraisalTableConfig = ({
-    can = {},
-    onView,
-    onHistory,
-} = {}) => {
+export const useAutomatedSalaryAppraisalTableConfig = () => {
     const columns = useMemo(
         () => [
             {
@@ -204,19 +200,7 @@ export const useAutomatedSalaryAppraisalTableConfig = ({
         []
     );
 
-    const actions = useMemo(
-        () => [
-            {
-                key: 'view',
-                onClick: (row) => onView?.(row),
-            },
-            {
-                key: 'history',
-                onClick: (row) => onHistory?.(row),
-            },
-        ],
-        [onView, onHistory]
-    );
+    const actions = useMemo(() => ['view', 'history'], []);
 
     return { columns, actions };
 };
