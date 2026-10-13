@@ -46,7 +46,7 @@ The hook returns an object containing states, event handlers, and pre-bundled pr
 
 ### 1. Pre-Bundled Props (Recommended for JSX)
 - **`filterProps`**: Object ready to spread directly onto [`<CrudFilterBar {...filterProps} />`](../components/CrudFilterBar.md). Contains `config`, `company`, `onCompanyChange`, `companyOptions`, `filterValues`, `onFilterChange`, `onResetFilters`, and `utilsApi`.
-- **`tableProps`**: Object ready to spread directly onto [`<SmartTableSection {...tableProps} />`](../components/SmartTableSection.md). Contains `data` (records), `pagination`, `tableLoading`, `searchText`, `onSearchChange`, `pageSize`, `onPageSizeChange`, `onPageChange`, and `company`.
+- **`tableProps`**: Object ready to spread directly onto [`<SmartTableSection {...tableProps} />`](../components/SmartTableSection.md). Contains `data` (records), `pagination`, `tableLoading`, `searchText`, `onSearchChange`, `pageSize`, `onPageSizeChange`, `onPageChange`, `company`, and `actionHandlers` (`{ view, history, delete }`).
 
 ### 2. State & Data
 - **`records`** (`Array<object>`): Array of rows returned by the API for the current page.
@@ -61,14 +61,17 @@ The hook returns an object containing states, event handlers, and pre-bundled pr
 - **`searchText`** (`string`): Current active search keyword from URL.
 - **`pageNo`** (`number`): Current 1-based page number.
 - **`pageSize`** (`number`): Current page size.
+- **`recordActions`**: Built-in record action controller for delete confirmation, row history, model audit, and view navigation.
 
-### 3. Granular Handlers
+### 3. Granular Handlers & Helpers
 - **`handleCompanyChange(id)`**: Updates active company and resets page to `1`.
 - **`handleFilterChange(key, value)`**: Patches a specific filter key into the URL and resets page to `1`.
 - **`handleResetFilters()`**: Clears all filter keys and search text from the URL and resets page to `1`.
 - **`onPageChange(page)`**: Updates current page in URL.
 - **`onPageSizeChange(size)`**: Updates page size in URL and resets page to `1`.
 - **`onSearchChange(term)`**: Updates search parameter in URL.
+- **`handleView(row)`**: Directly navigates to the details page of the record.
+- **`getActions(keys, overrides)`**: Helper that constructs an action array mapped to `recordActions` handlers.
 
 ---
 
@@ -81,6 +84,7 @@ import React from 'react';
 import ModuleGuard from '@/components/guards/ModuleGuard';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import SmartTableSection from '@/components/table/SmartTableSection';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import { useCrudList } from '@/hooks/useCrudList';
 import { useModulePermissions } from '@/hooks/useModulePermissions';
 import { EMPLOYEE_INVESTMENT_CONFIG } from './config/module.config';
@@ -92,40 +96,39 @@ export default function EmployeeInvestmentManagementPage() {
     EMPLOYEE_INVESTMENT_CONFIG.featureName
   );
 
-  // Hook handles TanStack Query, URL sync, Company context, and bundled props:
-  const {
-    filterProps,
-    tableProps,
-    refetch,
-    apiError,
-  } = useCrudList(EMPLOYEE_INVESTMENT_CONFIG, employeeInvestmentApi);
-
-  const { columns, actions } = useEmployeeInvestmentTableConfig({
-    can,
-    onSuccess: refetch,
+  // Hook handles TanStack Query, URL sync, Company context, AND record actions:
+  const crud = useCrudList(EMPLOYEE_INVESTMENT_CONFIG, employeeInvestmentApi, {
+    recordLabel: (row) => row?.employee_name || 'Investment Request',
   });
+
+  // Zero-boilerplate table configuration: actions can be ['view', 'history', 'delete']
+  const { columns, actions } = useEmployeeInvestmentTableConfig();
 
   return (
     <ModuleGuard
       config={EMPLOYEE_INVESTMENT_CONFIG}
       can={can}
       loading={permissionsLoading}
-      apiError={apiError}
+      apiError={crud.apiError}
     >
       {/* 1. Spreads filterProps into CrudFilterBar */}
       <CrudFilterBar
-        {...filterProps}
+        {...crud.filterProps}
         canCreate={can.create}
         onCreateClick={() => {/* open create modal */}}
       />
 
-      {/* 2. Spreads tableProps into SmartTableSection */}
+      {/* 2. Spreads tableProps into SmartTableSection (actionHandlers auto-wires view, history, delete!) */}
       <SmartTableSection
-        {...tableProps}
+        {...crud.tableProps}
         columns={columns}
         actions={actions}
         can={can}
+        onRowClick={crud.handleView}
       />
+
+      {/* 3. Global action modals (Delete confirmation & Record history) */}
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

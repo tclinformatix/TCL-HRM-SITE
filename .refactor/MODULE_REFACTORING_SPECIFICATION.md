@@ -183,75 +183,56 @@ export default myModuleSchema;
 ### Step 4: Configure Table Columns & Listing Actions
 
 Create `hooks/use<Name>TableConfig.js`:
-* Define columns with semantic renderers (`StatusBadge`, `formatCurrency`, `formatDateText`).
-* Row actions must strictly check backend permission flags (`row.can_edit`, `row.can_submit`, `row.can_cancel`) and RBAC permissions (`can.update`, `can.submit`).
+* Define columns with semantic renderers (`StatusBadge`, `TableLink`, `formatCurrency`, `formatDateText`).
+* Standard RBAC permissions (`can.update`, `can.delete`, `can.auditView`, `can.view`) are **automatically evaluated by `TableView`** based on action keys. **Do not write redundant `visibleWhen: () => can?.update`**.
+* Use concise string action arrays (`['view', 'history']` or `['view', 'edit', 'history', 'delete']`). Standard handlers (`view`, `history`, `delete`) are **automatically wired by `crud.tableProps`**.
 
 ```javascript
 import { useMemo } from 'react';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
+import TableLink from '@/components/table/TableLink';
 
-export function useMyModuleTableConfig({ onEdit, onSubmit, onCancel, onViewHistory, can = {} } = {}) {
+export function useMyModuleTableConfig() {
   const columns = useMemo(() => [
     {
-      header: 'ID',
-      accessorKey: 'id',
-      cell: ({ row }) => <span className="font-monospace fw-semibold">#{row.original.id}</span>,
+      key: 'id',
+      label: 'ID',
+      render: (val) => <span className="font-monospace fw-semibold">#{val}</span>,
     },
     {
-      header: 'Title',
-      accessorKey: 'title',
-      // For Archetype A modules with details pages, render using <TableLink> so left/middle/right-click navigation and styling work declaratively:
-      // cell: ({ row }) => (
-      //   <TableLink basePath="/category/module" id={row.original.id} subText={row.original.description}>
-      //     {row.original.title}
-      //   </TableLink>
-      // ),
+      key: 'title',
+      label: 'Title',
+      render: (val, row) => (
+        <TableLink basePath="/category/module" id={row?.id} subText={row?.description}>
+          {val || '—'}
+        </TableLink>
+      ),
     },
     {
-      header: 'Status',
-      accessorKey: 'status_display',
-      cell: ({ row }) => <StatusBadge value={row.original.status_display} />,
+      key: 'status_display',
+      label: 'Status',
+      render: (val) => <StatusBadge value={val} />,
     },
     {
-      header: 'Created At',
-      accessorKey: 'created_at',
-      cell: ({ row }) => formatDateText(row.original.created_at),
+      key: 'created_at',
+      label: 'Created At',
+      render: (val) => formatDateText(val),
     },
   ], []);
 
-  const actionItems = (row) => [
-    {
-      label: 'Edit',
-      icon: 'solar:pen-2-broken',
-      onClick: () => onEdit(row),
-      hidden: !row?.can_edit || !can?.update,
-    },
-    {
-      label: 'Submit',
-      icon: 'solar:check-circle-broken',
-      onClick: () => onSubmit(row),
-      hidden: !row?.can_submit || !can?.submit,
-    },
-    {
-      label: 'Cancel',
-      icon: 'solar:close-circle-broken',
-      onClick: () => onCancel(row),
-      hidden: !row?.can_cancel || !can?.cancel,
-    },
-    {
-      label: 'History',
-      icon: 'solar:history-broken',
-      onClick: () => onViewHistory(row.id),
-      hidden: !can?.auditView,
-    },
-  ];
+  // Standard action keys: TableView auto-gates permissions & crud.tableProps auto-wires handlers!
+  const actions = useMemo(() => ['view', 'history'], []);
 
-  return { columns, actionItems };
+  return { columns, actions };
 }
 
 export default useMyModuleTableConfig;
 ```
+
+> [!TIP]
+> When a table includes an edit modal, either pass `onEdit` to `<SmartTableSection onEdit={handleOpenEdit} {...crud.tableProps} />` or mix strings with specific actions: `actions={['view', { key: 'edit', onClick: handleOpenEdit }, 'history', 'delete']}`.
+
 
 ---
 

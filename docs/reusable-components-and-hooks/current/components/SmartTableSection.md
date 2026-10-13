@@ -31,7 +31,9 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 | :--- | :--- | :--- | :--- | :--- |
 | `data` | `Array<object>` | `[]` | **Yes** | Array of record objects to render as rows. |
 | `columns` | `Array<object>` | `[]` | **Yes** | Column definitions array (headers, accessors, custom cells). |
-| `actions` | `Array<object>` | `[]` | No | Row actions descriptor array. |
+| `actions` | `Array<string\|object>` | `[]` | No | Row actions descriptor array. Supports simple strings (e.g. `['view', 'history']`) or custom action objects. |
+| `actionHandlers` | `object` | `{}` | No | Map of handlers: `{ view, edit, delete, history, clone }`. Automatically supplied by `crud.tableProps`! |
+| `onView` / `onEdit` / `onDelete` / `onHistory` / `onClone` | `Function` | — | No | Direct action callbacks forwarded to `TableView`. |
 | `pagination` | `object` | `{ currentPage: 1, totalPage: 1, totalRecords: 0 }` | **Yes** | Pagination status object. |
 | `tableLoading` | `boolean` | `false` | No | Loading spinner state. |
 | `searchText` | `string` | `''` | No | Current search string. |
@@ -50,28 +52,41 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 
 ## ⚙️ Row Actions Configuration Structure
 
-Row actions are defined inside your `use*TableConfig.js` hook:
+Row actions can now be defined with **zero repetitive boilerplate**:
+
+### 1. Ultra-Concise String Action Array (Recommended)
+`TableView` automatically binds action icons, labels, tooltips, and **evaluates RBAC permissions** (`edit` ➔ `can.update`, `delete` ➔ `can.delete`, `history` ➔ `can.auditView`, `view` ➔ `can.view`, `clone` ➔ `can.create`):
+
+```javascript
+// In useMyTableConfig.js:
+const actions = useMemo(() => ['view', 'history'], []);
+// Or with edit and delete:
+const actions = useMemo(() => ['view', 'edit', 'history', 'delete'], []);
+
+return { columns, actions };
+```
+
+Standard handlers (`view`, `history`, `delete`) are **automatically wired by `crud.tableProps`** through `actionHandlers`.
+
+### 2. Custom Business Logic or Row Conditions
+When an action requires custom modal triggers or row-level conditions:
 
 ```javascript
 const actions = [
-  {
-    key: 'view', // automatically maps icon, label, and variant
-    onClick: (record) => router.push(`/details/${record.id}`),
-  },
+  'view',
   {
     key: 'edit',
-    visible: () => can.update, // permission gating
-    visibleWhen: (record) => record.status === 'DRAFT', // row condition
-    onClick: onEdit,
+    // Only use visibleWhen for row-level business conditions (e.g. draft only):
+    visibleWhen: (row) => row.status === 'draft',
+    onClick: handleOpenEditModal,
   },
-  {
-    key: 'delete',
-    visible: () => can.delete,
-    disabled: (record) => record.is_locked,
-    onClick: onDelete,
-  },
+  'history',
+  'delete',
 ];
 ```
+
+> [!WARNING]
+> **Never pass redundant RBAC checks like `visibleWhen: () => can?.update` or `row?.can_edit !== false`** (when the backend does not provide row permission flags). `TableView` already gates `can.update`, `can.delete`, and `can.auditView` automatically!
 
 ---
 
@@ -90,12 +105,16 @@ import useMyTableConfig from './hooks/useMyTableConfig';
 
 export default function MyListPage() {
   const { can } = useModulePermissions(MY_CONFIG.featureName);
-  const { tableProps } = useCrudList(MY_CONFIG, myApi);
-  const { columns, actions } = useMyTableConfig({ can });
+  
+  // crud.tableProps bundles data, pagination, search, AND actionHandlers:
+  const crud = useCrudList(MY_CONFIG, myApi);
+  
+  // Zero-boilerplate hook: no prop drilling needed!
+  const { columns, actions } = useMyTableConfig();
 
   return (
     <SmartTableSection
-      {...tableProps}
+      {...crud.tableProps}
       columns={columns}
       actions={actions}
       can={can}

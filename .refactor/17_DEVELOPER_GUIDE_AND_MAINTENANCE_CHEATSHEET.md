@@ -224,14 +224,12 @@ export default function ModuleListingPage() {
     recordLabel: (row) => row?.name || 'Record',
   });
 
-  // 3. Modals & Table Configuration
+  // 3. Modals & Table Configuration (supports zero-boilerplate action keys array!)
   const createModal = useModal();
 
-  const { columns, actions } = useModuleTableConfig({
-    can,
-    onView: crud.handleView,
-    onHistory: crud.onRowHistory,
-  });
+  const { columns, actions } = useModuleTableConfig();
+  // Note: actions can be a concise string array: ['view', 'history'] or ['view', 'edit', 'history', 'delete']
+  // Standard handlers (view, history, delete) are automatically wired via crud.tableProps!
 
   return (
     <ModuleGuard

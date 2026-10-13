@@ -8,12 +8,14 @@
 
 ## 📌 Overview
 
-`StatusBadge` is the single authoritative source of truth for status badge styling across the entire ERP.
+`StatusBadge` is the single authoritative source of truth for status badge styling across the entire ERP. Built on top of [`AppBadge`](AppBadge.md), it guarantees optimal contrast and readability in both Light and Dark modes.
 
 ### Key Features:
 1. **Universal Status Normalization**: Automatically normalizes any backend string (e.g. `'approved'`, `'APPROVED'`, `'Approve'`, `'completed'`, `'draft'`, `'pending_approval'`, `'rejected'`, `'paid'`, `'frozen'`) to the correct soft color variant, border, and colored indicator dot.
-2. **Prettified Display Text**: Converts snake_case keys (e.g. `'pending_approval'`) into human-readable text (`Pending Approval`) unless `status_display` is explicitly provided.
-3. **Consistency**: Developers should never invent ad-hoc `badge-success` or inline colors for statuses. Always use `StatusBadge`.
+2. **Boolean Auto-Mapping**: Automatically maps boolean values (`true` ➔ `Active` / `success`, `false` ➔ `Inactive` / `secondary`), including string booleans (`'true'`, `'false'`).
+3. **Prettified Display Text**: Converts snake_case keys (e.g. `'pending_approval'`) into human-readable text (`Pending Approval`) unless `status_display` is explicitly provided.
+4. **Theme Resilience**: Uses [`AppBadge`](AppBadge.md) under the hood with a subtle 2px gap between the status dot and text label, eliminating light-on-light or dark-on-dark contrast failures.
+5. **Consistency**: Developers should never invent ad-hoc `badge-success` or inline colors for statuses. Always use `StatusBadge`.
 
 ---
 

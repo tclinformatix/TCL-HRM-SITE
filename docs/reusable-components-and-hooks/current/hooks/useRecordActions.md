@@ -16,10 +16,19 @@
 
 ---
 
+## 📌 Integrated with `useCrudList` (Recommended)
+
+> [!TIP]
+> In modern refactored listing pages, you do **not** need to instantiate `useRecordActions` manually. `useCrudList` automatically initializes `recordActions`, attaches standard action handlers (`view`, `history`, `delete`) to `crud.tableProps.actionHandlers`, and exposes `<ModuleActionModals recordActions={crud.recordActions} />`.
+>
+> Manually call `useRecordActions` only when building non-standard pages, sub-tables, or standalone detail tabs.
+
+---
+
 ## 📥 Import
 
 ```javascript
-import { useRecordActions } from '@/hooks/useRecordActions';
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
 // or
 import useRecordActions from '@/hooks/useRecordActions';
 ```

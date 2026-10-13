@@ -42,14 +42,7 @@ Here is how a complete listing page looks with this architecture:
 import { useMemo, useState } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
 
-import ModuleGuard from '@/components/guards/ModuleGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import { useState, useMemo } from 'react';
-import { Row, Col } from 'react-bootstrap';
-import { useRouter } from 'next/navigation';
 import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import SmartTableSection from '@/components/table/SmartTableSection';
@@ -75,14 +68,10 @@ export default function SalaryIncrementManagementPage() {
     recordLabel: (row) => row?.employee_name || 'Salary Increment',
   });
 
-  // 3. Modals & Actions
+  // 3. Modals & Actions (actions can be concise string array: ['view', 'history', 'delete'])
   const createModal = useModal();
 
-  const { columns, actions } = useSalaryIncrementTableConfig({
-    can,
-    onView: crud.handleView,
-    onHistory: crud.onRowHistory,
-  });
+  const { columns, actions } = useSalaryIncrementTableConfig();
 
   return (
     <ModuleGuard
@@ -225,4 +214,71 @@ In multi-tenant ERP deployments, tenants or users frequently belong to only **on
 - **Zero Empty Boxes:** When no interactive controls exist, the container returns `null`, seamlessly collapsing the layout and moving content directly to the top with zero layout shift.
 - Verified across all edge cases by 11 automated tests in `src/__tests__/filterContainerGlobal.test.jsx`.
 
+---
 
+## 7. Zero-Boilerplate Table Actions & Auto-Resolved Permissions
+
+Historically, listing pages and table configs required extensive boilerplate to declare row actions, prop-drill handlers, and gate permissions:
+
+```javascript
+// ❌ Legacy repetitive boilerplate
+const { columns, actions } = useTableConfig({
+  onView: crud.handleView,
+  onHistory: crud.onRowHistory,
+  onDelete: crud.onDelete,
+});
+
+// Inside useTableConfig.js:
+const actions = useMemo(() => [
+  { key: 'view', onClick: (row) => onView?.(row) },
+  { key: 'edit', visibleWhen: () => can?.update, onClick: (row) => onEdit?.(row) },
+  { key: 'history', onClick: (row) => onHistory?.(row) },
+  { key: 'delete', visibleWhen: () => can?.delete, onClick: (row) => onDelete?.(row) },
+], [onView, onEdit, onHistory, onDelete, can]);
+```
+
+### The Streamlined Architecture:
+
+1. **Automatic RBAC Resolution:**
+   `TableView.jsx` automatically enforces standard RBAC permissions based on `action.key`:
+   - `'view'` ➔ checks `can.view`
+   - `'edit'` ➔ checks `can.update`
+   - `'delete'` ➔ checks `can.delete`
+   - `'history'` ➔ checks `can.auditView`
+   - `'clone'` ➔ checks `can.create`
+   
+   **Never pass redundant `visibleWhen: () => can?.update`**. `visibleWhen` is reserved exclusively for row-specific business logic (e.g. `(row) => row.status === 'draft'`).
+
+2. **Concise String Action Arrays:**
+   `TableView` and `SmartTableSection` accept simple string arrays:
+   ```javascript
+   // In useTableConfig.js:
+   const actions = useMemo(() => ['view', 'history'], []);
+   return { columns, actions };
+   ```
+
+3. **Auto-Wired Handlers via `crud.tableProps`:**
+   `useCrudList` automatically bundles standard handlers in `crud.tableProps`:
+   ```javascript
+   actionHandlers: {
+     view: recordActions?.handleView,
+     history: recordActions?.recordHistoryModal?.show,
+     delete: recordActions?.deleteConfirmModal?.show,
+   }
+   ```
+   So `<SmartTableSection columns={columns} actions={actions} {...crud.tableProps} />` executes `handleView`, `recordHistoryModal`, and `deleteConfirmModal` automatically with zero page-level wiring.
+
+4. **Handling Custom Modals (e.g. Edit Modal):**
+   When an edit modal is present, pass `onEdit` directly:
+   ```jsx
+   <SmartTableSection
+     columns={columns}
+     actions={['view', 'edit', 'history', 'delete']}
+     onEdit={handleOpenEdit}
+     {...crud.tableProps}
+   />
+   ```
+   Or mix strings with custom action objects:
+   ```javascript
+   const actions = ['view', { key: 'edit', onClick: handleOpenEdit }, 'history', 'delete'];
+   ```

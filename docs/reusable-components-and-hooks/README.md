@@ -31,7 +31,7 @@ docs/reusable-components-and-hooks/
 │   │   ├── useModuleUtils.md           # Static and dynamic option lookups fetcher
 │   │   └── useBulkUploadJob.md         # Background Excel import polling engine
 │   │
-│   └── components/                     # 46 Modern Reusable Components
+│   └── components/                     # 49 Modern Reusable Components
 │       ├── ModuleGuard.md              # Unified listing page guard (permissions, loading, 404/500)
 │       ├── CrudFilterBar.md            # Declarative filter bar auto-rendered from module.config.js
 │       ├── SmartTableSection.md        # High-density table with built-in search, pagination, actions
@@ -73,7 +73,10 @@ docs/reusable-components-and-hooks/
 │       ├── BulkUploadModal.md          # 2-step Excel bulk import dialog with template download
 │       ├── AppModal.md                 # Base modal primitive with static backdrop and sticky footer
 │       ├── AppButton.md                # Standard button with loading spinners and soft variants
+│       ├── AppBadge.md                 # Universal theme-aware badge primitive for light and dark modes
 │       ├── StatusBadge.md              # Single source of truth for status badges & color palette
+│       ├── DateBadge.md                # Standardized tabular date badge with calendar icon
+│       ├── CountBadge.md               # Standardized numeric count pill badge with click navigation
 │       ├── DocumentDownloadButton.md   # Secure blob download button with 404 error toasts
 │       ├── TableLink.md                # Navigational link inside table columns with right-click support
 │       ├── RichActionDropdown.md       # Three-dot kebab row action menu

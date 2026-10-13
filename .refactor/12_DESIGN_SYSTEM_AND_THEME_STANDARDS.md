@@ -142,18 +142,32 @@ Every create/edit modal in a new module must use `<CrudModal />`:
 
 ---
 
-### C. Standard Status Badges (`<StatusBadge />`)
-Never invent custom badge colors. Always use the canonical `<StatusBadge />` component:
+### C. Standardized Badge Suite (`<AppBadge />`, `<StatusBadge />`, `<DateBadge />`, `<CountBadge />`)
+Never invent ad-hoc badge colors or write raw HTML badges. Use the standardized, theme-aware badge suite built on `AppBadge`:
 
-```jsx
-<StatusBadge status={record.status} />
-```
-It automatically maps all ERP statuses to theme-compliant soft pill badges:
-- `DRAFT` ➔ Soft Warning (`bg-warning-subtle text-warning`)
-- `SUBMITTED` / `PENDING` ➔ Soft Primary (`bg-primary-subtle text-primary`)
-- `APPROVED` / `ACTIVE` ➔ Soft Success (`bg-success-subtle text-success`)
-- `REJECTED` / `CANCELLED` ➔ Soft Danger (`bg-danger-subtle text-danger`)
-- `INACTIVE` / `CLOSED` ➔ Soft Secondary (`bg-secondary-subtle text-secondary`)
+1. **Optimal Bimodal Contrast:**
+   - **Light Mode:** Deep, high-contrast text on subtle pastel backgrounds + tinted border.
+   - **Dark Mode:** Luminous, high-contrast text on dark translucent backgrounds + tinted border.
+2. **Subtle Spacing & Centering:** Built-in `align-items-center` and subtle `2px` gap between icons/dots and text labels (`lineHeight: 1`).
+
+#### Canonical Badge Components:
+
+* **`<StatusBadge value={record.status} status_display={record.status_display} />`**  
+  Single source of truth for ERP statuses. Automatically normalizes snake_case strings and booleans (`true` ➔ Active, `false` ➔ Inactive):
+  - `DRAFT` ➔ Soft Warning (`bg-warning-subtle text-warning`)
+  - `SUBMITTED` / `PENDING` ➔ Soft Primary (`bg-primary-subtle text-primary`)
+  - `APPROVED` / `ACTIVE` ➔ Soft Success (`bg-success-subtle text-success`)
+  - `REJECTED` / `CANCELLED` ➔ Soft Danger (`bg-danger-subtle text-danger`)
+  - `INACTIVE` / `CLOSED` ➔ Soft Secondary (`bg-secondary-subtle text-secondary`)
+
+* **`<DateBadge value={record.created_at} format />`**  
+  Standardized date badge with monospace tabular numerals and calendar icon (`solar:calendar-date-broken`).
+
+* **`<CountBadge count={row.total_items} onClick={handleNavigate} />`**  
+  Standardized numeric pill badge with monospace font and optional click navigation.
+
+* **`<AppBadge variant="purple" icon="solar:shield-star-broken">Manager</AppBadge>`**  
+  Foundational primitive for roles, tags, and category chips.
 
 ---
 
