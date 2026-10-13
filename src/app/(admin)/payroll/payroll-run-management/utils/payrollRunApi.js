@@ -412,5 +412,56 @@ export const payrollRunApi = {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-pay-period-summary/?${queryParams.toString()}`;
         return fetch(url, { headers: getHeaders() });
     },
+
+    // ── Simulations ──────────────────────────────────────────────────────────
+    // Calculated by the real payroll engine and rolled back: no run and no record is
+    // created. Only saveSimulation writes, and only to the simulation tables.
+
+    simulate: async (data) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/simulations/simulate/`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(response);
+    },
+
+    saveSimulation: async (data) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/simulations/`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(response);
+    },
+
+    listSimulations: async ({ company_id, pay_period_id, search, page = 1, page_size = 10 } = {}) => {
+        const queryParams = new URLSearchParams();
+        if (company_id) queryParams.append('company_id', company_id);
+        if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
+        if (search) queryParams.append('search', search);
+        if (page) queryParams.append('page', page);
+        if (page_size) queryParams.append('page_size', page_size);
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/simulations/?${queryParams.toString()}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    getSimulation: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/simulations/${id}/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    deleteSimulation: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/simulations/${id}/`;
+        const response = await fetch(url, {
+            method: 'DELETE',
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
 };
 
