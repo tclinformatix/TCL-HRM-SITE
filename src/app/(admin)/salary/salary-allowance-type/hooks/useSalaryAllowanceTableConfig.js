@@ -172,7 +172,6 @@ export function useSalaryAllowanceTableConfig({
       },
       {
         key: 'edit',
-        visibleWhen: (row) => row?.can_edit !== false,
         onClick: (row) => onEdit?.(row),
       },
       {
@@ -181,7 +180,6 @@ export function useSalaryAllowanceTableConfig({
       },
       {
         key: 'delete',
-        visibleWhen: (row) => row?.can_delete !== false,
         onClick: (row) => onDelete?.(row),
       },
     ],

@@ -177,7 +177,6 @@ export function useSalaryDeductionTableConfig({
       },
       {
         key: 'edit',
-        visibleWhen: (row) => row?.can_edit !== false,
         onClick: (row) => onEdit?.(row),
       },
       {
@@ -186,7 +185,6 @@ export function useSalaryDeductionTableConfig({
       },
       {
         key: 'delete',
-        visibleWhen: (row) => row?.can_delete !== false,
         onClick: (row) => onDelete?.(row),
       },
     ],

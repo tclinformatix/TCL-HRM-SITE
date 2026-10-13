@@ -191,7 +191,6 @@ export function useBonusTypesTableConfig({
       },
       {
         key: 'edit',
-        visibleWhen: (row) => row?.can_edit !== false,
         onClick: (row) => onEdit?.(row),
       },
       {
@@ -200,7 +199,6 @@ export function useBonusTypesTableConfig({
       },
       {
         key: 'delete',
-        visibleWhen: (row) => row?.can_delete !== false,
         onClick: (row) => onDelete?.(row),
       },
     ],

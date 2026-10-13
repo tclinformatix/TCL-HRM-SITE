@@ -92,7 +92,6 @@ export function useSalaryGradeTableConfig({
       },
       {
         key: 'edit',
-        visibleWhen: (row) => row?.can_edit !== false,
         onClick: (row) => onEdit?.(row),
       },
       {
@@ -105,7 +104,6 @@ export function useSalaryGradeTableConfig({
       },
       {
         key: 'delete',
-        visibleWhen: (row) => row?.can_delete !== false,
         onClick: (row) => onDelete?.(row),
       },
     ],
