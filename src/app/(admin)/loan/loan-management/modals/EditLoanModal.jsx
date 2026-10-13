@@ -1,16 +1,17 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Form, Card } from 'react-bootstrap';
+import { Row, Col, Card } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 
 import CrudModal from '@/components/crud/CrudModal';
-import GlobalDropdown from '@/components/form/GlobalDropdown';
 import {
+  RHFDropdown,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFNumberInput,
+  RHFPercentInput,
   RHFTextarea,
 } from '@/components/form/rhf';
 import { editLoanSchema } from '../schemas/loanSchema';
@@ -177,38 +178,27 @@ export default function EditLoanModal({
       <Row className="g-3">
         {/* Fixed Employee Display */}
         <Col md={12}>
-          <Form.Group>
-            <Form.Label>Employee</Form.Label>
-            <Form.Control
-              type="text"
-              value={`${employeeName} (${employeeIdStr})`}
-              disabled
-              className="bg-light fw-medium"
-            />
-          </Form.Group>
+          <label className="form-label fs-13 fw-semibold">Employee</label>
+          <input
+            type="text"
+            value={`${employeeName} (${employeeIdStr})`}
+            disabled
+            className="form-control bg-light fw-medium"
+          />
         </Col>
 
         {/* Loan Type Dropdown */}
         <Col md={12}>
-          <Form.Group>
-            <Form.Label>
-              Loan Type <span className="text-danger">*</span>
-            </Form.Label>
-            <GlobalDropdown
-              type="loan_type"
-              utilsApi={loanApi.getUtils}
-              companyId={activeCompany}
-              value={watchedLoanType}
-              onChange={handleLoanTypeChange}
-              placeholder="Select Loan Type..."
-              isInvalid={Boolean(errors.loan_type)}
-            />
-            {errors.loan_type && (
-              <div className="text-danger mt-1 small fw-semibold">
-                {errors.loan_type.message}
-              </div>
-            )}
-          </Form.Group>
+          <RHFDropdown
+            name="loan_type"
+            label="Loan Type"
+            type="loan_type"
+            utilsApi={loanApi.getUtils}
+            companyId={activeCompany}
+            placeholder="Select Loan Type..."
+            required
+            onValueChange={handleLoanTypeChange}
+          />
         </Col>
 
         {/* Loan Type Parameter Reference Card */}
@@ -294,18 +284,12 @@ export default function EditLoanModal({
 
         {/* Interest Rate */}
         <Col md={6}>
-          <Form.Group>
-            <Form.Label>Interest Rate (%)</Form.Label>
-            <Form.Control
-              type="number"
-              value={watchedInterestRate ?? 0}
-              disabled
-              className="bg-light"
-            />
-            <Form.Text className="text-muted">
-              Pre-configured by selected loan type
-            </Form.Text>
-          </Form.Group>
+          <RHFPercentInput
+            name="interest_rate"
+            label="Interest Rate"
+            disabled
+            helperText="Pre-configured by selected loan type"
+          />
         </Col>
 
         {/* Remarks */}

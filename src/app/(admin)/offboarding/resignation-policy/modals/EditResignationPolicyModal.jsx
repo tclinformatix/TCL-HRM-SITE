@@ -7,8 +7,7 @@ import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import CrudModal from '@/components/crud/CrudModal';
-import { RHFTextInput, RHFNumberInput, RHFTextarea } from '@/components/form/rhf';
-import CompanyFilter from '@/components/ui/CompanyFilter';
+import { RHFCompanyFilter, RHFTextInput, RHFNumberInput, RHFTextarea } from '@/components/form/rhf';
 import { resignationPolicyApi } from '../utils/resignationPolicyApi';
 import { editResignationPolicySchema } from '../schemas/resignationPolicySchema';
 import { RESIGNATION_POLICY_CONFIG } from '../config/module.config';
@@ -103,19 +102,9 @@ export default function EditResignationPolicyModal({
     >
       <Row className="g-3">
         {/* Company Selector */}
-        {companies.length > 0 && (
-          <Col xs={12}>
-            <CompanyFilter
-              options={companies}
-              value={watchedCompany}
-              onChange={(e) => setValue('company', Number(e.target.value), { shouldValidate: true })}
-              valueKey="id"
-              labelKey="name"
-              label="Company"
-              placeholder="Select Company"
-            />
-          </Col>
-        )}
+        <Col xs={12}>
+          <RHFCompanyFilter options={companies} disabled />
+        </Col>
 
         {/* Notice Period Name */}
         <Col xs={12}>

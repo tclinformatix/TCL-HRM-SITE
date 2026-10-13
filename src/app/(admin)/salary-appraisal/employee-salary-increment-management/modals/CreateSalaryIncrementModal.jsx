@@ -5,8 +5,8 @@ import { Row, Col, Spinner, Badge } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CrudModal } from '@/components/crud/CrudModal';
-import CompanyFilter from '@/components/ui/CompanyFilter';
 import {
+  RHFCompanyFilter,
   RHFDropdown,
   RHFPercentInput,
   RHFCurrencyInput,
@@ -172,35 +172,30 @@ export default function CreateSalaryIncrementModal({
       submitLabel="Submit Request"
     >
       <Row className="g-3">
-        {/* 1. Global Company Selector (if multiple exist) */}
-        {companies.length > 1 && (
-          <Col md={12}>
-            <CompanyFilter
-              options={companies}
-              value={selectedCompany}
-              onChange={(e) => {
-                const comp = e.target.value;
-                setSelectedCompany(comp);
-                setCurrentSalaryData(null);
-                reset({
-                  employee: '',
-                  increment_percentage: '',
-                  final_amount: '',
-                  final_designation: '',
-                  final_salary_structure: '',
-                  final_working_location: '',
-                  final_department: '',
-                  effective_from: '',
-                  effective_to: '',
-                  remarks: '',
-                });
-              }}
-              label="Company"
-              placeholder="Select Company..."
-              required
-            />
-          </Col>
-        )}
+        {/* 1. Global Company Selector */}
+        <Col md={12}>
+          <RHFCompanyFilter
+            options={companies}
+            value={selectedCompany}
+            onChange={(c) => {
+              const comp = typeof c === 'object' ? c?.target?.value : c;
+              setSelectedCompany(comp);
+              setCurrentSalaryData(null);
+              reset({
+                employee: '',
+                increment_percentage: '',
+                final_amount: '',
+                final_designation: '',
+                final_salary_structure: '',
+                final_working_location: '',
+                final_department: '',
+                effective_from: '',
+                effective_to: '',
+                remarks: '',
+              });
+            }}
+          />
+        </Col>
 
         {/* 2. Employee Selector (Abstracted via Dropdown Registry) */}
         <Col md={12}>

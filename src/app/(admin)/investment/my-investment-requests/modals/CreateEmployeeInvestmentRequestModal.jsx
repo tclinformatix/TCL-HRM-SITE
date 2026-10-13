@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useMemo, useEffect, useState } from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
+import React, { useMemo, useEffect } from 'react';
+import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -12,6 +12,7 @@ import {
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
+  RHFFileInput,
 } from '@/components/form/rhf';
 import { employeeInvestmentRequestApi } from '../utils/employeeInvestmentRequestApi';
 import { myInvestmentRequestSchema } from '../schemas/myInvestmentRequestSchema';
@@ -28,7 +29,6 @@ export default function CreateEmployeeInvestmentRequestModal({
   onSuccess,
 }) {
   const queryClient = useQueryClient();
-  const [fileError, setFileError] = useState('');
 
   const defaultValues = useMemo(
     () => ({
@@ -177,30 +177,17 @@ export default function CreateEmployeeInvestmentRequestModal({
 
         {/* Supporting Document */}
         <Col md={12}>
-          <Form.Group>
-            <Form.Label className="fs-13 fw-semibold">
-              Supporting Document (Optional)
-            </Form.Label>
-            <input
-              type="file"
-              className={`form-control ${fileError ? 'is-invalid' : ''}`}
-              accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
-              onChange={(e) => {
-                const file = e.target.files?.[0] || null;
-                if (file && file.size > 10 * 1024 * 1024) {
-                  setFileError('File size must be less than 10MB.');
-                  setValue('investment_document', null);
-                  return;
-                }
-                setFileError('');
-                setValue('investment_document', file);
-              }}
-            />
-            {fileError && <div className="invalid-feedback d-block">{fileError}</div>}
-            <Form.Text className="text-muted fs-11">
-              Accepted formats: PDF, DOC, DOCX, PNG, JPG (Max 10MB)
-            </Form.Text>
-          </Form.Group>
+          <RHFFileInput
+            name="investment_document"
+            label="Supporting Document (Optional)"
+            accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+            helperText="Accepted formats: PDF, DOC, DOCX, PNG, JPG (Max 10MB)"
+            onChange={(file) => {
+              if (file && file.size > 10 * 1024 * 1024) {
+                showToast('File size must be less than 10MB.', 'danger');
+              }
+            }}
+          />
         </Col>
       </Row>
     </CrudModal>

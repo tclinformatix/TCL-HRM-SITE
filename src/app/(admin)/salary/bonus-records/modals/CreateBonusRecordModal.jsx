@@ -8,12 +8,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import CrudModal from '@/components/crud/CrudModal';
 import {
+  RHFCompanyFilter,
   RHFDropdown,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFTextarea,
 } from '@/components/form/rhf';
-import CompanyFilter from '@/components/ui/CompanyFilter';
 import { bonusRecordsApi } from '../utils/bonusRecordsApi';
 import { bonusRecordSchema } from '../schemas/bonusRecordSchema';
 import { BONUS_RECORD_CONFIG } from '../config/module.config';
@@ -165,21 +165,15 @@ export default function CreateBonusRecordModal({
       <Row className="g-3">
         {/* 1. Company Selection */}
         <Col xs={12}>
-          <CompanyFilter
+          <RHFCompanyFilter
             options={companies}
-            value={watchedCompany}
-            onChange={(e) => {
-              const newCompany = e.target.value;
-              setValue('company', newCompany, { shouldValidate: true });
+            onChange={(c) => {
               setValue('employee', '');
               setValue('bonus_type', '');
               setValue('pay_period', '');
               setValue('bonus_amount', '');
               setBreakdown(null);
             }}
-            placeholder="Select Company"
-            valueKey="id"
-            labelKey="name"
           />
         </Col>
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useEffect } from 'react';
-import { Row, Col, Badge, Form } from 'react-bootstrap';
+import { Row, Col, Badge } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -14,6 +14,8 @@ import {
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
+  RHFCheckbox,
+  RHFFileInput,
 } from '@/components/form/rhf';
 import { terminationApi } from '../utils/terminationApi';
 import { editTerminationSchema } from '../schemas/terminationSchema';
@@ -310,12 +312,10 @@ export default function EditTerminationModal({
             </Col>
 
             <Col md={12}>
-              <Form.Check
-                type="checkbox"
-                id="edit_employee_agreement"
+              <RHFCheckbox
+                name="employee_agreement"
                 label="Employee Mutual Agreement Confirmed"
-                {...register('employee_agreement')}
-                className="fs-13 fw-medium text-dark mt-1"
+                className="mt-1"
               />
             </Col>
           </>
@@ -323,33 +323,19 @@ export default function EditTerminationModal({
 
         {/* Termination Letter Upload */}
         <Col md={6}>
-          <label className="form-label fs-13 fw-semibold">
-            Termination Letter (Optional)
-          </label>
-          <input
-            type="file"
-            className="form-control"
+          <RHFFileInput
+            name="termination_letter"
+            label="Termination Letter (Optional)"
             accept=".pdf,.doc,.docx,.png,.jpg"
-            onChange={(e) => {
-              const file = e.target.files?.[0] || null;
-              setValue('termination_letter', file);
-            }}
           />
         </Col>
 
         {/* Supporting Documents Upload */}
         <Col md={6}>
-          <label className="form-label fs-13 fw-semibold">
-            Supporting Documents (Optional)
-          </label>
-          <input
-            type="file"
-            className="form-control"
+          <RHFFileInput
+            name="supporting_documents"
+            label="Supporting Documents (Optional)"
             accept=".pdf,.doc,.docx,.png,.jpg"
-            onChange={(e) => {
-              const file = e.target.files?.[0] || null;
-              setValue('supporting_documents', file);
-            }}
           />
         </Col>
 

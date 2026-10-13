@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useMemo, useEffect, useState } from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
+import React, { useMemo, useEffect } from 'react';
+import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -12,6 +12,7 @@ import {
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
+  RHFFileInput,
 } from '@/components/form/rhf';
 import StatusBadge from '@/components/ui/StatusBadge';
 import DocumentDownloadButton from '@/components/ui/DocumentDownloadButton';
@@ -30,7 +31,6 @@ export default function EditEmployeeInvestmentManagementModal({
   onSuccess,
 }) {
   const queryClient = useQueryClient();
-  const [fileError, setFileError] = useState('');
 
   const defaultValues = useMemo(
     () => ({
@@ -203,39 +203,27 @@ export default function EditEmployeeInvestmentManagementModal({
 
         {/* Existing & New Supporting Document */}
         <Col md={12}>
-          <Form.Group>
-            <Form.Label className="fs-13 fw-semibold">
-              Supporting Document
-            </Form.Label>
-            {record?.investment_document && (
-              <div className="mb-2">
-                <DocumentDownloadButton
-                  fileUrl={record.investment_document}
-                  fileName={`current_doc_${employeeId || 'emp'}_${record?.id || 'file'}`}
-                  label="Download Current Document"
-                />
-              </div>
-            )}
-            <input
-              type="file"
-              className={`form-control ${fileError ? 'is-invalid' : ''}`}
-              accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
-              onChange={(e) => {
-                const file = e.target.files?.[0] || null;
-                if (file && file.size > 10 * 1024 * 1024) {
-                  setFileError('File size must be less than 10MB.');
-                  setValue('investment_document', null);
-                  return;
-                }
-                setFileError('');
-                setValue('investment_document', file);
-              }}
-            />
-            {fileError && <div className="invalid-feedback d-block">{fileError}</div>}
-            <Form.Text className="text-muted fs-11">
-              Select a new file only if you wish to replace the current document (Max 10MB).
-            </Form.Text>
-          </Form.Group>
+          {record?.investment_document && (
+            <div className="mb-2">
+              <label className="form-label fs-13 fw-semibold d-block">Current Document</label>
+              <DocumentDownloadButton
+                fileUrl={record.investment_document}
+                fileName={`current_doc_${employeeId || 'emp'}_${record?.id || 'file'}`}
+                label="Download Current Document"
+              />
+            </div>
+          )}
+          <RHFFileInput
+            name="investment_document"
+            label="Upload New Supporting Document"
+            accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+            helperText="Select a new file only if you wish to replace the current document (Max 10MB)."
+            onChange={(file) => {
+              if (file && file.size > 10 * 1024 * 1024) {
+                showToast('File size must be less than 10MB.', 'danger');
+              }
+            }}
+          />
         </Col>
       </Row>
     </CrudModal>

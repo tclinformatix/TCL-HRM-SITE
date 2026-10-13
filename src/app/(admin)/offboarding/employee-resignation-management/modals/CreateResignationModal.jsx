@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import CrudModal from '@/components/crud/CrudModal';
 import {
+  RHFCompanyFilter,
   RHFDropdown,
   RHFTextInput,
   RHFNumberInput,
@@ -15,7 +16,6 @@ import {
   RHFTextarea,
   RHFDatePicker,
 } from '@/components/form/rhf';
-import CompanyFilter from '@/components/ui/CompanyFilter';
 import { resignationApi } from '../utils/resignationApi';
 import { resignationSchema } from '../schemas/resignationSchema';
 import { RESIGNATION_CONFIG } from '../config/module.config';
@@ -151,19 +151,14 @@ export default function CreateResignationModal({
       submitLabel="Create Resignation"
     >
       <Row className="g-3">
-        {/* Company Context Display */}
-        {companies.length > 0 && activeCompany && (
-          <Col md={12}>
-            <CompanyFilter
-              options={companies}
-              value={activeCompany}
-              onChange={() => {}}
-              valueKey="id"
-              labelKey="name"
-              disabled
-            />
-          </Col>
-        )}
+        {/* Company Context */}
+        <Col md={12}>
+          <RHFCompanyFilter
+            options={companies}
+            value={activeCompany}
+            disabled
+          />
+        </Col>
 
         {/* Employee Dropdown */}
         <Col md={12}>

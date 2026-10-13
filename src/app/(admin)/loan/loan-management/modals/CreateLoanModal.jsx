@@ -1,17 +1,18 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Row, Col, Form, Card, Alert } from 'react-bootstrap';
+import { Row, Col, Card, Alert } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 
 import CrudModal from '@/components/crud/CrudModal';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import GlobalDropdown from '@/components/form/GlobalDropdown';
 import {
+  RHFCompanyFilter,
+  RHFDropdown,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFNumberInput,
+  RHFPercentInput,
   RHFTextarea,
 } from '@/components/form/rhf';
 import { loanSchema } from '../schemas/loanSchema';
@@ -206,72 +207,49 @@ export default function CreateLoanModal({
       submitLabel="Create Loan"
     >
       <Row className="g-3">
-        {/* Company Selector (if multiple exist) */}
-        {companies.length > 0 && (
-          <Col md={12}>
-            <CompanyFilter
-              options={companies}
-              value={activeCompany}
-              onChange={(e) => {
-                const next = e.target.value;
-                setSelectedCompany(next);
-                setValue('employee', '');
-                setValue('loan_type', '');
-                setSelectedLoanTypeInfo(null);
-              }}
-              valueKey="id"
-              labelKey="name"
-              disabled={Boolean(companyId || preselectedCompany)}
-            />
-          </Col>
-        )}
+        {/* Company Selector */}
+        <Col md={12}>
+          <RHFCompanyFilter
+            options={companies}
+            value={activeCompany}
+            onChange={(c) => {
+              const next = typeof c === 'object' ? c?.target?.value : c;
+              setSelectedCompany(next);
+              setValue('employee', '');
+              setValue('loan_type', '');
+              setSelectedLoanTypeInfo(null);
+            }}
+            disabled={Boolean(companyId || preselectedCompany)}
+          />
+        </Col>
 
         {/* Employee Dropdown */}
         <Col md={12}>
-          <Form.Group>
-            <Form.Label>
-              Employee <span className="text-danger">*</span>
-            </Form.Label>
-            <GlobalDropdown
-              type="employee"
-              utilsApi={loanApi.getUtils}
-              companyId={activeCompany}
-              value={watchedEmployee}
-              onChange={(val) => setValue('employee', val, { shouldValidate: true })}
-              placeholder="Search & Select Employee..."
-              isInvalid={Boolean(errors.employee)}
-              disabled={!activeCompany}
-            />
-            {errors.employee && (
-              <div className="text-danger mt-1 small fw-semibold">
-                {errors.employee.message}
-              </div>
-            )}
-          </Form.Group>
+          <RHFDropdown
+            name="employee"
+            label="Employee"
+            type="employee"
+            utilsApi={loanApi.getUtils}
+            companyId={activeCompany}
+            placeholder="Search & Select Employee..."
+            required
+            disabled={!activeCompany}
+          />
         </Col>
 
         {/* Loan Type Dropdown */}
         <Col md={12}>
-          <Form.Group>
-            <Form.Label>
-              Loan Type <span className="text-danger">*</span>
-            </Form.Label>
-            <GlobalDropdown
-              type="loan_type"
-              utilsApi={loanApi.getUtils}
-              companyId={activeCompany}
-              value={watchedLoanType}
-              onChange={handleLoanTypeChange}
-              placeholder="Select Loan Type..."
-              isInvalid={Boolean(errors.loan_type)}
-              disabled={!activeCompany}
-            />
-            {errors.loan_type && (
-              <div className="text-danger mt-1 small fw-semibold">
-                {errors.loan_type.message}
-              </div>
-            )}
-          </Form.Group>
+          <RHFDropdown
+            name="loan_type"
+            label="Loan Type"
+            type="loan_type"
+            utilsApi={loanApi.getUtils}
+            companyId={activeCompany}
+            placeholder="Select Loan Type..."
+            required
+            disabled={!activeCompany}
+            onValueChange={handleLoanTypeChange}
+          />
         </Col>
 
         {/* Loan Type Parameter Reference Card */}
@@ -357,18 +335,12 @@ export default function CreateLoanModal({
 
         {/* Interest Rate */}
         <Col md={6}>
-          <Form.Group>
-            <Form.Label>Interest Rate (%)</Form.Label>
-            <Form.Control
-              type="number"
-              value={watchedInterestRate ?? 0}
-              disabled
-              className="bg-light"
-            />
-            <Form.Text className="text-muted">
-              Pre-configured by selected loan type
-            </Form.Text>
-          </Form.Group>
+          <RHFPercentInput
+            name="interest_rate"
+            label="Interest Rate"
+            disabled
+            helperText="Pre-configured by selected loan type"
+          />
         </Col>
 
         {/* Remarks */}

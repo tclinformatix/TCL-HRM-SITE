@@ -1,17 +1,18 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Form, Card } from 'react-bootstrap';
+import { Row, Col, Card } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 
 import CrudModal from '@/components/crud/CrudModal';
-import CompanyFilter from '@/components/ui/CompanyFilter';
 import {
+  RHFCompanyFilter,
   RHFDropdown,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFNumberInput,
+  RHFSwitch,
   RHFTextarea,
 } from '@/components/form/rhf';
 import EarlyPayoutEligibleNotice from '@/components/payroll/EarlyPayoutEligibleNotice';
@@ -38,7 +39,6 @@ export default function CreateSalaryAdvanceModal({
   const activeCompany = selectedCompany || companyId || preselectedCompany;
 
   // Importing a Not Migrated record from Emergency Advance & Early Payouts
-  const [importMode, setImportMode] = useState(false);
   const [sourceRecord, setSourceRecord] = useState(null);
   const [selectedPeriodInfo, setSelectedPeriodInfo] = useState(null);
 
@@ -52,6 +52,7 @@ export default function CreateSalaryAdvanceModal({
       reason: '',
       remarks: '',
       source_emergency_record: '',
+      import_emergency: false,
     }),
     []
   );
@@ -75,12 +76,12 @@ export default function CreateSalaryAdvanceModal({
   const watchedPeriod = useWatch({ control, name: 'recovery_start_period' });
   const watchedReason = useWatch({ control, name: 'reason' });
   const watchedRemarks = useWatch({ control, name: 'remarks' });
+  const watchedImportMode = useWatch({ control, name: 'import_emergency' });
 
   // Reset form when modal opens
   useEffect(() => {
     if (show) {
       setSelectedCompany(companyId || preselectedCompany || '');
-      setImportMode(false);
       setSourceRecord(null);
       setSelectedPeriodInfo(null);
       reset(defaultValues);
@@ -107,10 +108,8 @@ export default function CreateSalaryAdvanceModal({
     if (record.remarks) setValue('remarks', record.remarks);
   };
 
-  const handleImportToggle = (e) => {
-    const on = e.target.checked;
-    setImportMode(on);
-    if (!on) {
+  const handleImportToggle = (checked) => {
+    if (!checked) {
       setSourceRecord(null);
       setValue('source_emergency_record', '');
     }
@@ -172,45 +171,35 @@ export default function CreateSalaryAdvanceModal({
       submitDisabled={Boolean(approvedPayrollRunId)}
     >
       <Row className="g-3">
-        {/* Company Filter (if applicable) */}
-        {companies.length > 1 && (
-          <Col md={12}>
-            <CompanyFilter
-              companyOptions={companies}
-              company={activeCompany}
-              onCompanyChange={(c) => {
-                setSelectedCompany(c);
-                setValue('employee', '');
-                setValue('recovery_start_period', '');
-              }}
-            />
-          </Col>
-        )}
+        {/* Company Filter */}
+        <Col md={12}>
+          <RHFCompanyFilter
+            options={companies}
+            value={activeCompany}
+            onChange={(c) => {
+              const comp = typeof c === 'object' ? c?.target?.value : c;
+              setSelectedCompany(comp);
+              setValue('employee', '');
+              setValue('recovery_start_period', '');
+            }}
+          />
+        </Col>
 
         {/* Import from Emergency Advance Toggle */}
         <Col md={12}>
-          <div className="d-flex align-items-center justify-content-between p-2 rounded border bg-light-subtle">
-            <div>
-              <Form.Check
-                type="switch"
-                id="import-emergency-switch"
-                label={
-                  <span className="fw-medium fs-13">
-                    Import from Emergency Advance & Early Payouts
-                  </span>
-                }
-                checked={importMode}
-                onChange={handleImportToggle}
-              />
-              <div className="text-muted fs-11 ms-4 ps-1">
-                Import an existing un-migrated emergency record to populate advance details.
-              </div>
-            </div>
+          <div className="p-2 rounded border bg-light-subtle">
+            <RHFSwitch
+              name="import_emergency"
+              label="Import from Emergency Advance & Early Payouts"
+              description="Import an existing un-migrated emergency record to populate advance details."
+              className="mb-0"
+              onChange={handleImportToggle}
+            />
           </div>
         </Col>
 
         {/* Emergency Record Picker */}
-        {importMode && activeCompany && (
+        {watchedImportMode && activeCompany && (
           <Col md={12}>
             <ImportEmergencyRecordPicker
               companyId={activeCompany}

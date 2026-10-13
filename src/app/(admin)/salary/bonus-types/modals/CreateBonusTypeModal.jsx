@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import CrudModal from '@/components/crud/CrudModal';
 import {
+  RHFCompanyFilter,
   RHFTextInput,
   RHFCurrencyInput,
   RHFPercentInput,
@@ -15,7 +16,6 @@ import {
   RHFSwitch,
   RHFDropdown,
 } from '@/components/form/rhf';
-import CompanyFilter from '@/components/ui/CompanyFilter';
 import { bonusTypesApi } from '../utils/bonusTypesApi';
 import { bonusTypeSchema } from '../schemas/bonusTypeSchema';
 import { BONUS_TYPES_CONFIG } from '../config/module.config';
@@ -139,18 +139,9 @@ export default function CreateBonusTypeModal({
       submitLabel="Create Bonus Type"
     >
       <Row className="g-3">
-        {companies.length > 0 && (
-          <Col md={12}>
-            <CompanyFilter
-              options={companies}
-              value={currentCompany}
-              onChange={(e) => setValue('company', e.target.value, { shouldValidate: true })}
-              valueKey="id"
-              labelKey="name"
-              placeholder="Select Company"
-            />
-          </Col>
-        )}
+        <Col md={12}>
+          <RHFCompanyFilter options={companies} />
+        </Col>
 
         <Col md={12}>
           <RHFTextInput

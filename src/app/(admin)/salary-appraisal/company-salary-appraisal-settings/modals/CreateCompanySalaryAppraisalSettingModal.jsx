@@ -2,10 +2,10 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Row, Col, Spinner } from 'react-bootstrap';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CrudModal } from '@/components/crud/CrudModal';
-import { RHFDropdown, RHFNumberInput, RHFPercentInput } from '@/components/form/rhf';
+import { RHFCompanyFilter, RHFDropdown, RHFNumberInput, RHFPercentInput } from '@/components/form/rhf';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import {
   companySalaryAppraisalSettingsApi,
@@ -201,12 +201,13 @@ export default function CreateCompanySalaryAppraisalSettingModal({
       <Row className="g-3">
         {/* 1. Company Selection */}
         <Col md={12}>
-          <RHFDropdown
-            name="company"
-            label="Company"
-            placeholder="Select Company..."
-            options={companyOptions}
-            required
+          <RHFCompanyFilter
+            options={companies}
+            onChange={(c) => {
+              const comp = typeof c === 'object' ? c?.target?.value : c;
+              setValue('policy', '');
+              setValue('skip_employees', []);
+            }}
           />
         </Col>
 
@@ -260,22 +261,16 @@ export default function CreateCompanySalaryAppraisalSettingModal({
             Selected employees will be skipped during automatic appraisal runs for this company.
           </p>
 
-          <Controller
-            name="skip_employees"
-            control={form.control}
-            render={({ field }) => (
-              <SearchableCheckboxList
-                items={employeeItems}
-                selectedIds={field.value || []}
-                onChange={field.onChange}
-                onSearch={handleSearchEmployees}
-                onLoadMore={handleLoadMoreEmployees}
-                hasMore={employeesHasMore}
-                loadingMore={loadingMoreEmployees}
-                placeholder="Search employees by name or ID..."
-                listHeight={220}
-              />
-            )}
+          <SearchableCheckboxList
+            items={employeeItems}
+            selectedIds={selectedSkipEmployees}
+            onChange={(val) => setValue('skip_employees', val, { shouldValidate: true })}
+            onSearch={handleSearchEmployees}
+            onLoadMore={handleLoadMoreEmployees}
+            hasMore={employeesHasMore}
+            loadingMore={loadingMoreEmployees}
+            placeholder="Search employees by name or ID..."
+            listHeight={220}
           />
         </Col>
       </Row>

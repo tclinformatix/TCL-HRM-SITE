@@ -1,16 +1,17 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Form, Card } from 'react-bootstrap';
+import { Row, Col, Card } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 
 import CrudModal from '@/components/crud/CrudModal';
-import GlobalDropdown from '@/components/form/GlobalDropdown';
 import {
+  RHFDropdown,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFNumberInput,
+  RHFPercentInput,
   RHFTextarea,
 } from '@/components/form/rhf';
 import { editMyLoanSchema } from '../schemas/myLoanSchema';
@@ -162,26 +163,16 @@ export default function EditMyLoanModal({
       <Row className="g-3">
         {/* Loan Type Dropdown */}
         <Col md={12}>
-          <Form.Group>
-            <Form.Label>
-              Loan Type <span className="text-danger">*</span>
-            </Form.Label>
-            <GlobalDropdown
-              type="loan_type"
-              utilsApi={myLoanApi.getUtils}
-              companyId={companyId || record?.company_id}
-              requiresCompany={false}
-              value={watchedLoanType}
-              onChange={handleLoanTypeChange}
-              placeholder="Select Loan Type..."
-              isInvalid={Boolean(errors.loan_type)}
-            />
-            {errors.loan_type && (
-              <div className="text-danger mt-1 small fw-semibold">
-                {errors.loan_type.message}
-              </div>
-            )}
-          </Form.Group>
+          <RHFDropdown
+            name="loan_type"
+            label="Loan Type"
+            type="loan_type"
+            utilsApi={myLoanApi.getUtils}
+            companyId={companyId || record?.company_id}
+            placeholder="Select Loan Type..."
+            required
+            onValueChange={handleLoanTypeChange}
+          />
         </Col>
 
         {/* Loan Type Parameter Reference Card */}
@@ -269,18 +260,12 @@ export default function EditMyLoanModal({
 
         {/* Interest Rate (Pre-configured) */}
         <Col md={6}>
-          <Form.Group>
-            <Form.Label>Interest Rate (%)</Form.Label>
-            <Form.Control
-              type="number"
-              value={watchedInterestRate ?? 0}
-              disabled
-              className="bg-light"
-            />
-            <Form.Text className="text-muted">
-              Pre-configured by selected loan policy
-            </Form.Text>
-          </Form.Group>
+          <RHFPercentInput
+            name="interest_rate"
+            label="Interest Rate"
+            disabled
+            helperText="Pre-configured by selected loan policy"
+          />
         </Col>
 
         {/* Reason / Remarks */}

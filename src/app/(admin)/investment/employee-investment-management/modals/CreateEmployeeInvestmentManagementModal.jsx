@@ -1,19 +1,20 @@
 'use client';
 
 import React, { useMemo, useEffect, useState } from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import CrudModal from '@/components/crud/CrudModal';
 import {
+  RHFCompanyFilter,
   RHFDropdown,
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
+  RHFFileInput,
 } from '@/components/form/rhf';
-import CompanyFilter from '@/components/ui/CompanyFilter';
 import { employeeInvestmentManagementApi } from '../utils/employeeInvestmentManagementApi';
 import { employeeInvestmentSchema } from '../schemas/employeeInvestmentSchema';
 import { EMPLOYEE_INVESTMENT_CONFIG } from '../config/module.config';
@@ -32,7 +33,6 @@ export default function CreateEmployeeInvestmentManagementModal({
 }) {
   const queryClient = useQueryClient();
   const [selectedCompany, setSelectedCompany] = useState(companyId || preselectedCompany || '');
-  const [fileError, setFileError] = useState('');
 
   const activeCompany = selectedCompany || companyId || preselectedCompany;
 
@@ -122,22 +122,17 @@ export default function CreateEmployeeInvestmentManagementModal({
     >
       <Row className="g-3">
         {/* Company Selector */}
-        {companies.length > 0 && (
-          <Col md={12}>
-            <CompanyFilter
-              options={companies}
-              value={activeCompany}
-              onChange={(e) => {
-                const newCompany = e.target.value;
-                setSelectedCompany(newCompany);
-                setValue('employee', '');
-              }}
-              valueKey="id"
-              labelKey="name"
-              placeholder="Select Company"
-            />
-          </Col>
-        )}
+        <Col md={12}>
+          <RHFCompanyFilter
+            options={companies}
+            value={activeCompany}
+            onChange={(c) => {
+              const newCompany = typeof c === 'object' ? c?.target?.value : c;
+              setSelectedCompany(newCompany);
+              setValue('employee', '');
+            }}
+          />
+        </Col>
 
         {/* Employee Dropdown */}
         <Col md={12}>
@@ -215,30 +210,17 @@ export default function CreateEmployeeInvestmentManagementModal({
 
         {/* Supporting Document */}
         <Col md={12}>
-          <Form.Group>
-            <Form.Label className="fs-13 fw-semibold">
-              Supporting Document (Optional)
-            </Form.Label>
-            <input
-              type="file"
-              className={`form-control ${fileError ? 'is-invalid' : ''}`}
-              accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
-              onChange={(e) => {
-                const file = e.target.files?.[0] || null;
-                if (file && file.size > 10 * 1024 * 1024) {
-                  setFileError('File size must be less than 10MB.');
-                  setValue('investment_document', null);
-                  return;
-                }
-                setFileError('');
-                setValue('investment_document', file);
-              }}
-            />
-            {fileError && <div className="invalid-feedback d-block">{fileError}</div>}
-            <Form.Text className="text-muted fs-11">
-              Accepted formats: PDF, DOC, DOCX, PNG, JPG (Max 10MB)
-            </Form.Text>
-          </Form.Group>
+          <RHFFileInput
+            name="investment_document"
+            label="Supporting Document (Optional)"
+            accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+            helperText="Accepted formats: PDF, DOC, DOCX, PNG, JPG (Max 10MB)"
+            onChange={(file) => {
+              if (file && file.size > 10 * 1024 * 1024) {
+                showToast('File size must be less than 10MB.', 'danger');
+              }
+            }}
+          />
         </Col>
       </Row>
     </CrudModal>

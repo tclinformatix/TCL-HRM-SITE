@@ -14,6 +14,7 @@ export default function RHFSwitch({
   description,
   disabled = false,
   className = '',
+  onChange: customOnChange,
   ...rest
 }) {
   const formContext = useFormContext();
@@ -26,6 +27,13 @@ export default function RHFSwitch({
       render={({ field, fieldState: { error } }) => {
         const isInvalid = Boolean(error);
 
+        const handleChange = (e) => {
+          field.onChange(e.target.checked);
+          if (typeof customOnChange === 'function') {
+            customOnChange(e.target.checked, e);
+          }
+        };
+
         return (
           <Form.Group className={`rhf-switch mb-2 ${className}`}>
             <Form.Check
@@ -35,7 +43,7 @@ export default function RHFSwitch({
               checked={Boolean(field.value)}
               disabled={disabled}
               isInvalid={isInvalid}
-              onChange={(e) => field.onChange(e.target.checked)}
+              onChange={handleChange}
               {...rest}
             />
 
