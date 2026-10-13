@@ -88,46 +88,28 @@ export function useSalaryGradeTableConfig({
     () => [
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: can.view !== false,
         onClick: (row) => onView?.(row),
       },
       {
         key: 'edit',
-        label: 'Edit Grade',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
-        visible: (row) => (row?.can_edit !== false) && can.update !== false,
+        visibleWhen: (row) => row?.can_edit !== false,
         onClick: (row) => onEdit?.(row),
       },
       {
         key: 'clone',
-        label: 'Clone Grade',
-        icon: 'solar:copy-broken',
-        variant: 'soft-primary',
-        visible: can.create !== false,
         onClick: (row) => onClone?.(row),
       },
       {
         key: 'history',
-        label: 'Record Audit History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView !== false || can.auditViewModel !== false,
         onClick: (row) => onHistory?.(row),
       },
       {
         key: 'delete',
-        label: 'Delete Grade',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: (row) => (row?.can_delete !== false) && can.delete !== false,
+        visibleWhen: (row) => row?.can_delete !== false,
         onClick: (row) => onDelete?.(row),
       },
     ],
-    [can, onView, onEdit, onClone, onHistory, onDelete]
+    [onView, onEdit, onClone, onHistory, onDelete]
   );
 
   return { columns, actions };

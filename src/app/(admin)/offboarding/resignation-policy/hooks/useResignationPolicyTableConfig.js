@@ -78,37 +78,21 @@ export const useResignationPolicyTableConfig = ({
   const actions = useMemo(() => [
     {
       key: 'view',
-      label: 'View Details',
-      icon: 'solar:eye-broken',
-      variant: 'soft-info',
-      visible: can.view !== false,
       onClick: (row) => onView?.(row),
     },
     {
       key: 'edit',
-      label: 'Edit Policy',
-      icon: 'solar:pen-new-square-broken',
-      variant: 'soft-warning',
-      visible: can.update !== false,
       onClick: (row) => onEdit?.(row),
     },
     {
       key: 'history',
-      label: 'Record Audit History',
-      icon: 'solar:history-broken',
-      variant: 'soft-secondary',
-      visible: can.auditView !== false || can.auditViewModel !== false,
       onClick: (row) => onHistory?.(row),
     },
     {
       key: 'delete',
-      label: 'Delete Policy',
-      icon: 'solar:trash-bin-trash-broken',
-      variant: 'soft-danger',
-      visible: can.delete !== false,
       onClick: (row) => onDelete?.(row),
     },
-  ], [can, onView, onEdit, onDelete, onHistory]);
+  ], [onView, onEdit, onDelete, onHistory]);
 
   return { columns, actions };
 };

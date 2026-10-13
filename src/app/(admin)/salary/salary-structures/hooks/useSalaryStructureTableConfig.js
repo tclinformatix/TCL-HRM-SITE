@@ -163,19 +163,14 @@ export const useSalaryStructureTableConfig = ({
             // },
             {
                 key: 'clone',
-                label: 'Clone Structure',
-                icon: 'solar:copy-broken',
-                hidden: can && !can.create,
                 onClick: (row) => onClone?.(row),
             },
             {
                 key: 'history',
-                icon: 'solar:history-broken',
-                hidden: can && !can.auditView,
                 onClick: (row) => onHistory?.(row),
             },
         ],
-        [can, onView, onBreakdown, onValidate, onCompare, onClone, onHistory]
+        [onClone, onHistory]
     );
 
     return { columns, actions };

@@ -258,7 +258,7 @@ export const isActionVisible = (action, record, can, allActions = []) => {
     } else if (action.key === 'delete') {
       globalVisible = !!can.delete
     } else if (action.key === 'history') {
-      globalVisible = !!(can.auditView || can.auditViewModel)
+      globalVisible = !!can.auditView
     } else if (action.key === 'view') {
       globalVisible = !!can.view
     } else if (action.key === 'submit' || action.key === 'submitApproval') {

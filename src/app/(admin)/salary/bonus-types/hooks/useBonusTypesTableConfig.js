@@ -187,38 +187,24 @@ export function useBonusTypesTableConfig({
     () => [
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: can.view !== false,
         onClick: (row) => onView?.(row),
       },
       {
         key: 'edit',
-        label: 'Edit Bonus Type',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
-        visible: (row) => row?.can_edit !== false && can.update !== false,
+        visibleWhen: (row) => row?.can_edit !== false,
         onClick: (row) => onEdit?.(row),
       },
       {
         key: 'history',
-        label: 'Record Audit History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView !== false || can.auditViewModel !== false,
         onClick: (row) => onHistory?.(row),
       },
       {
         key: 'delete',
-        label: 'Delete Bonus Type',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: (row) => row?.can_delete !== false && can.delete !== false,
+        visibleWhen: (row) => row?.can_delete !== false,
         onClick: (row) => onDelete?.(row),
       },
     ],
-    [can, onView, onEdit, onHistory, onDelete]
+    [onView, onEdit, onHistory, onDelete]
   );
 
   return { columns, actions };

@@ -102,14 +102,10 @@ export const useEmployeeInvestmentRequestTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: can.view !== false,
         onClick: (row) => onView?.(row),
       },
     ],
-    [can, onView]
+    [onView]
   );
 
   return { columns, actions };
