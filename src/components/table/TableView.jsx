@@ -21,7 +21,7 @@ import { TableSkeletonRows } from '@/components/ui/skeleton/TableSkeleton'
 // ─────────────────────────────────────────────────────────────────────────────
 export const STANDARD_ACTIONS = {
   view: {
-    label: 'View',
+    label: 'View Details',
     icon: 'solar:eye-broken',
     variant: 'soft-info',
     iconColor: 'text-info',
