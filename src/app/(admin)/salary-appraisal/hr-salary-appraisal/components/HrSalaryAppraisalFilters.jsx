@@ -16,7 +16,6 @@ const HrSalaryAppraisalFilters = ({
     onFilterChange,
     onResetFilters,
     appraisalTypeOptions = [],
-    approvalStatusOptions = [],
     activeFilterCount = 0,
     appliedFilters = [],
     canCreate = false,
@@ -34,7 +33,7 @@ const HrSalaryAppraisalFilters = ({
 
     const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
     const appraisalTypeField = fields.find((f) => f.queryParamKey === 'appraisal_type');
-    const approvalStatusField = fields.find((f) => f.queryParamKey === 'approval_status');
+    const appliedStatusField = fields.find((f) => f.queryParamKey === 'is_applied');
 
     return (
         <FilterContainer
@@ -97,18 +96,14 @@ const HrSalaryAppraisalFilters = ({
                     />
                 </Col>
 
-                {/* 4. Approval Status Dropdown */}
+                {/* 4. Applied / Scheduled Dropdown */}
                 <Col xs={12} xl={3} lg={3} md={6}>
                     <UniversalSearchableDropdown
-                        label="Approval Status"
-                        options={
-                            approvalStatusOptions?.length
-                                ? approvalStatusOptions
-                                : approvalStatusField?.options || []
-                        }
-                        value={approvalStatusField ? approvalStatusField.value : ''}
-                        onChange={(e, payload) => onFilterChange('approval_status', e.target.value, payload)}
-                        placeholder="All Approval Statuses"
+                        label="Status"
+                        options={appliedStatusField?.options || []}
+                        value={appliedStatusField ? appliedStatusField.value : ''}
+                        onChange={(e, payload) => onFilterChange('is_applied', e.target.value, payload)}
+                        placeholder="All Statuses"
                         showIcon={false}
                         disabled={!company}
                         valueKey="value"

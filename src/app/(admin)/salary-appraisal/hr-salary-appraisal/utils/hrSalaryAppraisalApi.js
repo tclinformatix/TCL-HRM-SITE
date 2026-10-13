@@ -74,7 +74,7 @@ export const hrSalaryAppraisalApi = {
      * Filters:
      * - employee_id
      * - appraisal_type
-     * - approval_status
+     * - is_applied (true = applied, false = scheduled)
      * - search (name or employee id)
      */
     get: async ({

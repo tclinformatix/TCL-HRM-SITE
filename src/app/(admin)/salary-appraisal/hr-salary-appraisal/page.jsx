@@ -22,7 +22,7 @@ import CreateSalaryAppraisalModal from './modals/CreateSalaryAppraisalModal';
 import {
     EMPLOYEE_DROPDOWN_CONFIG,
     APPRAISAL_TYPE_DROPDOWN_CONFIG,
-    APPROVAL_STATUS_DROPDOWN_CONFIG,
+    APPLIED_STATUS_DROPDOWN_CONFIG,
 } from './utils/dropdownConfigs';
 
 const FEATURE_NAME = 'hr-salary-appraisal';
@@ -53,10 +53,9 @@ export default function HrSalaryAppraisalPage() {
         return res?.companies || [];
     });
 
-    // 3. Static Utilities (Appraisal types & Approval status)
+    // 3. Static Utilities (Appraisal types)
     const [staticUtils, setStaticUtils] = useState({
         appraisalTypeOptions: [],
-        approvalStatusOptions: [],
         rawAppraisalTypes: {},
     });
 
@@ -72,13 +71,8 @@ export default function HrSalaryAppraisalPage() {
                     value: val,
                     label: formatAppraisalType(val, lbl),
                 }));
-                const approvalStatusOptions = Object.entries(res?.approval_status || {}).map(([val, lbl]) => ({
-                    value: val,
-                    label: lbl,
-                }));
                 setStaticUtils({
                     appraisalTypeOptions,
-                    approvalStatusOptions,
                     rawAppraisalTypes: res?.appraisal_types || {},
                 });
             } catch (err) {
@@ -103,12 +97,9 @@ export default function HrSalaryAppraisalPage() {
                 ...APPRAISAL_TYPE_DROPDOWN_CONFIG,
                 options: staticUtils.appraisalTypeOptions,
             },
-            approval_status: {
-                ...APPROVAL_STATUS_DROPDOWN_CONFIG,
-                options: staticUtils.approvalStatusOptions,
-            },
+            is_applied: APPLIED_STATUS_DROPDOWN_CONFIG,
         }),
-        [company, staticUtils.appraisalTypeOptions, staticUtils.approvalStatusOptions]
+        [company, staticUtils.appraisalTypeOptions]
     );
 
     const {
@@ -245,7 +236,6 @@ export default function HrSalaryAppraisalPage() {
                             onFilterChange={handleFilterChange}
                             onResetFilters={handleClearFilters}
                             appraisalTypeOptions={staticUtils.appraisalTypeOptions}
-                            approvalStatusOptions={staticUtils.approvalStatusOptions}
                             activeFilterCount={activeFilterCount}
                             appliedFilters={appliedFilters}
                             canCreate={can.create}
