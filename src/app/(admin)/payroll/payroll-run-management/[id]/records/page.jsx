@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
-import { Card, CardBody, Spinner } from 'react-bootstrap';
+import { Card, CardBody, Spinner, Dropdown, Form } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -34,6 +34,26 @@ import { buildSummaryBreakdown } from '../../utils/summaryBreakdown';
 import * as XLSX from 'xlsx';
 import BulkUploadModal from '@/components/ui/BulkUploadModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+
+// Columns the user has hidden on the sheet, remembered per browser. The Employee Details
+// columns stay put: the sticky-column classes are assigned by position (first three).
+const HIDDEN_COLUMNS_STORAGE_KEY = 'payrollSpreadsheetHiddenColumns';
+const LOCKED_COLUMN_CATEGORIES = ['frozen_info'];
+
+const CATEGORY_LABELS = {
+    frozen_info: 'Employee Details',
+    info: 'General Information',
+    attendance: 'Attendance',
+    leave: 'Leave',
+    allowance: 'Allowances & Benefits (৳)',
+    attendance_deductions: 'Attendance Deductions (৳)',
+    arrears_owed: 'Outstanding Brought Forward (৳)',
+    other_deductions: 'Other Deductions (৳)',
+    // What this month is handing to the next one. It used to read
+    // "Outstanding This Month", which said the opposite: the shortfall is
+    // not owed in the month it arises, it is owed in the month after.
+    outstanding_this_month: 'Carried to Next Period (৳)'
+};
 
 const PayrollRunRecordsPage = () => {
     const params = useParams();
@@ -102,6 +122,33 @@ const PayrollRunRecordsPage = () => {
     const [saving, setSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedLocation, setSelectedLocation] = useState('');
+    const [hiddenColumns, setHiddenColumns] = useState([]);
+
+    useEffect(() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem(HIDDEN_COLUMNS_STORAGE_KEY) || '[]');
+            if (Array.isArray(saved)) setHiddenColumns(saved);
+        } catch {
+            // Storage unavailable or corrupt — show every column.
+        }
+    }, []);
+
+    const updateHiddenColumns = useCallback((next) => {
+        setHiddenColumns(next);
+        try {
+            localStorage.setItem(HIDDEN_COLUMNS_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+            // Not persisted; the choice still applies for this visit.
+        }
+    }, []);
+
+    const toggleColumn = useCallback((key) => {
+        updateHiddenColumns(
+            hiddenColumns.includes(key)
+                ? hiddenColumns.filter((k) => k !== key)
+                : [...hiddenColumns, key]
+        );
+    }, [hiddenColumns, updateHiddenColumns]);
     const [history, setHistory] = useState([]);
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [showChangesPanel, setShowChangesPanel] = useState(false);
@@ -838,7 +885,9 @@ const PayrollRunRecordsPage = () => {
         // The payroll location (salary, else working) — the same one bank advice and the
         // reports group by, so a location's head count here matches theirs.
         excelData.forEach(r => {
-            const location = r.employee_payroll_location || r.employee_working_location;
+            // Snapshotted on the record — no fallback to the employee's live working
+            // location, which would move past runs whenever someone is transferred.
+            const location = r.employee_payroll_location;
             if (location) {
                 locationsSet.add(location);
             }
@@ -856,7 +905,7 @@ const PayrollRunRecordsPage = () => {
     const filteredRecords = useMemo(() => {
         let rows = excelData;
         if (selectedLocation) {
-            rows = rows.filter(r => (r.employee_payroll_location || r.employee_working_location) === selectedLocation);
+            rows = rows.filter(r => r.employee_payroll_location === selectedLocation);
         }
         // The sheet holds the whole run for editing, so it is searched here — with the same
         // typo-tolerant rules the server uses ("toton" finds Tutan).
@@ -943,7 +992,7 @@ const PayrollRunRecordsPage = () => {
     }, [records]);
 
     // Resolve column layout dynamically from the spreadsheet hook configuration
-    const columns = usePayrollSpreadsheetConfig(dynamicKeys, {
+    const allColumns = usePayrollSpreadsheetConfig(dynamicKeys, {
         isApproved,
         formatOvertimeHours,
         handleShowOutstandingItems,
@@ -959,6 +1008,29 @@ const PayrollRunRecordsPage = () => {
         syncIssues,
         isCalculating
     });
+
+    // Everything below — headers, cells, keyboard navigation — works off the visible set.
+    const columns = useMemo(
+        () => allColumns.filter((col) => !hiddenColumns.includes(col.key)),
+        [allColumns, hiddenColumns]
+    );
+
+    // The column picker lists hideable columns under the same groups as the header row.
+    const columnPickerGroups = useMemo(() => {
+        const groups = [];
+        allColumns.forEach((col) => {
+            if (LOCKED_COLUMN_CATEGORIES.includes(col.category)) return;
+            const label = col.rowSpan === 2 ? col.header : (CATEGORY_LABELS[col.category] || col.category);
+            let group = groups[groups.length - 1];
+            if (!group || group.label !== label) {
+                group = { label, columns: [] };
+                groups.push(group);
+            }
+            group.columns.push(col);
+        });
+        return groups;
+    }, [allColumns]);
+    const hiddenColumnCount = allColumns.filter((col) => hiddenColumns.includes(col.key)).length;
 
     // Build two-row category header groups
     const categoryHeaders = useMemo(() => {
@@ -986,26 +1058,11 @@ const PayrollRunRecordsPage = () => {
                     j++;
                 }
 
-                const categoryLabels = {
-                    frozen_info: 'Employee Details',
-                    info: 'General Information',
-                    attendance: 'Attendance',
-                    leave: 'Leave',
-                    allowance: 'Allowances & Benefits (৳)',
-                    attendance_deductions: 'Attendance Deductions (৳)',
-                    arrears_owed: 'Outstanding Brought Forward (৳)',
-                    other_deductions: 'Other Deductions (৳)',
-                    // What this month is handing to the next one. It used to read
-                    // "Outstanding This Month", which said the opposite: the shortfall is
-                    // not owed in the month it arises, it is owed in the month after.
-                    outstanding_this_month: 'Carried to Next Period (৳)'
-                };
-
                 groups.push({
                     category: col.category,
                     colSpan,
                     rowSpan: 1,
-                    label: categoryLabels[col.category] || col.category,
+                    label: CATEGORY_LABELS[col.category] || col.category,
                     isSticky: col.isSticky,
                     stickyClass: col.category === 'frozen_info' ? 'sticky-hdr-group-1' : ''
                 });
@@ -1769,7 +1826,7 @@ const PayrollRunRecordsPage = () => {
             r.employee_name || '—',
             r.employee_department || '—',
             r.employee_designation || '—',
-            r.employee_payroll_location || r.employee_working_location || '—',
+            r.employee_payroll_location || '—',
             r.employee_joining_date || '—',
             parseFloat(r.base_salary) || 0,
             r.total_days_in_the_month ?? 0,
@@ -2685,6 +2742,51 @@ const PayrollRunRecordsPage = () => {
                                 />
                             </div>
                         )}
+
+                        {/* Fixed label so the toolbar keeps its geometry; the variant flags hidden columns. */}
+                        <Dropdown autoClose="outside" align="end" className="flex-shrink-0">
+                            <Dropdown.Toggle
+                                variant={hiddenColumnCount > 0 ? 'primary' : 'outline-secondary'}
+                                size="sm"
+                                title={hiddenColumnCount > 0 ? `${hiddenColumnCount} column(s) hidden` : 'Show or hide columns'}
+                            >
+                                <IconifyIcon icon="solar:eye-closed-broken" className="me-1" />
+                                Columns
+                            </Dropdown.Toggle>
+                            <Dropdown.Menu style={{ minWidth: '260px', maxHeight: '420px', overflowY: 'auto' }}>
+                                <div className="d-flex justify-content-between align-items-center px-3 pb-2 border-bottom">
+                                    <small className="text-muted fw-medium">
+                                        Show columns{hiddenColumnCount > 0 ? ` (${hiddenColumnCount} hidden)` : ''}
+                                    </small>
+                                    <button
+                                        type="button"
+                                        className="btn btn-link btn-sm p-0"
+                                        disabled={hiddenColumnCount === 0}
+                                        onClick={() => updateHiddenColumns([])}
+                                    >
+                                        Show all
+                                    </button>
+                                </div>
+                                {columnPickerGroups.map((group, gIdx) => (
+                                    <div key={`${group.label}-${gIdx}`} className="px-3 pt-2">
+                                        <div className="text-uppercase text-muted fw-semibold mb-1" style={{ fontSize: '10px', letterSpacing: '0.05em' }}>
+                                            {group.label}
+                                        </div>
+                                        {group.columns.map((col) => (
+                                            <Form.Check
+                                                key={col.key}
+                                                type="checkbox"
+                                                id={`sheet-col-${col.key}`}
+                                                label={col.header}
+                                                checked={!hiddenColumns.includes(col.key)}
+                                                onChange={() => toggleColumn(col.key)}
+                                                className="mb-1 small"
+                                            />
+                                        ))}
+                                    </div>
+                                ))}
+                            </Dropdown.Menu>
+                        </Dropdown>
 
                         {canAddEmployees && (
                             <AppButton
