@@ -428,7 +428,7 @@ export default function SalaryStructureDetailsPage() {
     historyApiFn: salaryStructureApi.getHistory,
     modelHistoryApiFn: salaryStructureApi.getModelHistory,
     record: details,
-    recordLabel: (row) => row?.structure_name || `Salary Structure #${row?.id}`,
+    recordLabel: (row) => row?.structure_name || 'Salary Structure',
     onDeleteSuccess: () => {
       router.push(SALARY_STRUCTURE_CONFIG.basePath);
     },

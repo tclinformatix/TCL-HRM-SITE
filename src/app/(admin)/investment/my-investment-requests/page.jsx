@@ -10,7 +10,7 @@ import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import useCrudList from '@/hooks/useCrudList';
 
 import { MY_INVESTMENT_CONFIG } from './config/module.config';
@@ -27,22 +27,18 @@ export default function MyInvestmentRequestsPage() {
   // 2. Authenticated Employee Profile & Company Context
   const { companyId } = useCurrentEmployee();
 
-  // 3. Universal CRUD List Engine (Employee self-service: requireCompany: false)
+  // 3. Universal CRUD List Engine (Employee self-service: requireCompany: false, record actions)
   const crud = useCrudList(MY_INVESTMENT_CONFIG, employeeInvestmentRequestApi, {
     requireCompany: false,
-  });
-
-  // 3. Modals & Actions
-  const createModal = useModal();
-  const recordActions = useRecordActions({
-    modelName: MY_INVESTMENT_CONFIG.modelName,
-    basePath: MY_INVESTMENT_CONFIG.basePath,
     recordLabel: (row) => row?.investment_type_display || 'Investment Request',
   });
 
+  // 4. Modals & Actions
+  const createModal = useModal();
+
   const { columns, actions } = useEmployeeInvestmentRequestTableConfig({
     can,
-    onView: recordActions.handleView,
+    onView: crud.handleView,
   });
 
   return (
@@ -70,7 +66,7 @@ export default function MyInvestmentRequestsPage() {
             columns={columns}
             actions={actions}
             can={can}
-            onRowClick={recordActions.handleView}
+            onRowClick={crud.handleView}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No investment requests found."
             {...crud.tableProps}
@@ -91,7 +87,7 @@ export default function MyInvestmentRequestsPage() {
       />
 
       {/* Global Action Modals */}
-      <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

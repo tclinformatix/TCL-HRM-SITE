@@ -9,7 +9,7 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import useCrudList from '@/hooks/useCrudList';
 
 import { BONUS_TYPES_CONFIG } from './config/module.config';
@@ -23,8 +23,10 @@ export default function BonusTypesPage() {
   // 1. Declarative RBAC Permissions (Single Source of Truth)
   const { loading: permissionsLoading, can } = useFeaturePermissions(BONUS_TYPES_CONFIG);
 
-  // 2. Universal CRUD List Engine (handles company, URL filters, pagination, TanStack Query)
-  const crud = useCrudList(BONUS_TYPES_CONFIG, bonusTypesApi);
+  // 2. Universal CRUD List Engine (handles company, URL filters, pagination, TanStack Query, record actions)
+  const crud = useCrudList(BONUS_TYPES_CONFIG, bonusTypesApi, {
+    recordLabel: (row) => row?.bonus_name || 'Bonus Type',
+  });
 
   // 3. Modals & Actions
   const createModal = useModal();
@@ -42,23 +44,12 @@ export default function BonusTypesPage() {
     editModal.show();
   };
 
-  const recordActions = useRecordActions({
-    modelName: BONUS_TYPES_CONFIG.modelName,
-    basePath: BONUS_TYPES_CONFIG.basePath,
-    selectedCompany: crud.company,
-    deleteApiFn: bonusTypesApi.delete,
-    historyApiFn: bonusTypesApi.getHistory,
-    modelHistoryApiFn: bonusTypesApi.getModelHistory,
-    recordLabel: (row) => row?.bonus_name || `Bonus #${row?.id}`,
-    onDeleteSuccess: crud.refetch,
-  });
-
   const { columns, actions } = useBonusTypesTableConfig({
     can,
     onView: handleOpenDetails,
     onEdit: handleOpenEdit,
-    onHistory: recordActions.recordHistoryModal.show,
-    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: crud.onRowHistory,
+    onDelete: crud.onDelete,
   });
 
   return (
@@ -78,7 +69,6 @@ export default function BonusTypesPage() {
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateClick={createModal.show}
-            onOpenHistory={recordActions.modelHistoryModal.show}
           />
 
           {/* Smart Table with in-modal details preview (isNavigation={false}) */}
@@ -127,7 +117,7 @@ export default function BonusTypesPage() {
       />
 
       {/* Global Action Modals (Delete Confirm, Record History & Model History) */}
-      <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

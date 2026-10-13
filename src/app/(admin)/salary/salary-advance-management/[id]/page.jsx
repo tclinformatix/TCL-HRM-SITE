@@ -117,9 +117,9 @@ export default function SalaryAdvanceDetailsPage() {
     selectedCompany: companyId || details?.company_id || details?.company,
     historyApiFn: salaryAdvanceApi.getHistory,
     recordLabel: (row) =>
-      row?.employee_details?.employee_full_name || row?.employee_name
-        ? `${row?.employee_details?.employee_full_name || row?.employee_name} (#${row?.id})`
-        : `#${row?.id}`,
+      row?.employee_details?.employee_full_name ||
+      row?.employee_name ||
+      'Salary Advance',
   });
 
   // 6. Universal Workflow Actions Hook

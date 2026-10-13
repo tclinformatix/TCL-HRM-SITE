@@ -10,7 +10,7 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import useCrudList from '@/hooks/useCrudList';
 
 import { RESIGNATION_POLICY_CONFIG } from './config/module.config';
@@ -25,35 +25,25 @@ export default function ResignationPolicyPage() {
   // 1. Declarative RBAC Permissions
   const { loading: permissionsLoading, can } = useFeaturePermissions(RESIGNATION_POLICY_CONFIG);
 
-  // 2. Universal CRUD List Engine (handles company, URL sync, pagination, TanStack Query)
-  const crud = useCrudList(RESIGNATION_POLICY_CONFIG, resignationPolicyApi);
+  // 2. Universal CRUD List Engine (handles company, URL sync, pagination, TanStack Query, recordActions)
+  const crud = useCrudList(RESIGNATION_POLICY_CONFIG, resignationPolicyApi, {
+    recordLabel: (row) => row?.notice_period_name || 'Resignation Policy',
+  });
 
   // 3. Modals & Actions
   const createModal = useModal();
   const editModal = useModal();
   const [selectedRecord, setSelectedRecord] = useState(null);
 
-  const recordActions = useRecordActions({
-    modelName: RESIGNATION_POLICY_CONFIG.modelName,
-    basePath: RESIGNATION_POLICY_CONFIG.basePath,
-    selectedCompany: crud.company,
-    urlCompanyKey: 'company_id',
-    deleteApiFn: resignationPolicyApi.delete,
-    historyApiFn: resignationPolicyApi.getHistory,
-    modelHistoryApiFn: resignationPolicyApi.getModelHistory,
-    recordLabel: (row) => row?.notice_period_name || `#${row?.id}`,
-    onDeleteSuccess: () => crud.refetch(),
-  });
-
   const { columns, actions } = useResignationPolicyTableConfig({
     can,
-    onView: recordActions.handleView,
+    onView: crud.handleView,
     onEdit: (row) => {
       setSelectedRecord(row);
       editModal.show();
     },
-    onDelete: recordActions.deleteConfirmModal.show,
-    onHistory: recordActions.recordHistoryModal.show,
+    onDelete: crud.onDelete,
+    onHistory: crud.onRowHistory,
   });
 
   return (
@@ -73,7 +63,6 @@ export default function ResignationPolicyPage() {
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateClick={createModal.show}
-            onOpenHistory={recordActions.modelHistoryModal.show}
           />
 
           {/* Smart Table with TanStack Query caching */}
@@ -83,7 +72,7 @@ export default function ResignationPolicyPage() {
             columns={columns}
             actions={actions}
             can={can}
-            onRowClick={recordActions.handleView}
+            onRowClick={crud.handleView}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No resignation policies found for the selected company."
             {...crud.tableProps}
@@ -110,7 +99,7 @@ export default function ResignationPolicyPage() {
       />
 
       {/* Global Action Modals (Delete Confirm, Record History & Model History) */}
-      <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

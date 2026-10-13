@@ -11,7 +11,7 @@ import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import useCrudList from '@/hooks/useCrudList';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import { showToast } from '@/utils/toast';
 
 import { COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG } from './config/module.config';
@@ -27,37 +27,23 @@ export default function CompanySalaryAppraisalSettingsPage() {
     COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG
   );
 
-  // 2. Standardized CRUD Listing Engine (TanStack Query, URL sync, Company caching)
+  // 2. Standardized CRUD Listing Engine (TanStack Query, URL sync, Company caching, record actions)
   const crud = useCrudList(
     COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG,
-    companySalaryAppraisalSettingsApi
+    companySalaryAppraisalSettingsApi,
+    {
+      recordLabel: (row) => row?.company_name || 'Salary Appraisal Setting',
+    }
   );
 
   // 3. Modals & Actions
   const createModal = useModal();
   const [submitting, setSubmitting] = useState(false);
 
-  const recordActions = useRecordActions({
-    modelName: COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.modelName,
-    basePath: COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.basePath,
-    selectedCompany: crud.company,
-    urlCompanyKey: 'company_id',
-    deleteApiFn: companySalaryAppraisalSettingsApi.delete,
-    historyApiFn: companySalaryAppraisalSettingsApi.getHistory,
-    modelHistoryApiFn: companySalaryAppraisalSettingsApi.getModelHistory,
-    recordLabel: (row) => row?.company_name || `Setting #${row?.id}`,
-    onDeleteSuccess: crud.refetch,
-  });
-
-  const handleView = (row) => {
-    if (!row?.id) return;
-    router.push(`${COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.basePath}/${row.id}`);
-  };
-
   const { columns, actions } = useCompanySalaryAppraisalSettingsTableConfig({
     can,
-    onView: handleView,
-    onHistory: recordActions.recordHistoryModal.show,
+    onView: crud.handleView,
+    onHistory: crud.onRowHistory,
   });
 
   const handleCreate = async (payload) => {
@@ -96,7 +82,6 @@ export default function CompanySalaryAppraisalSettingsPage() {
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateClick={createModal.show}
-            onOpenHistory={recordActions.modelHistoryModal.show}
           />
 
           {/* Smart Table with TanStack Query caching */}
@@ -106,7 +91,7 @@ export default function CompanySalaryAppraisalSettingsPage() {
             columns={columns}
             actions={actions}
             can={can}
-            onRowClick={handleView}
+            onRowClick={crud.handleView}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No salary appraisal settings found."
             {...crud.tableProps}
@@ -125,7 +110,7 @@ export default function CompanySalaryAppraisalSettingsPage() {
       />
 
       {/* Global Record History & Model History Modals */}
-      <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

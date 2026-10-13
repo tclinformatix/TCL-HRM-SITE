@@ -18,7 +18,7 @@ import { showToast } from '@/utils/toast';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import useCrudList from '@/hooks/useCrudList';
 import { useModal } from '@/hooks/useModalView';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import useRowSelection from '@/hooks/useRowSelection';
 import { makeSelectionColumn } from '@/components/table/SelectionColumn';
 import { advancePaymentSources } from '@/utils/paymentSourceApi';
@@ -42,20 +42,27 @@ export default function SalaryAdvanceManagementPage() {
     SALARY_ADVANCE_MANAGEMENT_CONFIG
   );
 
-  // 2. Standardized Crud List Engine
-  const crud = useCrudList(SALARY_ADVANCE_MANAGEMENT_CONFIG, salaryAdvanceApi, {
-    defaultPageSize: 10,
-    extraFilterKeys: ['start_date', 'end_date'],
-  });
-
-  const salaryAdvances = crud.records;
-  const company = crud.company;
-
-  // 3. Analytics & Overview States
+  // 2. Analytics & Overview States
   const [showOverview, setShowOverview] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [statsLoading, setStatsLoading] = useState(false);
   const [statistics, setStatistics] = useState(null);
+
+  // 3. Standardized Crud List Engine (handles company, URL filters, pagination, TanStack Query, record actions)
+  const crud = useCrudList(SALARY_ADVANCE_MANAGEMENT_CONFIG, salaryAdvanceApi, {
+    defaultPageSize: 10,
+    extraFilterKeys: ['start_date', 'end_date'],
+    recordLabel: (row) =>
+      row?.employee_details?.employee_full_name ||
+      row?.employee_name ||
+      'Salary Advance',
+    onDeleteSuccess: () => {
+      if (showStats) fetchStatistics();
+    },
+  });
+
+  const salaryAdvances = crud.records;
+  const company = crud.company;
 
   const hasPayPeriod = Boolean(crud.filterValues?.pay_period_id);
 
@@ -83,25 +90,7 @@ export default function SalaryAdvanceManagementPage() {
     }
   }, [showStats, hasPayPeriod, fetchStatistics]);
 
-  // 4. Record Actions & Delete Handlers
-  const recordActions = useRecordActions({
-    modelName: SALARY_ADVANCE_MANAGEMENT_CONFIG.modelName,
-    basePath: SALARY_ADVANCE_MANAGEMENT_CONFIG.basePath,
-    selectedCompany: company,
-    deleteApiFn: salaryAdvanceApi.delete,
-    historyApiFn: salaryAdvanceApi.getHistory,
-    modelHistoryApiFn: salaryAdvanceApi.getHistory,
-    recordLabel: (row) =>
-      row?.employee_details?.employee_full_name || row?.employee_name
-        ? `${row?.employee_details?.employee_full_name || row?.employee_name} (${row?.employee_details?.employee_id || row?.employee_id || row?.id})`
-        : `#${row.id}`,
-    onDeleteSuccess: () => {
-      crud.refetch();
-      if (showStats) fetchStatistics();
-    },
-  });
-
-  // 5. Create & Form States
+  // 4. Create & Form States
   const [submitting, setSubmitting] = useState(false);
   const [formErrors, setFormErrors] = useState({});
   const createModal = useModal();
@@ -143,11 +132,11 @@ export default function SalaryAdvanceManagementPage() {
     [router, company]
   );
 
-  // 6. Table Configuration Hook
+  // 5. Table Configuration Hook
   const { columns, actions } = useSalaryAdvanceTableConfig({
-    onView: recordActions.handleView,
-    onDelete: recordActions.deleteConfirmModal.show,
-    onHistory: recordActions.recordHistoryModal.show,
+    onView: crud.handleView,
+    onDelete: crud.onDelete,
+    onHistory: crud.onRowHistory,
     can,
   });
 
@@ -221,7 +210,6 @@ export default function SalaryAdvanceManagementPage() {
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateClick={createModal.show}
-            onOpenHistory={recordActions.modelHistoryModal.show}
             canExport={can.export}
             onExportClick={() =>
               router.push(
@@ -282,7 +270,7 @@ export default function SalaryAdvanceManagementPage() {
             columns={selectionColumns}
             actions={actions}
             can={can}
-            onRowClick={recordActions.handleView}
+            onRowClick={crud.handleView}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No salary advances found."
             {...crud.tableProps}
@@ -351,7 +339,7 @@ export default function SalaryAdvanceManagementPage() {
       />
 
       {/* Global Record History & Model History Modals */}
-      <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

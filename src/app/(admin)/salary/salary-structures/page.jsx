@@ -8,7 +8,7 @@ import PageTitle from '@/components/ui/PageTitle';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import useCrudList from '@/hooks/useCrudList';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import SmoothCollapse from '@/components/ui/SmoothCollapse';
@@ -33,8 +33,11 @@ export default function SalaryStructuresPage() {
   // 1. RBAC Permissions via module config (Single Source of Truth)
   const { loading: permissionsLoading, can } = useFeaturePermissions(SALARY_STRUCTURE_CONFIG);
 
-  // 2. Standardized CRUD List Hook (TanStack Query, dynamic URL filters, company sync)
-  const crud = useCrudList(SALARY_STRUCTURE_CONFIG, salaryStructureApi);
+  // 2. Standardized CRUD List Hook (TanStack Query, dynamic URL filters, company sync, record actions)
+  const crud = useCrudList(SALARY_STRUCTURE_CONFIG, salaryStructureApi, {
+    recordLabel: (row) => row?.structure_name || 'Salary Structure',
+    onDeleteSuccess: () => reloadSummary(),
+  });
   const { company, companyLoading, records, refetch } = crud;
 
   // 3. Modals & Action States
@@ -101,21 +104,6 @@ export default function SalaryStructuresPage() {
     };
   }, [company]);
 
-  // 5. Standard Record Actions (Audit History, Model History, Deletion)
-  const recordActions = useRecordActions({
-    modelName: SALARY_STRUCTURE_CONFIG.modelName,
-    basePath: SALARY_STRUCTURE_CONFIG.basePath,
-    selectedCompany: company,
-    deleteApiFn: salaryStructureApi.delete,
-    historyApiFn: salaryStructureApi.getHistory,
-    modelHistoryApiFn: salaryStructureApi.getModelHistory,
-    recordLabel: (row) => row?.structure_name || `Salary Structure #${row?.id}`,
-    onDeleteSuccess: () => {
-      refetch();
-      reloadSummary();
-    },
-  });
-
   const handleCloneClick = (row) => {
     setSelectedStructureToClone(row);
     cloneModal.show();
@@ -141,15 +129,16 @@ export default function SalaryStructuresPage() {
     compareModal.show();
   };
 
-  // 6. Declarative Table Configuration
+  // 5. Declarative Table Configuration
   const { columns, actions } = useSalaryStructureTableConfig({
     can,
-    onView: (row) => router.push(`/salary/salary-structures/${row.id}`),
+    onView: crud.handleView,
     onBreakdown: handleBreakdownClick,
     onValidate: handleValidateClick,
     onCompare: handleCompareClick,
     onClone: handleCloneClick,
-    onHistory: recordActions.recordHistoryModal.show,
+    onHistory: crud.onRowHistory,
+    onDelete: crud.onDelete,
   });
 
   // 7. Create Handler
@@ -212,7 +201,6 @@ export default function SalaryStructuresPage() {
               canCreate={can.create}
               canAuditViewModel={can.auditViewModel}
               onCreateClick={createModal.show}
-              onOpenHistory={recordActions.modelHistoryModal.show}
               preActions={
                 <AnalyticsButton
                   show={showSummary}
@@ -254,7 +242,7 @@ export default function SalaryStructuresPage() {
               columns={columns}
               actions={actions}
               can={can}
-              onRowClick={(row) => router.push(`/salary/salary-structures/${row.id}`)}
+              onRowClick={crud.handleView}
               title="Salary Structures"
               titleIcon="solar:bill-list-broken"
             />
@@ -317,7 +305,7 @@ export default function SalaryStructuresPage() {
         />
 
         {/* Global Delete Confirm & History Modals */}
-        <ModuleActionModals recordActions={recordActions} />
+        <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

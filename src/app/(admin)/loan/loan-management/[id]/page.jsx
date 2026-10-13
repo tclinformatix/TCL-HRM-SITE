@@ -143,9 +143,8 @@ export default function LoanDetailsPage() {
     modelHistoryApiFn: loanApi.getHistory,
     record: details,
     recordLabel: (row) =>
-      row?.employee_details?.employee_full_name
-        ? `${row.employee_details.employee_full_name} (${row.employee_details.employee_id})`
-        : `#${row?.id || requestId}`,
+      row?.employee_details?.employee_full_name ||
+      'Loan Request',
     onDeleteSuccess: () => {
       router.push(fallbackUrl);
     },

@@ -9,7 +9,7 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import useCrudList from '@/hooks/useCrudList';
 
 import { TERMINATION_CONFIG } from './config/module.config';
@@ -23,25 +23,19 @@ export default function EmployeeTerminationManagementPage() {
   // 1. Declarative RBAC Permissions
   const { loading: permissionsLoading, can } = useFeaturePermissions(TERMINATION_CONFIG);
 
-  // 2. Universal CRUD List Engine (handles company, URL filters, pagination, TanStack Query)
-  const crud = useCrudList(TERMINATION_CONFIG, terminationApi);
-
-  // 3. Modals & Actions
-  const createModal = useModal();
-  const recordActions = useRecordActions({
-    modelName: TERMINATION_CONFIG.modelName,
-    basePath: TERMINATION_CONFIG.basePath,
-    selectedCompany: crud.company,
-    historyApiFn: terminationApi.getHistory,
-    modelHistoryApiFn: terminationApi.getModelHistory,
+  // 2. Universal CRUD List Engine (handles company, URL filters, pagination, TanStack Query, recordActions)
+  const crud = useCrudList(TERMINATION_CONFIG, terminationApi, {
     recordLabel: (row) =>
       row?.employee_details?.employee_full_name || row?.employee_details?.name || 'Termination Record',
   });
 
+  // 3. Modals & Actions
+  const createModal = useModal();
+
   const { columns, actions } = useTerminationTableConfig({
     can,
-    onView: recordActions.handleView,
-    onHistory: recordActions.recordHistoryModal.show,
+    onView: crud.handleView,
+    onHistory: crud.onRowHistory,
   });
 
   return (
@@ -61,7 +55,6 @@ export default function EmployeeTerminationManagementPage() {
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateClick={createModal.show}
-            onOpenHistory={recordActions.modelHistoryModal.show}
           />
 
           {/* Smart Table with flicker-free TanStack Query data */}
@@ -71,7 +64,7 @@ export default function EmployeeTerminationManagementPage() {
             columns={columns}
             actions={actions}
             can={can}
-            onRowClick={recordActions.handleView}
+            onRowClick={crud.handleView}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No termination records found."
             {...crud.tableProps}
@@ -95,7 +88,7 @@ export default function EmployeeTerminationManagementPage() {
       />
 
       {/* Global Action Modals (Record History & Model History) */}
-      <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

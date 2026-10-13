@@ -9,7 +9,7 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import useCrudList from '@/hooks/useCrudList';
 
 import { EMPLOYEE_INVESTMENT_CONFIG } from './config/module.config';
@@ -23,27 +23,25 @@ export default function EmployeeInvestmentManagementPage() {
   // 1. Declarative RBAC Permissions (Single Source of Truth)
   const { loading: permissionsLoading, can } = useFeaturePermissions(EMPLOYEE_INVESTMENT_CONFIG);
 
-  // 2. Universal CRUD List Engine (handles company, URL filters, pagination, TanStack Query)
-  const crud = useCrudList(EMPLOYEE_INVESTMENT_CONFIG, employeeInvestmentManagementApi);
+  // 2. Universal CRUD List Engine (handles company, URL filters, pagination, TanStack Query, record actions)
+  const crud = useCrudList(
+    EMPLOYEE_INVESTMENT_CONFIG,
+    employeeInvestmentManagementApi,
+    {
+      recordLabel: (row) =>
+        row?.employee_details?.employee_full_name
+          ? `${row.employee_details.employee_full_name} (${row.investment_type_display || row.investment_type || 'Investment'})`
+          : 'Employee Investment',
+    }
+  );
 
   // 3. Modals & Actions
   const createModal = useModal();
-  const recordActions = useRecordActions({
-    modelName: EMPLOYEE_INVESTMENT_CONFIG.modelName,
-    basePath: EMPLOYEE_INVESTMENT_CONFIG.basePath,
-    selectedCompany: crud.company,
-    historyApiFn: employeeInvestmentManagementApi.getHistory,
-    modelHistoryApiFn: employeeInvestmentManagementApi.getModelHistory,
-    recordLabel: (row) =>
-      row?.employee_details?.employee_full_name
-        ? `${row.employee_details.employee_full_name} (${row.investment_type_display || row.investment_type || 'Investment'})`
-        : 'Employee Investment',
-  });
 
   const { columns, actions } = useEmployeeInvestmentManagementTableConfig({
     can,
-    onView: recordActions.handleView,
-    onHistory: recordActions.recordHistoryModal.show,
+    onView: crud.handleView,
+    onHistory: crud.onRowHistory,
   });
 
   return (
@@ -63,7 +61,6 @@ export default function EmployeeInvestmentManagementPage() {
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateClick={createModal.show}
-            onOpenHistory={recordActions.modelHistoryModal.show}
           />
 
           {/* Smart Table with flicker-free TanStack Query data */}
@@ -73,7 +70,7 @@ export default function EmployeeInvestmentManagementPage() {
             columns={columns}
             actions={actions}
             can={can}
-            onRowClick={recordActions.handleView}
+            onRowClick={crud.handleView}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No investment declarations found."
             {...crud.tableProps}
@@ -95,7 +92,7 @@ export default function EmployeeInvestmentManagementPage() {
       />
 
       {/* Global Action Modals (Record History & Model History) */}
-      <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

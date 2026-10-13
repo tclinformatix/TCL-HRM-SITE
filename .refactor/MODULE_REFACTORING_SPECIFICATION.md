@@ -316,16 +316,18 @@ export default function CreateMyModuleModal({ show, onHide, companyId, onSuccess
 ```jsx
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
+import { Row, Col } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+
 import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
-import AppButton from '@/components/ui/AppButton';
 import SmartTableSection from '@/components/table/SmartTableSection';
-import { useFeaturePermissions } from '@/context/PermissionsStore';
+import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
+import useCrudList from '@/hooks/useCrudList';
 
 import { MY_MODULE_CONFIG } from './config/module.config';
 import { myModuleApi } from './utils/myModuleApi';
@@ -335,67 +337,77 @@ import EditMyModuleModal from './modals/EditMyModuleModal';
 
 export default function MyModuleListPage() {
   const router = useRouter();
+
+  // 1. RBAC Permissions
   const { loading: permissionsLoading, can } = useFeaturePermissions(MY_MODULE_CONFIG);
 
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [selectedRecord, setSelectedRecord] = useState(null);
+  // 2. Universal CRUD list engine (URL sync, filter mapping, pagination, TanStack Query, recordActions)
+  const crud = useCrudList(MY_MODULE_CONFIG, myModuleApi, {
+    recordLabel: (row) => row?.title || 'Record',
+  });
 
+  // 3. Modals & Actions
   const createModal = useModal();
   const editModal = useModal();
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: [MY_MODULE_CONFIG.queryKey, page, pageSize],
-    queryFn: () => myModuleApi.get({ page, page_size: pageSize }),
-    enabled: can?.view !== false,
-  });
-
-  const recordActions = useRecordActions({
-    modelName: MY_MODULE_CONFIG.modelName,
-    basePath: MY_MODULE_CONFIG.basePath,
-    historyApiFn: myModuleApi.getHistory,
-  });
-
-  const { columns, actionItems } = useMyModuleTableConfig({
+  const { columns, actions } = useMyModuleTableConfig({
     can,
-    onEdit: (row) => { setSelectedRecord(row); editModal.show(); },
-    onSubmit: async (row) => { await myModuleApi.submit(row.id); refetch(); },
-    onCancel: async (row) => { await myModuleApi.cancel(row.id); refetch(); },
-    onViewHistory: (id) => recordActions.recordHistoryModal.show(id),
+    onView: crud.handleView,
+    onEdit: (row) => editModal.show(row),
+    onDelete: crud.onDelete,
+    onHistory: crud.onRowHistory,
   });
 
   return (
     <ModuleGuard
       config={MY_MODULE_CONFIG}
       can={can}
-      loading={permissionsLoading}
-      apiError={error}
+      loading={permissionsLoading || crud.companyLoading}
+      apiError={crud.apiError}
     >
-      <div className="d-flex align-items-center justify-content-between mb-3">
-        <PageTitle title={MY_MODULE_CONFIG.title} />
-        {can?.create && (
-          <AppButton variant="primary" icon="solar:add-circle-broken" onClick={createModal.show}>
-            Create New
-          </AppButton>
-        )}
-      </div>
+      <PageTitle title={MY_MODULE_CONFIG.title} />
 
-      <SmartTableSection
-        columns={columns}
-        data={data?.results || []}
-        loading={isLoading}
-        actionItems={actionItems}
-        totalRecords={data?.count || 0}
-        currentPage={page}
-        pageSize={pageSize}
-        onPageChange={setPage}
-        onPageSizeChange={setPageSize}
-        onRowClick={(row) => router.push(`${MY_MODULE_CONFIG.basePath}/${row.id}`)}
+      <Row>
+        <Col xl={12}>
+          {/* Declarative Filter Bar (onOpenHistory automatically passed via crud.filterProps) */}
+          <CrudFilterBar
+            {...crud.filterProps}
+            canCreate={can.create}
+            canAuditViewModel={can.auditViewModel}
+            onCreateClick={createModal.show}
+          />
+
+          {/* Table with flicker-free TanStack Query cache & standard action defaults */}
+          <SmartTableSection
+            title={MY_MODULE_CONFIG.title}
+            columns={columns}
+            actions={actions}
+            can={can}
+            onRowClick={crud.handleView}
+            {...crud.tableProps}
+          />
+        </Col>
+      </Row>
+
+      <CreateMyModuleModal
+        show={createModal.open}
+        onHide={createModal.hide}
+        companies={crud.companies}
+        preselectedCompany={crud.company}
+        onSuccess={crud.refetch}
       />
 
-      <CreateMyModuleModal show={createModal.open} onHide={createModal.hide} api={myModuleApi} onSuccess={refetch} />
-      <EditMyModuleModal show={editModal.open} onHide={editModal.hide} record={selectedRecord} api={myModuleApi} onSuccess={refetch} />
-      <ModuleActionModals recordActions={recordActions} />
+      <EditMyModuleModal
+        show={editModal.open}
+        onHide={editModal.hide}
+        record={editModal.data}
+        companies={crud.companies}
+        preselectedCompany={crud.company}
+        onSuccess={crud.refetch}
+      />
+
+      {/* Audit History & Delete Modals managed by crud.recordActions */}
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }
@@ -509,7 +521,7 @@ export default function MyModuleDetailsPage() {
     <DetailsStateGuard config={MY_MODULE_CONFIG} can={can} permissionsLoading={permissionsLoading} dataLoading={isLoading} record={details} error={error}>
       <DetailsHeader
         title={details?.title || 'Record Details'}
-        subtitle={`${MY_MODULE_CONFIG.title} • #${recordId}`}
+        subtitle={MY_MODULE_CONFIG.title}
         status={details?.status_display}
         backUrl={MY_MODULE_CONFIG.basePath}
         actions={['approve', 'reject', 'edit', 'submit', 'cancel', 'history']}

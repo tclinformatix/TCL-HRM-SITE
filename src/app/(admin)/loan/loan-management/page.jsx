@@ -18,7 +18,7 @@ import { showToast } from '@/utils/toast';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import useCrudList from '@/hooks/useCrudList';
 import { useModal } from '@/hooks/useModalView';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import useRowSelection from '@/hooks/useRowSelection';
 import { makeSelectionColumn } from '@/components/table/SelectionColumn';
 import { loanPaymentSources } from '@/utils/paymentSourceApi';
@@ -40,20 +40,26 @@ export default function LoanManagementPage() {
   // 1. Unified RBAC Permissions Store
   const { loading: permissionsLoading, can } = useFeaturePermissions(LOAN_MANAGEMENT_CONFIG);
 
-  // 2. Standardized Crud List Engine
-  const crud = useCrudList(LOAN_MANAGEMENT_CONFIG, loanApi, {
-    defaultPageSize: 10,
-    extraFilterKeys: ['start_date', 'end_date'],
-  });
-
-  const loans = crud.records;
-  const company = crud.company;
-
-  // 3. Analytics & Overview States
+  // 2. Analytics & Overview States
   const [showOverview, setShowOverview] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [statsLoading, setStatsLoading] = useState(false);
   const [statistics, setStatistics] = useState(null);
+
+  // 3. Standardized Crud List Engine (handles company, URL filters, pagination, TanStack Query, record actions)
+  const crud = useCrudList(LOAN_MANAGEMENT_CONFIG, loanApi, {
+    defaultPageSize: 10,
+    extraFilterKeys: ['start_date', 'end_date'],
+    recordLabel: (row) =>
+      row?.employee_details?.employee_full_name ||
+      'Loan Request',
+    onDeleteSuccess: () => {
+      if (showStats) fetchStatistics();
+    },
+  });
+
+  const loans = crud.records;
+  const company = crud.company;
 
   const hasPayPeriod = Boolean(crud.filterValues?.pay_period_id);
 
@@ -81,30 +87,11 @@ export default function LoanManagementPage() {
     }
   }, [showStats, hasPayPeriod, fetchStatistics]);
 
-  // 4. Record Actions & Delete Handlers
-  const recordActions = useRecordActions({
-    modelName: LOAN_MANAGEMENT_CONFIG.modelName,
-    basePath: LOAN_MANAGEMENT_CONFIG.basePath,
-    selectedCompany: company,
-    deleteApiFn: loanApi.delete,
-    historyApiFn: loanApi.getHistory,
-    modelHistoryApiFn: loanApi.getHistory,
-    recordLabel: (row) =>
-      row?.employee_details?.employee_full_name
-        ? `${row.employee_details.employee_full_name} (${row.employee_details.employee_id})`
-        : `#${row.id}`,
-    onDeleteSuccess: () => {
-      crud.refetch();
-      if (showStats) fetchStatistics();
-    },
-  });
-
-  // 5. Table Configuration Hook
+  // 4. Table Configuration Hook
   const { columns, actions } = useLoanTableConfig({
-    onView: (row) =>
-      router.push(`${LOAN_MANAGEMENT_CONFIG.basePath}/${row.id}?company_id=${company}`),
-    onDelete: recordActions.deleteConfirmModal.show,
-    onHistory: recordActions.recordHistoryModal.show,
+    onView: crud.handleView,
+    onDelete: crud.onDelete,
+    onHistory: crud.onRowHistory,
   });
 
   // 6. Bulk Disburse Row Selection
@@ -189,7 +176,6 @@ export default function LoanManagementPage() {
             canCreate={can?.create}
             canAuditViewModel={can?.auditViewModel}
             onCreateClick={createModal.show}
-            onOpenHistory={recordActions.modelHistoryModal.show}
             extraFilters={
               <>
                 <Col xs={12} xl={2} lg={3} md={6}>
@@ -288,9 +274,7 @@ export default function LoanManagementPage() {
             columns={selectionColumns}
             actions={actions}
             can={can}
-            onRowClick={(row) =>
-              router.push(`${LOAN_MANAGEMENT_CONFIG.basePath}/${row.id}?company_id=${company}`)
-            }
+            onRowClick={crud.handleView}
             title="Loan Requests"
             titleIcon="solar:hand-stars-broken"
             className="mt-3"
@@ -357,7 +341,7 @@ export default function LoanManagementPage() {
         formErrors={formErrors}
       />
 
-      <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

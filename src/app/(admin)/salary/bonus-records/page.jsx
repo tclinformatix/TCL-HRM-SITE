@@ -9,7 +9,7 @@ import PageTitle from '@/components/ui/PageTitle';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import useCrudList from '@/hooks/useCrudList';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
@@ -34,22 +34,27 @@ export default function BonusRecordsPage() {
   const { loading: permissionsLoading, can } = useFeaturePermissions(BONUS_RECORD_CONFIG);
 
   // 2. Standardized CRUD Listing Hook
+  const crud = useCrudList(BONUS_RECORD_CONFIG, bonusRecordsApi, {
+    extraFilterKeys: ['bonus_date_from', 'bonus_date_to'],
+    recordLabel: (row) =>
+      row?.employee_details?.employee_full_name ||
+      row?.employee_full_name ||
+      row?.employee ||
+      'Bonus Record',
+  });
+
   const {
     company,
     companies,
     companyLoading,
     records,
-    pagination,
-    tableLoading,
     apiError,
     refetch,
     filterValues,
     handleFilterChange,
     filterProps,
     tableProps,
-  } = useCrudList(BONUS_RECORD_CONFIG, bonusRecordsApi, {
-    extraFilterKeys: ['bonus_date_from', 'bonus_date_to'],
-  });
+  } = crud;
 
   // 3. Modals
   const createModal = useModal();
@@ -58,28 +63,11 @@ export default function BonusRecordsPage() {
   const bulkActionModal = useModal();
   const [bulkActionType, setBulkActionType] = useState('approve'); // 'approve' | 'reject'
 
-  // 4. Record Actions Orchestrator (Details Navigation, History)
-  const recordActions = useRecordActions({
-    modelName: BONUS_RECORD_CONFIG.modelName,
-    basePath: BONUS_RECORD_CONFIG.basePath,
-    selectedCompany: company,
-    urlCompanyKey: 'company_id',
-    deleteApiFn: bonusRecordsApi.delete,
-    historyApiFn: bonusRecordsApi.getHistory,
-    modelHistoryApiFn: bonusRecordsApi.getModelHistory,
-    recordLabel: (row) =>
-      row?.employee_details?.employee_full_name ||
-      row?.employee_full_name ||
-      row?.employee ||
-      'Bonus Record',
-    onDeleteSuccess: refetch,
-  });
-
-  // 5. Table Columns & Row Actions
+  // 4. Table Columns & Row Actions
   const { columns, actions } = useBonusRecordsTableConfig({
     can,
-    onView: recordActions.handleView,
-    onHistory: recordActions.recordHistoryModal.show,
+    onView: crud.handleView,
+    onHistory: crud.onRowHistory,
   });
 
   // 6. Multi-Select for Pending Records (Bulk Approve / Reject)
@@ -124,7 +112,6 @@ export default function BonusRecordsPage() {
               canCreate={can.create}
               canAuditViewModel={can.auditViewModel}
               onCreateClick={createModal.show}
-              onOpenHistory={recordActions.modelHistoryModal.show}
               extraFilters={
                 <>
                   <Col xs={12} sm={6} md={3} lg={2}>
@@ -161,7 +148,7 @@ export default function BonusRecordsPage() {
               columns={selectionColumns}
               actions={actions}
               can={can}
-              onRowClick={recordActions.handleView}
+              onRowClick={crud.handleView}
               isNavigation={true}
               searchActions={
                 company && canBulkDecide ? (
@@ -257,7 +244,7 @@ export default function BonusRecordsPage() {
         />
 
         {/* Global Model and Row History Modals */}
-        <ModuleActionModals recordActions={recordActions} />
+        <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

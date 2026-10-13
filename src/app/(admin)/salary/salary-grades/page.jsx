@@ -9,7 +9,7 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import useCrudList from '@/hooks/useCrudList';
 
 import { SALARY_GRADE_CONFIG } from './config/module.config';
@@ -24,9 +24,10 @@ export default function SalaryGradesPage() {
   // 1. Declarative RBAC Permissions (Single Source of Truth)
   const { loading: permissionsLoading, can } = useFeaturePermissions(SALARY_GRADE_CONFIG);
 
-  // 2. Universal CRUD List Engine (handles company, URL filters, pagination, TanStack Query)
+  // 2. Universal CRUD List Engine (handles company, URL filters, pagination, TanStack Query, record actions)
   const crud = useCrudList(SALARY_GRADE_CONFIG, salaryGradeApi, {
     extraFilterKeys: ['min_salary', 'max_salary'],
+    recordLabel: (row) => row?.grade_name || 'Salary Grade',
   });
 
   // 3. Modals & Actions
@@ -51,24 +52,13 @@ export default function SalaryGradesPage() {
     cloneModal.show();
   };
 
-  const recordActions = useRecordActions({
-    modelName: SALARY_GRADE_CONFIG.modelName,
-    basePath: SALARY_GRADE_CONFIG.basePath,
-    selectedCompany: crud.company,
-    deleteApiFn: salaryGradeApi.delete,
-    historyApiFn: salaryGradeApi.getHistory,
-    modelHistoryApiFn: salaryGradeApi.getModelHistory,
-    recordLabel: (row) => row?.grade_name || `Salary Grade #${row?.id}`,
-    onDeleteSuccess: crud.refetch,
-  });
-
   const { columns, actions } = useSalaryGradeTableConfig({
     can,
     onView: handleOpenDetails,
     onEdit: handleOpenEdit,
     onClone: handleOpenClone,
-    onHistory: recordActions.recordHistoryModal.show,
-    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: crud.onRowHistory,
+    onDelete: crud.onDelete,
   });
 
   // 4. Debounced inputs for custom numeric filters (Min / Max Salary)
@@ -148,7 +138,6 @@ export default function SalaryGradesPage() {
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateClick={createModal.show}
-            onOpenHistory={recordActions.modelHistoryModal.show}
           />
 
           {/* Smart Table with in-modal details preview (isNavigation={false}) */}
@@ -207,7 +196,7 @@ export default function SalaryGradesPage() {
       />
 
       {/* Global Action Modals (Delete Confirm, Record History & Model History) */}
-      <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

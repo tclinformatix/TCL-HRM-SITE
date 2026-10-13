@@ -10,7 +10,7 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import useCrudList from '@/hooks/useCrudList';
 import { showToast } from '@/utils/toast';
 
@@ -27,32 +27,26 @@ export default function EmployeeSalaryIncrementManagementPage() {
     EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG
   );
 
-  // 2. Universal CRUD List Engine (handles company scoping, URL filters, pagination, caching)
+  // 2. Universal CRUD List Engine (handles company scoping, URL filters, pagination, caching, record actions)
   const crud = useCrudList(
     EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG,
-    salaryIncrementManagementApi
+    salaryIncrementManagementApi,
+    {
+      recordLabel: (row) =>
+        row?.employee_details?.employee_full_name ||
+        row?.employee_details?.employee_id ||
+        'Salary Increment Request',
+    }
   );
 
   // 3. Modals & Actions
   const createModal = useModal();
   const [submittingCreate, setSubmittingCreate] = useState(false);
 
-  const recordActions = useRecordActions({
-    modelName: EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG.modelName,
-    basePath: EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG.basePath,
-    selectedCompany: crud.company,
-    historyApiFn: salaryIncrementManagementApi.getHistory,
-    modelHistoryApiFn: salaryIncrementManagementApi.getModelHistory,
-    recordLabel: (row) =>
-      row?.employee_details?.employee_full_name ||
-      row?.employee_details?.employee_id ||
-      'Salary Increment Request',
-  });
-
   const { columns, actions } = useSalaryIncrementManagementTableConfig({
     can,
-    onView: recordActions.handleView,
-    onHistory: recordActions.recordHistoryModal.show,
+    onView: crud.handleView,
+    onHistory: crud.onRowHistory,
   });
 
   const handleCreate = async (payload) => {
@@ -91,7 +85,6 @@ export default function EmployeeSalaryIncrementManagementPage() {
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateClick={createModal.show}
-            onOpenHistory={recordActions.modelHistoryModal.show}
           />
 
           {/* Smart Table with flicker-free TanStack Query data */}
@@ -101,7 +94,7 @@ export default function EmployeeSalaryIncrementManagementPage() {
             columns={columns}
             actions={actions}
             can={can}
-            onRowClick={recordActions.handleView}
+            onRowClick={crud.handleView}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No salary increment requests found."
             {...crud.tableProps}
@@ -120,7 +113,7 @@ export default function EmployeeSalaryIncrementManagementPage() {
       />
 
       {/* Global Action Modals (Record History & Model History) */}
-      <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

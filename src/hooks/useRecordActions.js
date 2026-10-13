@@ -180,14 +180,27 @@ export function ModuleActionModals({ recordActions }) {
 
   const getRecordLabel = () => {
     if (!selectedRecord) return ''
-    if (typeof recordLabel === 'function') return recordLabel(selectedRecord)
+    if (typeof recordLabel === 'function') {
+      const res = recordLabel(selectedRecord)
+      if (res) return res
+    }
     return (
+      selectedRecord.title ||
+      selectedRecord.name ||
+      selectedRecord.notice_period_name ||
+      selectedRecord.grade_name ||
+      selectedRecord.structure_name ||
+      selectedRecord.allowance_name ||
+      selectedRecord.deduction_name ||
+      selectedRecord.bonus_name ||
       selectedRecord.issue_no ||
       selectedRecord.transfer_no ||
       selectedRecord.adjustment_no ||
       selectedRecord.debit_note_no ||
-      selectedRecord.name ||
-      `#${selectedRecord.id}`
+      selectedRecord.employee_details?.employee_full_name ||
+      selectedRecord.employee_name ||
+      modelName ||
+      'this record'
     )
   }
 
@@ -219,7 +232,7 @@ export function ModuleActionModals({ recordActions }) {
                 : undefined)
             return historyApiFn(id)
           }}
-          modelName={label ? `${modelName}: ${label}` : modelName}
+          modelName={label && label !== modelName ? `${modelName}: ${label}` : modelName}
         />
       )}
 
@@ -231,7 +244,11 @@ export function ModuleActionModals({ recordActions }) {
           onConfirm={deleteConfirmModal.confirm}
           actionName="Delete"
           variant="danger"
-          message={`Are you sure you want to permanently delete this ${modelName.toLowerCase()} "${label}"?`}
+          message={
+            label && label !== modelName && label !== 'this record'
+              ? `Are you sure you want to permanently delete ${modelName.toLowerCase()} "${label}"?`
+              : `Are you sure you want to permanently delete this ${modelName.toLowerCase()}?`
+          }
           submitting={deleteConfirmModal.submitting}
         />
       )}

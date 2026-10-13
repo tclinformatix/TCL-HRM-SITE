@@ -10,7 +10,7 @@ import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import useCrudList from '@/hooks/useCrudList';
 
 import { MY_RESIGNATION_CONFIG } from './config/module.config';
@@ -30,23 +30,17 @@ export default function MyResignationRequestsPage() {
   // 3. Universal CRUD List Engine (Self-service module: requireCompany: false)
   const crud = useCrudList(MY_RESIGNATION_CONFIG, myResignationRequestApi, {
     requireCompany: false,
-  });
-
-  // 4. Modals & Actions
-  const createModal = useModal();
-  const recordActions = useRecordActions({
-    modelName: MY_RESIGNATION_CONFIG.modelName,
-    basePath: MY_RESIGNATION_CONFIG.basePath,
-    historyApiFn: myResignationRequestApi.getHistory,
-    modelHistoryApiFn: myResignationRequestApi.getModelHistory,
     recordLabel: (row) =>
       row?.resignation_reason_display || 'Resignation Request',
   });
 
+  // 4. Modals & Actions
+  const createModal = useModal();
+
   const { columns, actions } = useMyResignationRequestTableConfig({
     can,
-    onView: recordActions.handleView,
-    onHistory: recordActions.recordHistoryModal.show,
+    onView: crud.handleView,
+    onHistory: crud.onRowHistory,
   });
 
   return (
@@ -66,7 +60,6 @@ export default function MyResignationRequestsPage() {
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateClick={createModal.show}
-            onOpenHistory={recordActions.modelHistoryModal.show}
           />
 
           {/* Smart Table with TanStack Query caching */}
@@ -76,7 +69,7 @@ export default function MyResignationRequestsPage() {
             columns={columns}
             actions={actions}
             can={can}
-            onRowClick={recordActions.handleView}
+            onRowClick={crud.handleView}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No resignation requests found."
             {...crud.tableProps}
@@ -97,7 +90,7 @@ export default function MyResignationRequestsPage() {
       />
 
       {/* Global Action Modals (Record History & Model History) */}
-      <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

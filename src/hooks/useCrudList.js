@@ -5,19 +5,24 @@ import { useSearchParams } from 'next/navigation';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import useCompanyFilter from '@/hooks/useCompanyFilter';
 import useUrlFilter from '@/hooks/useUrlFilter';
+import { useRecordActions } from '@/hooks/useRecordActions';
 import { getDropdownConfig } from '@/config/dropdownRegistry';
 
 /**
  * Universal Hook for CRUD Listing Pages.
  *
  * Eliminates repetitive URL query param parsing, filter extraction, pagination math,
+ * modal lifecycle management (delete confirm, record history, model history),
  * and TanStack Query wiring across all ERP listing pages.
  *
  * @param {object} config - Module configuration (e.g. RESIGNATION_CONFIG)
  * @param {object} api - Module API service (e.g. resignationApi)
  * @param {object} [options={}]
  * @param {number} [options.defaultPageSize=20]
- * @param {boolean} [options.autoCompany=true]
+ * @param {boolean} [options.requireCompany=true]
+ * @param {Function} [options.recordLabel] - Function to extract human-readable record label (for history/delete)
+ * @param {Function} [options.onDeleteSuccess] - Callback after successful deletion (defaults to refetch)
+ * @param {object} [options.recordActions] - Optional custom recordActions override
  */
 export function useCrudList(config, api, options = {}) {
   const searchParams = useSearchParams();
@@ -168,7 +173,22 @@ export function useCrudList(config, api, options = {}) {
     [patchUrl]
   );
 
-  // 6. Pre-packaged Prop Bundles for CrudFilterBar & SmartTableSection
+  // 6. Built-in Record Actions (Delete Modal, Record History Modal, Feature Model History Modal, View Nav)
+  const defaultRecordActions = useRecordActions({
+    modelName: config?.modelName || 'Record',
+    basePath: config?.basePath,
+    selectedCompany: requireCompany ? company : undefined,
+    urlCompanyKey: 'company_id',
+    deleteApiFn: api?.delete,
+    historyApiFn: api?.getHistory,
+    modelHistoryApiFn: api?.getModelHistory,
+    recordLabel: options.recordLabel,
+    onDeleteSuccess: options.onDeleteSuccess || refetch,
+  });
+
+  const recordActions = options.recordActions || defaultRecordActions;
+
+  // 7. Pre-packaged Prop Bundles for CrudFilterBar & SmartTableSection
   const filterProps = useMemo(
     () => ({
       config,
@@ -179,8 +199,9 @@ export function useCrudList(config, api, options = {}) {
       onFilterChange: handleFilterChange,
       onResetFilters: handleResetFilters,
       utilsApi: api?.getUtils,
+      onOpenHistory: recordActions?.modelHistoryModal?.show,
     }),
-    [config, requireCompany, company, handleCompanyChange, companies, filterValues, handleFilterChange, handleResetFilters, api]
+    [config, requireCompany, company, handleCompanyChange, companies, filterValues, handleFilterChange, handleResetFilters, api, recordActions]
   );
 
   const getRowUrl = useCallback(
@@ -226,7 +247,7 @@ export function useCrudList(config, api, options = {}) {
     pageSize,
     searchText,
 
-    // Handlers
+    // Handlers & Navigation
     handleCompanyChange,
     handleFilterChange,
     handleResetFilters,
@@ -234,6 +255,13 @@ export function useCrudList(config, api, options = {}) {
     onPageSizeChange,
     onSearchChange,
     getRowUrl,
+    handleView: recordActions?.handleView,
+
+    // Integrated Record Actions & Modals
+    recordActions,
+    onOpenHistory: recordActions?.modelHistoryModal?.show,
+    onRowHistory: recordActions?.recordHistoryModal?.show,
+    onDelete: recordActions?.deleteConfirmModal?.show,
 
     // Bundled props for zero boilerplate in JSX
     filterProps,

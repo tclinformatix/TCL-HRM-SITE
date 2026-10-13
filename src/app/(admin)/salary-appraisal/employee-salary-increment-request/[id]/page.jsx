@@ -59,9 +59,8 @@ export default function EmployeeSalaryIncrementRequestDetailsPage() {
     basePath: EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.basePath,
     historyApiFn: employeeSalaryIncrementRequestApi.getHistory,
     recordLabel: (row) =>
-      row?.employee_details?.employee_full_name
-        ? `${row.employee_details.employee_full_name} (#${row.id})`
-        : `Request #${row?.id}`,
+      row?.employee_details?.employee_full_name ||
+      'Salary Increment Request',
   });
 
   // 4. Universal Workflow Actions Hook

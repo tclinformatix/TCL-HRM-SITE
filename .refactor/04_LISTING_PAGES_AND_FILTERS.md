@@ -47,134 +47,81 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import SmartTableSection from '@/components/table/SmartTableSection';
-import { CrudFilterBar } from '@/components/crud/CrudFilterBar';
+import { useState, useMemo } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
+import ModuleGuard from '@/components/guards/ModuleGuard';
+import PageTitle from '@/components/ui/PageTitle';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import useCompanyFilter from '@/hooks/useCompanyFilter';
-import useUrlFilter from '@/hooks/useUrlFilter';
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
+import useCrudList from '@/hooks/useCrudList';
 
+import { SALARY_INCREMENT_CONFIG } from './config/module.config';
 import { salaryIncrementApi } from './utils/api';
 import { useSalaryIncrementTableConfig } from './hooks/useTableConfig';
 import CreateSalaryIncrementModal from './modals/CreateSalaryIncrementModal';
 
-const FEATURE_NAME = 'employee-salary-increment-management';
-
 export default function SalaryIncrementManagementPage() {
   const router = useRouter();
-  const patchUrl = useUrlFilter();
 
   // 1. RBAC Permissions
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-    'view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'
-  ]);
+  const { loading: permissionsLoading, can } = useFeaturePermissions(SALARY_INCREMENT_CONFIG);
 
-  // 2. Global Company Context
-  const { companies, companyId: company, loading: companyLoading, handleCompanyChange } = useCompanyFilter(
-    async () => {
-      const res = await salaryIncrementApi.getUtils({ static: 'true' });
-      return res?.companies || [];
-    }
-  );
+  // 2. Universal CRUD list engine (URL sync, filter mapping, pagination, TanStack Query, recordActions)
+  const crud = useCrudList(SALARY_INCREMENT_CONFIG, salaryIncrementApi, {
+    recordLabel: (row) => row?.employee_name || 'Salary Increment',
+  });
 
   // 3. Modals & Actions
   const createModal = useModal();
-  const recordActions = useRecordActions({
-    modelName: 'Salary Increment',
-    basePath: '/salary-appraisal/employee-salary-increment-management',
-    selectedCompany: company,
-    historyApiFn: salaryIncrementApi.getHistory,
-    modelHistoryApiFn: salaryIncrementApi.getModelHistory,
-  });
-
-  // 4. Data Query via TanStack Query
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState({});
-
-  const { data, isLoading: tableLoading, error: apiError } = useQuery({
-    queryKey: ['salary-increments', 'list', company, page, pageSize, search, filters],
-    queryFn: () => salaryIncrementApi.list({
-      company_id: company,
-      page,
-      page_size: pageSize,
-      search,
-      ...filters,
-    }),
-    enabled: Boolean(company),
-    placeholderData: keepPreviousData, // Keeps old page visible while next page loads
-  });
 
   const { columns, actions } = useSalaryIncrementTableConfig({
     can,
-    onView: (row) => router.push(`/salary-appraisal/employee-salary-increment-management/${row.id}`),
-    onHistory: recordActions.recordHistoryModal.show,
+    onView: crud.handleView,
+    onHistory: crud.onRowHistory,
   });
 
   return (
     <ModuleGuard
-      config={{ featureName: FEATURE_NAME, title: 'Employee Salary Increment Management' }}
+      config={SALARY_INCREMENT_CONFIG}
       can={can}
-      loading={permissionsLoading || companyLoading}
-      apiError={apiError}
+      loading={permissionsLoading || crud.companyLoading}
+      apiError={crud.apiError}
     >
-        <PageTitle title="Employee Salary Increment Management" />
+      <PageTitle title={SALARY_INCREMENT_CONFIG.title} />
 
-        <Row>
-          <Col xl={12}>
-            {/* Standardized Composable Filter Bar */}
-            <CrudFilterBar
-              companyOptions={companies}
-              company={company}
-              onCompanyChange={handleCompanyChange}
-              onFilterChange={(key, val) => setFilters(prev => ({ ...prev, [key]: val }))}
-              onResetFilters={() => { setFilters({}); setSearch(''); }}
-              canCreate={can.create}
-              onCreateClick={createModal.show}
-              createLabel="New Increment Request"
-              canAuditViewModel={can.auditViewModel}
-              onOpenHistory={recordActions.modelHistoryModal.show}
-              extraActions={
-                <ExportDropdown
-                  onExport={handleExport}
-                  can={can}
-                  exportFormat={exportFormat}
-                />
-              }
-            />
+      <Row>
+        <Col xl={12}>
+          <CrudFilterBar
+            {...crud.filterProps}
+            canCreate={can.create}
+            canAuditViewModel={can.auditViewModel}
+            onCreateClick={createModal.show}
+          />
 
-            {/* Smart Table with TanStack Query Data */}
-            <SmartTableSection
-              data={data?.results || []}
-              columns={columns}
-              actions={actions}
-              can={can}
-              pagination={{
-                currentPage: data?.current_page || page,
-                totalPage: data?.total_pages || 1,
-                totalRecords: data?.count || 0,
-              }}
-              tableLoading={tableLoading}
-              searchText={search}
-              onSearchChange={setSearch}
-              pageSize={pageSize}
-              onPageSizeChange={setPageSize}
-              onPageChange={setPage}
-              company={company}
-              onRowClick={(row) => router.push(`/salary-appraisal/employee-salary-increment-management/${row.id}`)}
-            />
-          </Col>
-        </Row>
+          <SmartTableSection
+            title="Salary Increment Requests"
+            columns={columns}
+            actions={actions}
+            can={can}
+            onRowClick={crud.handleView}
+            {...crud.tableProps}
+          />
+        </Col>
+      </Row>
 
-        {/* Create Modal (No prop drilling of fetchList!) */}
-        <CreateSalaryIncrementModal
-          show={createModal.open}
-          onHide={createModal.hide}
-          companyId={company}
-        />
+      <CreateSalaryIncrementModal
+        show={createModal.open}
+        onHide={createModal.hide}
+        companies={crud.companies}
+        preselectedCompany={crud.company}
+        onSuccess={crud.refetch}
+      />
 
-        <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

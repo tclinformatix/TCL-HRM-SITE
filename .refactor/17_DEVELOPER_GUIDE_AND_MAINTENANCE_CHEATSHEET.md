@@ -205,7 +205,7 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import useCrudList from '@/hooks/useCrudList';
 
 import { MODULE_CONFIG } from './config/module.config';
@@ -219,23 +219,18 @@ export default function ModuleListingPage() {
   // 1. Single source of truth for permissions
   const { loading: permissionsLoading, can } = useFeaturePermissions(MODULE_CONFIG);
 
-  // 2. Universal CRUD list engine (URL sync, filter mapping, pagination, TanStack Query)
-  const crud = useCrudList(MODULE_CONFIG, moduleApi);
-
-  // 3. Modals & Actions
-  const createModal = useModal();
-  const recordActions = useRecordActions({
-    modelName: MODULE_CONFIG.modelName,
-    basePath: MODULE_CONFIG.basePath,
-    selectedCompany: crud.company,
-    historyApiFn: moduleApi.getHistory,
-    modelHistoryApiFn: moduleApi.getModelHistory,
+  // 2. Universal CRUD list engine (URL sync, filter mapping, pagination, TanStack Query, record actions)
+  const crud = useCrudList(MODULE_CONFIG, moduleApi, {
+    recordLabel: (row) => row?.name || 'Record',
   });
+
+  // 3. Modals & Table Configuration
+  const createModal = useModal();
 
   const { columns, actions } = useModuleTableConfig({
     can,
-    onView: recordActions.handleView,
-    onHistory: recordActions.recordHistoryModal.show,
+    onView: crud.handleView,
+    onHistory: crud.onRowHistory,
   });
 
   return (
@@ -249,13 +244,12 @@ export default function ModuleListingPage() {
 
       <Row>
         <Col xl={12}>
-          {/* Declarative Filter Bar */}
+          {/* Declarative Filter Bar (onOpenHistory is automatically wired in crud.filterProps) */}
           <CrudFilterBar
             {...crud.filterProps}
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateClick={createModal.show}
-            onOpenHistory={recordActions.modelHistoryModal.show}
           />
 
           {/* Table with flicker-free TanStack Query cache */}
@@ -264,7 +258,7 @@ export default function ModuleListingPage() {
             columns={columns}
             actions={actions}
             can={can}
-            onRowClick={recordActions.handleView}
+            onRowClick={crud.handleView}
             {...crud.tableProps}
           />
         </Col>
@@ -281,7 +275,8 @@ export default function ModuleListingPage() {
         }}
       />
 
-      <ModuleActionModals recordActions={recordActions} />
+      {/* Audit History & Delete Modals managed by crud.recordActions */}
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

@@ -11,7 +11,7 @@ import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import ExportDropdown from '@/components/ui/ExportDropdown';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import useCrudList from '@/hooks/useCrudList';
 import { showToast } from '@/utils/toast';
 
@@ -28,30 +28,23 @@ export default function HrSalaryAppraisalPage() {
     HR_SALARY_APPRAISAL_CONFIG
   );
 
-  // 2. Universal CRUD List Engine (handles company scoping, URL filters, pagination, caching)
-  const crud = useCrudList(HR_SALARY_APPRAISAL_CONFIG, hrSalaryAppraisalApi);
-
-  // 3. Modals & Actions
-  const createModal = useModal();
-  const [submittingCreate, setSubmittingCreate] = useState(false);
-  const [exportFormat, setExportFormat] = useState(null);
-
-  const recordActions = useRecordActions({
-    modelName: HR_SALARY_APPRAISAL_CONFIG.modelName,
-    basePath: HR_SALARY_APPRAISAL_CONFIG.basePath,
-    selectedCompany: crud.company,
-    historyApiFn: hrSalaryAppraisalApi.getHistory,
-    modelHistoryApiFn: hrSalaryAppraisalApi.getModelHistory,
+  // 2. Universal CRUD List Engine (handles company scoping, URL filters, pagination, caching, record actions)
+  const crud = useCrudList(HR_SALARY_APPRAISAL_CONFIG, hrSalaryAppraisalApi, {
     recordLabel: (row) =>
       row?.employee_details?.employee_full_name ||
       row?.employee_details?.employee_id ||
       'Salary Appraisal',
   });
 
+  // 3. Modals & Actions
+  const createModal = useModal();
+  const [submittingCreate, setSubmittingCreate] = useState(false);
+  const [exportFormat, setExportFormat] = useState(null);
+
   const { columns, actions } = useHrSalaryAppraisalTableConfig({
     can,
-    onView: recordActions.handleView,
-    onHistory: recordActions.recordHistoryModal.show,
+    onView: crud.handleView,
+    onHistory: crud.onRowHistory,
   });
 
   const handleCreate = async (payload) => {
@@ -124,7 +117,6 @@ export default function HrSalaryAppraisalPage() {
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateClick={createModal.show}
-            onOpenHistory={recordActions.modelHistoryModal.show}
             extraActions={exportAction}
           />
 
@@ -135,7 +127,7 @@ export default function HrSalaryAppraisalPage() {
             columns={columns}
             actions={actions}
             can={can}
-            onRowClick={recordActions.handleView}
+            onRowClick={crud.handleView}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No salary appraisal records found."
             {...crud.tableProps}
@@ -154,7 +146,7 @@ export default function HrSalaryAppraisalPage() {
       />
 
       {/* Global Action Modals (Record History & Model History) */}
-      <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

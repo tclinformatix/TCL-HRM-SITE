@@ -9,7 +9,7 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import useCrudList from '@/hooks/useCrudList';
 
 import { SALARY_ALLOWANCE_CONFIG } from './config/module.config';
@@ -23,8 +23,10 @@ export default function SalaryAllowancesPage() {
   // 1. Declarative RBAC Permissions (Single Source of Truth)
   const { loading: permissionsLoading, can } = useFeaturePermissions(SALARY_ALLOWANCE_CONFIG);
 
-  // 2. Universal CRUD List Engine (handles company, URL filters, pagination, TanStack Query)
-  const crud = useCrudList(SALARY_ALLOWANCE_CONFIG, salaryAllowanceApi);
+  // 2. Universal CRUD List Engine (handles company, URL filters, pagination, TanStack Query, record actions)
+  const crud = useCrudList(SALARY_ALLOWANCE_CONFIG, salaryAllowanceApi, {
+    recordLabel: (row) => row?.allowance_name || 'Allowance Type',
+  });
 
   // 3. Modals & Actions
   const createModal = useModal();
@@ -42,23 +44,12 @@ export default function SalaryAllowancesPage() {
     editModal.show();
   };
 
-  const recordActions = useRecordActions({
-    modelName: SALARY_ALLOWANCE_CONFIG.modelName,
-    basePath: SALARY_ALLOWANCE_CONFIG.basePath,
-    selectedCompany: crud.company,
-    deleteApiFn: salaryAllowanceApi.delete,
-    historyApiFn: salaryAllowanceApi.getHistory,
-    modelHistoryApiFn: salaryAllowanceApi.getModelHistory,
-    recordLabel: (row) => row?.allowance_name || `Allowance #${row?.id}`,
-    onDeleteSuccess: crud.refetch,
-  });
-
   const { columns, actions } = useSalaryAllowanceTableConfig({
     can,
     onView: handleOpenDetails,
     onEdit: handleOpenEdit,
-    onHistory: recordActions.recordHistoryModal.show,
-    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: crud.onRowHistory,
+    onDelete: crud.onDelete,
   });
 
   return (
@@ -78,7 +69,6 @@ export default function SalaryAllowancesPage() {
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateClick={createModal.show}
-            onOpenHistory={recordActions.modelHistoryModal.show}
           />
 
           {/* Smart Table with in-modal details preview (isNavigation={false}) */}
@@ -127,7 +117,7 @@ export default function SalaryAllowancesPage() {
       />
 
       {/* Global Action Modals (Delete Confirm, Record History & Model History) */}
-      <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }

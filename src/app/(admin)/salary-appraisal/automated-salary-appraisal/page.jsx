@@ -9,7 +9,7 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
 import ExportDropdown from '@/components/ui/ExportDropdown';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
 import useCrudList from '@/hooks/useCrudList';
 import { showToast } from '@/utils/toast';
 
@@ -23,31 +23,25 @@ export default function AutomatedSalaryAppraisalPage() {
     AUTOMATED_SALARY_APPRAISAL_CONFIG
   );
 
-  // 2. Universal CRUD List Engine (handles company scoping, URL filters, pagination, caching)
+  // 2. Universal CRUD List Engine (handles company scoping, URL filters, pagination, caching, record actions)
   const crud = useCrudList(
     AUTOMATED_SALARY_APPRAISAL_CONFIG,
-    automatedSalaryAppraisalApi
+    automatedSalaryAppraisalApi,
+    {
+      recordLabel: (row) =>
+        row?.employee_details?.employee_full_name ||
+        row?.employee_details?.employee_id ||
+        'Automated Appraisal',
+    }
   );
 
   // 3. Actions & Modals
   const [exportFormat, setExportFormat] = useState(null);
 
-  const recordActions = useRecordActions({
-    modelName: AUTOMATED_SALARY_APPRAISAL_CONFIG.modelName,
-    basePath: AUTOMATED_SALARY_APPRAISAL_CONFIG.basePath,
-    selectedCompany: crud.company,
-    historyApiFn: automatedSalaryAppraisalApi.getHistory,
-    modelHistoryApiFn: automatedSalaryAppraisalApi.getModelHistory,
-    recordLabel: (row) =>
-      row?.employee_details?.employee_full_name ||
-      row?.employee_details?.employee_id ||
-      'Automated Appraisal',
-  });
-
   const { columns, actions } = useAutomatedSalaryAppraisalTableConfig({
     can,
-    onView: recordActions.handleView,
-    onHistory: recordActions.recordHistoryModal.show,
+    onView: crud.handleView,
+    onHistory: crud.onRowHistory,
   });
 
   const handleExport = async (format) => {
@@ -100,7 +94,6 @@ export default function AutomatedSalaryAppraisalPage() {
             {...crud.filterProps}
             canCreate={false}
             canAuditViewModel={can.auditViewModel}
-            onOpenHistory={recordActions.modelHistoryModal.show}
             extraActions={exportAction}
           />
 
@@ -111,7 +104,7 @@ export default function AutomatedSalaryAppraisalPage() {
             columns={columns}
             actions={actions}
             can={can}
-            onRowClick={recordActions.handleView}
+            onRowClick={crud.handleView}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No automated appraisal records found."
             {...crud.tableProps}
@@ -120,7 +113,7 @@ export default function AutomatedSalaryAppraisalPage() {
       </Row>
 
       {/* Global Action Modals (Record History & Model History) */}
-      <ModuleActionModals recordActions={recordActions} />
+      <ModuleActionModals recordActions={crud.recordActions} />
     </ModuleGuard>
   );
 }
