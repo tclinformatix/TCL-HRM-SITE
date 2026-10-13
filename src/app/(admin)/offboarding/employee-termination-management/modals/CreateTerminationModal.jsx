@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useMemo, useEffect } from 'react';
-import { Row, Col, Badge } from 'react-bootstrap';
+import React, { useMemo, useEffect, useState } from 'react';
+import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import DateBadge from '@/components/ui/DateBadge';
 import CrudModal from '@/components/crud/CrudModal';
 import {
   RHFCompanyFilter,
@@ -37,7 +38,15 @@ export default function CreateTerminationModal({
   onSuccess,
 }) {
   const queryClient = useQueryClient();
-  const activeCompany = companyId || preselectedCompany;
+  const [activeCompany, setActiveCompany] = useState(
+    companyId || preselectedCompany || ''
+  );
+
+  useEffect(() => {
+    if (companyId || preselectedCompany) {
+      setActiveCompany(companyId || preselectedCompany);
+    }
+  }, [companyId, preselectedCompany]);
 
   const defaultValues = useMemo(
     () => ({
@@ -187,6 +196,12 @@ export default function CreateTerminationModal({
             companyId={activeCompany}
             placeholder="Search & Select Employee by Name or ID..."
             required
+            onValueChange={(val, opt) => {
+              const empCompany = opt?.raw?.company_id || opt?.raw?.company;
+              if (empCompany && !activeCompany) {
+                setActiveCompany(String(typeof empCompany === 'object' ? empCompany.id : empCompany));
+              }
+            }}
           />
         </Col>
 
@@ -272,13 +287,11 @@ export default function CreateTerminationModal({
         {/* Calculated Last Working Day Display */}
         {calculatedLastWorkingDay && (
           <Col md={12}>
-            <div className="p-2 rounded bg-light border d-flex align-items-center justify-content-between">
-              <span className="fs-13 fw-medium text-muted">
+            <div className="p-2 px-3 rounded bg-body-secondary border d-flex align-items-center justify-content-between">
+              <span className="fs-13 fw-medium text-body-secondary">
                 Calculated Last Working Day:
               </span>
-              <Badge bg="primary" className="fs-12 px-2 py-1">
-                {calculatedLastWorkingDay}
-              </Badge>
+              <DateBadge value={calculatedLastWorkingDay} />
             </div>
           </Col>
         )}

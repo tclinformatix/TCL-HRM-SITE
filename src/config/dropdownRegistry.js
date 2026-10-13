@@ -207,10 +207,11 @@ export const DROPDOWN_REGISTRY = {
     apiKey: 'resignation_policy',
     responseKey: 'resignation_policy',
     queryParamKey: 'notice_period_type',
+    searchParam: 'resignation_policy_search',
     requiresCompany: true,
     valueKey: 'id',
     labelKey: (p) => {
-      const name = p.notice_period_name || `Policy #${p.id}`;
+      const name = p.notice_period_name || 'Policy';
       const days = p.notice_period_days !== undefined && p.notice_period_days !== null
         ? ` (${p.notice_period_days} Days)`
         : '';
@@ -223,11 +224,12 @@ export const DROPDOWN_REGISTRY = {
   termination_policy: {
     apiKey: 'termination_policy',
     responseKey: 'termination_policy',
-    queryParamKey: 'notice_period_type',
+    queryParamKey: 'termination_policy',
+    searchParam: 'termination_policy_search',
     requiresCompany: true,
     valueKey: 'id',
     labelKey: (p) => {
-      const name = p.notice_period_name || `Policy #${p.id}`;
+      const name = p.notice_period_name || 'Policy';
       const days = p.notice_period_days !== undefined && p.notice_period_days !== null
         ? ` (${p.notice_period_days} Days)`
         : '';
@@ -288,7 +290,7 @@ export const DROPDOWN_REGISTRY = {
     requiresCompany: true,
     valueKey: 'id',
     labelKey: (s) => {
-      const name = s.structure_name || s.name || `Structure #${s.id}`;
+      const name = s.structure_name || s.name || 'Salary Structure';
       const base = s.base_salary ? ` (Base: ৳${Number(s.base_salary).toLocaleString()})` : '';
       const hourly = s.hourly_rate ? ` (Hourly: ৳${Number(s.hourly_rate).toLocaleString()})` : '';
       return `${name}${base}${hourly}`.trim();
@@ -334,7 +336,7 @@ export const DROPDOWN_REGISTRY = {
     pageParam: 'payperiods_page',
     requiresCompany: true,
     valueKey: 'id',
-    labelKey: (p) => p?.period_name || (p?.month && p?.year ? `${p.month} ${p.year}` : p?.label || p?.name || `Period #${p?.id}`),
+    labelKey: (p) => p?.period_name || (p?.month && p?.year ? `${p.month} ${p.year}` : p?.label || p?.name || 'Pay Period'),
     label: 'Pay Period',
     placeholder: 'Select Pay Period...',
   },

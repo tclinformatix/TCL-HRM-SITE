@@ -1,6 +1,6 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
@@ -19,6 +19,7 @@ import EditTerminationModal from '../modals/EditTerminationModal';
 export default function TerminationDetailsPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const recordId = params?.id;
 
   // 1. Declarative RBAC Permissions (Single Source of Truth)
@@ -36,8 +37,18 @@ export default function TerminationDetailsPage() {
     enabled: Boolean(recordId && can?.view !== false),
   });
 
-  // Extract company_id directly from the details API response (no fallback)
-  const companyId = details?.company_id || details?.company;
+  // Extract company_id directly from the details API response or query params
+  const queryCompanyId = searchParams.get('company') || searchParams.get('company_id') || '';
+  const rawCompany =
+    details?.company_id ||
+    (typeof details?.company === 'object' ? details?.company?.id : details?.company) ||
+    details?.employee_details?.company_id ||
+    (typeof details?.employee_details?.company === 'object'
+      ? details?.employee_details?.company?.id
+      : details?.employee_details?.company) ||
+    queryCompanyId ||
+    '';
+  const companyId = rawCompany ? String(rawCompany) : '';
 
   // 3. Modals & Actions
   const editModal = useModal();
@@ -45,6 +56,7 @@ export default function TerminationDetailsPage() {
   const recordActions = useRecordActions({
     modelName: TERMINATION_CONFIG.modelName,
     basePath: TERMINATION_CONFIG.basePath,
+    selectedCompany: companyId || undefined,
     historyApiFn: terminationApi.getHistory,
     record: details,
     recordLabel: (row) =>
@@ -103,6 +115,7 @@ export default function TerminationDetailsPage() {
         show={editModal.open}
         onHide={editModal.hide}
         record={details}
+        companyId={companyId}
         onSuccess={loadDetails}
       />
 

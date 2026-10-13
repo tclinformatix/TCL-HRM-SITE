@@ -8,6 +8,10 @@ export const terminationApi = {
     const resolvedParams = { ...params };
     if (params.companyId) resolvedParams.company_id = params.companyId;
     if (params.employeeId) resolvedParams.employee_id = params.employeeId;
+    // Guarantee that termination_policy=true is sent when notice_period_type or termination_policy is requested
+    if ((params.notice_period_type || params.termination_policy) && !params.termination_policy) {
+      resolvedParams.termination_policy = 'true';
+    }
     return http.get(`${BASE}/utils/`, { params: resolvedParams });
   },
 
@@ -18,11 +22,15 @@ export const terminationApi = {
     employee_id,
     pageSize,
     page_size,
+    termination_policy,
+    notice_period_type,
     ...rest
   } = {}) => {
+    const policy = termination_policy || notice_period_type;
     const params = {
       ...(companyId || company_id ? { company_id: companyId || company_id } : {}),
       ...(employeeId || employee_id ? { employee_id: employeeId || employee_id } : {}),
+      ...(policy ? { termination_policy: policy, notice_period_type: policy } : {}),
       page_size: pageSize || page_size,
       ...rest,
     };

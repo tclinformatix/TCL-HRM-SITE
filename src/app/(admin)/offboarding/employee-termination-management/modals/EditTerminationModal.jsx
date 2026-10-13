@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useMemo, useEffect } from 'react';
-import { Row, Col, Badge } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import StatusBadge from '@/components/ui/StatusBadge';
+import DateBadge from '@/components/ui/DateBadge';
 import CrudModal from '@/components/crud/CrudModal';
 import {
   RHFDropdown,
@@ -29,26 +31,48 @@ export default function EditTerminationModal({
   show,
   onHide,
   record,
+  companyId: propCompanyId,
   onSubmit: parentOnSubmit,
   submitting: parentSubmitting = false,
   onSuccess,
 }) {
   const queryClient = useQueryClient();
 
-  const companyId = record?.company || record?.company_id || record?.employee_details?.company || '';
+  const rawCompany =
+    propCompanyId ||
+    record?.company_id ||
+    (typeof record?.company === 'object' ? record?.company?.id : record?.company) ||
+    record?.employee_details?.company_id ||
+    (typeof record?.employee_details?.company === 'object'
+      ? record?.employee_details?.company?.id
+      : record?.employee_details?.company) ||
+    '';
+  const companyId = rawCompany ? String(rawCompany) : '';
 
-  const defaultValues = useMemo(
-    () => ({
+  const defaultValues = useMemo(() => {
+    const rawPolicy = record?.notice_period_type ?? record?.termination_policy;
+    const policyId =
+      rawPolicy && typeof rawPolicy === 'object' && rawPolicy.id !== undefined
+        ? String(rawPolicy.id)
+        : rawPolicy !== null && rawPolicy !== undefined
+          ? String(rawPolicy)
+          : '';
+
+    const days =
+      record?.actual_notice_period_days !== null && record?.actual_notice_period_days !== undefined
+        ? Number(record.actual_notice_period_days)
+        : record?.standard_notice_period_days !== null && record?.standard_notice_period_days !== undefined
+          ? Number(record.standard_notice_period_days)
+          : 30;
+
+    return {
       employee: record?.employee || '',
       termination_type: record?.termination_type || 'termination_by_company',
       termination_reason: record?.termination_reason || 'performance_issues',
       reason_details: record?.reason_details || '',
       initiated_by: record?.initiated_by || 'hr_department',
-      notice_period_type: record?.notice_period_type ? String(record.notice_period_type) : '',
-      actual_notice_period_days:
-        record?.actual_notice_period_days !== null && record?.actual_notice_period_days !== undefined
-          ? Number(record.actual_notice_period_days)
-          : 30,
+      notice_period_type: policyId,
+      actual_notice_period_days: days,
       notice_period_start_date: record?.notice_period_start_date || '',
       payment_in_lieu_amount:
         record?.payment_in_lieu_amount !== null && record?.payment_in_lieu_amount !== undefined
@@ -62,9 +86,8 @@ export default function EditTerminationModal({
       employee_comments: record?.employee_comments || '',
       termination_letter: null,
       supporting_documents: null,
-    }),
-    [record]
-  );
+    };
+  }, [record]);
 
   const form = useForm({
     resolver: zodResolver(editTerminationSchema),
@@ -184,16 +207,17 @@ export default function EditTerminationModal({
       <Row className="g-3">
         {/* Read-Only Employee Header Banner */}
         <Col md={12}>
-          <div className="p-2 px-3 rounded bg-light border d-flex align-items-center justify-content-between">
+          <div className="p-2 px-3 rounded bg-body-secondary border d-flex align-items-center justify-content-between">
             <div>
-              <span className="fs-13 fw-semibold text-dark">{fullName}</span>
+              <span className="fs-13 fw-semibold text-body">{fullName}</span>
               {employeeId && (
-                <span className="text-muted fs-12 font-monospace ms-2">({employeeId})</span>
+                <span className="text-body-secondary fs-12 font-monospace ms-2">({employeeId})</span>
               )}
             </div>
-            <Badge bg="info" className="fs-11 px-2 py-0.5">
-              {record.status_display || record.status || 'Draft'}
-            </Badge>
+            <StatusBadge
+              value={record?.status || 'draft'}
+              status_display={record?.status_display || 'Draft'}
+            />
           </div>
         </Col>
 
@@ -279,13 +303,11 @@ export default function EditTerminationModal({
         {/* Calculated Last Working Day Display */}
         {calculatedLastWorkingDay && (
           <Col md={12}>
-            <div className="p-2 rounded bg-light border d-flex align-items-center justify-content-between">
-              <span className="fs-13 fw-medium text-muted">
+            <div className="p-2 px-3 rounded bg-body-secondary border d-flex align-items-center justify-content-between">
+              <span className="fs-13 fw-medium text-body-secondary">
                 Calculated Last Working Day:
               </span>
-              <Badge bg="primary" className="fs-12 px-2 py-1">
-                {calculatedLastWorkingDay}
-              </Badge>
+              <DateBadge value={calculatedLastWorkingDay} />
             </div>
           </Col>
         )}

@@ -1,6 +1,6 @@
 'use client'
 
-import { Badge } from 'react-bootstrap'
+import AppBadge from './AppBadge'
 
 /**
  * StatusBadge — single source of truth for the entire ERP status palette.
@@ -266,28 +266,18 @@ const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold'
   const bg = variant || getStatusVariant(normalizedValue)
   const label = status_display || prettify(normalizedValue)
   return (
-    <Badge
-      bg={false}
-      className={`badge-soft-${bg} border border-${bg} border-opacity-25 d-inline-flex align-items-center gap-1.5 rounded ${className}`}
+    <AppBadge
+      variant={bg}
+      size="sm"
+      dot
+      className={className}
       style={{
-        fontSize: '11px',
-        letterSpacing: '0.2px',
         textTransform: 'none',
-        ...style
+        ...style,
       }}
     >
-      <span
-        className={`bg-${bg} rounded-circle`}
-        style={{
-          width: '5px',
-          height: '5px',
-          display: 'inline-block',
-          opacity: 0.85,
-          marginRight: '6px',
-        }}
-      />
-      <span>{label}</span>
-    </Badge>
+      {label}
+    </AppBadge>
   )
 }
 

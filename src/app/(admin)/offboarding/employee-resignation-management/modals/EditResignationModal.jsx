@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useMemo, useEffect } from 'react';
-import { Row, Col, Badge } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import DateBadge from '@/components/ui/DateBadge';
 import CrudModal from '@/components/crud/CrudModal';
 import {
   RHFDropdown,
@@ -234,13 +235,11 @@ export default function EditResignationModal({
         {/* Calculated Last Working Day Display */}
         {calculatedLastWorkingDay && (
           <Col md={12}>
-            <div className="p-2 rounded bg-light border d-flex align-items-center justify-content-between">
-              <span className="fs-13 fw-medium text-muted">
+            <div className="p-2 px-3 rounded bg-body-secondary border d-flex align-items-center justify-content-between">
+              <span className="fs-13 fw-medium text-body-secondary">
                 Calculated Last Working Day:
               </span>
-              <Badge bg="primary" className="fs-12 px-2 py-1">
-                {calculatedLastWorkingDay}
-              </Badge>
+              <DateBadge value={calculatedLastWorkingDay} />
             </div>
           </Col>
         )}
