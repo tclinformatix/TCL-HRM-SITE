@@ -1032,6 +1032,67 @@ const PayrollRunRecordsPage = () => {
     }, [allColumns]);
     const hiddenColumnCount = allColumns.filter((col) => hiddenColumns.includes(col.key)).length;
 
+    // Excel-style unhide markers: each run of hidden columns is pinned to the visible
+    // header right after it (or, for a trailing run, to the last visible header).
+    const hiddenRunsByKey = useMemo(() => {
+        const runs = {};
+        let pending = [];
+        let lastVisibleKey = null;
+        allColumns.forEach((col) => {
+            if (hiddenColumns.includes(col.key)) {
+                pending.push(col);
+                return;
+            }
+            if (pending.length) runs[col.key] = { before: pending };
+            pending = [];
+            lastVisibleKey = col.key;
+        });
+        if (pending.length && lastVisibleKey) {
+            runs[lastVisibleKey] = { ...runs[lastVisibleKey], after: pending };
+        }
+        return runs;
+    }, [allColumns, hiddenColumns]);
+
+    const unhideColumns = useCallback((cols) => {
+        const keys = cols.map((c) => c.key);
+        updateHiddenColumns(hiddenColumns.filter((k) => !keys.includes(k)));
+    }, [hiddenColumns, updateHiddenColumns]);
+
+    // Hover-to-hide button plus any unhide markers, rendered inside a header cell.
+    const renderHeaderControls = (colKey, category) => {
+        const runs = hiddenRunsByKey[colKey] || {};
+        const marker = (cols, side) => (
+            <button
+                type="button"
+                className={`col-unhide-marker ${side}`}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    unhideColumns(cols);
+                }}
+                title={`Unhide: ${cols.map((c) => c.header).join(', ')}`}
+            />
+        );
+        return (
+            <>
+                {runs.before && marker(runs.before, 'before')}
+                {runs.after && marker(runs.after, 'after')}
+                {!LOCKED_COLUMN_CATEGORIES.includes(category) && (
+                    <button
+                        type="button"
+                        className="col-hide-btn"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            toggleColumn(colKey);
+                        }}
+                        title="Hide column"
+                    >
+                        <IconifyIcon icon="solar:eye-closed-broken" width="13" height="13" />
+                    </button>
+                )}
+            </>
+        );
+    };
+
     // Build two-row category header groups
     const categoryHeaders = useMemo(() => {
         if (!columns || columns.length === 0) return [];
@@ -1046,6 +1107,7 @@ const PayrollRunRecordsPage = () => {
                     colSpan: 1,
                     rowSpan: 2,
                     label: col.header,
+                    colKey: col.key,
                     isSticky: col.isSticky,
                     stickyClass: col.key === 'serial' ? 'sticky-th-1' : (col.key === 'employee_id' ? 'sticky-th-2' : '')
                 });
@@ -1965,6 +2027,53 @@ const PayrollRunRecordsPage = () => {
                         padding: 10px 12px;
                         white-space: nowrap;
                         z-index: 10;
+                    }
+                    /* Excel-style column hiding: eye button on header hover, double-line unhide marker */
+                    /* Reserve a gutter on the right so the eye never sits on the header text */
+                    .excel-table thead tr th.th-hideable.th-hideable {
+                        padding-right: 24px !important;
+                    }
+                    .excel-table th .col-hide-btn {
+                        position: absolute;
+                        top: 50%;
+                        right: 4px;
+                        transform: translateY(-50%);
+                        opacity: 0;
+                        border: 0;
+                        background: transparent;
+                        padding: 0 2px;
+                        line-height: 1;
+                        color: #6c757d;
+                        cursor: pointer;
+                        transition: opacity 0.12s;
+                    }
+                    .excel-table th:hover .col-hide-btn {
+                        opacity: 1;
+                    }
+                    .excel-table th .col-hide-btn:hover {
+                        color: #dc3545;
+                    }
+                    .excel-table th .col-unhide-marker {
+                        position: absolute;
+                        top: 0;
+                        bottom: 0;
+                        width: 6px;
+                        padding: 0;
+                        border: 0;
+                        background: transparent;
+                        cursor: pointer;
+                        z-index: 1;
+                    }
+                    .excel-table th .col-unhide-marker.before {
+                        left: 0;
+                        border-left: 3px double #0d6efd;
+                    }
+                    .excel-table th .col-unhide-marker.after {
+                        right: 0;
+                        border-right: 3px double #0d6efd;
+                    }
+                    .excel-table th .col-unhide-marker:hover {
+                        background: rgba(13, 110, 253, 0.15);
                     }
                     /* Top section accent borders and pastel tints for logical category grouping */
                     .excel-table th.hdr-frozen_info,
@@ -2908,7 +3017,7 @@ const PayrollRunRecordsPage = () => {
                                                 key={`cat-${idx}`}
                                                 colSpan={grp.colSpan}
                                                 rowSpan={grp.rowSpan}
-                                                className={`hdr-${grp.category} ${stickyClass} text-center fw-bold ${grp.rowSpan === 2 ? 'row1-rowspan-header' : 'row1-colspan-header'}`}
+                                                className={`hdr-${grp.category} ${stickyClass} text-center fw-bold ${grp.rowSpan === 2 ? 'row1-rowspan-header' : 'row1-colspan-header'} ${grp.colKey && !LOCKED_COLUMN_CATEGORIES.includes(grp.category) ? 'th-hideable' : ''}`}
                                                 style={{
                                                     borderBottom: grp.rowSpan === 2 ? '2px solid #dee2e6' : '1px solid rgba(0,0,0,0.1)',
                                                     borderRight: '1px solid #dee2e6',
@@ -2920,6 +3029,7 @@ const PayrollRunRecordsPage = () => {
                                                 }}
                                             >
                                                 {grp.label}
+                                                {grp.colKey && renderHeaderControls(grp.colKey, grp.category)}
                                             </th>
                                         );
                                     })}
@@ -2933,10 +3043,11 @@ const PayrollRunRecordsPage = () => {
                                         return (
                                             <th
                                                 key={col.key}
-                                                className={`hdr-${col.category} ${stickyClass}`}
+                                                className={`hdr-${col.category} ${stickyClass} ${LOCKED_COLUMN_CATEGORIES.includes(col.category) ? '' : 'th-hideable'}`}
                                                 style={col.minWidth ? { minWidth: col.minWidth } : undefined}
                                             >
                                                 {col.header}
+                                                {renderHeaderControls(col.key, col.category)}
                                             </th>
                                         );
                                     })}
