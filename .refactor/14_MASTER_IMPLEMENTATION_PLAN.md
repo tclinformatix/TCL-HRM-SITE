@@ -102,29 +102,40 @@ This document provides the definitive, sequential roadmap for executing the core
 
 ### Milestone 2: Form Primitives & Zod Validation Suite
 
-#### [ ] Step 2.1: Controlled RHF Input Suite
+#### [x] Step 2.1: Complete 16-Component Controlled RHF Input Suite
 * **Target Files:**
-  - Create `src/components/form/rhf/RHFTextInput.jsx`
-  - Create `src/components/form/rhf/RHFNumberInput.jsx`
-  - Create `src/components/form/rhf/RHFCurrencyInput.jsx`
-  - Create `src/components/form/rhf/RHFPercentInput.jsx`
-  - Create `src/components/form/rhf/RHFTextarea.jsx`
-  - Create `src/components/form/rhf/RHFSwitch.jsx`
-  - Create `src/components/form/rhf/RHFDatePicker.jsx`
-  - Create `src/components/form/rhf/index.js`
+  - `src/components/form/rhf/RHFTextInput.jsx`
+  - `src/components/form/rhf/RHFNumberInput.jsx`
+  - `src/components/form/rhf/RHFCurrencyInput.jsx`
+  - `src/components/form/rhf/RHFPercentInput.jsx`
+  - `src/components/form/rhf/RHFTextarea.jsx`
+  - `src/components/form/rhf/RHFSwitch.jsx`
+  - `src/components/form/rhf/RHFCheckbox.jsx`
+  - `src/components/form/rhf/RHFCheckboxGroup.jsx`
+  - `src/components/form/rhf/RHFRadioGroup.jsx`
+  - `src/components/form/rhf/RHFSearchableDropdown.jsx`
+  - `src/components/form/rhf/RHFMultiSelectDropdown.jsx`
+  - `src/components/form/rhf/RHFDropdown.jsx`
+  - `src/components/form/rhf/RHFDatePicker.jsx`
+  - `src/components/form/rhf/RHFTimePicker.jsx`
+  - `src/components/form/rhf/RHFFileInput.jsx`
+  - `src/components/form/rhf/RHFCompanyFilter.jsx`
+  - `src/components/form/rhf/index.js`
 * **Tasks:**
-  - Standardize all inputs using `Controller` from `react-hook-form`.
+  - Standardize all inputs consuming `useFormContext` to achieve 100% Zero `<Controller>` boilerplate in modals.
   - Automatically read `errors[name]` and render red border and error message text.
   - Add red required asterisk (`*`) when `required: true`.
-  - Integrate currency and percentage formatting.
-* **Acceptance Criteria:** Typing into inputs updates form state; validation failure displays red inline error messages.
+  - Built-in numeric casting and mouse wheel scroll-guard on `RHFNumberInput`.
+  - Single-company auto-propagation and zero-margin hidden auto-hide on `RHFCompanyFilter`.
+* **Acceptance Criteria:** Typing into inputs updates form state; validation failure displays red inline error messages; 9/9 unit tests passing in `src/__tests__/rhfComponents.test.jsx`.
 
-#### [ ] Step 2.2: Standardized Modal (`<CrudModal />`) & Error Mapping
+#### [x] Step 2.2: Standardized Modal (`<CrudModal />`) & Error Mapping
 * **Target Files:**
-  - Create `src/components/crud/CrudModal.jsx`
-  - Create `src/utils/applyServerErrors.js`
+  - `src/components/crud/CrudModal.jsx`
+  - `src/utils/applyServerErrors.js`
 * **Tasks:**
   - Implement `<CrudModal />` with standard header icon, uniform body padding (`p-3`), and footer action bar (Cancel on left, Submit with spinner on right).
+  - Wrap modal body with `<FormProvider {...form}>` to automatically supply form context to child `RHF*` primitives.
   - Implement `applyServerErrors(err, setError)` to automatically map backend 400 error dictionaries directly onto form fields.
 * **Acceptance Criteria:** Submitting an invalid form triggers Zod validation; backend 400 errors attach directly to offending inputs.
 

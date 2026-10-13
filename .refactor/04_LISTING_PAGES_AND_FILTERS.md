@@ -250,3 +250,32 @@ import TableLink from '@/components/table/TableLink';
 - `disabled`: When true (or when no `id`/`href` exists), gracefully falls back to plain `<span>` maintaining identical typography and layout.
 - Native right-click / middle-click "Open in new tab" works out of the box.
 
+---
+
+## 6. Smart Single-Company Auto-Propagation & FilterContainer Auto-Suppression
+
+In multi-tenant ERP deployments, tenants or users frequently belong to only **one company**. Rendering an interactive company selector dropdown for a single company is redundant and clutters the UI.
+
+### 1. `CompanyFilter` Auto-Selection & Suppression:
+[`CompanyFilter`](file:///d:/Projects/ERP%20Project/Frontend/TCL-HRM-SITE/src/components/ui/CompanyFilter.jsx):
+- When `options.length === 1`: Automatically calls `onChange(options[0].id)`.
+- When `options.length <= 1`: Renders a hidden `<input type="hidden" />` rather than a visible dropdown menu, completely eliminating unnecessary user clicks.
+
+### 2. `FilterContainer` Smart Child Inspection:
+[`FilterContainer`](file:///d:/Projects/ERP%20Project/Frontend/TCL-HRM-SITE/src/components/ui/FilterContainer.jsx) wraps toolbar filters inside a styled card box (`card`, `border`, `p-3`).
+- **The Problem:** In a single-company environment with no other active filters, wrapping a suppressed `<CompanyFilter>` resulted in an **empty white card with orphan borders and 24px of empty height**.
+- **The Solution:** `FilterContainer` performs recursive React child inspection:
+  ```jsx
+  // Auto-hides entire card if all children evaluate to null, empty, or hidden inputs
+  const hasVisibleFilter = React.Children.toArray(children).some((child) => {
+    if (!React.isValidElement(child)) return Boolean(child);
+    if (child.type?.name === 'CompanyFilter' && child.props.options?.length <= 1) return false;
+    return true;
+  });
+
+  if (!hasVisibleFilter) return null;
+  ```
+- **Zero Empty Boxes:** When no interactive controls exist, the container returns `null`, seamlessly collapsing the layout and moving content directly to the top with zero layout shift.
+- Verified across all edge cases by 11 automated tests in `src/__tests__/filterContainerGlobal.test.jsx`.
+
+

@@ -42,6 +42,9 @@ src/app/(admin)/[category]/[module-name]/
 | Wrapping JSX in `<PageAccessGuard>` AND `<ModuleStateGuard>` | Use `<ModuleGuard />` or `<DetailsStateGuard />` | Eliminates redundant duplicate `/bulk-check/` network calls. |
 | Copy-pasting 404 "Record Not Found" card markup | Handled automatically by `<DetailsStateGuard />` | Single, styled, standardized error presentation. |
 | Writing raw `<Form.Group>` and `isInvalid` markup | `<RHFTextInput>`, `<RHFDropdown>`, `<RHFCurrencyInput>` | Standardized typography, auto-error labels, zero boilerplate. |
+| Writing manual `<Controller>` boilerplate in modals | Use declarative `RHF*` primitives (`@/components/form/rhf`) | 100% eliminates Controller boilerplate; auto-resolves via `useFormContext()`. |
+| Adding `mt-*` classes to `<Row className="g-3">` in modal tabs | Clean `<Row className="g-3">` + `<Tabs className="mb-2">` + scoped `.tab-content { padding: 0 }` | Preserves Bootstrap gutter cancellation (-16px) and avoids 56px vertical gap bug. |
+| Attempting to edit unconfigured company settings / crashing on 404 | Render empty state with Create action on 404 response | Prevents 404 update errors and gives clear, intuitive setup flow. |
 | Calling raw `fetch()` or `tokenManager.getToken()` | `http.get`, `http.post`, `http.patch` | Transparent silent token refresh on 401 & multipart auto-detect. |
 | Manual download handlers with imperative `fetch`, `saveBlob`, and `<a download>` fallback | `<DocumentDownloadButton fileUrl={...} />` or `downloadFileFromUrl(url)` | Handles blob conversion, Content-Disposition headers, 404 toasts, and loading spinners. |
 

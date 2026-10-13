@@ -46,16 +46,24 @@ We establish a cohesive suite of **React Hook Form primitives (`src/components/f
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│ UNIFIED RHF INPUT SUITE (src/components/form/rhf/)                     │
+│ COMPLETE UNIFIED RHF INPUT SUITE (src/components/form/rhf/)            │
 │                                                                        │
-│  1. <RHFTextInput />     - Standard text, codes, emails, search        │
-│  2. <RHFNumberInput />   - Numeric inputs (disables wheel scrolling)   │
-│  3. <RHFCurrencyInput /> - Money amounts with currency prefix (৳ / $)  │
-│  4. <RHFPercentInput />  - Rates & increments with % suffix addon      │
-│  5. <RHFTextarea />      - Remarks, notes, with optional max chars     │
-│  6. <RHFSwitch />        - Active toggles & boolean settings           │
-│  7. <RHFDatePicker />    - Universal date picker integration           │
-│  8. <RHFDropdown />      - GlobalDropdown registry integration         │
+│  1. <RHFTextInput />          - Text, email, codes, password           │
+│  2. <RHFNumberInput />        - Number input (wheel guard + casting)   │
+│  3. <RHFCurrencyInput />      - Monetary input with currency prefix    │
+│  4. <RHFPercentInput />       - Percentage inputs with % suffix        │
+│  5. <RHFTextarea />           - Multiline notes with char counter      │
+│  6. <RHFSwitch />             - Toggle switches for boolean settings   │
+│  7. <RHFCheckbox />           - Single square boolean checkbox         │
+│  8. <RHFCheckboxGroup />      - Multi-select checkbox scrollable group │
+│  9. <RHFRadioGroup />         - Radio group for single selections      │
+│ 10. <RHFSearchableDropdown /> - UniversalSearchableDropdown integration│
+│ 11. <RHFMultiSelectDropdown />- UniversalMultiSelectDropdown (pills)   │
+│ 12. <RHFDropdown />           - GlobalDropdown registry integration    │
+│ 13. <RHFDatePicker />         - UniversalDatePicker integration        │
+│ 14. <RHFTimePicker />         - Time input (HH:MM) with clock icon     │
+│ 15. <RHFFileInput />          - File attachments with badge & clear    │
+│ 16. <RHFCompanyFilter />      - Company picker with single-auto-hide   │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -138,17 +146,109 @@ Essential for an ERP managing salaries, procurement bills, bonuses, and budgets:
 
 ---
 
-### 6. Switch & Checkbox (`<RHFSwitch />`)
+### 6. Switch & Checkbox (`<RHFSwitch />` & `<RHFCheckbox />`)
 ```jsx
+// Toggle Switch
 <RHFSwitch
   name="is_active"
   label="Active Employee"
   description="Enable active payroll disbursements for this record"
 />
+
+// Square Checkbox
+<RHFCheckbox
+  name="agree_to_terms"
+  label="I accept the statutory deductions policy"
+  required
+/>
 ```
-* Renders a modern Bootstrap switch toggle with title and subtitle description.
 
 ---
+
+### 7. Multi-Select Checkbox Group (`<RHFCheckboxGroup />`)
+Designed for array-based selections (e.g. `working_days: ['monday', 'tuesday']`, `tracking_methods`):
+```jsx
+<RHFCheckboxGroup
+  name="working_days"
+  label="Working Days"
+  required
+  options={dayOptions}
+  maxHeight="250px"
+/>
+```
+* **Array-Based Binding:** Automatically handles array insertion, filtering, and validation without manual state logic.
+* **Auto-Scrollable Container:** Wraps options in a clean, scrollable card box.
+
+---
+
+### 8. Radio Group (`<RHFRadioGroup />`)
+Mutually exclusive single selection among options:
+```jsx
+<RHFRadioGroup
+  name="calculation_mode"
+  label="Calculation Mode"
+  options={[
+    { value: 'auto', label: 'Automatic Calculation' },
+    { value: 'manual', label: 'Manual Entry' },
+  ]}
+  inline
+/>
+```
+
+---
+
+### 9. Dropdown Primitives (`<RHFSearchableDropdown />` & `<RHFMultiSelectDropdown />`)
+```jsx
+// Direct Searchable Dropdown
+<RHFSearchableDropdown
+  name="week_start_date"
+  label="Week Start Day"
+  options={dayChoices}
+  compact
+  required
+/>
+
+// Multi-Select Dropdown with Badges & In-Menu Search
+<RHFMultiSelectDropdown
+  name="assigned_departments"
+  label="Assigned Departments"
+  items={departmentList}
+  placeholder="Select departments..."
+/>
+```
+
+---
+
+### 10. File Upload (`<RHFFileInput />`) & Time Picker (`<RHFTimePicker />`)
+```jsx
+// File Upload
+<RHFFileInput
+  name="attachment"
+  label="Supporting Document"
+  accept=".pdf,.png,.jpg"
+  helperText="PDF or Images up to 5MB"
+/>
+
+// Time Picker
+<RHFTimePicker
+  name="shift_start"
+  label="Shift Start Time"
+  required
+/>
+```
+
+---
+
+### 11. Company Context Filter (`<RHFCompanyFilter />`)
+```jsx
+<RHFCompanyFilter
+  options={companies}
+  disabled={isEditMode}
+  valueKey="id"
+/>
+```
+* **Zero Boilerplate:** Replaces `<Controller>` and manual `<div className="mb-3">` wrapper.
+* **Single-Company Auto-Suppression:** When only 1 company exists in options, automatically populates the form state and outputs a hidden input without rendering blank margins or layout gaps.
 
 ## 4. How a Real Modal Looks (Before vs. After)
 

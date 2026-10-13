@@ -31,7 +31,7 @@ docs/reusable-components-and-hooks/
 │   │   ├── useModuleUtils.md           # Static and dynamic option lookups fetcher
 │   │   └── useBulkUploadJob.md         # Background Excel import polling engine
 │   │
-│   └── components/                     # 36 Modern Reusable Components
+│   └── components/                     # 46 Modern Reusable Components
 │       ├── ModuleGuard.md              # Unified listing page guard (permissions, loading, 404/500)
 │       ├── CrudFilterBar.md            # Declarative filter bar auto-rendered from module.config.js
 │       ├── SmartTableSection.md        # High-density table with built-in search, pagination, actions
@@ -45,13 +45,23 @@ docs/reusable-components-and-hooks/
 │       ├── PaginationBar.md            # Standalone pagination bar with rows-per-page selector
 │       ├── GroupedSmartTableSection.md # Accordion-grouped table sections
 │       ├── RHFTextInput.md             # RHF text input with auto validation error display
-│       ├── RHFDropdown.md              # RHF dropdown connected to dropdownRegistry
+│       ├── RHFNumberInput.md           # Numeric input with scroll guard and number parsing
 │       ├── RHFCurrencyInput.md         # Formatted currency input (৳ prefix, thousands separators)
-│       ├── RHFNumberInput.md           # Numeric input with min, max, step bounds
 │       ├── RHFPercentInput.md          # Percentage rate input with % adornment
-│       ├── RHFDatePicker.md            # RHF date picker with ISO-8601 formatting
-│       ├── RHFTextarea.md              # RHF multi-line text input
+│       ├── RHFTextarea.md              # RHF multi-line text input with char counter
 │       ├── RHFSwitch.md                # RHF boolean toggle switch
+│       ├── RHFCheckbox.md              # Single square boolean checkbox
+│       ├── RHFCheckboxGroup.md         # Multi-select checkbox scrollable group for arrays
+│       ├── RHFRadioGroup.md            # Mutually exclusive radio buttons (inline or stacked)
+│       ├── RHFSearchableDropdown.md    # Pre-wired UniversalSearchableDropdown wrapper
+│       ├── RHFMultiSelectDropdown.md   # Pre-wired UniversalMultiSelectDropdown wrapper with badges
+│       ├── RHFDropdown.md              # RHF dropdown connected to dropdownRegistry
+│       ├── RHFDatePicker.md            # RHF date picker with ISO-8601 formatting
+│       ├── RHFTimePicker.md            # RHF time picker (HH:MM) with clock icon
+│       ├── RHFFileInput.md             # RHF file upload with preview badge and clear button
+│       ├── RHFCompanyFilter.md         # RHF company selector with single-company auto-hide
+│       ├── CompanyFilter.md            # Multi-tenant company selector with single auto-propagate
+│       ├── FilterContainer.md          # Smart container wrapper with zero-content auto-suppression
 │       ├── UniversalSearchableDropdown.md # Async autocomplete select with infinite scroll
 │       ├── UniversalMultiSelectDropdown.md# Tagged multi-select dropdown
 │       ├── UniversalDatePicker.md      # Standalone date and range picker
@@ -255,8 +265,8 @@ export default function MyModuleListPage() {
   - Listing: [`ModuleGuard`](current/components/ModuleGuard.md), [`CrudFilterBar`](current/components/CrudFilterBar.md), [`SmartTableSection`](current/components/SmartTableSection.md), [`SubTable`](current/components/SubTable.md), [`PaginationBar`](current/components/PaginationBar.md), [`GroupedSmartTableSection`](current/components/GroupedSmartTableSection.md)
   - Details: [`DetailsStateGuard`](current/components/DetailsStateGuard.md), [`DetailsHeader`](current/components/DetailsHeader.md), [`DetailsCard`](current/components/DetailsCard.md), [`EmployeeSectionCard`](current/components/EmployeeSectionCard.md), [`DetailsActionsRenderer`](current/components/DetailsActionsRenderer.md)
   - Modals: [`CrudModal`](current/components/CrudModal.md), [`DecisionModal`](current/components/DecisionModal.md), [`DeleteConfirmModal`](current/components/DeleteConfirmModal.md), [`ActionConfirmModal`](current/components/ActionConfirmModal.md), [`RecordHistoryModal`](current/components/RecordHistoryModal.md), [`BulkUploadModal`](current/components/BulkUploadModal.md), [`AppModal`](current/components/AppModal.md)
-  - Form & RHF: [`RHFTextInput`](current/components/RHFTextInput.md), [`RHFDropdown`](current/components/RHFDropdown.md), [`RHFCurrencyInput`](current/components/RHFCurrencyInput.md), [`RHFNumberInput`](current/components/RHFNumberInput.md), [`RHFPercentInput`](current/components/RHFPercentInput.md), [`RHFDatePicker`](current/components/RHFDatePicker.md), [`RHFTextarea`](current/components/RHFTextarea.md), [`RHFSwitch`](current/components/RHFSwitch.md), [`UniversalSearchableDropdown`](current/components/UniversalSearchableDropdown.md), [`UniversalMultiSelectDropdown`](current/components/UniversalMultiSelectDropdown.md), [`UniversalDatePicker`](current/components/UniversalDatePicker.md), [`FileUploadComponent`](current/components/FileUploadComponent.md)
-  - UI Controls: [`StatusBadge`](current/components/StatusBadge.md), [`DocumentDownloadButton`](current/components/DocumentDownloadButton.md), [`TableLink`](current/components/TableLink.md), [`RichActionDropdown`](current/components/RichActionDropdown.md), [`CardTabs`](current/components/CardTabs.md), [`AppButton`](current/components/AppButton.md)
+  - Form & RHF: [`RHFTextInput`](current/components/RHFTextInput.md), [`RHFNumberInput`](current/components/RHFNumberInput.md), [`RHFCurrencyInput`](current/components/RHFCurrencyInput.md), [`RHFPercentInput`](current/components/RHFPercentInput.md), [`RHFTextarea`](current/components/RHFTextarea.md), [`RHFSwitch`](current/components/RHFSwitch.md), [`RHFCheckbox`](current/components/RHFCheckbox.md), [`RHFCheckboxGroup`](current/components/RHFCheckboxGroup.md), [`RHFRadioGroup`](current/components/RHFRadioGroup.md), [`RHFSearchableDropdown`](current/components/RHFSearchableDropdown.md), [`RHFMultiSelectDropdown`](current/components/RHFMultiSelectDropdown.md), [`RHFDropdown`](current/components/RHFDropdown.md), [`RHFDatePicker`](current/components/RHFDatePicker.md), [`RHFTimePicker`](current/components/RHFTimePicker.md), [`RHFFileInput`](current/components/RHFFileInput.md), [`RHFCompanyFilter`](current/components/RHFCompanyFilter.md), [`UniversalSearchableDropdown`](current/components/UniversalSearchableDropdown.md), [`UniversalMultiSelectDropdown`](current/components/UniversalMultiSelectDropdown.md), [`UniversalDatePicker`](current/components/UniversalDatePicker.md), [`FileUploadComponent`](current/components/FileUploadComponent.md)
+  - UI Controls: [`CompanyFilter`](current/components/CompanyFilter.md), [`FilterContainer`](current/components/FilterContainer.md), [`StatusBadge`](current/components/StatusBadge.md), [`DocumentDownloadButton`](current/components/DocumentDownloadButton.md), [`TableLink`](current/components/TableLink.md), [`RichActionDropdown`](current/components/RichActionDropdown.md), [`CardTabs`](current/components/CardTabs.md), [`AppButton`](current/components/AppButton.md)
 
 ### ⚠️ Legacy Architecture (Reference & Migration Guides)
 - **Hooks:** [`docs/reusable-components-and-hooks/legacy/hooks/`](legacy/hooks/)

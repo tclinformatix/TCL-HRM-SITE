@@ -401,3 +401,48 @@ In tabbed designs, tabs should **never** trigger unnecessary API calls until cli
 | **RBAC Security** | Manually filtering tab arrays; URL bypasses possible | Tab-level RBAC enforcement; URL tampering auto-redirects |
 | **Error / Edge Case Handling**| Typos in `?tab=xyz` render blank white screens | Fallback validation guarantees valid tab rendering |
 | **Form Wizard Integration** | Inactive tab errors invisible to user | Automatic red error badges + auto-jump to invalid tab |
+
+---
+
+## 9. Modal Tab Layout Standard & Gutter Cancellation Rules
+
+In modal dialogs containing tab strips (such as [`CreateAttendanceSettingsModal`](file:///d:/Projects/ERP%20Project/Frontend/TCL-HRM-SITE/src/app/(admin)/attendance/attendance-settings/modals/CreateAttendanceSettingsModal.jsx) and [`EditAttendanceSettingsModal`](file:///d:/Projects/ERP%20Project/Frontend/TCL-HRM-SITE/src/app/(admin)/attendance/attendance-settings/modals/EditAttendanceSettingsModal.jsx)), excessive vertical whitespace (up to 56px) often appears between the tab bar and the top input fields.
+
+### The Anatomy of the 56px Spacing Bug:
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│ <Tabs className="mb-3">                     --> +16px margin-bottom    │
+├────────────────────────────────────────────────────────────────────────┤
+│ .tab-content (from global _nav.scss)        --> +20px padding-top      │
+├────────────────────────────────────────────────────────────────────────┤
+│ <Row className="g-3 mt-1">                                             │
+│   - Normal .row.g-3 negative margin         --> -16px margin-top       │
+│   - mt-1 overrides negative margin to +4px  --> +20px net shift down!  │
+├────────────────────────────────────────────────────────────────────────┤
+│ TOTAL GAP TO FIRST FORM FIELD:              --> 56px (excessive!)      │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+### The 3 Rules for Clean 8–12px Modal Tab Spacing:
+
+1. **Reduce Tab Strip Bottom Margin:**
+   Use `<Tabs className="mb-2">` (8px) instead of `mb-3` (16px).
+
+2. **Preserve Bootstrap Gutter Cancellation (Never use `mt-*` on `<Row className="g-*">`):**
+   Bootstrap `.row.g-3` relies on `margin-top: calc(-1 * var(--bs-gutter-y))` (-16px) to cleanly neutralize the `margin-top: 1rem` (+16px) assigned to its immediate child columns (`> *`).
+   - ❌ **Forbidden:** `<Row className="g-3 mt-1">` (destroys negative margin cancellation).
+   - ✅ **Correct:** `<Row className="g-3">` (allows natural gutter cancellation).
+
+3. **Reset Scoped Tab-Content Padding:**
+   Provide a scoped CSS rule to neutralize the global 20px padding on the modal tab pane:
+   ```css
+   .attendance-modal-tabs .tab-content,
+   .modal-tab-content-compact .tab-content {
+     padding: 0 !important;
+     margin: 0 !important;
+   }
+   ```
+
+### Result:
+Eliminates all compounding margins, locking the distance between the tab strip and form fields to an intentional, pixel-perfect **8–12px**.
+
