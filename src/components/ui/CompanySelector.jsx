@@ -16,8 +16,13 @@ const CompanySelector = ({
   placeholder = 'Select Company',
   className = 'mb-3',
   isClearable = false,
+  autoHideIfSingle = true,
   ...rest
 }) => {
+  if (autoHideIfSingle && options.length <= 1) {
+    return null
+  }
+
   return (
     <Card className={`${className} border`}>
       <CardBody className="py-2">
@@ -32,6 +37,7 @@ const CompanySelector = ({
               required={required}
               disabled={disabled}
               isClearable={isClearable}
+              autoHideIfSingle={false}
               compact
               {...rest}
             />
@@ -41,5 +47,7 @@ const CompanySelector = ({
     </Card>
   )
 }
+
+CompanySelector.displayName = 'CompanySelector'
 
 export default CompanySelector

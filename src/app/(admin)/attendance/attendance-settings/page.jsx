@@ -1,195 +1,150 @@
 'use client';
 
-import { useState, useCallback } from 'react';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
 import { useModal } from '@/hooks/useModalView';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import useCompanyFilter from '@/hooks/useCompanyFilter';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import { showToast } from '@/utils/toast';
+import useCompanyFilter from '@/hooks/useCompanyFilter';
 
-// Module-Specific API, Components and Modals
+import { ATTENDANCE_SETTINGS_CONFIG } from './config/module.config';
 import { attendanceSettingsApi } from './utils/attendanceSettingsApi';
-import AttendanceSettingsFilters from './components/AttendanceSettingsFilters';
-import EmptyAttendanceSettings from './components/EmptyAttendanceSettings';
+import AttendanceSettingsToolbar from './components/AttendanceSettingsToolbar';
 import AttendanceSettingsDashboard from './components/AttendanceSettingsDashboard';
+import EmptyAttendanceSettings from './components/EmptyAttendanceSettings';
 import CreateAttendanceSettingsModal from './modals/CreateAttendanceSettingsModal';
 import EditAttendanceSettingsModal from './modals/EditAttendanceSettingsModal';
 
 export default function AttendanceSettingsPage() {
-    const FEATURE_NAME = 'attendance-settings';
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME);
+  const queryClient = useQueryClient();
 
-    // Dynamic choices from utils API
-    const [choices, setChoices] = useState({
-        tracking_methods: {},
-        day_choices: {},
+  // 1. Declarative RBAC Permissions via Unified Store
+  const { loading: permissionsLoading, can } = useFeaturePermissions(
+    ATTENDANCE_SETTINGS_CONFIG
+  );
+
+  // 2. Modals Control
+  const createModal = useModal();
+  const editModal = useModal();
+
+  // 3. Static Utils Data via TanStack Query (Cached globally)
+  const { data: utilsData } = useQuery({
+    queryKey: [ATTENDANCE_SETTINGS_CONFIG.queryKey, 'utils'],
+    queryFn: () => attendanceSettingsApi.getUtils({ static: 'true' }),
+    staleTime: Infinity,
+  });
+
+  const choices = {
+    tracking_methods: utilsData?.tracking_methods || {},
+    day_choices: utilsData?.day_choices || {},
+  };
+
+  // 4. Company Filter Context synced with URL
+  const {
+    companies,
+    companyId,
+    loading: companyLoading,
+    handleCompanyChange,
+  } = useCompanyFilter(async () => {
+    const res = await attendanceSettingsApi.getUtils({ static: 'true' });
+    return res?.companies || [];
+  });
+
+  // 5. Reactive Company Settings Query
+  const {
+    data: settings,
+    isLoading: settingsLoading,
+    error: apiError,
+  } = useQuery({
+    queryKey: [ATTENDANCE_SETTINGS_CONFIG.queryKey, 'settings', companyId],
+    queryFn: () => attendanceSettingsApi.getCompanySettings(companyId),
+    enabled: Boolean(companyId && can?.view !== false),
+  });
+
+  // 6. Record Actions (Auditing, Reset/Deletion)
+  const recordActions = useRecordActions({
+    modelName: ATTENDANCE_SETTINGS_CONFIG.modelName,
+    selectedCompany: companyId,
+    deleteApiFn: attendanceSettingsApi.delete,
+    historyApiFn: attendanceSettingsApi.getHistory,
+    modelHistoryApiFn: attendanceSettingsApi.getModelHistory,
+    recordLabel: (row) => row?.company_name || 'Attendance Settings',
+    onDeleteSuccess: () => {
+      queryClient.setQueryData(
+        [ATTENDANCE_SETTINGS_CONFIG.queryKey, 'settings', companyId],
+        null
+      );
+      queryClient.invalidateQueries({
+        queryKey: [ATTENDANCE_SETTINGS_CONFIG.queryKey, 'settings'],
+      });
+    },
+  });
+
+  const handleRefresh = () => {
+    queryClient.invalidateQueries({
+      queryKey: [ATTENDANCE_SETTINGS_CONFIG.queryKey, 'settings'],
     });
+  };
 
-    const [settings, setSettings] = useState(null);
-    const [fetchingSettings, setFetchingSettings] = useState(false);
-    const [submitting, setSubmitting] = useState(false);
+  return (
+    <ModuleGuard
+      config={ATTENDANCE_SETTINGS_CONFIG}
+      can={can}
+      loading={permissionsLoading || companyLoading}
+      apiError={apiError}
+    >
+      <PageTitle title={ATTENDANCE_SETTINGS_CONFIG.title} />
 
-    // Fetch attendance settings for a company
-    const fetchSettings = useCallback(async (companyId) => {
-        if (!companyId) return;
-        setFetchingSettings(true);
-        try {
-            const data = await attendanceSettingsApi.getCompanySettings(companyId);
-            if (Array.isArray(data)) {
-                setSettings(data[0] || null);
-            } else {
-                setSettings(data);
-            }
-        } catch (err) {
-            console.warn('Failed to fetch settings, probably not configured:', err);
-            setSettings(null);
-        } finally {
-            setFetchingSettings(false);
-        }
-    }, []);
+      {/* Top Filter and Action Toolbar */}
+      <AttendanceSettingsToolbar
+        companies={companies}
+        companyId={companyId}
+        onCompanyChange={handleCompanyChange}
+        settings={settings}
+        can={can}
+        loading={settingsLoading}
+        onCreate={createModal.show}
+        onEdit={editModal.show}
+        onReset={() => recordActions.deleteConfirmModal.show(settings)}
+        onRecordHistory={() => recordActions.recordHistoryModal.show(settings)}
+        onModelHistory={recordActions.modelHistoryModal.show}
+      />
 
-    // 1. Global Company Context
-    const {
-        companies,
-        companyId: company,
-        loading: initLoading,
-        handleCompanyChange,
-    } = useCompanyFilter(
-        async () => {
-            try {
-                const res = await attendanceSettingsApi.getUtils({ static: 'true' });
-                if (res) {
-                    setChoices({
-                        tracking_methods: res.tracking_methods || {},
-                        day_choices: res.day_choices || {},
-                    });
-                    return res.companies || [];
-                }
-            } catch (err) {
-                console.error('Error fetching attendance settings utils:', err);
-            }
-            return [];
-        },
-        {
-            onCompanySelected: (id) => {
-                fetchSettings(id);
-            },
-        }
-    );
+      {/* Empty State Callout when Settings do not exist */}
+      {!settingsLoading && !settings && (
+        <EmptyAttendanceSettings
+          canCreate={can.create}
+          onCreateClick={createModal.show}
+        />
+      )}
 
-    // 2. Modals Control
-    const createModal = useModal();
-    const editModal = useModal();
+      {/* Structured Settings Dashboard when Settings exist */}
+      {!settingsLoading && settings && (
+        <AttendanceSettingsDashboard settings={settings} choices={choices} />
+      )}
 
-    // 3. Record Actions (Auditing, Deletion/Reset)
-    const recordActions = useRecordActions({
-        modelName: 'Attendance Settings',
-        selectedCompany: company,
-        deleteApiFn: attendanceSettingsApi.delete,
-        historyApiFn: attendanceSettingsApi.getHistory,
-        modelHistoryApiFn: attendanceSettingsApi.getModelHistory,
-        recordLabel: (row) => row?.company_name || 'Attendance Settings',
-        onDeleteSuccess: () => {
-            fetchSettings(company);
-        },
-    });
+      {/* Create & Edit Settings Overlay Modals */}
+      <CreateAttendanceSettingsModal
+        show={createModal.open}
+        onHide={createModal.hide}
+        companies={companies}
+        preselectedCompany={companyId}
+        choices={choices}
+        onSuccess={handleRefresh}
+      />
 
-    // 4. Save/Update Actions
-    const handleCreateSettings = async (data) => {
-        setSubmitting(true);
-        try {
-            await attendanceSettingsApi.create(data);
-            showToast('Attendance settings initialized successfully.', 'success');
-            createModal.hide();
-            fetchSettings(company);
-        } catch (err) {
-            showToast(err.message || 'Failed to initialize attendance settings.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
+      <EditAttendanceSettingsModal
+        show={editModal.open}
+        onHide={editModal.hide}
+        record={settings}
+        companies={companies}
+        choices={choices}
+        onSuccess={handleRefresh}
+      />
 
-    const handleUpdateSettings = async (data) => {
-        if (!settings || !settings.id) return;
-        setSubmitting(true);
-        try {
-            await attendanceSettingsApi.update(settings.id, data);
-            showToast('Attendance settings updated successfully.', 'success');
-            editModal.hide();
-            fetchSettings(company);
-        } catch (err) {
-            showToast(err.message || 'Failed to update attendance settings.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                initLoading={permissionsLoading || initLoading || (fetchingSettings && !settings)}
-                subName="Attendance"
-                title="Attendance Settings"
-            >
-                <PageTitle title="Attendance Settings" />
-
-                {/* Standardized Filters and Actions */}
-                <AttendanceSettingsFilters
-                    companies={companies}
-                    company={company}
-                    onCompanyChange={handleCompanyChange}
-                    settings={settings}
-                    can={can}
-                    onEditSettings={editModal.show}
-                    onResetSettings={() => recordActions.deleteConfirmModal.show(settings)}
-                    onRecordHistory={() => recordActions.recordHistoryModal.show(settings)}
-                    onModelHistory={recordActions.modelHistoryModal.show}
-                    fetchingSettings={fetchingSettings}
-                />
-
-                {/* Empty State Callout when Settings do not exist */}
-                {!fetchingSettings && !settings && (
-                    <EmptyAttendanceSettings
-                        canCreate={can.create}
-                        onCreateClick={createModal.show}
-                    />
-                )}
-
-                {/* Structured Settings Dashboard when Settings exist */}
-                {settings && (
-                    <AttendanceSettingsDashboard
-                        settings={settings}
-                        choices={choices}
-                    />
-                )}
-
-                {/* Create & Edit Settings Overlay Modals */}
-                <CreateAttendanceSettingsModal
-                    show={createModal.open}
-                    onHide={createModal.hide}
-                    onSubmit={handleCreateSettings}
-                    companies={companies}
-                    preselectedCompany={company}
-                    choices={choices}
-                    submitting={submitting}
-                />
-
-                <EditAttendanceSettingsModal
-                    show={editModal.open}
-                    onHide={editModal.hide}
-                    onSubmit={handleUpdateSettings}
-                    record={settings}
-                    companies={companies}
-                    choices={choices}
-                    submitting={submitting}
-                />
-
-                {/* Audit & Reset Action Dialogs */}
-                <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
-    );
+      {/* Audit & Reset Action Dialogs */}
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleGuard>
+  );
 }

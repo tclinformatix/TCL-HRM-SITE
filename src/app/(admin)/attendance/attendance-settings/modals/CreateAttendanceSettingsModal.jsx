@@ -1,23 +1,70 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Form, Tabs, Tab } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { Row, Col, Tabs, Tab } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@/utils/zodResolver';
+import CrudModal from '@/components/crud/CrudModal';
+import {
+  RHFCompanyFilter,
+  RHFNumberInput,
+  RHFSearchableDropdown,
+  RHFCheckboxGroup,
+  RHFSwitch,
+} from '@/components/form/rhf';
+import { applyServerErrors } from '@/utils/applyServerErrors';
+import { showToast } from '@/utils/toast';
 
-const CreateAttendanceSettingsModal = ({
-    show,
-    onHide,
-    onSubmit,
-    companies = [],
-    preselectedCompany = '',
-    choices = {},
-    submitting = false,
-}) => {
-    const [activeTab, setActiveTab] = useState('general');
-    const [formData, setFormData] = useState({
-        company: '',
+import { attendanceSettingsSchema } from '../schemas/attendanceSettingsSchema';
+import { attendanceSettingsApi } from '../utils/attendanceSettingsApi';
+
+export default function CreateAttendanceSettingsModal({
+  show,
+  onHide,
+  companies = [],
+  preselectedCompany = '',
+  choices = {},
+  onSuccess,
+}) {
+  const [activeTab, setActiveTab] = useState('general');
+  const [submitting, setSubmitting] = useState(false);
+
+  const trackingMethods = choices.tracking_methods || {};
+  const dayChoices = choices.day_choices || {};
+
+  const form = useForm({
+    resolver: zodResolver(attendanceSettingsSchema),
+    defaultValues: {
+      company: preselectedCompany
+        ? String(preselectedCompany)
+        : companies.length === 1
+          ? String(companies[0]?.id)
+          : '',
+      tracking_methods: [],
+      working_days: [],
+      standard_work_hours: 8,
+      overtime_enabled: true,
+      geolocation_required: false,
+      strict_attendance: false,
+      auto_lock_enabled: true,
+      lock_day_of_month: 5,
+      week_start_date: 'monday',
+    },
+  });
+
+  const { control, handleSubmit, reset, watch, setValue, setError, formState: { errors } } = form;
+  const autoLockEnabled = watch('auto_lock_enabled');
+
+  useEffect(() => {
+    if (show) {
+      const resolvedCompany = preselectedCompany
+        ? String(preselectedCompany)
+        : companies.length === 1
+          ? String(companies[0]?.id)
+          : '';
+
+      reset({
+        company: resolvedCompany,
         tracking_methods: [],
         working_days: [],
         standard_work_hours: 8,
@@ -27,217 +74,180 @@ const CreateAttendanceSettingsModal = ({
         auto_lock_enabled: true,
         lock_day_of_month: 5,
         week_start_date: 'monday',
-    });
+      });
+      setActiveTab('general');
+    }
+  }, [show, preselectedCompany, companies, reset]);
 
-    useEffect(() => {
-        if (show) {
-            setFormData({
-                company: preselectedCompany || '',
-                tracking_methods: [],
-                working_days: [],
-                standard_work_hours: 8,
-                overtime_enabled: true,
-                geolocation_required: false,
-                strict_attendance: false,
-                auto_lock_enabled: true,
-                lock_day_of_month: 5,
-                week_start_date: 'monday',
-            });
-            setActiveTab('general');
-        }
-    }, [show, preselectedCompany]);
+  const onSubmit = async (values) => {
+    setSubmitting(true);
+    try {
+      const daysList = Object.keys(dayChoices);
+      const weekStartIndex = daysList.indexOf(values.week_start_date);
+      const payload = {
+        ...values,
+        week_start_date: weekStartIndex !== -1 ? weekStartIndex : 0,
+      };
 
-    const handleInputChange = (field, value) => {
-        setFormData((prev) => ({
-            ...prev,
-            [field]: value,
-        }));
-    };
+      await attendanceSettingsApi.create(payload);
+      showToast('Attendance settings initialized successfully.', 'success');
+      onSuccess?.();
+      onHide();
+    } catch (err) {
+      applyServerErrors(err, setError, 'Failed to initialize attendance settings.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-    const handleCheckboxChange = (field, value, checked) => {
-        setFormData((prev) => {
-            const list = prev[field] || [];
-            const updated = checked
-                ? [...list, value]
-                : list.filter((item) => item !== value);
-            return {
-                ...prev,
-                [field]: updated,
-            };
-        });
-    };
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Create Attendance Settings"
+      form={form}
+      onSubmit={onSubmit}
+      submitting={submitting}
+      submitLabel="Create Settings"
+      size="lg"
+    >
+      <RHFCompanyFilter
+        options={companies}
+        disabled={Boolean(preselectedCompany)}
+        valueKey="id"
+        labelKey={(c) => c.name || c.company_name}
+      />
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        if (!formData.company) return;
-        
-        const daysList = Object.keys(dayChoices);
-        const weekStartIndex = daysList.indexOf(formData.week_start_date);
-        
-        onSubmit({
-            ...formData,
-            week_start_date: weekStartIndex !== -1 ? weekStartIndex : 0
-        });
-    };
-
-    const trackingMethods = choices.tracking_methods || {};
-    const dayChoices = choices.day_choices || {};
-
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Create Attendance Settings"
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Create Settings"
-            submitting={submitting}
-            submitDisabled={!formData.company}
+      <div className="attendance-modal-tabs">
+        <Tabs
+          activeKey={activeTab}
+          onSelect={(k) => setActiveTab(k || 'general')}
+          className="mb-2"
         >
-            <div className="mb-3">
-                <CompanyFilter
-                    options={companies}
-                    value={formData.company}
-                    onChange={(e) => handleInputChange('company', e.target.value)}
-                    disabled={!!preselectedCompany}
-                    valueKey="id"
-                    labelKey={(c) => c.name || c.company_name}
-                />
-            </div>
+          <Tab eventKey="general" title="General Settings">
+            <Row className="g-3">
+            <Col md={6}>
+              <RHFNumberInput
+                name="standard_work_hours"
+                control={control}
+                label="Standard Work Hours"
+                required
+                min={1}
+                max={24}
+                step={0.5}
+              />
+            </Col>
 
-            <Tabs
-                activeKey={activeTab}
-                onSelect={(k) => setActiveTab(k || 'general')}
+            <Col md={6}>
+              <RHFSearchableDropdown
+                name="week_start_date"
+                control={control}
+                label="Week Start Day"
+                required
+                compact
+                isClearable={false}
+                showIcon={false}
+                options={Object.entries(dayChoices).map(([key, val]) => ({
+                  value: key,
+                  label: val,
+                }))}
+              />
+            </Col>
+          </Row>
+        </Tab>
+
+        <Tab eventKey="days-methods" title="Working Days & Tracking">
+          <Row className="g-3">
+            <Col md={6}>
+              <RHFCheckboxGroup
+                name="working_days"
+                control={control}
+                label="Working Days"
+                required
+                options={Object.entries(dayChoices).map(([key, val]) => ({
+                  value: key,
+                  label: val,
+                }))}
+                maxHeight="250px"
+              />
+            </Col>
+
+            <Col md={6}>
+              <RHFCheckboxGroup
+                name="tracking_methods"
+                control={control}
+                label="Tracking Methods"
+                required
+                options={Object.entries(trackingMethods).map(([key, val]) => ({
+                  value: key,
+                  label: val,
+                }))}
+                maxHeight="250px"
+              />
+            </Col>
+          </Row>
+        </Tab>
+
+        <Tab eventKey="rules" title="Validation & Locking">
+          <Row className="g-3">
+            <Col md={6}>
+              <RHFSwitch
+                name="overtime_enabled"
+                control={control}
+                label="Overtime Enabled"
                 className="mb-3"
-            >
-                <Tab eventKey="general" title="General Settings">
-                    <Row className="g-3 mt-1">
-                        <Col md={6}>
-                            <Form.Group>
-                                <Form.Label>Standard Work Hours</Form.Label>
-                                <Form.Control
-                                    type="number"
-                                    min="1"
-                                    max="24"
-                                    step="0.5"
-                                    value={formData.standard_work_hours}
-                                    onChange={(e) => handleInputChange('standard_work_hours', parseFloat(e.target.value) || '')}
-                                    required
-                                />
-                            </Form.Group>
-                        </Col>
+              />
+              <RHFSwitch
+                name="auto_lock_enabled"
+                control={control}
+                label="Auto Lock Enabled"
+                className="mb-3"
+              />
+              {autoLockEnabled && (
+                <div className="mb-3">
+                  <RHFNumberInput
+                    name="lock_day_of_month"
+                    control={control}
+                    label="Lock Day of Month"
+                    required
+                    min={1}
+                    max={31}
+                    step={1}
+                  />
+                </div>
+              )}
+            </Col>
 
-                        <Col md={6}>
-                            <Form.Group>
-                                <UniversalSearchableDropdown
-                                    label="Week Start Date"
-                                    value={formData.week_start_date}
-                                    onChange={(e) => handleInputChange('week_start_date', e.target.value)}
-                                    options={Object.entries(dayChoices).map(([key, val]) => ({ value: key, label: val }))}
-                                    showIcon={false}
-                                    isClearable={false}
-                                    required
-                                />
-                            </Form.Group>
-                        </Col>
-                    </Row>
-                </Tab>
-
-                <Tab eventKey="days-methods" title="Working Days & Tracking">
-                    <Row className="g-3 mt-1">
-                        <Col md={6}>
-                            <Form.Label className="fw-semibold">Working Days</Form.Label>
-                            <div className="border rounded p-3 bg-light-subtle" style={{ maxHeight: '250px', overflowY: 'auto' }}>
-                                {Object.entries(dayChoices).map(([key, val]) => (
-                                    <Form.Check
-                                        key={key}
-                                        type="checkbox"
-                                        id={`create-day-${key}`}
-                                        label={val}
-                                        checked={formData.working_days.includes(key)}
-                                        onChange={(e) => handleCheckboxChange('working_days', key, e.target.checked)}
-                                        className="mb-2"
-                                    />
-                                ))}
-                            </div>
-                        </Col>
-
-                        <Col md={6}>
-                            <Form.Label className="fw-semibold">Tracking Methods</Form.Label>
-                            <div className="border rounded p-3 bg-light-subtle" style={{ maxHeight: '250px', overflowY: 'auto' }}>
-                                {Object.entries(trackingMethods).map(([key, val]) => (
-                                    <Form.Check
-                                        key={key}
-                                        type="checkbox"
-                                        id={`create-method-${key}`}
-                                        label={val}
-                                        checked={formData.tracking_methods.includes(key)}
-                                        onChange={(e) => handleCheckboxChange('tracking_methods', key, e.target.checked)}
-                                        className="mb-2"
-                                    />
-                                ))}
-                            </div>
-                        </Col>
-                    </Row>
-                </Tab>
-
-                <Tab eventKey="rules" title="Validation & Locking">
-                    <Row className="g-3 mt-1">
-                        <Col md={6}>
-                            <Form.Check
-                                type="switch"
-                                id="create-overtime-enabled"
-                                label="Overtime Enabled"
-                                checked={formData.overtime_enabled}
-                                onChange={(e) => handleInputChange('overtime_enabled', e.target.checked)}
-                                className="mb-3"
-                            />
-                            <Form.Check
-                                type="switch"
-                                id="create-geolocation-required"
-                                label="Geolocation Required"
-                                checked={formData.geolocation_required}
-                                onChange={(e) => handleInputChange('geolocation_required', e.target.checked)}
-                                className="mb-3"
-                            />
-                        </Col>
-
-                        <Col md={6}>
-                            <Form.Check
-                                type="switch"
-                                id="create-strict-attendance"
-                                label="Strict Attendance"
-                                checked={formData.strict_attendance}
-                                onChange={(e) => handleInputChange('strict_attendance', e.target.checked)}
-                                className="mb-3"
-                            />
-                            <Form.Check
-                                type="switch"
-                                id="create-auto-lock-enabled"
-                                label="Auto Lock Enabled"
-                                checked={formData.auto_lock_enabled}
-                                onChange={(e) => handleInputChange('auto_lock_enabled', e.target.checked)}
-                                className="mb-3"
-                            />
-                            {formData.auto_lock_enabled && (
-                                <Form.Group className="mt-2 ms-4">
-                                    <Form.Label>Lock Day of Month</Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        min="1"
-                                        max="31"
-                                        value={formData.lock_day_of_month}
-                                        onChange={(e) => handleInputChange('lock_day_of_month', parseInt(e.target.value) || '')}
-                                        required
-                                    />
-                                </Form.Group>
-                            )}
-                        </Col>
-                    </Row>
-                </Tab>
-            </Tabs>
-        </AppModal>
-    );
-};
-
-export default CreateAttendanceSettingsModal;
+            <Col md={6}>
+              <RHFSwitch
+                name="strict_attendance"
+                control={control}
+                label="Strict Attendance"
+                className="mb-3"
+              />
+              <RHFSwitch
+                name="geolocation_required"
+                control={control}
+                label="Geolocation Required"
+                className="mb-3"
+              />
+            </Col>
+          </Row>
+        </Tab>
+      </Tabs>
+      <style dangerouslySetInnerHTML={{
+        __html: `
+        .attendance-modal-tabs .tab-content {
+          padding: 0 !important;
+          margin: 0 !important;
+        }
+        .attendance-modal-tabs .tab-pane {
+          padding: 0 !important;
+          margin: 0 !important;
+        }
+      `
+      }} />
+      </div>
+    </CrudModal>
+  );
+}

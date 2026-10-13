@@ -43,6 +43,9 @@ export const FEATURE_KEYS = {
   // ─── Salary Advance Group (HRM) ─────────────────────────────────────────────
   SALARY_ADVANCE_MANAGEMENT: 'salary-advance-management',
   MY_ADVANCES: 'my-advances',
+
+  // ─── Attendance Group (HRM) ─────────────────────────────────────────────────
+  ATTENDANCE_SETTINGS: 'attendance-settings',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -305,6 +308,18 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:wallet-money-broken',
     keywords: ['my advances', 'advance request', 'personal advance', 'borrow'],
     actions: ['view', 'create', 'update', 'delete', 'submit', 'cancel', 'audit-view'],
+  },
+
+  // ─── Attendance Group
+  [FEATURE_KEYS.ATTENDANCE_SETTINGS]: {
+    key: FEATURE_KEYS.ATTENDANCE_SETTINGS,
+    label: 'Attendance Settings',
+    url: '/attendance/attendance-settings',
+    category: 'Attendance',
+    parentKey: 'attendance',
+    icon: 'solar:settings-minimalistic-broken',
+    keywords: ['attendance', 'shift', 'settings', 'working days', 'lock day', 'overtime'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
 });
 

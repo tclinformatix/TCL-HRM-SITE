@@ -46,7 +46,76 @@ const FilterBadge = ({ filter, onRemoveFilter }) => (
  * @param {(key: string) => void} [props.onRemoveFilter] - Called with the filter key when a badge's clear button is clicked
  * @param {string} [props.stickyFillerBackground] - Override for the sticky gap-cover color; by default it's auto-detected from the nearest ancestor with an opaque background
  * @param {boolean} [props.sticky] - Whether the panel sticks to the topbar while scrolling (default true)
+ * @param {boolean} [props.autoHideEmptyFilters=true] - Suppresses filter card when only a single company (or no filter) exists, rendering only action buttons
+ * @param {boolean} [props.forceRender=false] - Force renders filter card regardless of filter controls count
  */
+const hasActionableFilterControl = (nodes) => {
+  let foundActionable = false
+
+  const inspect = (node) => {
+    if (foundActionable || !node) return
+    if (Array.isArray(node)) {
+      node.forEach(inspect)
+      return
+    }
+    if (!React.isValidElement(node)) return
+
+    const type = node.type
+    const typeName = typeof type === 'string' ? type : (type?.displayName || type?.name || '')
+
+    // Check if node is CompanyFilter or CompanySelector
+    const isCompanyField =
+      typeName === 'CompanyFilter' ||
+      typeName === 'CompanySelector' ||
+      Boolean(node.props?.['data-company-filter'])
+
+    if (isCompanyField) {
+      const options = node.props?.options
+      // If company options has 2 or more choices, it's an actionable filter!
+      if (Array.isArray(options) && options.length > 1) {
+        foundActionable = true
+      }
+      // If options <= 1, it provides no user filtering choices; do not mark actionable.
+      return
+    }
+
+    // Pass-through layout wrappers: inspect their children
+    const isLayoutWrapper =
+      type === React.Fragment ||
+      type === 'div' ||
+      type === 'span' ||
+      typeName === 'Row' ||
+      typeName === 'Col'
+
+    if (isLayoutWrapper) {
+      React.Children.forEach(node.props?.children, inspect)
+      return
+    }
+
+    // Ignore known non-filter nodes (such as status badges, icons, text, action buttons)
+    const isKnownNonFilter =
+      typeName === 'FilterActionButtons' ||
+      typeName === 'Badge' ||
+      typeName === 'IconifyIcon' ||
+      typeName === 'AppButton' ||
+      typeName === 'HistoryButton' ||
+      typeName === 'ResetButton' ||
+      Boolean(node.props?.['data-filter-actions']) ||
+      Boolean(node.props?.['data-filter-actions-row'])
+
+    if (isKnownNonFilter) {
+      return
+    }
+
+    // Any other element (e.g. GlobalDropdown, UniversalSearchableDropdown, Form.Control,
+    // UniversalDatePicker, custom filter fields) is considered an actionable filter control.
+    foundActionable = true
+  }
+
+  React.Children.forEach(nodes, inspect)
+  return foundActionable
+}
+
 const FilterContainer = ({
   children,
   actions,
@@ -60,6 +129,8 @@ const FilterContainer = ({
   onClearFilters,
   stickyFillerBackground,
   sticky = true,
+  autoHideEmptyFilters = true,
+  forceRender = false,
 }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
   const [transitioning, setTransitioning] = useState(false)
@@ -105,12 +176,15 @@ const FilterContainer = ({
 
     const isActionNode = (node) => {
       if (!React.isValidElement(node)) return false
+      const type = node.type
+      const typeName = typeof type === 'string' ? type : (type?.displayName || type?.name || '')
+
       if (
-        node.type === FilterActionButtons ||
-        node.type?.displayName === 'FilterActionButtons' ||
-        node.type?.name === 'FilterActionButtons' ||
-        node.props?.['data-filter-actions'] ||
-        node.props?.['data-filter-actions-row']
+        typeName === 'FilterActionButtons' ||
+        typeName === 'ResetButton' ||
+        typeName === 'HistoryButton' ||
+        Boolean(node.props?.['data-filter-actions']) ||
+        Boolean(node.props?.['data-filter-actions-row'])
       ) {
         return true
       }
@@ -140,10 +214,16 @@ const FilterContainer = ({
     }
   }, [children, actions, extractActions])
 
+  const hasActionableFilters = useMemo(() => {
+    if (forceRender || !autoHideEmptyFilters) return true
+    if (activeFilterCount > 0 || (appliedFilters && appliedFilters.length > 0)) return true
+    return hasActionableFilterControl(filterChildren)
+  }, [forceRender, autoHideEmptyFilters, activeFilterCount, appliedFilters, filterChildren])
+
   const renderedActions = useMemo(() => {
     if (!actionElements) return null
     return (
-      <div className="w-100 bg-transparent mt-2 mb-3 filter-container-actions">
+      <div className={`w-100 bg-transparent ${hasActionableFilters ? 'mt-2' : ''} mb-3 filter-container-actions`}>
         {React.Children.map(actionElements, (node, idx) => {
           if (!React.isValidElement(node)) return node
           // Clean existing top margin classes on the action node so the gap below the card remains unified
@@ -156,7 +236,7 @@ const FilterContainer = ({
         })}
       </div>
     )
-  }, [actionElements])
+  }, [actionElements, hasActionableFilters])
 
   const detectAncestorBackground = useCallback(() => {
     let el = wrapperRef.current?.parentElement
@@ -207,6 +287,10 @@ const FilterContainer = ({
     observer.observe(el)
     return () => observer.disconnect()
   }, [recalcBadgePlacement])
+
+  if (!hasActionableFilters) {
+    return renderedActions
+  }
 
   return (
     <div className="w-100">

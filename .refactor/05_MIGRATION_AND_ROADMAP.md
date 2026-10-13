@@ -75,6 +75,7 @@ We have selected [salary-appraisal/employee-salary-increment-management](file://
 | **Investment Suite** | `employee-investment-management`<br>`my-investment-requests` | Archetype A | ✅ 40/40 passing |
 | **Loan Suite** | `loan-management`<br>`my-loans` | Archetype A | ✅ 55/55 passing |
 | **Salary Advance Suite** | `salary-advance-management`<br>`my-advances` | Archetype A | ✅ 48/48 passing |
+| **Attendance Suite** | `attendance-settings` | Company-Scoped Configuration | ✅ 20/20 passing |
 
 ---
 
