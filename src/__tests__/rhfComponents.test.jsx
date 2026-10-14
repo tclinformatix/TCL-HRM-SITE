@@ -16,6 +16,7 @@ import {
   RHFTimePicker,
   RHFCompanyFilter,
 } from '@/components/form/rhf';
+import GlobalDropdown from '@/components/form/GlobalDropdown';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -176,5 +177,43 @@ describe('Global RHF Components Suite', () => {
 
     expect(html.includes('rhf-company-filter')).toBe(true);
     expect(html.includes('Company')).toBe(true);
+  });
+
+  it('GlobalDropdown: renders hidden input and hides dropdown when required single company exists', () => {
+    const html = renderToStaticMarkup(
+      <FormWrapper defaultValues={{ company: '' }}>
+        <GlobalDropdown
+          name="company"
+          type="company"
+          required
+          options={[{ value: '1', label: 'Acme Corp' }]}
+        />
+      </FormWrapper>
+    );
+
+    expect(html.includes('type="hidden"')).toBe(true);
+    expect(html.includes('data-company-hidden="true"')).toBe(true);
+    expect(html.includes('style="display:none"')).toBe(true);
+    expect(html.includes('UniversalSearchableDropdown')).toBe(false);
+  });
+
+  it('GlobalDropdown: renders full dropdown when multiple companies exist', () => {
+    const html = renderToStaticMarkup(
+      <FormWrapper defaultValues={{ company: '' }}>
+        <GlobalDropdown
+          name="company"
+          type="company"
+          required
+          options={[
+            { value: '1', label: 'Acme Corp' },
+            { value: '2', label: 'Beta Industries' },
+          ]}
+        />
+      </FormWrapper>
+    );
+
+    expect(html.includes('global-dropdown-container')).toBe(true);
+    expect(html.includes('Company')).toBe(true);
+    expect(html.includes('data-company-hidden="true"')).toBe(false);
   });
 });

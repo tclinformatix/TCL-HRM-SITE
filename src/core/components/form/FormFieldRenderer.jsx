@@ -99,12 +99,13 @@ export default function FormFieldRenderer({
   // 7. Auto-Map Input by field.type
   const renderInput = () => {
     switch (field.type) {
+      case 'company':
       case 'dropdown':
       case 'select':
         return (
           <RHFDropdown
             {...commonProps}
-            type={field.registryType || field.lookupType}
+            type={field.type === 'company' ? 'company' : (field.registryType || field.lookupType)}
             options={field.options}
             utilsApi={resolvedUtilsApi}
             companyId={companyId}
@@ -112,6 +113,7 @@ export default function FormFieldRenderer({
             onValueChange={field.onChange || field.onValueChange}
             isClearable={field.isClearable !== false}
             autoSelectSingle={field.autoSelectSingle}
+            autoHideIfSingle={field.autoHideIfSingle}
           />
         );
 

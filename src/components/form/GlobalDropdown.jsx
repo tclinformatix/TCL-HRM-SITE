@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useRef } from 'react';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalMultiSelectDropdown from '@/components/form/UniversalMultiSelectDropdown';
 import { useDropdownSource } from '@/services/dropdown/useDropdownSource';
@@ -86,15 +86,65 @@ export default function GlobalDropdown({
     onChange(resolvedValue, opt);
   };
 
+  const isCompany =
+    type === 'company' ||
+    name === 'company' ||
+    registryConfig?.responseKey === 'companies';
+
+  const shouldAutoHide =
+    rest.autoHideIfSingle !== undefined
+      ? Boolean(rest.autoHideIfSingle)
+      : Boolean(isCompany && required);
+
+  const shouldAutoSelect =
+    Boolean(rest.autoSelectSingle || (isCompany && required)) &&
+    fetchedOptions?.length === 1;
+
   // Auto-select when exactly 1 option is available and value is unset
   useEffect(() => {
-    if (rest.autoSelectSingle && fetchedOptions?.length === 1 && (!value || value === '')) {
-      const singleVal = fetchedOptions[0].value;
-      if (singleVal && onChange) {
+    if (shouldAutoSelect && (!value || value === '')) {
+      const singleVal = fetchedOptions[0]?.value;
+      if (singleVal !== undefined && singleVal !== null && onChange) {
         onChange(singleVal, fetchedOptions[0]);
       }
     }
-  }, [rest.autoSelectSingle, fetchedOptions, value, onChange]);
+  }, [shouldAutoSelect, fetchedOptions, value, onChange]);
+
+  const hiddenRef = useRef(null);
+
+  // Intelligently collapse dedicated parent wrapper (Col, mb-3, etc.) when hidden single option
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const el = hiddenRef.current;
+    if (!el) return;
+
+    const parent = el.parentElement;
+    if (shouldAutoHide && fetchedOptions?.length === 1 && parent) {
+      const visibleSiblings = Array.from(parent.children).filter(
+        (child) => child !== el && child.tagName !== 'SCRIPT' && child.style.display !== 'none'
+      );
+      if (visibleSiblings.length === 0) {
+        parent.style.display = 'none';
+        return () => {
+          parent.style.display = '';
+        };
+      }
+    }
+  }, [shouldAutoHide, fetchedOptions?.length]);
+
+  if (shouldAutoHide && fetchedOptions?.length === 1) {
+    const singleVal = fetchedOptions[0]?.value;
+    return (
+      <div ref={hiddenRef} style={{ display: 'none' }} data-company-filter="true">
+        <input
+          type="hidden"
+          name={name || type}
+          value={value || singleVal || ''}
+          data-company-hidden="true"
+        />
+      </div>
+    );
+  }
 
   if (isMulti) {
     return (
