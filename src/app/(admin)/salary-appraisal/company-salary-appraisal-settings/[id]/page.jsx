@@ -1,16 +1,16 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CrudDetailsPage, useModal } from '@/core';
+import { CrudDetailsPage, CrudFormModal, CrudSubTable, useModal } from '@/core';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
+import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 
 import { COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG } from '../config/module.config';
 import { detailConfig } from '../config/detail.config';
+import { formConfig, addExemptEmployeesFormConfig } from '../config/form.config';
+import { useExemptEmployeesTableConfig } from '../hooks/useExemptEmployeesTableConfig';
 import { companySalaryAppraisalSettingsApi } from '../utils/companySalaryAppraisalSettingsApi';
-import EditCompanySalaryAppraisalSettingModal from '../modals/EditCompanySalaryAppraisalSettingModal';
-import AddExemptEmployeesModal from '../modals/AddExemptEmployeesModal';
-import ExemptedEmployeesCard from '../components/ExemptedEmployeesCard';
 
 /**
  * Company Salary Appraisal Setting Details Page
@@ -19,7 +19,7 @@ import ExemptedEmployeesCard from '../components/ExemptedEmployeesCard';
  * - Fully declarative RBAC permission guard & data query lifecycle
  * - Config-driven title, subtitle, sections, and details actions from detail.config.js
  * - Auto-managed EditModal submission and cache invalidation
- * - Extensibility children slot hosting the module-specific ExemptedEmployeesCard
+ * - Sub-table driven by useExemptEmployeesTableConfig with URL namespacing
  */
 
 export default function CompanySalaryAppraisalSettingDetailsPage() {
@@ -31,6 +31,15 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
   const [bulkIdsToRemove, setBulkIdsToRemove] = useState([]);
   const [clearBulkSelectionFn, setClearBulkSelectionFn] = useState(null);
   const [removingBulk, setRemovingBulk] = useState(false);
+
+  // Dedicated sub-table configuration for exempt employees
+  const exemptEmployeesTableConfig = useExemptEmployeesTableConfig({
+    onRemove: (row) => {
+      setEmployeeToRemove(row);
+      setRemovingBulk(false);
+      removeConfirmModal.show();
+    },
+  });
 
   // Custom Exemption Add Handler
   const handleAddExemptEmployees = async (recordId, formData, reload) => {
@@ -72,7 +81,6 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
         skip_employees: updatedList,
       });
 
-
       showToast('Exemption removed successfully.', 'success');
       removeConfirmModal.hide();
       setEmployeeToRemove(null);
@@ -92,37 +100,69 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
       config={COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG}
       detailConfig={detailConfig}
       api={companySalaryAppraisalSettingsApi}
-      EditModal={EditCompanySalaryAppraisalSettingModal}
+      formConfig={formConfig}
     >
-
       {({ record, can, reload }) => (
         <>
-          {/* Dedicated Exempted Employees Card */}
-          <ExemptedEmployeesCard
-            employees={record?.skip_employees_details}
+          {/* Exempted Employees Sub-Table with Namespaced URL Sync */}
+          <CrudSubTable
+            tableKey="exemptions"
+            title="Exempted Employees"
+            titleIcon="solar:users-group-two-rounded-broken"
+            tableConfig={exemptEmployeesTableConfig}
+            data={record?.skip_employees_details}
             totalCount={record?.skip_employees_count}
-            can={can}
-            onAddEmployees={addEmployeesModal.show}
-            onRemoveSingle={(emp) => {
-              setEmployeeToRemove(emp);
-              setRemovingBulk(false);
-              removeConfirmModal.show();
-            }}
-            onRemoveBulk={(ids, clearFn) => {
-              setBulkIdsToRemove(ids);
-              setClearBulkSelectionFn(() => clearFn);
-              setRemovingBulk(true);
-              setEmployeeToRemove(null);
-              removeConfirmModal.show();
+            rowKey="employee_id"
+            searchable
+            pagination
+            defaultPageSize={5}
+            selectable={Boolean(can?.update)}
+            rowActions={can?.update ? exemptEmployeesTableConfig.rowActions : []}
+            bulkActions={({ selectedIds, clearSelection }) => (
+              <AppButton
+                size="sm"
+                variant="soft-danger"
+                icon="solar:trash-bin-trash-broken"
+                onClick={() => {
+                  setBulkIdsToRemove(selectedIds);
+                  setClearBulkSelectionFn(() => clearSelection);
+                  setRemovingBulk(true);
+                  setEmployeeToRemove(null);
+                  removeConfirmModal.show();
+                }}
+              >
+                Remove Selected ({selectedIds.length})
+              </AppButton>
+            )}
+            headerActions={
+              can?.update && (
+                <AppButton
+                  size="sm"
+                  variant="primary"
+                  icon="solar:user-plus-broken"
+                  onClick={addEmployeesModal.show}
+                >
+                  Add Exempt Employees
+                </AppButton>
+              )
+            }
+            emptyText="No employees are currently exempted under this policy."
+            emptyAction={can?.update && {
+              label: 'Add Exempt Employees',
+              icon: 'solar:user-plus-broken',
+              onClick: addEmployeesModal.show,
             }}
           />
 
-          {/* Add Exempt Employees Modal */}
-          <AddExemptEmployeesModal
+          {/* Add Exempt Employees Modal - Fully Declarative CrudFormModal */}
+          <CrudFormModal
             show={addEmployeesModal.open}
             onHide={addEmployeesModal.hide}
+            formConfig={addExemptEmployeesFormConfig}
             record={record}
-            onSubmit={(id, formData) => handleAddExemptEmployees(id, formData, reload)}
+            title="Add Exempt Employees"
+            submitLabel="Add Exempt Employees"
+            onSubmit={(formData) => handleAddExemptEmployees(record.id, formData, reload)}
             submitting={submittingExemption}
           />
 

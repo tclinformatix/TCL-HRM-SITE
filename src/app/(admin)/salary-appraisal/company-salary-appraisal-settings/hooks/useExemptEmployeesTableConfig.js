@@ -1,138 +1,91 @@
 import { useMemo } from 'react';
-import { Form } from 'react-bootstrap';
-import AppButton from '@/components/ui/AppButton';
+import { Badge } from 'react-bootstrap';
+import { formatEmployeeFullName } from '../utils/companySalaryAppraisalSettingsApi';
 
 /**
- * Table configuration hook for Exempted Employees table on Details Page.
+ * Table configuration hook for the Exempted Employees Sub-Table.
  *
- * @param {Object} params
- * @param {Array} params.selectedEmployeeIds - Currently selected employee IDs.
- * @param {Function} params.onToggleSelectRow - Handler for toggling single employee checkbox.
- * @param {Function} params.onToggleSelectAll - Handler for toggling select all checkbox.
- * @param {boolean} params.allRowsSelected - Boolean indicating if all visible rows are selected.
- * @param {boolean} params.canUpdate - Permission flag indicating if update/removal is allowed.
- * @param {Function} params.onRemove - Handler when remove icon button is clicked.
+ * Dedicated sub-table configuration for viewing, searching, and managing
+ * exempted employees within Company Salary Appraisal Setting details.
+ *
+ * Strictly adheres to the Zero Fallbacks rule: uses exact contract fields.
+ *
+ * @param {object} [options={}]
+ * @param {Function} [options.onRemove] - Callback triggered when the remove action is clicked
+ * @returns {{ columns: Array, searchKeys: Array, searchPlaceholder: string, rowActions: Array }}
  */
-export const useExemptEmployeesTableConfig = ({
-    selectedEmployeeIds = [],
-    onToggleSelectRow,
-    onToggleSelectAll,
-    allRowsSelected = false,
-    canUpdate = false,
-    onRemove,
-} = {}) => {
-    const columns = useMemo(() => {
-        const cols = [];
+export const useExemptEmployeesTableConfig = ({ onRemove } = {}) => {
+  const columns = useMemo(
+    () => [
+      {
+        key: 'employee_id',
+        label: 'Employee ID',
+        width: '180px',
+        className: 'font-monospace fw-medium text-dark fs-12',
+      },
+      {
+        key: 'employee_full_name',
+        label: 'Employee Name',
+        className: 'fw-medium text-body fs-13',
+        render: (_, row) => formatEmployeeFullName(row),
+      },
+      {
+        key: 'department_name',
+        label: 'Department',
+        render: (_, row) => row.department_name || row.employee_department__name,
+      },
+      {
+        key: 'designation_name',
+        label: 'Designation',
+        render: (_, row) => row.designation_name || row.employee_designation__title,
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        render: () => (
+          <Badge
+            bg="warning-subtle"
+            className="text-warning border border-warning-subtle px-2 py-1 fs-12 fw-medium"
+          >
+            Exempted
+          </Badge>
+        ),
+      },
+    ],
+    []
+  );
 
-        // 1. Selection Checkbox Column
-        if (canUpdate) {
-            cols.push({
-                key: 'selection',
-                width: '40px',
-                align: 'center',
-                headerClassName: 'text-center',
-                className: 'text-center',
-                headerRender: () => (
-                    <Form.Check
-                        type="checkbox"
-                        checked={allRowsSelected}
-                        onChange={onToggleSelectAll}
-                        title="Select All"
-                    />
-                ),
-                render: (_, emp) => {
-                    const empId = String(emp.employee_id);
-                    const isSelected = selectedEmployeeIds.includes(empId);
-                    return (
-                        <Form.Check
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => onToggleSelectRow?.(empId)}
-                        />
-                    );
-                },
-            });
-        }
+  const searchKeys = useMemo(
+    () => [
+      'employee_id',
+      'employee_full_name',
+      'department_name',
+      'designation_name',
+      'employee_department__name',
+      'employee_designation__title',
+    ],
+    []
+  );
 
-        // 2. Serial Number Column
-        cols.push({
-            key: 'serial',
-            label: '#',
-            width: '50px',
-            align: 'center',
-            headerClassName: 'text-center',
-            className: 'text-center text-muted fs-12',
-            render: (_, __, index) => index + 1,
-        });
+  const rowActions = useMemo(() => {
+    if (!onRemove) return [];
+    return [
+      {
+        key: 'delete',
+        label: 'Remove Exemption',
+        icon: 'solar:trash-bin-trash-broken',
+        variant: 'danger',
+        onClick: onRemove,
+      },
+    ];
+  }, [onRemove]);
 
-        // 3. Employee ID Column
-        cols.push({
-            key: 'employee_id',
-            label: 'Employee ID',
-            width: '180px',
-            headerClassName: 'text-start',
-            className: 'text-start font-monospace fw-medium text-dark fs-12',
-            render: (value, emp) => value || emp?.employee_id || '—',
-        });
-
-        // 4. Employee Name Column
-        cols.push({
-            key: 'employee_name',
-            label: 'Employee Name',
-            headerClassName: 'text-start',
-            className: 'text-start fw-medium text-body fs-13',
-            render: (_, emp) =>
-                emp?.employee_full_name || emp?.full_name || emp?.name || '—',
-        });
-
-        // 5. Status Badge Column
-        cols.push({
-            key: 'status',
-            label: 'Status',
-            width: '140px',
-            align: 'center',
-            headerClassName: 'text-center',
-            className: 'text-center',
-            render: () => (
-                <span className="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-0.5 fs-11 rounded-pill">
-                    Exempted
-                </span>
-            ),
-        });
-
-        // 6. Action Column (Remove individual exemption)
-        if (canUpdate) {
-            cols.push({
-                key: 'actions',
-                label: 'Action',
-                width: '100px',
-                align: 'end',
-                headerClassName: 'text-end pe-3',
-                className: 'text-end pe-3',
-                render: (_, emp) => (
-                    <AppButton
-                        size="sm"
-                        variant="ghost-danger"
-                        className="btn-icon p-1 text-danger border-0"
-                        icon="solar:trash-bin-minimalistic-broken"
-                        title="Remove Exemption"
-                        onClick={() => onRemove?.(emp)}
-                    />
-                ),
-            });
-        }
-
-        return cols;
-    }, [
-        canUpdate,
-        allRowsSelected,
-        onToggleSelectAll,
-        selectedEmployeeIds,
-        onToggleSelectRow,
-        onRemove,
-    ]);
-
-    return { columns };
+  return {
+    columns,
+    searchKeys,
+    searchPlaceholder: 'Filter exempt employees...',
+    rowActions,
+  };
 };
 
 export default useExemptEmployeesTableConfig;

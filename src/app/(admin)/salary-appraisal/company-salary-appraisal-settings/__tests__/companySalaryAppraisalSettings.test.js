@@ -1,3 +1,5 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
@@ -266,6 +268,93 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
       );
       expect(res.employees.results).toHaveLength(1);
       expect(res.employees.results[0].employee_id).toBe('TCL99999');
+    });
+  });
+
+  // 6. Add Exempt Employees Form Config Contract Test
+  describe('addExemptEmployeesFormConfig', () => {
+    it('adheres to form config contract and merges exemptions cleanly', async () => {
+      const { addExemptEmployeesFormConfig } = await import('../config/form.config');
+      expect(addExemptEmployeesFormConfig).toBeDefined();
+      expect(addExemptEmployeesFormConfig.modelName).toBe('Exempt Employees');
+      expect(typeof addExemptEmployeesFormConfig.transformSubmit).toBe('function');
+      expect(typeof addExemptEmployeesFormConfig.beforeFields).toBe('function');
+
+      // Test transformSubmit
+      const record = {
+        id: 42,
+        policy: '8.00',
+        date: 10,
+        month: 5,
+        skip_employees: ['TCL10001', 'TCL10002'],
+      };
+      const data = {
+        new_skip_employees: ['TCL10003', 'TCL10001'], // Duplicate TCL10001 should dedupe
+      };
+
+      const result = addExemptEmployeesFormConfig.transformSubmit(data, { record });
+      expect(result).toEqual({
+        policy: '8.00',
+        date: 10,
+        month: 5,
+        skip_employees: ['TCL10001', 'TCL10002', 'TCL10003'],
+      });
+
+      // Test submitDisabled
+      expect(addExemptEmployeesFormConfig.submitDisabled({ new_skip_employees: [] })).toBe(true);
+      expect(addExemptEmployeesFormConfig.submitDisabled({ new_skip_employees: ['TCL10003'] })).toBe(false);
+    });
+  });
+
+  // 7. useExemptEmployeesTableConfig Contract Test
+  describe('useExemptEmployeesTableConfig', () => {
+    it('provides standard columns, searchKeys, placeholder, and handles onRemove', async () => {
+      const { useExemptEmployeesTableConfig } = await import('../hooks/useExemptEmployeesTableConfig');
+      const onRemoveMock = vi.fn();
+
+      let configWithAction;
+      function TestHookWithAction() {
+        configWithAction = useExemptEmployeesTableConfig({ onRemove: onRemoveMock });
+        return null;
+      }
+      renderToStaticMarkup(<TestHookWithAction />);
+
+      expect(configWithAction.columns).toHaveLength(5);
+      expect(configWithAction.columns.map((c) => c.key)).toEqual([
+        'employee_id',
+        'employee_full_name',
+        'department_name',
+        'designation_name',
+        'status',
+      ]);
+      expect(configWithAction.searchKeys).toContain('employee_id');
+      expect(configWithAction.searchKeys).toContain('employee_full_name');
+      expect(configWithAction.searchPlaceholder).toBe('Filter exempt employees...');
+      expect(configWithAction.rowActions).toHaveLength(1);
+      expect(configWithAction.rowActions[0].key).toBe('delete');
+
+      // Test row action click
+      const testRow = { employee_id: 'EMP100', employee_full_name: 'Test Employee' };
+      configWithAction.rowActions[0].onClick(testRow);
+      expect(onRemoveMock).toHaveBeenCalledWith(testRow);
+
+      // Test config without onRemove
+      let configWithoutAction;
+      function TestHookWithoutAction() {
+        configWithoutAction = useExemptEmployeesTableConfig();
+        return null;
+      }
+      renderToStaticMarkup(<TestHookWithoutAction />);
+      expect(configWithoutAction.rowActions).toEqual([]);
+
+      // Test Zero Fallbacks on department and designation render
+      const deptCol = configWithAction.columns.find((c) => c.key === 'department_name');
+      expect(deptCol.render(null, { department_name: 'IT Ops' })).toBe('IT Ops');
+      expect(deptCol.render(null, { employee_department__name: 'Dev' })).toBe('Dev');
+
+      const desigCol = configWithAction.columns.find((c) => c.key === 'designation_name');
+      expect(desigCol.render(null, { designation_name: 'Lead' })).toBe('Lead');
+      expect(desigCol.render(null, { employee_designation__title: 'Senior' })).toBe('Senior');
     });
   });
 });

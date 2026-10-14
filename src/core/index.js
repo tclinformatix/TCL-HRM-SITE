@@ -33,7 +33,10 @@ export * from './components/form';
 // 3. Details Architecture
 export * from './components/details';
 
-// 4. Core Enterprise Hooks
+// 4. Embedded & Sub-Table Architecture
+export * from './components/table';
+
+// 5. Core Enterprise Hooks
 export * from './hooks';
 
 // 5. Global Dropdown Registry

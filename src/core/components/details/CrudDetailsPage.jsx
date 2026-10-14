@@ -8,9 +8,11 @@ import { DetailsGrid } from './DetailsCard';
 import { useCrudDetails } from '../../hooks/useCrudDetails';
 import { ModuleActionModals } from '../../hooks/useRecordActions';
 import { showToast } from '@/utils/toast';
+import CrudFormModal from '../form/CrudFormModal';
 
 /**
  * Universal CrudDetailsPage Component
+
  *
  * Encapsulates the complete details page architecture:
  * - DetailsStateGuard with declarative RBAC permissions and loading/error states
@@ -54,7 +56,9 @@ export default function CrudDetailsPage({
   subtitle: propSubtitle,
   status: propStatus,
   status_display: propStatusDisplay,
+  formConfig,
   EditModal,
+
   onEditSubmit,
   customHandlers = {},
   onDeleteSuccess,
@@ -212,8 +216,8 @@ export default function CrudDetailsPage({
         ? children({ record, can, reload, isBusy: submitting, editModal })
         : children}
 
-      {/* Standard Edit Modal */}
-      {EditModal && (
+      {/* Edit Modal: Explicit component or auto-generated from formConfig */}
+      {EditModal ? (
         <EditModal
           show={editModal.open}
           onHide={editModal.hide}
@@ -222,7 +226,20 @@ export default function CrudDetailsPage({
           submitting={submitting}
           onSuccess={reload}
         />
-      )}
+      ) : (formConfig || config?.formConfig) ? (
+        <CrudFormModal
+          show={editModal.open}
+          onHide={editModal.hide}
+          formConfig={formConfig || config?.formConfig}
+          record={record}
+          isEdit={true}
+          title={`Edit ${config?.modelName || 'Record'}`}
+          onSubmit={handleEditSubmit}
+          submitting={submitting}
+          submitLabel="Save Changes"
+        />
+      ) : null}
+
 
       {/* Slot: Extra Domain Modals */}
       {typeof extraModals === 'function'

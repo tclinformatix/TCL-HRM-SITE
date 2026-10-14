@@ -12,6 +12,7 @@ import { useModal } from '@/hooks/useModalView';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import { ModuleActionModals } from '@/hooks/useRecordActions';
 import { showToast } from '@/utils/toast';
+import CrudFormModal from '../form/CrudFormModal';
 
 /**
  * Universal CrudListPage Component
@@ -21,8 +22,7 @@ import { showToast } from '@/utils/toast';
  * - PageTitle with decoupled CrudHeaderActions in its native actions slot
  * - CrudFilterPanel (renders only when filter controls exist, otherwise returns null)
  * - SmartTableSection (columns, actions, pagination, row click)
- * - CreateModal lifecycle (open state, submission spinner, toast, refetch / redirect)
- * - EditModal lifecycle (if provided)
+ * - CreateModal & EditModal auto-generated via declarative formConfig or explicit components
  * - ModuleActionModals (Delete confirmation modal, Record history, Model history)
  */
 export default function CrudListPage({
@@ -30,6 +30,7 @@ export default function CrudListPage({
   crud,
   columns = [],
   actions: propActions,
+  formConfig,
   CreateModal,
   EditModal,
   onCreateSubmit,
@@ -42,6 +43,7 @@ export default function CrudListPage({
   secondaryActions = null,
   children,
 }) {
+
   const router = useRouter();
   const { loading: permissionsLoading, can } = useFeaturePermissions(config);
 
@@ -109,10 +111,11 @@ export default function CrudListPage({
     }
   };
 
-  // Bind onEdit to editModal when EditModal component is present
+  // Bind onEdit to editModal when EditModal component or formConfig is present
+  const hasEditModal = Boolean(EditModal || formConfig || config?.formConfig);
   const tableProps = {
     ...crud.tableProps,
-    onEdit: EditModal
+    onEdit: hasEditModal
       ? (row) => {
           setEditingRecord(row);
           editModal.show();
@@ -172,18 +175,28 @@ export default function CrudListPage({
 
       {children}
 
-      {/* Self-contained Create Modal */}
-      {CreateModal && (
+      {/* Create Modal: Explicit component or auto-generated from formConfig */}
+      {CreateModal ? (
         <CreateModal
           show={createModal.open}
           onHide={createModal.hide}
           onSubmit={handleCreate}
           submitting={submitting}
         />
-      )}
+      ) : (formConfig || config?.formConfig) ? (
+        <CrudFormModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          formConfig={formConfig || config?.formConfig}
+          title={`Create ${config?.modelName || 'Record'}`}
+          onSubmit={handleCreate}
+          submitting={submitting}
+          submitLabel={`Create ${config?.modelName || 'Record'}`}
+        />
+      ) : null}
 
-      {/* Self-contained Edit Modal */}
-      {EditModal && (
+      {/* Edit Modal: Explicit component or auto-generated from formConfig */}
+      {EditModal ? (
         <EditModal
           show={editModal.open}
           onHide={() => {
@@ -195,7 +208,23 @@ export default function CrudListPage({
           onSubmit={handleEdit}
           submitting={submitting}
         />
-      )}
+      ) : (formConfig || config?.formConfig) ? (
+        <CrudFormModal
+          show={editModal.open}
+          onHide={() => {
+            editModal.hide();
+            setEditingRecord(null);
+          }}
+          formConfig={formConfig || config?.formConfig}
+          record={editingRecord}
+          isEdit={true}
+          title={`Edit ${config?.modelName || 'Record'}`}
+          onSubmit={handleEdit}
+          submitting={submitting}
+          submitLabel="Save Changes"
+        />
+      ) : null}
+
 
       {/* Global Record History & Model History Modals */}
       <ModuleActionModals recordActions={crud.recordActions} />
