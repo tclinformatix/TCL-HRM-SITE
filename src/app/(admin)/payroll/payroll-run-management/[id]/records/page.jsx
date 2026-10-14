@@ -35,6 +35,7 @@ import { buildSummaryBreakdown } from '../../utils/summaryBreakdown';
 import * as XLSX from 'xlsx';
 import BulkUploadModal from '@/components/ui/BulkUploadModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { MONEY_FIELDS, roundIfMoney, roundTaka } from '../../utils/roundTaka';
 
 // Columns the user has hidden on the sheet, remembered per browser. The Employee Details
 // columns stay put: the sticky-column classes are assigned by position (first three).
@@ -1114,6 +1115,17 @@ const PayrollRunRecordsPage = () => {
         [filteredRecords, isCalculating]
     );
 
+    // Rounds a money cell to the whole taka when its edit is committed (blur or Enter), as
+    // the server will on save. Not on every keystroke: that would make "1234.5" untypeable.
+    // Goes through handleCellChange, so it lands in the same undo step as the typing.
+    const commitRoundedAmount = (record, field, subkey = null) => {
+        if (!MONEY_FIELDS.has(field)) return;
+        const current = subkey ? record[field]?.[subkey] : record[field];
+        const rounded = roundTaka(current);
+        if (typeof rounded !== 'number' || rounded === parseFloat(current)) return;
+        handleCellChange(record.id, field, String(rounded), subkey);
+    };
+
     const handleCellChange = (recordId, field, value, subkey = null) => {
         if (isReadOnly) return;
 
@@ -1239,13 +1251,13 @@ const PayrollRunRecordsPage = () => {
             if (subkey) {
                 updated[field] = {
                     ...(updated[field] || {}),
-                    [subkey]: valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0)
+                    [subkey]: valueToCopy === '' ? '' : roundIfMoney(field, parseFloat(valueToCopy) || 0)
                 };
             } else {
                 if (field === 'remarks') {
                     updated[field] = valueToCopy;
                 } else {
-                    updated[field] = valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0);
+                    updated[field] = valueToCopy === '' ? '' : roundIfMoney(field, parseFloat(valueToCopy) || 0);
                 }
             }
 
@@ -1416,13 +1428,13 @@ const PayrollRunRecordsPage = () => {
             if (subkey) {
                 updated[field] = {
                     ...(updated[field] || {}),
-                    [subkey]: valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0)
+                    [subkey]: valueToCopy === '' ? '' : roundIfMoney(field, parseFloat(valueToCopy) || 0)
                 };
             } else {
                 if (field === 'remarks') {
                     updated[field] = valueToCopy;
                 } else {
-                    updated[field] = valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0);
+                    updated[field] = valueToCopy === '' ? '' : roundIfMoney(field, parseFloat(valueToCopy) || 0);
                 }
             }
 
@@ -3103,11 +3115,13 @@ const PayrollRunRecordsPage = () => {
                                                                     disabled={isRowReadOnly}
                                                                     autoFocus
                                                                     onBlur={() => {
+                                                                        commitRoundedAmount(r, col.field, col.subkey);
                                                                         setEditingCell(null);
                                                                         activeCellRef.current = null;
                                                                     }}
                                                                     onKeyDown={(e) => {
                                                                         if (e.key === 'Enter') {
+                                                                            commitRoundedAmount(r, col.field, col.subkey);
                                                                             setEditingCell(null);
                                                                             const nextRow = filteredRecords[filteredRecords.findIndex(row => row.id === r.id) + 1];
                                                                             if (nextRow) {
