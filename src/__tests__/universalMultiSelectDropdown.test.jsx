@@ -1,0 +1,90 @@
+import React from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import UniversalMultiSelectDropdown from '@/components/form/UniversalMultiSelectDropdown';
+import { useDropdownSource } from '@/services/dropdown/useDropdownSource';
+
+const renderWithProviders = (ui) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+
+  return renderToStaticMarkup(
+    <QueryClientProvider client={queryClient}>
+      {ui}
+    </QueryClientProvider>
+  );
+};
+
+describe('useDropdownSource fetchOptions Pagination', () => {
+  it('correctly sets page parameter when called for page 2 even without explicit nextUrl', async () => {
+    const mockUtilsApi = vi.fn().mockResolvedValue({
+      employees: {
+        count: 40,
+        next: null,
+        results: [
+          { id: 21, employee_code: 'TCL70021', full_name: 'Employee 21' },
+          { id: 22, employee_code: 'TCL70022', full_name: 'Employee 22' },
+        ],
+      },
+    });
+
+    let hookResult;
+    function TestComponent() {
+      hookResult = useDropdownSource('employee', {
+        utilsApi: mockUtilsApi,
+        companyId: '1',
+      });
+      return null;
+    }
+
+    renderWithProviders(<TestComponent />);
+
+    expect(hookResult.fetchOptions).toBeDefined();
+
+    // Call page 2 without nextUrl (or boolean append)
+    await hookResult.fetchOptions('', 2, null);
+
+    // Verify utilsApi was called with employees_page: 2
+    expect(mockUtilsApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        employee: 'true',
+        company_id: '1',
+        employees_page: 2,
+      })
+    );
+  });
+});
+
+describe('UniversalMultiSelectDropdown Design & Rendering', () => {
+  it('renders clean employee name and secondary text without techy monospace code badges', () => {
+    const mockItems = [
+      {
+        id: 'TCL70060',
+        name: 'Abu Hena Mohammad Nasim',
+        badgeText: 'TCL70060',
+        subtitle: 'Operator (TMT-7)',
+      },
+      {
+        id: 'TCL70059',
+        name: 'Md Raja Mia',
+        badgeText: 'TCL70059',
+        subtitle: 'Helper (Plant)',
+      },
+    ];
+
+    const html = renderWithProviders(
+      <UniversalMultiSelectDropdown
+        label="Exempted Employees (Optional)"
+        placeholder="Search employees by name or ID..."
+        items={mockItems}
+        selectedIds={['TCL70060']}
+      />
+    );
+
+    // Trigger box should render selected item cleanly
+    expect(html).toContain('Abu Hena Mohammad Nasim');
+    expect(html).not.toContain('font-monospace');
+  });
+});

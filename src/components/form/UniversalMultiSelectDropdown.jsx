@@ -182,6 +182,8 @@ const UniversalMultiSelectDropdown = ({
   const [asyncLoadingMore, setAsyncLoadingMore] = useState(false);
   const [asyncPage, setAsyncPage] = useState(1);
   const [asyncHasMore, setAsyncHasMore] = useState(false);
+  const [asyncTotalCount, setAsyncTotalCount] = useState(null);
+  const asyncNextUrlRef = useRef(null);
   const hasLoadedAsyncRef = useRef(false);
 
   const normalizedPassedItems = useMemo(
@@ -206,20 +208,25 @@ const UniversalMultiSelectDropdown = ({
   }, [rawSelection]);
 
   const resolvedLabel = label !== undefined && label !== '' ? label : (type ? dropdownSource.config?.label : '');
+  const cleanLabel = (resolvedLabel || '')
+    .replace(/\s*\(optional\)\s*/i, '')
+    .replace(/\s*\(required\)\s*/i, '')
+    .trim();
+
   const resolvedPlaceholder =
     placeholder !== 'Select options...'
       ? placeholder
       : (type ? dropdownSource.config?.placeholder : '') || placeholder;
   const resolvedSearchPlaceholder =
-    searchPlaceholder !== 'Search...'
+    searchPlaceholder && searchPlaceholder !== 'Search...'
       ? searchPlaceholder
-      : `Search ${resolvedLabel ? resolvedLabel.toLowerCase() : 'options'}...`;
+      : (cleanLabel ? `Search ${cleanLabel.toLowerCase()}...` : 'Search options...');
   const resolvedEmptyText =
     emptyText !== 'No options found'
       ? emptyText
       : (!companyId && Boolean(dropdownSource.config?.requiresCompany)
         ? 'Please select a company first.'
-        : `No ${String(resolvedLabel || type || 'options').toLowerCase()} found.`);
+        : `No ${String(cleanLabel || type || 'options').toLowerCase()} found.`);
 
   // Update persistent cache whenever incoming or fetched items change
   useEffect(() => {
@@ -262,17 +269,25 @@ const UniversalMultiSelectDropdown = ({
       }
       try {
         let res;
+        const nextUrlParam = append ? asyncNextUrlRef.current : null;
         if (activeFetchOptions.length > 1) {
-          res = await activeFetchOptions(searchTerm, page, append);
+          res = await activeFetchOptions(searchTerm, page, nextUrlParam);
         } else {
-          res = await activeFetchOptions({ search: searchTerm, page, append });
+          res = await activeFetchOptions({ search: searchTerm, page, append, nextUrl: nextUrlParam });
         }
 
         const rawResults =
           res?.results ||
           (Array.isArray(res?.options) ? res.options : Array.isArray(res) ? res : []);
         const newResults = rawResults.map(normalizeOption);
-        const hasNext = newResults.length > 0 && Boolean(res?.hasMore ?? res?.next);
+        const nextUrl = res?.next || null;
+        const hasNext = newResults.length > 0 && Boolean(res?.hasMore ?? nextUrl);
+
+        if (res?.count !== undefined && typeof res.count === 'number') {
+          setAsyncTotalCount(res.count);
+        }
+
+        asyncNextUrlRef.current = nextUrl;
 
         // Pre-cache all incoming results
         if (Array.isArray(newResults)) {
@@ -318,6 +333,8 @@ const UniversalMultiSelectDropdown = ({
     if (prevReloadKeyRef.current !== reloadKey) {
       prevReloadKeyRef.current = reloadKey;
       hasLoadedAsyncRef.current = false;
+      asyncNextUrlRef.current = null;
+      setAsyncTotalCount(null);
       if (isAsync) {
         if (isOpen) {
           hasLoadedAsyncRef.current = true;
@@ -378,13 +395,13 @@ const UniversalMultiSelectDropdown = ({
 
     const rect = triggerRef.current.getBoundingClientRect();
     const viewportPadding = 8;
-    const preferredMenuHeight = 360;
+    const preferredMenuHeight = 390;
     const spaceBelow = window.innerHeight - rect.bottom - viewportPadding;
     const spaceAbove = rect.top - viewportPadding;
     const shouldOpenUpward = spaceBelow < preferredMenuHeight && spaceAbove > spaceBelow;
     setOpenUpward(shouldOpenUpward);
 
-    const maxAvailableHeight = Math.max(140, shouldOpenUpward ? spaceAbove : spaceBelow);
+    const maxAvailableHeight = Math.max(160, (shouldOpenUpward ? spaceAbove : spaceBelow) - 10);
     const computedMaxHeight = Math.min(preferredMenuHeight, maxAvailableHeight);
     const clientWidth = document.documentElement.clientWidth;
     const menuWidth = Math.max(rect.width, 300);
@@ -396,8 +413,8 @@ const UniversalMultiSelectDropdown = ({
 
     setMenuStyle({
       position: 'fixed',
-      top: shouldOpenUpward ? 'auto' : `${rect.bottom + 4}px`,
-      bottom: shouldOpenUpward ? `${window.innerHeight - rect.top + 4}px` : 'auto',
+      top: shouldOpenUpward ? 'auto' : `${rect.bottom + 6}px`,
+      bottom: shouldOpenUpward ? `${window.innerHeight - rect.top + 6}px` : 'auto',
       ...horizontalStyle,
       width: `${Math.min(rect.width, clientWidth - 2 * viewportPadding)}px`,
       minWidth: `${Math.min(300, clientWidth - 2 * viewportPadding)}px`,
@@ -405,6 +422,8 @@ const UniversalMultiSelectDropdown = ({
       zIndex: 1065,
       maxHeight: `${Math.floor(computedMaxHeight)}px`,
       overflow: 'hidden',
+      display: 'flex',
+      flexDirection: 'column',
     });
   }, []);
 
@@ -540,6 +559,7 @@ const UniversalMultiSelectDropdown = ({
   const handleSearchInputChange = (e) => {
     const val = e.target.value;
     setSearch(val);
+    asyncNextUrlRef.current = null;
     if (isAsync) {
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
       setAsyncLoading(true);
@@ -556,6 +576,7 @@ const UniversalMultiSelectDropdown = ({
 
   const handleClearSearch = () => {
     setSearch('');
+    asyncNextUrlRef.current = null;
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     if (isAsync) {
       loadAsyncData('', 1, false);
@@ -593,9 +614,38 @@ const UniversalMultiSelectDropdown = ({
         ...menuStyle,
         backgroundColor: 'var(--bs-card-bg, #fff)',
         color: 'var(--bs-body-color, #212529)',
+        borderColor: isDarkTheme ? 'rgba(255, 255, 255, 0.12)' : 'var(--bs-border-color, #e2e8f0)',
       }}
       onClick={(e) => e.stopPropagation()}
     >
+      <style>{`
+        .ums-scroll::-webkit-scrollbar {
+          width: 5px;
+        }
+        .ums-scroll::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .ums-scroll::-webkit-scrollbar-thumb {
+          background-color: ${isDarkTheme ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.15)'};
+          border-radius: 10px;
+        }
+        .ums-scroll::-webkit-scrollbar-thumb:hover {
+          background-color: ${isDarkTheme ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.25)'};
+        }
+        .ums-option-row {
+          padding: 8px 10px;
+          border-radius: 6px;
+          cursor: pointer;
+          transition: background-color 0.12s ease;
+        }
+        .ums-option-row:hover:not(.ums-disabled) {
+          background-color: ${isDarkTheme ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc'};
+        }
+        .ums-option-row.ums-selected {
+          background-color: ${isDarkTheme ? 'rgba(96, 75, 235, 0.12)' : 'rgba(96, 75, 235, 0.08)'};
+        }
+      `}</style>
+
       {/* Search Input Box */}
       <div className="search-box-wrapper mb-2 position-relative d-flex align-items-center">
         {effectiveLoading ? (
@@ -603,13 +653,13 @@ const UniversalMultiSelectDropdown = ({
             animation="border"
             size="sm"
             variant="primary"
-            className="position-absolute ms-2"
-            style={{ width: '15px', height: '15px', borderWidth: '2px', left: '4px' }}
+            className="position-absolute ms-2.5"
+            style={{ width: '14px', height: '14px', borderWidth: '2px', left: '4px' }}
           />
         ) : (
           <IconifyIcon
             icon="solar:magnifer-broken"
-            className="position-absolute ms-2 text-muted"
+            className="position-absolute ms-2.5 text-muted opacity-75"
             style={{ left: '4px', fontSize: '16px' }}
           />
         )}
@@ -625,7 +675,8 @@ const UniversalMultiSelectDropdown = ({
             height: '36px',
             fontSize: '13px',
             borderRadius: '6px',
-            backgroundColor: 'var(--bs-body-bg, #f8f9fa)',
+            backgroundColor: isDarkTheme ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc',
+            border: isDarkTheme ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid #e2e8f0',
           }}
         />
         {search && (
@@ -642,40 +693,42 @@ const UniversalMultiSelectDropdown = ({
         )}
       </div>
 
-      {/* Control Bar: Option Count & Bulk Select */}
+      {/* Subheader: Option Count & Bulk Select */}
       <div
-        className="d-flex align-items-center justify-content-between mb-2 px-2 py-1.5 rounded-2 border fs-11 fw-medium"
+        className="d-flex align-items-center justify-content-between mb-2 px-2.5 py-1.5 rounded-2 fs-11 fw-medium"
         style={{
-          backgroundColor: isDarkTheme ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)',
-          borderColor: isDarkTheme ? 'rgba(255, 255, 255, 0.08)' : 'var(--bs-border-color, #e2e8f0)',
+          backgroundColor: isDarkTheme ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
+          border: isDarkTheme ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid var(--bs-border-color, #f1f5f9)',
           color: isDarkTheme ? '#94a3b8' : '#64748b',
         }}
       >
         <span>
           {search
             ? `Found ${visibleOptions.length} matching`
+            : asyncTotalCount
+            ? `Showing ${visibleOptions.length} of ${asyncTotalCount} options`
             : `Showing ${visibleOptions.length} option${visibleOptions.length !== 1 ? 's' : ''}`}
         </span>
         <div className="d-flex align-items-center gap-2">
           {!allVisibleSelected && visibleOptions.length > 0 && (
             <button
               type="button"
-              className="btn btn-link btn-sm p-0 text-primary text-decoration-none fs-11 fw-semibold"
+              className="btn btn-link btn-sm p-0 text-primary text-decoration-none fs-11 fw-medium"
               onClick={() => handleBulkSelect(true)}
               disabled={disabled}
             >
               Select All
             </button>
           )}
-          {!allVisibleSelected && anyVisibleSelected && <span className="text-muted-50">|</span>}
+          {!allVisibleSelected && anyVisibleSelected && <span className="opacity-50">·</span>}
           {anyVisibleSelected && (
             <button
               type="button"
-              className="btn btn-link btn-sm p-0 text-danger text-decoration-none fs-11 fw-semibold"
+              className="btn btn-link btn-sm p-0 text-muted text-decoration-none fs-11 fw-medium hover-text-danger"
               onClick={() => handleBulkSelect(false)}
               disabled={disabled}
             >
-              Deselect All
+              Clear
             </button>
           )}
         </div>
@@ -683,87 +736,116 @@ const UniversalMultiSelectDropdown = ({
 
       {/* Options Scrollable List */}
       <div
-        className="scrollable-list-container custom-scrollable-container"
+        className="scrollable-list-container ums-scroll flex-grow-1"
         style={{
-          maxHeight,
+          minHeight: 0,
+          maxHeight: maxHeight || '280px',
           overflowY: 'auto',
           display: 'flex',
           flexDirection: 'column',
           gap: '2px',
+          paddingBottom: '8px',
         }}
       >
         {visibleOptions.length > 0 ? (
           visibleOptions.map((item) => {
             const isSelected = selectedSet.has(String(item.id));
             const isItemDisabled = disabled || item.disabled;
+            const cleanBadge = (item.badgeText || '')
+              .replace(/^ID:\s*/i, '')
+              .trim();
 
             return (
               <div
                 key={String(item.id)}
                 onClick={() => handleItemClick(item)}
-                className={`d-flex align-items-center justify-content-between p-2 rounded-2 ${
-                  isSelected ? 'bg-primary-subtle border border-primary-subtle' : 'hover-bg-light'
-                }`}
+                className={`d-flex align-items-center justify-content-between ums-option-row ${
+                  isSelected ? 'ums-selected' : ''
+                } ${isItemDisabled ? 'ums-disabled' : ''}`}
                 style={{
                   cursor: isItemDisabled ? 'not-allowed' : 'pointer',
-                  transition: 'all 0.15s ease-in-out',
                   opacity: isItemDisabled ? 0.6 : 1,
                   userSelect: 'none',
                 }}
               >
-                <div className="d-flex align-items-center gap-2 overflow-hidden flex-grow-1 min-w-0">
-                  {/* Checkbox Icon */}
-                  <div className="flex-shrink-0 d-flex align-items-center">
-                    {isSelected ? (
-                      <IconifyIcon
-                        icon="solar:check-square-bold"
-                        className="text-primary fs-18 animate-scale-in"
-                      />
-                    ) : (
-                      <IconifyIcon
-                        icon="solar:square-broken"
-                        className="text-muted fs-18"
-                      />
+                <div
+                  className="d-flex align-items-center overflow-hidden flex-grow-1 min-w-0"
+                  style={{ gap: '10px' }}
+                >
+                  {/* Clean SVG Checkbox */}
+                  <div
+                    className="flex-shrink-0 d-flex align-items-center justify-content-center"
+                    style={{
+                      width: '18px',
+                      height: '18px',
+                      marginRight: '2px',
+                      borderRadius: '4px',
+                      border: isSelected
+                        ? '1.5px solid var(--bs-primary, #604beb)'
+                        : isDarkTheme
+                        ? '1.5px solid rgba(255, 255, 255, 0.25)'
+                        : '1.5px solid #cbd5e1',
+                      backgroundColor: isSelected ? 'var(--bs-primary, #604beb)' : 'transparent',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    {isSelected && (
+                      <svg
+                        width="10"
+                        height="8"
+                        viewBox="0 0 10 8"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          d="M1 4L3.8 6.8L9 1.2"
+                          stroke="#ffffff"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
                     )}
                   </div>
 
-                  {/* Name and Meta */}
+                  {/* Option Text Content */}
                   <div className="overflow-hidden flex-grow-1 min-w-0">
                     <div
                       className={`fs-13 text-truncate ${
-                        isSelected ? 'fw-bold text-primary' : 'fw-semibold text-body'
+                        isSelected ? 'fw-semibold text-primary' : 'fw-medium text-body'
                       }`}
-                      style={{ marginBottom: '3px' }}
+                      style={{ lineHeight: 1.35 }}
                     >
                       {item.name}
                     </div>
-                    <div
-                      className="text-muted d-flex align-items-center flex-wrap fs-11"
-                      style={{ gap: '5px' }}
-                    >
-                      {item.badgeText && (
-                        <span
-                          className="badge bg-secondary-subtle text-body border font-monospace"
-                          style={{ padding: '2px 5px', fontSize: '10.5px' }}
-                        >
-                          {item.badgeText}
-                        </span>
-                      )}
-                      {item.subtitle && (
-                        <span className="text-truncate" style={{ maxWidth: '240px' }}>
-                          {item.subtitle}
-                        </span>
-                      )}
-                      {(item.pills || []).map((pill, idx) => (
-                        <span
-                          key={`${item.id}-pill-${idx}`}
-                          className={`badge bg-${pill.variant || 'warning'}-subtle text-${pill.variant || 'warning'} border`}
-                          style={{ padding: '2px 5px', fontSize: '10.5px' }}
-                        >
-                          {pill.text}
-                        </span>
-                      ))}
-                    </div>
+
+                    {(cleanBadge || item.subtitle || (item.pills && item.pills.length > 0)) && (
+                      <div
+                        className="d-flex align-items-center flex-wrap fs-11 text-muted"
+                        style={{ gap: '4px', marginTop: '2px', lineHeight: 1.25 }}
+                      >
+                        {cleanBadge && (
+                          <span className="fw-medium text-secondary">{cleanBadge}</span>
+                        )}
+                        {cleanBadge && item.subtitle && (
+                          <span className="opacity-50">·</span>
+                        )}
+                        {item.subtitle && (
+                          <span className="text-truncate" style={{ maxWidth: '280px' }}>
+                            {item.subtitle}
+                          </span>
+                        )}
+                        {(item.pills || []).map((pill, idx) => (
+                          <span
+                            key={`${item.id}-pill-${idx}`}
+                            className={`badge bg-${pill.variant || 'warning'}-subtle text-${pill.variant || 'warning'} border border-${pill.variant || 'warning'}-subtle rounded-pill ms-1`}
+                            style={{ padding: '1px 6px', fontSize: '10px', fontWeight: 500 }}
+                          >
+                            {pill.text}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -784,22 +866,35 @@ const UniversalMultiSelectDropdown = ({
 
         {/* Load More Button for Infinite Pagination */}
         {effectiveHasMore && (
-          <div className="pt-2 text-center">
+          <div className="pt-2 pb-2 px-1 text-center flex-shrink-0" style={{ marginBottom: '4px' }}>
             <button
               type="button"
-              className="btn btn-sm btn-outline-primary w-100 fs-11 py-1 d-flex align-items-center justify-content-center gap-1"
+              className="btn btn-sm w-100 py-1.5 d-flex align-items-center justify-content-center gap-2 border rounded-2"
+              style={{
+                backgroundColor: isDarkTheme ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.02)',
+                borderColor: isDarkTheme ? 'rgba(255, 255, 255, 0.1)' : 'var(--bs-border-color, #e2e8f0)',
+                color: isDarkTheme ? '#cbd5e1' : '#475569',
+                fontSize: '12px',
+                fontWeight: 500,
+                transition: 'all 0.15s ease',
+              }}
               disabled={effectiveLoadingMore || disabled}
               onClick={handleLoadMoreClick}
             >
               {effectiveLoadingMore ? (
                 <>
-                  <Spinner animation="border" size="sm" />
-                  <span>Loading more...</span>
+                  <Spinner animation="border" size="sm" style={{ width: '13px', height: '13px', borderWidth: '2px' }} />
+                  <span>Loading more options...</span>
                 </>
               ) : (
                 <>
-                  <IconifyIcon icon="solar:alt-arrow-down-broken" />
-                  <span>Load more options...</span>
+                  <IconifyIcon icon="solar:alt-arrow-down-broken" className="fs-14" />
+                  <span>
+                    Load more options
+                    {asyncTotalCount && visibleOptions.length < asyncTotalCount
+                      ? ` (${asyncTotalCount - visibleOptions.length} remaining)`
+                      : ''}
+                  </span>
                 </>
               )}
             </button>

@@ -188,9 +188,9 @@ export function useDropdownSource(type, {
         });
       }
 
-      // If currentNextUrl is provided (e.g. from UniversalSearchableDropdown's load more),
-      // extract query parameters from it to ensure exact backend pagination contract
-      if (currentNextUrl) {
+      // If currentNextUrl is provided as a valid URL string, extract query parameters to preserve exact backend pagination
+      const hasValidNextUrl = typeof currentNextUrl === 'string' && currentNextUrl.trim().length > 0;
+      if (hasValidNextUrl) {
         try {
           const parsed = new URL(currentNextUrl, 'http://localhost');
           parsed.searchParams.forEach((val, key) => {
@@ -205,7 +205,7 @@ export function useDropdownSource(type, {
       }
 
       const pageParamKey = config.pageParam || (config.apiKey ? `${config.apiKey}s_page` : 'page');
-      if (page && pageParamKey && !currentNextUrl) {
+      if (page && pageParamKey && (!hasValidNextUrl || !params[pageParamKey])) {
         params[pageParamKey] = page;
       }
 
