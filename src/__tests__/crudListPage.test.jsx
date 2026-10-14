@@ -1,0 +1,182 @@
+import React from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+import CrudListPage from '@/core/components/crud/CrudListPage';
+
+// Mock next/navigation
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+  }),
+  usePathname: () => '/salary/test-module',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+// Mock PermissionsStore
+vi.mock('@/context/PermissionsStore', () => ({
+  useFeaturePermissions: vi.fn((config) => ({
+    loading: false,
+    can: {
+      view: true,
+      create: config?.canCreateMock !== undefined ? config.canCreateMock : true,
+      update: true,
+      delete: true,
+      auditViewModel: Boolean(config?.canAuditViewModel),
+    },
+  })),
+}));
+
+// Mock ModuleActionModals
+vi.mock('@/core/hooks/useRecordActions', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    ModuleActionModals: () => <div data-testid="mock-action-modals" />,
+  };
+});
+
+// Mock CrudFormModal to avoid React Bootstrap Modal Portal rendering in renderToStaticMarkup
+vi.mock('@/core/components/form/CrudFormModal', () => ({
+  default: ({ title }) => <div data-testid="mock-form-modal">{title}</div>,
+}));
+
+// Mock SmartTableSection to isolate list page header & modal testing
+vi.mock('@/components/table/SmartTableSection', () => ({
+  default: () => <div data-testid="mock-smart-table" />,
+}));
+
+const renderWithProviders = (ui) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+
+  return renderToStaticMarkup(
+    <QueryClientProvider client={queryClient}>
+      {ui}
+    </QueryClientProvider>
+  );
+};
+
+const mockCrud = {
+  tableProps: {
+    data: [],
+    loading: false,
+    pagination: { page: 1, pageSize: 20, total: 0 },
+  },
+  filterProps: {},
+  totalFilterCount: 0,
+  activeFilterCount: 0,
+  handleResetFilters: vi.fn(),
+  handleView: vi.fn(),
+  recordActions: {
+    modelHistoryModal: { show: vi.fn() },
+  },
+};
+
+describe('CrudListPage Header Actions & Create Button Resolution', () => {
+  it('renders Create button when formConfig is provided (declarative formConfig support)', () => {
+    const config = {
+      modelName: 'Salary Appraisal Setting',
+      headerActions: ['create', 'modelHistory'],
+    };
+
+    const dummyFormConfig = {
+      sections: [{ fields: [{ name: 'company_id', type: 'select', label: 'Company' }] }],
+    };
+
+    const html = renderWithProviders(
+      <CrudListPage
+        config={config}
+        crud={mockCrud}
+        columns={[]}
+        formConfig={dummyFormConfig}
+      />
+    );
+
+    expect(html).toContain('Create Salary Appraisal Setting');
+  });
+
+  it('renders Create button when an explicit CreateModal component is provided', () => {
+    const config = {
+      modelName: 'Policy',
+      headerActions: ['create'],
+    };
+
+    const MockCreateModal = () => <div>Create Modal</div>;
+
+    const html = renderWithProviders(
+      <CrudListPage
+        config={config}
+        crud={mockCrud}
+        columns={[]}
+        CreateModal={MockCreateModal}
+      />
+    );
+
+    expect(html).toContain('Create Policy');
+  });
+
+  it('does NOT render Create button when user lacks create permission (can.create is false)', () => {
+    const config = {
+      modelName: 'Salary Appraisal Setting',
+      headerActions: ['create'],
+      canCreateMock: false,
+    };
+
+    const dummyFormConfig = { sections: [] };
+
+    const html = renderWithProviders(
+      <CrudListPage
+        config={config}
+        crud={mockCrud}
+        columns={[]}
+        formConfig={dummyFormConfig}
+      />
+    );
+
+    expect(html).not.toContain('Create Salary Appraisal Setting');
+  });
+
+  it('does NOT render Create button when headerActions explicitly omits create', () => {
+    const config = {
+      modelName: 'Salary Appraisal Setting',
+      headerActions: ['modelHistory'], // 'create' omitted
+    };
+
+    const dummyFormConfig = { sections: [] };
+
+    const html = renderWithProviders(
+      <CrudListPage
+        config={config}
+        crud={mockCrud}
+        columns={[]}
+        formConfig={dummyFormConfig}
+      />
+    );
+
+    expect(html).not.toContain('Create Salary Appraisal Setting');
+  });
+
+  it('respects propCanCreate and custom createLabel overrides', () => {
+    const config = {
+      modelName: 'Setting',
+    };
+
+    const html = renderWithProviders(
+      <CrudListPage
+        config={config}
+        crud={mockCrud}
+        columns={[]}
+        canCreate={true}
+        createLabel="Add Custom Setting"
+        onCreateClick={vi.fn()}
+      />
+    );
+
+    expect(html).toContain('Add Custom Setting');
+  });
+});

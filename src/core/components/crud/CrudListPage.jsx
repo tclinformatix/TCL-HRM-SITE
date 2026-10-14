@@ -31,6 +31,9 @@ export default function CrudListPage({
   formConfig,
   CreateModal,
   EditModal,
+  canCreate: propCanCreate,
+  createLabel: propCreateLabel,
+  onCreateClick: propOnCreateClick,
   onCreateSubmit,
   onEditSubmit,
   title,
@@ -111,6 +114,18 @@ export default function CrudListPage({
 
   // Bind onEdit to editModal when EditModal component or formConfig is present
   const hasEditModal = Boolean(EditModal || formConfig || config?.formConfig);
+  const hasCreateModal = Boolean(CreateModal || formConfig || config?.formConfig);
+  const allowsCreateHeaderAction = config.headerActions
+    ? config.headerActions.includes('create')
+    : true;
+
+  const effectiveCanCreate = propCanCreate !== undefined
+    ? propCanCreate
+    : Boolean(can.create && (hasCreateModal || Boolean(propOnCreateClick)) && allowsCreateHeaderAction);
+
+  const effectiveOnCreateClick = propOnCreateClick || (hasCreateModal ? createModal.show : undefined);
+  const effectiveCreateLabel = propCreateLabel || config.createLabel;
+
   const tableProps = {
     ...crud.tableProps,
     onEdit: hasEditModal
@@ -137,8 +152,9 @@ export default function CrudListPage({
             hasFilters={crud.totalFilterCount > 0}
             activeFilterCount={crud.activeFilterCount}
             onResetFilters={crud.handleResetFilters}
-            canCreate={can.create && Boolean(CreateModal)}
-            onCreateClick={createModal.show}
+            canCreate={effectiveCanCreate}
+            onCreateClick={effectiveOnCreateClick}
+            createLabel={effectiveCreateLabel}
             canAuditViewModel={hasModelHistory && can.auditViewModel}
             onOpenHistory={crud.recordActions?.modelHistoryModal?.show}
             preActions={preActions}
@@ -174,24 +190,26 @@ export default function CrudListPage({
       {children}
 
       {/* Create Modal: Explicit component or auto-generated from formConfig */}
-      {CreateModal ? (
-        <CreateModal
-          show={createModal.open}
-          onHide={createModal.hide}
-          onSubmit={handleCreate}
-          submitting={submitting}
-        />
-      ) : (formConfig || config?.formConfig) ? (
-        <CrudFormModal
-          show={createModal.open}
-          onHide={createModal.hide}
-          formConfig={formConfig || config?.formConfig}
-          title={`Create ${config?.modelName || 'Record'}`}
-          onSubmit={handleCreate}
-          submitting={submitting}
-          submitLabel={`Create ${config?.modelName || 'Record'}`}
-        />
-      ) : null}
+      {effectiveCanCreate && (
+        CreateModal ? (
+          <CreateModal
+            show={createModal.open}
+            onHide={createModal.hide}
+            onSubmit={handleCreate}
+            submitting={submitting}
+          />
+        ) : (formConfig || config?.formConfig) ? (
+          <CrudFormModal
+            show={createModal.open}
+            onHide={createModal.hide}
+            formConfig={formConfig || config?.formConfig}
+            title={`Create ${config?.modelName || 'Record'}`}
+            onSubmit={handleCreate}
+            submitting={submitting}
+            submitLabel={`Create ${config?.modelName || 'Record'}`}
+          />
+        ) : null
+      )}
 
       {/* Edit Modal: Explicit component or auto-generated from formConfig */}
       {EditModal ? (

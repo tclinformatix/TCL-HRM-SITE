@@ -77,9 +77,7 @@ export const useCompanySalaryAppraisalSettingsTableConfig = () => {
         []
     );
 
-    const actions = useMemo(() => ['view', 'history'], []);
-
-    return { columns, actions };
+    return { columns };
 };
 
 export default useCompanySalaryAppraisalSettingsTableConfig;

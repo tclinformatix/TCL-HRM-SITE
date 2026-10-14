@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import React, { useState, useRef } from 'react'
 import { Card, CardBody, CardHeader, Badge, Collapse } from 'react-bootstrap'
 import { usePathname } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
