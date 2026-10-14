@@ -19,6 +19,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableSearch from '@/components/table/TableSearch';
 import { fuzzyFilter } from '@/utils/fuzzySearch';
 import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
+import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
 import { carriedToNextPeriod } from '../../utils/deductionOrder';
 import { buildDynamicKeys } from '../../utils/recordDynamicKeys';
@@ -1887,6 +1888,7 @@ const PayrollRunRecordsPage = () => {
                     onRecalculated={() => loadData(false)}
                     refreshKey={`${runDetails?.status}-${syncRefreshKey}`}
                 />
+                <EmergencyRecordsBanner payrollRunId={requestId} refreshKey={runDetails?.status} />
 
                 {isCalculating && (
                     <div className="alert alert-warning d-flex align-items-center gap-2.5 mb-3 py-2 px-3 border border-warning border-opacity-25 rounded shadow-sm animate__animated animate__pulse animate__infinite" role="alert">

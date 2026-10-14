@@ -16,6 +16,7 @@ import PaginationBar from '@/components/table/PaginationBar';
 import PaymentStatusBadge from '@/components/payroll/PaymentStatusBadge';
 import { payrollRecordApi } from './utils/payrollRecordApi';
 import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
+import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner';
 
 const PayrollRecordManagementPage = () => {
     const API_BASE_URL = BaseURL;
@@ -1223,6 +1224,10 @@ const PayrollRecordManagementPage = () => {
                                         canRecalculate={Boolean(selectedPayrollRun.can_recalculate)}
                                         onLoaded={setSyncIssues}
                                         onRecalculated={fetchPayrollRunRecords}
+                                    />
+                                    <EmergencyRecordsBanner
+                                        payrollRunId={selectedPayrollRun.id}
+                                        refreshKey={selectedPayrollRun.status}
                                     />
 
                                     {/* Payroll Run Info */}

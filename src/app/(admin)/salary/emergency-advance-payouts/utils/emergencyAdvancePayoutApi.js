@@ -26,19 +26,19 @@ const request = async (url, options = {}) =>
 export const emergencyAdvancePayoutApi = {
     /**
      * Dropdown options:
-     * - static: true -> { companies, status, kind }
+     * - static: true -> { companies, status, route, next_action }
      * - company_id, employee: true -> { employees: { count, next, results } }
-     * - company_id, employee_id, pay_period: true -> { payperiods: { ..., results[].payroll_run_status } }
+     * - company_id, employee_id, pay_period: true, scope: 'create' -> periods with the employee's payroll status
      */
     getUtils: (params = {}) => request(`${BASE}/utils/${toQuery(params)}`),
 
-    /** Left/right panels of the create modal: last salary paid, last salary advance. */
+    /** Side panels of the create modal: last salary paid, last advance, open records. */
     getEmployeeContext: (companyId, employeeId) =>
         request(`${BASE}/employee-context/${toQuery({ company_id: companyId, employee_id: employeeId })}`),
 
-    /** What the modal may do for this employee and period: DISBURSE, NOT_MIGRATED or BLOCKED. */
-    getPeriodState: (companyId, employeeId, payPeriodId) =>
-        request(`${BASE}/period-state/${toQuery({
+    /** What can be recorded for this employee and period: route, suggested and max amount, caps. */
+    getCreationState: (companyId, employeeId, payPeriodId) =>
+        request(`${BASE}/creation-state/${toQuery({
             company_id: companyId, employee_id: employeeId, pay_period_id: payPeriodId,
         })}`),
 
@@ -50,13 +50,27 @@ export const emergencyAdvancePayoutApi = {
             ...filters,
         })}`),
 
+    /** KPI counts across the list's filters (status and next step ignored). */
+    getSummary: (params = {}) => request(`${BASE}/summary/${toQuery(params)}`),
+
     getById: (id) => request(`${BASE}/${id}/fetch/`),
 
-    /** Save an emergency advance placeholder (NOT_MIGRATED). */
+    /** Where a record stands and its one next step. */
+    getResolution: (id) => request(`${BASE}/${id}/resolution/`),
+
+    /** Record a request. Moves no money; it starts Unresolved. */
     create: (data) => request(`${BASE}/create/`, { method: 'POST', body: JSON.stringify(data) }),
 
-    /** Pay the approved salary now as an early payout (DISBURSED). */
-    disburse: (data) => request(`${BASE}/disburse/`, { method: 'POST', body: JSON.stringify(data) }),
+    /** Pay the record from the employee's approved payroll — the disbursement modal's payload. */
+    resolveViaPayroll: (id, data) =>
+        request(`${BASE}/${id}/resolve/payroll/`, { method: 'POST', body: JSON.stringify(data) }),
+
+    /** Raise the salary advance that resolves the record: `{ amount, remarks, submit_now }`. */
+    startAdvance: (id, data) =>
+        request(`${BASE}/${id}/resolve/advance/`, { method: 'POST', body: JSON.stringify(data) }),
+
+    /** Open records a payroll run should warn about, grouped by what they need. */
+    getForRun: (payrollRunId) => request(`${BASE}/for-run/${toQuery({ payroll_run_id: payrollRunId })}`),
 
     update: (id, data) => request(`${BASE}/${id}/update/`, { method: 'PATCH', body: JSON.stringify(data) }),
 

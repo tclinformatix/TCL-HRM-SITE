@@ -380,11 +380,11 @@ const SalaryAdvanceDetailsPage = () => {
               </DetailsField>
               {details?.emergency_source && (
                 <DetailsField
-                  label="Imported From"
+                  label="Raised For"
                   xl={12} lg={12} md={12} sm={12}
                 >
                   <Link href={`/salary/emergency-advance-payouts/${details.emergency_source.id}`}>
-                    Emergency advance #{details.emergency_source.id}
+                    Emergency request #{details.emergency_source.id}
                   </Link>
                   <span className="text-muted ms-1">
                     ({details.emergency_source.pay_period_name}, {formatCurrency(details.emergency_source.amount)})

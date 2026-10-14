@@ -27,13 +27,17 @@ const AdvanceAmountField = ({
   error,
   serverError,
   disabled = false,
+  /** Field label; the advance modals' default. */
+  label = 'Advance Amount',
+  /** Overrides the "limited by…" message when the limit is not an advance cap. */
+  capMessage,
 }) => {
   const amount = Number(value || 0)
   const known = maxRequestable !== null && maxRequestable !== undefined
   const max = Number(maxRequestable || 0)
   const overCap = known && amount > max
   const capError = overCap
-    ? `Up to ${formatCurrency(max)} — limited by your ${bindingConstraint === 'NET' ? 'projected net pay' : 'basic salary'}.`
+    ? (capMessage || `Up to ${formatCurrency(max)} — limited by your ${bindingConstraint === 'NET' ? 'projected net pay' : 'basic salary'}.`)
     : null
   const step = stepFor(max)
 
@@ -48,7 +52,7 @@ const AdvanceAmountField = ({
   return (
     <Form.Group>
       <Form.Label className="d-flex align-items-center justify-content-between gap-2 w-100">
-        <span>Advance Amount <span className="text-danger">*</span></span>
+        <span>{label} <span className="text-danger">*</span></span>
         {known && (
           <span className="fs-12 text-muted fw-normal">
             up to <span className="font-monospace fw-semibold text-body">{formatCurrency(max)}</span>
@@ -85,7 +89,7 @@ const AdvanceAmountField = ({
             step={step}
             value={Math.min(amount, max)}
             onChange={slide}
-            aria-label="Advance amount"
+            aria-label={label}
           />
           <div className="d-flex gap-1 flex-wrap">
             {QUICK_PICKS.map((pct) => {
