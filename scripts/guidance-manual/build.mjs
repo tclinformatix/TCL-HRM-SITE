@@ -7,6 +7,9 @@
  *   npm run guide:pdf -- --key company       preview chapters (repeatable) → .guide-build/preview/
  *   npm run guide:pdf -- --part organisation preview one part
  *   npm run guide:pdf -- --reuse-shots       text-only rebuild: reuse the last screenshots
+ *   npm run guide:pdf -- --unconfigured-company <id>
+ *                                            company with nothing set up, for flows marked
+ *                                            company: 'unconfigured' (first-time setup)
  *
  * The book is rebuilt whole every time. Adding a guide fills its place in the
  * spine; chapter numbers, page numbers, contents and index all re-flow.
@@ -43,6 +46,7 @@ function parseArgs(argv) {
     else if (a === '--base') args.base = next()
     else if (a === '--out') args.out = next()
     else if (a === '--state') args.state = next()
+    else if (a === '--unconfigured-company') args.unconfiguredCompany = next()
     else if (a === '--edition') args.edition = next()
     else if (a === '--reuse-shots') args.reuseShots = true
     else if (a === '--all') continue // the default; kept for old habits
@@ -136,7 +140,9 @@ async function main() {
         continue
       }
       console.log(`• ${key} (${guide.route})`)
-      shots[key] = await captureGuide(page, guide, WORK)
+      shots[key] = await captureGuide(page, guide, WORK, console.log, {
+        unconfiguredCompany: args.unconfiguredCompany || process.env.GUIDE_UNCONFIGURED_COMPANY || null,
+      })
     }
     fs.writeFileSync(SHOTS_MANIFEST, JSON.stringify({ ...previous, ...shots }, null, 2))
 

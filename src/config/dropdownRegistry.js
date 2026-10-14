@@ -106,6 +106,16 @@ export const DROPDOWN_REGISTRY = {
       { value: 'false', label: 'Inactive' },
     ],
   },
+  is_applied: {
+    isStatic: true,
+    label: 'Status',
+    placeholder: 'All Statuses',
+    queryParamKey: 'is_applied',
+    options: [
+      { value: 'true', label: 'Applied' },
+      { value: 'false', label: 'Scheduled' },
+    ],
+  },
   min_salary: {
     label: 'Min Salary',
     queryParamKey: 'min_salary',

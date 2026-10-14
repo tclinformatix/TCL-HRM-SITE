@@ -24,6 +24,7 @@ import CreateManualAttendanceModal from './modals/CreateManualAttendanceModal'
 import BulkAttendanceResultModal from './modals/BulkAttendanceResultModal'
 import BulkUploadModal from '@/components/ui/BulkUploadModal'
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const ManualAttendancePage = () => {
   const FEATURE_NAME = 'manual-attendance'
   const searchParams = useSearchParams()
@@ -128,12 +129,12 @@ const ManualAttendancePage = () => {
   // Ensure date filter is always initialized
   useEffect(() => {
     if (!searchParams.get('date')) {
-      patchUrl({ date: new Date().toISOString().split('T')[0] })
+      patchUrl({ date: todayDhaka() })
     }
   }, [searchParams, patchUrl])
 
   const selectedDate = useMemo(() => {
-    return activeFilters.date || new Date().toISOString().split('T')[0]
+    return activeFilters.date || todayDhaka()
   }, [activeFilters.date])
 
   // 5. Paginated List Fetching (Client-side filtering for Search, but API for status/dept/loc)
@@ -196,6 +197,7 @@ const ManualAttendancePage = () => {
           overtime_hours: emp.attendance_record?.overtime_hours || 0,
           manually_attendance_notes: emp.attendance_record?.manually_attendance_notes || '',
           existing_record: hasExisting,
+          is_locked: emp.attendance_record?.is_locked || false,
           leave_id: emp.attendance_record?.leave?.id || null,
           original_leave_id: emp.attendance_record?.leave?.id || null,
           leave_type_name: emp.attendance_record?.leave?.leave_type_name || '',
@@ -271,6 +273,7 @@ const ManualAttendancePage = () => {
           overtime_hours: emp.attendance_record?.overtime_hours || 0,
           manually_attendance_notes: emp.attendance_record?.manually_attendance_notes || '',
           existing_record: hasExisting,
+          is_locked: emp.attendance_record?.is_locked || false,
           leave_id: emp.attendance_record?.leave?.id || null,
           original_leave_id: emp.attendance_record?.leave?.id || null,
           leave_type_name: emp.attendance_record?.leave?.leave_type_name || '',
@@ -629,6 +632,7 @@ const ManualAttendancePage = () => {
                 activeFilterCount={activeFilterCount}
                 appliedFilters={appliedFilters}
                 canCreate={can.create}
+                canUpdate={can.update}
                 onCreateClick={handleGeneralCreate}
                 canBulkUpload={can.bulkUpload}
                 onBulkUploadClick={handleOpenBulkUpload}
@@ -638,6 +642,7 @@ const ManualAttendancePage = () => {
               />
 
               <SmartTableSection
+                guideId="manual-attendance.list"
                 data={filteredData}
                 columns={columns}
                 actions={actions}

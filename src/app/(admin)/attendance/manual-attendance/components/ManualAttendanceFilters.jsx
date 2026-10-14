@@ -12,6 +12,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import RichActionDropdown from '@/components/ui/RichActionDropdown'
 
+import { todayDhaka } from '@/utils/dhakaDate'
+import { guideAnchor } from '@/guidance/anchor'
 const ManualAttendanceFilters = ({
   companyOptions = [],
   company = '',
@@ -23,6 +25,7 @@ const ManualAttendanceFilters = ({
   activeFilterCount = 0,
   appliedFilters = [],
   canCreate = false,
+  canUpdate = false,
   onCreateClick = () => { },
   selectedEmployeeLabel = '',
   onShowHistory = () => { },
@@ -34,7 +37,7 @@ const ManualAttendanceFilters = ({
   const handleRemoveFilter = (key) => {
     // If the key is 'date', we don't clear it because it's mandatory, instead we reset to today.
     if (key === 'date') {
-      onFilterChange('date', new Date().toISOString().split('T')[0])
+      onFilterChange('date', todayDhaka())
     } else {
       onFilterChange(key, '')
     }
@@ -54,7 +57,7 @@ const ManualAttendanceFilters = ({
     >
       <Row className="align-items-end g-2">
         {/* Company Filter */}
-        <Col xs={12} sm={6} md={4} lg={2}>
+        <Col xs={12} sm={6} md={4} lg={2} {...guideAnchor('manual-attendance.filter.company')}>
           <CompanyFilter
             options={companyOptions}
             value={company}
@@ -67,14 +70,14 @@ const ManualAttendanceFilters = ({
         {company && (
           <>
             {/* Date Filter */}
-            <Col xs={12} sm={6} md={3} lg={2}>
+            <Col xs={12} sm={6} md={3} lg={2} {...guideAnchor('manual-attendance.filter.date')}>
               <Form.Group>
                 <Form.Label className="fs-12 text-muted fw-semibold">Date</Form.Label>
                 <UniversalDatePicker
                   type="date"
                   value={filters.date || ''}
                   onChange={(e) => onFilterChange('date', e.target.value)}
-                  max={new Date().toISOString().split('T')[0]}
+                  max={todayDhaka()}
                   style={{ height: 42 }}
                 />
               </Form.Group>
@@ -85,7 +88,7 @@ const ManualAttendanceFilters = ({
               if (field.queryParamKey === 'date') return null
 
               return (
-                <Col xs={12} sm={6} md={3} lg={2} key={field.queryParamKey}>
+                <Col xs={12} sm={6} md={3} lg={2} key={field.queryParamKey} {...guideAnchor(field.queryParamKey === 'location_id' ? 'manual-attendance.filter.location' : field.queryParamKey === 'department_id' ? 'manual-attendance.filter.department' : 'manual-attendance.filter.employee')}>
                   <Form.Group>
                     <Form.Label className="fs-12 text-muted fw-semibold">{field.label}</Form.Label>
                     <UniversalSearchableDropdown
@@ -113,11 +116,13 @@ const ManualAttendanceFilters = ({
       <Row className="mt-3">
         <Col xs={12}>
           <FilterActionButtons
+            guideId="manual-attendance.filters"
             showReset={!!company}
             onReset={onResetFilters}
             showHistory={canShowHistory && !!company}
             onHistory={onShowHistory}
           >
+            <span className="d-inline-flex" {...guideAnchor('manual-attendance.filters.bulk')}>
             <RichActionDropdown
               label="Bulk Actions"
               icon="solar:layers-broken"
@@ -126,16 +131,18 @@ const ManualAttendanceFilters = ({
               items={[
                 {
                   label: 'Bulk Update',
+                  guideId: 'manual-attendance.filters.bulk-update',
                   subtitle: 'Modify existing attendance records',
                   icon: 'solar:refresh-square-broken',
                   iconVariant: 'primary',
                   onClick: onCreateClick,
-                  visible: canCreate,
+                  visible: canUpdate,
                   disabled: !company,
                   disabledReason: 'Please select a company first',
                 },
                 {
                   label: 'Bulk Upload',
+                  guideId: 'manual-attendance.filters.bulk-upload',
                   subtitle: 'Download Excel template and upload',
                   icon: 'solar:cloud-upload-broken',
                   iconVariant: 'info',
@@ -146,6 +153,7 @@ const ManualAttendanceFilters = ({
                 }
               ]}
             />
+          </span>
           </FilterActionButtons>
         </Col>
       </Row>

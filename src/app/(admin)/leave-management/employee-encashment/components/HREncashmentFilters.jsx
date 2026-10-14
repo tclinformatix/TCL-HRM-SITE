@@ -6,6 +6,7 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { guideAnchor } from '@/guidance/anchor';
 
 const HREncashmentFilters = ({
     companyOptions = [],
@@ -49,7 +50,7 @@ const HREncashmentFilters = ({
         >
             <Row className="align-items-end g-2">
                 {/* 1. Company Selector */}
-                <Col xs={12} xl={3} lg={3} md={6}>
+                <Col {...guideAnchor('hr-encashment.filters.company')} xs={12} xl={3} lg={3} md={6}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -62,7 +63,7 @@ const HREncashmentFilters = ({
 
                 {/* 2. Employee Dropdown (Async / Searchable) */}
                 {employeeField && (
-                    <Col xs={12} xl={3} lg={3} md={6}>
+                    <Col {...guideAnchor('hr-encashment.filters.employee')} xs={12} xl={3} lg={3} md={6}>
                         <UniversalSearchableDropdown
                             label={employeeField.label}
                             options={employeeField.options}
@@ -83,7 +84,7 @@ const HREncashmentFilters = ({
                 )}
 
                 {/* 3. Status Dropdown */}
-                <Col xs={12} xl={3} lg={3} md={6}>
+                <Col {...guideAnchor('hr-encashment.filters.status')} xs={12} xl={3} lg={3} md={6}>
                     <UniversalSearchableDropdown
                         label="Status"
                         options={statusOptions?.length ? statusOptions : (statusField?.options || [])}
@@ -98,7 +99,7 @@ const HREncashmentFilters = ({
                 </Col>
 
                 {/* 4. Year Dropdown */}
-                <Col xs={12} xl={3} lg={3} md={6}>
+                <Col {...guideAnchor('hr-encashment.filters.year')} xs={12} xl={3} lg={3} md={6}>
                     <UniversalSearchableDropdown
                         label="Year"
                         options={yearOptions}
@@ -114,6 +115,7 @@ const HREncashmentFilters = ({
             </Row>
 
             <FilterActionButtons
+                guideId="hr-encashment.filters"
                 showCreate={canCreate}
                 createDisabled={!company}
                 onCreate={onCreateClick}

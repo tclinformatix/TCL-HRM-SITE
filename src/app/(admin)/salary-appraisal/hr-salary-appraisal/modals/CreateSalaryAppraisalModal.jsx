@@ -263,19 +263,19 @@ export default function CreateSalaryAppraisalModal({
                 <Col sm={6} md={3}>
                   <span className="text-muted fs-11 d-block">Designation:</span>
                   <span className="fw-semibold">
-                    {currentSalaryData?.designation?.title || '—'}
+                    {currentSalaryData?.designation?.title || currentSalaryData?.employee_designation || '—'}
                   </span>
                 </Col>
                 <Col sm={6} md={3}>
                   <span className="text-muted fs-11 d-block">Structure:</span>
                   <span className="fw-semibold">
-                    {currentSalaryData?.salary_structure?.structure_name || '—'}
+                    {currentSalaryData?.salary_structure?.structure_name || currentSalaryData?.structure_name || '—'}
                   </span>
                 </Col>
                 <Col sm={6} md={3}>
                   <span className="text-muted fs-11 d-block">Department:</span>
                   <span className="fw-semibold">
-                    {currentSalaryData?.department?.name || '—'}
+                    {currentSalaryData?.department?.name || currentSalaryData?.employee_department || '—'}
                   </span>
                 </Col>
               </Row>
@@ -390,7 +390,16 @@ export default function CreateSalaryAppraisalModal({
           />
         </Col>
 
-        <Col md={6} className="d-flex align-items-center pt-3">
+        <Col md={6}>
+          <RHFDatePicker
+            name="effective_to"
+            label="Effective To Date"
+            placeholder="Select effective end date (Optional)..."
+            disabled={!watchedEmployee}
+          />
+        </Col>
+
+        <Col md={12} className="d-flex align-items-center pt-2">
           <RHFSwitch
             name="exclude"
             label="Exclude from Appraisal Policy Rules"

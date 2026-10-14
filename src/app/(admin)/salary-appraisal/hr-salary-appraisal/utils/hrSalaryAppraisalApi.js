@@ -47,6 +47,7 @@ export const hrSalaryAppraisalApi = {
   getDetails: (id, options = {}) =>
     http.get(`/api/salary_appraisal/hr-salary-appraisal/${id}/details/`, options),
 
+
   /**
    * Create a new employee salary appraisal record.
    * POST /api/salary_appraisal/hr-salary-appraisal/create/

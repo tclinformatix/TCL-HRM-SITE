@@ -160,6 +160,25 @@ supplier,
 search,
 exclude_payment: excludePayment,
 })}`),
+        // Employees of the company — the payee of an EMPLOYEE payment (an advance
+        // for a cash purchase, or the reimbursement afterwards).
+        employees: (company, search) => get(`${LOOKUPS}/employees/?${buildQuery({
+ company_id: company,
+search
+})}`),
+        // The buyer's employee-settled purchases, for the optional PO link.
+        employeePurchaseOrders: (company, employee, search) => get(`${LOOKUPS}/employee-purchase-orders/?${buildQuery({
+ company_id: company,
+employee,
+search
+})}`),
+        // Not a list: the running balance on the employee purchase account. A debit
+        // balance means the employee holds company money; a credit balance means
+        // the company owes them.
+        employeeBalance: (company, employee) => get(`${LOOKUPS}/employee-balance/?${buildQuery({
+ company_id: company,
+employee
+})}`),
         projects: (company, search) => get(`${LOOKUPS}/projects/?${buildQuery({
  company_id: company,
 search

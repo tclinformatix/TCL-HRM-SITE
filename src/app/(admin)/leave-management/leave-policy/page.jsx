@@ -197,6 +197,7 @@ const LeavePolicyPage = () => {
                             company={company}
                             isNavigation={true}
                             onRowClick={recordActions.handleView}
+                            guideId="leave-policy.list"
                             title="Leave Policies"
                             titleIcon="solar:diploma-verified-broken"
                             className="mt-3"

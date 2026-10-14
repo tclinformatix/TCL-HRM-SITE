@@ -5,6 +5,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import AppButton from '@/components/ui/AppButton';
+import { guideAnchor } from '@/guidance/anchor';
 
 const LeaveBalanceFilters = ({
     companyOptions = [],
@@ -48,7 +49,7 @@ const LeaveBalanceFilters = ({
         >
             <Row className="row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-2 align-items-end">
                 {/* 1. Company Filter */}
-                <Col>
+                <Col {...guideAnchor('leave-balance.filters.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -60,7 +61,7 @@ const LeaveBalanceFilters = ({
                 </Col>
 
                 {/* 2. Year Filter */}
-                <Col>
+                <Col {...guideAnchor('leave-balance.filters.year')}>
                     <UniversalSearchableDropdown
                         label="Year"
                         options={yearOptions}
@@ -73,7 +74,7 @@ const LeaveBalanceFilters = ({
                 </Col>
 
                 {/* 3. Leave Policy Filter */}
-                <Col>
+                <Col {...guideAnchor('leave-balance.filters.policy')}>
                     <UniversalSearchableDropdown
                         label="Leave Policy"
                         options={policyField?.options || []}
@@ -88,7 +89,7 @@ const LeaveBalanceFilters = ({
                 </Col>
 
                 {/* 4. Employee Filter */}
-                <Col>
+                <Col {...guideAnchor('leave-balance.filters.employee')}>
                     <UniversalSearchableDropdown
                         label="Employee"
                         options={employeeField?.options || []}
@@ -104,6 +105,7 @@ const LeaveBalanceFilters = ({
             </Row>
 
             <FilterActionButtons
+                guideId="leave-balance.filters"
                 showCreate={canCreate}
                 onCreate={onCreateClick}
                 createLabel="Create Leave Balance"
@@ -115,7 +117,7 @@ const LeaveBalanceFilters = ({
                 className="mt-2"
             >
                 {canUpdate && (
-                    <AppButton
+                    <AppButton {...guideAnchor('leave-balance.filters.bulk_carry_forward')}
                         pill
                         variant="soft-warning"
                         size="sm"

@@ -9,6 +9,7 @@ import { RowActionsDropdown } from '@/components/table/TableView';
 import PaginationBar from '@/components/table/PaginationBar';
 
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * LeaveTypeLayersAccordion
@@ -201,7 +202,7 @@ const LeaveTypeLayersAccordion = ({
                     )}
 
                     {can?.create && onBulkCreateClick && (
-                        <AppButton
+                        <AppButton {...guideAnchor('leave-signatory-layers.bulk_open')}
                             variant="primary"
                             pill
                             size="sm"
@@ -213,7 +214,7 @@ const LeaveTypeLayersAccordion = ({
                         </AppButton>
                     )}
 
-                    <AppButton
+                    <AppButton {...guideAnchor('leave-signatory-layers.expand')}
                         variant="outline-secondary"
                         pill
                         size="sm"
@@ -305,7 +306,7 @@ const LeaveTypeLayersAccordion = ({
                                                 Configure signatory layers for <strong>{policyName}</strong> to define the approval workflow.
                                             </p>
                                             {can?.create && (
-                                                <AppButton
+                                                <AppButton {...guideAnchor('leave-signatory-layers.add_first_layer')}
                                                     pill
                                                     variant="primary"
                                                     size="sm"
@@ -324,7 +325,7 @@ const LeaveTypeLayersAccordion = ({
                                                     {layersCount} sequential approval {layersCount === 1 ? 'layer' : 'layers'} configured
                                                 </span>
                                                 {can?.create && (
-                                                    <AppButton
+                                                    <AppButton {...guideAnchor('leave-signatory-layers.add_layer')}
                                                         pill
                                                         variant="outline-primary"
                                                         size="sm"

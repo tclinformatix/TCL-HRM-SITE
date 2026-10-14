@@ -6,7 +6,6 @@ export const useLeaveBalanceTableConfig = ({
     can = {},
     onView,
     onCarryForward,
-    onDelete,
     onHistory,
 } = {}) => {
     const columns = useMemo(
@@ -102,6 +101,18 @@ export const useLeaveBalanceTableConfig = ({
                 ),
             },
             {
+                key: 'pending_leave_days',
+                label: 'Pending Leave',
+                align: 'center',
+                headerClassName: 'text-center',
+                className: 'text-center',
+                render: (value) => (
+                    <span className="font-monospace fs-12 fw-semibold text-warning">
+                        {value !== undefined && value !== null ? `${value} d` : '0 d'}
+                    </span>
+                ),
+            },
+            {
                 key: 'available_balance',
                 label: 'Available Balance',
                 align: 'center',
@@ -146,15 +157,7 @@ export const useLeaveBalanceTableConfig = ({
             visible: can.auditView !== false || can.auditViewModel !== false,
             onClick: (row) => onHistory?.(row),
         },
-        {
-            key: 'delete',
-            label: 'Delete',
-            icon: 'solar:trash-bin-trash-broken',
-            variant: 'soft-danger',
-            visible: can.delete !== false,
-            onClick: (row) => onDelete?.(row),
-        },
-    ], [can, onView, onCarryForward, onHistory, onDelete]);
+    ], [can, onView, onCarryForward, onHistory]);
 
     return { columns, actions };
 };

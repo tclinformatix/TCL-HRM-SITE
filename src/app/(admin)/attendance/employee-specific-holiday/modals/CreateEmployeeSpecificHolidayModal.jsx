@@ -5,6 +5,7 @@ import { Row, Col, Form } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { employeeSpecificHolidayApi } from '../utils/employeeSpecificHolidayApi'
+import { guideAnchor } from '@/guidance/anchor'
 
 const getEmployeeName = (emp) => {
   if (!emp) return ''
@@ -70,6 +71,7 @@ const CreateEmployeeSpecificHolidayModal = ({
 
   return (
     <AppModal
+      guideId="holiday.employee.create"
       show={show}
       onHide={onHide}
       title="Add Employee Specific Holiday"
@@ -79,7 +81,7 @@ const CreateEmployeeSpecificHolidayModal = ({
       submitting={submitting}
     >
       <Row className="g-3">
-        <Col md={12}>
+        <Col md={12} {...guideAnchor('holiday.employee.create.field.employee')}>
           <Form.Group>
             <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
             <UniversalSearchableDropdown
@@ -120,7 +122,7 @@ const CreateEmployeeSpecificHolidayModal = ({
           </Form.Group>
         </Col>
 
-        <Col md={12}>
+        <Col md={12} {...guideAnchor('holiday.employee.create.field.holiday_days')}>
           <Form.Group>
             <Form.Label>Holiday Days <span className="text-danger">*</span></Form.Label>
             {formErrors.holiday_days && (

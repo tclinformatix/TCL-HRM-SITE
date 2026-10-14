@@ -178,6 +178,7 @@ export const OvertimeTypeTab = ({ isTab = true }) => {
         <Row className="mt-3">
           <Col xl={12}>
             <SmartTableSection
+              guideId="overtime.type.list"
               columns={columns}
               data={overtimeTypes}
               actions={actions}

@@ -26,12 +26,14 @@ const HolidayManagementPage = () => {
         {
             eventKey: 'company-holiday',
             label: 'Company Holiday',
+            guideId: 'holiday.tab.company',
             icon: 'solar:calendar-broken',
             visible: canCompanyHoliday.view,
         },
         {
             eventKey: 'employee-specific-holiday',
             label: 'Employee Specific Holiday',
+            guideId: 'holiday.tab.employee',
             icon: 'solar:user-broken',
             visible: canEmployeeSpecificHoliday.view,
         },
@@ -44,7 +46,10 @@ const HolidayManagementPage = () => {
         return 'company-holiday';
     }, [canCompanyHoliday.view, canEmployeeSpecificHoliday.view]);
 
-    const [activeTab, setActiveTab] = useTabState('tab', defaultTab);
+    const [requestedTab, setActiveTab] = useTabState('tab', defaultTab);
+    // The URL or the pre-permissions default may name a tab this user cannot see;
+    // fall back to the first visible one once permissions are known.
+    const activeTab = SUB_TABS.find((t) => t.eventKey === requestedTab && t.visible) ? requestedTab : defaultTab;
 
     if (permissionsLoading) {
         return (

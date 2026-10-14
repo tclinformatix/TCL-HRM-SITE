@@ -6,6 +6,12 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import ResetButton from '@/components/ui/buttons/ResetButton';
+import { guideAnchor } from '@/guidance/anchor';
+
+const FIELD_ANCHORS = {
+    leave_policy_id: 'my-leave-requests.filters.policy',
+    status: 'my-leave-requests.filters.status',
+};
 
 const MyLeaveRequestFilters = ({
     companyOptions = [],
@@ -78,7 +84,7 @@ const MyLeaveRequestFilters = ({
                         />
                     </Col>
 
-                    <Col xs={12} xl={6} lg={6} md={6}>
+                    <Col {...guideAnchor('my-leave-requests.filters.year')} xs={12} xl={6} lg={6} md={6}>
                         <UniversalSearchableDropdown
                             label="Year"
                             options={yearOptions}
@@ -97,7 +103,7 @@ const MyLeaveRequestFilters = ({
                 /* Requests Tab Filters: Company, Policy, Status, Dates */
                 <>
                     <Row className="align-items-end g-2">
-                        <Col xs={12} xl lg md={4}>
+                        <Col {...guideAnchor('my-leave-requests.filters.company')} xs={12} xl lg md={4}>
                             <CompanyFilter
                                 options={companyOptions}
                                 value={company}
@@ -108,7 +114,7 @@ const MyLeaveRequestFilters = ({
                         </Col>
 
                         {dropdownFields.map((field) => (
-                            <Col xs={12} xl lg md={4} key={field.queryParamKey}>
+                            <Col xs={12} xl lg md={4} key={field.queryParamKey} {...guideAnchor(FIELD_ANCHORS[field.queryParamKey])}>
                                 <UniversalSearchableDropdown
                                     label={field.label}
                                     options={field.options}
@@ -129,7 +135,7 @@ const MyLeaveRequestFilters = ({
 
                     {/* Second Row: Date Range */}
                     <Row className="align-items-end g-2 mt-2">
-                        <Col xs={12} xl={3} lg={3} md={6}>
+                        <Col {...guideAnchor('my-leave-requests.filters.start_date')} xs={12} xl={3} lg={3} md={6}>
                             <UniversalDatePicker
                                 label="Start Date"
                                 value={startDateValue}
@@ -139,7 +145,7 @@ const MyLeaveRequestFilters = ({
                             />
                         </Col>
 
-                        <Col xs={12} xl={3} lg={3} md={6}>
+                        <Col {...guideAnchor('my-leave-requests.filters.end_date')} xs={12} xl={3} lg={3} md={6}>
                             <UniversalDatePicker
                                 label="End Date"
                                 value={endDateValue}
@@ -154,6 +160,7 @@ const MyLeaveRequestFilters = ({
 
             {/* Filter Action Buttons */}
             <FilterActionButtons
+                guideId="my-leave-requests.filters"
                 showCreate={canCreate}
                 onCreate={onCreateClick}
                 createLabel="Apply for Leave"

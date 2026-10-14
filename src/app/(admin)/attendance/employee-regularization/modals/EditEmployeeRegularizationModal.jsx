@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import AppModal from '@/components/ui/AppModal';
 import { employeeRegularizationApi } from '../utils/employeeRegularizationApi';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { guideAnchor } from '@/guidance/anchor';
 
 const EditEmployeeRegularizationModal = ({
     show,
@@ -137,6 +138,7 @@ const EditEmployeeRegularizationModal = ({
 
     return (
         <AppModal
+            guideId="attendance-regularization/detail.review"
             show={show}
             onHide={onHide}
             title="Review Regularization Request"
@@ -147,7 +149,7 @@ const EditEmployeeRegularizationModal = ({
             submitDisabled={!isFormValid()}
         >
             <Row className="g-3">
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('attendance-regularization/detail.review.field.approved_status')}>
                     <UniversalSearchableDropdown
                         label="Approved Status"
                         options={attendanceChoices}
@@ -163,7 +165,7 @@ const EditEmployeeRegularizationModal = ({
                 </Col>
 
                 {formData.approved_status === 'on_leave' ? (
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('attendance-regularization/detail.review.field.leave_type')}>
                         <UniversalSearchableDropdown
                             label="Leave Type"
                             options={leaveTypes}
@@ -179,7 +181,7 @@ const EditEmployeeRegularizationModal = ({
                     </Col>
                 ) : (
                     <>
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('attendance-regularization/detail.review.field.check_in_time')}>
                             <Form.Group>
                                 <Form.Label>Approved Check-in Time</Form.Label>
                                 <Form.Control
@@ -189,7 +191,7 @@ const EditEmployeeRegularizationModal = ({
                                 />
                             </Form.Group>
                         </Col>
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('attendance-regularization/detail.review.field.check_out_time')}>
                             <Form.Group>
                                 <Form.Label>Approved Check-out Time</Form.Label>
                                 <Form.Control
@@ -202,7 +204,7 @@ const EditEmployeeRegularizationModal = ({
                     </>
                 )}
 
-                <Col md={12}>
+                <Col md={12} {...guideAnchor('attendance-regularization/detail.review.field.reviewer_comments')}>
                     <Form.Group>
                         <Form.Label>Reviewer Comments</Form.Label>
                         <Form.Control

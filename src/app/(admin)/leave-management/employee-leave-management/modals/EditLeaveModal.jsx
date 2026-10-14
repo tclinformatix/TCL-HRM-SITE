@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form, Card, Badge, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import { todayDhaka, inclusiveDayCount } from '@/utils/dhakaDate';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
@@ -10,6 +11,7 @@ import LeaveBalanceBreakdown from '@/components/leave/LeaveBalanceBreakdown';
 import LeaveRequestPreview from '@/components/leave/LeaveRequestPreview';
 import { useLeaveRequestPreview } from '@/hooks/useLeaveRequestPreview';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
+import LeaveDocumentPreviewModal from './LeaveDocumentPreviewModal';
 
 const EditLeaveModal = ({
     show,
@@ -29,6 +31,8 @@ const EditLeaveModal = ({
     const [removedDocs, setRemovedDocs] = useState([]);
     const [newDocs, setNewDocs] = useState([]);
     const [previewDoc, setPreviewDoc] = useState(null);
+    // Saved documents carry no file URL; they are previewed through the secure endpoint.
+    const [previewSavedDoc, setPreviewSavedDoc] = useState(null);
 
     const policy = record?.leave_policy || {};
     const employee = record?.employee || {};
@@ -74,11 +78,7 @@ const EditLeaveModal = ({
     const calculatedDays = useMemo(() => {
         if (previewLeaveDays !== null) return previewLeaveDays;
         if (!formData.leave_start_date || !formData.leave_end_date) return 0;
-        const start = new Date(formData.leave_start_date);
-        const end = new Date(formData.leave_end_date);
-        if (end < start) return 0;
-        const diffTime = Math.abs(end - start);
-        return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+        return inclusiveDayCount(formData.leave_start_date, formData.leave_end_date);
     }, [previewLeaveDays, formData.leave_start_date, formData.leave_end_date]);
 
     // Server verdict, covering every year a cross-year request touches.
@@ -347,7 +347,7 @@ const EditLeaveModal = ({
                         <FileAttachmentList
                             files={existingDocs}
                             onRemove={handleRemoveExistingDoc}
-                            onPreview={setPreviewDoc}
+                            onPreview={setPreviewSavedDoc}
                             badgeText="Existing"
                             badgeVariant="primary"
                         />
@@ -403,6 +403,13 @@ const EditLeaveModal = ({
             show={!!previewDoc}
             file={previewDoc}
             onHide={() => setPreviewDoc(null)}
+        />
+
+        <LeaveDocumentPreviewModal
+            show={Boolean(previewSavedDoc)}
+            onHide={() => setPreviewSavedDoc(null)}
+            leaveId={record?.id}
+            document={previewSavedDoc}
         />
     </>
     );

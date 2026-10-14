@@ -24,6 +24,7 @@ import EditSignatoryLayerModal from './modals/EditSignatoryLayerModal';
 import BulkCreateSignatoryLayersModal from './modals/BulkCreateSignatoryLayersModal';
 import SignatoryListModal from './modals/SignatoryListModal';
 import { signatoryLayerApi } from './utils/signatoryLayerApi';
+import { guideAnchor } from '@/guidance/anchor';
 import {
     useCompanyTableConfig,
     useLocationTableConfig,
@@ -639,6 +640,7 @@ const SignatoryLayersPage = () => {
                             /* Step 1 & 2: Standard SmartTableSection */
                             <SmartTableSection
                                 key={currentStep}
+                                guideId="leave-signatory-layers.list"
                                 title={activeTableConfig.title}
                                 titleIcon={activeTableConfig.titleIcon}
                                 data={dataList}
@@ -661,6 +663,7 @@ const SignatoryLayersPage = () => {
                             />
                         ) : (
                             /* Step 3: Collapsible Leave Types & Signatory Layers Accordion */
+                            <div {...guideAnchor('leave-signatory-layers.layers')}>
                             <LeaveTypeLayersAccordion
                                 leaveTypes={leaveTypesList}
                                 layersByPolicy={layersByPolicy}
@@ -684,6 +687,7 @@ const SignatoryLayersPage = () => {
                                 searchText={searchText}
                                 departmentId={departmentId}
                             />
+                            </div>
                         )}
                     </Col>
                 </Row>

@@ -5,6 +5,8 @@ import { Row, Col, Spinner, Badge } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CrudModal } from '@/components/crud/CrudModal';
+import StatusBadge from '@/components/ui/StatusBadge';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
   RHFCompanyFilter,
   RHFDropdown,
@@ -48,6 +50,8 @@ export default function CreateSalaryIncrementModal({
 
   const { reset, setValue, watch } = form;
   const watchedEmployee = watch('employee');
+  const watchedFinalAmount = watch('final_amount');
+  const watchedIncrementPct = watch('increment_percentage');
   const selectedLocation = watch('final_working_location');
 
   const baseSalary = useMemo(() => {
@@ -143,6 +147,26 @@ export default function CreateSalaryIncrementModal({
     }
   };
 
+  // Live calculation breakdown
+  const calculation = useMemo(() => {
+    const parsedFinal = parseFloat(watchedFinalAmount);
+    const pct = parseFloat(watchedIncrementPct);
+
+    if (isNaN(parsedFinal) || parsedFinal <= baseSalary || isNaN(pct) || pct <= 0 || baseSalary <= 0) {
+      return {
+        baseSalary,
+        incrementAmount: 0,
+        finalSalary: baseSalary,
+      };
+    }
+
+    return {
+      baseSalary,
+      incrementAmount: parsedFinal - baseSalary,
+      finalSalary: parsedFinal,
+    };
+  }, [baseSalary, watchedFinalAmount, watchedIncrementPct]);
+
   const handleFormSubmit = (data) => {
     const payload = {
       employee: String(data.employee),
@@ -215,45 +239,94 @@ export default function CreateSalaryIncrementModal({
         {/* 3. Current Salary & Compensation Profile Banner */}
         {watchedEmployee && (
           <Col md={12}>
-            <div className="p-3 border rounded bg-light-subtle">
-              <div className="d-flex align-items-center justify-content-between mb-2">
-                <span className="text-muted fs-11 text-uppercase fw-semibold">
-                  Current Compensation Profile
-                </span>
-                {loadingCurrentSalary && (
-                  <span className="text-muted fs-11 d-flex align-items-center gap-1">
-                    <Spinner size="sm" animation="border" style={{ width: '12px', height: '12px' }} />
-                    Loading profile...
-                  </span>
-                )}
-              </div>
+            <div className="p-3 border rounded-2 bg-light-subtle">
+              {loadingCurrentSalary ? (
+                <div className="text-center py-2 text-muted fs-12">
+                  <Spinner size="sm" animation="border" className="me-2 text-primary" />
+                  Loading employee salary information...
+                </div>
+              ) : currentSalaryData ? (
+                <div>
+                  <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom">
+                    <div className="d-flex align-items-center gap-2">
+                      <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-22" />
+                      <div>
+                        <span className="fw-semibold text-dark fs-14 d-block">
+                          {currentSalaryData?.employee?.full_name ||
+                            currentSalaryData?.employee_full_name ||
+                            currentSalaryData?.employee_name ||
+                            'Selected Employee'}
+                        </span>
+                        <span className="text-muted fs-11 font-monospace">
+                          ID: {currentSalaryData?.employee?.employee_id || currentSalaryData?.employee_id || watchedEmployee}
+                        </span>
+                      </div>
+                    </div>
+                    {currentSalaryData?.employee?.employee_status && (
+                      <StatusBadge value={currentSalaryData.employee.employee_status} />
+                    )}
+                  </div>
 
-              <Row className="g-2 text-dark fs-13">
-                <Col sm={6} md={3}>
-                  <span className="text-muted fs-11 d-block">Base Salary:</span>
-                  <span className="fw-bold font-monospace text-primary fs-14">
-                    {formatCurrency(baseSalary)}
-                  </span>
-                </Col>
-                <Col sm={6} md={3}>
-                  <span className="text-muted fs-11 d-block">Designation:</span>
-                  <span className="fw-semibold">
-                    {currentSalaryData?.designation?.title || '—'}
-                  </span>
-                </Col>
-                <Col sm={6} md={3}>
-                  <span className="text-muted fs-11 d-block">Structure:</span>
-                  <span className="fw-semibold">
-                    {currentSalaryData?.salary_structure?.structure_name || '—'}
-                  </span>
-                </Col>
-                <Col sm={6} md={3}>
-                  <span className="text-muted fs-11 d-block">Department:</span>
-                  <span className="fw-semibold">
-                    {currentSalaryData?.department?.name || '—'}
-                  </span>
-                </Col>
-              </Row>
+                  <Row className="g-2 text-muted fs-12 mb-2">
+                    <Col sm={6} md={3}>
+                      <span className="text-secondary d-block">Base Salary:</span>
+                      <span className="fw-bold font-monospace text-primary fs-13">
+                        {formatCurrency(baseSalary)}
+                      </span>
+                    </Col>
+                    <Col sm={6} md={3}>
+                      <span className="text-secondary d-block">Department:</span>
+                      <span className="fw-semibold text-dark">
+                        {currentSalaryData?.department?.name || currentSalaryData?.employee_department || '—'}
+                      </span>
+                    </Col>
+                    <Col sm={6} md={3}>
+                      <span className="text-secondary d-block">Designation:</span>
+                      <span className="fw-semibold text-dark">
+                        {currentSalaryData?.designation?.title || currentSalaryData?.employee_designation || '—'}
+                      </span>
+                    </Col>
+                    <Col sm={6} md={3}>
+                      <span className="text-secondary d-block">Current Salary Structure:</span>
+                      <span className="fw-semibold text-dark">
+                        {currentSalaryData?.salary_structure?.structure_name || currentSalaryData?.structure_name || '—'}
+                      </span>
+                    </Col>
+                  </Row>
+
+                  {/* Live Increment Metric Bar */}
+                  <div className="p-2 border rounded bg-body d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div>
+                      <span className="text-muted fs-11 d-block">Current Base Salary</span>
+                      <span className="fw-bold text-dark fs-13 font-monospace">
+                        {formatCurrency(calculation.baseSalary)}
+                      </span>
+                    </div>
+                    <div className="text-center">
+                      <span className="text-muted fs-11 d-block">Increment Percentage</span>
+                      <Badge bg="primary" className="badge-soft-primary fs-12 fw-semibold px-2">
+                        {watchedIncrementPct ? `+${watchedIncrementPct}%` : '0.00%'}
+                      </Badge>
+                    </div>
+                    <div className="text-center">
+                      <span className="text-muted fs-11 d-block">Increment Amount</span>
+                      <span className="fw-semibold text-primary fs-13 font-monospace">
+                        +{formatCurrency(calculation.incrementAmount)}
+                      </span>
+                    </div>
+                    <div className="text-end">
+                      <span className="text-muted fs-11 d-block">Final Proposed Salary</span>
+                      <span className="fw-bold text-success fs-14 font-monospace">
+                        {formatCurrency(calculation.finalSalary)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-muted fs-12 text-center py-1">
+                  No active salary structure found for this employee.
+                </div>
+              )}
             </div>
           </Col>
         )}
@@ -335,14 +408,23 @@ export default function CreateSalaryIncrementModal({
           />
         </Col>
 
-        {/* 6. Effective Date */}
-        <Col md={12}>
+        {/* 6. Effective Dates */}
+        <Col md={6}>
           <RHFDatePicker
             name="effective_from"
             label="Effective From Date"
             placeholder="Select effective start date..."
             disabled={!watchedEmployee}
             required
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFDatePicker
+            name="effective_to"
+            label="Effective To Date (Optional)"
+            placeholder="Select effective end date..."
+            disabled={!watchedEmployee}
           />
         </Col>
 

@@ -1,8 +1,9 @@
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { guideAnchor } from '@/guidance/anchor';
 
-export default function SettingsCard({ title, icon, variant = 'primary', items = [] }) {
+export default function SettingsCard({ title, icon, variant = 'primary', items = [], guideId }) {
   const variantClasses = {
     primary: { bg: 'bg-primary-subtle', text: 'text-primary' },
     success: { bg: 'bg-success-subtle', text: 'text-success' },
@@ -11,7 +12,7 @@ export default function SettingsCard({ title, icon, variant = 'primary', items =
   }[variant] || { bg: 'bg-primary-subtle', text: 'text-primary' };
 
   return (
-    <Card className="card-settings mb-4 h-100">
+    <Card className="card-settings mb-4 h-100" {...guideAnchor(guideId)}>
       <CardHeader className="card-header-custom d-flex align-items-center py-3">
         <div
           className={`avatar avatar-sm ${variantClasses.bg} ${variantClasses.text} rounded-circle me-2 d-flex align-items-center justify-content-center`}

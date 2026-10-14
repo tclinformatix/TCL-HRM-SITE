@@ -151,25 +151,20 @@ export default function EditSalaryAppraisalModal({
     setValue('change_by', '');
   };
 
-  // Live calculation breakdown
+  // Live calculation block
   const calculation = useMemo(() => {
-    const parsedFinal = parseFloat(watchedFinalAmount);
-    const pct = parseFloat(watchedChangeBy);
-
-    if (isNaN(parsedFinal) || parsedFinal <= 0 || isNaN(pct) || pct <= 0 || baseSalary <= 0) {
-      return {
-        baseSalary,
-        deltaAmount: 0,
-        finalSalary: baseSalary,
-      };
+    const isInc = watchedAppraisalType === 'increment';
+    let parsedFinal = parseFloat(watchedFinalAmount);
+    if (isNaN(parsedFinal) || parsedFinal <= 0) {
+      const pct = parseFloat(watchedChangeBy) || 0;
+      parsedFinal = isInc ? baseSalary * (1 + pct / 100) : Math.max(0, baseSalary * (1 - pct / 100));
     }
-
     return {
       baseSalary,
       deltaAmount: Math.abs(parsedFinal - baseSalary),
       finalSalary: parsedFinal,
     };
-  }, [baseSalary, watchedFinalAmount, watchedChangeBy]);
+  }, [baseSalary, watchedFinalAmount, watchedChangeBy, watchedAppraisalType]);
 
   const handleFormSubmit = (data) => {
     const payload = {
@@ -218,7 +213,7 @@ export default function EditSalaryAppraisalModal({
               </div>
               <div className="d-flex align-items-center gap-2">
                 <StatusBadge value={emp.employee_status || 'Active'} />
-                <StatusBadge value={record?.auto_created_approval_status || 'Pending'} />
+                <StatusBadge value={record?.is_applied !== undefined ? (record.is_applied ? 'applied' : 'scheduled') : (record?.auto_created_approval_status || 'Pending')} />
               </div>
             </div>
 
@@ -408,7 +403,15 @@ export default function EditSalaryAppraisalModal({
           />
         </Col>
 
-        <Col md={6} className="d-flex align-items-center pt-3">
+        <Col md={6}>
+          <RHFDatePicker
+            name="effective_to"
+            label="Effective To Date"
+            placeholder="Select effective end date (Optional)..."
+          />
+        </Col>
+
+        <Col md={12} className="d-flex align-items-center pt-2">
           <RHFSwitch
             name="exclude"
             label="Exclude from Appraisal Policy Rules"

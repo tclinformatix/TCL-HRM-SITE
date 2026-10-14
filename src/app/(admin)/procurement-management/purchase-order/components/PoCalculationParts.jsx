@@ -162,11 +162,17 @@ export const TotalsWaterfall = ({ rows, currency }) => (
 )
 
 /** Builds the standard waterfall rows from `computePoTotals` output (or equivalent numbers). */
-export const buildWaterfallRows = (t, { linesTotalHint = 'Matches the total under the line items table', emptyAdjustmentsHint } = {}) => [
+export const buildWaterfallRows = (t, {
+  linesTotalHint = 'Matches the total under the line items table',
+  emptyAdjustmentsHint,
+  // An employee-paid purchase withholds nothing and is settled with the buyer,
+  // not with a supplier — the two rows that say otherwise are reworded.
+  settleWith,
+} = {}) => [
   { sign: '', label: 'Gross amount', hint: 'Σ quantity × unit price, before tax & discount', value: t.gross },
   { sign: '−', label: 'Line discounts', value: t.discount },
   { sign: '+', label: `VAT on lines${t.gross > 0 ? ` (effective ${formatPct(t.effectiveVatPct)})` : ''}`, hint: 'Each line at its own VAT rate, on its discounted value', value: t.vat },
-  { sign: '−', label: `AIT withheld${t.gross > 0 ? ` (effective ${formatPct(t.effectiveAitPct)})` : ''}`, hint: 'Deducted from the supplier and deposited to tax authority', value: t.ait },
+  { sign: '−', label: `AIT withheld${t.gross > 0 ? ` (effective ${formatPct(t.effectiveAitPct)})` : ''}`, hint: settleWith ? 'Nothing is withheld from a cash memo' : 'Deducted from the supplier and deposited to tax authority', value: t.ait },
   { sign: '=', label: 'Lines total', hint: linesTotalHint, value: t.linesTotal, emphasis: 'subtotal' },
   ...(t.adjustments?.length
     ? t.adjustments.map((adj) => ({
@@ -176,7 +182,12 @@ export const buildWaterfallRows = (t, { linesTotalHint = 'Matches the total unde
       value: Number(adj.amount) || 0,
     }))
     : [{ sign: '±', label: 'PO-level adjustments', hint: emptyAdjustmentsHint || 'None', value: 0 }]),
-  { sign: '=', label: 'Grand total', value: t.grandTotal, emphasis: 'grand' },
+  {
+    sign: '=',
+    label: settleWith ? `Settle with ${settleWith}` : 'Grand total',
+    value: t.grandTotal,
+    emphasis: 'grand',
+  },
 ]
 
 /**

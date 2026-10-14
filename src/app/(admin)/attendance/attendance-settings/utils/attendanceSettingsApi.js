@@ -3,6 +3,7 @@ import { ATTENDANCE_SETTINGS_CONFIG } from '../config/module.config';
 
 const BASE = ATTENDANCE_SETTINGS_CONFIG.apiBasePath;
 
+
 export const attendanceSettingsApi = {
   getUtils: (params = {}) => {
     return http.get(`${BASE}/utils/`, { params });

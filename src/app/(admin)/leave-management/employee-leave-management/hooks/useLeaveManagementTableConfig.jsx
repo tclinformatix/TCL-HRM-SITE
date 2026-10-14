@@ -4,7 +4,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import { truncateText } from '@/utils/text';
 import formatDate from '@/utils/formatDate';
 
-export const useLeaveManagementTableConfig = ({ onView, onHistory, onDelete }) => {
+export const useLeaveManagementTableConfig = ({ onView, onHistory }) => {
     const columns = useMemo(
         () => [
             {
@@ -126,12 +126,8 @@ export const useLeaveManagementTableConfig = ({ onView, onHistory, onDelete }) =
                 key: 'history',
                 onClick: onHistory,
             },
-            {
-                key: 'delete',
-                onClick: onDelete,
-            },
         ],
-        [onView, onHistory, onDelete]
+        [onView, onHistory]
     );
 
     return {

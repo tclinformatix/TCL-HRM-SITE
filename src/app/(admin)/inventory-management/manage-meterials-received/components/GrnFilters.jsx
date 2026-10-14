@@ -62,6 +62,8 @@ const GrnFilters = ({
   const filterFieldMeta = [
     { key: 'purchase_order', label: 'Purchase Order', options: [] },
     { key: 'requisition', label: 'Requisition', options: [] },
+    { key: 'supplier', label: 'Supplier / Shop', options: [] },
+    { key: 'challan', label: 'Challan No', options: [] },
     { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
     { key: 'status', label: 'Status', options: statusOptions },
     { key: 'is_reversed', label: 'Reversal Status', options: reversedOptions },
@@ -134,6 +136,43 @@ const GrnFilters = ({
             showIcon={false}
             disabled={!company}
           />
+        </Col>
+
+        {/* Supplier / shop — both kinds of seller: the PO's supplier, and the local
+            shop on a line of an employee-paid purchase, which has no PO-level
+            supplier to filter on at all. */}
+        <Col xs={12} sm={6} lg={4} xl={2} className="d-flex">
+          <UniversalSearchableDropdown
+            key={`sup-${company}`}
+            valueKey="id"
+            labelKey="label"
+            className="h-100 w-100 d-flex flex-column"
+            fetchOptions={remote(grnApi.lookups.suppliers, { company_id: company, context: 'filter' })}
+            value={filters.supplier || ''}
+            initialLabel={pickedLabels.supplier}
+            label="Supplier / Shop"
+            onChange={(e, picked) => setFilter('supplier', e.target.value, picked)}
+            placeholder="Search supplier or shop"
+            showIcon={false}
+            disabled={!company}
+          />
+        </Col>
+
+        {/* Challan — matches the receipt's own number, or any of the shop challans
+            its lines were bought under. */}
+        <Col xs={12} sm={6} lg={4} xl={2} className="d-flex">
+          <Form.Group className="h-100 w-100 d-flex flex-column">
+            <Form.Label className="fs-12 text-muted mb-1">Challan No</Form.Label>
+            <Form.Control
+              type="text"
+              className="form-control-md"
+              style={{ height: 42 }}
+              value={filters.challan || ''}
+              onChange={(e) => onFilterChange('challan', e.target.value)}
+              placeholder="Exact challan / invoice no"
+              disabled={!company}
+            />
+          </Form.Group>
         </Col>
 
         {/* Warehouse */}

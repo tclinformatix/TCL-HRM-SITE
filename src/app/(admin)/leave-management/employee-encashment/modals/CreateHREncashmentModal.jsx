@@ -9,6 +9,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { hrEncashmentApi } from '../utils/hrEncashmentApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const CreateHREncashmentModal = ({
     show,
@@ -198,6 +199,7 @@ const CreateHREncashmentModal = ({
             show={show}
             onHide={onHide}
             title="Create Employee Encashment Request"
+            guideId="hr-encashment.create"
             size="lg"
             onSubmit={handleSubmit}
             submitLabel="Create Request"
@@ -234,7 +236,7 @@ const CreateHREncashmentModal = ({
                 )}
 
                 {/* 2. Employee Selection */}
-                <Col md={companies.length > 0 ? 6 : 12}>
+                <Col {...guideAnchor('hr-encashment.create.field.employee')} md={companies.length > 0 ? 6 : 12}>
                     <UniversalSearchableDropdown
                         label="Select Employee"
                         options={employeeField?.options || []}
@@ -265,7 +267,7 @@ const CreateHREncashmentModal = ({
 
                 {/* Encashable Policy & Balance Info */}
                 {!encashableLoading && encashable && (
-                    <Col xs={12}>
+                    <Col {...guideAnchor('hr-encashment.create.field.policy_summary')} xs={12}>
                         <div className="p-3 rounded-2 bg-light border">
                             <div className="d-flex align-items-center justify-content-between mb-2">
                                 <span className="fs-12 fw-semibold text-muted text-uppercase">
@@ -327,7 +329,7 @@ const CreateHREncashmentModal = ({
                 )}
 
                 {/* 3. Number of Days Requested */}
-                <Col md={6}>
+                <Col {...guideAnchor('hr-encashment.create.field.number_of_days_requested')} md={6}>
                     <Form.Group>
                         <div className="d-flex align-items-center justify-content-between mb-1">
                             <Form.Label className="fs-13 fw-semibold mb-0">
@@ -418,7 +420,7 @@ const CreateHREncashmentModal = ({
                 </Col>
 
                 {/* 4. Estimated Encashment Amount */}
-                <Col md={6}>
+                <Col {...guideAnchor('hr-encashment.create.field.payout')} md={6}>
                     <Form.Group>
                         <Form.Label className="fs-13 fw-semibold">
                             Estimated Encashment Payout
@@ -439,7 +441,7 @@ const CreateHREncashmentModal = ({
                 </Col>
 
                 {/* 5. Remarks & Comments */}
-                <Col xs={12}>
+                <Col {...guideAnchor('hr-encashment.create.field.employee_comments')} xs={12}>
                     <Form.Group>
                         <Form.Label className="fs-13 fw-semibold">
                             Remarks / Comments

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Card, CardBody } from 'react-bootstrap';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { guideAnchor } from '@/guidance/anchor';
 
 export default function EmptyAttendanceSettings({ canCreate = false, onCreateClick }) {
   const [cardHovered, setCardHovered] = useState(false);
@@ -52,6 +53,7 @@ export default function EmptyAttendanceSettings({ canCreate = false, onCreateCli
           {canCreate && (
             <AppButton
               variant="primary"
+              {...guideAnchor('attendance-settings.empty.create')}
               icon="solar:add-circle-broken"
               onClick={onCreateClick}
               className="px-4 py-2 shadow-sm fs-14 fw-semibold"
@@ -65,3 +67,4 @@ export default function EmptyAttendanceSettings({ canCreate = false, onCreateCli
     </div>
   );
 }
+

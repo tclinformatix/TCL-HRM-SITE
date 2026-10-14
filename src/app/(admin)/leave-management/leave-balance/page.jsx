@@ -32,7 +32,7 @@ const LeaveBalancesPage = () => {
 
     // 1. RBAC Permissions
     const customActions = useMemo(
-        () => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+        () => ['view', 'create', 'update', 'audit-view', 'audit-view-model'],
         []
     );
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
@@ -144,16 +144,12 @@ const LeaveBalancesPage = () => {
         basePath: '/leave-management/leave-balance',
         selectedCompany: company,
         urlCompanyKey: 'company_id',
-        deleteApiFn: leaveBalanceApi.delete,
         historyApiFn: leaveBalanceApi.getHistory,
         modelHistoryApiFn: () => leaveBalanceApi.getHistory(null),
         recordLabel: (row) =>
             row?.employee?.employee_full_name
                 ? `${row.employee.employee_full_name} — ${row?.leave_policy?.leave_type || 'Leave Balance'} (${row?.year})`
                 : `Leave Balance #${row?.id}`,
-        onDeleteSuccess: () => {
-            fetchBalances();
-        },
     });
 
     const handleCarryForward = async (row) => {
@@ -175,7 +171,6 @@ const LeaveBalancesPage = () => {
         onView: recordActions.handleView,
         onCarryForward: handleCarryForward,
         onHistory: recordActions.recordHistoryModal.show,
-        onDelete: recordActions.deleteConfirmModal.show,
     });
 
     const handleCreate = async (payload) => {
@@ -257,6 +252,7 @@ const LeaveBalancesPage = () => {
                             company={company}
                             isNavigation={true}
                             onRowClick={recordActions.handleView}
+                            guideId="leave-balance.list"
                             title="Employee Leave Balances"
                             titleIcon="solar:wallet-money-broken"
                             className="mt-3"

@@ -4,6 +4,7 @@ import React from 'react';
 import { Card, CardBody, Badge } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
+import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * SignatoryBreadcrumbNav
@@ -42,7 +43,7 @@ const SignatoryBreadcrumbNav = ({
     ];
 
     return (
-        <Card className="border shadow-sm mb-3 bg-card">
+        <Card {...guideAnchor('leave-signatory-layers.nav')} className="border shadow-sm mb-3 bg-card">
             <CardBody className="py-2 px-3 px-sm-3.5">
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
                     {/* Left: Back button + Breadcrumb steps */}

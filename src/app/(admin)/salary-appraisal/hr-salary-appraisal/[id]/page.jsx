@@ -110,7 +110,7 @@ export default function HrSalaryAppraisalDetailsPage() {
       <DetailsHeader
         title={`${fullName} (${employeeId || '—'})`}
         subtitle={`${HR_SALARY_APPRAISAL_CONFIG.title} • ID: ${employeeId || '—'}`}
-        status={details?.auto_created_approval_status || details?.status}
+        status={details?.is_applied !== undefined ? (details.is_applied ? 'applied' : 'scheduled') : (details?.auto_created_approval_status || details?.status)}
         fallbackUrl={HR_SALARY_APPRAISAL_CONFIG.basePath}
         actions={['edit', 'delete', 'history']}
         record={details}

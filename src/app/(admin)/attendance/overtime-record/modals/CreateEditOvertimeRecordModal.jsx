@@ -8,6 +8,8 @@ import AppModal from '@/components/ui/AppModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { overtimeRecordApi } from '../utils/overtimeRecordApi'
 
+import { todayDhaka } from '@/utils/dhakaDate'
+import { guideAnchor } from '@/guidance/anchor'
 const getEmployeeName = (emp) => {
   if (!emp) return ''
   return [
@@ -80,7 +82,7 @@ const CreateEditOvertimeRecordModal = ({
           employee: '',
           overtime_type: '',
           pay_period: '',
-          overtime_date: new Date().toISOString().split('T')[0],
+          overtime_date: todayDhaka(),
           hours_worked: '',
           hourly_rate: '',
         })
@@ -150,6 +152,7 @@ const CreateEditOvertimeRecordModal = ({
 
   return (
     <AppModal
+      guideId="overtime.record.form"
       show={show}
       onHide={onHide}
       onSubmit={handleSubmit}
@@ -165,7 +168,7 @@ const CreateEditOvertimeRecordModal = ({
         </div>
       ) : (
         <Row className="g-3">
-          <Col xs={12}>
+          <Col xs={12} {...guideAnchor('overtime.record.form.field.employee')}>
             <Form.Group>
               <Form.Label className="fs-13 text-dark fw-medium">Employee <span className="text-danger">*</span></Form.Label>
               {isEdit ? (
@@ -216,7 +219,7 @@ const CreateEditOvertimeRecordModal = ({
             </Form.Group>
           </Col>
 
-          <Col xs={12}>
+          <Col xs={12} {...guideAnchor('overtime.record.form.field.overtime_type')}>
             <Form.Group>
               <Form.Label className="fs-13 text-dark fw-medium">Overtime Type <span className="text-danger">*</span></Form.Label>
               <UniversalSearchableDropdown
@@ -239,7 +242,7 @@ const CreateEditOvertimeRecordModal = ({
             </Form.Group>
           </Col>
 
-          <Col xs={12}>
+          <Col xs={12} {...guideAnchor('overtime.record.form.field.pay_period')}>
             <Form.Group>
               <Form.Label className="fs-13 text-dark fw-medium">Pay Period <span className="text-danger">*</span></Form.Label>
               <UniversalSearchableDropdown
@@ -252,7 +255,7 @@ const CreateEditOvertimeRecordModal = ({
                     return {
                       ...prev,
                       pay_period: val,
-                      overtime_date: match && match.start_date ? match.start_date : new Date().toISOString().split('T')[0]
+                      overtime_date: match && match.start_date ? match.start_date : todayDhaka()
                     }
                   })
                   if (formErrors.pay_period) setFormErrors(prev => ({ ...prev, pay_period: '' }))
@@ -270,7 +273,7 @@ const CreateEditOvertimeRecordModal = ({
             </Form.Group>
           </Col>
 
-          <Col xs={12}>
+          <Col xs={12} {...guideAnchor('overtime.record.form.field.overtime_date')}>
             <Form.Group controlId="overtime_date">
               <Form.Label className="fs-13 text-dark fw-medium">Overtime Date <span className="text-danger">*</span></Form.Label>
               <UniversalDatePicker
@@ -284,7 +287,7 @@ const CreateEditOvertimeRecordModal = ({
             </Form.Group>
           </Col>
 
-          <Col xs={12} md={6}>
+          <Col xs={12} md={6} {...guideAnchor('overtime.record.form.field.hours_worked')}>
             <Form.Group controlId="hours_worked">
               <Form.Label className="fs-13 text-dark fw-medium">Hours Worked <span className="text-danger">*</span></Form.Label>
               <Form.Control
@@ -300,7 +303,7 @@ const CreateEditOvertimeRecordModal = ({
             </Form.Group>
           </Col>
 
-          <Col xs={12} md={6}>
+          <Col xs={12} md={6} {...guideAnchor('overtime.record.form.field.hourly_rate')}>
             <Form.Group controlId="hourly_rate">
               <Form.Label className="fs-13 text-dark fw-medium">Hourly Rate <span className="text-danger">*</span></Form.Label>
               <Form.Control

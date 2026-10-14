@@ -81,6 +81,7 @@ export default function AttendanceSettingsDashboard({ settings = {}, choices = {
 
       <Col lg={4} md={6}>
         <SettingsCard
+          guideId="attendance-settings.card.general"
           title="General & Shifts"
           icon="solar:calendar-broken"
           variant="primary"
@@ -106,6 +107,7 @@ export default function AttendanceSettingsDashboard({ settings = {}, choices = {
 
       <Col lg={4} md={6}>
         <SettingsCard
+          guideId="attendance-settings.card.tracking"
           title="Tracking & Access"
           icon="solar:scanner-broken"
           variant="success"
@@ -131,6 +133,7 @@ export default function AttendanceSettingsDashboard({ settings = {}, choices = {
 
       <Col lg={4} md={6}>
         <SettingsCard
+          guideId="attendance-settings.card.rules"
           title="Rules & Control"
           icon="solar:lock-keyhole-broken"
           variant="danger"

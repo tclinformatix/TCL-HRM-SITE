@@ -5,6 +5,7 @@ import { Row, Col, Tabs, Tab } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import CrudModal from '@/components/crud/CrudModal';
+import { guideAnchor } from '@/guidance/anchor';
 import {
   RHFCompanyFilter,
   RHFNumberInput,
@@ -102,6 +103,7 @@ export default function EditAttendanceSettingsModal({
 
   return (
     <CrudModal
+      guideId="attendance-settings.edit"
       show={show}
       onHide={onHide}
       title="Edit Attendance Settings"
@@ -111,12 +113,14 @@ export default function EditAttendanceSettingsModal({
       submitLabel="Update Settings"
       size="lg"
     >
-      <RHFCompanyFilter
-        options={companies}
-        disabled={true}
-        valueKey="id"
-        labelKey={(c) => c.name || c.company_name}
-      />
+      <div className="mb-3" {...guideAnchor('attendance-settings.edit.field.company')}>
+        <RHFCompanyFilter
+          options={companies}
+          disabled={true}
+          valueKey="id"
+          labelKey={(c) => c.name || c.company_name}
+        />
+      </div>
 
       <div className="attendance-modal-tabs">
         <Tabs
@@ -124,129 +128,146 @@ export default function EditAttendanceSettingsModal({
           onSelect={(k) => setActiveTab(k || 'general')}
           className="mb-2"
         >
-          <Tab eventKey="general" title="General Settings">
+          <Tab
+            eventKey="general"
+            title={<span {...guideAnchor('attendance-settings.edit.tab.general')}>General Settings</span>}
+          >
             <Row className="g-3">
-            <Col md={6}>
-              <RHFNumberInput
-                name="standard_work_hours"
-                control={control}
-                label="Standard Work Hours"
-                required
-                min={1}
-                max={24}
-                step={0.5}
-              />
-            </Col>
+              <Col md={6} {...guideAnchor('attendance-settings.edit.field.standard_work_hours')}>
+                <RHFNumberInput
+                  name="standard_work_hours"
+                  control={control}
+                  label="Standard Work Hours"
+                  required
+                  min={1}
+                  max={24}
+                  step={0.5}
+                />
+              </Col>
 
-            <Col md={6}>
-              <RHFSearchableDropdown
-                name="week_start_date"
-                control={control}
-                label="Week Start Day"
-                required
-                compact
-                isClearable={false}
-                showIcon={false}
-                options={Object.entries(dayChoices).map(([key, val]) => ({
-                  value: key,
-                  label: val,
-                }))}
-              />
-            </Col>
-          </Row>
-        </Tab>
+              <Col md={6} {...guideAnchor('attendance-settings.edit.field.week_start_date')}>
+                <RHFSearchableDropdown
+                  name="week_start_date"
+                  control={control}
+                  label="Week Start Day"
+                  required
+                  compact
+                  isClearable={false}
+                  showIcon={false}
+                  options={Object.entries(dayChoices).map(([key, val]) => ({
+                    value: key,
+                    label: val,
+                  }))}
+                />
+              </Col>
+            </Row>
+          </Tab>
 
-        <Tab eventKey="days-methods" title="Working Days & Tracking">
-          <Row className="g-3">
-            <Col md={6}>
-              <RHFCheckboxGroup
-                name="working_days"
-                control={control}
-                label="Working Days"
-                required
-                options={Object.entries(dayChoices).map(([key, val]) => ({
-                  value: key,
-                  label: val,
-                }))}
-                maxHeight="250px"
-              />
-            </Col>
+          <Tab
+            eventKey="days-methods"
+            title={<span {...guideAnchor('attendance-settings.edit.tab.days-methods')}>Working Days & Tracking</span>}
+          >
+            <Row className="g-3">
+              <Col md={6} {...guideAnchor('attendance-settings.edit.field.working_days')}>
+                <RHFCheckboxGroup
+                  name="working_days"
+                  control={control}
+                  label="Working Days"
+                  required
+                  options={Object.entries(dayChoices).map(([key, val]) => ({
+                    value: key,
+                    label: val,
+                  }))}
+                  maxHeight="250px"
+                />
+              </Col>
 
-            <Col md={6}>
-              <RHFCheckboxGroup
-                name="tracking_methods"
-                control={control}
-                label="Tracking Methods"
-                required
-                options={Object.entries(trackingMethods).map(([key, val]) => ({
-                  value: key,
-                  label: val,
-                }))}
-                maxHeight="250px"
-              />
-            </Col>
-          </Row>
-        </Tab>
+              <Col md={6} {...guideAnchor('attendance-settings.edit.field.tracking_methods')}>
+                <RHFCheckboxGroup
+                  name="tracking_methods"
+                  control={control}
+                  label="Tracking Methods"
+                  required
+                  options={Object.entries(trackingMethods).map(([key, val]) => ({
+                    value: key,
+                    label: val,
+                  }))}
+                  maxHeight="250px"
+                />
+              </Col>
+            </Row>
+          </Tab>
 
-        <Tab eventKey="rules" title="Validation & Locking">
-          <Row className="g-3">
-            <Col md={6}>
-              <RHFSwitch
-                name="overtime_enabled"
-                control={control}
-                label="Overtime Enabled"
-                className="mb-3"
-              />
-              <RHFSwitch
-                name="auto_lock_enabled"
-                control={control}
-                label="Auto Lock Enabled"
-                className="mb-3"
-              />
-              {autoLockEnabled && (
-                <div className="mb-3">
-                  <RHFNumberInput
-                    name="lock_day_of_month"
+          <Tab
+            eventKey="rules"
+            title={<span {...guideAnchor('attendance-settings.edit.tab.rules')}>Validation & Locking</span>}
+          >
+            <Row className="g-3">
+              <Col md={6}>
+                <div {...guideAnchor('attendance-settings.edit.field.overtime_enabled')}>
+                  <RHFSwitch
+                    name="overtime_enabled"
                     control={control}
-                    label="Lock Day of Month"
-                    required
-                    min={1}
-                    max={31}
-                    step={1}
+                    label="Overtime Enabled"
+                    className="mb-3"
                   />
                 </div>
-              )}
-            </Col>
+                <div {...guideAnchor('attendance-settings.edit.field.auto_lock_enabled')}>
+                  <RHFSwitch
+                    name="auto_lock_enabled"
+                    control={control}
+                    label="Auto Lock Enabled"
+                    className="mb-3"
+                  />
+                </div>
+                {autoLockEnabled && (
+                  <div className="mb-3" {...guideAnchor('attendance-settings.edit.field.lock_day_of_month')}>
+                    <RHFNumberInput
+                      name="lock_day_of_month"
+                      control={control}
+                      label="Lock Day of Month"
+                      required
+                      min={1}
+                      max={31}
+                      step={1}
+                    />
+                  </div>
+                )}
+              </Col>
 
-            <Col md={6}>
-              <RHFSwitch
-                name="strict_attendance"
-                control={control}
-                label="Strict Attendance"
-                className="mb-3"
-              />
-              <RHFSwitch
-                name="geolocation_required"
-                control={control}
-                label="Geolocation Required"
-                className="mb-3"
-              />
-            </Col>
-          </Row>
-        </Tab>
-      </Tabs>
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        .attendance-modal-tabs .tab-content {
-          padding: 0 !important;
-          margin: 0 !important;
-        }
-        .attendance-modal-tabs .tab-pane {
-          padding: 0 !important;
-          margin: 0 !important;
-        }
-      `
-      }} />
+              <Col md={6}>
+                <div {...guideAnchor('attendance-settings.edit.field.strict_attendance')}>
+                  <RHFSwitch
+                    name="strict_attendance"
+                    control={control}
+                    label="Strict Attendance"
+                    className="mb-3"
+                  />
+                </div>
+                <div {...guideAnchor('attendance-settings.edit.field.geolocation_required')}>
+                  <RHFSwitch
+                    name="geolocation_required"
+                    control={control}
+                    label="Geolocation Required"
+                    className="mb-3"
+                  />
+                </div>
+              </Col>
+            </Row>
+          </Tab>
+        </Tabs>
+        <style dangerouslySetInnerHTML={{
+          __html: `
+          .attendance-modal-tabs .tab-content {
+            padding: 0 !important;
+            margin: 0 !important;
+          }
+          .attendance-modal-tabs .tab-pane {
+            padding: 0 !important;
+            margin: 0 !important;
+          }
+        `
+        }} />
       </div>
     </CrudModal>
   );

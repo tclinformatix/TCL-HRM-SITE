@@ -9,7 +9,7 @@ export const HR_SALARY_APPRAISAL_CONFIG = defineModuleConfig(
   {
     modelName: 'Salary Appraisal',
     apiBasePath: '/api/salary_appraisal/hr-salary-appraisal',
-    filterKeys: ['employee', 'appraisal_type', 'approval_status'],
+    filterKeys: ['employee', 'appraisal_type', 'is_applied'],
     search: {
       param: 'search',
       placeholder: 'Search by employee name or ID...',

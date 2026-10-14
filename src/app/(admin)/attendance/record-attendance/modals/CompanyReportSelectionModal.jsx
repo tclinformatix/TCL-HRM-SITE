@@ -6,6 +6,7 @@ import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const CompanyReportSelectionModal = ({
   show,
   onHide,
@@ -14,7 +15,7 @@ const CompanyReportSelectionModal = ({
   selectedDate = '',
   onSelectReportType,
 }) => {
-  const todayStr = new Date().toISOString().split('T')[0]
+  const todayStr = todayDhaka()
   const [reportDate, setReportDate] = useState(selectedDate || todayStr)
   const prevCompanyRef = React.useRef(selectedCompany)
   const prevSelectedDateRef = React.useRef(selectedDate)
@@ -61,6 +62,7 @@ const CompanyReportSelectionModal = ({
 
   return (
     <AppModal
+      guideId="record-attendance.export"
       show={show}
       onHide={onHide}
       title="Select Company Report Type"

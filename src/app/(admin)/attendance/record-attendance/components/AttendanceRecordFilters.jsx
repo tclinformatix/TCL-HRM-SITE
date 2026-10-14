@@ -8,6 +8,8 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import ResetButton from '@/components/ui/buttons/ResetButton';
 import SlideActionDrawer from '@/components/ui/SlideActionDrawer';
 
+import { todayDhaka } from '@/utils/dhakaDate'
+import { guideAnchor } from '@/guidance/anchor'
 const AttendanceRecordFilters = ({
     companyOptions = [],
     company = '',
@@ -43,7 +45,7 @@ const AttendanceRecordFilters = ({
             onClearFilters={onClearFilters}
         >
             <Row className="align-items-end g-2">
-                <Col xs={12} md={3}>
+                <Col xs={12} md={3} {...guideAnchor('record-attendance.filter.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -53,14 +55,14 @@ const AttendanceRecordFilters = ({
                     />
                 </Col>
 
-                <Col xs={12} md={2}>
+                <Col xs={12} md={2} {...guideAnchor('record-attendance.filter.date')}>
                     <Form.Group>
                         <Form.Label className="mb-2">Date <span className="text-danger">*</span></Form.Label>
                         <UniversalDatePicker
                             type="date"
                             value={date}
                             onChange={(e) => onDateChange(e.target.value)}
-                            max={new Date().toISOString().split('T')[0]}
+                            max={todayDhaka()}
                             style={{ height: '38px' }}
                             required
                         />
@@ -68,7 +70,7 @@ const AttendanceRecordFilters = ({
                 </Col>
 
                 {locationField && (
-                    <Col xs={12} md={2}>
+                    <Col xs={12} md={2} {...guideAnchor('record-attendance.filter.location')}>
                         <UniversalSearchableDropdown
                             label={locationField.label}
                             options={locationField.options || []}
@@ -87,7 +89,7 @@ const AttendanceRecordFilters = ({
                 )}
 
                 {departmentField && (
-                    <Col xs={12} md={3}>
+                    <Col xs={12} md={3} {...guideAnchor('record-attendance.filter.department')}>
                         <UniversalSearchableDropdown
                             label={departmentField.label}
                             options={departmentField.options || []}
@@ -105,7 +107,7 @@ const AttendanceRecordFilters = ({
                     </Col>
                 )}
 
-                <Col xs={12} md={2}>
+                <Col xs={12} md={2} {...guideAnchor('record-attendance.filter.status')}>
                     <UniversalSearchableDropdown
                         label="Status"
                         options={statusOptions}
@@ -123,16 +125,20 @@ const AttendanceRecordFilters = ({
             {/* Actions Row (extracted outside the card by FilterContainer) */}
             <div className="d-flex justify-content-end align-items-center mt-2 flex-wrap gap-2" data-filter-actions-row="true">
                 {effectivePreActions}
-                <ResetButton
-                    variant="outline-secondary"
-                    onClick={onClearFilters}
-                    disabled={activeFilterCount === 0}
-                />
+                <span className="d-inline-flex" {...guideAnchor('record-attendance.filters.reset')}>
+                    <ResetButton
+                        variant="outline-secondary"
+                        onClick={onClearFilters}
+                        disabled={activeFilterCount === 0}
+                    />
+                </span>
                 {createAction}
-                <SlideActionDrawer
-                    actions={actions}
-                    label="More Actions"
-                />
+                <span className="d-inline-flex" {...guideAnchor('record-attendance.filters.more')}>
+                    <SlideActionDrawer
+                        actions={actions}
+                        label="More Actions"
+                    />
+                </span>
             </div>
         </FilterContainer>
     );

@@ -5,4 +5,4 @@ export { default as CrudFilterPanel } from './CrudFilterPanel';
 export { default as CrudListPage } from './CrudListPage';
 export { default as SmartTableSection } from '@/components/table/SmartTableSection';
 export { default as ModuleGuard } from '@/components/guards/ModuleGuard';
-export { ModuleActionModals } from '@/hooks/useRecordActions';
+

@@ -116,7 +116,7 @@ export default function HrSalaryAppraisalPage() {
             extraActions={exportAction}
           />
 
-          {/* Smart Table with flicker-free TanStack Query data */}
+          {/* Smart Table with TanStack Query data */}
           <SmartTableSection
             title="Salary Appraisal Records"
             titleIcon={HR_SALARY_APPRAISAL_CONFIG.icon}

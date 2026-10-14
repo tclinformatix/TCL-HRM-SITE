@@ -17,6 +17,13 @@ const ORIGIN_OPTIONS = [
   { label: 'Foreign', value: 'true' },
 ]
 
+// A local shop is a seller quick-added from a purchase form — real enough to buy
+// from for cash, but not yet a supplier the company can be billed by.
+const SHOP_OPTIONS = [
+  { label: 'Local shops', value: 'true' },
+  { label: 'Full suppliers', value: 'false' },
+]
+
 const VendorFilters = ({
   companyOptions = [],
   company = '',
@@ -33,6 +40,7 @@ const VendorFilters = ({
       { key: 'type_code', label: 'Vendor Type', options: typeOptions },
       { key: 'is_foreign', label: 'Origin', options: ORIGIN_OPTIONS },
       { key: 'is_active', label: 'Status', options: STATUS_OPTIONS },
+      { key: 'is_local_shop', label: 'Vendor kind', options: SHOP_OPTIONS },
     ],
     [typeOptions],
   )
@@ -74,6 +82,19 @@ const VendorFilters = ({
             value={filters.type_code || ''}
             onChange={(event) => onFilterChange('type_code', event.target.value)}
             placeholder="All Vendor Types"
+            showIcon={false}
+            disabled={!company}
+          />
+        </Col>
+
+        <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            label="Vendor Kind"
+            options={SHOP_OPTIONS}
+            value={filters.is_local_shop || ''}
+            onChange={(event) => onFilterChange('is_local_shop', event.target.value)}
+            placeholder="All Vendors"
             showIcon={false}
             disabled={!company}
           />

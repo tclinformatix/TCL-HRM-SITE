@@ -6,3 +6,6 @@ export const useModal = (init = false) => {
     const hide = useCallback(() => setOpen(false), []);
     return { open, show, hide };
 };
+
+export const useModalView = useModal;
+export default useModal;

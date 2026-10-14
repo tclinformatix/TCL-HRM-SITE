@@ -8,6 +8,7 @@ import AppButton from '@/components/ui/AppButton';
 import HistoryButton from '@/components/ui/HistoryButton';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { guideAnchor } from '@/guidance/anchor';
 
 export default function AttendanceSettingsToolbar({
   companies = [],
@@ -25,7 +26,7 @@ export default function AttendanceSettingsToolbar({
   return (
     <FilterContainer>
       <Row className="align-items-end g-2">
-        <Col xs={12} md={4} lg={3}>
+        <Col xs={12} md={4} lg={3} {...guideAnchor('attendance-settings.filter.company')}>
           <CompanyFilter
             options={companies}
             value={companyId}
@@ -38,14 +39,16 @@ export default function AttendanceSettingsToolbar({
 
       <Row className="mt-2" data-filter-actions-row>
         <Col xs={12}>
-          <div className="d-flex justify-content-end pb-1">
+          <div className="d-flex justify-content-end pb-1 align-items-center gap-2">
             {settings ? (
               <FilterActionButtons
+                guideId="attendance-settings.filters"
                 drawerLabel="Actions"
                 createAction={
                   can.update ? (
                     <AppButton
                       pill
+                      {...guideAnchor('attendance-settings.filters.edit')}
                       variant="primary"
                       icon="solar:pen-2-broken"
                       onClick={onEdit}
@@ -63,6 +66,7 @@ export default function AttendanceSettingsToolbar({
                 {can.delete && (
                   <AppButton
                     pill
+                    {...guideAnchor('attendance-settings.filters.reset-settings')}
                     variant="danger"
                     icon="solar:restart-broken"
                     onClick={onReset}
@@ -75,6 +79,7 @@ export default function AttendanceSettingsToolbar({
                 {can.auditView && (
                   <HistoryButton
                     pill
+                    {...guideAnchor('attendance-settings.filters.record-history')}
                     onClick={onRecordHistory}
                     style={{ height: 34, fontSize: '12.5px', fontWeight: '600' }}
                   />
@@ -82,26 +87,37 @@ export default function AttendanceSettingsToolbar({
               </FilterActionButtons>
             ) : (
               !loading && (
-                <FilterActionButtons
-                  drawerLabel="Actions"
-                  createAction={
-                    can.create ? (
-                      <AppButton
-                        pill
-                        variant="primary"
-                        icon="solar:add-circle-bold"
-                        onClick={onCreate}
-                        className="shadow-sm"
-                        style={{ height: 34, fontSize: '12.5px', fontWeight: '600' }}
-                      >
-                        Create Settings
-                      </AppButton>
-                    ) : null
-                  }
-                  showHistory={can.auditViewModel}
-                  onHistory={onModelHistory}
-                  className="d-inline-flex gap-2"
-                />
+                <>
+                  <Badge
+                    {...guideAnchor('attendance-settings.pending')}
+                    bg="warning-subtle"
+                    className="text-warning fs-12 px-3 py-2 fw-semibold rounded-pill d-flex align-items-center gap-1 border border-warning-subtle"
+                  >
+                    <IconifyIcon icon="solar:info-circle-bold-duotone" className="fs-16" />
+                    Pending Configuration
+                  </Badge>
+                  <FilterActionButtons
+                    guideId="attendance-settings.filters"
+                    drawerLabel="Actions"
+                    createAction={
+                      can.create ? (
+                        <AppButton
+                          pill
+                          variant="primary"
+                          icon="solar:add-circle-bold"
+                          onClick={onCreate}
+                          className="shadow-sm"
+                          style={{ height: 34, fontSize: '12.5px', fontWeight: '600' }}
+                        >
+                          Create Settings
+                        </AppButton>
+                      ) : null
+                    }
+                    showHistory={can.auditViewModel}
+                    onHistory={onModelHistory}
+                    className="d-inline-flex gap-2"
+                  />
+                </>
               )
             )}
           </div>

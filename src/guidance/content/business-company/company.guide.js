@@ -6,8 +6,8 @@ import { defineGuide } from '../../schema.js'
  */
 export default defineGuide({
   key: 'company',
-  version: 2,
-  updated: '2026-10-04',
+  version: 3,
+  updated: '2026-10-07',
   module: 'Business & Company',
   title: 'Company Management',
   route: '/business-company/company',
@@ -111,14 +111,14 @@ export default defineGuide({
       label: 'Company Name',
       required: true,
       meaning: 'The name people in your organisation know the company by. It is what Nexora shows in menus, lists and reports.',
-      example: 'Tanvir Constructions Limited',
+      example: 'Meridian Textiles Limited',
     },
     {
       anchor: 'company.create.field.legal_name',
       group: 'General & Legal',
       label: 'Legal Name',
       meaning: 'The exact name on the certificate of incorporation. Used on formal documents.',
-      example: 'Tanvir Constructions Limited',
+      example: 'Meridian Textiles Limited',
     },
     {
       anchor: 'company.create.field.trading_name',
