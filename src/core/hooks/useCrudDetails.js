@@ -1,0 +1,255 @@
+'use client';
+
+import { useState, useMemo, useCallback } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
+import { useModal } from './useModalView';
+import { useRecordActions } from './useRecordActions';
+import { showToast } from '@/utils/toast';
+
+/**
+ * Universal Hook for Declarative CRUD Details Pages.
+ *
+ * Encapsulates the complete details page lifecycle:
+ * - Extracts record ID from route parameters (or explicit argument)
+ * - Evaluates declarative RBAC permissions via PermissionsStore
+ * - Queries record data with TanStack Query
+ * - Configures record actions (Delete confirmation modal, Record audit history, Model history)
+ * - Resolves record Title and Subtitle without defensive fallback guessing ladders
+ * - Generates workflow action handlers (submit, approve, reject, cancel, reverse, etc.)
+ * - Manages EditModal lifecycle and submission states
+ *
+ * @param {object} options
+ * @param {object} options.config - Central module config descriptor (from defineModuleConfig)
+ * @param {object} options.api - Module API service
+ * @param {string|number} [options.recordId] - Explicit record ID (defaults to useParams().id)
+ * @param {string|Function} [options.title] - Override title or formatter function
+ * @param {string|Function} [options.subtitle] - Override subtitle or formatter function
+ * @param {Record<string, Function>} [options.customHandlers={}] - Custom or overridden action callbacks
+ * @param {Function} [options.onDeleteSuccess] - Callback after record is deleted
+ * @param {Function} [options.onUpdateSuccess] - Callback after record is updated
+ * @param {object} [options.queryOptions={}] - Additional options for TanStack Query
+ * @returns {object} Details state, handlers, modals, permissions, and metadata
+ */
+export function useCrudDetails({
+  config,
+  detailConfig,
+  detailsConfig,
+  api,
+  recordId,
+  title: propTitle,
+  subtitle: propSubtitle,
+  customHandlers = {},
+  onDeleteSuccess,
+  onUpdateSuccess,
+  queryOptions = {},
+} = {}) {
+  const dConfig = detailsConfig || detailConfig || {};
+  const params = useParams();
+
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  // 1. Resolve Record ID
+  const id = recordId !== undefined ? recordId : params?.id;
+
+  // 2. Declarative RBAC Permissions
+  const { loading: permissionsLoading, can } = useFeaturePermissions(config);
+
+  // 3. TanStack Query for Record Details
+  const queryKey = useMemo(
+    () => [config?.queryKey || config?.featureName || 'module', 'details', id],
+    [config?.queryKey, config?.featureName, id]
+  );
+
+  const {
+    data: record,
+    isLoading: dataLoading,
+    error,
+    refetch: reload,
+  } = useQuery({
+    queryKey,
+    queryFn: async () => {
+      if (typeof api?.getById !== 'function') {
+        throw new Error(
+          `[useCrudDetails] api.getById is not implemented for module "${config?.featureName || 'unknown'}".`
+        );
+      }
+      return api.getById(id);
+    },
+    enabled: Boolean(id && can?.view !== false && (queryOptions.enabled !== undefined ? queryOptions.enabled : true)),
+    ...queryOptions,
+  });
+
+  // 4. Edit Modal & Form State
+  const editModal = useModal();
+  const [submitting, setSubmitting] = useState(false);
+
+  // 5. Global Record Action Modals (History, Delete)
+  const recordActions = useRecordActions({
+    modelName: config?.modelName,
+    basePath: config?.basePath,
+    deleteApiFn: api?.delete,
+    historyApiFn: api?.getHistory,
+    modelHistoryApiFn: api?.getModelHistory,
+    record,
+    recordLabel: config?.recordLabel,
+    onDeleteSuccess: () => {
+      if (typeof onDeleteSuccess === 'function') {
+        onDeleteSuccess();
+      } else if (config?.basePath) {
+        router.push(config.basePath);
+      }
+    },
+  });
+
+  // 6. Delete Action Execution
+  const handleDelete = useCallback(async () => {
+    if (typeof api?.delete !== 'function') {
+      throw new Error(`[useCrudDetails] api.delete is not defined on module API service.`);
+    }
+    try {
+      await api.delete(id);
+      showToast(`${config?.modelName || 'Record'} deleted successfully.`, 'success');
+      if (typeof onDeleteSuccess === 'function') {
+        onDeleteSuccess();
+      } else if (config?.basePath) {
+        router.push(config.basePath);
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to delete record.', 'danger');
+      throw err;
+    }
+  }, [api, id, config?.modelName, config?.basePath, onDeleteSuccess, router]);
+
+  // 7. Auto-Wired Handlers for Standard Details Actions
+  const handlers = useMemo(() => {
+    const autoHandlers = {
+      // Edit: opens EditModal or navigates to edit page
+      edit: () => {
+        editModal.show();
+      },
+      // Delete: executes deletion directly (DetailsHeader prompts confirm dialog)
+      delete: handleDelete,
+      // Record Audit History: opens history modal
+      history: () => {
+        recordActions.recordHistoryModal.show(record || id);
+      },
+      // Model History: opens model audit history modal
+      modelHistory: () => {
+        recordActions.modelHistoryModal.show();
+      },
+    };
+
+    // Auto-generate workflow mutation handlers if defined on API service
+    const workflowActions = [
+      'submit',
+      'approve',
+      'reject',
+      'cancel',
+      'reverse',
+      'publish',
+      'markAsPaid',
+      'mark_as_paid',
+    ];
+
+    workflowActions.forEach((act) => {
+      if (typeof api?.[act] === 'function') {
+        autoHandlers[act] = async (payload) => {
+          try {
+            const res = payload !== undefined ? await api[act](id, payload) : await api[act](id);
+            const backendMsg =
+              res?.detail ||
+              res?.message ||
+              res?.msg ||
+              res?.success_message ||
+              `${act.charAt(0).toUpperCase() + act.slice(1)} completed successfully.`;
+            showToast(backendMsg, 'success');
+
+            if (config?.queryKey) {
+              queryClient.invalidateQueries({ queryKey: [config.queryKey] });
+            }
+            await reload();
+            return res;
+          } catch (err) {
+            showToast(err.message || `Failed to ${act} record.`, 'danger');
+            throw err;
+          }
+        };
+      }
+    });
+
+    return {
+      ...autoHandlers,
+      ...customHandlers,
+    };
+  }, [
+    editModal,
+    handleDelete,
+    recordActions,
+    record,
+    id,
+    api,
+    config?.queryKey,
+    queryClient,
+    reload,
+    customHandlers,
+  ]);
+
+  // 8. Strict Config-Driven Title Resolution
+  const resolvedTitle = useMemo(() => {
+    const titleSource = propTitle || dConfig.title || config?.detailsTitle;
+    if (typeof titleSource === 'function') return titleSource(record);
+    if (typeof titleSource === 'string') return titleSource;
+
+    if (typeof config?.recordLabel === 'function') {
+      try {
+        const lbl = config.recordLabel(record);
+        if (lbl) return lbl;
+      } catch {
+        // Fallback below
+      }
+    } else if (typeof config?.recordLabel === 'string' && record?.[config.recordLabel]) {
+      return record[config.recordLabel];
+    }
+
+    return (
+      record?.name ||
+      record?.title ||
+      record?.label ||
+      (record?.id ? `${config?.modelName || 'Record'} #${record.id}` : (config?.modelName || 'Record Details'))
+    );
+  }, [propTitle, dConfig.title, config, record]);
+
+  // 9. Strict Config-Driven Subtitle Resolution
+  const resolvedSubtitle = useMemo(() => {
+    const subtitleSource = propSubtitle || dConfig.subtitle || config?.detailsSubtitle;
+    if (typeof subtitleSource === 'function') return subtitleSource(record);
+    if (typeof subtitleSource === 'string') return subtitleSource;
+
+    return config?.title || config?.modelName || '';
+  }, [propSubtitle, dConfig.subtitle, config, record]);
+
+
+  return {
+    id,
+    record,
+    dataLoading,
+    permissionsLoading,
+    isLoading: Boolean(permissionsLoading || dataLoading),
+    error,
+    can,
+    reload,
+    editModal,
+    submitting,
+    setSubmitting,
+    recordActions,
+    handlers,
+    title: resolvedTitle,
+    subtitle: resolvedSubtitle,
+    router,
+  };
+}
+
+export default useCrudDetails;

@@ -1,14 +1,16 @@
+import { DETAILS_ACTIONS, PERMISSIONS } from '../../constants/actions';
+
 /**
  * Canonical Action Catalog
  * Standard registry for actions across ERP details pages with default placement,
- * icons, variants, permissions, and fallback status rules.
+ * icons, variants, permissions, and status fallback rules.
+ * Uses master DETAILS_ACTIONS and PERMISSIONS registries to ensure 100% DRY compliance.
  */
-
 export const CANONICAL_ACTIONS = {
   // ─── 1. PRIMARY ACTIONS (Rendered Outside by Default) ────────────────────────
-  submit: {
-    key: 'submit',
-    permission: 'submit',
+  [DETAILS_ACTIONS.SUBMIT]: {
+    key: DETAILS_ACTIONS.SUBMIT,
+    permission: PERMISSIONS.SUBMIT,
     apiMethod: 'submit',
     recordKey: 'can_submit',
     placement: 'primary',
@@ -26,9 +28,9 @@ export const CANONICAL_ACTIONS = {
     },
   },
 
-  approve: {
-    key: 'approve',
-    permission: 'approve',
+  [DETAILS_ACTIONS.APPROVE]: {
+    key: DETAILS_ACTIONS.APPROVE,
+    permission: PERMISSIONS.APPROVE,
     apiMethod: 'approve',
     recordKey: 'can_approve',
     placement: 'primary',
@@ -46,9 +48,9 @@ export const CANONICAL_ACTIONS = {
     },
   },
 
-  reject: {
-    key: 'reject',
-    permission: 'reject',
+  [DETAILS_ACTIONS.REJECT]: {
+    key: DETAILS_ACTIONS.REJECT,
+    permission: PERMISSIONS.REJECT,
     apiMethod: 'reject',
     recordKey: 'can_reject',
     placement: 'primary',
@@ -67,9 +69,9 @@ export const CANONICAL_ACTIONS = {
     },
   },
 
-  mark_as_paid: {
-    key: 'mark_as_paid',
-    permission: 'mark-as-paid',
+  [DETAILS_ACTIONS.MARK_AS_PAID]: {
+    key: DETAILS_ACTIONS.MARK_AS_PAID,
+    permission: PERMISSIONS.MARK_AS_PAID,
     apiMethod: 'markAsPaid',
     recordKey: 'can_mark_as_paid',
     placement: 'primary',
@@ -88,8 +90,8 @@ export const CANONICAL_ACTIONS = {
   },
 
   markAsPaid: {
-    key: 'mark_as_paid',
-    permission: 'mark-as-paid',
+    key: DETAILS_ACTIONS.MARK_AS_PAID,
+    permission: PERMISSIONS.MARK_AS_PAID,
     apiMethod: 'markAsPaid',
     recordKey: 'can_mark_as_paid',
     placement: 'primary',
@@ -108,9 +110,9 @@ export const CANONICAL_ACTIONS = {
   },
 
   // ─── 2. DROPDOWN ACTIONS (Rendered Inside "Actions ▾" Menu) ───────────────────
-  edit: {
-    key: 'edit',
-    permission: 'update',
+  [DETAILS_ACTIONS.EDIT]: {
+    key: DETAILS_ACTIONS.EDIT,
+    permission: PERMISSIONS.UPDATE,
     recordKey: 'can_edit',
     placement: 'dropdown',
     variant: 'warning',
@@ -119,9 +121,9 @@ export const CANONICAL_ACTIONS = {
     statusFallback: (s) => !s || ['DRAFT', 'PENDING'].includes(String(s).toUpperCase()),
   },
 
-  cancel: {
-    key: 'cancel',
-    permission: 'cancel',
+  [DETAILS_ACTIONS.CANCEL]: {
+    key: DETAILS_ACTIONS.CANCEL,
+    permission: PERMISSIONS.CANCEL,
     apiMethod: 'cancel',
     recordKey: 'can_cancel',
     placement: 'dropdown',
@@ -140,9 +142,9 @@ export const CANONICAL_ACTIONS = {
     },
   },
 
-  reverse: {
-    key: 'reverse',
-    permission: 'reverse',
+  [DETAILS_ACTIONS.REVERSE]: {
+    key: DETAILS_ACTIONS.REVERSE,
+    permission: PERMISSIONS.REVERSE,
     apiMethod: 'reverse',
     recordKey: 'can_reverse',
     placement: 'dropdown',
@@ -161,9 +163,9 @@ export const CANONICAL_ACTIONS = {
     },
   },
 
-  delete: {
-    key: 'delete',
-    permission: 'delete',
+  [DETAILS_ACTIONS.DELETE]: {
+    key: DETAILS_ACTIONS.DELETE,
+    permission: PERMISSIONS.DELETE,
     apiMethod: 'delete',
     recordKey: 'can_delete',
     placement: 'dropdown',
@@ -181,9 +183,9 @@ export const CANONICAL_ACTIONS = {
     },
   },
 
-  history: {
-    key: 'history',
-    permission: 'auditView',
+  [DETAILS_ACTIONS.HISTORY]: {
+    key: DETAILS_ACTIONS.HISTORY,
+    permission: PERMISSIONS.AUDIT_VIEW,
     placement: 'dropdown',
     variant: 'secondary',
     icon: 'solar:history-broken',
@@ -191,9 +193,9 @@ export const CANONICAL_ACTIONS = {
     statusFallback: () => true,
   },
 
-  exportPdf: {
-    key: 'exportPdf',
-    permission: 'view',
+  [DETAILS_ACTIONS.EXPORT_PDF]: {
+    key: DETAILS_ACTIONS.EXPORT_PDF,
+    permission: PERMISSIONS.VIEW,
     placement: 'dropdown',
     variant: 'secondary',
     icon: 'solar:file-download-broken',

@@ -22,10 +22,47 @@ describe('@/core Master Barrel Exports', () => {
 
   it('exports all Core Hooks', () => {
     expect(CoreExports.useCrudList).toBeDefined();
+    expect(CoreExports.useCrudDetails).toBeDefined();
     expect(CoreExports.useRecordActions).toBeDefined();
     expect(CoreExports.useModal).toBeDefined();
     expect(CoreExports.useDropdownSource).toBeDefined();
     expect(CoreExports.useCompanySolver).toBeDefined();
     expect(CoreExports.useUrlFilter).toBeDefined();
   });
+
+  it('exports Details Architecture primitives', () => {
+    expect(CoreExports.CrudDetailsPage).toBeDefined();
+    expect(CoreExports.DetailsHeader).toBeDefined();
+    expect(CoreExports.DetailsCard).toBeDefined();
+    expect(CoreExports.DetailsGrid).toBeDefined();
+    expect(CoreExports.DetailsField).toBeDefined();
+    expect(CoreExports.resolveAction).toBeDefined();
+    expect(CoreExports.partitionActions).toBeDefined();
+  });
+
+  it('exports Actions and Permissions Constants Registry', () => {
+    expect(CoreExports.PERMISSIONS).toBeDefined();
+    expect(CoreExports.PERMISSIONS.VIEW).toBe('view');
+    expect(CoreExports.PERMISSIONS.CREATE).toBe('create');
+    expect(CoreExports.PERMISSIONS.UPDATE).toBe('update');
+    expect(CoreExports.PERMISSIONS.DELETE).toBe('delete');
+
+    expect(CoreExports.HEADER_ACTIONS).toBeDefined();
+    expect(CoreExports.HEADER_ACTIONS.CREATE).toBe('create');
+    expect(CoreExports.HEADER_ACTIONS.MODEL_HISTORY).toBe('modelHistory');
+
+    expect(CoreExports.LIST_ACTIONS).toBeDefined();
+    expect(CoreExports.LIST_ACTIONS.VIEW).toBe('view');
+    expect(CoreExports.LIST_ACTIONS.EDIT).toBe('edit');
+
+    expect(CoreExports.DETAILS_ACTIONS).toBeDefined();
+    expect(CoreExports.DETAILS_ACTIONS.EDIT).toBe('edit');
+    expect(CoreExports.DETAILS_ACTIONS.DELETE).toBe('delete');
+    expect(CoreExports.DETAILS_ACTIONS.SUBMIT).toBe('submit');
+
+    expect(CoreExports.ACTIONS).toBeDefined();
+    expect(CoreExports.ACTIONS.PERMISSIONS).toBe(CoreExports.PERMISSIONS);
+  });
 });
+
+

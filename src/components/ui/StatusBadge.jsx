@@ -1,6 +1,8 @@
 'use client'
 
+import React from 'react'
 import AppBadge from './AppBadge'
+
 
 /**
  * StatusBadge — single source of truth for the entire ERP status palette.

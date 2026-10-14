@@ -1,6 +1,8 @@
 export { useCrudList, default as defaultUseCrudList } from './useCrudList';
+export { useCrudDetails, default as defaultUseCrudDetails } from './useCrudDetails';
 export { useRecordActions, ModuleActionModals } from './useRecordActions';
 export { useModal, useModalView } from './useModalView';
 export { useDropdownSource } from './useDropdownSource';
 export { useCompanySolver } from './useCompanySolver';
 export { default as useUrlFilter } from './useUrlFilter';
+

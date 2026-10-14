@@ -1,0 +1,234 @@
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+import { CrudDetailsPage } from '@/core/components/details';
+import { useCrudDetails } from '@/core/hooks/useCrudDetails';
+
+// Mock next/navigation
+const mockPush = vi.fn();
+vi.mock('next/navigation', () => ({
+  useParams: () => ({ id: '123' }),
+  useRouter: () => ({
+    push: mockPush,
+    replace: vi.fn(),
+    back: vi.fn(),
+  }),
+  usePathname: () => '/salary/test-module/123',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+// Mock PermissionsStore
+vi.mock('@/context/PermissionsStore', () => ({
+  useFeaturePermissions: vi.fn(() => ({
+    loading: false,
+    can: { view: true, update: true, delete: true, create: true },
+  })),
+}));
+
+// Mock NavigationHistoryContext
+vi.mock('@/context/NavigationHistoryContext', () => ({
+  useNavigationHistory: () => ({
+    getFallbackUrl: (url) => url || '/',
+    goBack: vi.fn(),
+  }),
+  NavigationHistoryProvider: ({ children }) => children,
+}));
+
+// Mock ModuleActionModals to avoid React Bootstrap Modal portal rendering in renderToStaticMarkup
+vi.mock('@/core/hooks/useRecordActions', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    ModuleActionModals: () => <div data-testid="mock-action-modals" />,
+  };
+});
+
+
+
+// Mock toast
+vi.mock('@/utils/toast', () => ({
+  showToast: vi.fn(),
+}));
+
+const mockConfig = {
+  featureName: 'test-module',
+  modelName: 'Test Record',
+  basePath: '/salary/test-module',
+  queryKey: 'test-module',
+  recordLabel: 'company_name',
+  detailsActions: ['edit', 'delete', 'history'],
+  detailsTitle: (record) => record?.company_name || 'Default Title',
+  detailsSubtitle: (record) => `Status: ${record?.status || 'Active'}`,
+};
+
+const mockRecord = {
+  id: '123',
+  company_name: 'Acme Corp',
+  status: 'ACTIVE',
+  amount: 5000,
+};
+
+const mockApi = {
+  getById: vi.fn().mockResolvedValue(mockRecord),
+  update: vi.fn().mockResolvedValue({ success: true }),
+  delete: vi.fn().mockResolvedValue({ success: true }),
+  getHistory: vi.fn().mockResolvedValue([]),
+};
+
+const renderWithProviders = (ui, queryData = mockRecord) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  if (queryData) {
+    queryClient.setQueryData(['test-module', 'details', '123'], queryData);
+  }
+
+  return renderToStaticMarkup(
+    <QueryClientProvider client={queryClient}>
+      {ui}
+    </QueryClientProvider>
+  );
+};
+
+describe('useCrudDetails Hook (via Component Harness)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('resolves declarative title, subtitle, and action handlers', () => {
+    let capturedHook = null;
+
+    function Harness() {
+      capturedHook = useCrudDetails({ config: mockConfig, api: mockApi, recordId: '123' });
+      return <div>Title: {capturedHook.title}</div>;
+    }
+
+    const html = renderWithProviders(<Harness />);
+    expect(html).toContain('Title: Acme Corp');
+    expect(capturedHook).toBeDefined();
+    expect(capturedHook.id).toBe('123');
+    expect(capturedHook.title).toBe('Acme Corp');
+    expect(capturedHook.subtitle).toBe('Status: ACTIVE');
+    expect(typeof capturedHook.handlers.edit).toBe('function');
+    expect(typeof capturedHook.handlers.delete).toBe('function');
+    expect(typeof capturedHook.handlers.history).toBe('function');
+  });
+
+  it('triggers delete API and router navigation on delete action', async () => {
+    let capturedHook = null;
+
+    function Harness() {
+      capturedHook = useCrudDetails({ config: mockConfig, api: mockApi, recordId: '123' });
+      return null;
+    }
+
+    renderWithProviders(<Harness />);
+    expect(capturedHook).toBeDefined();
+
+    await capturedHook.handlers.delete();
+    expect(mockApi.delete).toHaveBeenCalledWith('123');
+    expect(mockPush).toHaveBeenCalledWith('/salary/test-module');
+  });
+});
+
+describe('CrudDetailsPage Component', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const mockSections = (record) => [
+    {
+      title: 'General Information',
+      titleIcon: 'solar:info-circle-broken',
+      fields: [
+        { label: 'Company Name', value: record?.company_name },
+        { label: 'Status', value: record?.status, type: 'badge' },
+      ],
+    },
+  ];
+
+  it('renders DetailsHeader with resolved title, subtitle, and sections', () => {
+    const html = renderWithProviders(
+      <CrudDetailsPage
+        config={mockConfig}
+        api={mockApi}
+        recordId="123"
+        sections={mockSections}
+      />
+    );
+
+    // Header Title & Subtitle
+    expect(html).toContain('Acme Corp');
+    expect(html).toContain('Status: ACTIVE');
+
+    // Section title & field label
+    expect(html).toContain('General Information');
+    expect(html).toContain('Company Name');
+  });
+
+  it('renders children slot for custom cards (e.g. ExemptedEmployeesCard)', () => {
+    const html = renderWithProviders(
+      <CrudDetailsPage
+        config={mockConfig}
+        api={mockApi}
+        recordId="123"
+        sections={mockSections}
+      >
+        {({ record }) => (
+          <div className="custom-domain-slot">
+            Custom Domain Card for {record?.company_name}
+          </div>
+        )}
+      </CrudDetailsPage>
+    );
+
+    expect(html).toContain('Custom Domain Card for Acme Corp');
+  });
+
+  it('renders beforeSections and afterSections slots properly', () => {
+    const html = renderWithProviders(
+      <CrudDetailsPage
+        config={mockConfig}
+        api={mockApi}
+        recordId="123"
+        sections={mockSections}
+        beforeSections={<div className="before-slot">Before Sections Content</div>}
+        afterSections={<div className="after-slot">After Sections Content</div>}
+      />
+    );
+
+    expect(html).toContain('Before Sections Content');
+    expect(html).toContain('After Sections Content');
+  });
+
+  it('correctly consumes standalone detailConfig object defining actions, title, subtitle, and sections', () => {
+    const standaloneDetailConfig = {
+      actions: ['edit', 'delete'],
+      title: (r) => `Entity: ${r?.company_name}`,
+      subtitle: (r) => `Custom Subtitle: ${r?.status}`,
+      sections: (r) => [
+        {
+          title: 'Config-Driven Section',
+          fields: [{ label: 'Custom Field', value: r?.amount }],
+        },
+      ],
+    };
+
+    const html = renderWithProviders(
+      <CrudDetailsPage
+        config={mockConfig}
+        detailConfig={standaloneDetailConfig}
+        api={mockApi}
+        recordId="123"
+      />
+    );
+
+    expect(html).toContain('Entity: Acme Corp');
+    expect(html).toContain('Custom Subtitle: ACTIVE');
+    expect(html).toContain('Config-Driven Section');
+    expect(html).toContain('Custom Field');
+  });
+});
+

@@ -1,0 +1,78 @@
+/**
+ * Master Actions & Permissions Constants Registry
+ *
+ * Single source of truth for all action tokens and RBAC permission keys
+ * across listing pages, details pages, headers, and tables.
+ * Eliminates raw string literals and prevents typos and regressions.
+ */
+
+// ─── 1. RBAC Permission Tokens ───────────────────────────────────────────────
+export const PERMISSIONS = Object.freeze({
+  VIEW: 'view',
+  CREATE: 'create',
+  UPDATE: 'update',
+  DELETE: 'delete',
+  AUDIT_VIEW: 'audit-view',
+  AUDIT_VIEW_MODEL: 'audit-view-model',
+  SUBMIT: 'submit',
+  APPROVE: 'approve',
+  REJECT: 'reject',
+  CANCEL: 'cancel',
+  REVERSE: 'reverse',
+  EXPORT: 'export',
+  IMPORT: 'import',
+  DISBURSE: 'disburse',
+  PUBLISH: 'publish',
+  MARK_AS_PAID: 'mark-as-paid',
+});
+
+// ─── 2. Crud Header Actions (Top-Level Page Toolbar) ─────────────────────────
+export const HEADER_ACTIONS = Object.freeze({
+  CREATE: 'create',
+  MODEL_HISTORY: 'modelHistory',
+  EXPORT: 'export',
+  IMPORT: 'import',
+});
+
+// ─── 3. List Row Actions (SmartTableSection Table Rows) ───────────────────────
+export const LIST_ACTIONS = Object.freeze({
+  VIEW: 'view',
+  EDIT: 'edit',
+  DELETE: 'delete',
+  HISTORY: 'history',
+  CLONE: 'clone',
+});
+
+// ─── 4. Details Page Actions (CrudDetailsPage Header & Menus) ────────────────
+export const DETAILS_ACTIONS = Object.freeze({
+  // Dropdown / Standard CRUD
+  EDIT: 'edit',
+  DELETE: 'delete',
+  HISTORY: 'history',
+
+  // Primary Workflow
+  SUBMIT: 'submit',
+  APPROVE: 'approve',
+  REJECT: 'reject',
+  MARK_AS_PAID: 'mark_as_paid',
+  DISBURSE: 'disburse',
+  PUBLISH: 'publish',
+
+  // Secondary Workflow
+  CANCEL: 'cancel',
+  REVERSE: 'reverse',
+
+  // Exports
+  EXPORT_PDF: 'exportPdf',
+  EXPORT_EXCEL: 'exportExcel',
+});
+
+// ─── Unified Namespace ───────────────────────────────────────────────────────
+export const ACTIONS = Object.freeze({
+  PERMISSIONS,
+  HEADER: HEADER_ACTIONS,
+  LIST: LIST_ACTIONS,
+  DETAILS: DETAILS_ACTIONS,
+});
+
+export default ACTIONS;
