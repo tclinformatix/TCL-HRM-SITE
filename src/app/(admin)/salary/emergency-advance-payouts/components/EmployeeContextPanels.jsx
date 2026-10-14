@@ -5,6 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
+import { isSinglePeriod } from '@/components/payroll/advance/recoveryPlan';
 
 const Line = ({ label, children }) => (
     <div className="d-flex justify-content-between gap-2 py-1 border-bottom border-light fs-13">
@@ -79,7 +80,9 @@ const EmployeeContextPanels = ({ context, loading }) => {
                         </Line>
                         <Line label="Recovery">
                             {advance
-                                ? `${advance.recovery_installments} × ${formatCurrency(advance.installment_amount)} from ${advance.recovery_period_name || '—'}`
+                                ? (isSinglePeriod(advance)
+                                    ? `In full from ${advance.recovery_period_name || '—'}`
+                                    : `${advance.recovery_installments} × ${formatCurrency(advance.installment_amount)} from ${advance.recovery_period_name || '—'}`)
                                 : null}
                         </Line>
                         <Line label="Recovered">{formatCurrency(advance?.total_recovered)}</Line>

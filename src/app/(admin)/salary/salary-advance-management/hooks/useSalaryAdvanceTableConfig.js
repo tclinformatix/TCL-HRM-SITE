@@ -3,6 +3,7 @@ import { ProgressBar } from 'react-bootstrap';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
+import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
 
 export const useSalaryAdvanceTableConfig = ({
     onView,
@@ -44,16 +45,18 @@ export const useSalaryAdvanceTableConfig = ({
                     <div>
                         <div className="fw-medium text-dark">{row.recovery_period_name}</div>
                         <small className="text-muted">
-                            {formatCurrency(row.installment_amount)} per installment
+                            {isSinglePeriod(row)
+                                ? 'Repaid in full from this salary'
+                                : `${formatCurrency(row.installment_amount)} per installment`}
                         </small>
                     </div>
                 ),
             },
             {
                 key: 'recovery_installments',
-                label: 'Installments',
+                label: 'Recovery',
                 align: 'center',
-                render: (val) => val || '0',
+                render: (val, row) => recoveryPlanLabel(row),
             },
             {
                 key: 'recovery_status',

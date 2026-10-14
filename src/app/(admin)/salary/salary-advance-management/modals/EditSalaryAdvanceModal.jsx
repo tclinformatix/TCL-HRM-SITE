@@ -1,13 +1,16 @@
 
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Form, InputGroup, Alert } from 'react-bootstrap';
+import { Row, Col, Form, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import EarlyPayoutEligibleNotice from '@/components/payroll/EarlyPayoutEligibleNotice';
+import AdvanceFormLayout, { AdvanceLimitAside } from '@/components/payroll/advance/AdvanceFormLayout';
+import AdvanceAmountField from '@/components/payroll/advance/AdvanceAmountField';
+import useAdvanceHeadroom from '@/components/payroll/advance/useAdvanceHeadroom';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const EditSalaryAdvanceModal = ({
     show,
@@ -65,10 +68,24 @@ const EditSalaryAdvanceModal = ({
     );
     const approvedPayrollRunId = formData.employee ? selectedPeriod?.approved_payroll_run_id : null;
 
+    // This advance's own amount is excluded, so editing it does not count against itself.
+    const headroomState = useAdvanceHeadroom({
+        fetcher: ({ employee, period, exclude }) => salaryAdvanceApi.getAdvanceHeadroom({
+            employeeId: employee, recoveryStartPeriod: period, excludeAdvance: exclude,
+        }),
+        params: { employee: formData.employee, period: formData.recovery_start_period, exclude: record?.id },
+        enabled: show && Boolean(formData.employee && formData.recovery_start_period),
+    });
+    const headroom = headroomState.data?.headroom;
+    const maxRequestable = headroom ? Number(headroom.max_requestable) : null;
+    const overCap = maxRequestable !== null && Number(formData.advance_amount || 0) > maxRequestable;
+    const periodBlocked = Boolean(headroomState.data) && !headroom;
+    const legacyInstallments = Number(record?.recovery_installments || 1) > 1;
+
     const buildEarlyPayoutHref = () => {
         const params = new URLSearchParams();
         if (preselectedCompany) params.set('company', preselectedCompany);
-        params.set('early_payout_run', approvedPayrollRunId);
+        params.set('early_payout_run', approvedPayrollRunId || headroomState.data?.projection?.payroll_run?.id || '');
         params.set('early_payout_employee', formData.employee);
         if (formData.reason?.trim()) params.set('early_payout_reason', formData.reason.trim());
         if (formData.remarks?.trim()) params.set('early_payout_remarks', formData.remarks.trim());
@@ -106,37 +123,41 @@ const EditSalaryAdvanceModal = ({
         }));
     };
 
-    const calculateInstallmentAmount = () => {
-        if (formData.advance_amount && formData.recovery_installments) {
-            const amt = parseFloat(formData.advance_amount);
-            const inst = parseInt(formData.recovery_installments);
-            if (!isNaN(amt) && !isNaN(inst) && inst > 0) {
-                return (amt / inst).toFixed(2);
-            }
-        }
-        return '0.00';
-    };
-
     const handleSubmit = (e) => {
         if (e && e.preventDefault) e.preventDefault();
-        if (approvedPayrollRunId) return;
-        onSubmit(formData);
+        if (approvedPayrollRunId || periodBlocked || overCap) return;
+        // Repaid in full from one period's salary; the server accepts nothing else.
+        onSubmit({ ...formData, recovery_installments: 1 });
     };
 
-    const isSubmitDisabled = submitting || Boolean(approvedPayrollRunId) || !formData.advance_amount || !formData.recovery_start_period;
+    const isSubmitDisabled = submitting || Boolean(approvedPayrollRunId) || periodBlocked || overCap
+        || headroomState.loading || !formData.advance_amount || !formData.recovery_start_period;
 
     return (
         <AppModal
             show={show}
             onHide={onHide}
             title="Edit Salary Advance"
-            size="lg"
+            size="xl"
             onSubmit={handleSubmit}
             submitLabel={submitting ? "Updating..." : "Update Salary Advance"}
             submitting={submitting}
             submitDisabled={isSubmitDisabled}
         >
             <Form onSubmit={handleSubmit}>
+                <AdvanceFormLayout
+                    aside={(
+                        <AdvanceLimitAside
+                            ready={Boolean(formData.recovery_start_period)}
+                            prompt="Choose the pay period the advance is repaid from to see how much this employee can take."
+                            headroomState={headroomState}
+                            amount={formData.advance_amount}
+                            periodName={selectedPeriod?.period_name}
+                            approvedPayrollRunId={approvedPayrollRunId}
+                            earlyPayoutHref={buildEarlyPayoutHref()}
+                            subject="This employee is"
+                        />
+                    )}>
                 <Row className="g-3">
                     {companies.length > 0 && (
                         <Col md={12}>
@@ -162,23 +183,40 @@ const EditSalaryAdvanceModal = ({
                         </Form.Group>
                     </Col>
 
+                    {legacyInstallments && (
+                        <Col md={12}>
+                            <div className="rounded-3 border p-2 px-3 fs-13 d-flex align-items-start gap-2 bg-info-subtle border-info-subtle">
+                                <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-18 flex-shrink-0" />
+                                <span>
+                                    This draft was raised over {record.recovery_installments} instalments. Advances are now
+                                    repaid in full from one pay period&apos;s salary — saving switches it to that.
+                                </span>
+                            </div>
+                        </Col>
+                    )}
+
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label>Advance Amount <span className="text-danger">*</span></Form.Label>
-                            <InputGroup>
-                                <InputGroup.Text>৳</InputGroup.Text>
-                                <Form.Control
-                                    type="number"
-                                    step="0.01"
-                                    name="advance_amount"
-                                    value={formData.advance_amount}
-                                    onChange={handleFormChange}
-                                    required
-                                />
-                            </InputGroup>
-                            {formErrors.advance_amount && (
+                            <Form.Label>Repaid From (Pay Period) <span className="text-danger">*</span></Form.Label>
+                            <UniversalSearchableDropdown
+                                options={payPeriodField?.options || []}
+                                value={formData.recovery_start_period}
+                                onChange={(e) => {
+                                    setFormData(prev => ({
+                                        ...prev,
+                                        recovery_start_period: e.target.value
+                                    }));
+                                    handleFilterChange('pay_period_id', e.target.value);
+                                }}
+                                placeholder={payPeriodField?.loading ? "Loading Pay Periods..." : "Select Pay Period"}
+                                name="recovery_start_period"
+                                showIcon={false}
+                                disabled={payPeriodField?.loading}
+                                isInvalid={!!formErrors.recovery_start_period}
+                            />
+                            {formErrors.recovery_start_period && (
                                 <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.advance_amount[0]}</small>
+                                    <small>{formErrors.recovery_start_period[0]}</small>
                                 </Alert>
                             )}
                         </Form.Group>
@@ -206,73 +244,23 @@ const EditSalaryAdvanceModal = ({
                         </Form.Group>
                     </Col>
 
-                    <Col md={6}>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Recovery Start Period <span className="text-danger">*</span></Form.Label>
-                            <UniversalSearchableDropdown
-                                options={payPeriodField?.options || []}
-                                value={formData.recovery_start_period}
-                                onChange={(e) => {
-                                    setFormData(prev => ({
-                                        ...prev,
-                                        recovery_start_period: e.target.value
-                                    }));
-                                    handleFilterChange('pay_period_id', e.target.value);
-                                }}
-                                placeholder={payPeriodField?.loading ? "Loading Pay Periods..." : "Select Pay Period"}
-                                name="recovery_start_period"
-                                showIcon={false}
-                                disabled={payPeriodField?.loading}
-                                isInvalid={!!formErrors.recovery_start_period}
-                            />
-                            {formErrors.recovery_start_period && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.recovery_start_period[0]}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
+                    <Col md={12}>
+                        <AdvanceAmountField
+                            value={formData.advance_amount}
+                            onChange={handleFormChange}
+                            maxRequestable={maxRequestable}
+                            bindingConstraint={headroom?.binding_constraint}
+                            serverError={formErrors.advance_amount}
+                            disabled={Boolean(approvedPayrollRunId) || periodBlocked}
+                        />
                     </Col>
-
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Recovery Installments <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="number"
-                                min="1"
-                                name="recovery_installments"
-                                value={formData.recovery_installments}
-                                onChange={handleFormChange}
-                                required
-                            />
-                            {formData.advance_amount && formData.recovery_installments && (
-                                <Form.Text className="text-muted fw-bold">
-                                    Installment Amount: ৳{calculateInstallmentAmount()}
-                                </Form.Text>
-                            )}
-                            {formErrors.recovery_installments && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.recovery_installments[0]}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    {approvedPayrollRunId && (
-                        <Col md={12}>
-                            <EarlyPayoutEligibleNotice
-                                periodName={selectedPeriod?.period_name}
-                                href={buildEarlyPayoutHref()}
-                                subject="This employee is"
-                            />
-                        </Col>
-                    )}
 
                     <Col md={12}>
                         <Form.Group>
                             <Form.Label>Reason for Advance</Form.Label>
                             <Form.Control
                                 as="textarea"
-                                rows={3}
+                                rows={2}
                                 name="reason"
                                 value={formData.reason}
                                 onChange={handleFormChange}
@@ -295,6 +283,7 @@ const EditSalaryAdvanceModal = ({
                         </Form.Group>
                     </Col>
                 </Row>
+                </AdvanceFormLayout>
             </Form>
         </AppModal>
     );

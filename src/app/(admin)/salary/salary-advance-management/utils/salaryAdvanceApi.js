@@ -32,6 +32,19 @@ export const salaryAdvanceApi = {
         return handleApiError(response);
     },
 
+    /** The basic-salary / projected-net-pay caps for `employeeId` against a period. */
+    getAdvanceHeadroom: async ({ employeeId, recoveryStartPeriod, excludeAdvance } = {}) => {
+        const queryParams = new URLSearchParams();
+        queryParams.append('employee', employeeId);
+        queryParams.append('recovery_start_period', recoveryStartPeriod);
+        if (excludeAdvance) queryParams.append('exclude_advance', excludeAdvance);
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-advances/advance-headroom/?${queryParams.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
     /**
      * Not-migrated Emergency Advance records the create modal can import.
      * Importing one sends `source_emergency_record` with the create payload.

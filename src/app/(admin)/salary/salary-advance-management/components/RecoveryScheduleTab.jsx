@@ -5,6 +5,7 @@ import { Badge, Col, ProgressBar, Row, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import VoucherLink from '@/components/accounting/VoucherLink'
 import { formatCurrency } from '@/utils/numberFormatter'
+import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
 
 /**
  * RecoveryScheduleTab — the full recovery schedule for one salary advance:
@@ -70,7 +71,7 @@ const RecoveryScheduleTab = ({ advance, breakdown = [], loading = false, company
           <SummaryTile
             label="Advance Amount"
             value={formatCurrency(taken)}
-            sub={`${advance?.recovery_installments || 0} installments`}
+            sub={isSinglePeriod(advance) ? 'repaid from one salary' : recoveryPlanLabel(advance)}
           />
         </Col>
         <Col md={4}>
@@ -86,7 +87,11 @@ const RecoveryScheduleTab = ({ advance, breakdown = [], loading = false, company
             label="Remaining Balance"
             value={formatCurrency(remaining)}
             variant={remaining > 0 ? 'danger' : 'success'}
-            sub={remaining > 0 ? `${formatCurrency(advance?.installment_amount)} per period` : 'Fully recovered'}
+            sub={remaining <= 0
+              ? 'Fully recovered'
+              : isSinglePeriod(advance)
+                ? `in full from ${advance?.recovery_period_name || 'its period'}`
+                : `${formatCurrency(advance?.installment_amount)} per period`}
           />
         </Col>
       </Row>
