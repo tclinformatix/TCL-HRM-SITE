@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
-import { Card, CardBody, Spinner } from 'react-bootstrap';
+import { Card, CardBody, Spinner, Dropdown, Form } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -20,7 +20,8 @@ import TableSearch from '@/components/table/TableSearch';
 import { fuzzyFilter } from '@/utils/fuzzySearch';
 import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
-import { mergeDeductionOrder, orderWithinFamily, orderCarriedForward, carriedToNextPeriod } from '../../utils/deductionOrder';
+import { carriedToNextPeriod } from '../../utils/deductionOrder';
+import { buildDynamicKeys } from '../../utils/recordDynamicKeys';
 import { BreakdownModal } from '../../modals/BreakdownModal';
 import LineItemsModal from '../../modals/LineItemsModal';
 import OutstandingItemsModal from '../../modals/OutstandingItemsModal';
@@ -34,6 +35,26 @@ import { buildSummaryBreakdown } from '../../utils/summaryBreakdown';
 import * as XLSX from 'xlsx';
 import BulkUploadModal from '@/components/ui/BulkUploadModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+
+// Columns the user has hidden on the sheet, remembered per browser. The Employee Details
+// columns stay put: the sticky-column classes are assigned by position (first three).
+const HIDDEN_COLUMNS_STORAGE_KEY = 'payrollSpreadsheetHiddenColumns';
+const LOCKED_COLUMN_CATEGORIES = ['frozen_info'];
+
+const CATEGORY_LABELS = {
+    frozen_info: 'Employee Details',
+    info: 'General Information',
+    attendance: 'Attendance',
+    leave: 'Leave',
+    allowance: 'Allowances & Benefits (৳)',
+    attendance_deductions: 'Attendance Deductions (৳)',
+    arrears_owed: 'Outstanding Brought Forward (৳)',
+    other_deductions: 'Other Deductions (৳)',
+    // What this month is handing to the next one. It used to read
+    // "Outstanding This Month", which said the opposite: the shortfall is
+    // not owed in the month it arises, it is owed in the month after.
+    outstanding_this_month: 'Carried to Next Period (৳)'
+};
 
 const PayrollRunRecordsPage = () => {
     const params = useParams();
@@ -102,6 +123,33 @@ const PayrollRunRecordsPage = () => {
     const [saving, setSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedLocation, setSelectedLocation] = useState('');
+    const [hiddenColumns, setHiddenColumns] = useState([]);
+
+    useEffect(() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem(HIDDEN_COLUMNS_STORAGE_KEY) || '[]');
+            if (Array.isArray(saved)) setHiddenColumns(saved);
+        } catch {
+            // Storage unavailable or corrupt — show every column.
+        }
+    }, []);
+
+    const updateHiddenColumns = useCallback((next) => {
+        setHiddenColumns(next);
+        try {
+            localStorage.setItem(HIDDEN_COLUMNS_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+            // Not persisted; the choice still applies for this visit.
+        }
+    }, []);
+
+    const toggleColumn = useCallback((key) => {
+        updateHiddenColumns(
+            hiddenColumns.includes(key)
+                ? hiddenColumns.filter((k) => k !== key)
+                : [...hiddenColumns, key]
+        );
+    }, [hiddenColumns, updateHiddenColumns]);
     const [history, setHistory] = useState([]);
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [showChangesPanel, setShowChangesPanel] = useState(false);
@@ -838,7 +886,9 @@ const PayrollRunRecordsPage = () => {
         // The payroll location (salary, else working) — the same one bank advice and the
         // reports group by, so a location's head count here matches theirs.
         excelData.forEach(r => {
-            const location = r.employee_payroll_location || r.employee_working_location;
+            // Snapshotted on the record — no fallback to the employee's live working
+            // location, which would move past runs whenever someone is transferred.
+            const location = r.employee_payroll_location;
             if (location) {
                 locationsSet.add(location);
             }
@@ -856,7 +906,7 @@ const PayrollRunRecordsPage = () => {
     const filteredRecords = useMemo(() => {
         let rows = excelData;
         if (selectedLocation) {
-            rows = rows.filter(r => (r.employee_payroll_location || r.employee_working_location) === selectedLocation);
+            rows = rows.filter(r => r.employee_payroll_location === selectedLocation);
         }
         // The sheet holds the whole run for editing, so it is searched here — with the same
         // typo-tolerant rules the server uses ("toton" finds Tutan).
@@ -876,74 +926,10 @@ const PayrollRunRecordsPage = () => {
     const canDisburse = isApproved && disbursementCan.markAsPay;
 
     // Extract unique dynamic keys from original records to build the columns
-    const dynamicKeys = useMemo(() => {
-        const allowanceKeys = new Set();
-        const overtimeKeys = new Set();
-        const bonusKeys = new Set();
-        const attendanceDeductionKeys = new Set(['Absent Deduction', 'Late Deduction']);
-        const taxKeys = new Set();
-        const loanKeys = new Set();
-        const advanceKeys = new Set();
-        const outstandingKeys = new Set();
-        const leaveKeys = new Set();
-        const remainingTaxKeys = new Set();
-        const regularDeductionKeys = new Set();
-        const outstandingDeductionKeys = new Set();
-        const arrearsOwedKeys = new Set();
-
-        records.forEach(r => {
-            Object.keys(r.allowances || {}).forEach(k => allowanceKeys.add(k));
-            Object.keys(r.overtime || {}).forEach(k => overtimeKeys.add(k));
-            Object.keys(r.bonuses || {}).forEach(k => bonusKeys.add(k));
-            Object.keys(r.attendance_deductions || {}).forEach(k => attendanceDeductionKeys.add(k));
-            Object.keys(r.original_attendance_deductions || {}).forEach(k => attendanceDeductionKeys.add(k));
-            Object.keys(r.tax_deductions || {}).forEach(k => taxKeys.add(k));
-            Object.keys(r.original_tax_deductions || {}).forEach(k => taxKeys.add(k));
-            Object.keys(r.loan_deductions || {}).forEach(k => loanKeys.add(k));
-            Object.keys(r.original_loan_deductions || {}).forEach(k => loanKeys.add(k));
-            Object.keys(r.advance_deductions || {}).forEach(k => advanceKeys.add(k));
-            Object.keys(r.original_advance_deductions || {}).forEach(k => advanceKeys.add(k));
-            // Everything handed to the next period, which includes arrears brought in and
-            // only part-paid. Keyed off the stored field alone, a month that billed nothing
-            // new and cleared part of an arrear produced no carry-forward column at all.
-            Object.keys(carriedToNextPeriod(r)).forEach(k => outstandingKeys.add(k));
-            Object.keys(r.original_outstanding_deductions_for_current_month || {}).forEach(k => outstandingKeys.add(k));
-            Object.keys(r.leave || {}).forEach(k => leaveKeys.add(k));
-            Object.keys(r.remaining_amount_after_company_tax_policy || {}).forEach(k => remainingTaxKeys.add(k));
-            Object.keys(r.regular_deductions || {}).forEach(k => regularDeductionKeys.add(k));
-            Object.keys(r.original_regular_deductions || {}).forEach(k => regularDeductionKeys.add(k));
-            Object.keys(r.outstanding_deductions || {}).forEach(k => outstandingDeductionKeys.add(k));
-            Object.keys(r.arrears_owed_at_period_start || {}).forEach(k => arrearsOwedKeys.add(k));
-        });
-
-        // The deduction columns are ordered by what the backend reports, not by the order
-        // the keys came out of the JSON. Postgres stores those blobs as jsonb, which sorts
-        // keys by length and then bytes — so without this the deduction columns appear in
-        // an order nobody chose and which can differ between records. See
-        // utils/deductionOrder.js.
-        const order = mergeDeductionOrder(records);
-
-        return {
-            allowances: Array.from(allowanceKeys),
-            overtime: Array.from(overtimeKeys),
-            bonuses: Array.from(bonusKeys),
-            attendanceDeductions: orderWithinFamily(Array.from(attendanceDeductionKeys), order.attendance_deductions),
-            taxDeductions: orderWithinFamily(Array.from(taxKeys), order.tax_deductions),
-            loanDeductions: orderWithinFamily(Array.from(loanKeys), order.loan_deductions),
-            advanceDeductions: orderWithinFamily(Array.from(advanceKeys), order.advance_deductions),
-            outstandingDeductionsCurrentMonth: orderCarriedForward(Array.from(outstandingKeys), order),
-            leave: Array.from(leaveKeys),
-            remainingTax: Array.from(remainingTaxKeys),
-            regularDeductions: orderWithinFamily(Array.from(regularDeductionKeys), order.regular_deductions),
-            outstandingDeductions: orderWithinFamily(Array.from(outstandingDeductionKeys), order.outstanding_deductions),
-            // Same keys the carried-forward columns use, so they order the same way:
-            // "Outstanding X" belongs beside wherever X sits in the deduction order.
-            arrearsOwed: orderCarriedForward(Array.from(arrearsOwedKeys), order)
-        };
-    }, [records]);
+    const dynamicKeys = useMemo(() => buildDynamicKeys(records), [records]);
 
     // Resolve column layout dynamically from the spreadsheet hook configuration
-    const columns = usePayrollSpreadsheetConfig(dynamicKeys, {
+    const allColumns = usePayrollSpreadsheetConfig(dynamicKeys, {
         isApproved,
         formatOvertimeHours,
         handleShowOutstandingItems,
@@ -960,6 +946,90 @@ const PayrollRunRecordsPage = () => {
         isCalculating
     });
 
+    // Everything below — headers, cells, keyboard navigation — works off the visible set.
+    const columns = useMemo(
+        () => allColumns.filter((col) => !hiddenColumns.includes(col.key)),
+        [allColumns, hiddenColumns]
+    );
+
+    // The column picker lists hideable columns under the same groups as the header row.
+    const columnPickerGroups = useMemo(() => {
+        const groups = [];
+        allColumns.forEach((col) => {
+            if (LOCKED_COLUMN_CATEGORIES.includes(col.category)) return;
+            const label = col.rowSpan === 2 ? col.header : (CATEGORY_LABELS[col.category] || col.category);
+            let group = groups[groups.length - 1];
+            if (!group || group.label !== label) {
+                group = { label, columns: [] };
+                groups.push(group);
+            }
+            group.columns.push(col);
+        });
+        return groups;
+    }, [allColumns]);
+    const hiddenColumnCount = allColumns.filter((col) => hiddenColumns.includes(col.key)).length;
+
+    // Excel-style unhide markers: each run of hidden columns is pinned to the visible
+    // header right after it (or, for a trailing run, to the last visible header).
+    const hiddenRunsByKey = useMemo(() => {
+        const runs = {};
+        let pending = [];
+        let lastVisibleKey = null;
+        allColumns.forEach((col) => {
+            if (hiddenColumns.includes(col.key)) {
+                pending.push(col);
+                return;
+            }
+            if (pending.length) runs[col.key] = { before: pending };
+            pending = [];
+            lastVisibleKey = col.key;
+        });
+        if (pending.length && lastVisibleKey) {
+            runs[lastVisibleKey] = { ...runs[lastVisibleKey], after: pending };
+        }
+        return runs;
+    }, [allColumns, hiddenColumns]);
+
+    const unhideColumns = useCallback((cols) => {
+        const keys = cols.map((c) => c.key);
+        updateHiddenColumns(hiddenColumns.filter((k) => !keys.includes(k)));
+    }, [hiddenColumns, updateHiddenColumns]);
+
+    // Hover-to-hide button plus any unhide markers, rendered inside a header cell.
+    const renderHeaderControls = (colKey, category) => {
+        const runs = hiddenRunsByKey[colKey] || {};
+        const marker = (cols, side) => (
+            <button
+                type="button"
+                className={`col-unhide-marker ${side}`}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    unhideColumns(cols);
+                }}
+                title={`Unhide: ${cols.map((c) => c.header).join(', ')}`}
+            />
+        );
+        return (
+            <>
+                {runs.before && marker(runs.before, 'before')}
+                {runs.after && marker(runs.after, 'after')}
+                {!LOCKED_COLUMN_CATEGORIES.includes(category) && (
+                    <button
+                        type="button"
+                        className="col-hide-btn"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            toggleColumn(colKey);
+                        }}
+                        title="Hide column"
+                    >
+                        <IconifyIcon icon="solar:eye-closed-broken" width="13" height="13" />
+                    </button>
+                )}
+            </>
+        );
+    };
+
     // Build two-row category header groups
     const categoryHeaders = useMemo(() => {
         if (!columns || columns.length === 0) return [];
@@ -974,6 +1044,7 @@ const PayrollRunRecordsPage = () => {
                     colSpan: 1,
                     rowSpan: 2,
                     label: col.header,
+                    colKey: col.key,
                     isSticky: col.isSticky,
                     stickyClass: col.key === 'serial' ? 'sticky-th-1' : (col.key === 'employee_id' ? 'sticky-th-2' : '')
                 });
@@ -986,26 +1057,11 @@ const PayrollRunRecordsPage = () => {
                     j++;
                 }
 
-                const categoryLabels = {
-                    frozen_info: 'Employee Details',
-                    info: 'General Information',
-                    attendance: 'Attendance',
-                    leave: 'Leave',
-                    allowance: 'Allowances & Benefits (৳)',
-                    attendance_deductions: 'Attendance Deductions (৳)',
-                    arrears_owed: 'Outstanding Brought Forward (৳)',
-                    other_deductions: 'Other Deductions (৳)',
-                    // What this month is handing to the next one. It used to read
-                    // "Outstanding This Month", which said the opposite: the shortfall is
-                    // not owed in the month it arises, it is owed in the month after.
-                    outstanding_this_month: 'Carried to Next Period (৳)'
-                };
-
                 groups.push({
                     category: col.category,
                     colSpan,
                     rowSpan: 1,
-                    label: categoryLabels[col.category] || col.category,
+                    label: CATEGORY_LABELS[col.category] || col.category,
                     isSticky: col.isSticky,
                     stickyClass: col.category === 'frozen_info' ? 'sticky-hdr-group-1' : ''
                 });
@@ -1769,7 +1825,7 @@ const PayrollRunRecordsPage = () => {
             r.employee_name || '—',
             r.employee_department || '—',
             r.employee_designation || '—',
-            r.employee_payroll_location || r.employee_working_location || '—',
+            r.employee_payroll_location || '—',
             r.employee_joining_date || '—',
             parseFloat(r.base_salary) || 0,
             r.total_days_in_the_month ?? 0,
@@ -1908,6 +1964,53 @@ const PayrollRunRecordsPage = () => {
                         padding: 10px 12px;
                         white-space: nowrap;
                         z-index: 10;
+                    }
+                    /* Excel-style column hiding: eye button on header hover, double-line unhide marker */
+                    /* Reserve a gutter on the right so the eye never sits on the header text */
+                    .excel-table thead tr th.th-hideable.th-hideable {
+                        padding-right: 24px !important;
+                    }
+                    .excel-table th .col-hide-btn {
+                        position: absolute;
+                        top: 50%;
+                        right: 4px;
+                        transform: translateY(-50%);
+                        opacity: 0;
+                        border: 0;
+                        background: transparent;
+                        padding: 0 2px;
+                        line-height: 1;
+                        color: #6c757d;
+                        cursor: pointer;
+                        transition: opacity 0.12s;
+                    }
+                    .excel-table th:hover .col-hide-btn {
+                        opacity: 1;
+                    }
+                    .excel-table th .col-hide-btn:hover {
+                        color: #dc3545;
+                    }
+                    .excel-table th .col-unhide-marker {
+                        position: absolute;
+                        top: 0;
+                        bottom: 0;
+                        width: 6px;
+                        padding: 0;
+                        border: 0;
+                        background: transparent;
+                        cursor: pointer;
+                        z-index: 1;
+                    }
+                    .excel-table th .col-unhide-marker.before {
+                        left: 0;
+                        border-left: 3px double #0d6efd;
+                    }
+                    .excel-table th .col-unhide-marker.after {
+                        right: 0;
+                        border-right: 3px double #0d6efd;
+                    }
+                    .excel-table th .col-unhide-marker:hover {
+                        background: rgba(13, 110, 253, 0.15);
                     }
                     /* Top section accent borders and pastel tints for logical category grouping */
                     .excel-table th.hdr-frozen_info,
@@ -2686,6 +2789,51 @@ const PayrollRunRecordsPage = () => {
                             </div>
                         )}
 
+                        {/* Fixed label so the toolbar keeps its geometry; the variant flags hidden columns. */}
+                        <Dropdown autoClose="outside" align="end" className="flex-shrink-0">
+                            <Dropdown.Toggle
+                                variant={hiddenColumnCount > 0 ? 'primary' : 'outline-secondary'}
+                                size="sm"
+                                title={hiddenColumnCount > 0 ? `${hiddenColumnCount} column(s) hidden` : 'Show or hide columns'}
+                            >
+                                <IconifyIcon icon="solar:eye-closed-broken" className="me-1" />
+                                Columns
+                            </Dropdown.Toggle>
+                            <Dropdown.Menu style={{ minWidth: '260px', maxHeight: '420px', overflowY: 'auto' }}>
+                                <div className="d-flex justify-content-between align-items-center px-3 pb-2 border-bottom">
+                                    <small className="text-muted fw-medium">
+                                        Show columns{hiddenColumnCount > 0 ? ` (${hiddenColumnCount} hidden)` : ''}
+                                    </small>
+                                    <button
+                                        type="button"
+                                        className="btn btn-link btn-sm p-0"
+                                        disabled={hiddenColumnCount === 0}
+                                        onClick={() => updateHiddenColumns([])}
+                                    >
+                                        Show all
+                                    </button>
+                                </div>
+                                {columnPickerGroups.map((group, gIdx) => (
+                                    <div key={`${group.label}-${gIdx}`} className="px-3 pt-2">
+                                        <div className="text-uppercase text-muted fw-semibold mb-1" style={{ fontSize: '10px', letterSpacing: '0.05em' }}>
+                                            {group.label}
+                                        </div>
+                                        {group.columns.map((col) => (
+                                            <Form.Check
+                                                key={col.key}
+                                                type="checkbox"
+                                                id={`sheet-col-${col.key}`}
+                                                label={col.header}
+                                                checked={!hiddenColumns.includes(col.key)}
+                                                onChange={() => toggleColumn(col.key)}
+                                                className="mb-1 small"
+                                            />
+                                        ))}
+                                    </div>
+                                ))}
+                            </Dropdown.Menu>
+                        </Dropdown>
+
                         {canAddEmployees && (
                             <AppButton
                                 variant="outline-primary"
@@ -2806,7 +2954,7 @@ const PayrollRunRecordsPage = () => {
                                                 key={`cat-${idx}`}
                                                 colSpan={grp.colSpan}
                                                 rowSpan={grp.rowSpan}
-                                                className={`hdr-${grp.category} ${stickyClass} text-center fw-bold ${grp.rowSpan === 2 ? 'row1-rowspan-header' : 'row1-colspan-header'}`}
+                                                className={`hdr-${grp.category} ${stickyClass} text-center fw-bold ${grp.rowSpan === 2 ? 'row1-rowspan-header' : 'row1-colspan-header'} ${grp.colKey && !LOCKED_COLUMN_CATEGORIES.includes(grp.category) ? 'th-hideable' : ''}`}
                                                 style={{
                                                     borderBottom: grp.rowSpan === 2 ? '2px solid #dee2e6' : '1px solid rgba(0,0,0,0.1)',
                                                     borderRight: '1px solid #dee2e6',
@@ -2818,6 +2966,7 @@ const PayrollRunRecordsPage = () => {
                                                 }}
                                             >
                                                 {grp.label}
+                                                {grp.colKey && renderHeaderControls(grp.colKey, grp.category)}
                                             </th>
                                         );
                                     })}
@@ -2831,10 +2980,11 @@ const PayrollRunRecordsPage = () => {
                                         return (
                                             <th
                                                 key={col.key}
-                                                className={`hdr-${col.category} ${stickyClass}`}
+                                                className={`hdr-${col.category} ${stickyClass} ${LOCKED_COLUMN_CATEGORIES.includes(col.category) ? '' : 'th-hideable'}`}
                                                 style={col.minWidth ? { minWidth: col.minWidth } : undefined}
                                             >
                                                 {col.header}
+                                                {renderHeaderControls(col.key, col.category)}
                                             </th>
                                         );
                                     })}

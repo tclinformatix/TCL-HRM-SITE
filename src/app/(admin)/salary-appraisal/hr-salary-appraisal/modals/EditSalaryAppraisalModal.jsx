@@ -15,12 +15,6 @@ const formatCurrency = (amount) => {
     return `৳${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-const getTodayDateString = () => {
-    const d = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
-
 const EditSalaryAppraisalModal = ({
     show,
     onHide,
@@ -28,7 +22,6 @@ const EditSalaryAppraisalModal = ({
     record,
     submitting = false,
 }) => {
-    const todayStr = useMemo(() => getTodayDateString(), []);
     const companyId = record?.company_details?.id;
 
     // Form fields
@@ -451,7 +444,6 @@ const EditSalaryAppraisalModal = ({
                         <UniversalDatePicker
                             label="Effective From"
                             required
-                            min={todayStr}
                             value={effectiveFrom}
                             onChange={(e) => {
                                 const val = e?.target ? e.target.value : e;
@@ -465,7 +457,7 @@ const EditSalaryAppraisalModal = ({
                     <Col md={6}>
                         <UniversalDatePicker
                             label="Effective To"
-                            min={effectiveFrom || todayStr}
+                            min={effectiveFrom || undefined}
                             value={effectiveTo}
                             onChange={(e) => {
                                 const val = e?.target ? e.target.value : e;

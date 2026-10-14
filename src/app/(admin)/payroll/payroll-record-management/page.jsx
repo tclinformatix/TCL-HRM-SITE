@@ -1386,7 +1386,7 @@ const PayrollRecordManagementPage = () => {
                                             }}>
                                                 <tr>
                                                     <th style={{ minWidth: '150px', position: 'sticky', left: 0, backgroundColor: 'var(--bs-table-bg)', zIndex: 11 }}>Employee</th>
-                                                    <th style={{ minWidth: '150px' }}>Location</th>
+                                                    <th style={{ minWidth: '150px' }}>Salary Location</th>
                                                     <th style={{ minWidth: '120px' }}>Department</th>
                                                     <th style={{ minWidth: '120px' }}>Designation</th>
                                                     <th style={{ minWidth: '120px', textAlign: 'right' }}>Gross Salary</th>
@@ -1416,7 +1416,7 @@ const PayrollRecordManagementPage = () => {
                                                             </div>
                                                             <small className="text-muted">ID: {record.employee_id_display}</small>
                                                         </td>
-                                                        <td>{record.employee_payroll_location || record.employee_working_location}</td>
+                                                        <td>{record.employee_payroll_location || '—'}</td>
                                                         <td>{record.employee_department || '-'}</td>
                                                         <td>{record.employee_designation || '-'}</td>
                                                         <td style={{ textAlign: 'right' }}>{formatCurrency(record.base_salary)}</td>

@@ -91,9 +91,11 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 // The location the employee is *paid* against — the backend resolves it as
                 // salary location falling back to working location, which is the same rule
                 // that decides which run they belong to. Filtering and bulk disbursement
-                // key off this value.
+                // key off this value. Frozen on the record when it is calculated, so it is
+                // read-only here: change the employee's salary location in Basic Information
+                // and recalculate the record to move it.
                 key: 'employee_location_short',
-                header: 'Location',
+                header: 'Salary Location',
                 category: 'info',
                 isStatic: true,
                 minWidth: 90,
@@ -113,7 +115,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             },
             {
                 key: 'employee_working_location',
-                header: 'Location',
+                header: 'Working Location',
                 category: 'info',
                 isStatic: true,
                 minWidth: 180,

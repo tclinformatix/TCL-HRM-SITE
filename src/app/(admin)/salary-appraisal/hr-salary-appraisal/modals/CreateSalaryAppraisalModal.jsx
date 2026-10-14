@@ -16,12 +16,6 @@ const formatCurrency = (amount) => {
     return `৳${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-const getTodayDateString = () => {
-    const d = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
-
 const CreateSalaryAppraisalModal = ({
     show,
     onHide,
@@ -31,8 +25,6 @@ const CreateSalaryAppraisalModal = ({
     appraisalTypes = { increment: 'INCREMENT', decrement: 'DECREMENT' },
     submitting = false,
 }) => {
-    const todayStr = useMemo(() => getTodayDateString(), []);
-
     // Form fields
     const [selectedCompany, setSelectedCompany] = useState(preselectedCompany || '');
     const [employeeId, setEmployeeId] = useState('');
@@ -538,7 +530,6 @@ const CreateSalaryAppraisalModal = ({
                         <UniversalDatePicker
                             label="Effective From"
                             required
-                            min={todayStr}
                             value={effectiveFrom}
                             onChange={(e) => {
                                 const val = e?.target ? e.target.value : e;
@@ -552,7 +543,7 @@ const CreateSalaryAppraisalModal = ({
                     <Col md={6}>
                         <UniversalDatePicker
                             label="Effective To"
-                            min={effectiveFrom || todayStr}
+                            min={effectiveFrom || undefined}
                             value={effectiveTo}
                             onChange={(e) => {
                                 const val = e?.target ? e.target.value : e;

@@ -29,9 +29,13 @@ export const APPRAISAL_TYPE_DROPDOWN_CONFIG = {
     isStatic: true,
 };
 
-export const APPROVAL_STATUS_DROPDOWN_CONFIG = {
+export const APPLIED_STATUS_DROPDOWN_CONFIG = {
     apiKey: 'static',
-    queryParamKey: 'approval_status',
-    label: 'Approval Status',
+    queryParamKey: 'is_applied',
+    label: 'Status',
     isStatic: true,
+    options: [
+        { value: 'true', label: 'Applied' },
+        { value: 'false', label: 'Scheduled' },
+    ],
 };

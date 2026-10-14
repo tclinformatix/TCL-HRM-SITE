@@ -143,7 +143,7 @@ export default function HrSalaryAppraisalDetailsPage() {
                 api={hrSalaryAppraisalApi}
                 modelName="Employee Salary Appraisal"
                 title={`${emp.employee_full_name || 'Employee'} (${emp.employee_id || '—'})`}
-                status={details.auto_created_approval_status || 'Pending'}
+                customStatus={details.is_applied ? 'applied' : 'scheduled'}
                 setIsEditing={editModal.show}
                 onDeleteSuccess={handleDeleteSuccess}
                 historyFetchData={() => hrSalaryAppraisalApi.getHistory(recordId)}
@@ -234,12 +234,7 @@ export default function HrSalaryAppraisalDetailsPage() {
                             <span className="text-muted fs-12 fw-medium d-block mb-1">Workflow Status</span>
                             <div className="d-flex align-items-center justify-content-between">
                                 <div className="d-flex align-items-center gap-2">
-                                    <StatusBadge value={details.auto_created_approval_status || 'Pending'} />
-                                    {details.is_applied && (
-                                        <Badge bg="soft-success" className="text-success border border-success border-opacity-25 fs-11">
-                                            Applied
-                                        </Badge>
-                                    )}
+                                    <StatusBadge value={details.is_applied ? 'applied' : 'scheduled'} />
                                 </div>
                                 <span className="avatar-sm rounded bg-info-subtle d-flex align-items-center justify-content-center">
                                     <IconifyIcon icon="solar:shield-check-broken" className="fs-20 text-info" />

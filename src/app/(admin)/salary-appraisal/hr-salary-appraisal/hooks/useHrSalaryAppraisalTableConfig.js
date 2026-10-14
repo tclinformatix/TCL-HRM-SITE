@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import StatusBadge from '@/components/ui/StatusBadge';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDateText from '@/utils/formatDateText';
 
@@ -162,7 +161,7 @@ export const useHrSalaryAppraisalTableConfig = ({
 
             {
                 key: 'is_applied',
-                label: 'Applied',
+                label: 'Status',
                 align: 'center',
                 headerClassName: 'text-center',
                 className: 'text-center',
@@ -174,19 +173,8 @@ export const useHrSalaryAppraisalTableConfig = ({
                                 : 'border-secondary border-opacity-25 text-secondary'
                             }`}
                     >
-                        {value ? 'Applied' : 'Pending'}
+                        {value ? 'Applied' : 'Scheduled'}
                     </Badge>
-                ),
-            },
-
-            {
-                key: 'auto_created_approval_status',
-                label: 'Status',
-                align: 'center',
-                headerClassName: 'text-center',
-                className: 'text-center',
-                render: (value, row) => (
-                    <StatusBadge value={value || row?.status || 'Pending'} />
                 ),
             },
 
