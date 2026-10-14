@@ -26,6 +26,9 @@ export const buildDynamicKeys = (records) => {
         Object.keys(r.bonuses || {}).forEach(k => bonusKeys.add(k));
         Object.keys(r.attendance_deductions || {}).forEach(k => attendanceDeductionKeys.add(k));
         Object.keys(r.original_attendance_deductions || {}).forEach(k => attendanceDeductionKeys.add(k));
+        // Earned pay keeps the unpaid days (Absent Deduction, ...) apart from the penalties,
+        // for information only. They are shown in the same attendance columns.
+        Object.keys(r.unpaid_attendance || {}).forEach(k => attendanceDeductionKeys.add(k));
         Object.keys(r.tax_deductions || {}).forEach(k => taxKeys.add(k));
         Object.keys(r.original_tax_deductions || {}).forEach(k => taxKeys.add(k));
         Object.keys(r.loan_deductions || {}).forEach(k => loanKeys.add(k));
@@ -56,7 +59,13 @@ export const buildDynamicKeys = (records) => {
         allowances: Array.from(allowanceKeys),
         overtime: Array.from(overtimeKeys),
         bonuses: Array.from(bonusKeys),
-        attendanceDeductions: orderWithinFamily(Array.from(attendanceDeductionKeys), order.attendance_deductions),
+        // Absent then Late first, as the sheet has always shown them; an EARNED run's line
+        // items rank only the penalties, so the unpaid days need the explicit lead.
+        attendanceDeductions: orderWithinFamily(
+            Array.from(attendanceDeductionKeys),
+            [...new Set(['Unpaid Days (Not Employed)', 'Absent Deduction', 'Late Deduction',
+                ...(order.attendance_deductions || [])])],
+        ),
         taxDeductions: orderWithinFamily(Array.from(taxKeys), order.tax_deductions),
         loanDeductions: orderWithinFamily(Array.from(loanKeys), order.loan_deductions),
         advanceDeductions: orderWithinFamily(Array.from(advanceKeys), order.advance_deductions),

@@ -37,6 +37,7 @@ import BulkUploadModal from '@/components/bulk/BulkUploadModal';
 import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { MONEY_FIELDS, roundIfMoney, roundTaka } from '../../utils/roundTaka';
+import { isEarnedBasis, recomputeEarnedPay } from '../../utils/earnedPay';
 
 // Columns the user has hidden on the sheet, remembered per browser. The Employee Details
 // columns stay put: the sticky-column classes are assigned by position (first three).
@@ -463,18 +464,43 @@ const PayrollRunRecordsPage = () => {
         // Carrying the server's values through unchanged is the honest thing to do: absent
         // and late are the only two counts editable on this sheet, so they are the only two
         // an edit can move.
-        updated.attendance_deductions = {
-            ...(updated.attendance_deductions || {}),
-            'Absent Deduction': absentDeduction,
-            'Late Deduction': lateDeduction
-        };
+        // Earned pay (salary_basis EARNED): Gross Pay is the daily rate x paid days, so
+        // absence is never deducted - it is unpaid salary, shown in `unpaid_attendance` -
+        // and only the late penalty stays in `attendance_deductions`. Priced exactly as
+        // the server does (`attendance_rules.earned_pay`), at a rate that follows an edited
+        // base salary, so the row reads the same before and after the save.
+        const earnedBasis = isEarnedBasis(updated);
+        let earnedBase = base;
+        if (earnedBasis) {
+            if (settings) {
+                const divisor = (settings.use_fixed_30_days ?? false)
+                    ? 30 : (parseFloat(updated.total_days_in_the_month) || 30);
+                updated.per_day_rate = divisor > 0 ? roundTaka(base / divisor) : 0;
+            }
+            const priced = recomputeEarnedPay(updated);
+            earnedBase = priced.earnedBase;
+            updated.earned_base_salary = earnedBase;
+            updated.unpaid_attendance = priced.unpaid;
+            // Unpaid days are never penalties: drop any that a fill-down or paste wrote
+            // into the deductions, so they cannot reach Total Income before the save.
+            const penalties = { ...(updated.attendance_deductions || {}) };
+            delete penalties['Absent Deduction'];
+            Object.keys(priced.unpaid).forEach((key) => { delete penalties[key]; });
+            updated.attendance_deductions = { ...penalties, 'Late Deduction': lateDeduction };
+        } else {
+            updated.attendance_deductions = {
+                ...(updated.attendance_deductions || {}),
+                'Absent Deduction': absentDeduction,
+                'Late Deduction': lateDeduction
+            };
+        }
 
         const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const totalRemainingTax = Object.values(updated.remaining_amount_after_company_tax_policy || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
 
-        const gross = base + totalAllowances + totalOvertime + totalBonuses + totalRemainingTax;
+        const gross = earnedBase + totalAllowances + totalOvertime + totalBonuses + totalRemainingTax;
         updated.gross_salary = gross.toFixed(2);
 
         // Every attendance key, not just the two modelled above — the server's
@@ -3001,7 +3027,7 @@ const PayrollRunRecordsPage = () => {
                                                         ? 'sticky-td-1'
                                                         : (colIdx === 1 ? 'sticky-td-2' : (colIdx === 2 ? 'sticky-td-3' : ''));
 
-                                                    if (col.isStatic) {
+                                                    if (col.isStatic || col.isStaticFor?.(r)) {
                                                         return (
                                                             <td
                                                                 key={col.key}

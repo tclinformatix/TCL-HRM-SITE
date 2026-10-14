@@ -3,6 +3,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Form } from 'react-bootstrap';
 import { carriedToNextPeriod } from '../utils/deductionOrder';
+import { isUnpaidAttendanceCell } from '../utils/earnedPay';
 
 const formatCellNumber = (amount) => {
     if (amount === undefined || amount === null || amount === '') return '0.00';
@@ -271,7 +272,11 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                     // 'unrecorded' attendance pay rule, which is at full pay unless
                     // somebody changed it — so the tooltip reports what this row actually
                     // shows rather than promising the salary is unaffected.
-                    const deducted = parseFloat(r.attendance_deductions?.['Unrecorded Deduction']) || 0;
+                    // Earned pay reports it as unpaid rather than deducted - same figure.
+                    const deducted = parseFloat(
+                        r.attendance_deductions?.['Unrecorded Deduction']
+                        ?? r.unpaid_attendance?.['Unrecorded Deduction'],
+                    ) || 0;
                     return total === 0 ? (
                         <span className="text-muted opacity-40">0</span>
                     ) : (
@@ -506,18 +511,36 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
         });
 
         // Dynamic Attendance Deductions (Editable, rowSpan: 1)
+        //
+        // On an earned-pay row (salary_basis EARNED) a cell other than a penalty is the
+        // unpaid salary for those days - read-only, muted, and never part of Total Income:
+        // Gross Pay already pays only the paid days. `isStaticFor` makes just that cell
+        // static; the same column stays editable on older full-salary rows.
         dynamicKeys.attendanceDeductions.forEach(k => {
             columns.push({
                 key: `att_deduction_${k}`,
                 header: k,
                 category: 'attendance_deductions',
                 isStatic: false,
+                isStaticFor: (r) => isUnpaidAttendanceCell(r, k),
                 field: 'attendance_deductions',
                 subkey: k,
                 inputType: 'number',
                 inputClass: 'excel-input-num',
                 minWidth: 120,
-                rowSpan: 1
+                rowSpan: 1,
+                alignClass: 'excel-num-cell-calc static-cell text-muted',
+                renderCell: (r) => {
+                    const amount = parseFloat(r.unpaid_attendance?.[k]) || 0;
+                    return (
+                        <span
+                            className={amount > 0 ? 'text-muted fst-italic' : 'text-muted opacity-40'}
+                            title="Not paid - shown for information. Gross Pay already pays only the paid days, so this is not deducted."
+                        >
+                            {formatCellNumber(amount)}
+                        </span>
+                    );
+                },
             });
         });
 
