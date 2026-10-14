@@ -17,7 +17,7 @@ bun.lockb
 *.config.mjs
 *.config.ts
 config.js
-!src/**/module.config.js
+!src/**/*.config.js
 .next/
 .idea/
 .vscode/

@@ -9,28 +9,48 @@ const TableSearch = React.forwardRef(({
   placeholder = 'Search...',
   disabled = false,
   width = 320,
+  height,
   bgClass = 'bg-light', // Kept for interface compatibility
   className = '',
   size = 'md',
   type = 'search',
+  style,
   ...props
 }, ref) => {
   const isSm = size === 'sm';
+  const isLg = size === 'lg';
+
+  const resolvedHeight = height !== undefined
+    ? (typeof height === 'number' ? `${height}px` : height)
+    : (isSm ? '32px' : isLg ? '44px' : '38px');
+
+  const resolvedPadding = isSm ? '0 10px' : isLg ? '0 14px' : '0 12px';
+
   return (
     <div
+      ref={ref}
       style={{
         width: typeof width === 'number' ? `${width}px` : width,
         maxWidth: '100%',
-        ...(isSm ? { height: '32px', minHeight: '32px', padding: '0 10px' } : {}),
+        height: resolvedHeight,
+        minHeight: resolvedHeight,
+        padding: resolvedPadding,
+        boxSizing: 'border-box',
+        display: 'inline-flex',
+        alignItems: 'center',
+        ...style,
       }}
-      ref={ref}
-      className={`table-search-box ${className}`}
+      className={`table-search-box ${isSm ? 'table-search-box-sm' : isLg ? 'table-search-box-lg' : ''} ${className}`}
       {...props}
     >
       <IconifyIcon
         icon="solar:magnifer-linear"
         className="table-search-icon text-muted"
-        style={isSm ? { fontSize: '14px', marginRight: '6px' } : undefined}
+        style={{
+          fontSize: isSm ? '15px' : isLg ? '18px' : '16px',
+          marginRight: isSm ? '6px' : '8px',
+          flexShrink: 0,
+        }}
       />
       <input
         type={type}
@@ -39,7 +59,12 @@ const TableSearch = React.forwardRef(({
         value={value || ''}
         onChange={(e) => onChange?.(e.target.value)}
         disabled={disabled}
-        style={isSm ? { fontSize: '12px' } : undefined}
+        style={{
+          height: '100%',
+          lineHeight: 1,
+          boxSizing: 'border-box',
+          fontSize: isSm ? '12.5px' : isLg ? '14px' : '13px',
+        }}
       />
       {value && (
         <button

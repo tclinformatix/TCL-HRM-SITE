@@ -126,12 +126,13 @@ export default function CrudSubTable({
           <div className="d-flex align-items-center flex-wrap gap-2 ms-auto">
             {/* Global TableSearch Box */}
             {searchable && displayCount > 0 && (
-              <div style={{ width: '220px' }}>
+              <div style={{ width: '220px', height: '32px' }} className="d-flex align-items-center">
                 <TableSearch
                   value={searchText}
                   onChange={handleSearchChange}
                   placeholder={resolvedSearchPlaceholder}
                   size="sm"
+                  height="32px"
                   width="100%"
                 />
               </div>

@@ -178,6 +178,7 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
       expect(sections).toHaveLength(1);
       const overview = sections[0];
       expect(overview.title).toBe('Appraisal Policy & Schedule');
+      expect(overview.fields).toHaveLength(3);
 
       const companyField = overview.fields.find((f) => f.label === 'Company');
       expect(companyField.value).toBe('Tech Corp Limited');
@@ -185,8 +186,8 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
       const policyField = overview.fields.find((f) => f.label === 'Appraisal Policy');
       expect(policyField.value).toBe('5.00%');
 
-      const exemptField = overview.fields.find((f) => f.label === 'Exempted Employees');
-      expect(exemptField.value).toContain('2 employees exempted');
+      const scheduleField = overview.fields.find((f) => f.label === 'Execution Schedule');
+      expect(scheduleField.value).toBe('Day 1 of July');
     });
   });
 
