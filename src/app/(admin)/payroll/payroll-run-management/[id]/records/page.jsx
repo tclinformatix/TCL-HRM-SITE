@@ -7,7 +7,7 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
-import { payrollRunApi } from '../../utils/payrollRunApi';
+import { payrollRecordBulkApi, payrollRunApi } from '../../utils/payrollRunApi';
 import { showToast } from '@/utils/toast';
 import { toast } from 'react-hot-toast';
 import AppButton from '@/components/ui/AppButton';
@@ -33,7 +33,8 @@ import PayrollSummaryMetrics from '../../components/PayrollSummaryMetrics';
 import PayrollSummaryBreakdown from '../../components/PayrollSummaryBreakdown';
 import { buildSummaryBreakdown } from '../../utils/summaryBreakdown';
 import * as XLSX from 'xlsx';
-import BulkUploadModal from '@/components/ui/BulkUploadModal';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { MONEY_FIELDS, roundIfMoney, roundTaka } from '../../utils/roundTaka';
 
@@ -69,7 +70,10 @@ const PayrollRunRecordsPage = () => {
         'view',
         'update',
         'export',
-        'bulk-upload'
+        'bulk-upload',
+        'bulk-upload-excel',
+        'bulk-upload-csv',
+        'bulk-upload-json',
     ]);
     // Paying is gated as it is on the server — `mark-as-pay` on this feature or on
     // `payroll-disbursement` — not merely on the run being approved.
@@ -116,9 +120,19 @@ const PayrollRunRecordsPage = () => {
     // empty — no bank account, no cheque book — so a cheque batch could not be paid.
     const companyId = companyIdParam || (runDetails?.company ? String(runDetails.company) : '');
     const [showBulkModal, setShowBulkModal] = useState(false);
-    const [submittingBulk, setSubmittingBulk] = useState(false);
-    const [downloadingTemplate, setDownloadingTemplate] = useState(false);
-    const [modalError, setModalError] = useState('');
+    const [showBulkHistory, setShowBulkHistory] = useState(false);
+    // Scopes the bulk template and upload to this run: the template's columns are the
+    // run's own allowances and deductions. Memoised so the modal does not refetch.
+    const bulkParams = useMemo(() => ({ payroll_run_id: requestId }), [requestId]);
+    // The bulk window checks one permission per format. The server accepts this
+    // module's older umbrella `bulk-upload` for every format too, so it counts for all
+    // three here - otherwise a role that could always bulk update is told it cannot.
+    const bulkCan = useMemo(() => ({
+        bulkUploadExcel: Boolean(can.bulkUpload || can.bulkUploadExcel),
+        bulkUploadCsv: Boolean(can.bulkUpload || can.bulkUploadCsv),
+        bulkUploadJson: Boolean(can.bulkUpload || can.bulkUploadJson),
+    }), [can]);
+    const canBulkUpload = bulkCan.bulkUploadExcel || bulkCan.bulkUploadCsv || bulkCan.bulkUploadJson;
     const [companySettings, setCompanySettings] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -1744,50 +1758,6 @@ const PayrollRunRecordsPage = () => {
 
 
 
-    const handleDownloadTemplate = async () => {
-        setDownloadingTemplate(true);
-        setModalError('');
-        try {
-            const company = runDetails?.company || companyId;
-            const { blob, filename } = await payrollRunApi.downloadTemplate(requestId, company);
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename || `payroll_template_${requestId}.xlsx`;
-            document.body.appendChild(a);
-            a.click();
-            window.URL.revokeObjectURL(url);
-            document.body.removeChild(a);
-            showToast('Template downloaded successfully.', 'success');
-        } catch (err) {
-            setModalError(err.message || 'Failed to download template.');
-            showToast(err.message || 'Failed to download template.', 'danger');
-        } finally {
-            setDownloadingTemplate(false);
-        }
-    };
-
-    const handleBulkUpload = async (file) => {
-        if (!file) return;
-        setSubmittingBulk(true);
-        setModalError('');
-        try {
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('payroll_run_id', requestId);
-
-            await payrollRunApi.bulkUpdate(formData);
-            showToast('Payroll records updated successfully.', 'success');
-            setShowBulkModal(false);
-            await loadData();
-        } catch (err) {
-            setModalError(err.message || 'Failed to upload and update payroll records.');
-            showToast(err.message || 'Failed to upload and update payroll records.', 'danger');
-        } finally {
-            setSubmittingBulk(false);
-        }
-    };
-
     const handleExportExcel = () => {
         if (pendingChanges.length > 0) {
             showToast('You have unsaved changes. Please save them before exporting.', 'warning');
@@ -2859,7 +2829,19 @@ const PayrollRunRecordsPage = () => {
                             </AppButton>
                         )}
 
-                        {runDetails?.can_edit && can.bulkUpload ? (
+                        {canBulkUpload && (
+                            <AppButton
+                                variant="outline-secondary"
+                                size="sm"
+                                onClick={() => setShowBulkHistory(true)}
+                                icon="solar:clock-circle-broken"
+                                className="responsive-action-btn"
+                            >
+                                Upload History
+                            </AppButton>
+                        )}
+
+                        {runDetails?.can_edit && canBulkUpload ? (
                             <AppButton
                                 variant="primary"
                                 size="sm"
@@ -3333,17 +3315,27 @@ const PayrollRunRecordsPage = () => {
                     sheet used to be an "are you sure?" that posted with no method, so which
                     account the money left from depended on where you happened to press the
                     button. One modal, one set of choices, either way in. */}
-            {/* Bulk Update Modal */}
+            {/* Bulk Update - the bulk_operations engine, as every other module uses it:
+                    template in Excel/CSV/JSON pre-filled with this run's records, validated
+                    in the background, reviewed, then imported. */}
             <BulkUploadModal
                 show={showBulkModal}
                 onHide={() => setShowBulkModal(false)}
+                api={payrollRecordBulkApi}
+                company={companyId}
+                can={bulkCan}
                 title="Bulk Update Payroll Records"
-                step1Description="Download the Excel template for this payroll run, fill in the employee records, and then upload it here."
-                onDownloadTemplate={handleDownloadTemplate}
-                onUpload={handleBulkUpload}
-                submitting={submittingBulk}
-                downloading={downloadingTemplate}
-                error={modalError}
+                templateParams={bulkParams}
+                onCompleted={() => loadData()}
+            />
+
+            <BulkJobHistoryModal
+                show={showBulkHistory}
+                onHide={() => setShowBulkHistory(false)}
+                api={payrollRecordBulkApi}
+                company={companyId}
+                title="Payroll Records Bulk Update History"
+                onCompleted={() => loadData()}
             />
 
         </>
