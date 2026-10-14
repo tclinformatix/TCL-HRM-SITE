@@ -11,6 +11,7 @@ import LeaveBalanceBreakdown from '@/components/leave/LeaveBalanceBreakdown';
 import LeaveRequestPreview from '@/components/leave/LeaveRequestPreview';
 import { useLeaveRequestPreview } from '@/hooks/useLeaveRequestPreview';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
+import LeaveDocumentPreviewModal from './LeaveDocumentPreviewModal';
 
 const EditLeaveModal = ({
     show,
@@ -30,6 +31,8 @@ const EditLeaveModal = ({
     const [removedDocs, setRemovedDocs] = useState([]);
     const [newDocs, setNewDocs] = useState([]);
     const [previewDoc, setPreviewDoc] = useState(null);
+    // Saved documents carry no file URL; they are previewed through the secure endpoint.
+    const [previewSavedDoc, setPreviewSavedDoc] = useState(null);
 
     const policy = record?.leave_policy || {};
     const employee = record?.employee || {};
@@ -344,7 +347,7 @@ const EditLeaveModal = ({
                         <FileAttachmentList
                             files={existingDocs}
                             onRemove={handleRemoveExistingDoc}
-                            onPreview={setPreviewDoc}
+                            onPreview={setPreviewSavedDoc}
                             badgeText="Existing"
                             badgeVariant="primary"
                         />
@@ -400,6 +403,13 @@ const EditLeaveModal = ({
             show={!!previewDoc}
             file={previewDoc}
             onHide={() => setPreviewDoc(null)}
+        />
+
+        <LeaveDocumentPreviewModal
+            show={Boolean(previewSavedDoc)}
+            onHide={() => setPreviewSavedDoc(null)}
+            leaveId={record?.id}
+            document={previewSavedDoc}
         />
     </>
     );
