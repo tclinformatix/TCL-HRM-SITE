@@ -1,0 +1,48 @@
+/**
+ * Enterprise Core Architecture Kit
+ *
+ * Centralized, unified, and declarative primitives for the new system.
+ * Use this single entry point for all refactored modules:
+ *
+ * import {
+ *   useCrudList,
+ *   CrudModal,
+ *   CrudFilterBar,
+ *   SmartTableSection,
+ *   ModuleGuard,
+ *   ModuleActionModals,
+ *   RHFDropdown,
+ *   RHFMultiSelectDropdown,
+ *   RHFTextInput,
+ *   RHFNumberInput,
+ *   RHFCurrencyInput,
+ *   RHFPercentInput,
+ *   RHFDatePicker,
+ *   RHFTextarea,
+ *   RHFSwitch,
+ *   showToast,
+ * } from '@/core';
+ */
+
+// 1. CRUD Listing & Modal Engine
+export * from './components/crud';
+
+// 2. React Hook Form & Dropdown Registry Controls
+export * from './components/form';
+
+// 3. Details Architecture
+export * from './components/details';
+
+// 4. Core Enterprise Hooks
+export * from './hooks';
+
+// 5. Global Dropdown Registry
+export {
+  default as DROPDOWN_REGISTRY,
+  DROPDOWN_REGISTRY as namedDropdownRegistry,
+  getDropdownConfig,
+  parseDropdownOptions,
+} from './config/dropdownRegistry';
+
+// 6. Core Utilities
+export * from './utils';

@@ -1,112 +1,26 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Col, Row } from 'react-bootstrap';
-
-import ModuleGuard from '@/components/guards/ModuleGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import CrudFilterBar from '@/components/crud/CrudFilterBar';
-import { useModal } from '@/hooks/useModalView';
-import { useFeaturePermissions } from '@/context/PermissionsStore';
-import useCrudList from '@/hooks/useCrudList';
-import { ModuleActionModals } from '@/hooks/useRecordActions';
-import { showToast } from '@/utils/toast';
-
+import { useCrudList, CrudListPage } from '@/core';
 import { COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG } from './config/module.config';
 import { companySalaryAppraisalSettingsApi } from './utils/companySalaryAppraisalSettingsApi';
 import { useCompanySalaryAppraisalSettingsTableConfig } from './hooks/useCompanySalaryAppraisalSettingsTableConfig';
 import CreateCompanySalaryAppraisalSettingModal from './modals/CreateCompanySalaryAppraisalSettingModal';
 
 export default function CompanySalaryAppraisalSettingsPage() {
-  const router = useRouter();
-
-  // 1. Declarative RBAC Permissions (Single Source of Truth)
-  const { loading: permissionsLoading, can } = useFeaturePermissions(
-    COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG
-  );
-
-  // 2. Standardized CRUD Listing Engine (TanStack Query, URL sync, Company caching, record actions)
   const crud = useCrudList(
     COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG,
-    companySalaryAppraisalSettingsApi,
-    {
-      recordLabel: (row) => row?.company_name || 'Salary Appraisal Setting',
-    }
+    companySalaryAppraisalSettingsApi
   );
-
-  // 3. Modals & Actions
-  const createModal = useModal();
-  const [submitting, setSubmitting] = useState(false);
 
   const { columns, actions } = useCompanySalaryAppraisalSettingsTableConfig();
 
-  const handleCreate = async (payload) => {
-    setSubmitting(true);
-    try {
-      const res = await companySalaryAppraisalSettingsApi.create(payload);
-      showToast('Salary appraisal setting created successfully.', 'success');
-      createModal.hide();
-      const newId = res?.id || res?.data?.id || res?.pk;
-      if (newId) {
-        router.push(`${COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.basePath}/${newId}`);
-      } else {
-        crud.refetch();
-      }
-    } catch (err) {
-      showToast(err.message || 'Failed to create salary appraisal setting.', 'danger');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
-    <ModuleGuard
+    <CrudListPage
       config={COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG}
-      can={can}
-      loading={permissionsLoading || crud.companyLoading}
-      apiError={crud.apiError}
-    >
-      <PageTitle title={COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.title} />
-
-      <Row>
-        <Col xl={12}>
-          {/* Declarative Filter Bar */}
-          <CrudFilterBar
-            {...crud.filterProps}
-            canCreate={can.create}
-            canAuditViewModel={can.auditViewModel}
-            onCreateClick={createModal.show}
-          />
-
-          {/* Smart Table with TanStack Query caching */}
-          <SmartTableSection
-            title="Salary Appraisal Settings"
-            titleIcon="solar:settings-minimalistic-broken"
-            columns={columns}
-            actions={actions}
-            can={can}
-            onRowClick={crud.handleView}
-            rowClassName="entity-list-row cursor-pointer"
-            emptyText="No salary appraisal settings found."
-            {...crud.tableProps}
-          />
-        </Col>
-      </Row>
-
-      {/* Standardized Create Modal */}
-      <CreateCompanySalaryAppraisalSettingModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        companies={crud.companies}
-        preselectedCompany={crud.company}
-        onSubmit={handleCreate}
-        submitting={submitting}
-      />
-
-      {/* Global Record History & Model History Modals */}
-      <ModuleActionModals recordActions={crud.recordActions} />
-    </ModuleGuard>
+      crud={crud}
+      columns={columns}
+      actions={actions}
+      CreateModal={CreateCompanySalaryAppraisalSettingModal}
+    />
   );
 }

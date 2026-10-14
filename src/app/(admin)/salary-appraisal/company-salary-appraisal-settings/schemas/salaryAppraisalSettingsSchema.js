@@ -4,9 +4,12 @@ import { z } from 'zod';
  * Zod validation schema for creating a Company Salary Appraisal Setting
  */
 export const salaryAppraisalSettingsSchema = z.object({
-  company: z.coerce
-    .number({ invalid_type_error: 'Company is required.' })
-    .min(1, 'Company is required.'),
+  company: z
+    .union([z.string(), z.number()])
+    .refine(
+      (val) => val !== '' && val !== null && val !== undefined,
+      'Company is required.'
+    ),
   policy: z
     .union([
       z.string().min(1, 'Appraisal policy percentage is required.'),
@@ -36,7 +39,7 @@ export const salaryAppraisalSettingsSchema = z.object({
  * (Company is immutable on edit)
  */
 export const editSalaryAppraisalSettingsSchema = salaryAppraisalSettingsSchema.extend({
-  company: z.coerce.number().optional().or(z.literal('')),
+  company: z.union([z.string(), z.number()]).optional().or(z.literal('')),
 });
 
 export default salaryAppraisalSettingsSchema;

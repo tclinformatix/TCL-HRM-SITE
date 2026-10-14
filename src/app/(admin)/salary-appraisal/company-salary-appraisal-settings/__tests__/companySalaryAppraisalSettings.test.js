@@ -230,5 +230,43 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
         }
       );
     });
+
+    it('queries employee utils with company_id and paginates properly', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValueOnce({
+        employees: {
+          count: 1,
+          next: null,
+          results: [
+            {
+              employee_id: 'TCL99999',
+              employee_first_name: 'John',
+              employee_last_name: 'Doe',
+              employee_department__name: 'Engineering',
+              employee_designation__title: 'Lead Architect',
+            },
+          ],
+        },
+      });
+
+      const res = await companySalaryAppraisalSettingsApi.getUtils({
+        employee: 'true',
+        company_id: 1,
+        employees_page: 1,
+      });
+
+      expect(getSpy).toHaveBeenCalledWith(
+        '/api/salary_appraisal/company-salary-appraisal-settings/utils/',
+        {
+          params: {
+            employee: 'true',
+            company_id: 1,
+            employees_page: 1,
+          },
+        }
+      );
+      expect(res.employees.results).toHaveLength(1);
+      expect(res.employees.results[0].employee_id).toBe('TCL99999');
+    });
   });
 });
+

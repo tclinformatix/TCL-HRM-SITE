@@ -65,7 +65,7 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
     historyApiFn: companySalaryAppraisalSettingsApi.getHistory,
     modelHistoryApiFn: companySalaryAppraisalSettingsApi.getModelHistory,
     record: details,
-    recordLabel: (row) => row?.company_name || 'Salary Appraisal Setting',
+    recordLabel: COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.recordLabel,
   });
 
   // 5. Update & Exemption Handlers

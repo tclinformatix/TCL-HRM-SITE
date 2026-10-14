@@ -1,0 +1,323 @@
+'use client';
+
+import { useMemo, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import useCompanyFilter from '@/hooks/useCompanyFilter';
+import useUrlFilter from '@/hooks/useUrlFilter';
+import { useRecordActions } from '@/hooks/useRecordActions';
+import { getDropdownConfig } from '@/config/dropdownRegistry';
+
+/**
+ * Universal Hook for CRUD Listing Pages.
+ *
+ * Eliminates repetitive URL query param parsing, filter extraction, pagination math,
+ * modal lifecycle management (delete confirm, record history, model history),
+ * and TanStack Query wiring across all ERP listing pages.
+ *
+ * @param {object} config - Module configuration (e.g. RESIGNATION_CONFIG)
+ * @param {object} api - Module API service (e.g. resignationApi)
+ * @param {object} [options={}]
+ * @param {number} [options.defaultPageSize=20]
+ * @param {boolean} [options.requireCompany=true]
+ * @param {Function} [options.recordLabel] - Function to extract human-readable record label (for history/delete)
+ * @param {Function} [options.onDeleteSuccess] - Callback after successful deletion (defaults to refetch)
+ * @param {object} [options.recordActions] - Optional custom recordActions override
+ */
+export function useCrudList(config, api, options = {}) {
+  const searchParams = useSearchParams();
+  const patchUrl = useUrlFilter();
+
+  const defaultPageSize = options.defaultPageSize || 20;
+  const requireCompany = options.requireCompany !== false;
+
+  // 1. Automatic Company Filter Context
+  const {
+    companies,
+    companyId: company,
+    loading: companyLoading,
+    handleCompanyChange,
+  } = useCompanyFilter(async () => {
+    if (!requireCompany) return [];
+    if (typeof api?.getUtils === 'function') {
+      const res = await api.getUtils({ static: 'true' }).catch(() => null);
+      return res?.companies || [];
+    }
+    return [];
+  });
+
+  // 2. Standard URL State (Pagination & Search)
+  const pageNo = parseInt(searchParams.get('page') || '1', 10);
+  const pageSize = parseInt(searchParams.get('page_size') || String(defaultPageSize), 10);
+  const searchText = searchParams.get('search') || '';
+
+  // 3. Dynamic Filter Extraction (Auto-mapped from config.filterKeys + optional extraFilterKeys)
+  const extraFilterKeys = useMemo(() => options.extraFilterKeys || [], [options.extraFilterKeys]);
+
+  const filterValues = useMemo(() => {
+    const filters = {};
+    const keys = [...(config.filterKeys || []), ...extraFilterKeys];
+
+    keys.forEach((key) => {
+      const reg = getDropdownConfig(key);
+      const queryKey = reg?.queryParamKey || key;
+      const val = searchParams.get(queryKey) || searchParams.get(key);
+
+      if (val !== undefined && val !== null && val !== '') {
+        filters[queryKey] = val;
+      }
+    });
+
+    return filters;
+  }, [config.filterKeys, extraFilterKeys, searchParams]);
+
+  // 4. TanStack Query with zero-flicker cached listing
+  const {
+    data: listData,
+    isLoading: tableLoading,
+    error: apiError,
+    refetch,
+  } = useQuery({
+    queryKey: [config.queryKey, 'list', company, pageNo, pageSize, searchText, filterValues],
+    queryFn: () => {
+      const fetchParams = {
+        ...(requireCompany && company ? { company_id: company } : {}),
+        page: pageNo,
+        page_size: pageSize,
+        search: searchText,
+        ...filterValues,
+      };
+      return api.get(fetchParams);
+    },
+    enabled: requireCompany ? (Boolean(company) && !companyLoading) : !companyLoading,
+    placeholderData: keepPreviousData,
+    staleTime: 30 * 1000,
+  });
+
+  const records = listData?.results || (Array.isArray(listData) ? listData : []);
+  const totalRecords = listData?.count ?? records.length;
+  const totalPages = listData?.total_pages ?? Math.max(1, Math.ceil(totalRecords / pageSize));
+  const currentPage = listData?.current_page ?? pageNo;
+  const previousPage = listData?.previous ?? (currentPage > 1 ? currentPage - 1 : null);
+  const nextPage = listData?.next ?? (currentPage < totalPages ? currentPage + 1 : null);
+
+  const pagination = useMemo(
+    () => ({
+      // ERP Standard camelCase contract (consumed by SmartTableSection & PaginationBar)
+      currentPage,
+      totalPage: totalPages,
+      previousPage,
+      nextPage,
+      totalRecords,
+
+      // DRF snake_case mirror (for backward compatibility)
+      count: totalRecords,
+      total_pages: totalPages,
+      current_page: currentPage,
+      page_size: pageSize,
+      previous: previousPage,
+      next: nextPage,
+    }),
+    [currentPage, totalPages, previousPage, nextPage, totalRecords, pageSize]
+  );
+
+  // 5. Filter & Pagination Handlers
+  const handleFilterChange = useCallback(
+    (key, value) => {
+      patchUrl({
+        [key]: value || undefined,
+        page: '1',
+      });
+    },
+    [patchUrl]
+  );
+
+  const handleResetFilters = useCallback(() => {
+    const resetObj = {
+      search: undefined,
+      page: '1',
+    };
+    [...(config.filterKeys || []), ...extraFilterKeys].forEach((k) => {
+      const reg = getDropdownConfig(k);
+      const queryKey = reg?.queryParamKey || k;
+      resetObj[queryKey] = undefined;
+      resetObj[k] = undefined;
+    });
+    patchUrl(resetObj);
+  }, [config.filterKeys, extraFilterKeys, patchUrl]);
+
+  const onPageChange = useCallback(
+    (p) => {
+      patchUrl({ page: String(p) });
+    },
+    [patchUrl]
+  );
+
+  const onPageSizeChange = useCallback(
+    (size) => {
+      patchUrl({
+        page_size: String(size),
+        page: '1',
+      });
+    },
+    [patchUrl]
+  );
+
+  const onSearchChange = useCallback(
+    (term) => {
+      patchUrl({
+        search: term || undefined,
+        page: '1',
+      });
+    },
+    [patchUrl]
+  );
+
+  // 6. Built-in Record Actions (Delete Modal, Record History Modal, Feature Model History Modal, View Nav)
+  const defaultRecordActions = useRecordActions({
+    modelName: config?.modelName || 'Record',
+    basePath: config?.basePath,
+    selectedCompany: requireCompany ? company : undefined,
+    urlCompanyKey: 'company_id',
+    deleteApiFn: api?.delete,
+    historyApiFn: api?.getHistory,
+    modelHistoryApiFn: api?.getModelHistory,
+    recordLabel: options.recordLabel !== undefined ? options.recordLabel : config?.recordLabel,
+    deleteMessage: options.deleteMessage || config?.deleteMessage,
+    successMessage: options.successMessage || config?.successMessage,
+    errorMessage: options.errorMessage || config?.errorMessage,
+    onDeleteSuccess: options.onDeleteSuccess || refetch,
+  });
+
+  const recordActions = options.recordActions || defaultRecordActions;
+
+  // 7. Active & Total Filters Count
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    Object.entries(filterValues).forEach(([_, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        count += 1;
+      }
+    });
+    return count;
+  }, [filterValues]);
+
+  const isCompanyFilterVisible = requireCompany && companies && companies.length > 1;
+  const companyCount = isCompanyFilterVisible ? 1 : 0;
+  const totalFilterCount = companyCount + (config?.filterKeys?.length || 0) + (extraFilterKeys?.length || 0);
+
+  // 8. Pre-packaged Prop Bundles for CrudFilterBar / CrudFilterPanel & SmartTableSection
+  const filterProps = useMemo(
+    () => ({
+      config,
+      company: requireCompany ? company : '',
+      onCompanyChange: handleCompanyChange,
+      companyOptions: requireCompany ? companies : [],
+      filterValues,
+      onFilterChange: handleFilterChange,
+      onResetFilters: handleResetFilters,
+      utilsApi: api?.getUtils,
+      onOpenHistory: recordActions?.modelHistoryModal?.show,
+      activeFilterCount,
+      totalFilterCount,
+    }),
+    [config, requireCompany, company, handleCompanyChange, companies, filterValues, handleFilterChange, handleResetFilters, api, recordActions, activeFilterCount, totalFilterCount]
+  );
+
+  const getRowUrl = useCallback(
+    (record) => {
+      if (!config?.basePath || !record?.id) return null;
+      const cleanBasePath = config.basePath.replace(/\/$/, '');
+      const companyQuery = requireCompany && company ? `?company_id=${company}` : '';
+      return `${cleanBasePath}/${record.id}${companyQuery}`;
+    },
+    [config?.basePath, requireCompany, company]
+  );
+
+  const getActions = useCallback(
+    (keysOrActions = ['view', 'edit', 'history', 'delete'], overrides = {}) => {
+      const handlers = {
+        view: overrides.onView || overrides.view || recordActions?.handleView,
+        edit: overrides.onEdit || overrides.edit,
+        history: overrides.onHistory || overrides.history || recordActions?.recordHistoryModal?.show,
+        delete: overrides.onDelete || overrides.delete || recordActions?.deleteConfirmModal?.show,
+        clone: overrides.onClone || overrides.clone,
+        ...overrides,
+      };
+
+      return keysOrActions.map((item) => {
+        if (typeof item === 'string') {
+          const fn = handlers[item] || handlers[`on${item.charAt(0).toUpperCase() + item.slice(1)}`];
+          return { key: item, onClick: fn };
+        }
+        return item;
+      });
+    },
+    [recordActions]
+  );
+
+  const tableProps = useMemo(
+    () => ({
+      data: records,
+      pagination,
+      tableLoading,
+      searchText,
+      onSearchChange,
+      pageSize,
+      onPageSizeChange,
+      onPageChange,
+      company: requireCompany ? (company || '') : undefined,
+      requireCompany,
+      searchPlaceholder: config.search?.placeholder || 'Search records...',
+      getRowUrl,
+      actionHandlers: {
+        view: recordActions?.handleView,
+        history: recordActions?.recordHistoryModal?.show,
+        delete: recordActions?.deleteConfirmModal?.show,
+      },
+    }),
+    [records, pagination, tableLoading, searchText, onSearchChange, pageSize, onPageSizeChange, onPageChange, requireCompany, company, config.search, getRowUrl, recordActions]
+  );
+
+  return {
+    // Raw States
+    company,
+    companies,
+    companyLoading,
+    records,
+    pagination,
+    tableLoading,
+    apiError,
+    refetch,
+    filterValues,
+    activeFilterCount,
+    totalFilterCount,
+    pageNo,
+    pageSize,
+    searchText,
+
+    // Handlers & Navigation
+    handleCompanyChange,
+    handleFilterChange,
+    handleResetFilters,
+    onPageChange,
+    onPageSizeChange,
+    onSearchChange,
+    getRowUrl,
+    handleView: recordActions?.handleView,
+
+    // Integrated Record Actions & Modals
+    recordActions,
+    getActions,
+    onOpenHistory: recordActions?.modelHistoryModal?.show,
+    onRowHistory: recordActions?.recordHistoryModal?.show,
+    onDelete: recordActions?.deleteConfirmModal?.show,
+
+    // Bundled props for zero boilerplate in JSX
+    filterProps,
+    tableProps,
+    api,
+  };
+}
+
+export default useCrudList;

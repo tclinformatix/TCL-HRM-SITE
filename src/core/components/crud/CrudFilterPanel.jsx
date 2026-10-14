@@ -1,0 +1,204 @@
+'use client';
+
+import React, { useState, useMemo } from 'react';
+import { Card, CardHeader, CardBody, Row, Col, Badge, Collapse } from 'react-bootstrap';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import CompanyFilter from '@/components/ui/CompanyFilter';
+import GlobalDropdown from '@/components/form/GlobalDropdown';
+import { getDropdownConfig } from '@/config/dropdownRegistry';
+import { getFilterPlaceholder } from '@/utils/filter';
+
+/**
+ * CrudFilterPanel
+ *
+ * Clean, lightweight, decoupled filter card.
+ * Does ONE job: renders filter dropdowns in a collapsible card.
+ * If totalFilterCount === 0 (no filters on the page), returns null cleanly.
+ * Zero action buttons inside, zero AST tree-extraction hacks.
+ *
+ * @param {object} props
+ * @param {object} [props.config={}] - Module configuration
+ * @param {string} [props.company=''] - Selected company ID
+ * @param {Function} [props.onCompanyChange] - Company change handler
+ * @param {Array} [props.companyOptions=[]] - Available company options
+ * @param {object} [props.filterValues={}] - Active filter values dictionary
+ * @param {Function} [props.onFilterChange] - Handler for filter parameter change
+ * @param {Function} [props.utilsApi] - Utils API endpoint for dropdown options
+ * @param {number} [props.totalFilterCount] - Explicit filter count override
+ * @param {React.ReactNode} [props.extraFilters] - Custom extra filter controls
+ * @param {boolean} [props.defaultCollapsed=false] - Initial collapsed state
+ */
+export default function CrudFilterPanel({
+  config = {},
+  company = '',
+  onCompanyChange,
+  companyOptions = [],
+  filterValues = {},
+  onFilterChange,
+  utilsApi,
+  totalFilterCount,
+  extraFilters = null,
+  defaultCollapsed = false,
+}) {
+  const filterKeys = config.filterKeys || [];
+  const [collapsed, setCollapsed] = useState(defaultCollapsed);
+
+  // Determine company filter visibility (auto-hides when single or 0 company)
+  const isCompanyFilterVisible = companyOptions && companyOptions.length > 1;
+  const companyCount = isCompanyFilterVisible ? 1 : 0;
+
+  // Flatten extra filters safely
+  const extraFilterNodes = useMemo(() => {
+    if (!extraFilters) return [];
+    const flattenNodes = (node) => {
+      if (!node) return [];
+      if (Array.isArray(node)) return node.flatMap(flattenNodes);
+      if (React.isValidElement(node) && node.type === React.Fragment) {
+        return flattenNodes(node.props.children);
+      }
+      return [node];
+    };
+    return flattenNodes(extraFilters);
+  }, [extraFilters]);
+
+  const effectiveTotalCount =
+    totalFilterCount !== undefined
+      ? totalFilterCount
+      : companyCount + filterKeys.length + extraFilterNodes.length;
+
+  // If there are zero filters for this module, DO NOT RENDER ANYTHING
+  if (effectiveTotalCount === 0) {
+    return null;
+  }
+
+  // Active filters list for display badges
+  const appliedFilters = useMemo(() => {
+    const list = [];
+    Object.entries(filterValues).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        const itemConfig = getDropdownConfig(k);
+        list.push({
+          key: k,
+          label: itemConfig?.label || k,
+          value: String(v),
+        });
+      }
+    });
+    return list;
+  }, [filterValues]);
+
+  const isFiveFilterLayout = effectiveTotalCount === 5;
+
+  return (
+    <Card className="mb-3 border">
+      <CardHeader
+        className="py-2 border-bottom cursor-pointer select-none"
+        onClick={() => setCollapsed((prev) => !prev)}
+      >
+        <div className="d-flex align-items-center justify-content-between gap-2">
+          <div className="d-flex align-items-center gap-2">
+            <IconifyIcon icon="solar:filter-broken" className="fs-16 text-primary" />
+            <span className="fw-medium">Filters</span>
+            {appliedFilters.length > 0 && (
+              <Badge bg="primary" pill className="fs-11">
+                {appliedFilters.length} active
+              </Badge>
+            )}
+          </div>
+
+          <div className="d-flex align-items-center gap-2">
+            {/* Show active filter badges when collapsed */}
+            {collapsed && appliedFilters.length > 0 && (
+              <div className="d-flex align-items-center gap-1 flex-wrap">
+                {appliedFilters.map((f) => (
+                  <Badge
+                    key={f.key}
+                    bg="light"
+                    text="dark"
+                    className="border fw-normal py-1 px-2 d-inline-flex align-items-center gap-1"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <span>
+                      {f.label}: {f.value}
+                    </span>
+                    <IconifyIcon
+                      icon="solar:close-circle-bold"
+                      className="fs-14 text-secondary cursor-pointer"
+                      onClick={() => onFilterChange?.(f.key, '')}
+                    />
+                  </Badge>
+                ))}
+              </div>
+            )}
+            <IconifyIcon
+              icon={collapsed ? 'solar:alt-arrow-down-broken' : 'solar:alt-arrow-up-broken'}
+              className="fs-16 text-muted"
+            />
+          </div>
+        </div>
+      </CardHeader>
+
+      <Collapse in={!collapsed}>
+        <div>
+          <CardBody className="p-3">
+            <Row className={`align-items-end g-2 ${isFiveFilterLayout ? 'crud-filter-row-5' : ''}`}>
+              {/* 1. Global Company Selector */}
+              {isCompanyFilterVisible && (
+                <Col xs={12} xl={3} lg={3} md={6}>
+                  <CompanyFilter
+                    options={companyOptions}
+                    value={company}
+                    onChange={(e) => onCompanyChange?.(e.target.value)}
+                    valueKey="id"
+                    labelKey="name"
+                    placeholder="Select Company"
+                  />
+                </Col>
+              )}
+
+              {/* 2. Registered Filter Keys from moduleConfig */}
+              {filterKeys.map((typeKey) => {
+                const itemConfig = getDropdownConfig(typeKey) || {};
+                const queryKey = itemConfig.queryParamKey || typeKey;
+                const currentValue = filterValues[queryKey] || filterValues[typeKey] || '';
+
+                return (
+                  <Col key={typeKey} xs={12} xl={3} lg={3} md={6}>
+                    <GlobalDropdown
+                      type={typeKey}
+                      utilsApi={utilsApi}
+                      companyId={company}
+                      value={currentValue}
+                      onChange={(newVal) => onFilterChange?.(queryKey, newVal)}
+                      label={itemConfig.label}
+                      placeholder={getFilterPlaceholder(itemConfig, typeKey)}
+                      isClearable
+                      disabled={Boolean(itemConfig.requiresCompany) && !company}
+                    />
+                  </Col>
+                );
+              })}
+
+              {/* 3. Extra Custom Filters */}
+              {extraFilterNodes.map((child, idx) => {
+                if (!React.isValidElement(child)) return child;
+                const isCol =
+                  child.type === Col ||
+                  (typeof child.props?.className === 'string' &&
+                    child.props.className.includes('col'));
+
+                if (isCol) return child;
+
+                return (
+                  <Col key={`extra-filter-${idx}`} xs={12} xl={3} lg={3} md={6}>
+                    {child}
+                  </Col>
+                );
+              })}
+            </Row>
+          </CardBody>
+        </div>
+      </Collapse>
+    </Card>
+  );
+}

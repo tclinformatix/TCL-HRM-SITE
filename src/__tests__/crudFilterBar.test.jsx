@@ -166,4 +166,69 @@ describe('CrudFilterBar Grid Layout & 5-in-1 / 6-as-4-2 Adaptivity', () => {
     expect(html).toContain('col-xl-3');
     expect(html).toContain('data-testid="start-date-bare"');
   });
+
+  it('completely suppresses the Reset button when totalFilterCount === 0', () => {
+    const config = {
+      modelName: 'Salary Appraisal Setting',
+      filterKeys: [], // No registered filters
+    };
+
+    const html = renderWithProviders(
+      <CrudFilterBar
+        config={config}
+        companyOptions={[{ id: '1', name: 'Single Company' }]} // single company -> auto-hidden
+        canCreate={true}
+        onResetFilters={() => {}}
+      />
+    );
+
+    // With 0 visible filters and no filter container, Reset button must NOT be rendered
+    expect(html).not.toContain('Reset');
+    expect(html).toContain('Create Salary Appraisal Setting');
+  });
+
+  it('renders the Reset button when filters exist (totalFilterCount > 0)', () => {
+    const config = {
+      modelName: 'Salary Appraisal Setting',
+      filterKeys: ['status'],
+    };
+
+    const html = renderWithProviders(
+      <CrudFilterBar
+        config={config}
+        companyOptions={[]}
+        canCreate={true}
+        onResetFilters={() => {}}
+      />
+    );
+
+    // Filters exist -> Reset button is rendered
+    expect(html).toContain('Reset');
+  });
+
+  it('does NOT render Feature Audit History unless explicitly enabled via canAuditViewModel', () => {
+    const config = {
+      modelName: 'Salary Appraisal Setting',
+      filterKeys: [],
+    };
+
+    const htmlWithout = renderWithProviders(
+      <CrudFilterBar
+        config={config}
+        canCreate={true}
+        canAuditViewModel={false}
+      />
+    );
+    expect(htmlWithout).not.toContain('Feature Audit History');
+
+    const htmlWith = renderWithProviders(
+      <CrudFilterBar
+        config={config}
+        canCreate={true}
+        canAuditViewModel={true}
+        onOpenHistory={() => {}}
+      />
+    );
+    expect(htmlWith).toContain('Feature Audit History');
+  });
 });

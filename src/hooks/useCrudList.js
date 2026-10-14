@@ -182,7 +182,10 @@ export function useCrudList(config, api, options = {}) {
     deleteApiFn: api?.delete,
     historyApiFn: api?.getHistory,
     modelHistoryApiFn: api?.getModelHistory,
-    recordLabel: options.recordLabel,
+    recordLabel: options.recordLabel !== undefined ? options.recordLabel : config?.recordLabel,
+    deleteMessage: options.deleteMessage || config?.deleteMessage,
+    successMessage: options.successMessage || config?.successMessage,
+    errorMessage: options.errorMessage || config?.errorMessage,
     onDeleteSuccess: options.onDeleteSuccess || refetch,
   });
 
@@ -294,6 +297,7 @@ export function useCrudList(config, api, options = {}) {
     // Bundled props for zero boilerplate in JSX
     filterProps,
     tableProps,
+    api,
   };
 }
 

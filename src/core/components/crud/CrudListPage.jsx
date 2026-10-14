@@ -1,0 +1,204 @@
+'use client';
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Row, Col } from 'react-bootstrap';
+import ModuleGuard from '@/components/guards/ModuleGuard';
+import PageTitle from '@/components/ui/PageTitle';
+import CrudHeaderActions from './CrudHeaderActions';
+import CrudFilterPanel from './CrudFilterPanel';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import { useModal } from '@/hooks/useModalView';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
+import { ModuleActionModals } from '@/hooks/useRecordActions';
+import { showToast } from '@/utils/toast';
+
+/**
+ * Universal CrudListPage Component
+ *
+ * Encapsulates the entire standardized CRUD listing page:
+ * - ModuleGuard with declarative feature permissions
+ * - PageTitle with decoupled CrudHeaderActions in its native actions slot
+ * - CrudFilterPanel (renders only when filter controls exist, otherwise returns null)
+ * - SmartTableSection (columns, actions, pagination, row click)
+ * - CreateModal lifecycle (open state, submission spinner, toast, refetch / redirect)
+ * - EditModal lifecycle (if provided)
+ * - ModuleActionModals (Delete confirmation modal, Record history, Model history)
+ */
+export default function CrudListPage({
+  config,
+  crud,
+  columns = [],
+  actions: propActions,
+  CreateModal,
+  EditModal,
+  onCreateSubmit,
+  onEditSubmit,
+  title,
+  titleIcon = 'solar:settings-minimalistic-broken',
+  emptyText,
+  preActions = null,
+  extraActions = null,
+  secondaryActions = null,
+  children,
+}) {
+  const router = useRouter();
+  const { loading: permissionsLoading, can } = useFeaturePermissions(config);
+
+  const actions = propActions || config.listActions || ['view', 'edit', 'history', 'delete'];
+
+  const createModal = useModal();
+  const editModal = useModal();
+  const [submitting, setSubmitting] = useState(false);
+  const [editingRecord, setEditingRecord] = useState(null);
+
+  const hasModelHistory = Boolean(
+    config.headerActions?.includes('history') ||
+    config.headerActions?.includes('modelHistory') ||
+    config.hasModelHistory === true
+  );
+
+  // Standard Create Handler
+  const handleCreate = async (payload) => {
+    if (typeof onCreateSubmit === 'function') {
+      return onCreateSubmit(payload, { createModal, crud });
+    }
+
+    setSubmitting(true);
+    try {
+      if (typeof crud?.api?.create !== 'function') {
+        throw new Error('API create method is not defined on crud.api');
+      }
+      const res = await crud.api.create(payload);
+      showToast(`${config.modelName || 'Record'} created successfully.`, 'success');
+      createModal.hide();
+      const newId = res?.id || res?.data?.id || res?.pk;
+      if (newId && config.basePath) {
+        router.push(`${config.basePath}/${newId}`);
+      } else {
+        crud.refetch();
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to create record.', 'danger');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Standard Edit Handler
+  const handleEdit = async (payload) => {
+    if (typeof onEditSubmit === 'function') {
+      return onEditSubmit(payload, { editModal, crud, editingRecord });
+    }
+
+    setSubmitting(true);
+    try {
+      if (typeof crud?.api?.update !== 'function') {
+        throw new Error('API update method is not defined on crud.api');
+      }
+      const id = editingRecord?.id || payload?.id;
+      await crud.api.update(id, payload);
+      showToast(`${config.modelName || 'Record'} updated successfully.`, 'success');
+      editModal.hide();
+      setEditingRecord(null);
+      crud.refetch();
+    } catch (err) {
+      showToast(err.message || 'Failed to update record.', 'danger');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Bind onEdit to editModal when EditModal component is present
+  const tableProps = {
+    ...crud.tableProps,
+    onEdit: EditModal
+      ? (row) => {
+          setEditingRecord(row);
+          editModal.show();
+        }
+      : crud.tableProps?.onEdit,
+  };
+
+  return (
+    <ModuleGuard
+      config={config}
+      can={can}
+      loading={permissionsLoading || crud.companyLoading}
+      apiError={crud.apiError}
+    >
+      {/* 1. Page Title with decoupled Action Toolbar in the native actions slot */}
+      <PageTitle
+        title={title || config.title}
+        actions={
+          <CrudHeaderActions
+            config={config}
+            hasFilters={crud.totalFilterCount > 0}
+            activeFilterCount={crud.activeFilterCount}
+            onResetFilters={crud.handleResetFilters}
+            canCreate={can.create && Boolean(CreateModal)}
+            onCreateClick={createModal.show}
+            canAuditViewModel={hasModelHistory && can.auditViewModel}
+            onOpenHistory={crud.recordActions?.modelHistoryModal?.show}
+            preActions={preActions}
+            extraActions={extraActions}
+            secondaryActions={secondaryActions}
+          />
+        }
+      />
+
+      {/* 2. Pure Filter Panel (Renders only if filter controls exist, otherwise returns null) */}
+      <CrudFilterPanel
+        {...crud.filterProps}
+        totalFilterCount={crud.totalFilterCount}
+      />
+
+      {/* 3. Data Table Section */}
+      <Row>
+        <Col xl={12}>
+          <SmartTableSection
+            title={title || config.title}
+            titleIcon={titleIcon}
+            columns={columns}
+            actions={actions}
+            can={can}
+            onRowClick={crud.handleView}
+            rowClassName="entity-list-row cursor-pointer"
+            emptyText={emptyText || `No ${config.title?.toLowerCase() || 'records'} found.`}
+            {...tableProps}
+          />
+        </Col>
+      </Row>
+
+      {children}
+
+      {/* Self-contained Create Modal */}
+      {CreateModal && (
+        <CreateModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          onSubmit={handleCreate}
+          submitting={submitting}
+        />
+      )}
+
+      {/* Self-contained Edit Modal */}
+      {EditModal && (
+        <EditModal
+          show={editModal.open}
+          onHide={() => {
+            editModal.hide();
+            setEditingRecord(null);
+          }}
+          record={editingRecord}
+          recordId={editingRecord?.id}
+          onSubmit={handleEdit}
+          submitting={submitting}
+        />
+      )}
+
+      {/* Global Record History & Model History Modals */}
+      <ModuleActionModals recordActions={crud.recordActions} />
+    </ModuleGuard>
+  );
+}

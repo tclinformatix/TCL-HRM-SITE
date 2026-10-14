@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalMultiSelectDropdown from '@/components/form/UniversalMultiSelectDropdown';
 import { useDropdownSource } from '@/services/dropdown/useDropdownSource';
@@ -85,6 +85,16 @@ export default function GlobalDropdown({
     const resolvedValue = e && e.target ? e.target.value : e;
     onChange(resolvedValue, opt);
   };
+
+  // Auto-select when exactly 1 option is available and value is unset
+  useEffect(() => {
+    if (rest.autoSelectSingle && fetchedOptions?.length === 1 && (!value || value === '')) {
+      const singleVal = fetchedOptions[0].value;
+      if (singleVal && onChange) {
+        onChange(singleVal, fetchedOptions[0]);
+      }
+    }
+  }, [rest.autoSelectSingle, fetchedOptions, value, onChange]);
 
   if (isMulti) {
     return (

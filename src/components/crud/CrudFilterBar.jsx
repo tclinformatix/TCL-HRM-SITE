@@ -186,7 +186,7 @@ export default function CrudFilterBar({
       {/* 4. Action Buttons (Direct child of FilterContainer so action extractor places it below cleanly) */}
       <FilterActionButtons
         preActions={preActions}
-        showReset={showReset && Boolean(onResetFilters)}
+        showReset={totalFilterCount > 0 && showReset && Boolean(onResetFilters)}
         onReset={onResetFilters}
         resetDisabled={isResetDisabled}
         showCreate={canCreate}

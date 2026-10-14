@@ -38,6 +38,7 @@ export function useRecordActions(options = {}) {
     errorMessage = `Failed to delete ${modelName.toLowerCase()}.`,
     onDeleteSuccess,
     recordLabel,
+    deleteMessage,
     record: optionsRecord,
   } = options
 
@@ -133,6 +134,7 @@ export function useRecordActions(options = {}) {
     historyApiFn,
     modelHistoryApiFn,
     recordLabel,
+    deleteMessage,
     handleView,
     openDelete,
     openHistory,
@@ -176,35 +178,55 @@ export function ModuleActionModals({ recordActions }) {
     historyApiFn,
     modelHistoryApiFn,
     recordLabel,
+    deleteMessage,
   } = recordActions
 
   const getRecordLabel = () => {
     if (!selectedRecord) return ''
-    if (typeof recordLabel === 'function') {
-      const res = recordLabel(selectedRecord)
-      if (res) return res
+    try {
+      if (typeof recordLabel === 'function') {
+        const res = recordLabel(selectedRecord)
+        return res !== undefined && res !== null ? String(res).trim() : ''
+      }
+      if (
+        typeof recordLabel === 'string' &&
+        selectedRecord[recordLabel] !== undefined &&
+        selectedRecord[recordLabel] !== null
+      ) {
+        return String(selectedRecord[recordLabel]).trim()
+      }
+    } catch (err) {
+      console.error('Error resolving recordLabel in ModuleActionModals:', err)
     }
-    return (
-      selectedRecord.title ||
-      selectedRecord.name ||
-      selectedRecord.notice_period_name ||
-      selectedRecord.grade_name ||
-      selectedRecord.structure_name ||
-      selectedRecord.allowance_name ||
-      selectedRecord.deduction_name ||
-      selectedRecord.bonus_name ||
-      selectedRecord.issue_no ||
-      selectedRecord.transfer_no ||
-      selectedRecord.adjustment_no ||
-      selectedRecord.debit_note_no ||
-      selectedRecord.employee_details?.employee_full_name ||
-      selectedRecord.employee_name ||
-      modelName ||
-      'this record'
-    )
+    return ''
   }
 
   const label = getRecordLabel()
+  // Anti-bug safeguard: Ensure label does not duplicate modelName (e.g. "Salary Appraisal Setting 'Salary Appraisal Setting'")
+  const hasDistinctLabel = Boolean(label && label.toLowerCase() !== modelName.toLowerCase())
+
+  // Resolve delete confirmation message with full override support:
+  // 1. Explicit deleteMessage function
+  // 2. Explicit deleteMessage string
+  // 3. Dynamic default with distinct label quoted
+  // 4. Clean generic default with modelName alone
+  const resolveDeleteMessage = () => {
+    if (typeof deleteMessage === 'function') {
+      try {
+        return deleteMessage(selectedRecord, modelName, label)
+      } catch (err) {
+        console.error('Error executing deleteMessage override:', err)
+      }
+    }
+    if (typeof deleteMessage === 'string' && deleteMessage.trim()) {
+      return deleteMessage.trim()
+    }
+    return hasDistinctLabel
+      ? `Are you sure you want to permanently delete ${modelName.toLowerCase()} "${label}"?`
+      : `Are you sure you want to permanently delete this ${modelName.toLowerCase()}?`
+  }
+
+  const finalDeleteMessage = resolveDeleteMessage()
 
   return (
     <>
@@ -232,7 +254,7 @@ export function ModuleActionModals({ recordActions }) {
                 : undefined)
             return historyApiFn(id)
           }}
-          modelName={label && label !== modelName ? `${modelName}: ${label}` : modelName}
+          modelName={hasDistinctLabel ? `${modelName}: ${label}` : modelName}
         />
       )}
 
@@ -244,11 +266,7 @@ export function ModuleActionModals({ recordActions }) {
           onConfirm={deleteConfirmModal.confirm}
           actionName="Delete"
           variant="danger"
-          message={
-            label && label !== modelName && label !== 'this record'
-              ? `Are you sure you want to permanently delete ${modelName.toLowerCase()} "${label}"?`
-              : `Are you sure you want to permanently delete this ${modelName.toLowerCase()}?`
-          }
+          message={finalDeleteMessage}
           submitting={deleteConfirmModal.submitting}
         />
       )}
