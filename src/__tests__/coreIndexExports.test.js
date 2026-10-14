@@ -63,6 +63,12 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.ACTIONS).toBeDefined();
     expect(CoreExports.ACTIONS.PERMISSIONS).toBe(CoreExports.PERMISSIONS);
   });
+
+  it('exports Tabs Architecture primitives', () => {
+    expect(CoreExports.CrudTabs).toBeDefined();
+    expect(CoreExports.useTabNavigation).toBeDefined();
+    expect(CoreExports.checkTabPermission).toBeDefined();
+  });
 });
 
 

@@ -36,7 +36,10 @@ export * from './components/details';
 // 4. Embedded & Sub-Table Architecture
 export * from './components/table';
 
-// 5. Core Enterprise Hooks
+// 5. Tabs Architecture
+export * from './components/tabs';
+
+// 6. Core Enterprise Hooks
 export * from './hooks';
 
 // 5. Global Dropdown Registry

@@ -6,4 +6,5 @@ export { useDropdownSource } from './useDropdownSource';
 export { useCompanySolver } from './useCompanySolver';
 export { default as useUrlFilter } from './useUrlFilter';
 export { useSubTableState, default as defaultUseSubTableState } from './useSubTableState';
+export { useTabNavigation, checkTabPermission, default as defaultUseTabNavigation } from './useTabNavigation';
 
