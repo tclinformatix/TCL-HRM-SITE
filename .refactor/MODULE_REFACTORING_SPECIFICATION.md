@@ -8,10 +8,21 @@
 The legacy architecture in this codebase resulted in modules with **1,500 to 2,500 lines of boilerplate** spread across disconnected API files, giant modals with hundreds of lines of `useState`, manual validation, and repetitive page glue.
 
 ### Target State:
-1. **Under 250 lines total** per module across all files.
-2. **Single Source of Truth:** Centralized feature registry and module configuration.
-3. **Composable Lego Primitives:** Prefabricated form fields (`RHF*`), declarative modals (`CrudModal`), and unified header/workflow orchestration (`DetailsHeader`, `useDetailsWorkflow`).
-4. **Strict Safety & Contract Integrity:** Zero arbitrary fallbacks, strict respect for backend permission flags (`can_edit`, `can_submit`, `can_cancel`), dynamic toast messages from backend responses, and automated contract tests.
+1. **Under 60–120 lines total** per module across all files.
+2. **Single Master Source of Truth (`@/core`):** Import all core components, hooks, UI primitives, and formatters directly from `@/core`.
+3. **The 3-Config Standard:** Every module is defined by 3 declarative descriptors:
+   - `config/module.config.js`: Feature keys, API endpoints, filter keys, list search/columns.
+   - `config/detail.config.js`: Header metadata, summary stats badges, detail grid sections & fields, header actions.
+   - `config/form.config.js`: Zod schema, grid layout, field definitions, dynamic options resolvers.
+4. **Universal Form Engine (`CrudFormModal`, `CrudFormCard`):** 100% eliminates custom modal JSX files. Forms are driven by `form.config.js`.
+5. **Universal Sub-Table Engine (`CrudSubTable` & `useSubTableState`):** Namespaced URL protocol (`${tableKey}_page`), dedicated hook convention (`use[SubTable]TableConfig.js`), zero inline column boilerplate.
+6. **Universal Tab Engine (`CrudTabs` & `useTabNavigation`):** Non-destructive URL sync, autonomous RBAC validation, auto-fallback redirect on unauthorized tabs, dynamic badge evaluators, per-tab `headerActions`, and `tabs/[tabKey]/` directory convention.
+7. **Ultra-Clean Page Containers (`CrudListPage` & `CrudDetailsPage`):** Standard listing and details pages become concise 20–40 line declarations.
+8. **Strict Safety & Contract Integrity (Strict Zero Fallbacks):**
+   - Zero guessing ladders (`record?.name || record?.title || record?.label || '—'`).
+   - Zero defensive coercion fallbacks (`parseFloat(x) || 0`, `|| 1` on IDs).
+   - Strict respect for backend permission flags (`can_edit`, `can_submit`, `can_cancel`).
+   - Dynamic toast messages from backend responses (`data?.detail || data?.message || data?.msg`).
 
 ---
 
@@ -20,52 +31,50 @@ The legacy architecture in this codebase resulted in modules with **1,500 to 2,5
 Modules in this ERP fall into one of two standardized architectural archetypes depending on data density:
 
 ### Archetype A: Full Workflow / Lifecycle Module (with Dedicated Details Page)
-Used for entities with approval workflows, state machines, audit trails, signatories, sub-tables, and multi-tab layouts (e.g. Resignations, Terminations, Salary Increment Management).
+Used for entities with approval workflows, state machines, audit trails, signatories, sub-tables, and multi-tab layouts (e.g. Resignations, Terminations, Salary Increment Management, Company Salary Appraisal Settings).
 * **Row Click Behavior:** Navigates to `/category/module-name/[id]`
 * **Folder Structure:**
 ```text
 src/app/(admin)/<category>/<module-name>/
 ├── config/
-│   └── module.config.js                 # Central module metadata, API paths, filter keys
+│   ├── module.config.js                 # Central module metadata, API paths, filter keys, table columns
+│   ├── detail.config.js                 # Header actions, stats cards, detail grid sections & fields
+│   └── form.config.js                   # Zod schema, form sections, grid layouts, options resolvers
 ├── utils/
-│   └── <name>Api.js                     # REST API client via httpClient
-├── schemas/
-│   └── <name>Schema.js                  # Zod validation schemas (create + edit)
+│   └── <name>Api.js                     # REST API client via httpClient & createModuleApi
 ├── hooks/
-│   ├── use<Name>TableConfig.js          # Table columns, badges, row action dropdown
-│   └── use<Name>DetailsConfig.js        # Details sections & field mappings
-├── modals/
-│   ├── Create<Name>Modal.jsx            # Creation modal using CrudModal + RHF inputs
-│   └── Edit<Name>Modal.jsx              # Edit modal using CrudModal + editSchema
-├── page.jsx                             # Listing page container
-├── [id]/page.jsx                        # Dedicated details page container
+│   ├── use<Name>TableConfig.js          # Listing table columns, badges, row action dropdown
+│   └── use<SubTable>TableConfig.js      # (Optional) Sub-table columns & actions for child grids
+├── tabs/                                # (Optional) Multi-tab folder convention for tabbed screens
+│   ├── [tabKey1]/
+│   │   ├── use[TabKey1]Data.js          # Tab-specific queries/mutations
+│   │   └── [TabKey1]View.jsx            # Tab view component
+│   └── [tabKey2]/
+│       └── [TabKey2]View.jsx
+├── page.jsx                             # Listing page container (~25 lines via CrudListPage)
+├── [id]/page.jsx                        # Dedicated details page container (~30 lines via CrudDetailsPage)
 └── __tests__/
-    └── <name>.test.js                   # Unit & contract test suite (via testKit)
+    └── <name>.test.js                   # Contract and unit test suite (via testKit)
 ```
+*(Notice: Zero `modals/` directory! `CrudFormModal` renders creation/edit forms directly from `form.config.js`!)*
 
 ### Archetype B: Configuration / Master Data Module (Modal-Based Quick View)
 Used for compact master records, configuration tiers, settings, and lookup types with simple attribute sets that do not warrant a separate URL route (e.g. Salary Grades, Bonus Types, Allowance Types, Deduction Types).
-* **Row Click Behavior:** Opens `<NameDetailsModal />` in place (`isNavigation={false}`)
+* **Row Click Behavior:** Opens detail modal or quick view in place (`isNavigation={false}`)
 * **Folder Structure (No `[id]` folder):**
 ```text
 src/app/(admin)/<category>/<module-name>/
 ├── config/
-│   └── module.config.js                 # Central module metadata, API paths, filter keys
+│   ├── module.config.js                 # Central module metadata, API paths, filter keys
+│   ├── detail.config.js                 # Sections for detail modal
+│   └── form.config.js                   # Zod schema, sections, options resolvers
 ├── utils/
-│   └── <name>Api.js                     # REST API client via httpClient
-├── schemas/
-│   └── <name>Schema.js                  # Zod validation schemas (create + edit)
+│   └── <name>Api.js                     # REST API client via httpClient & createModuleApi
 ├── hooks/
-│   ├── use<Name>TableConfig.js          # Table columns, badges, row action dropdown
-│   └── use<Name>DetailsConfig.js        # Shared details sections (consumed by DetailsModal)
-├── modals/
-│   ├── Create<Name>Modal.jsx            # Creation modal using CrudModal + RHF inputs
-│   ├── Edit<Name>Modal.jsx              # Edit modal using CrudModal + editSchema
-│   ├── Clone<Name>Modal.jsx             # (Optional) Clone modal for templated records
-│   └── <Name>DetailsModal.jsx           # Quick-view modal using DetailsGrid + sections
+│   └── use<Name>TableConfig.js          # Table columns, badges, row action dropdown
 ├── page.jsx                             # Listing page container (isNavigation={false})
 └── __tests__/
-    └── <name>.test.js                   # Unit & contract test suite (via testKit)
+    └── <name>.test.js                   # Contract and unit test suite (via testKit)
 ```
 
 ---
@@ -141,59 +150,131 @@ export default myModuleApi;
 
 ---
 
-### Step 3: Define Zod Validation Schemas
+### Step 3: Define Detail Configuration (`config/detail.config.js`)
 
-Create `schemas/<name>Schema.js`:
-* Separate **creation schema** (`myModuleSchema`) from **edit schema** (`editMyModuleSchema`).
-* In edit mode, record ownership/employee is read-only and immutable.
-* Use conditional `.superRefine(...)` for contextual rules.
+Create `config/detail.config.js` for the detail view header, stats, and sections:
+
+```javascript
+import { formatDateText, StatusBadge } from '@/core';
+
+export const myModuleDetailConfig = {
+  // Title / Subtitle resolution
+  title: (record) => record?.title,
+  subtitle: (record) => `ID #${record?.id}`,
+  status: (record) => record?.status_display,
+
+  // Stat summary cards rendered at the top of the detail page
+  stats: [
+    {
+      label: 'Total Amount',
+      icon: 'solar:dollar-broken',
+      value: (record) => record?.total_amount,
+      variant: 'primary',
+    },
+    {
+      label: 'Status',
+      icon: 'solar:check-circle-broken',
+      render: (record) => <StatusBadge value={record?.status_display} />,
+    },
+  ],
+
+  // Header action buttons
+  actions: ['approve', 'reject', 'edit', 'submit', 'cancel', 'history', 'delete'],
+
+  // Detail sections grid
+  sections: [
+    {
+      title: 'General Information',
+      icon: 'solar:document-text-broken',
+      fields: [
+        { label: 'Title', key: 'title' },
+        { label: 'Description', key: 'description' },
+        { label: 'Created At', key: 'created_at', render: (val) => formatDateText(val) },
+      ],
+    },
+  ],
+};
+
+export default myModuleDetailConfig;
+```
+
+---
+
+### Step 4: Define Form Configuration & Zod Schema (`config/form.config.js`)
+
+Create `config/form.config.js` to power the Universal Form Engine (`CrudFormModal`, `CrudFormCard`). **No custom modal JSX files are required!**
 
 ```javascript
 import { z } from 'zod';
 
-export const myModuleSchema = z
-  .object({
-    employee: z.coerce.string().min(1, 'Employee selection is required.'),
-    title: z.string().min(1, 'Title is required.'),
-    remarks: z.string().optional().or(z.literal('')),
-  })
-  .superRefine((data, ctx) => {
-    // Conditional requirements:
-    if (data.title === 'Other' && !data.remarks?.trim()) {
-      ctx.addIssue({
-        path: ['remarks'],
-        message: 'Remarks are required when title is Other.',
-      });
-    }
-  });
+export const myModuleSchema = z.object({
+  employee: z.coerce.string().min(1, 'Employee selection is required.'),
+  title: z.string().min(1, 'Title is required.'),
+  amount: z.coerce.number().min(1, 'Amount must be greater than zero.'),
+  remarks: z.string().optional().or(z.literal('')),
+});
 
-// Edit schema: employee is fixed / optional on existing records
 export const editMyModuleSchema = myModuleSchema.extend({
   employee: z.coerce.string().optional().or(z.literal('')),
 });
 
-export default myModuleSchema;
-```
+export const myModuleFormConfig = {
+  schema: myModuleSchema,
+  editSchema: editMyModuleSchema,
+  sections: [
+    {
+      title: 'Basic Information',
+      columns: 2, // 2-column responsive grid
+      fields: [
+        {
+          name: 'employee',
+          label: 'Employee',
+          type: 'select',
+          required: true,
+          colSpan: 2,
+          optionsResolver: (utils) => utils?.employee || [],
+          disableWhen: ({ isEdit }) => isEdit, // Immutable in edit mode
+        },
+        {
+          name: 'title',
+          label: 'Title',
+          type: 'text',
+          required: true,
+        },
+        {
+          name: 'amount',
+          label: 'Amount',
+          type: 'currency',
+          required: true,
+        },
+        {
+          name: 'remarks',
+          label: 'Remarks',
+          type: 'textarea',
+          colSpan: 2,
+        },
+      ],
+    },
+  ],
+};
 
-> [!IMPORTANT]
-> **Zod v4 Compatibility Rule:** Always import `zodResolver` from `@/utils/zodResolver` (NOT directly from `@hookform/resolvers/zod`). The custom resolver safely handles both Zod v3 (`error.errors`) and Zod v4 (`error.issues`) without throwing unhandled runtime exceptions.
+export default myModuleFormConfig;
+```
 
 ---
 
-### Step 4: Configure Table Columns & Listing Actions
+### Step 5: Configure Listing Table Columns & Actions
 
 Create `hooks/use<Name>TableConfig.js`:
-* Define columns with semantic renderers (`StatusBadge`, `TableLink`, `formatCurrency`, `formatDateText`).
-* Standard RBAC permissions (`can.update`, `can.delete`, `can.auditView`, `can.view`) are **automatically evaluated by `TableView`** based on action keys. **Do not write redundant `visibleWhen: () => can?.update`**.
-* Use concise string action arrays (`['view', 'history']` or `['view', 'edit', 'history', 'delete']`). Standard handlers (`view`, `history`, `delete`) are **automatically wired by `crud.tableProps`**.
+* Import all formatters and UI components directly from `@/core`.
+* Standard RBAC permissions (`can.update`, `can.delete`, `can.auditView`, `can.view`) are automatically evaluated.
+* Standard handlers (`view`, `history`, `delete`) are automatically wired.
 
 ```javascript
 import { useMemo } from 'react';
-import StatusBadge from '@/components/ui/StatusBadge';
-import formatDateText from '@/utils/formatDateText';
-import TableLink from '@/components/table/TableLink';
+import { StatusBadge, TableLink, formatDateText, formatCurrency } from '@/core';
 
-export function useMyModuleTableConfig() {
+export function useMyModuleTableConfig({ basePath }) {
   const columns = useMemo(() => [
     {
       key: 'id',
@@ -204,10 +285,15 @@ export function useMyModuleTableConfig() {
       key: 'title',
       label: 'Title',
       render: (val, row) => (
-        <TableLink basePath="/category/module" id={row?.id} subText={row?.description}>
-          {val || '—'}
+        <TableLink basePath={basePath} id={row?.id} subText={row?.description}>
+          {val}
         </TableLink>
       ),
+    },
+    {
+      key: 'amount',
+      label: 'Amount',
+      render: (val) => formatCurrency(val),
     },
     {
       key: 'status_display',
@@ -219,10 +305,9 @@ export function useMyModuleTableConfig() {
       label: 'Created At',
       render: (val) => formatDateText(val),
     },
-  ], []);
+  ], [basePath]);
 
-  // Standard action keys: TableView auto-gates permissions & crud.tableProps auto-wires handlers!
-  const actions = useMemo(() => ['view', 'history'], []);
+  const actions = useMemo(() => ['view', 'edit', 'history', 'delete'], []);
 
   return { columns, actions };
 }
@@ -230,166 +315,32 @@ export function useMyModuleTableConfig() {
 export default useMyModuleTableConfig;
 ```
 
-> [!TIP]
-> When a table includes an edit modal, either pass `onEdit` to `<SmartTableSection onEdit={handleOpenEdit} {...crud.tableProps} />` or mix strings with specific actions: `actions={['view', { key: 'edit', onClick: handleOpenEdit }, 'history', 'delete']}`.
-
-
----
-
-### Step 5: Build Create & Edit Modals with `<CrudModal />`
-
-Use `<CrudModal />` and `@/components/form/rhf`:
-* `<CrudModal />` automatically intercepts validation errors and displays the error message via toast (`showToast(msg, 'danger')`).
-* Dropdowns connect effortlessly to server-side metadata via `type="..."` and `utilsApi={api.getUtils}`.
-
-```jsx
-// modals/CreateMyModuleModal.jsx
-import React from 'react';
-import { Row, Col } from 'react-bootstrap';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
-import CrudModal from '@/components/crud/CrudModal';
-import { RHFDropdown, RHFTextInput, RHFTextarea } from '@/components/form/rhf';
-import { myModuleSchema } from '../schemas/myModuleSchema';
-
-export default function CreateMyModuleModal({ show, onHide, companyId, onSuccess, api }) {
-  const form = useForm({
-    resolver: zodResolver(myModuleSchema),
-    defaultValues: { employee: '', title: '', remarks: '' },
-  });
-
-  const onSubmit = async (values) => {
-    await api.create(values);
-    onSuccess();
-    onHide();
-  };
-
-  return (
-    <CrudModal show={show} onHide={onHide} title="Create Record" form={form} onSubmit={onSubmit}>
-      <Row className="g-3">
-        <Col md={12}>
-          <RHFDropdown name="employee" type="employee" utilsApi={api.getUtils} companyId={companyId} required />
-        </Col>
-        <Col md={12}>
-          <RHFTextInput name="title" label="Title" required />
-        </Col>
-        <Col md={12}>
-          <RHFTextarea name="remarks" label="Remarks" />
-        </Col>
-      </Row>
-    </CrudModal>
-  );
-}
-```
-
-```jsx
-// modals/EditMyModuleModal.jsx
-// Same pattern, but using:
-// 1. resolver: zodResolver(editMyModuleSchema)
-// 2. Populate form with reset() in useEffect when show and record change.
-// 3. Omits employee dropdown if employee is immutable.
-```
-
 ---
 
 ### Step 6: Assemble Listing Page (`page.jsx`)
+
+With `CrudListPage` from `@/core`, the listing page is concise, fully featured, and requires zero manual modal files:
 
 ```jsx
 'use client';
 
 import React from 'react';
-import { Row, Col } from 'react-bootstrap';
-import { useRouter } from 'next/navigation';
-
-import ModuleGuard from '@/components/guards/ModuleGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import CrudFilterBar from '@/components/crud/CrudFilterBar';
-import { useModal } from '@/hooks/useModalView';
-import { useFeaturePermissions } from '@/context/PermissionsStore';
-import { ModuleActionModals } from '@/hooks/useRecordActions';
-import useCrudList from '@/hooks/useCrudList';
-
+import { CrudListPage } from '@/core';
 import { MY_MODULE_CONFIG } from './config/module.config';
 import { myModuleApi } from './utils/myModuleApi';
+import { myModuleFormConfig } from './config/form.config';
 import { useMyModuleTableConfig } from './hooks/useMyModuleTableConfig';
-import CreateMyModuleModal from './modals/CreateMyModuleModal';
-import EditMyModuleModal from './modals/EditMyModuleModal';
 
 export default function MyModuleListPage() {
-  const router = useRouter();
-
-  // 1. RBAC Permissions
-  const { loading: permissionsLoading, can } = useFeaturePermissions(MY_MODULE_CONFIG);
-
-  // 2. Universal CRUD list engine (URL sync, filter mapping, pagination, TanStack Query, recordActions)
-  const crud = useCrudList(MY_MODULE_CONFIG, myModuleApi, {
-    recordLabel: (row) => row?.title || 'Record',
-  });
-
-  // 3. Modals & Actions
-  const createModal = useModal();
-  const editModal = useModal();
-
-  const { columns, actions } = useMyModuleTableConfig({
-    can,
-    onView: crud.handleView,
-    onEdit: (row) => editModal.show(row),
-    onDelete: crud.onDelete,
-    onHistory: crud.onRowHistory,
-  });
+  const tableConfig = useMyModuleTableConfig({ basePath: MY_MODULE_CONFIG.basePath });
 
   return (
-    <ModuleGuard
+    <CrudListPage
       config={MY_MODULE_CONFIG}
-      can={can}
-      loading={permissionsLoading || crud.companyLoading}
-      apiError={crud.apiError}
-    >
-      <PageTitle title={MY_MODULE_CONFIG.title} />
-
-      <Row>
-        <Col xl={12}>
-          {/* Declarative Filter Bar (onOpenHistory automatically passed via crud.filterProps) */}
-          <CrudFilterBar
-            {...crud.filterProps}
-            canCreate={can.create}
-            canAuditViewModel={can.auditViewModel}
-            onCreateClick={createModal.show}
-          />
-
-          {/* Table with flicker-free TanStack Query cache & standard action defaults */}
-          <SmartTableSection
-            title={MY_MODULE_CONFIG.title}
-            columns={columns}
-            actions={actions}
-            can={can}
-            onRowClick={crud.handleView}
-            {...crud.tableProps}
-          />
-        </Col>
-      </Row>
-
-      <CreateMyModuleModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        companies={crud.companies}
-        preselectedCompany={crud.company}
-        onSuccess={crud.refetch}
-      />
-
-      <EditMyModuleModal
-        show={editModal.open}
-        onHide={editModal.hide}
-        record={editModal.data}
-        companies={crud.companies}
-        preselectedCompany={crud.company}
-        onSuccess={crud.refetch}
-      />
-
-      {/* Audit History & Delete Modals managed by crud.recordActions */}
-      <ModuleActionModals recordActions={crud.recordActions} />
-    </ModuleGuard>
+      api={myModuleApi}
+      tableConfig={tableConfig}
+      formConfig={myModuleFormConfig}
+    />
   );
 }
 ```
@@ -398,156 +349,84 @@ export default function MyModuleListPage() {
 
 ### Step 7: Assemble Details Page (`[id]/page.jsx`)
 
-1. **Details Sections Config (`hooks/use<Name>DetailsConfig.js`):**
-   ```javascript
-   export function useMyModuleDetailsConfig({ details }) {
-     const sections = useMemo(() => [
-       {
-         title: 'Entity Details',
-         titleIcon: 'solar:document-text-broken',
-         fields: [
-           { label: 'Title', value: details?.title || '—' },
-           { label: 'Status', value: details?.status_display || details?.status || '—' },
-         ],
-       },
-     ], [details]);
-
-     return { sections };
-   }
-   ```
-
-2. **Details Page Container (`[id]/page.jsx`):**
-   * Uses `DetailsStateGuard` for loading and error boundaries.
-   * Extracts `company_id` strictly from `details?.company_id` (zero arbitrary fallbacks).
-   * Uses `useDetailsWorkflow` for TanStack mutations + dynamic backend toasts.
-   * Uses `DetailsHeader`:
-     * Automatically splits outside buttons vs dropdown menu.
-     * Enforces confirmation modals on mutating actions (`submit`, `cancel`, `reverse`, `delete`).
-     * Renders standalone **Signatory Approvals** button + modal when `details?.signatory_details` is present.
+With `CrudDetailsPage` from `@/core`, details pages are robust and declarative. Sub-tables and tabs can be seamlessly added via children render-prop:
 
 ```jsx
 'use client';
 
-import { useState } from 'react';
-import { useParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
-import { useFeaturePermissions } from '@/context/PermissionsStore';
-import { useModal } from '@/hooks/useModalView';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import useDetailsWorkflow from '@/hooks/useDetailsWorkflow';
-import DetailsHeader from '@/components/details/DetailsHeader';
-import { DetailsGrid } from '@/components/details/DetailsCard';
-import { ApproveModal, RejectModal } from '@/components/modals';
-import { showToast } from '@/utils/toast';
-
+import React from 'react';
+import { CrudDetailsPage, CrudTabs } from '@/core';
 import { MY_MODULE_CONFIG } from '../config/module.config';
+import { myModuleDetailConfig } from '../config/detail.config';
+import { myModuleFormConfig } from '../config/form.config';
 import { myModuleApi } from '../utils/myModuleApi';
-import { useMyModuleDetailsConfig } from '../hooks/useMyModuleDetailsConfig';
-import EditMyModuleModal from '../modals/EditMyModuleModal';
 
 export default function MyModuleDetailsPage() {
-  const params = useParams();
-  const recordId = params?.id;
-  const { loading: permissionsLoading, can } = useFeaturePermissions(MY_MODULE_CONFIG);
-
-  const { data: details, isLoading, error, refetch } = useQuery({
-    queryKey: [MY_MODULE_CONFIG.queryKey, 'details', recordId],
-    queryFn: () => myModuleApi.getById(recordId),
-    enabled: Boolean(recordId && can?.view !== false),
-  });
-
-  const companyId = details?.company_id; // Strict extraction, no fallback
-  const editModal = useModal();
-  const [showApproveModal, setShowApproveModal] = useState(false);
-  const [showRejectModal, setShowRejectModal] = useState(false);
-
-  const recordActions = useRecordActions({
-    modelName: MY_MODULE_CONFIG.modelName,
-    basePath: MY_MODULE_CONFIG.basePath,
-    historyApiFn: myModuleApi.getHistory,
-    record: details,
-  });
-
-  const { handlers, actionLoading } = useDetailsWorkflow({
-    config: MY_MODULE_CONFIG,
-    api: myModuleApi,
-    recordId,
-    onSuccess: refetch,
-    customHandlers: {
-      approve: () => setShowApproveModal(true),
-      reject: () => setShowRejectModal(true),
-      edit: editModal.show,
-      history: () => recordActions.recordHistoryModal.show(details || recordId),
-    },
-  });
-
-  const handleConfirmApprove = async (remarks = '') => {
-    await myModuleApi.approve(recordId, remarks);
-    showToast('Record approved successfully.', 'success');
-    setShowApproveModal(false);
-    refetch();
-  };
-
-  const handleConfirmReject = async (remarks = '') => {
-    await myModuleApi.reject(recordId, remarks);
-    showToast('Record rejected successfully.', 'success');
-    setShowRejectModal(false);
-    refetch();
-  };
-
-  const { sections } = useMyModuleDetailsConfig({ details });
-
   return (
-    <DetailsStateGuard config={MY_MODULE_CONFIG} can={can} permissionsLoading={permissionsLoading} dataLoading={isLoading} record={details} error={error}>
-      <DetailsHeader
-        title={details?.title || 'Record Details'}
-        subtitle={MY_MODULE_CONFIG.title}
-        status={details?.status_display}
-        backUrl={MY_MODULE_CONFIG.basePath}
-        actions={['approve', 'reject', 'edit', 'submit', 'cancel', 'history']}
-        record={details}
-        can={can}
-        actionLoading={actionLoading}
-        handlers={handlers}
-        config={MY_MODULE_CONFIG}
-        api={myModuleApi}
-        isHrm={MY_MODULE_CONFIG.isHrm}
-        onSignatorySuccess={refetch}
-      />
-
-      <DetailsGrid sections={sections} />
-
-      <EditMyModuleModal show={editModal.open} onHide={editModal.hide} record={details} companyId={companyId} api={myModuleApi} onSuccess={refetch} />
-
-      {/* Standard Reusable Decision Modals */}
-      <ApproveModal
-        show={showApproveModal}
-        onHide={() => setShowApproveModal(false)}
-        onConfirm={handleConfirmApprove}
-        title="Approve Record"
-        submitting={actionLoading}
-        message={<>Are you sure you want to approve this record for <strong>{details?.employee_name}</strong>?</>}
-      />
-
-      <RejectModal
-        show={showRejectModal}
-        onHide={() => setShowRejectModal(false)}
-        onConfirm={handleConfirmReject}
-        title="Reject Record"
-        submitting={actionLoading}
-        message={<>You are about to reject this record for <strong>{details?.employee_name}</strong>.</>}
-      />
-
-      <ModuleActionModals recordActions={recordActions} />
-    </DetailsStateGuard>
+    <CrudDetailsPage
+      config={MY_MODULE_CONFIG}
+      detailConfig={myModuleDetailConfig}
+      formConfig={myModuleFormConfig}
+      api={myModuleApi}
+    />
   );
 }
 ```
 
+If the details page contains sub-tabs or child tables, render them via children:
+
+```jsx
+<CrudDetailsPage
+  config={MY_MODULE_CONFIG}
+  detailConfig={myModuleDetailConfig}
+  formConfig={myModuleFormConfig}
+  api={myModuleApi}
+>
+  {({ record, companyId, refetch }) => (
+    <CrudTabs tabs={tabs} record={record} companyId={companyId} refetch={refetch} />
+  )}
+</CrudDetailsPage>
+```
+
 ---
 
-### Step 8: Automated Contract Testing (`__tests__/`)
+### Step 8: Tabbed Layouts & Sub-Tables Convention
+
+#### 1. Universal Tab Engine (`CrudTabs` & `useTabNavigation`)
+- **Non-Destructive URL Sync:** Preserves active filters, search queries, and sub-table params when switching tabs.
+- **Autonomous RBAC Validation:** If a tab has `permission: 'some_action'`, it validates against user permissions. If an unauthorized or invalid tab is requested in the URL, `useTabNavigation` automatically redirects to the first authorized tab.
+- **Badge Evaluator:** Supports static count or dynamic function `badge: (record) => record?.items?.length`.
+- **Per-Tab Header Actions:** Provide a `headerActions` slot to render tab-specific CTA buttons directly in the tab header.
+- **Folder Convention:** Put complex tab contents in `tabs/[tabKey]/` with dedicated hooks (`use[TabKey]Data.js`) and views (`[TabKey]View.jsx`).
+
+#### 2. Universal Sub-Table Engine (`CrudSubTable` & `useSubTableState`)
+- **URL Namespacing Protocol:** All query params are automatically namespaced with `${tableKey}_page`, `${tableKey}_page_size`, and `${tableKey}_search` to prevent collisions.
+- **Dedicated Hook Convention:** Store sub-table column and action definitions in `hooks/use[SubTable]TableConfig.js`:
+  ```javascript
+  // hooks/useAssignedItemsTableConfig.js
+  export function useAssignedItemsTableConfig() {
+    const columns = useMemo(() => [ ... ], []);
+    const searchKeys = useMemo(() => ['name', 'code'], []);
+    return { columns, searchKeys, searchPlaceholder: 'Search items...' };
+  }
+  ```
+- **Usage in View:**
+  ```jsx
+  const tableConfig = useAssignedItemsTableConfig();
+  const subTableState = useSubTableState('items', { data: record?.items });
+
+  <CrudSubTable
+    tableKey="items"
+    data={subTableState.paginatedData}
+    tableConfig={tableConfig}
+    state={subTableState}
+    handlers={subTableState.handlers}
+  />
+  ```
+
+---
+
+### Step 9: Automated Contract Testing (`__tests__/`)
 
 Create `__tests__/<name>.test.js` using the standardized test kit:
 
@@ -559,7 +438,7 @@ import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 
 import { MY_MODULE_CONFIG } from '../config/module.config';
 import { myModuleApi } from '../utils/myModuleApi';
-import { myModuleSchema, editMyModuleSchema } from '../schemas/myModuleSchema';
+import { myModuleSchema, editMyModuleSchema } from '../config/form.config';
 
 describe('My Module Contract Test Suite', () => {
   // 1. Config Contract
@@ -570,15 +449,15 @@ describe('My Module Contract Test Suite', () => {
 
   // 3. Schema Contract
   testZodSchema(myModuleSchema, {
-    validPayload: { employee: '101', title: 'Example' },
+    validPayload: { employee: '101', title: 'Example', amount: 1500 },
     invalidCases: [
-      { description: 'missing title', payload: { employee: '101', title: '' }, expectedPath: 'title' },
+      { description: 'missing title', payload: { employee: '101', title: '', amount: 1500 }, expectedPath: 'title' },
     ],
   });
 
   // 4. Edit Schema Isolation
   it('allows edit schema without employee selection', () => {
-    const res = editMyModuleSchema.safeParse({ title: 'Updated Title' });
+    const res = editMyModuleSchema.safeParse({ title: 'Updated Title', amount: 1500 });
     expect(res.success).toBe(true);
   });
 });
@@ -592,13 +471,15 @@ Before considering any module refactoring complete, verify every item:
 
 | Rule | Requirement | Validation Method |
 |---|---|---|
-| **1. Zero Fallbacks** | Never fallback `company_id` to `1` or `company`. Always read `details?.company_id`. | Grep for `|| 1` or `|| ''` on IDs. |
-| **2. Strict Backend Flags** | Use `row.can_edit`, `row.can_submit`, `row.can_cancel`. Never overwrite with client-side status strings. | Check `actionItems` in table and `resolveAction`. |
-| **3. Confirmation on Mutations** | Mutating actions (`submit`, `cancel`, `reverse`, `delete`) must open `<ActionConfirmModal />`. | Verified by canonical action catalog. |
-| **4. Dynamic Backend Toasts** | Do not hardcode static toast strings. Use `data?.detail || data?.message || data?.msg` via `useDetailsWorkflow`. | Inspect toast triggers in mutations. |
-| **5. Zod v4 Safe Resolver** | Always import `zodResolver` from `@/utils/zodResolver`. | Check modal imports. |
-| **6. HRM Signatory Support** | Set `isHrm: true` in config. `DetailsHeader` displays the modal button when `signatory_details` is present. | Check `module.config.js` and `isHrm` prop. |
-| **7. No Inline Signatory Duplication** | Signatory approvals belong in the header modal, not duplicated in an inline bottom card. | Ensure no redundant bottom cards. |
-| **8. Reusable Decision Modals** | Positive/negative decision prompts (`approve`, `reject`, `mark_as_paid`) must strictly use `<ApproveModal />` and `<RejectModal />` from `@/components/modals`. Never write raw Bootstrap `<Modal>` blocks. | Check details page modals. |
-| **9. Green Test Suite** | All `__tests__` must pass with `npx vitest run <path>`. | Run vitest. |
+| **1. Zero Arbitrary Fallbacks** | Never fallback values using defensive guessing ladders (`record?.name || record?.title || record?.label || '—'`) or coercion ladders (`parseFloat(x) || 0`, `|| 1` on IDs). Use explicit contract fields. | Grep for `|| '—'`, `|| 1`, `|| 0` across configs. |
+| **2. Single Master Source (`@/core`)** | Always import core components (`CrudListPage`, `CrudDetailsPage`, `CrudFormModal`, `CrudTabs`, `CrudSubTable`), hooks, formatters, and primitives directly from `@/core`. | Grep imports across the module. |
+| **3. Zero Custom Modal JSX Files** | Modals must be driven by `form.config.js` via `CrudFormModal`. Do not create boilerplate `CreateXModal.jsx` or `EditXModal.jsx` files. | Verify absence of custom modal boilerplate files. |
+| **4. Sub-Table Namespacing Protocol** | Sub-tables must use `useSubTableState(tableKey)` and pass `tableKey` to `CrudSubTable` to generate `${tableKey}_page` and `${tableKey}_search`. | Check URL params when searching/paginating sub-table. |
+| **5. Dedicated Sub-Table Hook Convention** | Sub-table column definitions belong in `hooks/use[SubTable]TableConfig.js`. Never write 40+ lines of inline column definitions in page or tab components. | Verify `hooks/` directory. |
+| **6. Non-Destructive Tab Navigation** | Tab switches must preserve existing search, filter, and pagination parameters. Deep-linking to invalid tabs must gracefully auto-redirect to first authorized tab. | Test switching tabs with search query present in URL. |
+| **7. Strict Backend Flags** | Use `row.can_edit`, `row.can_submit`, `row.can_cancel`. Never overwrite with client-side status strings. | Check `actionItems` in table and `resolveAction`. |
+| **8. Confirmation on Mutations** | Mutating actions (`submit`, `cancel`, `reverse`, `delete`) must open `<ActionConfirmModal />`. | Verified by canonical action catalog. |
+| **9. Dynamic Backend Toasts** | Do not hardcode static toast strings. Use `data?.detail || data?.message || data?.msg` via `useDetailsWorkflow`. | Inspect toast triggers in mutations. |
+| **10. Green Test Suite** | All `__tests__` must pass with `npx vitest run <path>`. | Run vitest. |
+
 

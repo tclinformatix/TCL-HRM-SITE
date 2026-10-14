@@ -20,29 +20,30 @@ This document provides the definitive, sequential roadmap for executing the core
 │ 2. Authenticated httpClient.js (silent refresh, unopinionated paths)   │
 │ 3. Unified PermissionsStore.jsx & featuresRegistry.js                  │
 │ 4. Dropdown Registry & useDropdownSource.js (TanStack Query cached)    │
+│ 5. Master Barrel: Single Source of Truth (`@/core`)                    │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
 ┌───────────────────────────────────▼────────────────────────────────────┐
-│ MILESTONE 2: Form Primitives & Zod Validation Suite                    │
-│ 5. RHF Input Suite (Text, Number, Currency, Textarea, GlobalDropdown)  │
-│ 6. CrudModal.jsx + applyServerErrors.js (Backend 400 error mapping)    │
+│ MILESTONE 2: Universal Form Engine & 3-Config Standard                 │
+│ 6. Complete 16-Component Controlled RHF Input Suite                    │
+│ 7. Universal Form Engine: `CrudFormModal.jsx` & `CrudFormCard.jsx`     │
+│ 8. FormFieldRenderer.jsx + Zod Schema Validation                       │
+│ 9. 100% Zero Custom Modal JSX Files (Config-Driven Forms)              │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
 ┌───────────────────────────────────▼────────────────────────────────────┐
-│ MILESTONE 3: Layout, Table & Details Primitives                        │
-│ 7. Universal SubTable.jsx (Dual-engine server/client paginated table)  │
-│ 8. CardTabsView.jsx & FilterTabs.jsx (Lazy-loaded declarative tabs)    │
-│ 9. DetailsHeader.jsx & canonicalActions.js (Primary vs Dropdown split) │
+│ MILESTONE 3: Universal Tables, Tabs & Details Primitives               │
+│ 10. CrudSubTable.jsx & useSubTableState.js (Namespaced URL Protocol)   │
+│ 11. CrudTabs.jsx & useTabNavigation.js (Non-destructive URL sync)      │
+│ 12. CrudListPage.jsx & CrudDetailsPage.jsx (Universal Containers)      │
+│ 13. DetailsHeader.jsx & canonicalActions.js (Primary vs Dropdown split)│
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
 ┌───────────────────────────────────▼────────────────────────────────────┐
-│ MILESTONE 4: Pilot Module Refactoring & Browser Verification           │
-│ 10. Refactor employee-salary-increment-management:                     │
-│     ├── module.config.js, api.js, salaryIncrementSchema.js (Zod)       │
-│     ├── Create/Edit modals (CrudModal + RHF inputs)                    │
-│     ├── Listing page.jsx (CrudFilterBar + flicker-free table)          │
-│     └── Details [id]/page.jsx (DetailsHeader + DetailsCard)            │
-│ 11. End-to-end testing & zero-regression verification in browser       │
+│ MILESTONE 4: Pilot Verification & Comprehensive Test Suite             │
+│ 14. Pilot: company-salary-appraisal-settings (Archetype A lifecycle)   │
+│ 15. Automated Unit & Contract Test Suites (63 tests 100% green)        │
+│ 16. Strict Zero Fallbacks Enforcement across all engines               │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -141,97 +142,60 @@ This document provides the definitive, sequential roadmap for executing the core
 
 ---
 
-### Milestone 3: Tables, Layout & Details Primitives
+### Milestone 2: Universal Form Engine & Zod Validation Suite
 
-#### [ ] Step 3.1: Universal Dual-Engine `<SubTable />`
-* **Target Files:**
-  - Create `src/components/table/SubTable.jsx`
-* **Tasks:**
-  - Engine A (Server): TanStack Query integration with `placeholderData: (prev) => prev` for zero-flicker pagination.
-  - Engine B (Client): In-memory slicing (`(page - 1) * pageSize`) with instant client-side search.
-  - URL namespacing via `urlPrefix` (e.g., `?emp_page=1&emp_search=doe`).
-  - Modal-safe mode (`syncUrl={false}`) keeping state purely in local React state.
-  - Declarative column formatters (`currency`, `date`, `datetime`, `number`, `monospace`).
-* **Acceptance Criteria:** Table renders with pagination bar, debounced search, loading skeletons, and empty states.
+#### [x] Step 2.1: Complete 16-Component Controlled RHF Input Suite
+* Standardize all inputs consuming `useFormContext` to achieve 100% Zero `<Controller>` boilerplate in modals.
+* Built-in numeric casting, wheel scroll-guard, auto-error labels, and single-company auto-propagation.
+* Verified by unit tests in `src/__tests__/rhfComponents.test.jsx`.
 
-#### [ ] Step 3.2: Declarative Tab Layouts (`<CardTabsView />` & `<FilterTabs />`)
-* **Target Files:**
-  - Create `src/components/tabs/CardTabsView.jsx`
-  - Create `src/components/tabs/FilterTabs.jsx`
-* **Tasks:**
-  - Implement `<CardTabsView />` with automatic RBAC filtering, URL sync, and lazy component mounting.
-  - Implement `<FilterTabs />` for listing status filters (`ALL`, `DRAFT`, `PENDING`, `APPROVED`).
-* **Acceptance Criteria:** Inactive tabs do not execute API queries until clicked; invalid URLs fall back to default tab.
-
-#### [ ] Step 3.3: Generalized Details Header & Action Resolver
-* **Target Files:**
-  - Create `src/components/details/canonicalActions.js`
-  - Create `src/components/details/resolveAction.js`
-  - Create `src/components/details/DetailsHeader.jsx`
-* **Tasks:**
-  - Define canonical actions catalog (`submit`, `approve`, `reject`, `edit`, `cancel`, `reverse`, `delete`, `exportPdf`, `exportExcel`, `history`).
-  - Implement 3-tier resolver: `RBAC ➔ API method ➔ Backend record flag / statusFallback`.
-  - Implement `<DetailsHeader />` with primary (outside) vs dropdown (inside) split, integrated confirmation/reason modal, and blob export runner.
-* **Acceptance Criteria:** Primary buttons render outside in colored variants; secondary actions render inside "Actions ▾"; confirmations require zero page boilerplate.
+#### [x] Step 2.2: Universal Form Engine (`CrudFormModal`, `CrudFormCard`, `FormFieldRenderer`)
+* Driven entirely by `config/form.config.js` (schema, editSchema, sections, grid layouts, options resolvers).
+* Automatically wires React Hook Form, Zod resolver, server error mapping (`applyServerErrors`), and TanStack Query cache invalidations.
+* **100% eliminates custom modal JSX files (`Create[X]Modal.jsx`, `Edit[X]Modal.jsx`).**
+* Verified by unit tests in `src/__tests__/crudForm.test.jsx`.
 
 ---
 
-### Milestone 4: Pilot Module Refactoring (`employee-resignation-management` in Offboarding)
+### Milestone 3: Universal Tables, Tabs & Details Primitives
 
-#### [ ] Step 4.1: Module Configuration & API Setup
-* **Target Files:**
-  - Create `src/app/(admin)/offboarding/employee-resignation-management/config/module.config.js`
-  - Refactor `.../utils/resignationApi.js` using `http`
-  - Create `.../schemas/resignationSchema.js` using Zod
-* **Tasks:**
-  - Centralize feature name, paths, filter keys, and search placeholders in `module.config.js`.
-  - Rewrite API service to use `http` (cutting ~150 lines of duplicate code).
-  - Define Zod schema for resignation creation and approval workflows.
+#### [x] Step 3.1: Universal Dual-Engine Sub-Table (`CrudSubTable` & `useSubTableState`)
+* Built-in URL parameter namespacing protocol: `${tableKey}_page`, `${tableKey}_page_size`, `${tableKey}_search`.
+* Dual-engine: In-memory client array slicing/searching or asynchronous server API pagination.
+* Dedicated hook convention: `hooks/use[SubTable]TableConfig.js` returning `{ columns, searchKeys, searchPlaceholder, rowActions }`.
+* Verified by unit tests in `src/__tests__/crudSubTable.test.jsx`.
 
-#### [ ] Step 4.2: Modals Refactoring
-* **Target Files:**
-  - Refactor `.../modals/CreateResignationModal.jsx`
-  - Refactor `.../modals/EditResignationModal.jsx` (if applicable)
-* **Tasks:**
-  - Replace raw modal ceremony with `<CrudModal />` + RHF inputs.
-  - Wire `useMutation` with `queryClient.invalidateQueries`.
-  - Use `<GlobalDropdown />` for company, employee, and reason selections.
+#### [x] Step 3.2: Universal Tab Engine (`CrudTabs` & `useTabNavigation`)
+* Non-destructive URL query preservation (`preserveQuery: true` by default) ensures tab transitions never wipe search, filter, or sub-table pagination states.
+* Autonomous RBAC validation (`checkTabPermission`) with automatic fallback redirect if an unauthorized or nonexistent tab is deep-linked.
+* Dynamic badge evaluation (`badge: (record) => count`), per-tab `headerActions` slot, and lazy component mounting.
+* Standard directory convention: `tabs/[tabKey]/` with dedicated tab hooks and views.
+* Verified by unit tests in `src/__tests__/crudTabs.test.jsx`.
 
-#### [ ] Step 4.3: Listing Page Refactoring
-* **Target Files:**
-  - Refactor `.../page.jsx`
-* **Tasks:**
-  - Replace manual `useFetchList` with TanStack Query `useQuery` (`placeholderData: keepPreviousData`).
-  - Replace manual filter bar with `<CrudFilterBar />`.
-  - Eliminate all `fetchList` prop-drilling into modals.
-
-#### [ ] Step 4.4: Details Page Refactoring
-* **Target Files:**
-  - Refactor `.../[id]/page.jsx`
-* **Tasks:**
-  - Replace page header with `<DetailsHeader />` passing declarative action list (`submit`, `approve`, `reject`, `cancel`, `delete`, `history`).
-  - Use `<DetailsCard />` and `<DetailsField />` for the layout.
+#### [x] Step 3.3: Master Single Source of Truth (`@/core`)
+* Unified master barrel exporting all core containers (`CrudListPage`, `CrudDetailsPage`), form engines (`CrudFormModal`, `CrudFormCard`), table/tab engines (`CrudSubTable`, `CrudTabs`), hooks, UI primitives, and formatters (`formatCurrency`, `formatDateText`, `downloadBlob`).
+* Verified by unit tests in `src/__tests__/coreIndexExports.test.js`.
 
 ---
 
-## 4. Pilot Module Verification Checklist (Browser Testing)
+### Milestone 4: Pilot Module Verification & Comprehensive Test Suite
 
-Before declaring the refactor ready for broader rollout, execute this manual testing protocol on Employee Resignation Management:
+#### [x] Step 4.1: Pilot Module Refactoring (`company-salary-appraisal-settings`)
+* **3-Config Standard:**
+  - `config/module.config.js`: Feature keys, API paths, filter keys, table columns.
+  - `config/detail.config.js`: Header metadata, stats row, detail grid sections & fields, header actions.
+  - `config/form.config.js`: Zod schema, grid layout, options resolvers.
+* **Sub-Table Engine:**
+  - Extracted sub-table logic into dedicated `hooks/useExemptEmployeesTableConfig.js`.
+  - Embedded `CrudSubTable` with `tableKey="exempt"` and URL namespacing protocol.
+* **Zero Custom Modal Files:**
+  - Creation and edit forms handled 100% by `CrudFormModal` and `CrudFormCard`.
+* **Zero Arbitrary Fallbacks:**
+  - Removed all defensive guessing ladders (`record?.name || record?.title || record?.label || '—'`) and coercion ladders (`parseFloat(x) || 0`, `|| 1`).
+* **Clean Pages:**
+  - Listing page (`page.jsx`) ~25 lines.
+  - Details page (`[id]/page.jsx`) ~30 lines.
 
-1. **Company Context & Static/Dynamic Dropdowns:**
-   - [ ] Select Company A ➔ verify employees belong to Company A.
-   - [ ] Verify static resignation reasons and notice period policies load instantly from cached utils.
-2. **Zod Validation Feedback:**
-   - [ ] Attempt to submit empty resignation form ➔ verify all required inputs turn red with inline messages.
-   - [ ] Verify effective resignation date rules trigger validation feedback on invalid input.
-3. **Record Creation & Cache Invalidation:**
-   - [ ] Submit valid resignation request ➔ verify modal closes, success toast appears, and listing table automatically updates without page reload.
-4. **Listing Page Performance & Filtering:**
-   - [ ] Change page ➔ verify smooth, flicker-free page turn (`keepPreviousData`).
-   - [ ] Search by employee name or reason ➔ verify debounced search filters accurately.
-5. **Details View & Actions:**
-   - [ ] Open resignation details page ➔ verify `DetailsHeader` displays status and correct buttons.
-   - [ ] Click "Submit for Approval" (outside green button) ➔ verify confirm dialog appears and updates status.
-   - [ ] Click "Actions ▾" ➔ "Record Audit History" ➔ verify audit history opens.
-6. **Zero Regressions Check:**
-   - [ ] Visit an un-refactored module (e.g. `vendors` or `salary-structures`) ➔ verify it continues working 100% normally.
+#### [x] Step 4.2: Automated Unit & Contract Test Suite
+* 63 automated tests passing 100% green across core exports, form engines, tab navigation, sub-tables, details page, and pilot module contracts.
+* Run tests with: `npx vitest run`.

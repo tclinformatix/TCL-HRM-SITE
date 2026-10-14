@@ -213,18 +213,20 @@ Workflow decisions are standardized into two reusable global components in `@/co
 
 ## 3. Quantitative Comparison: Before vs. After
 
-| Metric | Legacy Imperative Code | New Declarative Architecture | Improvement |
-|---|---|---|---|
-| **Lines of Code per Module** | 1,500 – 2,500 lines | 150 – 250 lines | **~85% code reduction** |
-| **Page Controller (`page.jsx`)** | 250 – 400 lines | 80 – 120 lines | **~70% reduction** |
-| **Modal Component (`Modal.jsx`)** | 300 – 400 lines (manual state) | 80 – 130 lines (`CrudModal` + RHF) | **~65% reduction** |
-| **Workflow Decision Modals** | 120 – 160 lines of raw JSX per action | 10 – 15 lines (`<ApproveModal>` / `<RejectModal>`) | **~90% reduction** |
-| **API Client (`api.js`)** | 200 – 350 lines (raw `fetch`, manual tokens) | 35 – 50 lines (`httpClient` / factory) | **~80% reduction** |
-| **State Synchronization** | Manual `fetchList` prop-drilling | Automatic TanStack Query caching | **Zero prop-drilling** |
-| **Form Validation** | Imperative `if/else` toast soup | Declarative Zod schema + inline errors | **Type-safe & inline** |
-| **Details Pages for Master Data** | Heavy `[id]/page.jsx` routes everywhere | Modal quick-view for Archetype B | **50% fewer route files** |
-| **Tab/Middle-Click Support** | Broken (only `router.push`) | Native `<Link>` on primary columns | **Full browser native a11y** |
-| **Test Coverage & Speed** | Zero tests (manual verification) | 211 automated tests | **Runs in 2.3s (100% green)** |
+| Metric | Legacy Imperative Code | Early Declarative Refactor | Modern Core Architecture (`@/core` + 3 Configs) | Total Improvement |
+|---|---|---|---|---|
+| **Lines of Code per Module** | 1,500 – 2,500 lines | 150 – 250 lines | **60 – 120 lines** | **~95% code reduction** |
+| **Listing Controller (`page.jsx`)** | 250 – 400 lines | 80 – 120 lines | **20 – 30 lines** (`CrudListPage`) | **~92% reduction** |
+| **Modal JSX Files (`Modal.jsx`)** | 300 – 400 lines (manual state) | 80 – 130 lines (`CrudModal` + RHF) | **0 lines** (100% config-driven via `CrudFormModal`) | **100% eliminated** |
+| **Details Controller (`[id]/page.jsx`)** | 300 – 500 lines | 120 – 180 lines | **25 – 35 lines** (`CrudDetailsPage`) | **~92% reduction** |
+| **Workflow Decision Modals** | 120 – 160 lines of raw JSX per action | 10 – 15 lines (`<ApproveModal>` / `<RejectModal>`) | **Automatic** (integrated in `DetailsHeader`) | **~95% reduction** |
+| **Sub-Table Pagination** | 120+ lines per sub-table | 60 lines manual hook | **15 lines** (`useSubTableState` + `CrudSubTable`) | **~88% reduction** |
+| **Tab Navigation & Guards** | 80+ lines ternary soup & RBAC | 40 lines CardTabsView | **10 lines** (`CrudTabs` + `useTabNavigation`) | **~88% reduction** |
+| **API Client (`api.js`)** | 200 – 350 lines (raw `fetch`, manual tokens) | 35 – 50 lines (`httpClient` / factory) | **10 – 20 lines** (`createModuleApi`) | **~93% reduction** |
+| **State Synchronization** | Manual `fetchList` prop-drilling | Automatic TanStack Query caching | **Zero prop-drilling** (query invalidation) | **Zero prop-drilling** |
+| **Contract Integrity** | Defensive guessing ladders masking bugs | Semi-strict | **Strict Zero Fallbacks** (explicit schemas) | **Zero silent errors** |
+| **Imports** | 15–25 fragmented import lines across dirs | 8–12 lines | **Single Master Source (`@/core`)** | **Clean, unified DX** |
+| **Test Coverage & Speed** | Zero tests (manual verification) | Pilot tests | **63+ automated tests running in < 2.5s** | **100% green regression lock** |
 
 ---
 
@@ -232,25 +234,29 @@ Workflow decisions are standardized into two reusable global components in `@/co
 
 When creating or modifying modules under this architecture, adhere to these golden principles:
 
-1. **Classify the Archetype First**:
-   * Master data / lookup configurations &rarr; **Archetype B** (No `[id]` folder, quick-view modal).
-   * Document lifecycle / approvals / signatory workflows &rarr; **Archetype A** (Dedicated `[id]/page.jsx`).
+1. **Master Single Source of Truth (`@/core`)**:
+   * Always import core components (`CrudListPage`, `CrudDetailsPage`, `CrudFormModal`, `CrudTabs`, `CrudSubTable`), hooks, formatters, and primitives directly from `@/core`.
 
-2. **Never Hardcode `isHrm` in `module.config.js`**:
+2. **The 3-Config Standard**:
+   * Every module is defined by `module.config.js`, `detail.config.js`, and `form.config.js`. Avoid writing custom JSX modal files or manual page controllers.
+
+3. **Strict Zero Arbitrary Fallbacks**:
+   * Never fallback values using defensive guessing ladders (`record?.name || record?.title || record?.label || '—'`) or type-coercion fallbacks (`parseFloat(x) || 0`, `company_id || 1`).
+   * Explicit schemas and contracts catch bugs early instead of silently rendering corrupted or empty states.
+
+4. **Never Hardcode `isHrm` in `module.config.js`**:
    * Register the feature under `HRM_FEATURES` or `ERP_FEATURES` in `featuresRegistry.js`. Domain flags are inherited automatically.
 
-3. **Never Fall Back Arbitrarily**:
-   * Do not write fallbacks like `company_id || 1`. Read the active company directly from `crud.company`.
+5. **Sub-Table URL Namespacing Protocol**:
+   * Sub-tables must use `useSubTableState(tableKey)` and `CrudSubTable` with `${tableKey}_page`, `${tableKey}_page_size`, and `${tableKey}_search` to avoid colliding with parent page parameters.
+   * Put sub-table column and action definitions in dedicated hooks (`hooks/use[SubTable]TableConfig.js`).
 
-4. **Always Use Universal `zodResolver`**:
-   * Import `zodResolver` exclusively from `@/utils/zodResolver` for bulletproof Zod v4 compatibility.
+6. **Non-Destructive Tab Navigation**:
+   * Use `CrudTabs` and `useTabNavigation`. Tab transitions must preserve existing search, filter, and pagination parameters in the URL (`preserveQuery: true`), and auto-redirect when an unauthorized tab is deep-linked.
 
-5. **Protect Native Browser Navigation**:
-   * On Archetype A tables, render the primary column (title/name) as a Next.js `<Link>` so users can right-click "Open in new tab".
+7. **Always Use Universal `zodResolver`**:
+   * Handled automatically by `CrudFormModal` and `form.config.js`. If used manually, import exclusively from `@/utils/zodResolver`.
 
-6. **Lock Contracts with TestKit**:
-   * Always pair every new module with a `<name>.test.js` file using `testModuleConfig`, `testCrudApi`, and `testZodSchema`.
-
-7. **Standardize Workflow Decisions**:
-   * Never copy-paste raw Bootstrap `<Modal>` blocks for approvals and rejections. Always use `<ApproveModal>` and `<RejectModal>` from `@/components/modals`.
+8. **Lock Contracts with TestKit**:
+   * Pair every new module with a `<name>.test.js` file using `testModuleConfig`, `testCrudApi`, and `testZodSchema`.
 

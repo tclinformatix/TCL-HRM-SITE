@@ -1,165 +1,206 @@
-# 06. Module Config & Permissions DRY Architecture
+# 06. The 3-Config Standard & DRY Descriptors Architecture
 
-## 1. Problem Statement: Static String Repetition
+## 1. Problem Statement: Static String & Schema Repetition
 
-Currently, for every single module, the same keys, strings, and parameters are copy-pasted statically in 6 to 8 different files:
-
-### 1. Feature & Permission Strings:
-* `const FEATURE_NAME = 'employee-salary-increment-management'` is hardcoded in:
-  * `page.jsx` (for `useModulePermissions`)
-  * `page.jsx` (for `<PageAccessGuard featureName={FEATURE_NAME}>`)
-  * Sub-pages (e.g. `[id]/page.jsx`)
-  * Menu configuration (`src/helpers/Menu.js`)
-* Action strings `['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model']` are manually written in:
-  * `useModulePermissions` call
-  * `Filters.jsx` (`canCreate={can.create}`, `canAudit={can.auditViewModel}`)
-  * `useTableConfig.js` (`visible: can.view !== false`, `visible: can.auditView !== false`)
-  * Modals and Action bars
-
-### 2. Search & Filter Keys:
-* Search placeholder (`"Search by name or employee id..."`) is repeated in `page.jsx`, `SmartTableSection`, and filter components.
-* Query parameter keys (`'employee_id'`, `'status'`, `'company_id'`, `'page'`, `'page_size'`) are hardcoded in:
-  * The API fetch function
-  * `page.jsx` URL synchronization
-  * The Filter component `onFilterChange('employee_id', ...)`
-  * `useDependencyDropdowns` configuration
-  * Active filter badge calculation
-
-**The Consequence:** A single typo in `'employee_id'` or `'audit-view-model'` causes silent permission failures, broken URL state, or filtering bugs that are difficult to trace.
+Historically, for every single module, the same keys, strings, schemas, and configurations were copy-pasted statically across 8 to 12 different files:
+* **Feature & Permission Strings:** Hardcoded across `page.jsx`, `[id]/page.jsx`, guards, and menus.
+* **Search & Filter Keys:** Filter query params repeated across API, URL sync, and filter bars.
+* **Form Schemas & Input Layouts:** Duplicated across `CreateXModal.jsx` and `EditXModal.jsx`.
+* **Detail Grid Specs:** Inline JSX layouts repeated inside `[id]/page.jsx`.
 
 ---
 
-## 2. The Architectural Solution: Unified Module Descriptor (`moduleConfig`)
+## 2. The Architectural Solution: The 3-Config Standard
 
-Instead of scattering static strings across 8 files, every module defines **one single configuration descriptor** (`module.config.js`):
+Instead of scattering code across dozens of files, every modernized CRUD module in this ERP is configured through **three declarative descriptors** located in `config/`:
 
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                        The 3-Config Standard                           │
+├───────────────────────────────────┬────────────────────────────────────┤
+│ 1. config/module.config.js        │ 2. config/detail.config.js         │
+│    - featureName & registry keys  │    - Header title/subtitle         │
+│    - apiBasePath & queryKey       │    - Stat summary cards            │
+│    - filterKeys & search config   │    - Canonical header actions      │
+│    - Listing table columns        │    - Details grid sections/fields  │
+├───────────────────────────────────┴────────────────────────────────────┤
+│ 3. config/form.config.js                                               │
+│    - Zod validation schema (Create) & editSchema                       │
+│    - Form grid sections (columns: 1 | 2 | 3 | 4)                       │
+│    - Field descriptors (type, required, colSpan, hideWhen, disableWhen)│
+│    - Dynamic options resolvers from backend utils                      │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 3. The 3 Descriptors in Practice
+
+### 1. `config/module.config.js`
 ```javascript
-// src/app/(admin)/salary-appraisal/employee-salary-increment-management/module.config.js
+import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
 
-export const SALARY_INCREMENT_CONFIG = {
-  // Identity & Navigation
-  featureName: 'employee-salary-increment-management',
-  modelName: 'Salary Increment',
-  basePath: '/salary-appraisal/employee-salary-increment-management',
-  title: 'Employee Salary Increment Management',
-  subName: 'Salary Appraisal',
+export const SALARY_INCREMENT_CONFIG = defineModuleConfig(
+  FEATURE_KEYS.EMPLOYEE_SALARY_INCREMENT_MANAGEMENT,
+  {
+    modelName: 'Salary Increment',
+    apiBasePath: '/api/salary/salary-increments',
+    filterKeys: ['employee', 'status'],
+    search: {
+      param: 'search',
+      placeholder: 'Search by employee name or ID...',
+    },
+  }
+);
 
-  // TanStack Query Cache Key
-  queryKey: 'salary-increments',
+export default SALARY_INCREMENT_CONFIG;
+```
 
-  // Standard Actions Required by this Module
-  actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
+---
 
-  // Filters to display on the listing page (references DROPDOWN_REGISTRY)
-  filterKeys: ['employee', 'status'],
+### 2. `config/detail.config.js`
+```javascript
+import { formatDateText, formatCurrency, StatusBadge } from '@/core';
 
-  // Search Configuration
-  search: {
-    param: 'search',
-    placeholder: 'Search by employee name or ID...',
-  },
+export const salaryIncrementDetailConfig = {
+  title: (record) => `${record?.employee_name} - Increment`,
+  subtitle: (record) => `ID #${record?.id} • Created: ${formatDateText(record?.created_at)}`,
+  status: (record) => record?.status_display,
+
+  stats: [
+    {
+      label: 'Proposed Increment',
+      icon: 'solar:dollar-broken',
+      value: (record) => formatCurrency(record?.increment_amount),
+      variant: 'primary',
+    },
+    {
+      label: 'Status',
+      icon: 'solar:check-circle-broken',
+      render: (record) => <StatusBadge value={record?.status_display} />,
+    },
+  ],
+
+  actions: ['approve', 'reject', 'edit', 'submit', 'cancel', 'exportPdf', 'history', 'delete'],
+
+  sections: [
+    {
+      title: 'Increment Details',
+      icon: 'solar:document-text-broken',
+      fields: [
+        { label: 'Employee', key: 'employee_name' },
+        { label: 'Current Salary', key: 'current_salary', render: (val) => formatCurrency(val) },
+        { label: 'Effective Date', key: 'effective_from', render: (val) => formatDateText(val) },
+      ],
+    },
+  ],
 };
+
+export default salaryIncrementDetailConfig;
 ```
 
 ---
 
-## 3. How the Lego Bricks Consume `moduleConfig` Automatically
-
-Because all metadata is in `moduleConfig`, **no static strings need to be written anywhere else in the module**:
-
-### 1. Automatic Permissions Hook (`useFeaturePermissions(config)`)
+### 3. `config/form.config.js`
 ```javascript
-export function useFeaturePermissions(config) {
-  // Automatically checks the actions declared in config.actions for config.featureName
-  return useModulePermissions(config.featureName, config.actions);
-}
+import { z } from 'zod';
+
+export const salaryIncrementSchema = z.object({
+  employee: z.coerce.string().min(1, 'Employee is required.'),
+  final_amount: z.coerce.number().min(1, 'Amount must be greater than zero.'),
+  effective_from: z.string().min(1, 'Effective date is required.'),
+  remarks: z.string().optional().or(z.literal('')),
+});
+
+export const editSalaryIncrementSchema = salaryIncrementSchema.extend({
+  employee: z.coerce.string().optional().or(z.literal('')),
+});
+
+export const salaryIncrementFormConfig = {
+  schema: salaryIncrementSchema,
+  editSchema: editSalaryIncrementSchema,
+  sections: [
+    {
+      title: 'Increment Information',
+      columns: 2,
+      fields: [
+        {
+          name: 'employee',
+          label: 'Employee',
+          type: 'select',
+          required: true,
+          colSpan: 2,
+          optionsResolver: (utils) => utils?.employee || [],
+          disableWhen: ({ isEdit }) => isEdit,
+        },
+        {
+          name: 'final_amount',
+          label: 'Final Amount',
+          type: 'currency',
+          required: true,
+        },
+        {
+          name: 'effective_from',
+          label: 'Effective Date',
+          type: 'date',
+          required: true,
+        },
+        {
+          name: 'remarks',
+          label: 'Remarks',
+          type: 'textarea',
+          colSpan: 2,
+        },
+      ],
+    },
+  ],
+};
+
+export default salaryIncrementFormConfig;
 ```
-* The developer never types `'view'` or `'audit-view-model'` as strings again.
 
 ---
 
-### 2. Guard Component Uses Config Directly
+## 4. How `@/core` Consumes the 3 Descriptors
+
+Because the entire module is described via these 3 configs, page components require **zero manual JSX glue**:
+
+### Listing Page (`page.jsx` ~25 lines):
 ```jsx
-// page.jsx
-<ModuleGuard config={SALARY_INCREMENT_CONFIG}>
-  {/* Page content */}
-</ModuleGuard>
-```
-* `<ModuleGuard>` verifies pre-resolved permissions (zero duplicate network calls), handles loading/error boundaries, and renders AccessDeniedCard or children.
-
----
-
-### 3. Filter Bar Uses Config Directly
-Instead of manually typing filter keys:
-```jsx
-<CrudFilterBar
-  config={SALARY_INCREMENT_CONFIG}
-  company={company}
-  onCompanyChange={handleCompanyChange}
-  filtersState={filtersState}
-/>
-```
-* **What `<CrudFilterBar>` does automatically:**
-  * Reads `config.filterKeys` (`['employee', 'status']`).
-  * Pulls `employee_id` and `status` query keys from `DROPDOWN_REGISTRY`.
-  * Checks `can.create` and `can.auditViewModel` automatically.
-  * Sets the search placeholder from `config.search.placeholder`.
-  * Wires reset and filter-chip removals without hardcoded keys.
-
----
-
-### 4. Table Action Permissions Automated
-In `TableView` or `useTableConfig`:
-Instead of manually checking `visible: can.view !== false` on every button:
-
-```javascript
-export const createStandardActions = (can, callbacks = {}) => [
-  {
-    key: 'view',
-    visible: Boolean(can.view),
-    onClick: callbacks.onView,
-  },
-  {
-    key: 'edit',
-    visible: Boolean(can.update),
-    onClick: callbacks.onEdit,
-  },
-  {
-    key: 'delete',
-    visible: Boolean(can.delete),
-    onClick: callbacks.onDelete,
-  },
-  {
-    key: 'history',
-    visible: Boolean(can.auditView || can.auditViewModel),
-    onClick: callbacks.onHistory,
-  },
-];
-```
-* Standard actions map directly to RBAC permissions automatically.
-
----
-
-### 5. High-Level Listing Page (`page.jsx`) Becomes 15 Lines:
-
-```jsx
-// src/app/(admin)/salary-appraisal/employee-salary-increment-management/page.jsx
-'use client';
-
-import { CrudListPage } from '@/components/crud/CrudListPage';
-import { SALARY_INCREMENT_CONFIG } from './module.config';
+import { CrudListPage } from '@/core';
+import { SALARY_INCREMENT_CONFIG } from './config/module.config';
+import { salaryIncrementFormConfig } from './config/form.config';
 import { salaryIncrementApi } from './utils/api';
-import { columns } from './columns';
-import CreateSalaryIncrementModal from './modals/CreateSalaryIncrementModal';
+import { useSalaryIncrementTableConfig } from './hooks/useTableConfig';
 
-export default function SalaryIncrementManagementPage() {
+export default function ListingPage() {
+  const tableConfig = useSalaryIncrementTableConfig({ basePath: SALARY_INCREMENT_CONFIG.basePath });
   return (
     <CrudListPage
       config={SALARY_INCREMENT_CONFIG}
       api={salaryIncrementApi}
-      columns={columns}
-      CreateModal={CreateSalaryIncrementModal}
-      onRowClick={(row, router) => router.push(`${SALARY_INCREMENT_CONFIG.basePath}/${row.id}`)}
+      tableConfig={tableConfig}
+      formConfig={salaryIncrementFormConfig}
+    />
+  );
+}
+```
+
+### Details Page (`[id]/page.jsx` ~30 lines):
+```jsx
+import { CrudDetailsPage } from '@/core';
+import { SALARY_INCREMENT_CONFIG } from '../config/module.config';
+import { salaryIncrementDetailConfig } from '../config/detail.config';
+import { salaryIncrementFormConfig } from '../config/form.config';
+import { salaryIncrementApi } from '../utils/api';
+
+export default function DetailsPage() {
+  return (
+    <CrudDetailsPage
+      config={SALARY_INCREMENT_CONFIG}
+      detailConfig={salaryIncrementDetailConfig}
+      formConfig={salaryIncrementFormConfig}
+      api={salaryIncrementApi}
     />
   );
 }
@@ -167,13 +208,12 @@ export default function SalaryIncrementManagementPage() {
 
 ---
 
-## 4. Summary of DRY Benefits
+## 5. Summary of DRY Benefits
 
-| Before | After (With `moduleConfig`) |
+| Before | After (With The 3-Config Standard) |
 |---|---|
 | `FEATURE_NAME` string copied in 4 files | Defined **once** in `module.config.js` |
-| `['view', 'create', ...]` actions array in 3 files | Defined **once** in `module.config.js` |
-| Search placeholder copied in 3 components | Defined **once** in `module.config.js` |
 | Filter query param keys (`employee_id`, etc.) in 4 files | Pulled automatically from `DROPDOWN_REGISTRY` |
-| Table action permission checks (`can.view`, `can.audit`) | Standardized via `createStandardActions(can)` |
-| Risk of typo causing silent bug | **Eliminated** (single source of truth) |
+| Form markup duplicated in Create and Edit modals | Defined **once** in `form.config.js` (zero modal JSX files!) |
+| Details page layout written across 200 lines of JSX | Defined **once** in `detail.config.js` |
+| Risk of typos causing silent bugs | **Eliminated** (single source of truth with strict Zero Fallbacks) |

@@ -419,115 +419,120 @@ Export actions no longer need 80 lines of blob parsing, popup blockers, and URL 
 
 ---
 
-## 9. Real-World Details Page: How It Looks in Practice
+## 9. The Declarative Details Page Container (`CrudDetailsPage`)
 
-Compare this with the legacy 364-line page:
+With `CrudDetailsPage` from `@/core`, details pages are reduced to a concise **~30-line declaration**, driven by `config/detail.config.js` and `config/form.config.js`:
 
+```javascript
+// src/app/(admin)/salary-appraisal/employee-salary-increment-management/config/detail.config.js
+import { formatDateText, formatCurrency, StatusBadge } from '@/core';
+
+export const salaryIncrementDetailConfig = {
+  // Title / Subtitle resolution (Strict Zero Fallbacks: no guessing ladders)
+  title: (record) => `${record?.employee_details?.employee_full_name} - Salary Increment`,
+  subtitle: (record) => `ID #${record?.id} • Created: ${formatDateText(record?.created_at)}`,
+  status: (record) => record?.status_display,
+
+  // Stats row cards
+  stats: [
+    {
+      label: 'Current Base Salary',
+      icon: 'solar:wallet-money-broken',
+      value: (record) => formatCurrency(record?.current_salary),
+      variant: 'info',
+    },
+    {
+      label: 'Proposed Increment',
+      icon: 'solar:dollar-broken',
+      value: (record) => formatCurrency(record?.increment_amount),
+      variant: 'primary',
+    },
+    {
+      label: 'Status',
+      icon: 'solar:check-circle-broken',
+      render: (record) => <StatusBadge value={record?.status_display} />,
+    },
+  ],
+
+  // Canonical header actions (auto-split into primary outside vs dropdown inside)
+  actions: ['approve', 'reject', 'edit', 'submit', 'cancel', 'exportPdf', 'history', 'delete'],
+
+  // Section fields grid
+  sections: [
+    {
+      title: 'Employee Profile & Placement',
+      icon: 'solar:user-id-broken',
+      fields: [
+        { label: 'Full Name', key: 'employee_details.employee_full_name' },
+        { label: 'Department', key: 'employee_details.employee_department_name' },
+        { label: 'Designation', key: 'employee_details.employee_designation_name' },
+        { label: 'Effective Date', key: 'effective_from', render: (val) => formatDateText(val) },
+        { label: 'Remarks', key: 'remarks', colSpan: 2 },
+      ],
+    },
+  ],
+};
+
+export default salaryIncrementDetailConfig;
+```
+
+### The Container (`[id]/page.jsx`):
 ```jsx
 // src/app/(admin)/salary-appraisal/employee-salary-increment-management/[id]/page.jsx
 'use client';
 
-import { useParams } from 'next/navigation';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
-import DetailsHeader from '@/components/details/DetailsHeader';
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
+import React from 'react';
+import { CrudDetailsPage } from '@/core';
 import { SALARY_INCREMENT_CONFIG } from '../config/module.config';
-import { useFeaturePermissions } from '@/context/PermissionsStore';
-import { useModal } from '@/hooks/useModalView';
-import EditSalaryIncrementModal from '../modals/EditSalaryIncrementModal';
+import { salaryIncrementDetailConfig } from '../config/detail.config';
+import { salaryIncrementFormConfig } from '../config/form.config';
+import { salaryIncrementApi } from '../utils/api';
 
 export default function SalaryIncrementDetailsPage() {
-  const { id } = useParams();
-  const queryClient = useQueryClient();
-  const { loading: permissionsLoading, can } = useFeaturePermissions(SALARY_INCREMENT_CONFIG);
-  const editModal = useModal();
-
-  // 1. Single TanStack Query for record details
-  const { data: record, isLoading, error } = useQuery({
-    queryKey: ['salary-increments', id],
-    queryFn: () => salaryIncrementManagementApi.getById(id),
-    enabled: Boolean(id && can?.view !== false),
-  });
-
   return (
-    <DetailsStateGuard
+    <CrudDetailsPage
       config={SALARY_INCREMENT_CONFIG}
-      can={can}
-      permissionsLoading={permissionsLoading}
-      dataLoading={isLoading}
-      record={record}
-      error={error}
-    >
-      {/* Declarative, zero-ceremony header */}
-      <DetailsHeader
-        title={`${record.employee_details?.employee_full_name} - Salary Increment`}
-        subTitle={`ID: ${record.employee_details?.employee_id} | Created: ${record.created_at}`}
-        status={record.status}
-        fallbackUrl={SALARY_INCREMENT_CONFIG.basePath}
-        record={record}
-        can={can}
-        api={salaryIncrementManagementApi}
-        
-        // 2. Pure declarative action list:
-        actions={[
-          'submit',                                               // Outside (Green button)
-          { key: 'edit', onClick: editModal.show },               // Outside (Warning button)
-          'cancel',                                               // In Dropdown (Prompt reason)
-          'delete',                                               // In Dropdown (Danger modal)
-          'exportPdf',                                            // In Dropdown (Direct download)
-          'history',                                              // In Dropdown (Audit log modal)
-        ]}
-      />
-
-      {/* Main Details Body */}
-      <DetailsCard title="Employee Profile" icon="solar:user-id-broken">
-        <DetailsField label="Full Name" value={record.employee_details?.employee_full_name} />
-        <DetailsField label="Department" value={record.employee_details?.employee_department_name} />
-        <DetailsField label="Current Base Salary" value={record.current_salary} format="currency" />
-        <DetailsField label="Proposed Increment" value={record.increment_amount} format="currency" />
-      </DetailsCard>
-
-      <EditSalaryIncrementModal
-        isOpen={editModal.isOpen}
-        onClose={editModal.hide}
-        record={record}
-      />
-
-      {/* Standard Reusable Workflow Decision Modals */}
-      <ApproveModal
-        show={showApproveModal}
-        onHide={() => setShowApproveModal(false)}
-        onConfirm={handleConfirmApprove}
-        title="Approve Increment"
-        submitting={submitting}
-        message={<>Are you sure you want to approve this increment for <strong>{record.employee_details?.employee_full_name}</strong>?</>}
-      />
-
-      <RejectModal
-        show={showRejectModal}
-        onHide={() => setShowRejectModal(false)}
-        onConfirm={handleConfirmReject}
-        title="Reject Increment"
-        submitting={submitting}
-        message={<>You are about to reject the increment for <strong>{record.employee_details?.employee_full_name}</strong>.</>}
-      />
-    </DetailsStateGuard>
+      detailConfig={salaryIncrementDetailConfig}
+      formConfig={salaryIncrementFormConfig}
+      api={salaryIncrementApi}
+    />
   );
 }
+```
+
+### Composing Tabs & Sub-Tables:
+If the details page requires sub-tabs or child tables, pass a render-prop child:
+
+```jsx
+<CrudDetailsPage
+  config={SALARY_INCREMENT_CONFIG}
+  detailConfig={salaryIncrementDetailConfig}
+  formConfig={salaryIncrementFormConfig}
+  api={salaryIncrementApi}
+>
+  {({ record, companyId, refetch }) => (
+    <CrudTabs
+      tabs={tabs}
+      record={record}
+      companyId={companyId}
+      refetch={refetch}
+    />
+  )}
+</CrudDetailsPage>
 ```
 
 ---
 
 ## 10. Summary of Architectural Advantages
 
-| Aspect | Legacy Architecture (`DetailsActionsRenderer`) | New Architecture (`DetailsHeader`) |
+| Aspect | Legacy Architecture (`DetailsActionsRenderer`) | Modern Core Architecture (`CrudDetailsPage` + `@/core`) |
 | :--- | :--- | :--- |
-| **Code Size** | 1,468 lines (`DetailsActionsRenderer`) + 484 lines (`DetailsPageHeader`) = **1,952 lines** | ~220 lines total across resolver, canonical presets, and header |
+| **Code Size** | 1,468 lines (`DetailsActionsRenderer`) + 484 lines (`DetailsPageHeader`) + 350-line pages = **~2,300 lines** | **~30 lines** container + declarative `detail.config.js` |
+| **Edit Modal** | Separate manual modal JSX with duplicate fields and form state | Built-in `CrudFormModal` driven by `form.config.js` with zero JSX |
 | **Custom Actions** | Parsed via recursive AST JSX reflection (`extractItemsFromNode`) | Clean structured objects (`{ key, label, placement, onClick }`) |
 | **Action Placement** | Hardcoded logic + hacks (`standalone: true`, `extraActions`, `postActions`) | Explicit `placement: 'primary'` (outside) vs `placement: 'dropdown'` (inside) |
 | **Confirmation Modals** | 10 separate `useState` flags and modal blocks in each file | Single integrated modal engine reading `action.confirm` |
 | **Tri-State Availability** | Dispersed boolean logic with unpredictable edge cases | Pure 3-tier resolver (`RBAC ➔ API method ➔ Backend record flag / statusFallback`) |
+| **Strict Zero Fallbacks** | Defensive guessing ladders (`name || title || label || '—'`) masking bugs | Strict contract enforcement: explicit property access, no silent error masking |
 | **Exports & Downloads** | Duplicated popup & blob code across dozens of modules | Fully centralized export runner with automatic spinners and PDF tab handling |
 | **TanStack Query Ready** | Prop drilling `onWorkflowSuccess={() => loadDetails()}` | Automatic query invalidation on mutation completion |

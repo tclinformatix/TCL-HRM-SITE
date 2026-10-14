@@ -27,207 +27,134 @@ graph LR
 
 ---
 
-## 3. Composable Create Modal with TanStack Query
+## 3. The Universal Form Engine (`CrudFormModal` & `CrudFormCard`)
 
-```jsx
-// src/app/(admin)/salary-appraisal/employee-salary-increment-management/modals/CreateSalaryIncrementModal.jsx
-'use client';
+Instead of writing separate, repetitive `Create[X]Modal.jsx` and `Edit[X]Modal.jsx` files for every module, we introduce the **Universal Form Engine**:
+* **`CrudFormModal`**: Automatically renders an interactive create/edit modal dialog with header, body grid, footer buttons, and mutation lifecycle.
+* **`CrudFormCard`**: Automatically renders an embedded card-based form (for full-page or tab-based forms).
+* **`FormFieldRenderer`**: Dynamically maps field definitions (`type: 'text' | 'number' | 'currency' | 'select' | 'date' | 'textarea' | 'switch'`) to our standardized RHF primitives.
 
-import React, { useMemo } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Row, Col } from 'react-bootstrap';
-import { CrudModal } from '@/components/crud/CrudModal';
-import { RHFDropdown, RHFCurrencyInput, RHFDatePicker, RHFTextarea } from '@/components/form/rhf';
-import { salaryIncrementApi } from '../utils/api';
-import { salaryIncrementSchema } from '../schemas/salaryIncrementSchema';
-import { showToast } from '@/utils/toast';
-
-export default function CreateSalaryIncrementModal({ show, onHide, companyId }) {
-  const queryClient = useQueryClient();
-
-  const form = useForm({
-    resolver: zodResolver(salaryIncrementSchema),
-    defaultValues: {
-      employee: '',
-      final_amount: '',
-      final_designation: '',
-      final_working_location: '',
-      final_department: '',
-      effective_from: '',
-      remarks: '',
-    },
-  });
-
-  const selectedLocation = form.watch('final_working_location');
-
-  // TanStack Query Mutation:
-  const mutation = useMutation({
-    mutationFn: salaryIncrementApi.create,
-    onSuccess: () => {
-      // Automatically refetches the listing table in the background
-      queryClient.invalidateQueries({ queryKey: ['salary-increments', 'list'] });
-      showToast('Salary increment request created successfully', 'success');
-      form.reset();
-      onHide();
-    },
-    onError: (err) => {
-      showToast(err.message || 'Failed to create request', 'danger');
-    },
-  });
-
-  const onSubmit = (values) => {
-    mutation.mutate({
-      ...values,
-      company_id: companyId,
-    });
-  };
-
-  return (
-    <CrudModal
-      show={show}
-      onHide={onHide}
-      title="Create Salary Increment Request"
-      form={form}
-      onSubmit={onSubmit}
-      submitting={mutation.isPending}
-      submitLabel="Create Increment"
-    >
-      <Row className="g-3">
-        <Col md={12}>
-          <RHFDropdown
-            name="employee"
-            type="employee"
-            utilsApi={salaryIncrementApi.getUtils}
-            companyId={companyId}
-            required
-          />
-        </Col>
-
-        <Col md={6}>
-          <RHFCurrencyInput
-            name="final_amount"
-            label="Final Amount"
-            placeholder="Enter final amount"
-            required
-          />
-        </Col>
-
-        <Col md={6}>
-          <RHFDropdown
-            name="final_designation"
-            type="designation"
-            utilsApi={salaryIncrementApi.getUtils}
-            companyId={companyId}
-            required
-          />
-        </Col>
-
-        <Col md={6}>
-          <RHFDropdown
-            name="final_working_location"
-            type="location"
-            utilsApi={salaryIncrementApi.getUtils}
-            companyId={companyId}
-            resetFieldsOnChange={['final_department']}
-            required
-          />
-        </Col>
-
-        <Col md={6}>
-          <RHFDropdown
-            name="final_department"
-            type="department"
-            utilsApi={salaryIncrementApi.getUtils}
-            companyId={companyId}
-            dependencies={{ locationId: selectedLocation }}
-            required
-          />
-        </Col>
-
-        <Col md={6}>
-          <RHFDatePicker
-            name="effective_from"
-            label="Effective From"
-            required
-          />
-        </Col>
-
-        <Col md={12}>
-          <RHFTextarea
-            name="remarks"
-            rows={2}
-            label="Remarks"
-            placeholder="Optional notes or justifications"
-          />
-        </Col>
-      </Row>
-    </CrudModal>
-  );
-}
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                        config/form.config.js                           │
+│  - schema (Zod validation for Create)                                  │
+│  - editSchema (Optional specialized Zod validation for Edit)           │
+│  - sections: [{ title, columns: 1|2|3|4, fields: [...] }]             │
+└───────────────────────────────────┬────────────────────────────────────┘
+                                    │
+                                    ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│             Universal Form Engine (`CrudFormModal` / `Card`)           │
+│  - Auto-wires React Hook Form + Zod resolver                           │
+│  - Auto-handles TanStack Query mutations & invalidations               │
+│  - Auto-maps backend 400 validation error responses to form fields     │
+│  - Dynamic options resolution via backend utils / custom resolvers     │
+│  - Conditional field visibility (hideWhen, disableWhen)                │
+└────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 4. Composable Edit Modal with Detail Query Pre-filling
+## 4. Declarative Form Specification (`config/form.config.js`)
 
-In Edit modals, we use `useQuery` to fetch the record details, and `useMutation` to save:
+All form layouts, input types, and validation schemas live in `config/form.config.js`:
+
+```javascript
+// src/app/(admin)/salary-appraisal/employee-salary-increment-management/config/form.config.js
+import { z } from 'zod';
+
+export const salaryIncrementSchema = z.object({
+  employee: z.coerce.string().min(1, 'Employee selection is required.'),
+  final_amount: z.coerce.number().min(1, 'Amount must be greater than zero.'),
+  final_designation: z.coerce.string().min(1, 'Designation is required.'),
+  final_working_location: z.coerce.string().min(1, 'Working location is required.'),
+  final_department: z.coerce.string().min(1, 'Department is required.'),
+  effective_from: z.string().min(1, 'Effective date is required.'),
+  remarks: z.string().optional().or(z.literal('')),
+});
+
+export const editSalaryIncrementSchema = salaryIncrementSchema.extend({
+  employee: z.coerce.string().optional().or(z.literal('')),
+});
+
+export const salaryIncrementFormConfig = {
+  schema: salaryIncrementSchema,
+  editSchema: editSalaryIncrementSchema,
+  sections: [
+    {
+      title: 'Increment & Placement Details',
+      columns: 2, // 2-column responsive grid layout
+      fields: [
+        {
+          name: 'employee',
+          label: 'Employee',
+          type: 'select',
+          required: true,
+          colSpan: 2,
+          optionsResolver: (utils) => utils?.employee || [],
+          disableWhen: ({ isEdit }) => isEdit, // Immutable in edit mode
+        },
+        {
+          name: 'final_amount',
+          label: 'Final Amount',
+          type: 'currency',
+          required: true,
+        },
+        {
+          name: 'final_designation',
+          label: 'Final Designation',
+          type: 'select',
+          required: true,
+          optionsResolver: (utils) => utils?.designation || [],
+        },
+        {
+          name: 'final_working_location',
+          label: 'Working Location',
+          type: 'select',
+          required: true,
+          optionsResolver: (utils) => utils?.location || [],
+        },
+        {
+          name: 'final_department',
+          label: 'Department',
+          type: 'select',
+          required: true,
+          optionsResolver: (utils) => utils?.department || [],
+        },
+        {
+          name: 'effective_from',
+          label: 'Effective From',
+          type: 'date',
+          required: true,
+        },
+        {
+          name: 'remarks',
+          label: 'Remarks',
+          type: 'textarea',
+          colSpan: 2,
+        },
+      ],
+    },
+  ],
+};
+
+export default salaryIncrementFormConfig;
+```
+
+### Zero-Boilerplate Modal Rendering:
+When using `CrudListPage` or `CrudDetailsPage`, passing `formConfig` **automatically wires the Create and Edit modals with zero JSX boilerplate**:
 
 ```jsx
-export default function EditSalaryIncrementModal({ show, onHide, recordId, companyId }) {
-  const queryClient = useQueryClient();
-  const form = useForm({ resolver: yupResolver(salaryIncrementSchema) });
-
-  // 1. Fetch record detail (cached by TanStack Query)
-  const { data: record, isLoading: loadingDetails } = useQuery({
-    queryKey: ['salary-increments', 'detail', recordId],
-    queryFn: () => salaryIncrementApi.getById(recordId),
-    enabled: Boolean(show && recordId),
-  });
-
-  // Pre-fill form when record loads
-  useEffect(() => {
-    if (record) {
-      form.reset({
-        employee: record.employee_id || record.employee?.id,
-        final_amount: record.final_amount,
-        final_designation: record.final_designation?.id || record.final_designation,
-        final_working_location: record.final_working_location?.id || record.final_working_location,
-        final_department: record.final_department?.id || record.final_department,
-        effective_from: record.effective_from,
-        remarks: record.remarks || '',
-      });
-    }
-  }, [record, form]);
-
-  // 2. Mutation for update:
-  const mutation = useMutation({
-    mutationFn: (values) => salaryIncrementApi.update(recordId, values),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['salary-increments', 'list'] });
-      queryClient.invalidateQueries({ queryKey: ['salary-increments', 'detail', recordId] });
-      showToast('Updated successfully', 'success');
-      onHide();
-    },
-    onError: (err) => showToast(err.message, 'danger'),
-  });
-
-  return (
-    <CrudModal
-      show={show}
-      onHide={onHide}
-      title="Edit Salary Increment"
-      form={form}
-      onSubmit={(data) => mutation.mutate(data)}
-      submitting={mutation.isPending}
-      loading={loadingDetails}
-      submitLabel="Save Changes"
-    >
-      {/* Reuses the exact same fields as Create Modal */}
-    </CrudModal>
-  );
-}
+// Handled automatically inside CrudListPage / CrudDetailsPage:
+<CrudFormModal
+  show={modal.isOpen}
+  onHide={modal.close}
+  formConfig={formConfig}
+  record={modal.data} // Passing a record automatically switches to Edit mode!
+  api={api}
+  companyId={companyId}
+  onSuccess={refetch}
+/>
 ```
 
 ---

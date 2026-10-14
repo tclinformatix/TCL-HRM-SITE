@@ -26,107 +26,132 @@ In enterprise ERPs, paginated tables do not only appear on primary listing pages
 
 ---
 
-## 2. The Solution: Dual-Engine Universal `<SubTable />`
+## 2. The Solution: Universal `<CrudSubTable />` & `useSubTableState`
 
-We introduce a universal table component (`<SubTable />`) that handles both **Server-Side API pagination** and **Client-Side in-memory pagination** automatically with zero boilerplate.
+We introduce the universal sub-table engine (`<CrudSubTable />` and `useSubTableState`), imported directly from `@/core`. It handles **Server-Side API pagination**, **Client-Side in-memory pagination**, **URL parameter namespacing**, and **toolbar search controls** with zero boilerplate.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        Universal <SubTable />                          │
+│                        Universal <CrudSubTable />                      │
+│             + Dedicated Hook: `use[SubTable]TableConfig.js`            │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
          ┌──────────────────────────┴──────────────────────────┐
          ▼                                                     ▼
 ┌─────────────────────────────────┐   ┌──────────────────────────────────┐
 │ Engine A: Server-Side Mode      │   │ Engine B: Client-Side Mode       │
-│ Activated via `queryKey` +      │   │ Activated via `data={[...]}`     │
-│ `fetchFn`                       │   │                                  │
-│ - TanStack Query cached         │   │ - In-memory array slice          │
+│ Activated via `useSubTableState`│   │ Activated via in-memory array    │
+│ with async API callbacks        │   │ `useSubTableState(key, { data })`│
+│ - TanStack Query cached         │   │ - Instant in-memory slice        │
 │ - keepPreviousData flicker-free │   │ - Instant client search filter   │
-│ - Namespaced URL sync (?emp_*)  │   │ - Instant in-memory sort         │
-│ - Handles DRF & custom payloads │   │ - Zero extra API calls           │
+│ - Namespaced URL sync           │   │ - Automatic page count           │
+│   (?<key>_page=1&<key>_search=) │   │ - Zero extra API calls           │
+│ - Zero collisions with parents  │   │ - Strict type safety             │
 └─────────────────────────────────┘   └──────────────────────────────────┘
 ```
 
 ---
 
-## 3. Developer Experience: Look How Simple It Becomes
+## 3. Developer Experience: Clean Separation of Concerns
 
-### Case 1: Server-Side Sub-Table in Details Page (Replaces 120 lines in Salary Structure!)
+### Step 1: Create Dedicated Table Config Hook (`hooks/use[SubTable]TableConfig.js`)
+Never write 40+ lines of column definitions inside the parent details page or tab view!
 
-```jsx
-// src/app/(admin)/salary/salary-structures/[id]/page.jsx
-import SubTable from '@/components/table/SubTable';
+```javascript
+// src/app/(admin)/salary-appraisal/company-salary-appraisal-settings/hooks/useExemptEmployeesTableConfig.js
+import { useMemo } from 'react';
+import { StatusBadge, formatDateText } from '@/core';
 
-<SubTable
-  title="Assigned Employees"
-  icon="solar:users-group-two-rounded-broken"
-  
-  // 1. TanStack Query Server Data Binding
-  queryKey={['salary-structure-employees', recordId]}
-  fetchFn={(params) => salaryStructureApi.getEmployees(recordId, params)}
-  
-  // 2. URL Namespacing (Produces ?emp_page=1&emp_search=doe)
-  urlPrefix="emp"
-  
-  // 3. Declarative Columns
-  columns={[
-    { key: 'employee_id', label: 'Employee ID', monospace: true },
-    { key: 'employee_full_name', label: 'Full Name' },
-    { key: 'department_name', label: 'Department' },
-    { key: 'designation_name', label: 'Designation' },
-    { 
-      key: 'is_active', 
-      label: 'Status', 
-      render: (val) => <StatusBadge status={val ? 'Active' : 'Inactive'} /> 
+export function useExemptEmployeesTableConfig({ onRemove } = {}) {
+  const columns = useMemo(() => [
+    {
+      key: 'employee_id',
+      label: 'Employee ID',
+      render: (val) => <span className="font-monospace fw-semibold">#{val}</span>,
     },
-  ]}
-  
-  // 4. Built-in Toolbar Controls
-  searchable
-  searchPlaceholder="Search employees by name or ID..."
-  actions={
-    <AppButton size="sm" variant="primary" onClick={assignModal.show}>
-      + Assign Employees
-    </AppButton>
-  }
-/>
+    {
+      key: 'employee_name',
+      label: 'Employee Name',
+    },
+    {
+      key: 'department_name',
+      label: 'Department',
+    },
+    {
+      key: 'designation_name',
+      label: 'Designation',
+    },
+    {
+      key: 'exempted_at',
+      label: 'Exempted Date',
+      render: (val) => formatDateText(val),
+    },
+  ], []);
+
+  const searchKeys = useMemo(() => ['employee_name', 'employee_id', 'department_name'], []);
+
+  const rowActions = useMemo(() => {
+    if (!onRemove) return [];
+    return [
+      {
+        key: 'remove',
+        label: 'Remove Exemption',
+        icon: 'solar:trash-bin-trash-broken',
+        variant: 'danger',
+        onClick: onRemove,
+      },
+    ];
+  }, [onRemove]);
+
+  return {
+    columns,
+    searchKeys,
+    searchPlaceholder: 'Search exempt employees...',
+    rowActions,
+  };
+}
+
+export default useExemptEmployeesTableConfig;
 ```
-**That is literally all.** 
-Debouncing, page size selection, loading skeleton, error retry, zero-flicker transitions, and empty states are **100% handled internally**.
 
 ---
 
-### Case 2: Client-Side Sub-Table (Record items already in memory)
-
-If the parent endpoint already returned the array (e.g., `details.line_items`):
+### Step 2: Render with `CrudSubTable` in View
 
 ```jsx
-// src/app/(admin)/procurement-management/purchase-order/[id]/page.jsx
-<SubTable
-  title="Purchase Order Line Items"
-  icon="solar:cart-large-minimalistic-broken"
-  
-  // Just pass the in-memory array! Engine B automatically takes over.
-  data={details?.items || []}
-  
-  pageSize={10}
-  searchable
-  searchPlaceholder="Filter items..."
-  
-  columns={[
-    { key: 'item_code', label: 'Item Code', monospace: true },
-    { key: 'item_name', label: 'Description' },
-    { key: 'quantity', label: 'Qty', align: 'end' },
-    { key: 'unit_price', label: 'Unit Price', format: 'currency', align: 'end' },
-    { key: 'total_amount', label: 'Total', format: 'currency', align: 'end' },
-  ]}
-/>
+// tabs/exempt/ExemptEmployeesView.jsx
+import React from 'react';
+import { CrudSubTable, useSubTableState } from '@/core';
+import { useExemptEmployeesTableConfig } from '../../hooks/useExemptEmployeesTableConfig';
+
+export default function ExemptEmployeesView({ exemptedEmployees = [], onRemove }) {
+  // 1. Table configuration
+  const tableConfig = useExemptEmployeesTableConfig({ onRemove });
+
+  // 2. Built-in URL namespacing protocol: produces ?exempt_page=1&exempt_search=...
+  const subTableState = useSubTableState('exempt', {
+    data: exemptedEmployees,
+    searchKeys: tableConfig.searchKeys,
+    defaultPageSize: 10,
+  });
+
+  return (
+    <CrudSubTable
+      tableKey="exempt"
+      title="Exempt Employees"
+      data={subTableState.paginatedData}
+      tableConfig={tableConfig}
+      state={subTableState}
+      handlers={subTableState.handlers}
+      searchable
+      totalCount={subTableState.totalCount}
+    />
+  );
+}
 ```
-Engine B automatically:
-- Slices the array in-memory (`page 1: 0–10`, `page 2: 10–20`).
-- Provides instant, non-network search filtering across all text columns.
-- Renders `<PaginationBar />` if `data.length > pageSize`.
+
+**That is literally all.** 
+Debouncing, page size selection, loading skeleton, client filtering, URL sync, and pagination bar are **100% handled internally**.
 
 ---
 
@@ -136,21 +161,15 @@ When rendering a table inside a modal (e.g. Audit History Modal):
 
 ```jsx
 // src/components/modals/RecordHistoryModal.jsx
-<SubTable
-  queryKey={['audit-history', modelName, recordId]}
-  fetchFn={(params) => api.getHistory(recordId, params)}
-  
-  // Prevents tampering with browser address bar or router history!
-  syncUrl={false}
-  
+<CrudSubTable
+  tableKey="history"
+  title="Audit History"
+  data={subTableState.paginatedData}
+  tableConfig={historyTableConfig}
+  state={subTableState}
+  handlers={subTableState.handlers}
+  syncUrl={false} // Prevents tampering with browser address bar or router history!
   compact
-  pageSize={10}
-  columns={[
-    { key: 'action', label: 'Action', render: (val) => <Badge bg="soft-info">{val}</Badge> },
-    { key: 'actor_name', label: 'Performed By' },
-    { key: 'created_at', label: 'Timestamp', format: 'datetime' },
-    { key: 'changes', label: 'Changes Summary', render: (val) => <HistoryDiff diff={val} /> },
-  ]}
 />
 ```
 

@@ -7,7 +7,7 @@ To ensure complete safety and stability on this codebase:
 1. **Zero Breaking Changes:**
    * Existing components, hooks (`useDependencyDropdowns`, `useFetchList`, `useRecordActions`), and legacy API files will remain completely operational and un-touched during foundation setup.
 2. **Coexistence by Design:**
-   * The new composable primitives (`apiFactory`, `dropdownRegistry`, `<GlobalDropdown />`, `<CrudModal />`, `<CrudListPage />`) coexist alongside existing code without conflicting.
+   * The new composable primitives (`@/core`, `apiFactory`, `dropdownRegistry`, `CrudListPage`, `CrudDetailsPage`, `CrudFormModal`, `CrudTabs`, `CrudSubTable`) coexist alongside existing code without conflicting.
 3. **Progressive Adoption:**
    * Rather than a risky "big bang" rewrite of 200+ modules, we adopt the new architecture **module-by-module**.
    * Any new feature created adopts the new architecture immediately.

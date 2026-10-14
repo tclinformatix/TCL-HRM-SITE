@@ -31,97 +31,48 @@ graph TD
 
 ---
 
-## 3. The Composable Listing Page (`page.jsx`)
+## 3. The Composable Listing Page Container (`CrudListPage`)
 
-Here is how a complete listing page looks with this architecture:
+With `CrudListPage` from `@/core`, the entire listing page shrinks to **~25 lines of declarative code**:
 
 ```jsx
 // src/app/(admin)/salary-appraisal/employee-salary-increment-management/page.jsx
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Row, Col } from 'react-bootstrap';
-import { useRouter } from 'next/navigation';
-
-import ModuleGuard from '@/components/guards/ModuleGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import CrudFilterBar from '@/components/crud/CrudFilterBar';
-import { useModal } from '@/hooks/useModalView';
-import { useFeaturePermissions } from '@/context/PermissionsStore';
-import { ModuleActionModals } from '@/hooks/useRecordActions';
-import useCrudList from '@/hooks/useCrudList';
+import React from 'react';
+import { CrudListPage } from '@/core';
 
 import { SALARY_INCREMENT_CONFIG } from './config/module.config';
 import { salaryIncrementApi } from './utils/api';
+import { salaryIncrementFormConfig } from './config/form.config';
 import { useSalaryIncrementTableConfig } from './hooks/useTableConfig';
-import CreateSalaryIncrementModal from './modals/CreateSalaryIncrementModal';
 
 export default function SalaryIncrementManagementPage() {
-  const router = useRouter();
-
-  // 1. RBAC Permissions
-  const { loading: permissionsLoading, can } = useFeaturePermissions(SALARY_INCREMENT_CONFIG);
-
-  // 2. Universal CRUD list engine (URL sync, filter mapping, pagination, TanStack Query, recordActions)
-  const crud = useCrudList(SALARY_INCREMENT_CONFIG, salaryIncrementApi, {
-    recordLabel: (row) => row?.employee_name || 'Salary Increment',
-  });
-
-  // 3. Modals & Actions (actions can be concise string array: ['view', 'history', 'delete'])
-  const createModal = useModal();
-
-  const { columns, actions } = useSalaryIncrementTableConfig();
+  const tableConfig = useSalaryIncrementTableConfig({ basePath: SALARY_INCREMENT_CONFIG.basePath });
 
   return (
-    <ModuleGuard
+    <CrudListPage
       config={SALARY_INCREMENT_CONFIG}
-      can={can}
-      loading={permissionsLoading || crud.companyLoading}
-      apiError={crud.apiError}
-    >
-      <PageTitle title={SALARY_INCREMENT_CONFIG.title} />
-
-      <Row>
-        <Col xl={12}>
-          <CrudFilterBar
-            {...crud.filterProps}
-            canCreate={can.create}
-            canAuditViewModel={can.auditViewModel}
-            onCreateClick={createModal.show}
-          />
-
-          <SmartTableSection
-            title="Salary Increment Requests"
-            columns={columns}
-            actions={actions}
-            can={can}
-            onRowClick={crud.handleView}
-            {...crud.tableProps}
-          />
-        </Col>
-      </Row>
-
-      <CreateSalaryIncrementModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        companies={crud.companies}
-        preselectedCompany={crud.company}
-        onSuccess={crud.refetch}
-      />
-
-      <ModuleActionModals recordActions={crud.recordActions} />
-    </ModuleGuard>
+      api={salaryIncrementApi}
+      tableConfig={tableConfig}
+      formConfig={salaryIncrementFormConfig}
+    />
   );
 }
 ```
 
 ---
 
-## 4. Key Improvements
-1. **Simplified State:** No manual `dataList` or `loading` states in the component; TanStack Query manages query status declaratively.
-2. **Decoupled Modals:** The `CreateSalaryIncrementModal` does not receive `fetchList` or `setLoading`. When it creates a record, it simply invalidates `['salary-increments', 'list']`, and the table updates automatically.
-3. **Smooth UX:** Page switching and searches happen seamlessly without layout jarring.
+## 4. Key Improvements with `CrudListPage`
+1. **Fully Encapsulated Lifecycle:** `CrudListPage` handles:
+   - Feature RBAC access checks (`ModuleGuard` & `useFeaturePermissions`).
+   - Page header and breadcrumbs (`PageTitle`).
+   - Declarative filter bar (`CrudFilterBar`) synced with URL parameters and global dropdown caching.
+   - Flicker-free data table with search, sorting, and pagination (`SmartTableSection`).
+   - Create and Edit modals powered by `CrudFormModal` and `form.config.js`.
+   - Record delete confirmation modal and audit history modal.
+2. **Decoupled Modals:** The modals do not need manual callback props or `fetchList`. Mutations invalidate TanStack Query keys, automatically refreshing the table with zero flicker.
+3. **Smooth UX:** Page switching and searches happen seamlessly without layout jarring using TanStack Query's `keepPreviousData`.
 
 ---
 

@@ -82,131 +82,130 @@ interface TabDefinition {
 
 ---
 
-## 4. Pattern A: Details Page Sub-Tabs (`<CardTabsView />`)
+## 4. Pattern A: Universal Details & Layout Tabs (`<CrudTabs />` & `useTabNavigation`)
 
-For details and overview pages, `<CardTabsView />` completely eliminates the ternary soup, manages URL state, guards against invalid tab keys, and guarantees **lazy data loading**.
+For details pages, sub-tables, and settings screens, `<CrudTabs />` and `useTabNavigation` completely eliminate ternary soup, enforce autonomous RBAC, guarantee non-destructive URL parameter preservation, and enable lazy data mounting.
 
-### Implementation:
+### Architecture & Capabilities:
+1. **Non-Destructive URL Preservation (`preserveQuery: true`):**
+   When switching between tabs, existing URL query parameters (e.g. `?search=doe&company=1&exempt_page=2`) are strictly preserved. Only the target `tab` parameter is modified.
+2. **Autonomous RBAC Validation & Auto-Redirect:**
+   If a user visits a tab without appropriate permission (e.g. `permission: 'auditView'`) or types an invalid tab key in the URL, `useTabNavigation` automatically intercepts it and redirects the URL to the first authorized tab.
+3. **Dynamic Badge Evaluator:**
+   Badges can be static values or dynamic functions: `badge: (record) => record?.assigned_employees?.length`.
+4. **Per-Tab Header Actions (`headerActions` Slot):**
+   Tabs can declare CTAs (e.g. `+ Assign Employees`, `Export Tab PDF`) rendered directly in the right corner of the tab bar.
+5. **Standard Directory Convention (`tabs/[tabKey]/`):**
+   Complex tabs are organized into dedicated subfolders with archetype hooks:
+   ```text
+   tabs/
+   ├── overview/
+   │   └── OverviewView.jsx
+   └── employees/
+       ├── useAssignedEmployeesTableConfig.js  # Dedicated sub-table column config
+       ├── useAssignedEmployeesData.js         # Tab query/mutation hooks
+       └── AssignedEmployeesView.jsx           # Clean tab view (< 60 lines)
+   ```
+
+### Implementation & Hook API:
 ```jsx
-// src/components/tabs/CardTabsView.jsx
-'use client';
-
-import React, { useMemo } from 'react';
-import { Card, CardBody } from 'react-bootstrap';
+// src/core/components/tabs/CrudTabs.jsx
+import React from 'react';
 import CardTabs from '@/components/ui/CardTabs';
-import useTabState from '@/hooks/useTabState';
+import useTabNavigation from '../../hooks/useTabNavigation';
 
-export default function CardTabsView({
+export default function CrudTabs({
   tabs = [],
-  defaultTab,
-  urlParam = 'tab',
-  syncUrl = true,
-  context = {},              // Shared data injected into active tab (e.g. { record, can, companyId })
-  className = 'border-0 shadow-sm',
+  record = null,
+  companyId = null,
+  refetch = null,
+  defaultTabKey = null,
+  tabParamKey = 'tab',
+  preserveQuery = true,
+  checkTabPermission = null,
+  className = 'mb-3',
 }) {
-  const { can = {} } = context;
-
-  // 1. Filter tabs based on RBAC and dynamic visibility
-  const authorizedTabs = useMemo(() => {
-    return tabs.filter((tab) => {
-      // Permission check
-      if (tab.permission && !can[tab.permission]) return false;
-      // Visibility callback or boolean check
-      if (typeof tab.visible === 'function' && !tab.visible(context)) return false;
-      if (tab.visible === false) return false;
-      return true;
-    });
-  }, [tabs, can, context]);
-
-  // Valid keys for safe fallback
-  const validTabKeys = useMemo(() => authorizedTabs.map((t) => t.key), [authorizedTabs]);
-  const initialDefault = defaultTab || validTabKeys[0] || '';
-
-  // 2. URL State Synchronization with auto-fallback
-  const [activeTabKey, setActiveTabKey] = useTabState(urlParam, initialDefault, {
-    validTabs: validTabKeys,
+  const {
+    activeTabKey,
+    setActiveTabKey,
+    authorizedTabs,
+    activeTab,
+  } = useTabNavigation({
+    tabs,
+    defaultTabKey,
+    tabParamKey,
+    preserveQuery,
+    checkTabPermission,
+    record,
   });
-
-  // Ensure active tab is always valid
-  const currentTab = authorizedTabs.find((t) => t.key === activeTabKey) || authorizedTabs[0];
 
   if (!authorizedTabs.length) return null;
 
-  // 3. Format tabs for visual navigation
-  const visualTabs = authorizedTabs.map((tab) => ({
-    eventKey: tab.key,
-    label: tab.label,
-    icon: tab.icon,
-    badge: typeof tab.badge === 'function' ? tab.badge(context) : tab.badge,
-    variant: tab.badgeVariant,
-  }));
-
-  const ActiveComponent = currentTab?.component;
+  const ActiveComponent = activeTab?.component;
 
   return (
-    <Card className={className} style={{ borderRadius: '8px' }}>
-      <CardTabs
-        tabs={visualTabs}
-        activeKey={currentTab?.key}
-        onSelect={setActiveTabKey}
-      />
-      <CardBody className="p-3">
+    <div className={className}>
+      <div className="d-flex align-items-center justify-content-between mb-3">
+        <CardTabs
+          tabs={authorizedTabs.map(t => ({
+            eventKey: t.key,
+            label: t.label,
+            icon: t.icon,
+            badge: typeof t.badge === 'function' ? t.badge(record) : t.badge,
+            variant: t.badgeVariant || 'primary',
+          }))}
+          activeKey={activeTabKey}
+          onSelect={setActiveTabKey}
+        />
+        {activeTab?.headerActions && (
+          <div className="tab-header-actions ms-auto">
+            {typeof activeTab.headerActions === 'function'
+              ? activeTab.headerActions({ record, companyId, refetch })
+              : activeTab.headerActions}
+          </div>
+        )}
+      </div>
+
+      <div className="tab-content-area">
         {ActiveComponent && (
           <ActiveComponent
-            {...currentTab.props}
-            {...context}
+            record={record}
+            companyId={companyId}
+            refetch={refetch}
+            {...activeTab.props}
           />
         )}
-      </CardBody>
-    </Card>
+      </div>
+    </div>
   );
 }
 ```
 
-### Usage in Details Page:
-Notice how the 60-line boilerplate collapses into a declarative 10-line block:
-
+### Usage with `CrudDetailsPage`:
 ```jsx
-// [id]/page.jsx
-const LOAN_TABS = [
-  {
-    key: 'schedule',
-    label: 'Repayment Schedule',
-    icon: 'solar:calendar-broken',
-    badge: (ctx) => ctx.record?.total_installments,
-    component: RepaymentScheduleTab,
-  },
-  {
-    key: 'amortization',
-    label: 'Amortization Schedule',
-    icon: 'solar:chart-2-broken',
-    visible: (ctx) => ctx.record?.interest_rate > 0, // Automatically hidden if 0% interest!
-    component: AmortizationScheduleTab,
-  },
-  {
-    key: 'history',
-    label: 'Audit History',
-    icon: 'solar:history-broken',
-    permission: 'auditView',                         // Automatically hidden if no RBAC!
-    component: AuditHistoryTab,
-  },
-];
+// src/app/(admin)/loans/[id]/page.jsx
+import { CrudDetailsPage, CrudTabs } from '@/core';
+import { LOAN_CONFIG } from '../config/module.config';
+import { loanDetailConfig } from '../config/detail.config';
+import { loanTabs } from '../config/tabs.config';
+import { loanApi } from '../utils/loanApi';
 
 export default function LoanDetailsPage() {
-  const { record, can, companyId } = useLoanDetails();
-
   return (
-    <>
-      <DetailsHeader record={record} ... />
-      <DetailsCard title="Basic Info" ... />
-
-      {/* Zero Ternaries, Zero Boilerplate! */}
-      <CardTabsView
-        tabs={LOAN_TABS}
-        defaultTab="schedule"
-        context={{ record, can, companyId }}
-      />
-    </>
+    <CrudDetailsPage
+      config={LOAN_CONFIG}
+      detailConfig={loanDetailConfig}
+      api={loanApi}
+    >
+      {({ record, companyId, refetch }) => (
+        <CrudTabs
+          tabs={loanTabs}
+          record={record}
+          companyId={companyId}
+          refetch={refetch}
+        />
+      )}
+    </CrudDetailsPage>
   );
 }
 ```
