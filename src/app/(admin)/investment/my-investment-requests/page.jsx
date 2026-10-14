@@ -36,10 +36,7 @@ export default function MyInvestmentRequestsPage() {
   // 4. Modals & Actions
   const createModal = useModal();
 
-  const { columns, actions } = useEmployeeInvestmentRequestTableConfig({
-    can,
-    onView: crud.handleView,
-  });
+  const { columns, actions } = useEmployeeInvestmentRequestTableConfig();
 
   return (
     <ModuleGuard

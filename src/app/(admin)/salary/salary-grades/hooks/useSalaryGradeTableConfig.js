@@ -2,14 +2,7 @@ import { useMemo } from 'react';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { formatCurrency } from '@/utils/numberFormatter';
 
-export function useSalaryGradeTableConfig({
-  can = {},
-  onView,
-  onEdit,
-  onClone,
-  onHistory,
-  onDelete,
-} = {}) {
+export function useSalaryGradeTableConfig() {
   const columns = useMemo(
     () => [
       {
@@ -84,31 +77,7 @@ export function useSalaryGradeTableConfig({
     []
   );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: (row) => onView?.(row),
-      },
-      {
-        key: 'edit',
-        onClick: (row) => onEdit?.(row),
-      },
-      {
-        key: 'clone',
-        onClick: (row) => onClone?.(row),
-      },
-      {
-        key: 'history',
-        onClick: (row) => onHistory?.(row),
-      },
-      {
-        key: 'delete',
-        onClick: (row) => onDelete?.(row),
-      },
-    ],
-    [onView, onEdit, onClone, onHistory, onDelete]
-  );
+  const actions = useMemo(() => ['view', 'edit', 'clone', 'history', 'delete'], []);
 
   return { columns, actions };
 }

@@ -32,11 +32,7 @@ export default function EmployeeTerminationManagementPage() {
   // 3. Modals & Actions
   const createModal = useModal();
 
-  const { columns, actions } = useTerminationTableConfig({
-    can,
-    onView: crud.handleView,
-    onHistory: crud.onRowHistory,
-  });
+  const { columns, actions } = useTerminationTableConfig();
 
   return (
     <ModuleGuard

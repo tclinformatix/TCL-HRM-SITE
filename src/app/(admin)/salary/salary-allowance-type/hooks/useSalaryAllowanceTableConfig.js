@@ -2,13 +2,7 @@ import { useMemo } from 'react';
 import StatusBadge from '@/components/ui/StatusBadge';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
-export function useSalaryAllowanceTableConfig({
-  can = {},
-  onView,
-  onEdit,
-  onHistory,
-  onDelete,
-} = {}) {
+export function useSalaryAllowanceTableConfig() {
   const columns = useMemo(
     () => [
       {
@@ -164,27 +158,7 @@ export function useSalaryAllowanceTableConfig({
     []
   );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: (row) => onView?.(row),
-      },
-      {
-        key: 'edit',
-        onClick: (row) => onEdit?.(row),
-      },
-      {
-        key: 'history',
-        onClick: (row) => onHistory?.(row),
-      },
-      {
-        key: 'delete',
-        onClick: (row) => onDelete?.(row),
-      },
-    ],
-    [onView, onEdit, onHistory, onDelete]
-  );
+  const actions = useMemo(() => ['view', 'edit', 'history', 'delete'], []);
 
   return { columns, actions };
 }

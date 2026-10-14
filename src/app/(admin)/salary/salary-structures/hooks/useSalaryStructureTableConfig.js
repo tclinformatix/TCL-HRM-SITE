@@ -5,15 +5,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 
-export const useSalaryStructureTableConfig = ({
-    can = {},
-    onView,
-    onBreakdown,
-    onValidate,
-    onCompare,
-    onClone,
-    onHistory,
-}) => {
+export const useSalaryStructureTableConfig = () => {
     const columns = useMemo(
         () => [
             {
@@ -133,45 +125,8 @@ export const useSalaryStructureTableConfig = ({
         []
     );
 
-    // Row Actions: View Details, Breakdown, Clone, Audit History
-    // (Edit and Delete are intentionally excluded from the List Page per specifications)
-    const actions = useMemo(
-        () => [
-            {
-                key: 'view',
-                label: 'View Details',
-                icon: 'solar:eye-broken',
-                onClick: (row) => onView?.(row),
-            },
-            // {
-            //     key: 'breakdown',
-            //     label: 'Salary Breakdown',
-            //     icon: 'solar:calculator-minimalistic-broken',
-            //     onClick: (row) => onBreakdown?.(row),
-            // },
-            // {
-            //     key: 'validate',
-            //     label: 'Validate Structure',
-            //     icon: 'solar:shield-check-broken',
-            //     onClick: (row) => onValidate?.(row),
-            // },
-            // {
-            //     key: 'compare',
-            //     label: 'Compare Structure',
-            //     icon: 'solar:scale-broken',
-            //     onClick: (row) => onCompare?.(row),
-            // },
-            {
-                key: 'clone',
-                onClick: (row) => onClone?.(row),
-            },
-            {
-                key: 'history',
-                onClick: (row) => onHistory?.(row),
-            },
-        ],
-        [onClone, onHistory]
-    );
+    // Row Actions: View Details, Clone, Audit History
+    const actions = useMemo(() => ['view', 'clone', 'history'], []);
 
     return { columns, actions };
 };

@@ -52,14 +52,7 @@ export default function SalaryGradesPage() {
     cloneModal.show();
   };
 
-  const { columns, actions } = useSalaryGradeTableConfig({
-    can,
-    onView: handleOpenDetails,
-    onEdit: handleOpenEdit,
-    onClone: handleOpenClone,
-    onHistory: crud.onRowHistory,
-    onDelete: crud.onDelete,
-  });
+  const { columns, actions } = useSalaryGradeTableConfig();
 
   // 4. Debounced inputs for custom numeric filters (Min / Max Salary)
   const [minSalaryInput, setMinSalaryInput] = useState(crud.filterValues.min_salary || '');
@@ -148,6 +141,9 @@ export default function SalaryGradesPage() {
             actions={actions}
             can={can}
             isNavigation={false}
+            onView={handleOpenDetails}
+            onEdit={handleOpenEdit}
+            onClone={handleOpenClone}
             onRowClick={handleOpenDetails}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No salary grades found."

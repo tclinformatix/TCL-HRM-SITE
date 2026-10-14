@@ -18,11 +18,7 @@ const formatCurrency = (amount) => {
  * Approve, and Reject actions are strictly isolated to the Details Page
  * via DetailsPageHeader / DetailsActionsRenderer.
  */
-export const useHrSalaryAppraisalTableConfig = ({
-    can = {},
-    onView,
-    onHistory,
-} = {}) => {
+export const useHrSalaryAppraisalTableConfig = () => {
     const columns = useMemo(
         () => [
             {
@@ -194,19 +190,7 @@ export const useHrSalaryAppraisalTableConfig = ({
         []
     );
 
-    const actions = useMemo(
-        () => [
-            {
-                key: 'view',
-                onClick: (row) => onView?.(row),
-            },
-            {
-                key: 'history',
-                onClick: (row) => onHistory?.(row),
-            },
-        ],
-        [onView, onHistory]
-    );
+    const actions = useMemo(() => ['view', 'history'], []);
 
     return { columns, actions };
 };

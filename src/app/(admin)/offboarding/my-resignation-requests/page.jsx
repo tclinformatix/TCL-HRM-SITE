@@ -37,11 +37,7 @@ export default function MyResignationRequestsPage() {
   // 4. Modals & Actions
   const createModal = useModal();
 
-  const { columns, actions } = useMyResignationRequestTableConfig({
-    can,
-    onView: crud.handleView,
-    onHistory: crud.onRowHistory,
-  });
+  const { columns, actions } = useMyResignationRequestTableConfig();
 
   return (
     <ModuleGuard

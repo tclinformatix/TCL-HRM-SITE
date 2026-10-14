@@ -285,11 +285,15 @@ input[type="number"] {
   appearance: textfield !important;
 }
 
-
-
-
-
-
-
-
-
+// Dynamic CRUD Filter Bar Adaptive Layouts
+// Accommodates 5 filters in 1 single row on xl screens (>= 1200px)
+.crud-filter-row-5 {
+  @media (min-width: 1200px) {
+    > [class*="col"],
+    > div {
+      flex: 0 0 20% !important;
+      max-width: 20% !important;
+      width: 20% !important;
+    }
+  }
+}

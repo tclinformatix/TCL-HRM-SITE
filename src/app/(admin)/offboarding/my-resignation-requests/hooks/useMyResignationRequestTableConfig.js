@@ -3,11 +3,7 @@ import TableLink from '@/components/table/TableLink';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 
-export const useMyResignationRequestTableConfig = ({
-  can = {},
-  onView,
-  onHistory,
-} = {}) => {
+export const useMyResignationRequestTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -77,16 +73,7 @@ export const useMyResignationRequestTableConfig = ({
     []
   );
 
-  const actions = useMemo(() => [
-    {
-      key: 'view',
-      onClick: (row) => onView?.(row),
-    },
-    {
-      key: 'history',
-      onClick: (row) => onHistory?.(row),
-    },
-  ], [onView, onHistory]);
+  const actions = useMemo(() => ['view', 'history'], []);
 
   return { columns, actions };
 };

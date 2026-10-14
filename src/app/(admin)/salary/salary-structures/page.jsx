@@ -130,16 +130,7 @@ export default function SalaryStructuresPage() {
   };
 
   // 5. Declarative Table Configuration
-  const { columns, actions } = useSalaryStructureTableConfig({
-    can,
-    onView: crud.handleView,
-    onBreakdown: handleBreakdownClick,
-    onValidate: handleValidateClick,
-    onCompare: handleCompareClick,
-    onClone: handleCloneClick,
-    onHistory: crud.onRowHistory,
-    onDelete: crud.onDelete,
-  });
+  const { columns, actions } = useSalaryStructureTableConfig();
 
   // 7. Create Handler
   const handleCreate = async (formData) => {
@@ -242,6 +233,7 @@ export default function SalaryStructuresPage() {
               columns={columns}
               actions={actions}
               can={can}
+              onClone={handleCloneClick}
               onRowClick={crud.handleView}
               title="Salary Structures"
               titleIcon="solar:bill-list-broken"

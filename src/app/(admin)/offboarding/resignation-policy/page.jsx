@@ -35,16 +35,12 @@ export default function ResignationPolicyPage() {
   const editModal = useModal();
   const [selectedRecord, setSelectedRecord] = useState(null);
 
-  const { columns, actions } = useResignationPolicyTableConfig({
-    can,
-    onView: crud.handleView,
-    onEdit: (row) => {
-      setSelectedRecord(row);
-      editModal.show();
-    },
-    onDelete: crud.onDelete,
-    onHistory: crud.onRowHistory,
-  });
+  const handleOpenEdit = (row) => {
+    setSelectedRecord(row);
+    editModal.show();
+  };
+
+  const { columns, actions } = useResignationPolicyTableConfig();
 
   return (
     <ModuleGuard
@@ -72,6 +68,7 @@ export default function ResignationPolicyPage() {
             columns={columns}
             actions={actions}
             can={can}
+            onEdit={handleOpenEdit}
             onRowClick={crud.handleView}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No resignation policies found for the selected company."

@@ -38,11 +38,7 @@ export default function EmployeeInvestmentManagementPage() {
   // 3. Modals & Actions
   const createModal = useModal();
 
-  const { columns, actions } = useEmployeeInvestmentManagementTableConfig({
-    can,
-    onView: crud.handleView,
-    onHistory: crud.onRowHistory,
-  });
+  const { columns, actions } = useEmployeeInvestmentManagementTableConfig();
 
   return (
     <ModuleGuard

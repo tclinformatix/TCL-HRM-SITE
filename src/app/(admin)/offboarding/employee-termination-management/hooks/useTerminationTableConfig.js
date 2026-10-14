@@ -3,11 +3,7 @@ import TableLink from '@/components/table/TableLink';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 
-export const useTerminationTableConfig = ({
-  can = {},
-  onView,
-  onHistory,
-} = {}) => {
+export const useTerminationTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -123,16 +119,7 @@ export const useTerminationTableConfig = ({
     []
   );
 
-  const actions = useMemo(() => [
-    {
-      key: 'view',
-      onClick: (row) => onView?.(row),
-    },
-    {
-      key: 'history',
-      onClick: (row) => onHistory?.(row),
-    },
-  ], [onView, onHistory]);
+  const actions = useMemo(() => ['view', 'history'], []);
 
   return { columns, actions };
 };

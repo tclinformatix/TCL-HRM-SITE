@@ -10,6 +10,7 @@ export const SALARY_ADVANCE_MANAGEMENT_CONFIG = defineModuleConfig(
     modelName: 'Salary Advance',
     apiBasePath: '/api/service_payroll/salary-advances',
     filterKeys: ['employee', 'status', 'pay_period'],
+    extraFilterKeys: ['start_date', 'end_date'],
     search: {
       param: 'search',
       placeholder: 'Search by employee id, employee name',

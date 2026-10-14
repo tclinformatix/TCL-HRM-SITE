@@ -7,10 +7,6 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
 
 export const useSalaryAdvanceTableConfig = ({
-  onView,
-  onDelete,
-  onHistory,
-  can = {},
   basePath = SALARY_ADVANCE_MANAGEMENT_CONFIG.basePath,
   getRowUrl,
 } = {}) => {
@@ -113,22 +109,14 @@ export const useSalaryAdvanceTableConfig = ({
 
   const actions = useMemo(
     () => [
-      {
-        key: 'view',
-        onClick: onView,
-        disabled: can?.view === false,
-      },
+      'view',
       {
         key: 'delete',
-        onClick: onDelete,
-        visibleWhen: (row) => can?.delete !== false && Boolean(row?.can_delete),
+        visibleWhen: (row) => Boolean(row?.can_delete),
       },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
+      'history',
     ],
-    [onView, onDelete, onHistory, can]
+    []
   );
 
   return {

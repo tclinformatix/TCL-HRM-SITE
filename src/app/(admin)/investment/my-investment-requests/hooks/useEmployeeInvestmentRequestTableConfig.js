@@ -5,10 +5,7 @@ import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { MY_INVESTMENT_CONFIG } from '../config/module.config';
 
-export const useEmployeeInvestmentRequestTableConfig = ({
-  can = {},
-  onView,
-} = {}) => {
+export const useEmployeeInvestmentRequestTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -98,15 +95,7 @@ export const useEmployeeInvestmentRequestTableConfig = ({
     []
   );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: (row) => onView?.(row),
-      },
-    ],
-    [onView]
-  );
+  const actions = useMemo(() => ['view'], []);
 
   return { columns, actions };
 };

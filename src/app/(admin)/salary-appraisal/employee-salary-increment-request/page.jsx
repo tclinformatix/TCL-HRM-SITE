@@ -47,11 +47,7 @@ export default function EmployeeSalaryIncrementRequestPage() {
   const createModal = useModal();
   const [submitting, setSubmitting] = useState(false);
 
-  const { columns, actions } = useEmployeeSalaryIncrementRequestTableConfig({
-    can,
-    onView: crud.handleView,
-    onHistory: crud.onRowHistory,
-  });
+  const { columns, actions } = useEmployeeSalaryIncrementRequestTableConfig();
 
   const handleCreate = async (payload) => {
     setSubmitting(true);

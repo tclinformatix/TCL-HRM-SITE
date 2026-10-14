@@ -4,11 +4,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 
-export const useSalaryIncrementManagementTableConfig = ({
-    can = {},
-    onView,
-    onHistory,
-} = {}) => {
+export const useSalaryIncrementManagementTableConfig = () => {
     const columns = useMemo(
         () => [
             {
@@ -154,16 +150,7 @@ export const useSalaryIncrementManagementTableConfig = ({
         []
     );
 
-    const actions = useMemo(() => [
-        {
-            key: 'view',
-            onClick: (row) => onView?.(row),
-        },
-        {
-            key: 'history',
-            onClick: (row) => onHistory?.(row),
-        },
-    ], [onView, onHistory]);
+    const actions = useMemo(() => ['view', 'history'], []);
 
     return { columns, actions };
 };

@@ -44,13 +44,7 @@ export default function BonusTypesPage() {
     editModal.show();
   };
 
-  const { columns, actions } = useBonusTypesTableConfig({
-    can,
-    onView: handleOpenDetails,
-    onEdit: handleOpenEdit,
-    onHistory: crud.onRowHistory,
-    onDelete: crud.onDelete,
-  });
+  const { columns, actions } = useBonusTypesTableConfig();
 
   return (
     <ModuleGuard
@@ -79,6 +73,8 @@ export default function BonusTypesPage() {
             actions={actions}
             can={can}
             isNavigation={false}
+            onView={handleOpenDetails}
+            onEdit={handleOpenEdit}
             onRowClick={handleOpenDetails}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No bonus types found."

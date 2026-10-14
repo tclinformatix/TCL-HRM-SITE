@@ -15,11 +15,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
  * @param {Function} params.onView - Handler for navigation to details.
  * @param {Function} params.onHistory - Handler to open row audit history modal.
  */
-export const useEmployeeSalaryIncrementRequestTableConfig = ({
-    can = {},
-    onView,
-    onHistory,
-} = {}) => {
+export const useEmployeeSalaryIncrementRequestTableConfig = () => {
     // 1. Column Definitions
     const columns = useMemo(
         () => [
@@ -126,19 +122,7 @@ export const useEmployeeSalaryIncrementRequestTableConfig = ({
         []
     );
 
-    const actions = useMemo(
-        () => [
-            {
-                key: 'view',
-                onClick: (row) => onView?.(row),
-            },
-            {
-                key: 'history',
-                onClick: (row) => onHistory?.(row),
-            },
-        ],
-        [onView, onHistory]
-    );
+    const actions = useMemo(() => ['view', 'history'], []);
 
     return { columns, actions };
 };

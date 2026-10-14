@@ -2,13 +2,7 @@ import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
-export const useResignationPolicyTableConfig = ({
-  can = {},
-  onView,
-  onEdit,
-  onDelete,
-  onHistory,
-} = {}) => {
+export const useResignationPolicyTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -75,24 +69,7 @@ export const useResignationPolicyTableConfig = ({
     []
   );
 
-  const actions = useMemo(() => [
-    {
-      key: 'view',
-      onClick: (row) => onView?.(row),
-    },
-    {
-      key: 'edit',
-      onClick: (row) => onEdit?.(row),
-    },
-    {
-      key: 'history',
-      onClick: (row) => onHistory?.(row),
-    },
-    {
-      key: 'delete',
-      onClick: (row) => onDelete?.(row),
-    },
-  ], [onView, onEdit, onDelete, onHistory]);
+  const actions = useMemo(() => ['view', 'edit', 'history', 'delete'], []);
 
   return { columns, actions };
 };

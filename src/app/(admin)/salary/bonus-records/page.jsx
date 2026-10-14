@@ -64,11 +64,7 @@ export default function BonusRecordsPage() {
   const [bulkActionType, setBulkActionType] = useState('approve'); // 'approve' | 'reject'
 
   // 4. Table Columns & Row Actions
-  const { columns, actions } = useBonusRecordsTableConfig({
-    can,
-    onView: crud.handleView,
-    onHistory: crud.onRowHistory,
-  });
+  const { columns, actions } = useBonusRecordsTableConfig();
 
   // 6. Multi-Select for Pending Records (Bulk Approve / Reject)
   const canBulkDecide = Boolean(can.approve || can.reject);
@@ -114,7 +110,7 @@ export default function BonusRecordsPage() {
               onCreateClick={createModal.show}
               extraFilters={
                 <>
-                  <Col xs={12} sm={6} md={3} lg={2}>
+                  <Col xs={12} xl={3} lg={3} md={6}>
                     <UniversalDatePicker
                       label="Bonus Date From"
                       value={filterValues.bonus_date_from || ''}
@@ -122,7 +118,7 @@ export default function BonusRecordsPage() {
                       disabled={!company}
                     />
                   </Col>
-                  <Col xs={12} sm={6} md={3} lg={2}>
+                  <Col xs={12} xl={3} lg={3} md={6}>
                     <UniversalDatePicker
                       label="Bonus Date To"
                       value={filterValues.bonus_date_to || ''}

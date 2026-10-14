@@ -5,11 +5,7 @@ import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { EMPLOYEE_INVESTMENT_CONFIG } from '../config/module.config';
 
-export const useEmployeeInvestmentManagementTableConfig = ({
-  can = {},
-  onView,
-  onHistory,
-} = {}) => {
+export const useEmployeeInvestmentManagementTableConfig = () => {
   const columns = useMemo(
     () => [
       {
@@ -124,19 +120,7 @@ export const useEmployeeInvestmentManagementTableConfig = ({
     []
   );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: (row) => onView?.(row),
-      },
-      {
-        key: 'history',
-        onClick: (row) => onHistory?.(row),
-      },
-    ],
-    [onView, onHistory]
-  );
+  const actions = useMemo(() => ['view', 'history'], []);
 
   return { columns, actions };
 };

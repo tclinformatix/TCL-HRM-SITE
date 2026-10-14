@@ -41,11 +41,7 @@ export default function HrSalaryAppraisalPage() {
   const [submittingCreate, setSubmittingCreate] = useState(false);
   const [exportFormat, setExportFormat] = useState(null);
 
-  const { columns, actions } = useHrSalaryAppraisalTableConfig({
-    can,
-    onView: crud.handleView,
-    onHistory: crud.onRowHistory,
-  });
+  const { columns, actions } = useHrSalaryAppraisalTableConfig();
 
   const handleCreate = async (payload) => {
     setSubmittingCreate(true);

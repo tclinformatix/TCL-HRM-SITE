@@ -6,11 +6,7 @@ import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { LOAN_MANAGEMENT_CONFIG } from '../config/module.config';
 
-export const useLoanTableConfig = ({
-    onView,
-    onDelete,
-    onHistory,
-}) => {
+export const useLoanTableConfig = () => {
     const columns = useMemo(
         () => [
             {
@@ -107,21 +103,14 @@ export const useLoanTableConfig = ({
 
     const actions = useMemo(
         () => [
-            {
-                key: 'view',
-                onClick: onView,
-            },
+            'view',
             {
                 key: 'delete',
-                onClick: onDelete,
                 visibleWhen: (row) => row.can_delete,
             },
-            {
-                key: 'history',
-                onClick: onHistory,
-            },
+            'history',
         ],
-        [onView, onDelete, onHistory]
+        []
     );
 
     return {

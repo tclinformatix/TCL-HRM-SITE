@@ -37,3 +37,36 @@ export const formatDate = (value) => {
   return date.toLocaleDateString('en-GB')
 }
 
+/**
+ * Intelligently pluralizes an English noun adhering to common grammar rules.
+ * e.g., "Status" -> "Statuses", "Category" -> "Categories", "Branch" -> "Branches", "Tax" -> "Taxes".
+ *
+ * @param {string} word - Singular noun to pluralize
+ * @returns {string} - Pluralized noun
+ */
+export const pluralize = (word = '') => {
+  if (!word) return ''
+  const trimmed = String(word).trim()
+  const lower = trimmed.toLowerCase()
+
+  if (lower === 'status' || lower.endsWith('status')) {
+    return `${trimmed}es`
+  }
+  if (
+    lower.endsWith('ch') ||
+    lower.endsWith('sh') ||
+    lower.endsWith('ss') ||
+    lower.endsWith('x') ||
+    lower.endsWith('z')
+  ) {
+    return `${trimmed}es`
+  }
+  if (lower.endsWith('y') && !/[aeiou]y$/.test(lower)) {
+    return `${trimmed.slice(0, -1)}ies`
+  }
+  if (lower.endsWith('s')) {
+    return trimmed
+  }
+  return `${trimmed}s`
+}
+

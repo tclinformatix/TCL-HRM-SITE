@@ -8,6 +8,11 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import GlobalDropdown from '@/components/form/GlobalDropdown';
 import { getDropdownConfig } from '@/config/dropdownRegistry';
 
+import { getFilterPlaceholder } from '@/utils/filter';
+
+// Re-export for backward compatibility
+export { getFilterPlaceholder };
+
 /**
  * Universal declarative CrudFilterBar component.
  * Automatically generates filter dropdowns based on moduleConfig.filterKeys and DROPDOWN_REGISTRY.
@@ -36,6 +41,62 @@ export default function CrudFilterBar({
   defaultCollapsed = true,
 }) {
   const filterKeys = config.filterKeys || [];
+
+  // Normalize and count extra filters (including flattening React Fragments)
+  const extraFilterNodes = useMemo(() => {
+    if (!extraFilters) return [];
+    const flattenNodes = (node) => {
+      if (!node) return [];
+      if (Array.isArray(node)) {
+        return node.flatMap(flattenNodes);
+      }
+      if (React.isValidElement(node) && node.type === React.Fragment) {
+        return flattenNodes(node.props.children);
+      }
+      return [node];
+    };
+    return flattenNodes(extraFilters);
+  }, [extraFilters]);
+
+  // Determine active visible filter count:
+  // - Company filter is visible if multiple companies exist (single company auto-hides)
+  // - Registered filter keys
+  // - Normalized extra filters
+  const isCompanyFilterVisible = companyOptions && companyOptions.length > 1;
+  const companyCount = isCompanyFilterVisible ? 1 : 0;
+  const totalFilterCount = companyCount + filterKeys.length + extraFilterNodes.length;
+
+  // Grid layout rules:
+  // - 5 filters total: Accommodate all in 1 row (20% each on xl via .crud-filter-row-5)
+  // - 6 filters total: 4 on row 1, 2 on row 2 (col-xl-3 creates 4-2)
+  // - <= 4 filters: 1 row (col-xl-3)
+  const isFiveFilterLayout = totalFilterCount === 5;
+
+  // Render extra filters: ensure each element is wrapped in a Col if not already one
+  const renderedExtraFilters = useMemo(() => {
+    if (extraFilterNodes.length === 0) return null;
+
+    return extraFilterNodes.map((child, idx) => {
+      if (!React.isValidElement(child)) return child;
+
+      // If child is already a Col (or has a col class), return as is
+      const isCol =
+        child.type === Col ||
+        (typeof child.props?.className === 'string' &&
+          child.props.className.includes('col'));
+
+      if (isCol) {
+        return child;
+      }
+
+      // Automatically wrap un-columned extra filter in standard Col
+      return (
+        <Col key={`extra-filter-${idx}`} xs={12} xl={3} lg={3} md={6}>
+          {child}
+        </Col>
+      );
+    });
+  }, [extraFilterNodes]);
 
   // Calculate active filters count
   const activeFilterCount = useMemo(() => {
@@ -74,10 +135,16 @@ export default function CrudFilterBar({
       onClearFilters={onResetFilters}
       defaultCollapsed={defaultCollapsed}
     >
-      <Row className="align-items-end g-2">
+      <Row className={`align-items-end g-2 ${isFiveFilterLayout ? 'crud-filter-row-5' : ''}`}>
         {/* 1. Global Company Selector */}
         {companyOptions.length > 0 && (
-          <Col xs={12} xl={3} lg={3} md={6}>
+          <Col
+            xs={12}
+            xl={3}
+            lg={3}
+            md={6}
+            style={companyOptions.length <= 1 ? { display: 'none' } : undefined}
+          >
             <CompanyFilter
               options={companyOptions}
               value={company}
@@ -104,7 +171,7 @@ export default function CrudFilterBar({
                 value={currentValue}
                 onChange={(newVal) => onFilterChange?.(queryKey, newVal)}
                 label={itemConfig.label}
-                placeholder={`All ${itemConfig.label || typeKey}s`}
+                placeholder={getFilterPlaceholder(itemConfig, typeKey)}
                 isClearable
                 disabled={Boolean(itemConfig.requiresCompany) && !company}
               />
@@ -113,7 +180,7 @@ export default function CrudFilterBar({
         })}
 
         {/* 3. Extra Custom Filters */}
-        {extraFilters}
+        {renderedExtraFilters}
       </Row>
 
       {/* 4. Action Buttons (Direct child of FilterContainer so action extractor places it below cleanly) */}

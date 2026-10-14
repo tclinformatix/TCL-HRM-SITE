@@ -43,11 +43,7 @@ export default function EmployeeSalaryIncrementManagementPage() {
   const createModal = useModal();
   const [submittingCreate, setSubmittingCreate] = useState(false);
 
-  const { columns, actions } = useSalaryIncrementManagementTableConfig({
-    can,
-    onView: crud.handleView,
-    onHistory: crud.onRowHistory,
-  });
+  const { columns, actions } = useSalaryIncrementManagementTableConfig();
 
   const handleCreate = async (payload) => {
     setSubmittingCreate(true);

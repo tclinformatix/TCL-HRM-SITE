@@ -35,16 +35,12 @@ export default function TerminationPolicyPage() {
   const editModal = useModal();
   const [selectedRecord, setSelectedRecord] = useState(null);
 
-  const { columns, actions } = useTerminationPolicyTableConfig({
-    can,
-    onView: crud.handleView,
-    onEdit: (row) => {
-      setSelectedRecord(row);
-      editModal.show();
-    },
-    onDelete: crud.onDelete,
-    onHistory: crud.onRowHistory,
-  });
+  const handleOpenEdit = (row) => {
+    setSelectedRecord(row);
+    editModal.show();
+  };
+
+  const { columns, actions } = useTerminationPolicyTableConfig();
 
   return (
     <ModuleGuard
@@ -72,6 +68,7 @@ export default function TerminationPolicyPage() {
             columns={columns}
             actions={actions}
             can={can}
+            onEdit={handleOpenEdit}
             onRowClick={crud.handleView}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No termination policies found for the selected company."

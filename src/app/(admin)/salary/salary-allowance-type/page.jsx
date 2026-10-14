@@ -44,13 +44,7 @@ export default function SalaryAllowancesPage() {
     editModal.show();
   };
 
-  const { columns, actions } = useSalaryAllowanceTableConfig({
-    can,
-    onView: handleOpenDetails,
-    onEdit: handleOpenEdit,
-    onHistory: crud.onRowHistory,
-    onDelete: crud.onDelete,
-  });
+  const { columns, actions } = useSalaryAllowanceTableConfig();
 
   return (
     <ModuleGuard
@@ -79,6 +73,8 @@ export default function SalaryAllowancesPage() {
             actions={actions}
             can={can}
             isNavigation={false}
+            onView={handleOpenDetails}
+            onEdit={handleOpenEdit}
             onRowClick={handleOpenDetails}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No salary allowance types found."

@@ -40,11 +40,7 @@ export default function CompanySalaryAppraisalSettingsPage() {
   const createModal = useModal();
   const [submitting, setSubmitting] = useState(false);
 
-  const { columns, actions } = useCompanySalaryAppraisalSettingsTableConfig({
-    can,
-    onView: crud.handleView,
-    onHistory: crud.onRowHistory,
-  });
+  const { columns, actions } = useCompanySalaryAppraisalSettingsTableConfig();
 
   const handleCreate = async (payload) => {
     setSubmitting(true);

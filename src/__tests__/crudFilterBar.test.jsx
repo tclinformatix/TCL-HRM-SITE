@@ -1,0 +1,169 @@
+import React from 'react';
+import { describe, it, expect } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import CrudFilterBar, { getFilterPlaceholder as getFilterPlaceholderReExport } from '@/components/crud/CrudFilterBar';
+import { getFilterPlaceholder } from '@/utils/filter';
+import { pluralize } from '@/utils/text';
+import { Col } from 'react-bootstrap';
+
+const renderWithProviders = (ui) => {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+      },
+    },
+  });
+
+  return renderToStaticMarkup(
+    <QueryClientProvider client={queryClient}>
+      {ui}
+    </QueryClientProvider>
+  );
+};
+
+describe('getFilterPlaceholder Grammar & Pluralization Helper', () => {
+  it('correctly formats "Status" as "All Statuses" instead of "All Statuss"', () => {
+    expect(getFilterPlaceholder({ label: 'Status' }, 'status')).toBe('All Statuses');
+    expect(getFilterPlaceholder({}, 'status')).toBe('All Statuses');
+    expect(getFilterPlaceholder({ label: 'Approval Status' }, 'approval_status')).toBe('All Approval Statuses');
+    expect(getFilterPlaceholder({ label: 'Declaration Status' }, 'declaration_status')).toBe('All Declaration Statuses');
+  });
+
+  it('correctly pluralizes words ending in -y to -ies', () => {
+    expect(getFilterPlaceholder({ label: 'Category' }, 'category')).toBe('All Categories');
+    expect(getFilterPlaceholder({ label: 'Company' }, 'company')).toBe('All Companies');
+  });
+
+  it('correctly pluralizes standard nouns with -s or -es', () => {
+    expect(getFilterPlaceholder({ label: 'Employee' }, 'employee')).toBe('All Employees');
+    expect(getFilterPlaceholder({ label: 'Pay Period' }, 'pay_period')).toBe('All Pay Periods');
+    expect(getFilterPlaceholder({ label: 'Branch' }, 'branch')).toBe('All Branches');
+    expect(getFilterPlaceholder({ label: 'Tax' }, 'tax')).toBe('All Taxes');
+  });
+
+  it('respects explicit filterPlaceholder and All-prefixed placeholder overrides', () => {
+    expect(getFilterPlaceholder({ filterPlaceholder: 'Custom All Items' })).toBe('Custom All Items');
+    expect(getFilterPlaceholder({ placeholder: 'All Active Records' })).toBe('All Active Records');
+  });
+
+  it('re-exports getFilterPlaceholder from CrudFilterBar for backwards compatibility', () => {
+    expect(getFilterPlaceholderReExport).toBe(getFilterPlaceholder);
+  });
+
+  it('pluralize utility handles English irregulars and suffixes correctly', () => {
+    expect(pluralize('Status')).toBe('Statuses');
+    expect(pluralize('status')).toBe('statuses');
+    expect(pluralize('Branch')).toBe('Branches');
+    expect(pluralize('Tax')).toBe('Taxes');
+    expect(pluralize('Category')).toBe('Categories');
+    expect(pluralize('Day')).toBe('Days');
+    expect(pluralize('Employee')).toBe('Employees');
+    expect(pluralize('')).toBe('');
+  });
+});
+
+describe('CrudFilterBar Grid Layout & 5-in-1 / 6-as-4-2 Adaptivity', () => {
+  it('applies "crud-filter-row-5" when there are exactly 5 filters to fit in 1 row', () => {
+    const config = {
+      filterKeys: ['employee', 'status', 'pay_period'],
+    };
+
+    const extraFilters = (
+      <>
+        <Col xs={12} xl={3} lg={3} md={6}>
+          <input data-testid="start-date" />
+        </Col>
+        <Col xs={12} xl={3} lg={3} md={6}>
+          <input data-testid="end-date" />
+        </Col>
+      </>
+    );
+
+    const html = renderWithProviders(
+      <CrudFilterBar
+        config={config}
+        companyOptions={[]}
+        extraFilters={extraFilters}
+      />
+    );
+
+    // 3 registered + 2 extra = 5 total filters -> Must apply crud-filter-row-5
+    expect(html).toContain('crud-filter-row-5');
+  });
+
+  it('does NOT apply "crud-filter-row-5" when there are 6 filters (arranging as 4-2 layout)', () => {
+    const config = {
+      filterKeys: ['employee', 'status', 'pay_period'],
+    };
+
+    const extraFilters = (
+      <>
+        <Col xs={12} xl={3} lg={3} md={6}>
+          <input data-testid="start-date" />
+        </Col>
+        <Col xs={12} xl={3} lg={3} md={6}>
+          <input data-testid="end-date" />
+        </Col>
+      </>
+    );
+
+    const html = renderWithProviders(
+      <CrudFilterBar
+        config={config}
+        companyOptions={[
+          { id: '1', name: 'Company 1' },
+          { id: '2', name: 'Company 2' },
+        ]}
+        company="1"
+        extraFilters={extraFilters}
+      />
+    );
+
+    // 1 company + 3 registered + 2 extra = 6 total filters -> standard 4-2 layout
+    expect(html).not.toContain('crud-filter-row-5');
+  });
+
+  it('does NOT apply "crud-filter-row-5" when there are 4 or fewer filters (single row standard)', () => {
+    const config = {
+      filterKeys: ['employee', 'status', 'pay_period'],
+    };
+
+    const html = renderWithProviders(
+      <CrudFilterBar
+        config={config}
+        companyOptions={[]}
+      />
+    );
+
+    // 3 filters -> standard 1 row
+    expect(html).not.toContain('crud-filter-row-5');
+  });
+
+  it('defensively wraps un-columned extraFilter elements into standard Col wrappers', () => {
+    const config = {
+      filterKeys: ['employee', 'status', 'pay_period'],
+    };
+
+    const extraFilters = (
+      <>
+        <input data-testid="start-date-bare" />
+        <input data-testid="end-date-bare" />
+      </>
+    );
+
+    const html = renderWithProviders(
+      <CrudFilterBar
+        config={config}
+        companyOptions={[]}
+        extraFilters={extraFilters}
+      />
+    );
+
+    // 5 filters total, and inputs are wrapped in Col with col-xl-3
+    expect(html).toContain('crud-filter-row-5');
+    expect(html).toContain('col-xl-3');
+    expect(html).toContain('data-testid="start-date-bare"');
+  });
+});

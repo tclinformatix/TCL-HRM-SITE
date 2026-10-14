@@ -133,12 +133,7 @@ export default function SalaryAdvanceManagementPage() {
   );
 
   // 5. Table Configuration Hook
-  const { columns, actions } = useSalaryAdvanceTableConfig({
-    onView: crud.handleView,
-    onDelete: crud.onDelete,
-    onHistory: crud.onRowHistory,
-    can,
-  });
+  const { columns, actions } = useSalaryAdvanceTableConfig();
 
   // 7. Bulk Disburse Row Selection
   const isDisbursable = useCallback(
@@ -173,23 +168,36 @@ export default function SalaryAdvanceManagementPage() {
   // Extra filter controls: Date Range Pickers
   const extraFilters = useMemo(
     () => (
-      <div className="d-flex align-items-center gap-2">
-        <UniversalDatePicker
-          placeholder="Start Date"
-          value={crud.filterValues?.start_date || ''}
-          onChange={(val) => crud.handleFilterChange('start_date', val)}
-          size="sm"
-        />
-        <span className="text-muted fs-12">to</span>
-        <UniversalDatePicker
-          placeholder="End Date"
-          value={crud.filterValues?.end_date || ''}
-          onChange={(val) => crud.handleFilterChange('end_date', val)}
-          size="sm"
-        />
-      </div>
+      <>
+        <Col xs={12} xl={3} lg={3} md={6}>
+          <UniversalDatePicker
+            label="Start Date"
+            value={crud.filterValues?.start_date || ''}
+            onChange={(e) =>
+              crud.handleFilterChange(
+                'start_date',
+                e?.target?.value !== undefined ? e.target.value : e
+              )
+            }
+            max={crud.filterValues?.end_date || undefined}
+          />
+        </Col>
+        <Col xs={12} xl={3} lg={3} md={6}>
+          <UniversalDatePicker
+            label="End Date"
+            value={crud.filterValues?.end_date || ''}
+            onChange={(e) =>
+              crud.handleFilterChange(
+                'end_date',
+                e?.target?.value !== undefined ? e.target.value : e
+              )
+            }
+            min={crud.filterValues?.start_date || undefined}
+          />
+        </Col>
+      </>
     ),
-    [crud]
+    [crud.filterValues?.start_date, crud.filterValues?.end_date, crud.handleFilterChange]
   );
 
   return (

@@ -2,11 +2,7 @@ import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
 import { getMonthName } from '../utils/companySalaryAppraisalSettingsApi';
 
-export const useCompanySalaryAppraisalSettingsTableConfig = ({
-    can = {},
-    onView,
-    onHistory,
-} = {}) => {
+export const useCompanySalaryAppraisalSettingsTableConfig = () => {
     // 1. Column Definitions
     const columns = useMemo(
         () => [
@@ -81,19 +77,7 @@ export const useCompanySalaryAppraisalSettingsTableConfig = ({
         []
     );
 
-    const actions = useMemo(
-        () => [
-            {
-                key: 'view',
-                onClick: (row) => onView?.(row),
-            },
-            {
-                key: 'history',
-                onClick: (row) => onHistory?.(row),
-            },
-        ],
-        [onView, onHistory]
-    );
+    const actions = useMemo(() => ['view', 'history'], []);
 
     return { columns, actions };
 };

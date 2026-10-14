@@ -3,13 +3,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 
-export function useSalaryDeductionTableConfig({
-  can = {},
-  onView,
-  onEdit,
-  onHistory,
-  onDelete,
-} = {}) {
+export function useSalaryDeductionTableConfig() {
   const columns = useMemo(
     () => [
       {
@@ -169,27 +163,7 @@ export function useSalaryDeductionTableConfig({
     []
   );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: (row) => onView?.(row),
-      },
-      {
-        key: 'edit',
-        onClick: (row) => onEdit?.(row),
-      },
-      {
-        key: 'history',
-        onClick: (row) => onHistory?.(row),
-      },
-      {
-        key: 'delete',
-        onClick: (row) => onDelete?.(row),
-      },
-    ],
-    [onView, onEdit, onHistory, onDelete]
-  );
+  const actions = useMemo(() => ['view', 'edit', 'history', 'delete'], []);
 
   return { columns, actions };
 }

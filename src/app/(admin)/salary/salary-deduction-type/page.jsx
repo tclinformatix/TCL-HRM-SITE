@@ -44,13 +44,7 @@ export default function SalaryDeductionTypesPage() {
     editModal.show();
   };
 
-  const { columns, actions } = useSalaryDeductionTableConfig({
-    can,
-    onView: handleOpenDetails,
-    onEdit: handleOpenEdit,
-    onHistory: crud.onRowHistory,
-    onDelete: crud.onDelete,
-  });
+  const { columns, actions } = useSalaryDeductionTableConfig();
 
   return (
     <ModuleGuard
@@ -79,6 +73,8 @@ export default function SalaryDeductionTypesPage() {
             actions={actions}
             can={can}
             isNavigation={false}
+            onView={handleOpenDetails}
+            onEdit={handleOpenEdit}
             onRowClick={handleOpenDetails}
             rowClassName="entity-list-row cursor-pointer"
             emptyText="No salary deduction types found."

@@ -88,11 +88,7 @@ export default function LoanManagementPage() {
   }, [showStats, hasPayPeriod, fetchStatistics]);
 
   // 4. Table Configuration Hook
-  const { columns, actions } = useLoanTableConfig({
-    onView: crud.handleView,
-    onDelete: crud.onDelete,
-    onHistory: crud.onRowHistory,
-  });
+  const { columns, actions } = useLoanTableConfig();
 
   // 6. Bulk Disburse Row Selection
   const isDisbursable = useCallback((row) => {
@@ -178,7 +174,7 @@ export default function LoanManagementPage() {
             onCreateClick={createModal.show}
             extraFilters={
               <>
-                <Col xs={12} xl={2} lg={3} md={6}>
+                <Col xs={12} xl={3} lg={3} md={6}>
                   <UniversalDatePicker
                     label="Start Date"
                     value={crud.filterValues?.start_date || ''}
@@ -187,7 +183,7 @@ export default function LoanManagementPage() {
                     disabled={!company}
                   />
                 </Col>
-                <Col xs={12} xl={2} lg={3} md={6}>
+                <Col xs={12} xl={3} lg={3} md={6}>
                   <UniversalDatePicker
                     label="End Date"
                     value={crud.filterValues?.end_date || ''}

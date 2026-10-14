@@ -4,11 +4,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 
-export const useBonusRecordsTableConfig = ({
-  can = {},
-  onView,
-  onHistory,
-} = {}) => {
+export const useBonusRecordsTableConfig = () => {
   // 1. Column Definitions: { key, label, render, headerClassName, className, align, underlineOnHover }
   const columns = useMemo(
     () => [
@@ -131,19 +127,7 @@ export const useBonusRecordsTableConfig = ({
     []
   );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: (row) => onView?.(row),
-      },
-      {
-        key: 'history',
-        onClick: (row) => onHistory?.(row),
-      },
-    ],
-    [onView, onHistory]
-  );
+  const actions = useMemo(() => ['view', 'history'], []);
 
   return { columns, actions };
 };

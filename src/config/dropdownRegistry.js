@@ -10,7 +10,8 @@ export const DROPDOWN_REGISTRY = {
     isStatic: true,
     responseKey: 'status',
     label: 'Status',
-    placeholder: 'Select Status...',
+    placeholder: 'All Statuses',
+    filterPlaceholder: 'All Statuses',
     queryParamKey: 'status',
   },
   company: {
