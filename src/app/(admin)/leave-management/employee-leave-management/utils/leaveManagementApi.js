@@ -144,6 +144,52 @@ export const leaveManagementApi = {
     },
 
     /**
+     * Fetch the employee's other leave requests (excluding this one), paginated and filtered by year
+     */
+    getLeaveHistory: async (id, { year, page = 1, pageSize = 10 } = {}) => {
+        const queryParams = new URLSearchParams();
+        if (year) queryParams.append('year', year);
+        queryParams.append('page', page);
+        queryParams.append('page_size', pageSize);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/leave-history/?${queryParams.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch current-year availability for each active leave type the employee holds
+     */
+    getLeaveAvailability: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/leave-availability/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch a supporting document as a blob through the authenticated preview endpoint,
+     * so the storage URL of the file is never handed to the browser.
+     */
+    getDocumentBlob: async (id, documentId, fallbackName = 'document') => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/documents/${documentId}/preview/`,
+            { headers: getHeaders() }
+        );
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            throw new Error(error.error || error.detail || 'Failed to load document.');
+        }
+        return {
+            blob: await response.blob(),
+            filename: getDownloadFilename(response, fallbackName),
+        };
+    },
+
+    /**
      * Update an existing leave request
      */
     update: async (id, data) => {

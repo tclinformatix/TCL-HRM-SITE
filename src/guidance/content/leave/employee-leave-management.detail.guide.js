@@ -5,15 +5,31 @@ import { defineGuide } from '../../schema.js'
  */
 export default defineGuide({
   key: 'employee-leave-management/detail',
-  version: 1,
-  updated: '2026-10-08',
+  version: 2,
+  updated: '2026-10-14',
   module: 'Leave Management',
   title: 'Leave Request Details',
   route: '/leave-management/employee-leave-management/{request}',
   entry: { row: 'employee-leave-management.list', route: '/leave-management/employee-leave-management' },
-  summary: 'One leave request: who is asking, for what dates and why, how many days will be charged, and each approver’s decision. This is where an approver approves or rejects, and where the highest layer can override.',
+  summary: 'One leave request: who is asking, for what dates and why, with any attached documents. Below it, the employee’s other leave requests and how many days they still have this year. This is where an approver approves or rejects, and where the highest layer can override.',
   audience: 'HR administrators and leave approvers.',
   sections: [
+    {
+      title: 'What the page shows',
+      body: '**Employee Details** and **Leave Details** sit side by side at the top. Below them, **Leave History** lists the employee’s other leave requests and **Availability** shows what they have left of each leave type this year. Use both to judge the request before you approve it.',
+    },
+    {
+      title: 'Attached documents',
+      body: 'Documents are listed under **Leave Details**. Click one to preview it inside the page: images and PDFs display directly; other file types can be saved with **Download**. Files are only reachable from this page while you are signed in; they have no public link to copy or share.',
+    },
+    {
+      title: 'Leave History',
+      body: 'Every other request this employee made for the chosen year, whatever its status, latest start date first. The request you are looking at is left out. A request that runs across the new year shows under both years. Change **Year** to look further back.',
+    },
+    {
+      title: 'Availability',
+      body: '**Total** is the yearly allowance set on the leave policy; for earned leave, which has no fixed allowance, it is what has been earned so far. **Availed Days** have been approved and taken. **Pending Days** are held by requests still waiting for approval, this one included if it is Pending. **Available Days** is what the employee can still request: the balance (including any days carried forward) less the pending days.',
+    },
     {
       title: 'Acting on the request',
       body: 'Click **Signatory Approvals**. Each approver is listed in order with their status. When it is your turn you see **Approve** and **Reject** beside your name. Both ask for a comment; the comment is required to reject. When the last approver approves, the request becomes Approved, the days are taken from the balance and attendance shows leave.',
@@ -68,37 +84,44 @@ export default defineGuide({
       does: 'For the highest layer. Rejects the request without waiting for the lower layers, or reverses an approved one and gives its days back.',
     },
     {
-      anchor: 'employee-leave-management/detail.summary',
-      label: 'Summary tiles',
-      does: 'The requested duration, the leave type, the current status and the applicant at a glance.',
-    },
-    {
       anchor: 'employee-leave-management/detail.employee',
-      label: 'Employee Profile Information',
-      does: 'The employee’s name, ID, designation, department and working location.',
+      label: 'Employee Details',
+      does: 'The employee’s ID, name, designation, department and location.',
     },
     {
-      anchor: 'employee-leave-management/detail.specifications',
-      label: 'Leave Application Specifications',
-      does: 'Leave type, dates, days charged, when it was applied, whether holidays count, whether it is special leave and who created it.',
-    },
-    {
-      anchor: 'employee-leave-management/detail.reason',
-      label: 'Reason for Leave',
-      does: 'The reason the employee gave.',
-    },
-    {
-      anchor: 'employee-leave-management/detail.terms',
-      label: 'Policy Terms & Guidelines',
-      does: 'The terms of the leave type, when it has any.',
+      anchor: 'employee-leave-management/detail.leave',
+      label: 'Leave Details',
+      does: 'Leave type, total days, the from and to dates, the reason, and any attached documents.',
     },
     {
       anchor: 'employee-leave-management/detail.documents',
-      label: 'Supporting Documents',
-      does: 'The files attached to the request. Click one to preview or download it. Only shown when something is attached.',
+      label: 'Documents',
+      does: 'The files attached to the request. Click one to preview it in a window on this page. Shows a dash when nothing is attached.',
+    },
+    {
+      anchor: 'employee-leave-management/detail.document_download',
+      label: 'Download',
+      does: 'In the document preview. Saves the file to your computer.',
+    },
+    {
+      anchor: 'employee-leave-management/detail.history',
+      label: 'Leave History',
+      does: 'The employee’s other leave requests for the chosen year, latest start date first, with leave type, dates, days and status. Click a row to open that request.',
+    },
+    {
+      anchor: 'employee-leave-management/detail.availability',
+      label: 'Availability',
+      does: 'For each active leave type this year: the policy total, days availed, days waiting in pending requests, and the days still available to request.',
     },
   ],
   fields: [
+    {
+      anchor: 'employee-leave-management/detail.history.year',
+      group: 'Leave History',
+      label: 'Year',
+      meaning: 'Which year’s requests the history lists.',
+      rules: 'Starts on the current year. Changing it goes back to the first page.',
+    },
     {
       anchor: 'employee-leave-management/detail.action.comments',
       group: 'Approve / Reject',
@@ -114,6 +137,12 @@ export default defineGuide({
       caption: 'The request and its status.',
     },
     {
+      id: 'history',
+      title: 'Leave History and Availability',
+      caption: 'The employee’s other requests this year and the days they have left of each leave type.',
+      scrollTo: 'employee-leave-management/detail.availability',
+    },
+    {
       id: 'approvers',
       title: 'Signatory Approvals Flow',
       caption: 'Each approver in order, with their decision.',
@@ -121,14 +150,25 @@ export default defineGuide({
     },
   ],
   mask: [
-    'employee-leave-management/detail.summary',
     'employee-leave-management/detail.employee',
-    'employee-leave-management/detail.specifications',
-    'employee-leave-management/detail.reason',
-    'employee-leave-management/detail.documents',
+    'employee-leave-management/detail.leave',
+    'employee-leave-management/detail.history',
+    'employee-leave-management/detail.availability',
     'employee-leave-management/detail.signatories',
   ],
   faqs: [
+    {
+      q: 'Why does Total minus Availed and Pending not equal Available Days?',
+      a: 'Available Days also counts days carried forward from last year, which are not part of the policy total. For earned leave the total is what has been earned so far.',
+    },
+    {
+      q: 'Why is this request missing from Leave History?',
+      a: 'The history leaves out the request you are viewing; its details are at the top of the page. Open another request and this one appears in its history.',
+    },
+    {
+      q: 'Can I open a document in a new tab or copy its link?',
+      a: 'No. Documents are previewed inside the page only. Use **Download** in the preview to keep a copy.',
+    },
     {
       q: 'Why do I see no Approve or Reject?',
       a: 'It is not your turn, you are not one of this request’s approvers, or the request is no longer Pending. Look at the approvers’ statuses to see who is next.',

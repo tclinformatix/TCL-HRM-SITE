@@ -101,6 +101,18 @@ export const useLeaveBalanceTableConfig = ({
                 ),
             },
             {
+                key: 'pending_leave_days',
+                label: 'Pending Leave',
+                align: 'center',
+                headerClassName: 'text-center',
+                className: 'text-center',
+                render: (value) => (
+                    <span className="font-monospace fs-12 fw-semibold text-warning">
+                        {value !== undefined && value !== null ? `${value} d` : '0 d'}
+                    </span>
+                ),
+            },
+            {
                 key: 'available_balance',
                 label: 'Available Balance',
                 align: 'center',
