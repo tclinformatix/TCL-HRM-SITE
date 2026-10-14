@@ -200,7 +200,10 @@ export function useCrudDetails({
   // 8. Strict Config-Driven Title Resolution
   const resolvedTitle = useMemo(() => {
     const titleSource = propTitle || dConfig.title || config?.detailsTitle;
-    if (typeof titleSource === 'function') return titleSource(record);
+    if (typeof titleSource === 'function') {
+      if (!record) return config?.modelName ? `${config.modelName} Details` : 'Record Details';
+      return titleSource(record);
+    }
     if (typeof titleSource === 'string') return titleSource;
 
     if (typeof config?.recordLabel === 'function') {
@@ -220,7 +223,10 @@ export function useCrudDetails({
   // 9. Strict Config-Driven Subtitle Resolution
   const resolvedSubtitle = useMemo(() => {
     const subtitleSource = propSubtitle || dConfig.subtitle || config?.detailsSubtitle;
-    if (typeof subtitleSource === 'function') return subtitleSource(record);
+    if (typeof subtitleSource === 'function') {
+      if (!record) return '';
+      return subtitleSource(record);
+    }
     if (typeof subtitleSource === 'string') return subtitleSource;
 
     return config?.title || config?.modelName || '';

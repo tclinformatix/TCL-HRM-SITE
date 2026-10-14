@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { COMPANY_SALARY_APPRAISAL_SETTINGS_DETAIL_CONFIG } from '../config/detail.config';
 
 /**
@@ -6,13 +7,12 @@ import { COMPANY_SALARY_APPRAISAL_SETTINGS_DETAIL_CONFIG } from '../config/detai
 export const buildCompanySalaryAppraisalSettingsDetailsSections =
   COMPANY_SALARY_APPRAISAL_SETTINGS_DETAIL_CONFIG.sections;
 
-
 /**
  * Declarative details sections hook
  */
 export const useCompanySalaryAppraisalSettingsDetailsConfig = ({ details } = {}) => {
   const sections = useMemo(
-    () => buildCompanySalaryAppraisalSettingsDetailsSections(details),
+    () => (details ? buildCompanySalaryAppraisalSettingsDetailsSections(details) : []),
     [details]
   );
 

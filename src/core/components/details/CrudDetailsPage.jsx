@@ -136,6 +136,7 @@ export default function CrudDetailsPage({
   const resolvedSections = useMemo(() => {
     const sectionSource = sections || dConfig.sections || config?.detailsSections;
     if (typeof sectionSource === 'function') {
+      if (!record) return [];
       return sectionSource(record, { can, config }) || [];
     }
     if (Array.isArray(sectionSource)) {
