@@ -153,6 +153,7 @@ describe('CrudSubTable Component Suite', () => {
     expect(html).toContain('Full Name');
     expect(html).toContain('EMP001');
     expect(html).toContain('type="search"');
+    expect(html).toContain('table-search-box');
   });
 
   it('renders selection checkboxes and bulk actions toolbar when selectable is true', () => {

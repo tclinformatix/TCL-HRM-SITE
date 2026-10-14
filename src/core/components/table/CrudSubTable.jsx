@@ -5,6 +5,7 @@ import { Card, CardBody, Table, Form, Badge, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import PaginationBar from '@/components/table/PaginationBar';
+import TableSearch from '@/components/table/TableSearch';
 import { useSubTableState } from '../../hooks/useSubTableState';
 
 /**
@@ -110,8 +111,9 @@ export default function CrudSubTable({
   const cardContent = (
     <Card className={className}>
       {/* 1. Header Toolbar */}
-      {(title || titleIcon || headerActions || bulkActions) && (
+      {(title || titleIcon || headerActions || bulkActions || (searchable && displayCount > 0)) && (
         <div className="card-header bg-transparent py-2 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+          {/* Left: Title & Count Badge */}
           <div className="d-flex align-items-center gap-2">
             {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
             {title && <h5 className="fs-14 fw-semibold mb-0 text-dark">{title}</h5>}
@@ -120,7 +122,21 @@ export default function CrudSubTable({
             </Badge>
           </div>
 
-          <div className="d-flex align-items-center gap-2">
+          {/* Right Toolbar: Global Search, Bulk Actions, Header Actions (Create/Add button) */}
+          <div className="d-flex align-items-center flex-wrap gap-2 ms-auto">
+            {/* Global TableSearch Box */}
+            {searchable && displayCount > 0 && (
+              <div style={{ width: '220px' }}>
+                <TableSearch
+                  value={searchText}
+                  onChange={handleSearchChange}
+                  placeholder={resolvedSearchPlaceholder}
+                  size="sm"
+                  width="100%"
+                />
+              </div>
+            )}
+
             {/* Bulk Actions slot (shown when rows are selected) */}
             {selectable && selectedCount > 0 && (
               typeof bulkActions === 'function'
@@ -136,25 +152,10 @@ export default function CrudSubTable({
         </div>
       )}
 
-      {/* 2. Card Body: Search & Table */}
+      {/* 2. Card Body: Table */}
       <CardBody className="p-3">
         {displayCount > 0 ? (
           <div>
-            {/* Search Input Bar */}
-            {searchable && (
-              <div className="d-flex align-items-center justify-content-end mb-3">
-                <div style={{ maxWidth: '280px' }} className="w-100">
-                  <Form.Control
-                    type="search"
-                    size="sm"
-                    placeholder={resolvedSearchPlaceholder}
-                    value={searchText}
-                    onChange={(e) => handleSearchChange(e.target.value)}
-                  />
-                </div>
-              </div>
-            )}
-
             {/* Responsive Table Container */}
             <div className="table-responsive border rounded">
               <Table hover className="table-sm align-middle mb-0">

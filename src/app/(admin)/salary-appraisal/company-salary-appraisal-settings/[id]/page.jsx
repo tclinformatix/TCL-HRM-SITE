@@ -116,7 +116,7 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
             titleIcon="solar:users-group-two-rounded-broken"
             tableConfig={exemptEmployeesTableConfig}
             data={record?.skip_employees_details}
-            totalCount={record?.skip_employees_count}
+            totalCount={record?.skip_employees_details?.length}
             rowKey="employee_id"
             searchable
             pagination
@@ -142,6 +142,7 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
             headerActions={
               can?.update && (
                 <AppButton
+                  pill
                   size="sm"
                   variant="primary"
                   icon="solar:user-plus-broken"

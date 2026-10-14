@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
+import { AppBadge } from '@/core';
 import { getMonthName } from '../utils/companySalaryAppraisalSettingsApi';
 
 export const useCompanySalaryAppraisalSettingsTableConfig = () => {
@@ -29,9 +29,9 @@ export const useCompanySalaryAppraisalSettingsTableConfig = () => {
                     const parsed = parseFloat(policyVal);
                     const formatted = !isNaN(parsed) ? `${parsed.toFixed(2)}%` : `${policyVal || '0.00'}%`;
                     return (
-                        <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-12 fw-semibold">
+                        <AppBadge variant="primary" size="sm">
                             {formatted}
-                        </span>
+                        </AppBadge>
                     );
                 },
             },
@@ -60,16 +60,12 @@ export const useCompanySalaryAppraisalSettingsTableConfig = () => {
                     const count = value ?? row?.skip_employees_count ?? 0;
                     const isExempt = count > 0;
                     return (
-                        <Badge
-                            bg={isExempt ? 'warning-subtle' : 'secondary-subtle'}
-                            className={`px-2 py-1 fs-12 fw-medium ${
-                                isExempt
-                                    ? 'text-warning border border-warning-subtle'
-                                    : 'text-muted'
-                            }`}
+                        <AppBadge
+                            variant={isExempt ? 'warning' : 'secondary'}
+                            size="sm"
                         >
                             {count} {count === 1 ? 'employee' : 'employees'}
-                        </Badge>
+                        </AppBadge>
                     );
                 },
             },

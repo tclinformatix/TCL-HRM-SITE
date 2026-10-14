@@ -166,12 +166,13 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
     it('correctly builds details sections from raw record', () => {
       const sections = buildCompanySalaryAppraisalSettingsDetailsSections({
         id: 1,
-        company_name: 'Tech Corp Limited',
+        company: 1,
+        company_details: { id: 1, name: 'Tech Corp Limited' },
         policy: '5.00',
         month: 7,
         date: 1,
-        skip_employees_count: 2,
-        skip_employees_details: [{ employee_id: '1' }, { employee_id: '2' }],
+        skip_employees: ['1', '2'],
+        skip_employees_details: [{ employee_id: '1', employee_full_name: 'Emp 1' }, { employee_id: '2', employee_full_name: 'Emp 2' }],
       });
 
       expect(sections).toHaveLength(1);
@@ -319,16 +320,13 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
       }
       renderToStaticMarkup(<TestHookWithAction />);
 
-      expect(configWithAction.columns).toHaveLength(5);
+      expect(configWithAction.columns).toHaveLength(3);
       expect(configWithAction.columns.map((c) => c.key)).toEqual([
         'employee_id',
         'employee_full_name',
-        'department_name',
-        'designation_name',
         'status',
       ]);
-      expect(configWithAction.searchKeys).toContain('employee_id');
-      expect(configWithAction.searchKeys).toContain('employee_full_name');
+      expect(configWithAction.searchKeys).toEqual(['employee_id', 'employee_full_name']);
       expect(configWithAction.searchPlaceholder).toBe('Filter exempt employees...');
       expect(configWithAction.rowActions).toHaveLength(1);
       expect(configWithAction.rowActions[0].key).toBe('delete');
@@ -338,6 +336,13 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
       configWithAction.rowActions[0].onClick(testRow);
       expect(onRemoveMock).toHaveBeenCalledWith(testRow);
 
+      // Test status column render with StatusBadge
+      const statusCol = configWithAction.columns.find((c) => c.key === 'status');
+      expect(statusCol).toBeDefined();
+      const renderedStatus = renderToStaticMarkup(statusCol.render());
+      expect(renderedStatus).toContain('Exempted');
+      expect(renderedStatus).toContain('badge-soft-warning');
+
       // Test config without onRemove
       let configWithoutAction;
       function TestHookWithoutAction() {
@@ -346,15 +351,6 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
       }
       renderToStaticMarkup(<TestHookWithoutAction />);
       expect(configWithoutAction.rowActions).toEqual([]);
-
-      // Test Zero Fallbacks on department and designation render
-      const deptCol = configWithAction.columns.find((c) => c.key === 'department_name');
-      expect(deptCol.render(null, { department_name: 'IT Ops' })).toBe('IT Ops');
-      expect(deptCol.render(null, { employee_department__name: 'Dev' })).toBe('Dev');
-
-      const desigCol = configWithAction.columns.find((c) => c.key === 'designation_name');
-      expect(desigCol.render(null, { designation_name: 'Lead' })).toBe('Lead');
-      expect(desigCol.render(null, { employee_designation__title: 'Senior' })).toBe('Senior');
     });
   });
 });
