@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import { useModal } from './useModalView';
 import { useRecordActions } from './useRecordActions';
-import { showToast } from '@/utils/toast';
+import { showToast } from '../utils';
 
 /**
  * Universal Hook for Declarative CRUD Details Pages.
@@ -204,22 +204,17 @@ export function useCrudDetails({
     if (typeof titleSource === 'string') return titleSource;
 
     if (typeof config?.recordLabel === 'function') {
-      try {
-        const lbl = config.recordLabel(record);
-        if (lbl) return lbl;
-      } catch {
-        // Fallback below
-      }
+      const lbl = config.recordLabel(record);
+      if (lbl) return lbl;
     } else if (typeof config?.recordLabel === 'string' && record?.[config.recordLabel]) {
       return record[config.recordLabel];
     }
 
-    return (
-      record?.name ||
-      record?.title ||
-      record?.label ||
-      (record?.id ? `${config?.modelName || 'Record'} #${record.id}` : (config?.modelName || 'Record Details'))
-    );
+    if (record?.id) {
+      return `${config?.modelName || 'Record'} #${record.id}`;
+    }
+
+    return config?.modelName ? `${config.modelName} Details` : 'Record Details';
   }, [propTitle, dConfig.title, config, record]);
 
   // 9. Strict Config-Driven Subtitle Resolution

@@ -1,10 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CrudDetailsPage, CrudFormModal, CrudSubTable, useModal } from '@/core';
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
-import AppButton from '@/components/ui/AppButton';
-import { showToast } from '@/utils/toast';
+import {
+  CrudDetailsPage,
+  CrudFormModal,
+  CrudSubTable,
+  ActionConfirmModal,
+  AppButton,
+  useModal,
+  showToast,
+} from '@/core';
 
 import { COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG } from '../config/module.config';
 import { detailConfig } from '../config/detail.config';

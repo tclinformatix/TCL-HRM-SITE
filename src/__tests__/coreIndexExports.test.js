@@ -69,6 +69,32 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.useTabNavigation).toBeDefined();
     expect(CoreExports.checkTabPermission).toBeDefined();
   });
+
+  it('exports Core Presentation Formatters and Download Helpers', () => {
+    expect(CoreExports.formatCurrency).toBeDefined();
+    expect(CoreExports.formatMoney).toBeDefined();
+    expect(CoreExports.formatAmount).toBeDefined();
+    expect(CoreExports.formatNumber).toBeDefined();
+    expect(CoreExports.ceilTo3Decimals).toBeDefined();
+    expect(CoreExports.formatCeil3Decimals).toBeDefined();
+    expect(CoreExports.formatDate).toBeDefined();
+    expect(CoreExports.formatDateText).toBeDefined();
+    expect(CoreExports.formatTime).toBeDefined();
+    expect(CoreExports.downloadBlob).toBeDefined();
+    expect(CoreExports.applyServerErrors).toBeDefined();
+    expect(CoreExports.showToast).toBeDefined();
+    expect(CoreExports.zodResolver).toBeDefined();
+  });
+
+  it('exports Shared UI Primitives and Feature Permissions Hook', () => {
+    expect(CoreExports.useFeaturePermissions).toBeDefined();
+    expect(CoreExports.AppButton).toBeDefined();
+    expect(CoreExports.StatusBadge).toBeDefined();
+    expect(CoreExports.TableLink).toBeDefined();
+    expect(CoreExports.PaginationBar).toBeDefined();
+    expect(CoreExports.ActionConfirmModal).toBeDefined();
+    expect(CoreExports.IconifyIcon).toBeDefined();
+  });
 });
 
 

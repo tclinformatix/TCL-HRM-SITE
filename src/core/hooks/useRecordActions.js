@@ -2,8 +2,8 @@
 
 import React, { useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
+import { useModal } from './useModalView'
+import { showToast } from '../utils/toast'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'

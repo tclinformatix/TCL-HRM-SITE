@@ -4,9 +4,9 @@ import { useMemo, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import useCompanyFilter from '@/hooks/useCompanyFilter';
-import useUrlFilter from '@/hooks/useUrlFilter';
-import { useRecordActions } from '@/hooks/useRecordActions';
-import { getDropdownConfig } from '@/config/dropdownRegistry';
+import useUrlFilter from './useUrlFilter';
+import { useRecordActions } from './useRecordActions';
+import { getDropdownConfig } from '../config/dropdownRegistry';
 
 /**
  * Universal Hook for CRUD Listing Pages.

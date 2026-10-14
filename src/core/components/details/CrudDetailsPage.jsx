@@ -7,7 +7,7 @@ import DetailsHeader from './DetailsHeader';
 import { DetailsGrid } from './DetailsCard';
 import { useCrudDetails } from '../../hooks/useCrudDetails';
 import { ModuleActionModals } from '../../hooks/useRecordActions';
-import { showToast } from '@/utils/toast';
+import { showToast } from '../../utils';
 import CrudFormModal from '../form/CrudFormModal';
 
 /**

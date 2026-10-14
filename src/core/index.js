@@ -56,3 +56,11 @@ export * from './utils';
 // 7. Master Actions & Permissions Constants
 export * from './constants';
 
+// 8. Shared UI Primitives
+export { default as AppButton } from '@/components/ui/AppButton';
+export { default as StatusBadge } from '@/components/ui/StatusBadge';
+export { default as TableLink } from '@/components/table/TableLink';
+export { default as PaginationBar } from '@/components/table/PaginationBar';
+export { default as ActionConfirmModal } from '@/components/modals/ActionConfirmModal';
+export { default as IconifyIcon } from '@/components/wrappers/IconifyIcon';
+

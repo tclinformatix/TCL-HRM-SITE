@@ -8,10 +8,8 @@ import PageTitle from '@/components/ui/PageTitle';
 import CrudHeaderActions from './CrudHeaderActions';
 import CrudFilterPanel from './CrudFilterPanel';
 import SmartTableSection from '@/components/table/SmartTableSection';
-import { useModal } from '@/hooks/useModalView';
-import { useFeaturePermissions } from '@/context/PermissionsStore';
-import { ModuleActionModals } from '@/hooks/useRecordActions';
-import { showToast } from '@/utils/toast';
+import { useModal, useFeaturePermissions, ModuleActionModals } from '../../hooks';
+import { showToast } from '../../utils';
 import CrudFormModal from '../form/CrudFormModal';
 
 /**
