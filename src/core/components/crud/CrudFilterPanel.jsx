@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Card, CardHeader, CardBody, Row, Col, Badge, Collapse } from 'react-bootstrap';
+import { Card, CardHeader, CardBody, Row, Col, Collapse } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AppBadge from '@/components/ui/AppBadge';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import GlobalDropdown from '@/components/form/GlobalDropdown';
 import { getDropdownConfig } from '@/config/dropdownRegistry';
@@ -107,9 +108,9 @@ export default function CrudFilterPanel({
             <IconifyIcon icon="solar:filter-broken" className="fs-16 text-primary" />
             <span className="fw-medium">Filters</span>
             {appliedFilters.length > 0 && (
-              <Badge bg="primary" pill className="fs-11">
+              <AppBadge variant="primary" size="sm" pill>
                 {appliedFilters.length} active
-              </Badge>
+              </AppBadge>
             )}
           </div>
 
@@ -118,11 +119,11 @@ export default function CrudFilterPanel({
             {collapsed && appliedFilters.length > 0 && (
               <div className="d-flex align-items-center gap-1 flex-wrap">
                 {appliedFilters.map((f) => (
-                  <Badge
+                  <AppBadge
                     key={f.key}
-                    bg="light"
-                    text="dark"
-                    className="border fw-normal py-1 px-2 d-inline-flex align-items-center gap-1"
+                    variant="secondary"
+                    size="sm"
+                    className="py-1 px-2 d-inline-flex align-items-center gap-1"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <span>
@@ -133,7 +134,7 @@ export default function CrudFilterPanel({
                       className="fs-14 text-secondary cursor-pointer"
                       onClick={() => onFilterChange?.(f.key, '')}
                     />
-                  </Badge>
+                  </AppBadge>
                 ))}
               </div>
             )}

@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
-import StatusBadge from '@/components/ui/StatusBadge';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import formatDateText from '@/utils/formatDateText';
-import { formatCurrency } from '@/utils/numberFormatter';
+import {
+  AppBadge,
+  StatusBadge,
+  smartHumanizeLabel,
+  formatCurrency,
+  formatDateText,
+} from '@/core';
 import { AUTOMATED_SALARY_APPRAISAL_CONFIG } from '../config/module.config';
 
 /**
@@ -55,32 +57,29 @@ export const buildAutomatedSalaryAppraisalTableConfig = () => {
       headerClassName: 'text-center',
       className: 'text-center',
       render: (_value, row) => {
-        const isIncrement = row.appraisal_type === 'increment';
-        const isDecrement = row.appraisal_type === 'decrement';
+        const type = (row.appraisal_type || '').toLowerCase();
+        const isIncrement = type === 'increment';
+        const isDecrement = type === 'decrement';
+        const displayLabel = isIncrement
+          ? 'Increment'
+          : isDecrement
+          ? 'Decrement'
+          : smartHumanizeLabel(row.appraisal_type_display || row.appraisal_type || '—');
 
         return (
-          <Badge
-            bg={isIncrement ? 'soft-success' : isDecrement ? 'soft-danger' : 'soft-secondary'}
-            className={`px-2 py-1 fs-11 fw-medium border ${
+          <AppBadge
+            variant={isIncrement ? 'success' : isDecrement ? 'danger' : 'secondary'}
+            size="sm"
+            icon={
               isIncrement
-                ? 'border-success border-opacity-25 text-success'
+                ? 'solar:arrow-up-linear'
                 : isDecrement
-                ? 'border-danger border-opacity-25 text-danger'
-                : 'border-secondary border-opacity-25 text-secondary'
-            }`}
+                ? 'solar:arrow-down-linear'
+                : 'solar:transfer-horizontal-linear'
+            }
           >
-            <IconifyIcon
-              icon={
-                isIncrement
-                  ? 'solar:arrow-up-linear'
-                  : isDecrement
-                  ? 'solar:arrow-down-linear'
-                  : 'solar:transfer-horizontal-linear'
-              }
-              className="me-1 fs-12 align-middle"
-            />
-            {row.appraisal_type_display}
-          </Badge>
+            {displayLabel}
+          </AppBadge>
         );
       },
     },
@@ -103,23 +102,20 @@ export const buildAutomatedSalaryAppraisalTableConfig = () => {
       headerClassName: 'text-center',
       className: 'text-center',
       render: (value, row) => {
-        const isIncrement = row.appraisal_type === 'increment';
-        const isDecrement = row.appraisal_type === 'decrement';
+        const type = (row.appraisal_type || '').toLowerCase();
+        const isIncrement = type === 'increment';
+        const isDecrement = type === 'decrement';
         const prefix = isIncrement ? '+' : isDecrement ? '-' : '';
         const num = parseFloat(value);
 
         return (
-          <span
-            className={`badge ${
-              isIncrement
-                ? 'bg-success-subtle text-success'
-                : isDecrement
-                ? 'bg-danger-subtle text-danger'
-                : 'bg-secondary-subtle text-secondary'
-            } fw-semibold font-monospace px-2 py-1 fs-12`}
+          <AppBadge
+            variant={isIncrement ? 'success' : isDecrement ? 'danger' : 'secondary'}
+            size="sm"
+            className="font-monospace fw-semibold"
           >
             {prefix}{num.toFixed(2)}%
-          </span>
+          </AppBadge>
         );
       },
     },
@@ -160,16 +156,12 @@ export const buildAutomatedSalaryAppraisalTableConfig = () => {
       headerClassName: 'text-center',
       className: 'text-center',
       render: (value) => (
-        <Badge
-          bg={value ? 'soft-primary' : 'soft-secondary'}
-          className={`px-2 py-1 fs-11 fw-medium border ${
-            value
-              ? 'border-primary border-opacity-25 text-primary'
-              : 'border-secondary border-opacity-25 text-secondary'
-          }`}
+        <AppBadge
+          variant={value ? 'primary' : 'secondary'}
+          size="sm"
         >
           {value ? 'Applied' : 'Pending'}
-        </Badge>
+        </AppBadge>
       ),
     },
     {

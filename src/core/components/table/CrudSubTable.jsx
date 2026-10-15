@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Card, CardBody, Table, Form, Badge, Col } from 'react-bootstrap';
+import { Card, CardBody, Table, Form, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AppBadge from '@/components/ui/AppBadge';
 import AppButton from '@/components/ui/AppButton';
 import PaginationBar from '@/components/table/PaginationBar';
 import TableSearch from '@/components/table/TableSearch';
@@ -117,9 +118,9 @@ export default function CrudSubTable({
           <div className="d-flex align-items-center gap-2">
             {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
             {title && <h5 className="fs-14 fw-semibold mb-0 text-dark">{title}</h5>}
-            <Badge bg="primary" className="bg-opacity-10 text-primary border border-primary border-opacity-25 fs-11">
+            <AppBadge variant="primary" size="sm">
               {displayCount} {displayCount === 1 ? 'record' : 'records'}
-            </Badge>
+            </AppBadge>
           </div>
 
           {/* Right Toolbar: Global Search, Bulk Actions, Header Actions (Create/Add button) */}

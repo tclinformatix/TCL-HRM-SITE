@@ -352,6 +352,13 @@ describe('Automated Salary Appraisals Module (Refactored)', () => {
       const renderedEmployee = employeeCol.render(null, sampleListItem);
       expect(renderedEmployee).toBeDefined();
 
+      const typeCol = columns.find((c) => c.key === 'appraisal_type');
+      expect(typeCol).toBeDefined();
+      const renderedType = typeCol.render(null, sampleListItem);
+      expect(renderedType).toBeDefined();
+      expect(renderedType.props.children).toBe('Increment');
+      expect(renderedType.props.variant).toBe('success');
+
       const statusCol = columns.find((c) => c.key === 'auto_created_approval_status');
       expect(statusCol).toBeDefined();
     });

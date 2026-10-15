@@ -193,13 +193,23 @@ export const CANONICAL_ACTIONS = {
     statusFallback: () => true,
   },
 
-  [DETAILS_ACTIONS.EXPORT_PDF]: {
-    key: DETAILS_ACTIONS.EXPORT_PDF,
-    permission: PERMISSIONS.VIEW,
+  [DETAILS_ACTIONS.EXPORT]: {
+    key: DETAILS_ACTIONS.EXPORT,
+    permission: PERMISSIONS.EXPORT,
     placement: 'dropdown',
     variant: 'secondary',
     icon: 'solar:file-download-broken',
     label: 'Download PDF',
+    statusFallback: () => true,
+  },
+
+  [DETAILS_ACTIONS.EXCEL_EXPORT]: {
+    key: DETAILS_ACTIONS.EXCEL_EXPORT,
+    permission: PERMISSIONS.EXCEL_EXPORT,
+    placement: 'dropdown',
+    variant: 'secondary',
+    icon: 'solar:file-download-broken',
+    label: 'Download Excel',
     statusFallback: () => true,
   },
 };

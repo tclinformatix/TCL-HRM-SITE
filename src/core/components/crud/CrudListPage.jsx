@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Row, Col } from 'react-bootstrap';
 import ModuleGuard from '@/components/guards/ModuleGuard';
@@ -49,7 +49,14 @@ export default function CrudListPage({
 }) {
 
   const router = useRouter();
-  const { loading: permissionsLoading, can: contextCan } = useFeaturePermissions(config);
+  const listActions = config?.listPermissions || config?.actions;
+  const scopedConfig = useMemo(
+    () => (config && listActions ? { ...config, actions: listActions } : config),
+    [config, listActions]
+  );
+  const { loading: permissionsLoading, can: contextCan } = useFeaturePermissions(
+    crud?.can ? null : scopedConfig
+  );
   const can = crud?.can || contextCan;
 
   const actions = propActions || config.listActions || ['view', 'edit', 'history', 'delete'];

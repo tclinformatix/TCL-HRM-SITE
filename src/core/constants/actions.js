@@ -20,7 +20,7 @@ export const PERMISSIONS = Object.freeze({
   CANCEL: 'cancel',
   REVERSE: 'reverse',
   EXPORT: 'export',
-  IMPORT: 'import',
+  EXCEL_EXPORT: 'excel_export',
   DISBURSE: 'disburse',
   PUBLISH: 'publish',
   MARK_AS_PAID: 'mark-as-paid',
@@ -31,7 +31,7 @@ export const HEADER_ACTIONS = Object.freeze({
   CREATE: 'create',
   MODEL_HISTORY: 'modelHistory',
   EXPORT: 'export',
-  IMPORT: 'import',
+  EXCEL_EXPORT: 'excel_export',
 });
 
 // ─── 3. List Row Actions (SmartTableSection Table Rows) ───────────────────────
@@ -62,9 +62,10 @@ export const DETAILS_ACTIONS = Object.freeze({
   CANCEL: 'cancel',
   REVERSE: 'reverse',
 
-  // Exports
-  EXPORT_PDF: 'exportPdf',
-  EXPORT_EXCEL: 'exportExcel',
+  // Exports ('export' for PDF export, 'excel_export' for Excel export)
+  EXPORT: 'export',
+  EXCEL_EXPORT: 'excel_export',
+  EXPORT_PDF: 'export',
 });
 
 // ─── Unified Namespace ───────────────────────────────────────────────────────

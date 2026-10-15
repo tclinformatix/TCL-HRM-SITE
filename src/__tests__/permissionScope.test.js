@@ -1,0 +1,99 @@
+import { describe, it, expect } from 'vitest';
+import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { AUTOMATED_SALARY_APPRAISAL_CONFIG } from '@/app/(admin)/salary-appraisal/automated-salary-appraisal/config/module.config';
+import { COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG } from '@/app/(admin)/salary-appraisal/company-salary-appraisal-settings/config/module.config';
+
+describe('Module Config RBAC Scoping (listPermissions & detailsPermissions)', () => {
+  describe('Automated Salary Appraisal', () => {
+    it('constructs listPermissions strictly scoped to list and header actions, excluding approve and reject', () => {
+      const { listPermissions } = AUTOMATED_SALARY_APPRAISAL_CONFIG;
+
+      // Must include list actions and header actions
+      expect(listPermissions).toContain('view');
+      expect(listPermissions).toContain('audit-view-model');
+      expect(listPermissions).toContain('audit-view');
+
+      // CRITICAL: Must NEVER check workflow-only details actions on the listing page
+      expect(listPermissions).not.toContain('approve');
+      expect(listPermissions).not.toContain('reject');
+      expect(listPermissions).not.toContain('create');
+      expect(listPermissions).not.toContain('delete');
+    });
+
+    it('constructs detailsPermissions strictly scoped to details actions, excluding header/create actions', () => {
+      const { detailsPermissions } = AUTOMATED_SALARY_APPRAISAL_CONFIG;
+
+      // Must include details-specific actions
+      expect(detailsPermissions).toContain('view');
+      expect(detailsPermissions).toContain('approve');
+      expect(detailsPermissions).toContain('reject');
+      expect(detailsPermissions).toContain('delete');
+      expect(detailsPermissions).toContain('audit-view');
+
+      // Must NOT include list-only actions
+      expect(detailsPermissions).not.toContain('create');
+      expect(detailsPermissions).not.toContain('audit-view-model');
+    });
+  });
+
+  describe('Company Salary Appraisal Settings', () => {
+    it('scopes listPermissions for settings module including create, modelHistory, view, and history', () => {
+      const { listPermissions } = COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG;
+
+      expect(listPermissions).toContain('view');
+      expect(listPermissions).toContain('create');
+      expect(listPermissions).toContain('audit-view-model');
+      expect(listPermissions).toContain('audit-view');
+      expect(listPermissions).not.toContain('update');
+      expect(listPermissions).not.toContain('delete');
+    });
+
+    it('scopes detailsPermissions for settings module to edit, delete, and history', () => {
+      const { detailsPermissions } = COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG;
+
+      expect(detailsPermissions).toContain('view');
+      expect(detailsPermissions).toContain('update');
+      expect(detailsPermissions).toContain('delete');
+      expect(detailsPermissions).toContain('audit-view');
+      expect(detailsPermissions).not.toContain('create');
+      expect(detailsPermissions).not.toContain('audit-view-model');
+    });
+  });
+
+  describe('Explicit overrides & fallbacks in defineModuleConfig', () => {
+    it('honors explicit listPermissions and detailsPermissions arrays passed in config', () => {
+      const customConfig = defineModuleConfig(FEATURE_KEYS.AUTOMATED_SALARY_APPRAISAL, {
+        listPermissions: ['view', 'create'],
+        detailsPermissions: ['view', 'approve'],
+      });
+
+      expect(customConfig.listPermissions).toEqual(['view', 'create']);
+      expect(customConfig.detailsPermissions).toEqual(['view', 'approve']);
+    });
+
+    it('filters out workflow-only actions on list page when neither headerActions nor listActions are provided', () => {
+      const legacyConfig = defineModuleConfig(FEATURE_KEYS.AUTOMATED_SALARY_APPRAISAL, {
+        // No headerActions or listActions provided
+      });
+
+      expect(legacyConfig.listPermissions).toContain('view');
+      expect(legacyConfig.listPermissions).toContain('create');
+      expect(legacyConfig.listPermissions).toContain('update');
+      expect(legacyConfig.listPermissions).toContain('delete');
+      expect(legacyConfig.listPermissions).not.toContain('approve');
+      expect(legacyConfig.listPermissions).not.toContain('reject');
+    });
+
+    it('strictly maps export to export (PDF) and excel_export to excel_export without aliases or import', () => {
+      const exportConfig = defineModuleConfig(FEATURE_KEYS.HR_SALARY_APPRAISAL, {
+        headerActions: ['export', 'excel_export'],
+      });
+
+      expect(exportConfig.listPermissions).toContain('export');
+      expect(exportConfig.listPermissions).toContain('excel_export');
+      expect(exportConfig.listPermissions).not.toContain('import');
+      expect(exportConfig.listPermissions).not.toContain('exportPdf');
+      expect(exportConfig.listPermissions).not.toContain('exportExcel');
+    });
+  });
+});

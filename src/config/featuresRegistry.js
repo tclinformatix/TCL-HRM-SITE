@@ -354,6 +354,108 @@ export function getFeatureActions(featureKey, defaultActions = ['view', 'create'
 }
 
 /**
+ * Translation map for UI action keys that differ from backend RBAC permission tokens.
+ * Actions whose UI keys already match their backend permissions (e.g. 'view', 'create',
+ * 'update', 'delete', 'export', 'excel_export', 'approve', 'reject', 'submit', 'cancel',
+ * 'reverse', 'disburse', 'publish') require no translation and pass through directly.
+ */
+const UI_ACTION_TO_PERMISSION = {
+  // Header Actions
+  modelHistory: 'audit-view-model',
+  model_history: 'audit-view-model',
+
+  // List Row Actions
+  edit: 'update',
+  history: 'audit-view',
+  clone: 'create',
+
+  // Details Workflow Actions
+  mark_as_paid: 'mark-as-paid',
+  markAsPaid: 'mark-as-paid',
+};
+
+const WORKFLOW_ACTIONS = new Set([
+  'approve',
+  'reject',
+  'submit',
+  'cancel',
+  'reverse',
+  'mark-as-paid',
+  'mark_as_paid',
+  'disburse',
+  'publish',
+]);
+
+function deriveListPermissions(overrides, rawActions) {
+  if (Array.isArray(overrides.listPermissions)) {
+    return Array.from(new Set(['view', ...overrides.listPermissions]));
+  }
+
+  const permissions = new Set(['view']);
+  const addAction = (act) => {
+    if (!act) return;
+    const key = typeof act === 'string' ? act : act?.key || act?.permission;
+    if (!key) return;
+    const permission = UI_ACTION_TO_PERMISSION[key] || key;
+    permissions.add(permission);
+  };
+
+  if (Array.isArray(overrides.headerActions)) overrides.headerActions.forEach(addAction);
+  if (Array.isArray(overrides.listActions)) overrides.listActions.forEach(addAction);
+
+  if (!overrides.headerActions && !overrides.listActions) {
+    if (Array.isArray(rawActions)) {
+      rawActions.filter((a) => !WORKFLOW_ACTIONS.has(a)).forEach((a) => permissions.add(a));
+    } else {
+      ['create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export'].forEach((p) => permissions.add(p));
+    }
+  }
+
+  if (Array.isArray(rawActions)) {
+    const allowed = new Set(rawActions);
+    return Array.from(permissions).filter((p) => allowed.has(p) || p === 'view');
+  }
+
+  return Array.from(permissions);
+}
+
+function deriveDetailsPermissions(overrides, rawActions) {
+  if (Array.isArray(overrides.detailsPermissions)) {
+    return Array.from(new Set(['view', ...overrides.detailsPermissions]));
+  }
+
+  const permissions = new Set(['view']);
+  const addAction = (act) => {
+    if (!act) return;
+    const key = typeof act === 'string' ? act : act?.key || act?.permission;
+    if (!key) return;
+    const permission = UI_ACTION_TO_PERMISSION[key] || key;
+    permissions.add(permission);
+  };
+
+  if (Array.isArray(overrides.detailsActions)) {
+    overrides.detailsActions.forEach(addAction);
+  } else {
+    if (Array.isArray(rawActions)) {
+      const candidates = new Set([
+        'view', 'update', 'delete', 'audit-view',
+        'approve', 'reject', 'submit', 'cancel', 'reverse', 'mark-as-paid', 'disburse', 'publish',
+      ]);
+      rawActions.filter((a) => candidates.has(a)).forEach((a) => permissions.add(a));
+    } else {
+      ['update', 'delete', 'audit-view'].forEach((p) => permissions.add(p));
+    }
+  }
+
+  if (Array.isArray(rawActions)) {
+    const allowed = new Set(rawActions);
+    return Array.from(permissions).filter((p) => allowed.has(p) || p === 'view');
+  }
+
+  return Array.from(permissions);
+}
+
+/**
  * Helper to construct a standardized, DRY module config descriptor
  * inheriting metadata directly from the central FEATURES_REGISTRY.
  *
@@ -372,12 +474,18 @@ export function defineModuleConfig(featureKeyOrObject, overrides = {}) {
     throw new Error('[defineModuleConfig] Invalid feature key provided.');
   }
 
+  const rawActions = overrides.actions || feature.actions || ['view', 'create', 'update', 'delete'];
+  const listPermissions = deriveListPermissions(overrides, rawActions);
+  const detailsPermissions = deriveDetailsPermissions(overrides, rawActions);
+
   return {
     featureName: featureKey,
     title: overrides.title || feature.label || featureKey,
     subName: overrides.subName || feature.category || '',
     basePath: overrides.basePath || feature.url || `/${featureKey}`,
-    actions: overrides.actions || feature.actions || ['view', 'create', 'update', 'delete'],
+    actions: rawActions,
+    listPermissions,
+    detailsPermissions,
     queryKey: overrides.queryKey || feature.queryKey || featureKey,
     isHrm: overrides.isHrm ?? feature.isHrm ?? false,
     ...overrides,
