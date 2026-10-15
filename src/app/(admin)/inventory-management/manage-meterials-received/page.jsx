@@ -67,6 +67,7 @@ const GrnPage = () => {
   const [grnStatuses, setGrnStatuses] = useState({})
   const [warehouses, setWarehouses] = useState([])
   const [currencies, setCurrencies] = useState([])
+  const [baseCurrencyId, setBaseCurrencyId] = useState(null)
   const [searchText, setSearchText] = useState(searchTextFromUrl)
 
   const [selectedGrn, setSelectedGrn] = useState(null)
@@ -135,6 +136,7 @@ const GrnPage = () => {
       setGrnStatuses(utils?.goods_receipt_note_status || {})
       setWarehouses(Array.isArray(utils?.warehouse) ? utils.warehouse : [])
       setCurrencies(Array.isArray(utils?.currency) ? utils.currency : [])
+      setBaseCurrencyId(utils?.base_currency_id ?? null)
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
         setApiError(err)
@@ -495,6 +497,7 @@ const GrnPage = () => {
         companyId={company}
         warehouseOptions={warehouseOptions}
         currencyOptions={currencyOptions}
+        baseCurrencyId={baseCurrencyId}
         submitting={submitting}
       />
 

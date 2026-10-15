@@ -86,8 +86,7 @@ const PayrollSyncIssuesBanner = ({
 
     if (!data || !data.issue_count) return null;
 
-    // Only employees with something a recalculation actually picks up. An emergency
-    // advance still waiting to be migrated and disbursed stays flagged either way.
+    // Only employees with something a recalculation actually picks up.
     const recordIds = data.employees
         .filter((e) => e.recalculable)
         .map((e) => e.payroll_record_id)
@@ -129,9 +128,9 @@ const PayrollSyncIssuesBanner = ({
                             </div>
                             {data.pending_count > 0 && (
                                 <div className="fs-12 mt-1">
-                                    {data.pending_count} emergency advance{data.pending_count === 1 ? '' : 's'} will
-                                    stay flagged until migrated to a salary advance and disbursed — recalculating
-                                    alone does not bring {data.pending_count === 1 ? 'it' : 'them'} into payroll.
+                                    {data.pending_count} change{data.pending_count === 1 ? '' : 's'} will stay flagged
+                                    after recalculating — {data.pending_count === 1 ? 'it is' : 'they are'} waiting on
+                                    something other than the calculation.
                                 </div>
                             )}
                         </div>
@@ -182,7 +181,7 @@ const PayrollSyncIssuesBanner = ({
                                                 {!issue.clears_on_recalculate && (
                                                     <div>
                                                         <Badge bg="secondary-subtle" text="dark" className="border">
-                                                            Waiting for migration / disbursement
+                                                            Not cleared by recalculating
                                                         </Badge>
                                                     </div>
                                                 )}

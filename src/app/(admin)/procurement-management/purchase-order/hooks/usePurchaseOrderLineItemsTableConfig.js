@@ -93,6 +93,9 @@ export const usePurchaseOrderLineItemsTableConfig = ({
   setLineAitPercent,
   lineDiscount,
   setLineDiscount,
+  lineChallanId,
+  setLineChallanId,
+  shopBills,
   lineDesc,
   setLineDesc,
   submitting,
@@ -131,13 +134,32 @@ export const usePurchaseOrderLineItemsTableConfig = ({
   // An employee-paid purchase has no single supplier: each line names the shop
   // whose bill it was bought under, so the column only appears for those.
   const isEmployeeSettled = record?.settlement_mode === 'EMPLOYEE'
+  const shopBillOptions = useMemo(
+    () => (shopBills || []).map((bill) => ({
+      value: String(bill.id),
+      label: `${bill.shop_name || 'Shop'} — ${bill.document_no || bill.challan_no || bill.invoice_no || 'No challan'}`,
+    })),
+    [shopBills]
+  )
 
   const columns = useMemo(() => [
     ...(isEmployeeSettled ? [{
       key: 'shop_name',
       label: 'Shop bill',
       width: '170px',
-      render: (val, row) => (
+      render: (val, row) => editingLineItemId === row.id ? (
+        <div style={{ minWidth: '170px' }}>
+          <UniversalSearchableDropdown
+            options={shopBillOptions}
+            value={lineChallanId}
+            onChange={(e) => setLineChallanId(e.target.value)}
+            placeholder="Select shop bill..."
+            showIcon={false}
+            required
+            disabled={submitting}
+          />
+        </div>
+      ) : (
         <div className="d-flex flex-column" style={{ minWidth: '150px' }}>
           <span className="text-dark fw-medium">{row.shop_name || '—'}</span>
           <span className="font-monospace text-muted" style={{ fontSize: '0.7rem' }}>
@@ -424,6 +446,9 @@ export const usePurchaseOrderLineItemsTableConfig = ({
     }
   ], [
     isEmployeeSettled,
+    shopBillOptions,
+    lineChallanId,
+    setLineChallanId,
     editingLineItemId,
     itemOptions,
     lineItemIdVal,

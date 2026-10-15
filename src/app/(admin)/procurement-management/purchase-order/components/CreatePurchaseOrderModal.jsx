@@ -1609,14 +1609,18 @@ const CreatePurchaseOrderModal = ({
                           <li className="mb-1"><b className="text-dark">Gross</b> = quantity × unit price, per line.</li>
                           <li className="mb-1"><span className="text-danger fw-semibold">− Line discount</span> → taxable value.</li>
                           <li className="mb-1">
-                            <span className="text-success fw-semibold">+ VAT</span> and{' '}
+                            <span className="text-success fw-semibold">+ VAT</span> at each line&apos;s own rate, on the
+                            taxable value → subtotal after VAT.
+                          </li>
+                          <li className="mb-1">
                             <span className="text-danger fw-semibold">− AIT (withheld)</span> at each line&apos;s own
-                            rate, on the taxable value → line total.
+                            rate, on the taxable value → lines total.
                           </li>
                           <li>
                             <span className="text-success fw-semibold">+ added</span> /{' '}
                             <span className="text-danger fw-semibold">− deducted</span> PO-level adjustments apply once
-                            to the whole PO; those in item cost also raise or lower the received stock cost.
+                            to the whole PO → <b className="text-dark">net payable</b>. Those in item cost also raise or
+                            lower the received stock cost.
                           </li>
                         </ol>
                         <div className="text-muted border-top pt-2">

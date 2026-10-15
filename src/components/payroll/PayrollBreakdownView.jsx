@@ -18,6 +18,9 @@ export const PayrollBreakdownView = ({
     payPeriodName,
     amount,
     title = 'Approved Payroll Snapshot & Breakdown',
+    // A forecast rather than a calculated record: there is no payment to report, so the
+    // header says "Estimate" instead of Paid/Unpaid.
+    projected = false,
 }) => {
     if (!breakdown || Object.keys(breakdown).length === 0) {
         return (
@@ -179,6 +182,11 @@ export const PayrollBreakdownView = ({
 
                         {/* Status Badges */}
                         <div className="d-flex align-items-center gap-3 flex-wrap">
+                            {projected ? (
+                                <span className="badge bg-info-subtle text-info border border-info-subtle fs-12 fw-semibold px-2 py-1">
+                                    Estimate
+                                </span>
+                            ) : (
                             <div className="d-flex align-items-center gap-2">
                                 <span className="text-muted fs-12 fw-medium">Payment Status:</span>
                                 <StatusBadge
@@ -187,7 +195,8 @@ export const PayrollBreakdownView = ({
                                     className="px-2 py-1"
                                 />
                             </div>
-                            {paymentDate && (
+                            )}
+                            {!projected && paymentDate && (
                                 <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle fs-12 fw-normal px-2.5 py-1.5">
                                     Disbursed: {formatDate(paymentDate)}
                                 </span>

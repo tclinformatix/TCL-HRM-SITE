@@ -10,6 +10,8 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { grnApi } from '../utils/grnApi'
+import useTransportRate from '../hooks/useTransportRate'
+import TransportRateField from '../components/TransportRateField'
 import { showToast } from '@/utils/toast'
 import { GrnLineItemsSection } from '../components/GrnLineItemsSection'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
@@ -46,9 +48,14 @@ const GrnDetailsPage = () => {
     receive_date: '',
     warehouse_id: '',
     transport_cost_currency_id: '',
-    transport_cost_exchange_rate: '',
     remarks: '',
   })
+  // Only looked up while editing; the saved GRN shows its stored (frozen) rate.
+  const transportRate = useTransportRate(
+    isEditing ? searchParams.get('company') : null,
+    formData.transport_cost_currency_id,
+    formData.receive_date,
+  )
   const loadDropdownOptions = useCallback(async (companyId) => {
     if (!companyId) return
     try {
@@ -78,7 +85,6 @@ const GrnDetailsPage = () => {
         receive_date: data?.receive_date || '',
         warehouse_id: data?.warehouse || '',
         transport_cost_currency_id: data?.transport_cost_currency_id || data?.transport_cost_currency || '',
-        transport_cost_exchange_rate: data?.transport_cost_exchange_rate ? Number(data.transport_cost_exchange_rate).toFixed(3) : '1.000',
         remarks: data?.remarks || '',
       })
 
@@ -123,7 +129,6 @@ const GrnDetailsPage = () => {
         receive_date: details.receive_date || '',
         warehouse_id: details.warehouse || '',
         transport_cost_currency_id: details.transport_cost_currency_id || details.transport_cost_currency || '',
-        transport_cost_exchange_rate: details.transport_cost_exchange_rate ? Number(details.transport_cost_exchange_rate).toFixed(3) : '1.000',
         remarks: details.remarks || '',
       })
     }
@@ -144,6 +149,11 @@ const GrnDetailsPage = () => {
       return
     }
 
+    if (transportRate.error) {
+      showToast(transportRate.error, 'warning')
+      return
+    }
+
     setSubmitting(true)
     try {
       const patchData = {
@@ -151,7 +161,6 @@ const GrnDetailsPage = () => {
         receive_date: formData.receive_date,
         warehouse_id: formData.warehouse_id,
         transport_cost_currency_id: formData.transport_cost_currency_id ? Number(formData.transport_cost_currency_id) : null,
-        transport_cost_exchange_rate: formData.transport_cost_exchange_rate ? String(Number(formData.transport_cost_exchange_rate).toFixed(3)) : '1.000',
         remarks: formData.remarks ? formData.remarks.trim() : null,
       }
 
@@ -286,20 +295,9 @@ const GrnDetailsPage = () => {
                       />
                     </DetailsFormField>
 
-                    <DetailsFormField
-                      label="Exchange Rate"
-                      type="number"
-                      step="0.001"
-                      value={formData.transport_cost_exchange_rate}
-                      onChange={(e) => {
-                        const val = e.target.value
-                        if (val === '' || /^\d*\.?\d{0,3}$/.test(val)) handleFormChange('transport_cost_exchange_rate', val)
-                      }}
-                      onBlur={() => {
-                        const num = parseFloat(formData.transport_cost_exchange_rate)
-                        handleFormChange('transport_cost_exchange_rate', isNaN(num) ? '1.000' : num.toFixed(3))
-                      }}
-                    />
+                    <Col xl={3} lg={4} sm={6}>
+                      <TransportRateField {...transportRate} />
+                    </Col>
 
                     <DetailsFormField
                       label="Remarks"

@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -15,12 +16,24 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import { showToast } from '@/utils/toast';
 
 import EmergencyAdvancePayoutFilters from './components/EmergencyAdvancePayoutFilters';
+import EmergencyRecordCards from './components/EmergencyRecordCards';
+import EmergencySummaryStrip from './components/EmergencySummaryStrip';
 import CreateEmergencyAdvancePayoutModal from './modals/CreateEmergencyAdvancePayoutModal';
 import EditEmergencyAdvancePayoutModal from './modals/EditEmergencyAdvancePayoutModal';
 import { emergencyAdvancePayoutApi } from './utils/emergencyAdvancePayoutApi';
 import { useEmergencyAdvancePayoutTableConfig } from './hooks/useEmergencyAdvancePayoutTableConfig';
 
 const FEATURE_NAME = 'emergency-advance-payout';
+const BASE_PATH = '/salary/emergency-advance-payouts';
+
+/**
+ * Emergency Advance & Early Payouts — the register of "this employee needs money before
+ * payday" requests, and the queue of what each one needs next.
+ *
+ * Recording moves no money. A request is resolved from its own page, by payroll
+ * disbursement when the period's payroll is approved or by a salary advance when it is
+ * not; the KPI strip and the Next Step column say which, and filter to it.
+ */
 
 const EmergencyAdvancePayoutsPage = () => {
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
@@ -28,7 +41,7 @@ const EmergencyAdvancePayoutsPage = () => {
         'create',
         'update',
         'delete',
-        'disburse',
+        'resolve',
         'audit-view',
         'audit-view-model',
     ]);
@@ -67,12 +80,21 @@ const EmergencyAdvancePayoutsPage = () => {
                 valueKey: 'id',
                 labelKey: 'name',
             },
-            kind: {
+            next_action: {
                 dependsOn: 'company',
                 apiKey: 'static',
-                queryParamKey: 'kind',
-                responseKey: 'kind',
-                label: 'Type',
+                queryParamKey: 'next_action',
+                responseKey: 'next_action',
+                label: 'Next Step',
+                valueKey: 'id',
+                labelKey: 'name',
+            },
+            route: {
+                dependsOn: 'company',
+                apiKey: 'static',
+                queryParamKey: 'route',
+                responseKey: 'route',
+                label: 'Resolved Through',
                 valueKey: 'id',
                 labelKey: 'name',
             },
@@ -126,7 +148,28 @@ const EmergencyAdvancePayoutsPage = () => {
         autoFetch: !initLoading,
     });
 
-    const refresh = () => fetchList(company, pageNo, pageSize, activeFilters);
+    const router = useRouter();
+    const [summary, setSummary] = useState(null);
+    const [summaryNonce, setSummaryNonce] = useState(0);
+    const summaryKey = JSON.stringify({ company, ...activeFilters });
+    useEffect(() => {
+        if (!company || initLoading) return undefined;
+        let alive = true;
+        emergencyAdvancePayoutApi
+            .getSummary({ company_id: company, ...activeFilters })
+            .then((res) => alive && setSummary(res))
+            .catch(() => alive && setSummary(null));
+        return () => {
+            alive = false;
+        };
+        // summaryKey carries company and every filter.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [summaryKey, initLoading, summaryNonce]);
+
+    const refresh = () => {
+        fetchList(company, pageNo, pageSize, activeFilters);
+        setSummaryNonce((n) => n + 1);
+    };
 
     const createModal = useModal();
     const editModal = useModal();
@@ -134,8 +177,8 @@ const EmergencyAdvancePayoutsPage = () => {
     const [submittingEdit, setSubmittingEdit] = useState(false);
 
     const recordActions = useRecordActions({
-        modelName: 'Emergency Advance / Early Payout',
-        basePath: '/salary/emergency-advance-payouts',
+        modelName: 'Emergency Request',
+        basePath: BASE_PATH,
         selectedCompany: company,
         deleteApiFn: emergencyAdvancePayoutApi.delete,
         historyApiFn: emergencyAdvancePayoutApi.getHistory,
@@ -143,15 +186,12 @@ const EmergencyAdvancePayoutsPage = () => {
         onDeleteSuccess: refresh,
     });
 
-    const handleSaved = (record, disbursed) => {
+    // Straight to the record: resolving it is the next thing anyone does with it.
+    const handleSaved = (record) => {
         createModal.hide();
-        showToast(
-            disbursed
-                ? 'Salary disbursed and recorded as an early payout.'
-                : 'Record created in Not Migrated status. Import it from Salary Advance Management to raise the advance.',
-            'success'
-        );
-        refresh();
+        showToast('Recorded — waiting to be resolved. Nothing has been paid yet.', 'success');
+        if (record?.id) router.push(`${BASE_PATH}/${record.id}?company_id=${company}`);
+        else refresh();
     };
 
     const handleEdit = (row) => {
@@ -190,7 +230,10 @@ const EmergencyAdvancePayoutsPage = () => {
                 subName="Salary Advance"
                 title="Emergency Advance & Early Payouts"
             >
-                <PageTitle title="Emergency Advance & Early Payouts" />
+                <PageTitle
+                    title="Emergency Advance & Early Payouts"
+                    subtitle="Record who needs money before payday, then resolve it through payroll or a salary advance."
+                />
 
                 <Row>
                     <Col xl={12}>
@@ -209,6 +252,16 @@ const EmergencyAdvancePayoutsPage = () => {
                             onOpenHistory={recordActions.modelHistoryModal.show}
                         />
 
+                        {company && (
+                            <EmergencySummaryStrip
+                                summary={summary}
+                                activeStatus={appliedFilterValue(activeFilters, 'status')}
+                                activeNextAction={appliedFilterValue(activeFilters, 'next_action')}
+                                onFilter={(filter) => patchUrl({ ...filter, page: '1' })}
+                            />
+                        )}
+
+                        <div className="d-none d-md-block">
                         <SmartTableSection
                             data={dataList}
                             columns={columns}
@@ -218,13 +271,53 @@ const EmergencyAdvancePayoutsPage = () => {
                             tableLoading={tableLoading}
                             searchText={searchText}
                             onSearchChange={setSearchText}
-                            searchPlaceholder="Search by employee name, ID, pay period, status"
+                            searchPlaceholder="Search by employee name, ID, pay period, reason or #record"
                             pageSize={pageSize}
                             onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={recordActions.handleView}
+                            title="Emergency Requests"
+                            titleIcon="solar:hand-money-broken"
                         />
+                        </div>
+
+                        {/* Phones: cards instead of a sideways-scrolling table, same server paging. */}
+                        <div className="d-md-none">
+                            <input
+                                type="search"
+                                className="form-control mb-2"
+                                placeholder="Search name, ID, period, #record"
+                                value={searchText}
+                                onChange={(e) => setSearchText(e.target.value)}
+                            />
+                            <EmergencyRecordCards
+                                data={dataList}
+                                loading={tableLoading}
+                                onOpen={recordActions.handleView}
+                            />
+                            {pagination?.totalPage > 1 && (
+                                <div className="d-flex justify-content-between align-items-center mt-2 fs-13">
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm btn-soft-secondary"
+                                        disabled={Number(pageNo) <= 1}
+                                        onClick={() => patchUrl({ page: String(Number(pageNo) - 1) })}
+                                    >
+                                        Previous
+                                    </button>
+                                    <span className="text-muted">Page {pageNo} of {pagination.totalPage}</span>
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm btn-soft-primary"
+                                        disabled={Number(pageNo) >= pagination.totalPage}
+                                        onClick={() => patchUrl({ page: String(Number(pageNo) + 1) })}
+                                    >
+                                        Next
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                     </Col>
                 </Row>
 
@@ -233,7 +326,6 @@ const EmergencyAdvancePayoutsPage = () => {
                     onHide={createModal.hide}
                     companies={companies}
                     preselectedCompany={company}
-                    canDisburse={can.disburse}
                     onSaved={handleSaved}
                 />
 
@@ -250,5 +342,7 @@ const EmergencyAdvancePayoutsPage = () => {
         </PageAccessGuard>
     );
 };
+
+const appliedFilterValue = (filters, key) => (filters && filters[key]) || '';
 
 export default EmergencyAdvancePayoutsPage;
