@@ -86,8 +86,9 @@ export function useDetailsWorkflow({
     return {
       ...generated,
       ...customHandlers,
+      ...(onSuccess ? { onSuccess, reload: onSuccess, refetch: onSuccess } : {}),
     };
-  }, [api, customHandlers, workflowMutation]);
+  }, [api, customHandlers, workflowMutation, onSuccess]);
 
   return {
     handlers,

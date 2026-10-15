@@ -1,8 +1,5 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
-import StatusBadge from '@/components/ui/StatusBadge';
-import formatDateText from '@/utils/formatDateText';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { AppBadge, StatusBadge, formatDateText, formatCurrency } from '@/core';
 
 export const useSalaryIncrementManagementTableConfig = () => {
     const columns = useMemo(
@@ -26,12 +23,12 @@ export const useSalaryIncrementManagementTableConfig = () => {
                                     {fullName}
                                 </span>
                                 {status && (
-                                    <Badge
-                                        bg={status === 'Active' ? 'success' : 'secondary'}
-                                        className={`badge-soft-${status === 'Active' ? 'success' : 'secondary'} fs-10 px-1.5 py-0.5`}
+                                    <AppBadge
+                                        variant={status === 'Active' ? 'success' : 'secondary'}
+                                        size="sm"
                                     >
                                         {status}
-                                    </Badge>
+                                    </AppBadge>
                                 )}
                             </div>
                             {employeeId && (
@@ -89,9 +86,9 @@ export const useSalaryIncrementManagementTableConfig = () => {
                 render: (val) => {
                     const num = parseFloat(val);
                     return (
-                        <Badge bg="primary" className="badge-soft-primary fs-12 fw-semibold px-2 py-1">
+                        <AppBadge variant="primary" size="sm">
                             {!isNaN(num) ? `+${num.toFixed(2)}%` : (val ? `+${val}%` : '—')}
-                        </Badge>
+                        </AppBadge>
                     );
                 },
             },
@@ -128,12 +125,12 @@ export const useSalaryIncrementManagementTableConfig = () => {
                 headerClassName: 'text-center',
                 className: 'text-center',
                 render: (val) => (
-                    <Badge
-                        bg={val ? 'success' : 'secondary'}
-                        className={`badge-soft-${val ? 'success' : 'secondary'} fs-11 px-2 py-0.5`}
+                    <AppBadge
+                        variant={val ? 'success' : 'secondary'}
+                        size="sm"
                     >
                         {val ? 'Applied' : 'Pending'}
-                    </Badge>
+                    </AppBadge>
                 ),
             },
             {

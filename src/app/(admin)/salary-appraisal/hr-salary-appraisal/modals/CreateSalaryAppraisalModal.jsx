@@ -56,6 +56,7 @@ export default function CreateSalaryAppraisalModal({
   const watchedEmployee = watch('employee');
   const watchedAppraisalType = watch('appraisal_type');
   const selectedLocation = watch('final_working_location');
+  const watchedEffectiveFrom = watch('effective_from');
 
   const baseSalary = useMemo(() => {
     return parseFloat(
@@ -196,31 +197,29 @@ export default function CreateSalaryAppraisalModal({
       submitLabel="Create Appraisal"
     >
       <Row className="g-3">
-        {/* 1. Global Company Selector */}
-        <Col md={12}>
-          <RHFCompanyFilter
-            options={companies}
-            value={selectedCompany}
-            onChange={(c) => {
-              const comp = typeof c === 'object' ? c?.target?.value : c;
-              setSelectedCompany(comp);
-              setCurrentSalaryData(null);
-              reset({
-                employee: '',
-                appraisal_type: 'increment',
-                change_by: '',
-                final_amount: '',
-                final_designation: '',
-                final_salary_structure: '',
-                final_working_location: '',
-                final_department: '',
-                effective_from: '',
-                effective_to: '',
-                exclude: false,
-              });
-            }}
-          />
-        </Col>
+        {/* 1. Global Company Selector (Self-managing col-12 and auto-hiding internally) */}
+        <RHFCompanyFilter
+          options={companies}
+          value={selectedCompany}
+          onChange={(c) => {
+            const comp = typeof c === 'object' ? c?.target?.value : c;
+            setSelectedCompany(comp);
+            setCurrentSalaryData(null);
+            reset({
+              employee: '',
+              appraisal_type: 'increment',
+              change_by: '',
+              final_amount: '',
+              final_designation: '',
+              final_salary_structure: '',
+              final_working_location: '',
+              final_department: '',
+              effective_from: '',
+              effective_to: '',
+              exclude: false,
+            });
+          }}
+        />
 
         {/* 2. Employee Selector (Abstracted via Dropdown Registry) */}
         <Col md={12}>
@@ -336,8 +335,8 @@ export default function CreateSalaryAppraisalModal({
             utilsApi={hrSalaryAppraisalApi.getUtils}
             companyId={selectedCompany}
             label="Final Designation"
-            placeholder="Select Designation..."
-            disabled={!watchedEmployee}
+            placeholder={selectedCompany ? 'Select Designation...' : 'Select Company first'}
+            disabled={!selectedCompany}
             required
           />
         </Col>
@@ -349,8 +348,8 @@ export default function CreateSalaryAppraisalModal({
             utilsApi={hrSalaryAppraisalApi.getUtils}
             companyId={selectedCompany}
             label="Final Salary Structure"
-            placeholder="Select Salary Structure..."
-            disabled={!watchedEmployee}
+            placeholder={selectedCompany ? 'Select Salary Structure...' : 'Select Company first'}
+            disabled={!selectedCompany}
             required
           />
         </Col>
@@ -363,8 +362,8 @@ export default function CreateSalaryAppraisalModal({
             companyId={selectedCompany}
             resetFieldsOnChange={['final_department']}
             label="Final Working Location"
-            placeholder="Select Location..."
-            disabled={!watchedEmployee}
+            placeholder={selectedCompany ? 'Select Location...' : 'Select Company first'}
+            disabled={!selectedCompany}
             required
           />
         </Col>
@@ -376,8 +375,8 @@ export default function CreateSalaryAppraisalModal({
             utilsApi={hrSalaryAppraisalApi.getUtils}
             companyId={selectedCompany}
             dependencies={{ locationId: selectedLocation }}
-            disabled={!watchedEmployee || !selectedLocation}
-            disabledPlaceholder={!watchedEmployee ? 'Select Employee first...' : 'Select Location first...'}
+            disabled={!selectedCompany || !selectedLocation}
+            disabledPlaceholder={!selectedCompany ? 'Select Company first...' : 'Select Location first...'}
             label="Final Department"
             placeholder="Select Department..."
             required
@@ -390,7 +389,7 @@ export default function CreateSalaryAppraisalModal({
             name="effective_from"
             label="Effective From Date"
             placeholder="Select effective start date..."
-            disabled={!watchedEmployee}
+            min="today"
             required
           />
         </Col>
@@ -400,7 +399,7 @@ export default function CreateSalaryAppraisalModal({
             name="effective_to"
             label="Effective To Date"
             placeholder="Select effective end date (Optional)..."
-            disabled={!watchedEmployee}
+            min={watchedEffectiveFrom || 'today'}
           />
         </Col>
 

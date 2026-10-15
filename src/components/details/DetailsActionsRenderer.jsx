@@ -1270,10 +1270,16 @@ export default function DetailsActionsRenderer({
               status={resolvedSignatoryStatus}
               uiPermissions={can}
               api={api}
-              onActionSuccess={async () => {
+              onActionSuccess={async (result) => {
                 handleCloseSignatoryModal()
                 if (resolvedOnSignatorySuccess) {
-                  await resolvedOnSignatorySuccess()
+                  await resolvedOnSignatorySuccess(result)
+                } else if (typeof handlers?.onSuccess === 'function') {
+                  await handlers.onSuccess(result)
+                } else if (typeof handlers?.reload === 'function') {
+                  await handlers.reload()
+                } else if (typeof handlers?.refetch === 'function') {
+                  await handlers.refetch()
                 }
               }}
               isHrm={resolvedIsHrm}

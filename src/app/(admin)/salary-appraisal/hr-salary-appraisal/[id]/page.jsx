@@ -123,6 +123,7 @@ export default function HrSalaryAppraisalDetailsPage() {
         canUpdate={can.update !== false && details?.can_edit !== false}
         canDelete={can.delete !== false && details?.can_delete !== false}
         onDeleteSuccess={handleDeleteSuccess}
+        onSignatorySuccess={loadDetails}
       />
 
       {/* Declarative Details Section Rows */}

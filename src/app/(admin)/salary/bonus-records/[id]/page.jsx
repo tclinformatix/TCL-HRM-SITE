@@ -164,6 +164,7 @@ export default function BonusRecordDetailsPage() {
         config={BONUS_RECORD_CONFIG}
         api={bonusRecordsApi}
         isHrm={true}
+        onSignatorySuccess={loadDetails}
       />
 
       {/* Top KPI Metric Cards */}

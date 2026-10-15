@@ -274,6 +274,7 @@ export default function LoanDetailsPage() {
         config={LOAN_MANAGEMENT_CONFIG}
         api={loanApi}
         isHrm={true}
+        onSignatorySuccess={loadDetails}
       >
         {/* Loan-Specific Action Strip Extensions */}
         {canDisburse && (

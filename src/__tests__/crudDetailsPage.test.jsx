@@ -230,5 +230,29 @@ describe('CrudDetailsPage Component', () => {
     expect(html).toContain('Config-Driven Section');
     expect(html).toContain('Custom Field');
   });
+
+  it('wires onSignatorySuccess into renderHeader and handlers.onSuccess for automatic refetching', () => {
+    let capturedHeaderProps = null;
+    const customSignatoryCallback = vi.fn();
+
+    renderWithProviders(
+      <CrudDetailsPage
+        config={mockConfig}
+        api={mockApi}
+        recordId="123"
+        onSignatorySuccess={customSignatoryCallback}
+        renderHeader={(headerProps) => {
+          capturedHeaderProps = headerProps;
+          return <div className="test-header">{headerProps.title}</div>;
+        }}
+      />
+    );
+
+    expect(capturedHeaderProps).toBeDefined();
+    expect(typeof capturedHeaderProps.onSignatorySuccess).toBe('function');
+    expect(typeof capturedHeaderProps.handlers?.onSuccess).toBe('function');
+    expect(typeof capturedHeaderProps.reload).toBe('function');
+  });
 });
+
 

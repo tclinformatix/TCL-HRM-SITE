@@ -63,6 +63,7 @@ export default function CrudDetailsPage({
   customHandlers = {},
   onDeleteSuccess,
   onUpdateSuccess,
+  onSignatorySuccess,
   beforeSections,
   afterSections,
   extraModals,
@@ -80,6 +81,7 @@ export default function CrudDetailsPage({
     error,
     can,
     reload,
+    onSignatorySuccess: handleSignatorySuccess,
     editModal,
     submitting,
     setSubmitting,
@@ -101,6 +103,7 @@ export default function CrudDetailsPage({
     customHandlers,
     onDeleteSuccess,
     onUpdateSuccess,
+    onSignatorySuccess,
     queryOptions,
   });
 
@@ -183,6 +186,8 @@ export default function CrudDetailsPage({
           config,
           api,
           isHrm: config?.isHrm,
+          onSignatorySuccess: handleSignatorySuccess,
+          reload,
         })
       ) : (
         <DetailsHeader
@@ -198,6 +203,7 @@ export default function CrudDetailsPage({
           config={config}
           api={api}
           isHrm={config?.isHrm}
+          onSignatorySuccess={handleSignatorySuccess}
         />
       )}
 

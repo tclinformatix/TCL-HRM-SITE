@@ -1,8 +1,7 @@
-'use client';
-
 import React from 'react';
 import PropTypes from 'prop-types';
-import { Badge, Card, Col, Table } from 'react-bootstrap';
+import { Card, Col, Table } from 'react-bootstrap';
+import { AppBadge } from '@/core';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 /**
@@ -92,9 +91,9 @@ export default function AssignmentComparisonCard({ details = {}, colProps = { xl
                     {proposedDesignation}
                   </span>
                   {isDesignationChanged && (
-                    <Badge bg="primary-subtle" className="text-primary ms-2 fs-10">
+                    <AppBadge variant="primary" size="sm" className="ms-2">
                       Changed
-                    </Badge>
+                    </AppBadge>
                   )}
                 </td>
               </tr>
@@ -110,9 +109,9 @@ export default function AssignmentComparisonCard({ details = {}, colProps = { xl
                     {proposedStructure}
                   </span>
                   {isStructureChanged && (
-                    <Badge bg="primary-subtle" className="text-primary ms-2 fs-10">
+                    <AppBadge variant="primary" size="sm" className="ms-2">
                       Changed
-                    </Badge>
+                    </AppBadge>
                   )}
                 </td>
               </tr>
@@ -128,9 +127,9 @@ export default function AssignmentComparisonCard({ details = {}, colProps = { xl
                     {proposedLocation}
                   </span>
                   {isLocationChanged && (
-                    <Badge bg="primary-subtle" className="text-primary ms-2 fs-10">
+                    <AppBadge variant="primary" size="sm" className="ms-2">
                       Changed
-                    </Badge>
+                    </AppBadge>
                   )}
                 </td>
               </tr>
@@ -146,9 +145,9 @@ export default function AssignmentComparisonCard({ details = {}, colProps = { xl
                     {proposedDepartment}
                   </span>
                   {isDepartmentChanged && (
-                    <Badge bg="primary-subtle" className="text-primary ms-2 fs-10">
+                    <AppBadge variant="primary" size="sm" className="ms-2">
                       Changed
-                    </Badge>
+                    </AppBadge>
                   )}
                 </td>
               </tr>

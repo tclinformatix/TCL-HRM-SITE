@@ -45,6 +45,7 @@ export function useCrudDetails({
   customHandlers = {},
   onDeleteSuccess,
   onUpdateSuccess,
+  onSignatorySuccess,
   queryOptions = {},
 } = {}) {
   const dConfig = detailsConfig || detailConfig || {};
@@ -130,6 +131,20 @@ export function useCrudDetails({
     }
   }, [api, id, config?.modelName, config?.basePath, onDeleteSuccess, router]);
 
+  // 6b. Signatory Approval / Rejection Success Handler
+  const handleSignatorySuccess = useCallback(
+    async (result) => {
+      if (config?.queryKey) {
+        queryClient.invalidateQueries({ queryKey: [config.queryKey] });
+      }
+      await reload();
+      if (typeof onSignatorySuccess === 'function') {
+        await onSignatorySuccess({ record, reload, id, result });
+      }
+    },
+    [config?.queryKey, queryClient, reload, onSignatorySuccess, record, id]
+  );
+
   // 7. Auto-Wired Handlers for Standard Details Actions
   const handlers = useMemo(() => {
     const autoHandlers = {
@@ -147,6 +162,10 @@ export function useCrudDetails({
       modelHistory: () => {
         recordActions.modelHistoryModal.show();
       },
+      // Signatory & Workflow Success Callbacks
+      onSuccess: handleSignatorySuccess,
+      reload,
+      refetch: reload,
     };
 
     // Auto-generate workflow mutation handlers if defined on API service
@@ -201,6 +220,7 @@ export function useCrudDetails({
     config?.queryKey,
     queryClient,
     reload,
+    handleSignatorySuccess,
     customHandlers,
   ]);
 
@@ -269,6 +289,7 @@ export function useCrudDetails({
     error,
     can,
     reload,
+    onSignatorySuccess: handleSignatorySuccess,
     editModal,
     submitting,
     setSubmitting,

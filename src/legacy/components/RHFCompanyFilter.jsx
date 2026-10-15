@@ -88,8 +88,13 @@ export default function RHFCompanyFilter({
           );
         }
 
+        const hasColClass = /\bcol(-|\b)/.test(className);
+        const resolvedWrapperClass = hasColClass
+          ? `rhf-company-filter ${className}`
+          : `col-12 rhf-company-filter ${className}`;
+
         return (
-          <div className={`rhf-company-filter ${className}`}>
+          <div className={resolvedWrapperClass}>
             <CompanyFilter
               name={name}
               options={options}

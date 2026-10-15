@@ -253,6 +253,7 @@ export default function CreateSalaryIncrementRequestModal({
             name="effective_from"
             label="Effective From Date"
             placeholder="Select effective start date..."
+            min="today"
             required
           />
         </Col>

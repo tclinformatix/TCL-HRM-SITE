@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Spinner, Badge } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { CrudModal } from '@/components/crud/CrudModal';
-import { zodResolver } from '@/core';
+import { zodResolver, useCompanySolver } from '@/core';
 import StatusBadge from '@/components/ui/StatusBadge';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
@@ -24,10 +24,20 @@ export default function CreateSalaryIncrementModal({
   show,
   onHide,
   onSubmit,
-  companies = [],
-  preselectedCompany = '',
+  companies: propCompanies = [],
+  preselectedCompany: propPreselectedCompany = '',
   submitting = false,
 }) {
+  const { companies: resolvedCompanies, companyId: solvedCompany } = useCompanySolver(
+    async () => {
+      const res = await salaryIncrementManagementApi.getUtils({ static: 'true' }).catch(() => null);
+      return res?.companies || [];
+    },
+    []
+  );
+  const companies = (propCompanies && propCompanies.length > 0) ? propCompanies : resolvedCompanies;
+  const preselectedCompany = propPreselectedCompany || solvedCompany || '';
+
   const [selectedCompany, setSelectedCompany] = useState(preselectedCompany);
   const [currentSalaryData, setCurrentSalaryData] = useState(null);
   const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
@@ -53,6 +63,7 @@ export default function CreateSalaryIncrementModal({
   const watchedFinalAmount = watch('final_amount');
   const watchedIncrementPct = watch('increment_percentage');
   const selectedLocation = watch('final_working_location');
+  const watchedEffectiveFrom = watch('effective_from');
 
   const baseSalary = useMemo(() => {
     return parseFloat(
@@ -196,30 +207,28 @@ export default function CreateSalaryIncrementModal({
       submitLabel="Submit Request"
     >
       <Row className="g-3">
-        {/* 1. Global Company Selector */}
-        <Col md={12}>
-          <RHFCompanyFilter
-            options={companies}
-            value={selectedCompany}
-            onChange={(c) => {
-              const comp = typeof c === 'object' ? c?.target?.value : c;
-              setSelectedCompany(comp);
-              setCurrentSalaryData(null);
-              reset({
-                employee: '',
-                increment_percentage: '',
-                final_amount: '',
-                final_designation: '',
-                final_salary_structure: '',
-                final_working_location: '',
-                final_department: '',
-                effective_from: '',
-                effective_to: '',
-                remarks: '',
-              });
-            }}
-          />
-        </Col>
+        {/* 1. Global Company Selector (Self-managing col-12 and auto-hiding internally) */}
+        <RHFCompanyFilter
+          options={companies}
+          value={selectedCompany}
+          onChange={(c) => {
+            const comp = typeof c === 'object' ? c?.target?.value : c;
+            setSelectedCompany(comp);
+            setCurrentSalaryData(null);
+            reset({
+              employee: '',
+              increment_percentage: '',
+              final_amount: '',
+              final_designation: '',
+              final_salary_structure: '',
+              final_working_location: '',
+              final_department: '',
+              effective_from: '',
+              effective_to: '',
+              remarks: '',
+            });
+          }}
+        />
 
         {/* 2. Employee Selector (Abstracted via Dropdown Registry) */}
         <Col md={12}>
@@ -365,8 +374,8 @@ export default function CreateSalaryIncrementModal({
             utilsApi={salaryIncrementManagementApi.getUtils}
             companyId={selectedCompany}
             label="Proposed Designation"
-            placeholder="Select Designation..."
-            disabled={!watchedEmployee}
+            placeholder={selectedCompany ? 'Select Designation...' : 'Select Company first'}
+            disabled={!selectedCompany}
             required
           />
         </Col>
@@ -378,8 +387,8 @@ export default function CreateSalaryIncrementModal({
             utilsApi={salaryIncrementManagementApi.getUtils}
             companyId={selectedCompany}
             label="Proposed Salary Structure"
-            placeholder="Select Salary Structure..."
-            disabled={!watchedEmployee}
+            placeholder={selectedCompany ? 'Select Salary Structure...' : 'Select Company first'}
+            disabled={!selectedCompany}
             required
           />
         </Col>
@@ -392,8 +401,8 @@ export default function CreateSalaryIncrementModal({
             companyId={selectedCompany}
             resetFieldsOnChange={['final_department']}
             label="Proposed Working Location"
-            placeholder="Select Location..."
-            disabled={!watchedEmployee}
+            placeholder={selectedCompany ? 'Select Location...' : 'Select Company first'}
+            disabled={!selectedCompany}
             required
           />
         </Col>
@@ -405,8 +414,8 @@ export default function CreateSalaryIncrementModal({
             utilsApi={salaryIncrementManagementApi.getUtils}
             companyId={selectedCompany}
             dependencies={{ locationId: selectedLocation }}
-            disabled={!watchedEmployee || !selectedLocation}
-            disabledPlaceholder={!watchedEmployee ? 'Select Employee first...' : 'Select Location first...'}
+            disabled={!selectedCompany || !selectedLocation}
+            disabledPlaceholder={!selectedCompany ? 'Select Company first...' : 'Select Location first...'}
             label="Proposed Department"
             placeholder="Select Department..."
             required
@@ -419,7 +428,7 @@ export default function CreateSalaryIncrementModal({
             name="effective_from"
             label="Effective From Date"
             placeholder="Select effective start date..."
-            disabled={!watchedEmployee}
+            min="today"
             required
           />
         </Col>
@@ -429,7 +438,7 @@ export default function CreateSalaryIncrementModal({
             name="effective_to"
             label="Effective To Date (Optional)"
             placeholder="Select effective end date..."
-            disabled={!watchedEmployee}
+            min={watchedEffectiveFrom || 'today'}
           />
         </Col>
 

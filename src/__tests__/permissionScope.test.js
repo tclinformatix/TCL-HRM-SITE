@@ -60,6 +60,38 @@ describe('Module Config RBAC Scoping (listPermissions & detailsPermissions)', ()
     });
   });
 
+  describe('Employee Salary Increment Management', () => {
+    it('scopes listPermissions to create, modelHistory, view, and history', async () => {
+      const { EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG } = await import(
+        '@/app/(admin)/salary-appraisal/employee-salary-increment-management/config/module.config'
+      );
+      const { listPermissions } = EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG;
+
+      expect(listPermissions).toContain('view');
+      expect(listPermissions).toContain('create');
+      expect(listPermissions).toContain('audit-view-model');
+      expect(listPermissions).toContain('audit-view');
+      expect(listPermissions).not.toContain('update');
+      expect(listPermissions).not.toContain('submit');
+      expect(listPermissions).not.toContain('cancel');
+    });
+
+    it('scopes detailsPermissions to edit, submit, cancel, and history', async () => {
+      const { EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG } = await import(
+        '@/app/(admin)/salary-appraisal/employee-salary-increment-management/config/module.config'
+      );
+      const { detailsPermissions } = EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG;
+
+      expect(detailsPermissions).toContain('view');
+      expect(detailsPermissions).toContain('update');
+      expect(detailsPermissions).toContain('submit');
+      expect(detailsPermissions).toContain('cancel');
+      expect(detailsPermissions).toContain('audit-view');
+      expect(detailsPermissions).not.toContain('create');
+      expect(detailsPermissions).not.toContain('audit-view-model');
+    });
+  });
+
   describe('Explicit overrides & fallbacks in defineModuleConfig', () => {
     it('honors explicit listPermissions and detailsPermissions arrays passed in config', () => {
       const customConfig = defineModuleConfig(FEATURE_KEYS.AUTOMATED_SALARY_APPRAISAL, {

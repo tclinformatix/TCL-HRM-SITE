@@ -213,9 +213,11 @@ const SignatoryCard = ({
     setActionLoading(true)
     try {
       if (!actionFn) throw new Error(`Unknown action: ${activeModal}`)
-      await actionFn()
+      const res = await actionFn()
       closeModal()
-      onActionSuccess?.()
+      if (typeof onActionSuccess === 'function') {
+        await onActionSuccess(res)
+      }
     } catch (err) {
       const errMsg = err.message || `Failed to ${label} record`
       showToast(errMsg, 'danger')
