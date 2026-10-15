@@ -29,6 +29,7 @@ export default function RHFDropdown({
   onValueChange,
   label,
   placeholder,
+  disabledPlaceholder,
   required = false,
   disabled = false,
   isClearable = true,
@@ -73,6 +74,7 @@ export default function RHFDropdown({
             onChange={handleChange}
             label={label}
             placeholder={placeholder}
+            disabledPlaceholder={disabledPlaceholder}
             required={required}
             disabled={disabled}
             isInvalid={isInvalid}

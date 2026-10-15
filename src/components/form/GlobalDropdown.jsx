@@ -39,6 +39,7 @@ export default function GlobalDropdown({
   onChange,
   label,
   placeholder,
+  disabledPlaceholder,
   required = false,
   disabled = false,
   isInvalid = false,
@@ -72,8 +73,13 @@ export default function GlobalDropdown({
       : Boolean(config.requiresCompany);
 
   const resolvedLabel = label !== undefined ? label : config.label;
-  const resolvedPlaceholder = placeholder !== undefined ? placeholder : (config.placeholder || 'Select...');
   const resolvedDisabled = disabled || (effectiveRequiresCompany && !companyId);
+  const resolvedPlaceholder =
+    resolvedDisabled && disabledPlaceholder
+      ? disabledPlaceholder
+      : placeholder !== undefined
+      ? placeholder
+      : (config.placeholder || 'Select...');
 
   const resolvedHasMore = rest.hasMore !== undefined ? rest.hasMore : hasMore;
   const resolvedNextUrl = rest.nextUrl !== undefined ? rest.nextUrl : nextUrl;

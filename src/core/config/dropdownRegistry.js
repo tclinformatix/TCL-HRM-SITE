@@ -72,6 +72,13 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Approval Status...',
     queryParamKey: 'approval_status',
   },
+  status: {
+    isStatic: true,
+    responseKey: 'status',
+    label: 'Status',
+    placeholder: 'All Statuses',
+    queryParamKey: 'status',
+  },
   fiscal_year: {
     isStatic: true,
     label: 'Fiscal Year',

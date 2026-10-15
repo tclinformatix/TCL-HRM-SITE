@@ -429,5 +429,25 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
       });
     });
   });
+
+  // 10. Dedicated Modals Architecture Tests
+  describe('Dedicated Modals Contract', () => {
+    it('exports all dedicated modals as React functional components', async () => {
+      const { default: CreateModal } = await import(
+        '../modals/CreateSalaryAppraisalSettingsModal'
+      );
+      const { default: EditModal } = await import(
+        '../modals/EditSalaryAppraisalSettingsModal'
+      );
+      const { default: AddExemptModal } = await import(
+        '../modals/AddExemptEmployeesModal'
+      );
+
+      expect(typeof CreateModal).toBe('function');
+      expect(typeof EditModal).toBe('function');
+      expect(typeof AddExemptModal).toBe('function');
+    });
+  });
 });
+
 

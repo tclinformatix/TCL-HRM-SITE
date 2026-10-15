@@ -268,25 +268,29 @@ export default function CreateSalaryIncrementModal({
                   </div>
 
                   <Row className="g-2 text-muted fs-12 mb-2">
-                    <Col sm={6} md={3}>
+                    <Col sm={6} md={currentSalaryData?.department || currentSalaryData?.designation ? 3 : 6}>
                       <span className="text-secondary d-block">Base Salary:</span>
                       <span className="fw-bold font-monospace text-primary fs-13">
                         {formatCurrency(baseSalary)}
                       </span>
                     </Col>
-                    <Col sm={6} md={3}>
-                      <span className="text-secondary d-block">Department:</span>
-                      <span className="fw-semibold text-dark">
-                        {currentSalaryData?.department?.name || currentSalaryData?.employee_department || '—'}
-                      </span>
-                    </Col>
-                    <Col sm={6} md={3}>
-                      <span className="text-secondary d-block">Designation:</span>
-                      <span className="fw-semibold text-dark">
-                        {currentSalaryData?.designation?.title || currentSalaryData?.employee_designation || '—'}
-                      </span>
-                    </Col>
-                    <Col sm={6} md={3}>
+                    {(currentSalaryData?.department?.name || currentSalaryData?.employee_department) && (
+                      <Col sm={6} md={3}>
+                        <span className="text-secondary d-block">Department:</span>
+                        <span className="fw-semibold text-dark">
+                          {currentSalaryData?.department?.name || currentSalaryData?.employee_department}
+                        </span>
+                      </Col>
+                    )}
+                    {(currentSalaryData?.designation?.title || currentSalaryData?.employee_designation) && (
+                      <Col sm={6} md={3}>
+                        <span className="text-secondary d-block">Designation:</span>
+                        <span className="fw-semibold text-dark">
+                          {currentSalaryData?.designation?.title || currentSalaryData?.employee_designation}
+                        </span>
+                      </Col>
+                    )}
+                    <Col sm={6} md={currentSalaryData?.department || currentSalaryData?.designation ? 3 : 6}>
                       <span className="text-secondary d-block">Current Salary Structure:</span>
                       <span className="fw-semibold text-dark">
                         {currentSalaryData?.salary_structure?.structure_name || currentSalaryData?.structure_name || '—'}
@@ -402,6 +406,7 @@ export default function CreateSalaryIncrementModal({
             companyId={selectedCompany}
             dependencies={{ locationId: selectedLocation }}
             disabled={!watchedEmployee || !selectedLocation}
+            disabledPlaceholder={!watchedEmployee ? 'Select Employee first...' : 'Select Location first...'}
             label="Proposed Department"
             placeholder="Select Department..."
             required

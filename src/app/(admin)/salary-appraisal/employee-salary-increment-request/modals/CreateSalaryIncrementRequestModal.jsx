@@ -158,28 +158,16 @@ export default function CreateSalaryIncrementRequestModal({
             </div>
 
             <Row className="g-2 text-dark fs-13">
-              <Col sm={6} md={3}>
+              <Col sm={6}>
                 <span className="text-muted fs-11 d-block">Base Salary:</span>
                 <span className="fw-bold font-monospace text-primary fs-14">
                   {formatCurrency(baseSalary)}
                 </span>
               </Col>
-              <Col sm={6} md={3}>
-                <span className="text-muted fs-11 d-block">Designation:</span>
-                <span className="fw-semibold">
-                  {currentSalaryData?.designation?.title || '—'}
-                </span>
-              </Col>
-              <Col sm={6} md={3}>
+              <Col sm={6}>
                 <span className="text-muted fs-11 d-block">Structure:</span>
                 <span className="fw-semibold">
                   {currentSalaryData?.salary_structure?.structure_name || '—'}
-                </span>
-              </Col>
-              <Col sm={6} md={3}>
-                <span className="text-muted fs-11 d-block">Department:</span>
-                <span className="fw-semibold">
-                  {currentSalaryData?.department?.name || '—'}
                 </span>
               </Col>
             </Row>
@@ -252,6 +240,7 @@ export default function CreateSalaryIncrementRequestModal({
             companyId={resolvedCompanyId}
             dependencies={{ locationId: selectedLocation }}
             disabled={!selectedLocation}
+            disabledPlaceholder="Select Location first..."
             label="Proposed Department"
             placeholder="Select Department..."
             required

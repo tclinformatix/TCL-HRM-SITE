@@ -1,0 +1,121 @@
+'use client';
+
+import React, { useMemo } from 'react';
+import { Row, Col, Badge } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { CrudModal } from '@/components/crud/CrudModal';
+import { RHFMultiSelectDropdown } from '@/components/form/rhf';
+import { companySalaryAppraisalSettingsApi } from '../utils/companySalaryAppraisalSettingsApi';
+
+export default function AddExemptEmployeesModal({
+  show,
+  onHide,
+  record = null,
+  onSubmit,
+  submitting = false,
+}) {
+  const form = useForm({
+    defaultValues: {
+      new_skip_employees: [],
+    },
+  });
+
+  const { watch } = form;
+  const newSkipEmployees = watch('new_skip_employees') || [];
+
+  const companyId = useMemo(() => {
+    return record?.company || record?.company_details?.id || record?.company_id || '';
+  }, [record]);
+
+  const companyName = useMemo(() => {
+    return (
+      record?.company_details?.name ||
+      record?.company_name ||
+      `Company #${companyId}`
+    );
+  }, [record, companyId]);
+
+  const currentExemptIds = useMemo(() => {
+    return Array.isArray(record?.skip_employees)
+      ? record.skip_employees.map(String)
+      : [];
+  }, [record?.skip_employees]);
+
+  const currentCount = currentExemptIds.length;
+
+  const formatEmployeeOption = (option) => {
+    if (currentExemptIds.includes(String(option.id))) {
+      return {
+        ...option,
+        disabled: true,
+        pills: [{ text: 'Already Exempt', variant: 'warning' }],
+      };
+    }
+    return option;
+  };
+
+  const handleFormSubmit = (data) => {
+    const selectedNew = Array.isArray(data.new_skip_employees)
+      ? data.new_skip_employees.map(String)
+      : [];
+    const merged = Array.from(new Set([...currentExemptIds, ...selectedNew]));
+
+    const payload = {
+      policy: record.policy,
+      date: record.date,
+      month: record.month,
+      skip_employees: merged,
+    };
+
+    onSubmit?.(payload);
+  };
+
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Add Exempt Employees"
+      size="lg"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel="Add Exempt Employees"
+      submitDisabled={newSkipEmployees.length === 0}
+    >
+      <Row className="g-3">
+        {/* 1. Context Information Banner */}
+        <Col md={12}>
+          <div className="p-3 border rounded bg-light-subtle d-flex align-items-center justify-content-between">
+            <div>
+              <span className="text-muted fs-11 text-uppercase fw-semibold d-block">
+                Target Company
+              </span>
+              <span className="fw-semibold text-dark fs-14">{companyName}</span>
+            </div>
+            <Badge
+              bg="secondary-subtle"
+              className="text-secondary border fs-12 fw-normal px-2 py-1"
+            >
+              {currentCount} Currently Exempt
+            </Badge>
+          </div>
+        </Col>
+
+        {/* 2. Employee Selection */}
+        <Col md={12}>
+          <RHFMultiSelectDropdown
+            name="new_skip_employees"
+            type="employee"
+            utilsApi={companySalaryAppraisalSettingsApi.getUtils}
+            companyId={companyId}
+            label="Employees to Exempt"
+            placeholder="Search and select employees by name or code..."
+            formatOption={formatEmployeeOption}
+            helperText="Employees already exempted from auto-appraisal are marked and disabled."
+            required
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

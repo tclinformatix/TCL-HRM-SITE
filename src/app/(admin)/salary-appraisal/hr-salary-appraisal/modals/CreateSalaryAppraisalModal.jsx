@@ -254,30 +254,34 @@ export default function CreateSalaryAppraisalModal({
               </div>
 
               <Row className="g-2 text-dark fs-13">
-                <Col sm={6} md={3}>
+                <Col sm={6} md={currentSalaryData?.designation || currentSalaryData?.department ? 3 : 6}>
                   <span className="text-muted fs-11 d-block">Base Salary:</span>
                   <span className="fw-bold font-monospace text-primary fs-14">
                     {formatCurrency(baseSalary)}
                   </span>
                 </Col>
-                <Col sm={6} md={3}>
-                  <span className="text-muted fs-11 d-block">Designation:</span>
-                  <span className="fw-semibold">
-                    {currentSalaryData?.designation?.title || currentSalaryData?.employee_designation || '—'}
-                  </span>
-                </Col>
-                <Col sm={6} md={3}>
+                {(currentSalaryData?.designation?.title || currentSalaryData?.employee_designation) && (
+                  <Col sm={6} md={3}>
+                    <span className="text-muted fs-11 d-block">Designation:</span>
+                    <span className="fw-semibold">
+                      {currentSalaryData?.designation?.title || currentSalaryData?.employee_designation}
+                    </span>
+                  </Col>
+                )}
+                <Col sm={6} md={currentSalaryData?.designation || currentSalaryData?.department ? 3 : 6}>
                   <span className="text-muted fs-11 d-block">Structure:</span>
                   <span className="fw-semibold">
                     {currentSalaryData?.salary_structure?.structure_name || currentSalaryData?.structure_name || '—'}
                   </span>
                 </Col>
-                <Col sm={6} md={3}>
-                  <span className="text-muted fs-11 d-block">Department:</span>
-                  <span className="fw-semibold">
-                    {currentSalaryData?.department?.name || currentSalaryData?.employee_department || '—'}
-                  </span>
-                </Col>
+                {(currentSalaryData?.department?.name || currentSalaryData?.employee_department) && (
+                  <Col sm={6} md={3}>
+                    <span className="text-muted fs-11 d-block">Department:</span>
+                    <span className="fw-semibold">
+                      {currentSalaryData?.department?.name || currentSalaryData?.employee_department}
+                    </span>
+                  </Col>
+                )}
               </Row>
             </div>
           </Col>
@@ -373,6 +377,7 @@ export default function CreateSalaryAppraisalModal({
             companyId={selectedCompany}
             dependencies={{ locationId: selectedLocation }}
             disabled={!watchedEmployee || !selectedLocation}
+            disabledPlaceholder={!watchedEmployee ? 'Select Employee first...' : 'Select Location first...'}
             label="Final Department"
             placeholder="Select Department..."
             required

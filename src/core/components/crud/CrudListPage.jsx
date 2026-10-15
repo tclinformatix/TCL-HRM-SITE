@@ -44,6 +44,7 @@ export default function CrudListPage({
   preActions = null,
   extraActions = null,
   secondaryActions = null,
+  defaultCollapsedFilters,
   children,
 }) {
 
@@ -165,6 +166,13 @@ export default function CrudListPage({
       <CrudFilterPanel
         {...crud.filterProps}
         totalFilterCount={crud.totalFilterCount}
+        defaultCollapsed={
+          defaultCollapsedFilters !== undefined
+            ? defaultCollapsedFilters
+            : config?.defaultCollapsedFilters !== undefined
+            ? config.defaultCollapsedFilters
+            : true
+        }
       />
 
       {/* 3. Action Toolbar Row (Positioned between Filter Panel & Table) */}

@@ -26,7 +26,7 @@ import { getFilterPlaceholder } from '@/utils/filter';
  * @param {Function} [props.utilsApi] - Utils API endpoint for dropdown options
  * @param {number} [props.totalFilterCount] - Explicit filter count override
  * @param {React.ReactNode} [props.extraFilters] - Custom extra filter controls
- * @param {boolean} [props.defaultCollapsed=false] - Initial collapsed state
+ * @param {boolean} [props.defaultCollapsed=true] - Initial collapsed state (defaults to true)
  */
 export default function CrudFilterPanel({
   config = {},
@@ -38,10 +38,17 @@ export default function CrudFilterPanel({
   utilsApi,
   totalFilterCount,
   extraFilters = null,
-  defaultCollapsed = false,
+  defaultCollapsed = true,
 }) {
   const filterKeys = config.filterKeys || [];
-  const [collapsed, setCollapsed] = useState(defaultCollapsed);
+  const initialCollapsed =
+    defaultCollapsed !== undefined
+      ? defaultCollapsed
+      : config?.defaultCollapsedFilters !== undefined
+      ? config.defaultCollapsedFilters
+      : true;
+
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
 
   // Determine company filter visibility (auto-hides when single or 0 company)
   const isCompanyFilterVisible = companyOptions && companyOptions.length > 1;

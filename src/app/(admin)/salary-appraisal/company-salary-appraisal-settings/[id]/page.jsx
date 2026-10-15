@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import {
   CrudDetailsPage,
-  CrudFormModal,
   CrudSubTable,
   ActionConfirmModal,
   AppButton,
@@ -13,9 +12,10 @@ import {
 
 import { COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG } from '../config/module.config';
 import { detailConfig } from '../config/detail.config';
-import { formConfig, addExemptEmployeesFormConfig } from '../config/form.config';
 import { useExemptEmployeesTableConfig } from '../hooks/useExemptEmployeesTableConfig';
 import { companySalaryAppraisalSettingsApi } from '../utils/companySalaryAppraisalSettingsApi';
+import EditSalaryAppraisalSettingsModal from '../modals/EditSalaryAppraisalSettingsModal';
+import AddExemptEmployeesModal from '../modals/AddExemptEmployeesModal';
 
 /**
  * Company Salary Appraisal Setting Details Page
@@ -105,7 +105,7 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
       config={COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG}
       detailConfig={detailConfig}
       api={companySalaryAppraisalSettingsApi}
-      formConfig={formConfig}
+      EditModal={EditSalaryAppraisalSettingsModal}
     >
       {({ record, can, reload }) => (
         <>
@@ -160,14 +160,11 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
             }}
           />
 
-          {/* Add Exempt Employees Modal - Fully Declarative CrudFormModal */}
-          <CrudFormModal
+          {/* Add Exempt Employees Modal - Dedicated Modal Component */}
+          <AddExemptEmployeesModal
             show={addEmployeesModal.open}
             onHide={addEmployeesModal.hide}
-            formConfig={addExemptEmployeesFormConfig}
             record={record}
-            title="Add Exempt Employees"
-            submitLabel="Add Exempt Employees"
             onSubmit={(formData) => handleAddExemptEmployees(record.id, formData, reload)}
             submitting={submittingExemption}
           />

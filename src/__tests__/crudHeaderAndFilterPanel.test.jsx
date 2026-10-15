@@ -119,4 +119,17 @@ describe('CrudFilterPanel (Decoupled Filter Card)', () => {
 
     expect(html).toContain('Filters');
   });
+
+  it('is collapsed by default without show class', () => {
+    const html = renderWithProviders(
+      <CrudFilterPanel
+        config={{ filterKeys: ['status'] }}
+        companyOptions={[]}
+        totalFilterCount={1}
+      />
+    );
+
+    expect(html).toContain('class="collapse"');
+    expect(html).not.toContain('class="collapse show"');
+  });
 });

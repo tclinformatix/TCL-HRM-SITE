@@ -2,9 +2,10 @@
 
 import { useCrudList, CrudListPage } from '@/core';
 import { COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG } from './config/module.config';
-import { formConfig } from './config/form.config';
 import { companySalaryAppraisalSettingsApi } from './utils/companySalaryAppraisalSettingsApi';
 import { useCompanySalaryAppraisalSettingsTableConfig } from './hooks/useCompanySalaryAppraisalSettingsTableConfig';
+import CreateSalaryAppraisalSettingsModal from './modals/CreateSalaryAppraisalSettingsModal';
+import EditSalaryAppraisalSettingsModal from './modals/EditSalaryAppraisalSettingsModal';
 
 export default function CompanySalaryAppraisalSettingsPage() {
   const crud = useCrudList(
@@ -19,7 +20,8 @@ export default function CompanySalaryAppraisalSettingsPage() {
       config={COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG}
       crud={crud}
       columns={columns}
-      formConfig={formConfig}
+      CreateModal={CreateSalaryAppraisalSettingsModal}
+      EditModal={EditSalaryAppraisalSettingsModal}
     />
   );
 }

@@ -1,0 +1,184 @@
+import { DETAILS_ACTIONS } from '@/core';
+import { formatCurrency } from '@/utils/numberFormatter';
+import formatDateText from '@/utils/formatDateText';
+
+const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
+
+/**
+ * Detail Page Configuration: My Salary Increment Requests
+ *
+ * Single source of truth for details page actions, title, subtitle, status, and sections.
+ * Clean, direct field access based strictly on the API response contract with zero fallbacks.
+ */
+export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG = {
+  // Actions covered by the details page
+  actions: [
+    EDIT,
+    SUBMIT,
+    CANCEL,
+    HISTORY,
+  ],
+
+  // Direct Title resolver
+  title: (record) =>
+    record?.employee_details
+      ? `${record.employee_details.employee_full_name} (${record.employee_details.employee_id})`
+      : '',
+
+  // Direct Subtitle resolver
+  subtitle: (record) => {
+    if (!record?.current_salary) return '';
+    const current = formatCurrency(record.current_salary);
+    const proposed = formatCurrency(record.final_salary);
+    const pct = record.increment_percentage ? ` (+${parseFloat(record.increment_percentage).toFixed(2)}%)` : '';
+    return `Current: ${current} • Proposed: ${proposed}${pct}`;
+  },
+
+  // Direct Status resolver
+  status: (record) => record?.status_display || record?.status,
+
+  // Declarative Details Sections Schema
+  sections: (record) => {
+    if (!record) return [];
+
+    const employee = record?.employee_details;
+    const currentBaseSalary = record?.current_salary ? parseFloat(record.current_salary) : 0;
+    const incrementPct = record?.increment_percentage ? parseFloat(record.increment_percentage) : 0;
+    const incrementAmt = record?.final_increment ? parseFloat(record.final_increment) : 0;
+    const finalSalary = record?.final_salary ? parseFloat(record.final_salary) : 0;
+
+    return [
+      {
+        title: 'Employee Overview',
+        titleIcon: 'solar:user-broken',
+        collapsible: true,
+        defaultCollapsed: false,
+        fields: [
+          {
+            label: 'Employee Name',
+            value: employee?.employee_full_name || '—',
+            fwSemibold: true,
+            xl: 3,
+          },
+          {
+            label: 'Employee ID',
+            value: employee?.employee_id || '—',
+            fontMonospace: true,
+            type: 'code',
+            xl: 3,
+          },
+          {
+            label: 'Current Designation',
+            value: record?.current_designation_details?.title || employee?.employee_designation_name || '—',
+            xl: 3,
+          },
+          {
+            label: 'Current Department',
+            value: record?.current_department_details?.name || employee?.employee_department_name || '—',
+            xl: 3,
+          },
+        ],
+      },
+      {
+        title: 'Request Information & Status',
+        titleIcon: 'solar:info-circle-broken',
+        collapsible: true,
+        defaultCollapsed: false,
+        fields: [
+          {
+            label: 'Request Status',
+            value: record?.status_display || record?.status,
+            type: 'badge',
+            badgeBg:
+              record?.status === 'approved'
+                ? 'success'
+                : record?.status === 'cancelled' || record?.status === 'rejected'
+                ? 'danger'
+                : 'warning',
+            xl: 3,
+          },
+          {
+            label: 'Origin / Submitter',
+            value: record?.created_by_hr ? 'Created by HR' : 'Self-Requested',
+            type: 'badge',
+            badgeBg: record?.created_by_hr ? 'info' : 'secondary',
+            xl: 3,
+          },
+          {
+            label: 'Payroll Application State',
+            value: record?.is_applied ? 'Applied to Payroll' : 'Pending Payroll Application',
+            type: 'badge',
+            badgeBg: record?.is_applied ? 'success' : 'secondary',
+            xl: 3,
+          },
+          {
+            label: 'Request Submission Date',
+            value: record?.created_at ? formatDateText(record.created_at) : '—',
+            type: 'date',
+            xl: 3,
+          },
+          ...(record?.is_applied && record?.applied_at
+            ? [
+                {
+                  label: 'Applied to Payroll At',
+                  value: formatDateText(record.applied_at),
+                  fontMonospace: true,
+                  xl: 3,
+                },
+              ]
+            : []),
+        ],
+      },
+      {
+        title: 'Increment & Financial Details',
+        titleIcon: 'solar:wallet-money-broken',
+        collapsible: true,
+        defaultCollapsed: false,
+        fields: [
+          {
+            label: 'Current Base Salary',
+            value: formatCurrency(currentBaseSalary),
+            type: 'code',
+            xl: 3,
+          },
+          {
+            label: 'Increment Percentage',
+            value: `+${incrementPct.toFixed(2)}%`,
+            type: 'badge',
+            badgeBg: 'success',
+            xl: 3,
+          },
+          {
+            label: 'Monthly Adjustment Amount',
+            value: `+${formatCurrency(incrementAmt)}`,
+            xl: 3,
+          },
+          {
+            label: 'Proposed Final Salary',
+            value: formatCurrency(finalSalary),
+            type: 'code',
+            xl: 3,
+          },
+          {
+            label: 'Effective Start Date',
+            value: record?.effective_from ? formatDateText(record.effective_from) : '—',
+            type: 'date',
+            xl: 6,
+          },
+          {
+            label: 'Effective End Date',
+            value: record?.effective_to ? formatDateText(record.effective_to) : 'Ongoing duration',
+            xl: 6,
+          },
+          {
+            label: 'Request Remarks / Rationale',
+            value: record?.remarks || 'No remarks provided.',
+            xl: 12,
+          },
+        ],
+      },
+    ];
+  },
+};
+
+export default EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG;

@@ -1,4 +1,7 @@
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { DETAILS_ACTIONS } from '@/core';
+
+const { EDIT, SUBMIT, CANCEL, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
 
 /**
  * Module Configuration: My Salary Increment Requests
@@ -14,6 +17,11 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG = defineModuleConfig(
       param: 'search',
       placeholder: 'Search increment requests...',
     },
+    requireCompany: false,
+    createLabel: 'New Increment Request',
+    headerActions: ['create', 'modelHistory'],
+    listActions: ['view', 'history'],
+    detailsActions: [EDIT, SUBMIT, CANCEL, DETAIL_HISTORY],
   }
 );
 

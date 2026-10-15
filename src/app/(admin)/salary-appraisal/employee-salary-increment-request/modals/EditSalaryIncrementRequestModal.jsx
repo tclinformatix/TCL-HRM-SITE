@@ -287,6 +287,7 @@ export default function EditSalaryIncrementRequestModal({
             companyId={activeCompanyId}
             dependencies={{ locationId: selectedLocation }}
             disabled={!selectedLocation}
+            disabledPlaceholder="Select Location first..."
             initialOption={
               record?.final_department_details
                 ? {

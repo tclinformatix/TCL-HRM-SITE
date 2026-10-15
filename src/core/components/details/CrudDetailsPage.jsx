@@ -105,13 +105,17 @@ export default function CrudDetailsPage({
   });
 
   // Standard Edit Submission Handler
-  const handleEditSubmit = async (formData) => {
+  const handleEditSubmit = async (formDataOrId, maybeData) => {
+    const payload = maybeData !== undefined ? maybeData : formDataOrId;
+    const targetId = (maybeData !== undefined && formDataOrId) ? formDataOrId : id;
+
     if (typeof onEditSubmit === 'function') {
-      return onEditSubmit(formData, {
+      return onEditSubmit(payload, {
         editModal,
         reload,
         record,
         setSubmitting,
+        targetId,
       });
     }
 
@@ -122,7 +126,7 @@ export default function CrudDetailsPage({
           `[CrudDetailsPage] api.update is not implemented for module "${config?.featureName || 'unknown'}".`
         );
       }
-      await api.update(id, formData);
+      await api.update(targetId, payload);
       showToast(`${config?.modelName || 'Record'} updated successfully.`, 'success');
       editModal.hide();
       if (typeof onUpdateSuccess === 'function') {
