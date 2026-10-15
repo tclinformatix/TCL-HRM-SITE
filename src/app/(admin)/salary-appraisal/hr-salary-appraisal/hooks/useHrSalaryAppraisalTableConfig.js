@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { AppBadge, formatDateText, formatCurrency } from '@/core';
+import { AppBadge, StatusBadge, formatDateText, formatCurrency } from '@/core';
+
 
 /**
  * Table configuration hook for Employee Salary Appraisal Management list view.
@@ -140,18 +141,16 @@ export const useHrSalaryAppraisalTableConfig = () => {
                 align: 'center',
                 headerClassName: 'text-center',
                 className: 'text-center',
-                render: (value) => (
-                    <AppBadge
-                        variant={value ? 'success' : 'secondary'}
-                        size="sm"
-                    >
-                        {value ? 'Applied' : 'Scheduled'}
-                    </AppBadge>
+                render: (value, row) => (
+                    <StatusBadge
+                        value={value !== undefined ? (value ? 'applied' : 'scheduled') : (row?.auto_created_approval_status || row?.status)}
+                    />
                 ),
             },
         ],
         []
     );
+
 
     const actions = useMemo(() => ['view', 'history'], []);
 

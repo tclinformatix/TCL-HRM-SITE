@@ -156,12 +156,9 @@ export const buildAutomatedSalaryAppraisalTableConfig = () => {
       headerClassName: 'text-center',
       className: 'text-center',
       render: (value) => (
-        <AppBadge
-          variant={value ? 'primary' : 'secondary'}
-          size="sm"
-        >
-          {value ? 'Applied' : 'Pending'}
-        </AppBadge>
+        <StatusBadge
+          value={value ? 'applied' : 'pending_application'}
+        />
       ),
     },
     {

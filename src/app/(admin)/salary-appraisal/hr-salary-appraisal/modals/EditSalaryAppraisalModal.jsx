@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo } from 'react';
-import { Row, Col, Badge } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { CrudModal } from '@/components/crud/CrudModal';
-import { zodResolver } from '@/core';
-import StatusBadge from '@/components/ui/StatusBadge';
+import { zodResolver, AppBadge, StatusBadge } from '@/core';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+
 import {
   RHFDropdown,
   RHFPercentInput,
@@ -231,14 +231,14 @@ export default function EditSalaryAppraisalModal({
               </div>
               <div className="text-center">
                 <span className="text-muted fs-11 d-block">Adjustment Rate</span>
-                <Badge
-                  bg={isIncrement ? 'success' : 'danger'}
-                  className={`fs-12 fw-semibold px-2 ${
-                    isIncrement ? 'badge-soft-success' : 'badge-soft-danger'
-                  }`}
+                <AppBadge
+                  variant={isIncrement ? 'success' : 'danger'}
+                  size="md"
+                  className="fw-semibold px-2"
                 >
                   {watchedChangeBy ? `${isIncrement ? '+' : '-'}${watchedChangeBy}%` : '0.00%'}
-                </Badge>
+                </AppBadge>
+
               </div>
               <div className="text-center">
                 <span className="text-muted fs-11 d-block">Delta Amount</span>

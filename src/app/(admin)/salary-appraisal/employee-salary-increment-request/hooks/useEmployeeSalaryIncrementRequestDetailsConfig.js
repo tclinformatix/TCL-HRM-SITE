@@ -48,9 +48,9 @@ export const buildEmployeeSalaryIncrementRequestDetailsSections = (details = {})
       fields: [
         {
           label: 'Status',
-          value: details?.status_display || details?.status,
-          type: 'badge',
-          badgeBg: 'info',
+          value: details?.status,
+          status_display: details?.status_display,
+          type: 'status',
         },
         {
           label: 'Origin / Submitter',
@@ -58,9 +58,9 @@ export const buildEmployeeSalaryIncrementRequestDetailsSections = (details = {})
         },
         {
           label: 'Application State',
-          value: details?.is_applied ? 'Applied to Payroll' : 'Pending Payroll Application',
-          type: 'badge',
-          badgeBg: details?.is_applied ? 'success' : 'secondary',
+          value: details?.is_applied ? 'applied' : 'pending_application',
+          status_display: details?.is_applied ? 'Applied to Payroll' : 'Pending Payroll Application',
+          type: 'status',
         },
         ...(details?.is_applied && details?.applied_at
           ? [

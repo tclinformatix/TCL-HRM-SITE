@@ -95,8 +95,7 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
         {
           label: 'Employee Status',
           value: emp.employee_status || 'Active',
-          type: 'badge',
-          badgeBg: emp.employee_status === 'Active' ? 'success' : 'secondary',
+          type: 'status',
         },
       ],
     },
@@ -110,20 +109,14 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
         {
           label: 'Approval Status',
           value: details?.auto_created_approval_status || 'Pending',
-          type: 'badge',
-          badgeBg:
-            details?.auto_created_approval_status === 'Approved'
-              ? 'success'
-              : details?.auto_created_approval_status === 'Rejected'
-              ? 'danger'
-              : 'warning',
+          type: 'status',
         },
         {
           label: 'Applied Status',
           value: details?.is_applied ? 'Applied' : 'Pending Application',
-          type: 'badge',
-          badgeBg: details?.is_applied ? 'success' : 'secondary',
+          type: 'status',
         },
+
         {
           label: 'Effective From',
           value: details?.effective_from ? formatDateText(details.effective_from) : '—',

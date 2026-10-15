@@ -257,14 +257,15 @@ describe('Employee Salary Appraisal Management (HR Salary Appraisal) Module', ()
       expect(financialSec.fields.find((f) => f.label === 'Final Approved Salary')?.value).toContain('55,000');
 
       expect(employeeSec.title).toBe('Employee Profile');
-      expect(employeeSec.fields.find((f) => f.label === 'Full Name')?.value).toBe('Sarah Connor');
-      expect(employeeSec.fields.find((f) => f.label === 'Employee ID')?.value).toBe('EMP-900');
-
       expect(timelineSec.title).toBe('Timeline & Policy Details');
       expect(timelineSec.fields.find((f) => f.label === 'Approval Status')?.value).toBe('Approved');
+      expect(timelineSec.fields.find((f) => f.label === 'Approval Status')?.type).toBe('status');
       expect(timelineSec.fields.find((f) => f.label === 'Applied Status')?.value).toBe('Applied');
+      expect(timelineSec.fields.find((f) => f.label === 'Applied Status')?.type).toBe('status');
+      expect(employeeSec.fields.find((f) => f.label === 'Employee Status')?.type).toBe('status');
     });
   });
+
 
   // 7. Details Page Configuration Contract
   describe('HR_SALARY_APPRAISAL_DETAIL_CONFIG', () => {

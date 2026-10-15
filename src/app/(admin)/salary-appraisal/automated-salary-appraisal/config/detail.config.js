@@ -87,8 +87,8 @@ export const AUTOMATED_SALARY_APPRAISAL_DETAIL_CONFIG = {
           {
             label: 'Applied Status',
             value: record.is_applied ? 'Applied' : 'Pending',
-            type: 'badge',
-            badgeBg: record.is_applied ? 'success' : 'secondary',
+            variant: record.is_applied ? 'success' : 'secondary',
+            type: 'status',
             xl: 2,
           },
         ],
@@ -140,13 +140,7 @@ export const AUTOMATED_SALARY_APPRAISAL_DETAIL_CONFIG = {
           {
             label: 'Approval Status',
             value: record.auto_created_approval_status,
-            type: 'badge',
-            badgeBg:
-              record.auto_created_approval_status === 'Approved'
-                ? 'success'
-                : record.auto_created_approval_status === 'Rejected'
-                ? 'danger'
-                : 'warning',
+            type: 'status',
           },
           {
             label: 'Effective From',

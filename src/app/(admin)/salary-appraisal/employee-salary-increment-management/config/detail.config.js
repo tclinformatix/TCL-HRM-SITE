@@ -47,8 +47,7 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
         {
           label: 'Employee Status',
           value: emp.employee_status || 'Active',
-          type: 'badge',
-          badgeBg: emp.employee_status === 'Active' ? 'success' : 'secondary',
+          type: 'status',
         },
       ],
     },
@@ -62,21 +61,21 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
         {
           label: 'Status',
           value: details?.status_display || details?.status,
-          type: 'badge',
-          badgeBg:
+          variant:
             details?.status === 'approved'
               ? 'success'
               : details?.status === 'cancelled' || details?.status === 'rejected'
               ? 'danger'
               : 'info',
+          type: 'status',
         },
         {
           label: 'Applied Status',
           value: details?.is_applied
             ? `Applied ${details?.applied_at ? `on ${formatDateText(details.applied_at)}` : ''}`
             : 'Pending Application',
-          type: 'badge',
-          badgeBg: details?.is_applied ? 'success' : 'secondary',
+          variant: details?.is_applied ? 'success' : 'secondary',
+          type: 'status',
         },
         {
           label: 'Effective From',

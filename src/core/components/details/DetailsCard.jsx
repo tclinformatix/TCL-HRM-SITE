@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Card, CardBody, CardHeader, Col, Row, Form, Badge, Collapse } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, Col, Row, Form, Collapse } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
 import StatusBadge from '@/components/ui/StatusBadge';
+import AppBadge from '@/components/ui/AppBadge';
 import DocumentDownloadButton from '@/components/ui/DocumentDownloadButton';
 
 /**
@@ -14,7 +15,7 @@ import DocumentDownloadButton from '@/components/ui/DocumentDownloadButton';
  * - 'currency': formatted with formatCurrency (৳)
  * - 'code': monospace font
  * - 'status': rendered with StatusBadge
- * - 'badge': soft pill badge
+ * - 'badge': soft AppBadge
  * - 'textBlock': pre-wrapped multiline text block
  * - 'download': interactive DocumentDownloadButton
  */
@@ -22,6 +23,8 @@ export const DetailsField = ({
   label,
   value,
   type,
+  status_display,
+  variant,
   xl = 3,
   lg = 4,
   md,
@@ -31,7 +34,7 @@ export const DetailsField = ({
   fwSemibold = true,
   className = '',
   badgeBg = 'info',
-  badgeClass = 'badge-soft-info fs-11 fw-medium px-2 py-0.5 rounded-pill',
+  badgeClass = '',
   fileName,
   buttonLabel,
   placeholder,
@@ -54,14 +57,15 @@ export const DetailsField = ({
       case 'currency':
         return formatCurrency(value);
       case 'status':
-        return <StatusBadge value={value} />;
+        return <StatusBadge value={value} status_display={status_display} variant={variant} />;
       case 'badge':
         return (
-          <Badge bg={badgeBg} className={badgeClass}>
+          <AppBadge variant={badgeBg || 'primary'} size="sm" className={badgeClass || ''}>
             {value}
-          </Badge>
+          </AppBadge>
         );
       case 'textBlock':
+
         return (
           <div style={{ whiteSpace: 'pre-wrap', lineHeight: '1.6' }} className="text-body fs-13">
             {value}
@@ -185,6 +189,8 @@ export const DetailsCard = ({
                 label={f.label}
                 value={f.value}
                 type={f.type}
+                status_display={f.status_display || f.statusDisplay}
+                variant={f.variant || f.statusVariant}
                 xl={f.xl}
                 lg={f.lg}
                 md={f.md}
@@ -199,6 +205,7 @@ export const DetailsCard = ({
                 buttonLabel={f.buttonLabel}
                 placeholder={f.placeholder}
               >
+
                 {f.render ? f.render(f.value, f) : f.children}
               </DetailsField>
             ))

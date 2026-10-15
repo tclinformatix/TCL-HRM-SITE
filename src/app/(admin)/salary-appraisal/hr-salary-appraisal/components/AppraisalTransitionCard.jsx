@@ -2,7 +2,8 @@
 
 import React from 'react';
 import PropTypes from 'prop-types';
-import { Badge, Card, Col, Table } from 'react-bootstrap';
+import { Card, Col, Table } from 'react-bootstrap';
+import { AppBadge } from '@/core';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 
@@ -92,9 +93,9 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
                 </td>
                 <td className="text-center">
                   {isDesigChanged ? (
-                    <Badge bg="info-subtle" className="text-info fs-11">
+                    <AppBadge variant="info" size="sm">
                       Promoted
-                    </Badge>
+                    </AppBadge>
                   ) : (
                     <span className="text-muted fs-12">—</span>
                   )}
@@ -110,9 +111,9 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
                 </td>
                 <td className="text-center">
                   {isStructureChanged ? (
-                    <Badge bg="warning-subtle" className="text-warning fs-11">
+                    <AppBadge variant="warning" size="sm">
                       Revised
-                    </Badge>
+                    </AppBadge>
                   ) : (
                     <span className="text-muted fs-12">—</span>
                   )}
@@ -128,9 +129,9 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
                 </td>
                 <td className="text-center">
                   {isLocationChanged ? (
-                    <Badge bg="primary-subtle" className="text-primary fs-11">
+                    <AppBadge variant="primary" size="sm">
                       Transferred
-                    </Badge>
+                    </AppBadge>
                   ) : (
                     <span className="text-muted fs-12">—</span>
                   )}
@@ -146,9 +147,9 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
                 </td>
                 <td className="text-center">
                   {isDeptChanged ? (
-                    <Badge bg="info-subtle" className="text-info fs-11">
+                    <AppBadge variant="info" size="sm">
                       Reassigned
-                    </Badge>
+                    </AppBadge>
                   ) : (
                     <span className="text-muted fs-12">—</span>
                   )}
@@ -165,17 +166,19 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
                   {formatCurrency(details?.final_salary)}
                 </td>
                 <td className="text-center">
-                  <Badge
-                    bg={isIncrement ? 'success-subtle' : 'danger-subtle'}
-                    className={`${isIncrement ? 'text-success' : 'text-danger'} fs-11 font-monospace`}
+                  <AppBadge
+                    variant={isIncrement ? 'success' : 'danger'}
+                    size="sm"
+                    className="font-monospace"
                   >
                     {isIncrement ? '+' : isDecrement ? '-' : ''}
                     {parseFloat(details?.change_by || 0).toFixed(2)}%
-                  </Badge>
+                  </AppBadge>
                 </td>
               </tr>
             </tbody>
           </Table>
+
         </div>
       </Card.Body>
     </Card>

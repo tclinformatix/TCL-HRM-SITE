@@ -23,12 +23,9 @@ export const useSalaryIncrementManagementTableConfig = () => {
                                     {fullName}
                                 </span>
                                 {status && (
-                                    <AppBadge
-                                        variant={status === 'Active' ? 'success' : 'secondary'}
-                                        size="sm"
-                                    >
-                                        {status}
-                                    </AppBadge>
+                                    <StatusBadge
+                                        value={status}
+                                    />
                                 )}
                             </div>
                             {employeeId && (
@@ -125,12 +122,9 @@ export const useSalaryIncrementManagementTableConfig = () => {
                 headerClassName: 'text-center',
                 className: 'text-center',
                 render: (val) => (
-                    <AppBadge
-                        variant={val ? 'success' : 'secondary'}
-                        size="sm"
-                    >
-                        {val ? 'Applied' : 'Pending'}
-                    </AppBadge>
+                    <StatusBadge
+                        value={val ? 'applied' : 'pending_application'}
+                    />
                 ),
             },
             {

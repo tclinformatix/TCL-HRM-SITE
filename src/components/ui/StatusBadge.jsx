@@ -83,6 +83,7 @@ const STATUS_VARIANTS = {
   submitted: 'success',
   approved: 'success',
   recovered: 'success',
+  applied: 'success',
   // Emergency Advance & Early Payouts
   not_migrated: 'warning',
   migrated: 'info',
@@ -116,6 +117,8 @@ const STATUS_VARIANTS = {
   matched: 'success',
 
   // Info / Light Progress
+  scheduled: 'info',
+  pending_application: 'warning',
   fixed: 'info',
   calculated: 'primary',
   resolved: 'info',
@@ -123,6 +126,7 @@ const STATUS_VARIANTS = {
   deposited: 'info',
   acknowledged: 'info',
   partially_received: 'info',
+
   partially_billed: 'info',
   rfq: 'info',
   viewed: 'info',
@@ -219,8 +223,12 @@ const CUSTOM_LABELS = {
   partially_matched: 'Partially Matched',
   exception: 'Exception',
   ignored: 'Ignored',
+  applied: 'Applied',
+  scheduled: 'Scheduled',
+  pending_application: 'Pending Application',
   // Bulk upload job stages
   parsing: 'Reading File',
+
   validating: 'Checking Rows',
   validated: 'Checked — Awaiting Import',
   committing: 'Importing',

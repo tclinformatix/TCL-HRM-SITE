@@ -106,9 +106,9 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG = {
           },
           {
             label: 'Payroll Application State',
-            value: record?.is_applied ? 'Applied to Payroll' : 'Pending Payroll Application',
-            type: 'badge',
-            badgeBg: record?.is_applied ? 'success' : 'secondary',
+            value: record?.is_applied ? 'applied' : 'pending_application',
+            status_display: record?.is_applied ? 'Applied to Payroll' : 'Pending Payroll Application',
+            type: 'status',
             xl: 3,
           },
           {
