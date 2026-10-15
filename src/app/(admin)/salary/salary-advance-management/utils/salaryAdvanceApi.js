@@ -32,23 +32,19 @@ export const salaryAdvanceApi = {
         return handleApiError(response);
     },
 
-    /**
-     * Not-migrated Emergency Advance records the create modal can import.
-     * Importing one sends `source_emergency_record` with the create payload.
-     */
-    getImportableEmergencyRecords: async ({ companyId, employeeId, search, page = 1, pageSize = 50 } = {}) => {
+    /** The basic-salary / projected-net-pay caps for `employeeId` against a period. */
+    getAdvanceHeadroom: async ({ employeeId, recoveryStartPeriod, excludeAdvance } = {}) => {
         const queryParams = new URLSearchParams();
-        if (companyId) queryParams.append('company_id', companyId);
-        if (employeeId) queryParams.append('employee_id', employeeId);
-        if (search) queryParams.append('search', search);
-        queryParams.append('page', page);
-        queryParams.append('page_size', pageSize);
+        queryParams.append('employee', employeeId);
+        queryParams.append('recovery_start_period', recoveryStartPeriod);
+        if (excludeAdvance) queryParams.append('exclude_advance', excludeAdvance);
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/importable-emergency-records/?${queryParams.toString()}`,
+            `${API_BASE_URL}/api/service_payroll/salary-advances/advance-headroom/?${queryParams.toString()}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
     },
+
 
     get: async ({ companyId, company_id, status, employeeId, employee_id, pay_period_id, start_date, end_date, startDate, endDate, search, page = 1, pageSize = 10 }) => {
         const queryParams = new URLSearchParams();

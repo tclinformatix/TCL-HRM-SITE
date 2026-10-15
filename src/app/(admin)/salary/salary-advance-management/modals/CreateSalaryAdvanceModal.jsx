@@ -1,15 +1,15 @@
 
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Form, InputGroup, Alert } from 'react-bootstrap';
+import { Row, Col, Form, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import EarlyPayoutEligibleNotice from '@/components/payroll/EarlyPayoutEligibleNotice';
-import ImportEmergencyRecordPicker from '../components/ImportEmergencyRecordPicker';
+import AdvanceFormLayout, { AdvanceLimitAside } from '@/components/payroll/advance/AdvanceFormLayout';
+import AdvanceAmountField from '@/components/payroll/advance/AdvanceAmountField';
+import useAdvanceHeadroom from '@/components/payroll/advance/useAdvanceHeadroom';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import { formatCurrency } from '@/utils/numberFormatter';
 
 const CreateSalaryAdvanceModal = ({
     show,
@@ -25,15 +25,11 @@ const CreateSalaryAdvanceModal = ({
         advance_amount: '',
         advance_date: new Date().toISOString().split('T')[0],
         recovery_start_period: '',
-        recovery_installments: 1,
         reason: '',
         remarks: ''
     });
 
     const [showValidationErrors, setShowValidationErrors] = useState(false);
-    // Importing a Not Migrated record from Emergency Advance & Early Payouts.
-    const [importMode, setImportMode] = useState(false);
-    const [sourceRecord, setSourceRecord] = useState(null);
 
     const today = new Date().toISOString().split('T')[0];
 
@@ -45,19 +41,13 @@ const CreateSalaryAdvanceModal = ({
                 errors.advance_amount = 'Advance amount must be greater than zero.';
             }
         }
-        if (formData.recovery_installments) {
-            const inst = parseInt(formData.recovery_installments);
-            if (isNaN(inst) || inst <= 0) {
-                errors.recovery_installments = 'Recovery installments must be greater than zero.';
-            }
-        }
         if (formData.advance_date) {
             if (new Date(formData.advance_date) > new Date(today)) {
                 errors.advance_date = 'Advance date cannot be in the future.';
             }
         }
         return errors;
-    }, [formData.advance_amount, formData.recovery_installments, formData.advance_date, today]);
+    }, [formData.advance_amount, formData.advance_date, today]);
 
     const requiredErrors = useMemo(() => {
         const errors = {};
@@ -65,10 +55,9 @@ const CreateSalaryAdvanceModal = ({
         if (!formData.advance_amount) errors.advance_amount = 'Advance amount is required.';
         if (!formData.advance_date) errors.advance_date = 'Advance date is required.';
         if (!formData.recovery_start_period) errors.recovery_start_period = 'Recovery start period is required.';
-        if (!formData.recovery_installments) errors.recovery_installments = 'Recovery installments is required.';
         if (!formData.reason || !formData.reason.trim()) errors.reason = 'Reason is required.';
         return errors;
-    }, [formData.employee, formData.advance_amount, formData.advance_date, formData.recovery_start_period, formData.recovery_installments, formData.reason]);
+    }, [formData.employee, formData.advance_amount, formData.advance_date, formData.recovery_start_period, formData.reason]);
 
     const validationErrors = useMemo(() => {
         return { ...requiredErrors, ...constraintErrors };
@@ -124,10 +113,24 @@ const CreateSalaryAdvanceModal = ({
     );
     const approvedPayrollRunId = formData.employee ? selectedPeriod?.approved_payroll_run_id : null;
 
+    // Repaid in full from the chosen period's salary: the employee's basic salary less
+    // what they owe on advances, and that period's projected net pay, cap the amount.
+    const headroomState = useAdvanceHeadroom({
+        fetcher: ({ employee, period }) => salaryAdvanceApi.getAdvanceHeadroom({
+            employeeId: employee, recoveryStartPeriod: period,
+        }),
+        params: { employee: formData.employee, period: formData.recovery_start_period },
+        enabled: show && Boolean(formData.employee && formData.recovery_start_period),
+    });
+    const headroom = headroomState.data?.headroom;
+    const maxRequestable = headroom ? Number(headroom.max_requestable) : null;
+    const overCap = maxRequestable !== null && Number(formData.advance_amount || 0) > maxRequestable;
+    const periodBlocked = Boolean(headroomState.data) && !headroom;
+
     const buildEarlyPayoutHref = () => {
         const params = new URLSearchParams();
         if (preselectedCompany) params.set('company', preselectedCompany);
-        params.set('early_payout_run', approvedPayrollRunId);
+        params.set('early_payout_run', approvedPayrollRunId || headroomState.data?.projection?.payroll_run?.id || '');
         params.set('early_payout_employee', formData.employee);
         if (formData.reason?.trim()) params.set('early_payout_reason', formData.reason.trim());
         if (formData.remarks?.trim()) params.set('early_payout_remarks', formData.remarks.trim());
@@ -142,39 +145,12 @@ const CreateSalaryAdvanceModal = ({
                 advance_amount: '',
                 advance_date: new Date().toISOString().split('T')[0],
                 recovery_start_period: '',
-                recovery_installments: 1,
                 reason: '',
                 remarks: ''
             });
             setShowValidationErrors(false);
-            setImportMode(false);
-            setSourceRecord(null);
         }
     }, [show, handleClearFilters]);
-
-    // Fill the form from the picked record: same employee, amount and pay period,
-    // recovered in one installment unless changed.
-    const handleImportSelect = (record) => {
-        setSourceRecord(record);
-        if (!record) return;
-        setFormData(prev => ({
-            ...prev,
-            employee: String(record.employee_id),
-            advance_amount: String(record.amount),
-            recovery_start_period: String(record.pay_period),
-            recovery_installments: 1,
-            reason: record.reason || prev.reason,
-            remarks: record.remarks || prev.remarks,
-        }));
-        handleFilterChange('employee_id', String(record.employee_id));
-        handleFilterChange('pay_period_id', String(record.pay_period));
-    };
-
-    const handleImportToggle = (e) => {
-        const on = e.target.checked;
-        setImportMode(on);
-        if (!on) setSourceRecord(null);
-    };
 
     const handleFormChange = (e) => {
         const { name, value } = e.target;
@@ -202,20 +178,9 @@ const CreateSalaryAdvanceModal = ({
         handleFilterChange('employee_id', e.target.value);
     };
 
-    const calculateInstallmentAmount = () => {
-        if (formData.advance_amount && formData.recovery_installments) {
-            const amt = parseFloat(formData.advance_amount);
-            const inst = parseInt(formData.recovery_installments);
-            if (!isNaN(amt) && !isNaN(inst) && inst > 0) {
-                return (amt / inst).toFixed(2);
-            }
-        }
-        return '0.00';
-    };
-
     const handleSubmit = (e) => {
         if (e && e.preventDefault) e.preventDefault();
-        if (approvedPayrollRunId) return;
+        if (approvedPayrollRunId || periodBlocked || overCap) return;
         setShowValidationErrors(true);
         if (Object.keys(validationErrors).length > 0) return;
 
@@ -223,19 +188,18 @@ const CreateSalaryAdvanceModal = ({
             employee: formData.employee,
             advance_amount: parseFloat(formData.advance_amount),
             advance_date: formData.advance_date,
-            recovery_installments: parseInt(formData.recovery_installments),
+            recovery_installments: 1,
             recovery_start_period: String(formData.recovery_start_period),
             reason: formData.reason,
             remarks: formData.remarks || ''
         };
-        if (sourceRecord) payload.source_emergency_record = sourceRecord.id;
         onSubmit(payload);
     };
 
-    const isSubmitDisabled = submitting || Boolean(approvedPayrollRunId);
+    const isSubmitDisabled = submitting || Boolean(approvedPayrollRunId) || periodBlocked
+        || overCap || headroomState.loading;
 
     const amountError = constraintErrors.advance_amount || (showValidationErrors ? requiredErrors.advance_amount : null);
-    const installmentsError = constraintErrors.recovery_installments || (showValidationErrors ? requiredErrors.recovery_installments : null);
     const advanceDateError = constraintErrors.advance_date || (showValidationErrors ? requiredErrors.advance_date : null);
 
     return (
@@ -243,13 +207,26 @@ const CreateSalaryAdvanceModal = ({
             show={show}
             onHide={onHide}
             title="Create Salary Advance"
-            size={importMode ? 'xl' : 'lg'}
+            size="xl"
             onSubmit={handleSubmit}
             submitLabel={submitting ? "Creating..." : "Create Salary Advance"}
             submitting={submitting}
             submitDisabled={isSubmitDisabled}
         >
             <Form onSubmit={handleSubmit}>
+                <AdvanceFormLayout
+                    aside={(
+                        <AdvanceLimitAside
+                            ready={Boolean(formData.employee && formData.recovery_start_period)}
+                            prompt="Choose the employee and the pay period the advance is repaid from to see how much they can take."
+                            headroomState={headroomState}
+                            amount={formData.advance_amount}
+                            periodName={selectedPeriod?.period_name}
+                            approvedPayrollRunId={approvedPayrollRunId}
+                            earlyPayoutHref={buildEarlyPayoutHref()}
+                            subject="This employee is"
+                        />
+                    )}>
                 <Row className="g-3">
                     {companies.length > 0 && (
                         <Col md={12}>
@@ -265,32 +242,6 @@ const CreateSalaryAdvanceModal = ({
                     )}
 
                     <Col md={12}>
-                        <Form.Check
-                            type="switch"
-                            id="import-emergency-advance"
-                            label="Import from Emergency Advance & Early Payouts"
-                            checked={importMode}
-                            onChange={handleImportToggle}
-                        />
-                        {importMode && (
-                            <div className="mt-2">
-                                <ImportEmergencyRecordPicker
-                                    companyId={preselectedCompany}
-                                    selectedId={sourceRecord?.id}
-                                    onSelect={handleImportSelect}
-                                />
-                                {sourceRecord && (
-                                    <div className="fs-13 text-muted mt-2">
-                                        Importing emergency advance #{sourceRecord.id} for {sourceRecord.employee_name},{' '}
-                                        {sourceRecord.pay_period_name}. It is marked <strong>Migrated</strong> once this
-                                        advance is created.
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </Col>
-
-                    <Col md={12}>
                         <Form.Group className="mb-3">
                             <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
                             <UniversalSearchableDropdown
@@ -301,12 +252,6 @@ const CreateSalaryAdvanceModal = ({
                                 placeholder="Search & Select Employee..."
                                 name="employee"
                                 showIcon={false}
-                                // An imported record fixes the employee: the server refuses a mismatch.
-                                disabled={Boolean(sourceRecord)}
-                                initialOption={sourceRecord ? {
-                                    value: String(sourceRecord.employee_id),
-                                    label: `${sourceRecord.employee_name} (${sourceRecord.employee_id})`,
-                                } : null}
                                 isInvalid={!!formErrors.employee || (showValidationErrors && !!validationErrors.employee)}
                                 hasMore={employeeField?.hasMore}
                                 nextUrl={employeeField?.nextUrl}
@@ -326,27 +271,31 @@ const CreateSalaryAdvanceModal = ({
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label>Advance Amount <span className="text-danger">*</span></Form.Label>
-                            <InputGroup>
-                                <InputGroup.Text>৳</InputGroup.Text>
-                                <Form.Control
-                                    type="number"
-                                    step="0.01"
-                                    name="advance_amount"
-                                    value={formData.advance_amount}
-                                    onChange={handleFormChange}
-                                    required
-                                    isInvalid={!!formErrors.advance_amount || !!amountError}
-                                />
-                            </InputGroup>
-                            {amountError && (
-                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
-                                    {amountError}
-                                </Form.Control.Feedback>
+                            <Form.Label>Repaid From (Pay Period) <span className="text-danger">*</span></Form.Label>
+                            <UniversalSearchableDropdown
+                                options={payPeriodField?.options || []}
+                                value={formData.recovery_start_period}
+                                onChange={(e) => {
+                                    setFormData(prev => ({
+                                        ...prev,
+                                        recovery_start_period: e.target.value
+                                    }));
+                                    handleFilterChange('pay_period_id', e.target.value);
+                                }}
+                                placeholder={payPeriodField?.loading ? "Loading Pay Periods..." : "Select Pay Period"}
+                                name="recovery_start_period"
+                                showIcon={false}
+                                disabled={payPeriodField?.loading}
+                                isInvalid={!!formErrors.recovery_start_period || (showValidationErrors && !!validationErrors.recovery_start_period)}
+                            />
+                            {showValidationErrors && validationErrors.recovery_start_period && (
+                                <div className="text-danger mt-1 small fw-semibold">
+                                    {validationErrors.recovery_start_period}
+                                </div>
                             )}
-                            {formErrors.advance_amount && (
+                            {formErrors.recovery_start_period && (
                                 <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.advance_amount[0]}</small>
+                                    <small>{formErrors.recovery_start_period[0]}</small>
                                 </Alert>
                             )}
                         </Form.Group>
@@ -376,102 +325,24 @@ const CreateSalaryAdvanceModal = ({
                         </Form.Group>
                     </Col>
 
-                    <Col md={6}>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Recovery Start Period <span className="text-danger">*</span></Form.Label>
-                            <UniversalSearchableDropdown
-                                options={payPeriodField?.options || []}
-                                value={formData.recovery_start_period}
-                                onChange={(e) => {
-                                    setFormData(prev => ({
-                                        ...prev,
-                                        recovery_start_period: e.target.value
-                                    }));
-                                    handleFilterChange('pay_period_id', e.target.value);
-                                }}
-                                placeholder={payPeriodField?.loading ? "Loading Pay Periods..." : "Select Pay Period"}
-                                name="recovery_start_period"
-                                showIcon={false}
-                                initialOption={sourceRecord && String(sourceRecord.pay_period) === String(formData.recovery_start_period) ? {
-                                    value: String(sourceRecord.pay_period),
-                                    label: sourceRecord.pay_period_name,
-                                } : null}
-                                disabled={payPeriodField?.loading}
-                                isInvalid={!!formErrors.recovery_start_period || (showValidationErrors && !!validationErrors.recovery_start_period)}
-                            />
-                            {showValidationErrors && validationErrors.recovery_start_period && (
-                                <div className="text-danger mt-1 small fw-semibold">
-                                    {validationErrors.recovery_start_period}
-                                </div>
-                            )}
-                            {formErrors.recovery_start_period && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.recovery_start_period[0]}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
+                    <Col md={12}>
+                        <AdvanceAmountField
+                            value={formData.advance_amount}
+                            onChange={handleFormChange}
+                            maxRequestable={maxRequestable}
+                            bindingConstraint={headroom?.binding_constraint}
+                            error={amountError}
+                            serverError={formErrors.advance_amount}
+                            disabled={Boolean(approvedPayrollRunId) || periodBlocked}
+                        />
                     </Col>
-
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Recovery Installments <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="number"
-                                min="1"
-                                name="recovery_installments"
-                                value={formData.recovery_installments}
-                                onChange={handleFormChange}
-                                required
-                                isInvalid={!!formErrors.recovery_installments || !!installmentsError}
-                            />
-                            {installmentsError && (
-                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
-                                    {installmentsError}
-                                </Form.Control.Feedback>
-                            )}
-                            {formErrors.recovery_installments && (
-                                <Alert variant="danger" className="py-2 mt-2">
-                                    <small>{formErrors.recovery_installments[0]}</small>
-                                </Alert>
-                            )}
-                        </Form.Group>
-                    </Col>
-
-                    {approvedPayrollRunId && (
-                        <Col md={12}>
-                            <EarlyPayoutEligibleNotice
-                                periodName={selectedPeriod?.period_name}
-                                href={buildEarlyPayoutHref()}
-                                subject="This employee is"
-                            />
-                        </Col>
-                    )}
-
-                    {formData.advance_amount && formData.recovery_installments && !validationErrors.advance_amount && !validationErrors.recovery_installments && (
-                        <Col md={12}>
-                            <Alert variant="info" className="mb-0 py-2">
-                                <Row className="align-items-center">
-                                    <Col sm={6}>
-                                        <small className="text-muted d-block">Monthly Deduction</small>
-                                        <strong className="text-danger fs-18">
-                                            {formatCurrency(calculateInstallmentAmount())}
-                                        </strong>
-                                    </Col>
-                                    <Col sm={6} className="text-sm-end">
-                                        <small className="text-muted d-block">Total Installments</small>
-                                        <strong>{formData.recovery_installments} months</strong>
-                                    </Col>
-                                </Row>
-                            </Alert>
-                        </Col>
-                    )}
 
                     <Col md={12}>
                         <Form.Group>
                             <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
                             <Form.Control
                                 as="textarea"
-                                rows={3}
+                                rows={2}
                                 name="reason"
                                 value={formData.reason}
                                 onChange={handleFormChange}
@@ -506,6 +377,7 @@ const CreateSalaryAdvanceModal = ({
                         </Form.Group>
                     </Col>
                 </Row>
+                </AdvanceFormLayout>
             </Form>
         </AppModal>
     );

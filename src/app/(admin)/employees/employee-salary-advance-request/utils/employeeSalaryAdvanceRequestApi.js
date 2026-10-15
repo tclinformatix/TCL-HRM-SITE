@@ -97,6 +97,21 @@ export const employeeSalaryAdvanceRequestApi = {
      * The whole picture for the signed-in employee in one call — see
      * employeeLoanApi.getPortfolio. Drives /salary/my-advances.
      */
+    /**
+     * The two caps on an advance against `recoveryStartPeriod` — basic salary and the
+     * period's projected net pay — with the projection they come from.
+     */
+    getAdvanceHeadroom: async ({ recoveryStartPeriod, excludeAdvance } = {}) => {
+        const queryParams = new URLSearchParams();
+        queryParams.append('recovery_start_period', recoveryStartPeriod);
+        if (excludeAdvance) queryParams.append('exclude_advance', excludeAdvance);
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-advances/employee/advance-headroom/?${queryParams.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
     getPortfolio: async () => {
         const response = await fetch(
             `${API_BASE_URL}/api/service_payroll/salary-advances/employee/my-portfolio/`,

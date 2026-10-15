@@ -5,6 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
+import { isSinglePeriod } from '@/components/payroll/advance/recoveryPlan';
 
 const Line = ({ label, children }) => (
     <div className="d-flex justify-content-between gap-2 py-1 border-bottom border-light fs-13">
@@ -33,12 +34,13 @@ const Panel = ({ icon, title, loading, empty, emptyText, children }) => (
 
 /**
  * The two side-by-side summaries shown once an employee is picked: what their last
- * salary disbursement was, and their last salary advance. Either can be empty.
+ * salary disbursement was, and their last salary advance, plus any emergency records
+ * still open for them. Either panel can be empty; they stack on phones.
  */
 const EmployeeContextPanels = ({ context, loading }) => {
     const salary = context?.last_salary_disbursement;
     const advance = context?.last_salary_advance;
-    const notMigrated = context?.not_migrated || [];
+    const openRecords = context?.open_records || [];
 
     return (
         <>
@@ -79,7 +81,9 @@ const EmployeeContextPanels = ({ context, loading }) => {
                         </Line>
                         <Line label="Recovery">
                             {advance
-                                ? `${advance.recovery_installments} × ${formatCurrency(advance.installment_amount)} from ${advance.recovery_period_name || '—'}`
+                                ? (isSinglePeriod(advance)
+                                    ? `In full from ${advance.recovery_period_name || '—'}`
+                                    : `${advance.recovery_installments} × ${formatCurrency(advance.installment_amount)} from ${advance.recovery_period_name || '—'}`)
                                 : null}
                         </Line>
                         <Line label="Recovered">{formatCurrency(advance?.total_recovered)}</Line>
@@ -91,11 +95,11 @@ const EmployeeContextPanels = ({ context, loading }) => {
                     </Panel>
                 </Col>
             </Row>
-            {!loading && notMigrated.length > 0 && (
+            {!loading && openRecords.length > 0 && (
                 <div className="fs-13 text-muted mt-2">
                     <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                    Not yet migrated for this employee:{' '}
-                    {notMigrated.map((row) => `${row.pay_period_name} (${formatCurrency(row.amount)})`).join(', ')}
+                    Still open for this employee:{' '}
+                    {openRecords.map((row) => `${row.pay_period_name} (${formatCurrency(row.amount)}, ${row.status_display.toLowerCase()})`).join(', ')}
                 </div>
             )}
         </>

@@ -30,6 +30,7 @@ import CardTabs from '@/components/ui/CardTabs';
 import useTabState from '@/hooks/useTabState';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
+import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner';
 import RunLifecycleStepper from '../components/RunLifecycleStepper';
 import { DisbursementCard, PayFlowCard, StatCard } from '../components/RunSummaryCards';
 import MoneyInsightsCard from '../components/MoneyInsightsCard';
@@ -677,6 +678,10 @@ const PayrollRunDetailsPage = () => {
                     runStatus={details?.status}
                     canRecalculate={Boolean(details?.can_recalculate)}
                     onRecalculated={() => loadDetails(true)}
+                    refreshKey={`${details?.status}-${details?.updated_at}`}
+                />
+                <EmergencyRecordsBanner
+                    payrollRunId={details?.id}
                     refreshKey={`${details?.status}-${details?.updated_at}`}
                 />
 

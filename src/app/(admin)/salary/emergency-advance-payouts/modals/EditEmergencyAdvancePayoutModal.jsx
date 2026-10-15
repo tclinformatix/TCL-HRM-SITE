@@ -5,7 +5,10 @@ import { Col, Form, InputGroup, Row } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import { formatCurrency } from '@/utils/numberFormatter';
 
-/** Edit a Not Migrated emergency advance: amount, reason and remarks. */
+/**
+ * Edit an unresolved emergency record: amount, reason and remarks. The amount is re-checked
+ * on the server against what the record's route can pay today.
+ */
 const EditEmergencyAdvancePayoutModal = ({ show, onHide, onSubmit, record, submitting = false }) => {
     const [amount, setAmount] = useState('');
     const [reason, setReason] = useState('');
@@ -31,7 +34,7 @@ const EditEmergencyAdvancePayoutModal = ({ show, onHide, onSubmit, record, submi
         <AppModal
             show={show}
             onHide={onHide}
-            title="Edit Emergency Advance"
+            title="Edit Emergency Request"
             size="lg"
             onSubmit={handleSubmit}
             submitLabel="Save Changes"
@@ -52,9 +55,10 @@ const EditEmergencyAdvancePayoutModal = ({ show, onHide, onSubmit, record, submi
                             isInvalid={amount !== '' && !(Number(amount) > 0)}
                         />
                     </InputGroup>
-                    {record?.default_amount != null && (
+                    {record?.suggested_amount != null && (
                         <div className="fs-12 text-muted mt-1">
-                            Salary structure default {formatCurrency(record.default_amount)}
+                            Up to {formatCurrency(record.suggested_amount)} when recorded
+                            {record.amount_basis_display ? ` (${record.amount_basis_display.toLowerCase()})` : ''}
                         </div>
                     )}
                 </Col>

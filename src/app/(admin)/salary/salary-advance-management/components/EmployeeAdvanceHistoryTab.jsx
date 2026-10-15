@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import StatusBadge from '@/components/ui/StatusBadge'
 import { formatCurrency } from '@/utils/numberFormatter'
 import formatDate from '@/utils/formatDate'
+import { isSinglePeriod } from '@/components/payroll/advance/recoveryPlan';
 
 /**
  * EmployeeAdvanceHistoryTab — every *other* salary advance this employee holds.
@@ -144,7 +145,9 @@ const EmployeeAdvanceHistoryTab = ({
                           Salary Advance #{advance.id}
                         </span>
                         <small className="text-muted d-block">
-                          {advance.recovery_installments} × {formatCurrency(advance.installment_amount)}
+                          {isSinglePeriod(advance)
+                            ? 'Single period'
+                            : `${advance.recovery_installments} × ${formatCurrency(advance.installment_amount)}`}
                         </small>
                       </td>
                       <td>{formatDate(advance.advance_date, '—')}</td>

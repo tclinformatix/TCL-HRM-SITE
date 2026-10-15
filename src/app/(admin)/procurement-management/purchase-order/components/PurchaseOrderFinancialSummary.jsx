@@ -92,7 +92,8 @@ const PurchaseOrderFinancialSummary = ({ record, items = [] }) => {
         <Row className="g-4 align-items-stretch">
           <Col md={12} lg={6}>
             <PoStatStrip className="mb-3">
-              <PoStat label="Grand total" value={money(t.grandTotal)} sub="Payable to supplier" tone="primary" />
+              <PoStat label="Net payable" value={money(t.grandTotal)} sub="Payable to supplier" tone="primary" />
+              <PoStat label="Subtotal after VAT" value={money(round3(t.gross - t.discount + t.vat))} sub="Taxable value + VAT" />
               <PoStat label="Input VAT" value={money(t.vat)} sub={`Effective ${formatPct(t.effectiveVatPct)} of the discounted value`} />
               <PoStat label="AIT withheld" value={money(t.ait)} sub={`Effective ${formatPct(t.effectiveAitPct)} of the discounted value`} />
             </PoStatStrip>

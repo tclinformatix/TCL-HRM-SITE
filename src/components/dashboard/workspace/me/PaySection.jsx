@@ -14,15 +14,24 @@ import { openPdfPreview } from '@/utils/openPdfPreview'
 import { showToast } from '@/utils/toast'
 import WidgetBoundary from '../WidgetBoundary'
 import { safeHref } from '@/utils/safeNavigation'
+import { AssumptionChips } from '@/components/payroll/advance/AdvanceHeadroomPanel'
+import PayPeriodTimeline, { PERIOD_STATE } from './PayPeriodTimeline'
+import PayStatementHero from './PayStatementHero'
 
 /**
  * My pay — what this period is on course to be worth, and what comes off it.
  *
- * The estimate is priced by the same functions the real payroll run uses, so it
- * cannot quietly disagree with the payslip about how much a half day costs. What
- * it does not include is stated on the card, not buried: tax, statutory
- * deductions, allowances and bonuses are all absent, and a figure labelled "your
- * pay" that silently omits tax would be worse than showing nothing.
+ * The forecast is the payroll calculation itself, run for the caller and rolled
+ * back: net pay after attendance, regular deductions (mess fooding included), tax
+ * and loan/advance recoveries. What it had to assume — pending leave counted as
+ * approved, the rest of the period worked, a mess bill not finalized yet — is
+ * listed on the card as chips, so the figure never claims more than it knows.
+ * An older response without `net` (the attendance-only estimate) still renders.
+ *
+ * Any started period can be opened from the timeline above the card. Once a
+ * period's payroll is approved or paid the response is the payslip itself
+ * (`mode: 'ACTUAL'`, same keys), and the gauge gives way to a stamped receipt
+ * of what was paid -- a paid month is a fact to show, not "nothing to forecast".
  *
  * Each attendance deduction shows the rule's own `explanation` and `formula`.
  * Those strings come from the pricing engine, which means an employee can see
@@ -38,6 +47,9 @@ const EXCLUDES_LABEL = {
   allowances: 'allowances',
   bonuses: 'bonuses',
 }
+
+/** "−1,200.00", or a plain "0.00" when nothing came off — never "−0.00". */
+const minus = (value) => (Number(value) > 0 ? `−${fmtAmount(value)}` : fmtAmount(0))
 
 const RecoveryRow = ({ row }) => (
   <div className="d-flex align-items-center gap-3 px-3 py-2 border-top">
@@ -122,8 +134,25 @@ const useStatements = (exportWidget) => {
     }
   }
 
+  // The payslip for whichever period the card is showing, when one exists.
+  const downloadFor = (payPeriodId) => {
+    const row = periods.find((item) => String(item.pay_period_id) === String(payPeriodId))
+    if (!row) return null
+    return () => {
+      try {
+        openPdfPreview({
+          path: EXPORT_PATH,
+          query: { pay_period_id: row.pay_period_id, file_format: 'pdf' },
+        })
+      } catch (error) {
+        showToast(error?.message || 'The download could not be started.', 'danger')
+      }
+    }
+  }
+
   return {
     periods,
+    downloadFor,
     chosen,
     setChosen,
     selected,
@@ -133,11 +162,24 @@ const useStatements = (exportWidget) => {
 }
 
 const PaySection = ({ widget, exportWidget, lastPay }) => {
+  // null: the server's choice, the period being worked today.
+  const [periodId, setPeriodId] = useState(null)
   const { data, status, error, isRefreshing, refetch } = useDashboardQuery({
     endpoint: widget?.endpoint || '/api/dashboard/me/pay-forecast/',
+    params: { pay_period_id: periodId },
     refreshSeconds: widget?.refresh_seconds || 300,
     refreshOnFocus: true,
   })
+
+  // The timeline outlives the request for the next period, so it does not blink away
+  // while that one loads.
+  const [timeline, setTimeline] = useState([])
+  useEffect(() => {
+    if (data?.periods) setTimeline(data.periods)
+  }, [data])
+  const selectedPeriodId = periodId ?? timeline.find((row) => row.is_selected)?.id ?? data?.pay_period?.id
+  const actual = data?.mode === 'ACTUAL'
+  const stateMeta = actual ? PERIOD_STATE[data?.statement?.state] : null
 
   const statements = useStatements(exportWidget)
   const gaugeHeight = useChartHeight(200, { narrow: 168 })
@@ -146,15 +188,33 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
   const recoveries = data?.upcoming_recoveries
   const period = data?.pay_period
 
+  const projected = data?.has_forecast && data?.net !== undefined && data?.net !== null
+  const regularRows = useMemo(
+    () => (data?.deductions || []).filter((row) => row.family === 'regular_deductions'),
+    [data],
+  )
+  const messEstimated = regularRows.some((row) => row.estimated)
+
   const breakdown = useMemo(() => {
     if (!data?.has_forecast) return []
+    if (projected) {
+      return [
+        { key: 'net', label: 'Net pay', value: Math.max(data.net, 0), color: '#10b981' },
+        { key: 'attendance', label: 'Attendance', value: data.attendance_deduction_total, color: '#f59e0b' },
+        { key: 'regular', label: 'Deductions', value: data.regular_deduction_total || 0, color: '#0ea5e9' },
+        { key: 'tax', label: 'Tax', value: data.tax?.paid || 0, color: '#64748b' },
+        { key: 'loans', label: 'Loans', value: recoveries?.loan_total || 0, color: '#ef4444' },
+        { key: 'advances', label: 'Advances', value: recoveries?.advance_total || 0, color: '#8b5cf6' },
+        { key: 'arrears', label: 'Arrears', value: data.arrears_total || 0, color: '#a855f7' },
+      ].filter((segment) => segment.key === 'net' || segment.value > 0)
+    }
     return [
       { key: 'net', label: 'Estimated pay', value: Math.max(data.projected_before_tax, 0), color: '#10b981' },
       { key: 'attendance', label: 'Attendance', value: data.attendance_deduction_total, color: '#f59e0b' },
       { key: 'loans', label: 'Loans', value: recoveries?.loan_total || 0, color: '#ef4444' },
       { key: 'advances', label: 'Advances', value: recoveries?.advance_total || 0, color: '#8b5cf6' },
     ]
-  }, [data, recoveries])
+  }, [data, recoveries, projected])
 
   const excludes = (data?.excludes || []).map((key) => EXCLUDES_LABEL[key] || key)
 
@@ -168,6 +228,13 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
             {period?.name && (
               <Badge bg="secondary-subtle" text="secondary-emphasis" style={{ fontSize: '0.66rem' }}>
                 {period.name}
+              </Badge>
+            )}
+            {data?.has_forecast && (
+              <Badge bg={`${stateMeta?.variant || 'primary'}-subtle`}
+                     text={`${stateMeta?.variant || 'primary'}-emphasis`}
+                     style={{ fontSize: '0.62rem' }}>
+                {actual ? stateMeta?.label : 'Forecast'}
               </Badge>
             )}
             {isRefreshing && (
@@ -221,18 +288,78 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
           )}
         </div>
 
+        <PayPeriodTimeline
+          periods={timeline}
+          selectedId={selectedPeriodId}
+          onSelect={(id) => setPeriodId(id)}
+          busy={status === 'loading'}
+        />
+
         <div className="p-3">
           <WidgetBoundary bare minHeight={220} status={status} error={error} onRetry={refetch}>
             <>
-              {data && !data.has_forecast ? (
+              {data && !data.has_forecast && data.scenario === 'EARLY_PAYOUT' ? (
+                // The salary is already approved: nothing left to forecast, but the
+                // money can be had before payday. Shown as a route, not a dead end.
+                <div className="d-flex flex-wrap align-items-center gap-3 px-3 py-3 rounded-3 border"
+                     style={{ background: 'var(--bs-warning-bg-subtle)', borderColor: 'var(--bs-warning-border-subtle)' }}>
+                  <IconifyIcon icon="solar:card-send-bold-duotone" className="fs-32 text-warning flex-shrink-0" />
+                  <div className="flex-grow-1" style={{ minWidth: 200 }}>
+                    <div className="fw-semibold">Your {period?.name} salary is approved</div>
+                    <div className="text-muted" style={{ fontSize: '0.78rem' }}>
+                      It is calculated and waiting for payday. You can request it as an early payout.
+                    </div>
+                  </div>
+                  {data.net != null && (
+                    <div className="text-end">
+                      <div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.62rem', letterSpacing: '0.05em' }}>Net pay</div>
+                      <div className="fw-bold font-monospace fs-20 text-warning">{fmtAmount(data.net)}</div>
+                    </div>
+                  )}
+                  {data.early_payout_link && (
+                    <Link href={safeHref(data.early_payout_link)}
+                          className="btn btn-sm btn-warning d-inline-flex align-items-center gap-1">
+                      <IconifyIcon icon="solar:card-send-broken" /> Get it early
+                    </Link>
+                  )}
+                </div>
+              ) : data && !data.has_forecast ? (
                 <div className="d-flex align-items-start gap-2 px-3 py-3 rounded-3 bg-secondary-subtle text-body-secondary">
-                  <IconifyIcon icon="solar:info-circle-bold" className="fs-18 mt-1 flex-shrink-0" />
+                  <IconifyIcon icon={data.scenario === 'BLOCKED' ? 'solar:lock-keyhole-bold' : 'solar:info-circle-bold'}
+                               className="fs-18 mt-1 flex-shrink-0" />
                   <div style={{ fontSize: '0.8rem' }}>{data.reason}</div>
                 </div>
               ) : (
                 <>
+                  {projected && (data.assumptions?.length > 0 || data.warnings?.length > 0) && (
+                    <AssumptionChips items={[...(data.assumptions || []), ...(data.warnings || [])]}
+                                     className="mb-3" />
+                  )}
                   <Row className="g-2 mb-3">
                     <Col xs={12} md={5} xl={4}>
+                      {actual ? (
+                        <PayStatementHero
+                          data={data}
+                          onDownload={exportWidget ? statements.downloadFor(data.pay_period?.id) : null}
+                        />
+                      ) : projected ? (
+                        <GaugeCard
+                          label="Projected net pay"
+                          value={data.gross_pay ? (data.net / data.gross_pay) * 100 : null}
+                          display={fmtAmount(data.net)}
+                          caption={`of ${fmtAmount(data.gross_pay)} gross pay`}
+                          color="#10b981"
+                          icon="solar:wallet-money-broken"
+                          height={gaugeHeight}
+                          footer={
+                            <div className="text-center text-muted" style={{ fontSize: '0.64rem' }}>
+                              {excludes.length
+                                ? `estimate · before ${excludes.join(', ')}`
+                                : 'estimate · after tax & deductions'}
+                            </div>
+                          }
+                        />
+                      ) : (
                       <GaugeCard
                         label="Estimated this period"
                         value={data?.gross
@@ -249,9 +376,34 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
                           </div>
                         }
                       />
+                      )}
                     </Col>
                     <Col xs={12} md={7} xl={8}>
                       <Row className="g-2">
+                        {projected ? (
+                          <>
+                            <Col xs={6} md={6} xl={3}>
+                              <StatTile
+                                label="Deductions"
+                                value={minus(data.regular_deduction_total)}
+                                sub={messEstimated ? 'mess fooding estimated' : `${regularRows.length} item(s)`}
+                                icon="solar:bill-list-broken"
+                                variant="info"
+                                compact
+                              />
+                            </Col>
+                            <Col xs={6} md={6} xl={3}>
+                              <StatTile
+                                label="Tax"
+                                value={data.tax?.unavailable ? '—' : minus(data.tax?.paid)}
+                                sub={data.tax?.unavailable ? 'could not be calculated' : actual ? 'deducted' : 'this period'}
+                                icon="solar:document-text-broken"
+                                variant="secondary"
+                                compact
+                              />
+                            </Col>
+                          </>
+                        ) : (
                         <Col xs={6} md={6} xl={3}>
                           <StatTile
                             label="Daily wage"
@@ -262,27 +414,40 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
                             compact
                           />
                         </Col>
-                        <Col xs={6} md={6} xl={3}>
+                        )}
+                        <Col xs={6} md={6} xl={projected ? 2 : 3}>
                           <StatTile
-                            label="Attendance impact"
-                            value={`−${fmtAmount(data?.attendance_deduction_total ?? 0)}`}
+                            label={projected ? 'Attendance' : 'Attendance impact'}
+                            value={minus(data?.attendance_deduction_total)}
                             sub={`${deductions.length} rule${deductions.length === 1 ? '' : 's'} applied`}
                             icon="solar:clock-circle-broken"
                             variant="warning"
                             compact
                           />
                         </Col>
-                        <Col xs={6} md={6} xl={3}>
+                        <Col xs={6} md={6} xl={projected ? 2 : 3}>
                           <StatTile
                             label="Recoveries"
-                            value={`−${fmtAmount(recoveries?.total ?? 0)}`}
+                            value={minus(recoveries?.total)}
                             sub={`${(recoveries?.loans?.length || 0) + (recoveries?.advances?.length || 0)} item(s)`}
                             icon="solar:hand-money-broken"
                             variant="danger"
                             compact
                           />
                         </Col>
-                        <Col xs={6} md={6} xl={3}>
+                        <Col xs={projected ? 12 : 6} md={projected ? 12 : 6} xl={projected ? 2 : 3}>
+                          {actual ? (
+                          <StatTile
+                            label="Days paid"
+                            value={data.day_counts?.working_days != null
+                              ? `${Math.max(0, data.day_counts.working_days - (data.day_counts.unpaid_days || 0))}/${data.day_counts.working_days}`
+                              : '—'}
+                            sub={data.day_counts?.absent ? `${data.day_counts.absent} absent` : 'working days'}
+                            icon="solar:calendar-mark-broken"
+                            variant="success"
+                            compact
+                          />
+                          ) : (
                           <StatTile
                             label="Last paid"
                             value={lastPay?.has_record ? fmtAmount(lastPay.net_salary) : '—'}
@@ -293,12 +458,13 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
                             variant="success"
                             compact
                           />
+                          )}
                         </Col>
                         <Col xs={12}>
                           <RateBar
-                            title="Where the gross goes"
+                            title={actual ? 'Where the gross pay went' : projected ? 'Where the gross pay goes' : 'Where the gross goes'}
                             icon="solar:chart-square-broken"
-                            totalLabel="Gross"
+                            totalLabel={projected ? 'Gross pay' : 'Gross'}
                             valueFormatter={fmtAmount}
                             segments={breakdown}
                             emptyText="Nothing to break down yet."
@@ -317,11 +483,17 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
                             <span className="fw-semibold" style={{ fontSize: '0.84rem' }}>
                               How your attendance priced out
                             </span>
+                            {projected && (
+                              <Badge bg="primary-subtle" text="primary-emphasis" className="ms-auto"
+                                     style={{ fontSize: '0.64rem' }} title="What one day of your salary is worth">
+                                {fmtAmount(data.daily_wage)} / day
+                              </Badge>
+                            )}
                           </div>
                           {deductions.length === 0 ? (
                             <div className="px-3 py-4 text-center text-muted" style={{ fontSize: '0.78rem' }}>
                               No attendance deductions this period. Nothing in your
-                              attendance has cost you anything.
+                              attendance {actual ? 'cost' : 'has cost'} you anything.
                             </div>
                           ) : (
                             <div className="table-responsive">
@@ -365,7 +537,7 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
                           <div className="px-3 py-2 border-bottom d-flex align-items-center gap-2">
                             <IconifyIcon icon="solar:card-recive-broken" className="text-danger fs-16" />
                             <span className="fw-semibold" style={{ fontSize: '0.84rem' }}>
-                              Coming off this run
+                              {actual ? 'Recovered in this run' : 'Coming off this run'}
                             </span>
                             {recoveries?.total > 0 && (
                               <Badge bg="danger-subtle" text="danger-emphasis" style={{ fontSize: '0.64rem' }}>
@@ -375,7 +547,7 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
                           </div>
                           {!(recoveries?.loans?.length || recoveries?.advances?.length) ? (
                             <div className="px-3 py-4 text-center text-muted" style={{ fontSize: '0.78rem' }}>
-                              Nothing is being recovered from this run.
+                              {actual ? 'Nothing was recovered from this run.' : 'Nothing is being recovered from this run.'}
                             </div>
                           ) : (
                             <>

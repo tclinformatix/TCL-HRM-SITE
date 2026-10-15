@@ -175,7 +175,7 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
       const payload = {
         project: form.project || undefined,
         cost_center: form.cost_center || null,
-        from_store: form.from_store || undefined,
+        from_store: form.from_store || null,
         to_store: form.to_store || undefined,
         priority: form.priority || 'MEDIUM',
         description: form.description || '',
@@ -258,13 +258,12 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
             <Col md={6}>
               <CreatableSearchSelect
                 label="From Store"
-                required
                 name="from_store"
                 value={form.from_store}
                 onChange={(e) => set('from_store', e.target.value)}
                 options={fromWarehouses}
                 loading={loadingBase}
-                placeholder="Select store…"
+                placeholder="Vendor purchase (no store)"
                 disabled={disabled}
                 canCreate={whPerms.create && !!form.project}
                 createTitle="New Warehouse"
@@ -377,7 +376,7 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
           <AppButton variant="light" onClick={onHide} disabled={submitting}>
             Cancel
           </AppButton>
-          <AppButton type="submit" variant="primary" disabled={disabled || !form.project || !form.from_store || !form.to_store || !form.requested_by}>
+          <AppButton type="submit" variant="primary" disabled={disabled || !form.project || !form.to_store || !form.requested_by}>
             {submitting ? (
               <>
                 <Spinner size="sm" className="" />
