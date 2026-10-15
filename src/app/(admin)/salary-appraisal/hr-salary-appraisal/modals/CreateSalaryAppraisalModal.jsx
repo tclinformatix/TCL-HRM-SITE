@@ -3,8 +3,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { CrudModal } from '@/components/crud/CrudModal';
+import { zodResolver } from '@/core';
 import {
   RHFCompanyFilter,
   RHFDropdown,

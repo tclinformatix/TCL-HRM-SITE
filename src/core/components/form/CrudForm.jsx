@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { Row, Spinner } from 'react-bootstrap';
 import { useForm, FormProvider } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodResolver } from '../../utils/zodResolver';
 import AppButton from '@/components/ui/AppButton';
 import FormFieldRenderer from './FormFieldRenderer';
 

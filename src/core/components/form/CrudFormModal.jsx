@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodResolver } from '../../utils/zodResolver';
 import { CrudModal } from '../crud/CrudModal';
 import FormFieldRenderer from './FormFieldRenderer';
 
