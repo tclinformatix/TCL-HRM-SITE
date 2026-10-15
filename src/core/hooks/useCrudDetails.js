@@ -40,6 +40,8 @@ export function useCrudDetails({
   recordId,
   title: propTitle,
   subtitle: propSubtitle,
+  status: propStatus,
+  status_display: propStatusDisplay,
   customHandlers = {},
   onDeleteSuccess,
   onUpdateSuccess,
@@ -232,6 +234,26 @@ export function useCrudDetails({
     return config?.title || config?.modelName || '';
   }, [propSubtitle, dConfig.subtitle, config, record]);
 
+  // 10. Strict Config-Driven Status Resolution
+  const resolvedStatus = useMemo(() => {
+    const statusSource = propStatus || dConfig.status || config?.detailsStatus;
+    if (typeof statusSource === 'function') {
+      if (!record) return undefined;
+      return statusSource(record);
+    }
+    if (typeof statusSource === 'string') return statusSource;
+    return record?.status;
+  }, [propStatus, dConfig.status, config?.detailsStatus, record]);
+
+  const resolvedStatusDisplay = useMemo(() => {
+    const displaySource = propStatusDisplay || dConfig.status_display || config?.detailsStatusDisplay;
+    if (typeof displaySource === 'function') {
+      if (!record) return undefined;
+      return displaySource(record);
+    }
+    if (typeof displaySource === 'string') return displaySource;
+    return record?.status_display;
+  }, [propStatusDisplay, dConfig.status_display, config?.detailsStatusDisplay, record]);
 
   return {
     id,
@@ -249,6 +271,8 @@ export function useCrudDetails({
     handlers,
     title: resolvedTitle,
     subtitle: resolvedSubtitle,
+    status: resolvedStatus,
+    status_display: resolvedStatusDisplay,
     router,
   };
 }

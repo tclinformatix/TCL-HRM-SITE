@@ -87,6 +87,8 @@ export default function CrudDetailsPage({
     handlers,
     title,
     subtitle,
+    status: resolvedStatus,
+    status_display: resolvedStatusDisplay,
   } = useCrudDetails({
     config,
     detailConfig: dConfig,
@@ -94,6 +96,8 @@ export default function CrudDetailsPage({
     recordId,
     title: propTitle,
     subtitle: propSubtitle,
+    status: propStatus,
+    status_display: propStatusDisplay,
     customHandlers,
     onDeleteSuccess,
     onUpdateSuccess,
@@ -165,8 +169,8 @@ export default function CrudDetailsPage({
         renderHeader({
           title,
           subtitle,
-          status: propStatus || record?.status,
-          status_display: propStatusDisplay || record?.status_display,
+          status: resolvedStatus,
+          status_display: resolvedStatusDisplay,
           fallbackUrl: config?.basePath,
           actions: resolvedActions,
           record,
@@ -180,8 +184,8 @@ export default function CrudDetailsPage({
         <DetailsHeader
           title={title}
           subtitle={subtitle}
-          status={propStatus || record?.status}
-          status_display={propStatusDisplay || record?.status_display}
+          status={resolvedStatus}
+          status_display={resolvedStatusDisplay}
           fallbackUrl={config?.basePath}
           actions={resolvedActions}
           record={record}

@@ -1,12 +1,14 @@
 'use client';
 
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import useCompanyFilter from '@/hooks/useCompanyFilter';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
 import useUrlFilter from './useUrlFilter';
 import { useRecordActions } from './useRecordActions';
 import { getDropdownConfig } from '../config/dropdownRegistry';
+import { showToast } from '../utils';
 
 /**
  * Universal Hook for CRUD Listing Pages.
@@ -30,6 +32,10 @@ export function useCrudList(config, api, options = {}) {
 
   const defaultPageSize = options.defaultPageSize || 20;
   const requireCompany = options.requireCompany !== false;
+
+  // 0. Declarative Feature Permissions
+  const { loading: permissionsLoading, can: contextCan } = useFeaturePermissions(config);
+  const can = options.can || contextCan;
 
   // 1. Automatic Company Filter Context
   const {
@@ -256,6 +262,59 @@ export function useCrudList(config, api, options = {}) {
     [recordActions]
   );
 
+  // Built-in Export Engine
+  const [exportFormat, setExportFormat] = useState(null);
+
+  const handleExport = useCallback(
+    async (format) => {
+      if (typeof options.onExport === 'function') {
+        return options.onExport(format, {
+          company,
+          filterValues,
+          searchText,
+          api,
+          setExportFormat,
+        });
+      }
+
+      if (requireCompany && !company) {
+        showToast('Please select a company to export reports.', 'warning');
+        return;
+      }
+
+      setExportFormat(format);
+      try {
+        const params = {
+          ...(requireCompany && company ? { company_id: company } : {}),
+          ...(filterValues || {}),
+          search: searchText || '',
+        };
+
+        if (format === 'pdf') {
+          if (typeof api?.exportPdf !== 'function') {
+            throw new Error('PDF export is not supported for this module.');
+          }
+          await api.exportPdf(params);
+        } else if (format === 'excel') {
+          if (typeof api?.exportExcel !== 'function') {
+            throw new Error('Excel export is not supported for this module.');
+          }
+          await api.exportExcel(params);
+        } else {
+          throw new Error(`Unsupported export format: ${format}`);
+        }
+
+        showToast(`Exported ${format.toUpperCase()} report successfully.`, 'success');
+      } catch (err) {
+        console.error('Failed to export report:', err);
+        showToast(err.message || `Failed to export ${format.toUpperCase()} report.`, 'danger');
+      } finally {
+        setExportFormat(null);
+      }
+    },
+    [options.onExport, requireCompany, company, filterValues, searchText, api]
+  );
+
   const tableProps = useMemo(
     () => ({
       data: records,
@@ -290,11 +349,20 @@ export function useCrudList(config, api, options = {}) {
     apiError,
     refetch,
     filterValues,
+    activeFilters: filterValues,
     activeFilterCount,
     totalFilterCount,
     pageNo,
     pageSize,
     searchText,
+
+    // Permissions
+    can,
+    permissionsLoading,
+
+    // Export Engine
+    exportFormat,
+    handleExport,
 
     // Handlers & Navigation
     handleCompanyChange,

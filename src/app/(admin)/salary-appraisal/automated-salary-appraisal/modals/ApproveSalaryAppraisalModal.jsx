@@ -131,16 +131,16 @@ export default function ApproveSalaryAppraisalModal({
                 <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-22" />
                 <div>
                   <span className="fw-semibold text-dark fs-14 d-block">
-                    {emp.employee_full_name || emp.name || 'Employee'}
+                    {emp.employee_full_name}
                   </span>
                   <span className="text-muted fs-11 font-monospace">
-                    ID: {emp.employee_id || '—'}
+                    ID: {emp.employee_id}
                   </span>
                 </div>
               </div>
               <div className="d-flex align-items-center gap-2">
-                <StatusBadge value={emp.employee_status || 'Active'} />
-                <StatusBadge value={record?.auto_created_approval_status || 'Pending'} />
+                <StatusBadge value={emp.employee_status} />
+                <StatusBadge value={record?.auto_created_approval_status} />
               </div>
             </div>
 

@@ -48,6 +48,7 @@ export {
   DROPDOWN_REGISTRY as namedDropdownRegistry,
   getDropdownConfig,
   parseDropdownOptions,
+  smartHumanizeLabel,
 } from './config/dropdownRegistry';
 
 // 6. Core Utilities

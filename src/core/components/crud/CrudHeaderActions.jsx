@@ -5,6 +5,7 @@ import AppButton from '@/components/ui/AppButton';
 import ResetButton from '@/components/ui/buttons/ResetButton';
 import SlideActionDrawer from '@/components/ui/SlideActionDrawer';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import ExportDropdown from '@/components/ui/ExportDropdown';
 
 /**
  * CrudHeaderActions
@@ -23,6 +24,10 @@ import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
  * @param {string} [props.createLabel] - Custom label for the create button
  * @param {boolean} [props.canAuditViewModel=false] - Whether model history action is enabled
  * @param {Function} [props.onOpenHistory] - Model history modal opener
+ * @param {boolean} [props.canExport=false] - Whether export action is enabled
+ * @param {Function} [props.onExport] - Export handler function (receives format: 'pdf' | 'excel')
+ * @param {string|null} [props.exportFormat=null] - Current loading export format
+ * @param {object} [props.exportCan] - Feature permission dictionary for export controls
  * @param {React.ReactNode} [props.preActions] - Pre-action toggles (e.g. Analytics / View switch)
  * @param {React.ReactNode} [props.extraActions] - Secondary actions placed in "More Actions"
  * @param {React.ReactNode} [props.secondaryActions] - Secondary actions placed in "More Actions"
@@ -38,16 +43,32 @@ export default function CrudHeaderActions({
   createLabel,
   canAuditViewModel = false,
   onOpenHistory,
+  canExport = false,
+  onExport,
+  exportFormat = null,
+  exportCan = null,
   preActions = null,
   extraActions = null,
   secondaryActions = null,
   children = null,
+  className = '',
+  style = {},
 }) {
   const isResetDisabled = activeFilterCount === 0;
   const effectiveCreateLabel = createLabel || `Create ${config.modelName || 'Record'}`;
+  const showExport = Boolean(canExport && onExport);
 
   // Secondary actions inside "More Actions" drawer (e.g. Model History, Export)
-  const hasSecondaryActions = Boolean(canAuditViewModel || secondaryActions || extraActions || children);
+  const hasSecondaryActions = Boolean(canAuditViewModel || showExport || secondaryActions || extraActions || children);
+
+  const hasContent = Boolean(
+    preActions ||
+    (hasFilters && Boolean(onResetFilters)) ||
+    hasSecondaryActions ||
+    (canCreate && Boolean(onCreateClick))
+  );
+
+  if (!hasContent) return null;
 
   const secondaryActionsContent = hasSecondaryActions ? (
     <>
@@ -60,6 +81,13 @@ export default function CrudHeaderActions({
           Feature Audit History
         </ModelHistoryButton>
       )}
+      {showExport && (
+        <ExportDropdown
+          onExport={onExport}
+          can={exportCan}
+          exportFormat={exportFormat}
+        />
+      )}
       {secondaryActions}
       {extraActions}
       {children}
@@ -67,7 +95,7 @@ export default function CrudHeaderActions({
   ) : null;
 
   return (
-    <div className="d-flex flex-row flex-wrap justify-content-end align-items-center gap-2">
+    <div className={`d-flex flex-row flex-wrap justify-content-end align-items-center gap-2 ${className}`} style={style}>
       {/* 1. Pre-Actions (e.g. view toggle: board vs table / analytics) */}
       {preActions}
 

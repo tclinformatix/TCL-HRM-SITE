@@ -34,9 +34,11 @@ export default function CrudListPage({
   canCreate: propCanCreate,
   createLabel: propCreateLabel,
   onCreateClick: propOnCreateClick,
+  canExport: propCanExport,
   onCreateSubmit,
   onEditSubmit,
   title,
+  tableTitle,
   titleIcon = 'solar:settings-minimalistic-broken',
   emptyText,
   preActions = null,
@@ -46,7 +48,8 @@ export default function CrudListPage({
 }) {
 
   const router = useRouter();
-  const { loading: permissionsLoading, can } = useFeaturePermissions(config);
+  const { loading: permissionsLoading, can: contextCan } = useFeaturePermissions(config);
+  const can = crud?.can || contextCan;
 
   const actions = propActions || config.listActions || ['view', 'edit', 'history', 'delete'];
 
@@ -60,6 +63,18 @@ export default function CrudListPage({
     config.headerActions?.includes('modelHistory') ||
     config.hasModelHistory === true
   );
+
+  const allowsExportHeaderAction = config.headerActions
+    ? config.headerActions.includes('export')
+    : Boolean(crud?.api?.exportPdf || crud?.api?.exportExcel);
+
+  const effectiveCanExport = propCanExport !== undefined
+    ? propCanExport
+    : Boolean(
+        allowsExportHeaderAction &&
+        (can.export || can.excel_export) &&
+        (crud?.api?.exportPdf || crud?.api?.exportExcel)
+      );
 
   // Standard Create Handler
   const handleCreate = async (payload) => {
@@ -143,10 +158,18 @@ export default function CrudListPage({
       loading={permissionsLoading || crud.companyLoading}
       apiError={crud.apiError}
     >
-      {/* 1. Page Title with decoupled Action Toolbar in the native actions slot */}
-      <PageTitle
-        title={title || config.title}
-        actions={
+      {/* 1. Page Title Heading at Top */}
+      <PageTitle title={title || config.title} />
+
+      {/* 2. Pure Filter Panel (Renders only if filter controls exist, otherwise returns null) */}
+      <CrudFilterPanel
+        {...crud.filterProps}
+        totalFilterCount={crud.totalFilterCount}
+      />
+
+      {/* 3. Action Toolbar Row (Positioned between Filter Panel & Table) */}
+      <Row className="mb-3">
+        <Col xl={12}>
           <CrudHeaderActions
             config={config}
             hasFilters={crud.totalFilterCount > 0}
@@ -157,24 +180,22 @@ export default function CrudListPage({
             createLabel={effectiveCreateLabel}
             canAuditViewModel={hasModelHistory && can.auditViewModel}
             onOpenHistory={crud.recordActions?.modelHistoryModal?.show}
+            canExport={effectiveCanExport}
+            onExport={crud.handleExport}
+            exportFormat={crud.exportFormat}
+            exportCan={can}
             preActions={preActions}
             extraActions={extraActions}
             secondaryActions={secondaryActions}
           />
-        }
-      />
+        </Col>
+      </Row>
 
-      {/* 2. Pure Filter Panel (Renders only if filter controls exist, otherwise returns null) */}
-      <CrudFilterPanel
-        {...crud.filterProps}
-        totalFilterCount={crud.totalFilterCount}
-      />
-
-      {/* 3. Data Table Section */}
+      {/* 4. Data Table Section (Title defaults to 'All Records' to prevent repeating the page title) */}
       <Row>
         <Col xl={12}>
           <SmartTableSection
-            title={title || config.title}
+            title={tableTitle !== undefined ? tableTitle : 'All Records'}
             titleIcon={titleIcon}
             columns={columns}
             actions={actions}

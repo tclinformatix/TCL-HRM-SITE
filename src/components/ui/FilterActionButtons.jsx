@@ -72,7 +72,8 @@ const FilterActionButtons = React.forwardRef(({
   const effectivePostActions = postActions || suffixActions
 
   // Check for secondary actions to place inside More Actions drawer
-  const hasSecondaryActions = Boolean(showHistory || children)
+  const hasValidChildren = React.Children.toArray(children).some(Boolean)
+  const hasSecondaryActions = Boolean(showHistory || hasValidChildren)
 
   const secondaryActionsContent = hasSecondaryActions ? (
     <>

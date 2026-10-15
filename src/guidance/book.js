@@ -80,7 +80,7 @@ export const BOOK = {
         'Salary grades, allowances, deductions and structures are the building blocks of every payslip. Payroll settings, pay periods and tax rules decide how a run is calculated.',
       color: '#059669',
       chapters: [
-        'salary-grades',
+        'salary-grade',
         'salary-allowance-type',
         'salary-deduction-type',
         'salary-structures',
@@ -203,11 +203,9 @@ export const BOOK = {
       color: '#ea580c',
       chapters: [
         'company-salary-appraisal-settings',
-        'salary-increment-signatory-layer',
         'auto-created-appraisals',
         'employee-salary-increment-request',
         'employee-salary-increment-management',
-        'salary-increment-approval',
         'hr-salary-appraisal',
         'company-resignation-policy-settings',
         'company-termination-policy-settings',

@@ -21,6 +21,7 @@ const SlideActionDrawer = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false)
   const [trackWidth, setTrackWidth] = useState(0)
+  const [domCount, setDomCount] = useState(null)
 
   const containerRef = useRef(null)
   const trackRef = useRef(null)
@@ -33,6 +34,13 @@ const SlideActionDrawer = ({
         if (!child) return
         if (child.type === React.Fragment) {
           count += countNodes(child.props?.children)
+        } else if (child.props?.show === false || child.props?.hidden) {
+          return
+        } else if (
+          ('onExport' in (child.props || {}) || child.type?.name === 'ExportDropdown' || child.type?.displayName === 'ExportDropdown') &&
+          (!child.props?.can?.export && !child.props?.can?.excel_export)
+        ) {
+          return
         } else {
           count++
         }
@@ -42,13 +50,17 @@ const SlideActionDrawer = ({
     return countNodes(actions)
   }, [actions])
 
-  // Measure exact content width for physically accurate 60fps spring transition
+  // Measure exact content width and count rendered DOM action elements
   const measureTrack = useCallback(() => {
     if (trackRef.current) {
       const scrollW = trackRef.current.scrollWidth
       if (scrollW > 0) {
         setTrackWidth(scrollW)
       }
+      const validElements = Array.from(trackRef.current.children).filter(
+        (el) => el.tagName !== 'STYLE' && el.tagName !== 'SCRIPT' && !el.classList.contains('d-none')
+      )
+      setDomCount(validElements.length)
     }
   }, [])
 
@@ -87,13 +99,15 @@ const SlideActionDrawer = ({
     }
   }, [])
 
+  const effectiveCount = domCount !== null ? domCount : actionCount
+
   // If no secondary actions are available, don't render an empty drawer
-  if (!actions || actionCount === 0) {
+  if (!actions || effectiveCount === 0) {
     return null
   }
 
   // If there is only 1 action, show it directly without the "More Actions" drawer
-  if (actionCount === 1) {
+  if (effectiveCount === 1) {
     return (
       <div className={`d-inline-flex align-items-center ${className}`}>
         {actions}
@@ -280,7 +294,7 @@ const SlideActionDrawer = ({
           </span>
           {!isOpen && (
             <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-1.5 py-0 fs-10 rounded-pill ms-0.5">
-              {actionCount}
+              {effectiveCount}
             </span>
           )}
           <IconifyIcon

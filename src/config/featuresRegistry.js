@@ -169,7 +169,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     parentKey: 'salary-appraisal',
     icon: 'solar:hand-money-broken',
     keywords: ['automated appraisal', 'auto appraisal', 'policy appraisal', 'scheduled appraisal'],
-    actions: ['view', 'create', 'update', 'delete', 'approve', 'reject', 'audit-view', 'audit-view-model', 'export', 'excel_export'],
+    actions: ['view', 'create', 'update', 'delete', 'approve', 'reject', 'audit-view', 'audit-view-model'],
   },
 
   // ─── Salary Group

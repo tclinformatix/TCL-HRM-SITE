@@ -383,6 +383,60 @@ export function getDropdownConfig(type) {
   return Object.values(DROPDOWN_REGISTRY).find((item) => item.queryParamKey === type) || null;
 }
 
+const PRESERVED_ACRONYMS = new Set([
+  'HR',
+  'IT',
+  'PM',
+  'CEO',
+  'CFO',
+  'COO',
+  'CTO',
+  'VAT',
+  'TIN',
+  'NID',
+  'PDF',
+  'BOQ',
+  'QC',
+  'GRN',
+  'ID',
+  'URL',
+  'API',
+]);
+
+/**
+ * Smartly humanizes raw backend enums (e.g. 'INCREMENT' -> 'Increment', 'IN_PROGRESS' -> 'In Progress')
+ * while preserving already-formatted strings and business acronyms.
+ *
+ * @param {string} str
+ * @returns {string}
+ */
+export function smartHumanizeLabel(str) {
+  if (typeof str !== 'string' || !str.trim()) return str;
+
+  // 1. If it already contains lowercase characters (e.g. "Active", "Civil Engineering", "Project Manager (PM)"),
+  // it is already formatted — do not touch it!
+  if (/[a-z]/.test(str)) {
+    return str;
+  }
+
+  // 2. Exact match in preserved acronyms
+  const trimmed = str.trim();
+  if (PRESERVED_ACRONYMS.has(trimmed)) {
+    return trimmed;
+  }
+
+  // 3. Convert UPPER_SNAKE_CASE or ALL_CAPS into Title Case words
+  return trimmed
+    .split(/[_\s]+/)
+    .map((word) => {
+      if (PRESERVED_ACRONYMS.has(word)) {
+        return word;
+      }
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(' ');
+}
+
 /**
  * Normalize raw API response data into standardized options array [{ value, label, raw }]
  *
@@ -392,6 +446,17 @@ export function getDropdownConfig(type) {
  */
 export function parseDropdownOptions(rawData, config = {}) {
   if (!rawData) return [];
+
+  // Helper to format/humanize option labels
+  const resolveLabel = (rawLabel, rawValue, rawItem) => {
+    if (typeof config.formatLabel === 'function') {
+      return config.formatLabel(rawLabel, rawValue, rawItem);
+    }
+    if (config.humanize === false) {
+      return String(rawLabel ?? '');
+    }
+    return smartHumanizeLabel(String(rawLabel ?? ''));
+  };
 
   // 1. If rawData contains the specified responseKey, unwrap it
   let data = rawData;
@@ -408,11 +473,11 @@ export function parseDropdownOptions(rawData, config = {}) {
     data = data.results;
   }
 
-  // 3. If it's a key-value dictionary (e.g. { draft: "Draft", approved: "Approved" })
+  // 3. If it's a key-value dictionary (e.g. { draft: "Draft", approved: "Approved" } or { increment: "INCREMENT" })
   if (data && typeof data === 'object' && !Array.isArray(data)) {
     return Object.entries(data).map(([key, val]) => ({
       value: String(key),
-      label: String(val),
+      label: resolveLabel(val, key, { key, val }),
       raw: { key, val },
     }));
   }
@@ -425,24 +490,28 @@ export function parseDropdownOptions(rawData, config = {}) {
       let value = '';
       if (typeof valueKey === 'function') {
         value = valueKey(item);
-      } else if (item[valueKey] !== undefined) {
+      } else if (item && typeof item === 'object' && item[valueKey] !== undefined) {
         value = item[valueKey];
-      } else {
+      } else if (item && typeof item === 'object') {
         value = item.value ?? item.id ?? '';
+      } else {
+        value = item;
       }
 
       let label = '';
       if (typeof labelKey === 'function') {
         label = labelKey(item);
-      } else if (item[labelKey] !== undefined) {
+      } else if (item && typeof item === 'object' && item[labelKey] !== undefined) {
         label = item[labelKey];
-      } else {
+      } else if (item && typeof item === 'object') {
         label = item.label ?? item.name ?? item.title ?? String(value);
+      } else {
+        label = String(item ?? value);
       }
 
       return {
         value: String(value ?? ''),
-        label: String(label ?? ''),
+        label: resolveLabel(label, value, item),
         raw: item,
       };
     });
