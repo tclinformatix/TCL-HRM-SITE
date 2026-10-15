@@ -19,12 +19,7 @@ import CreateSalaryIncrementRequestModal from './modals/CreateSalaryIncrementReq
 export default function EmployeeSalaryIncrementRequestPage() {
   const crud = useCrudList(
     EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG,
-    employeeSalaryIncrementRequestApi,
-    {
-      requireCompany: false,
-      recordLabel: (row) =>
-        row?.employee_details?.employee_full_name || 'Salary Increment Request',
-    }
+    employeeSalaryIncrementRequestApi
   );
 
   const { columns } = useEmployeeSalaryIncrementRequestTableConfig();
@@ -35,7 +30,6 @@ export default function EmployeeSalaryIncrementRequestPage() {
       crud={crud}
       columns={columns}
       CreateModal={CreateSalaryIncrementRequestModal}
-      createLabel="New Increment Request"
       emptyText="No salary increment requests found."
     />
   );

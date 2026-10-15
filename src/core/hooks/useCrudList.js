@@ -30,8 +30,13 @@ export function useCrudList(config, api, options = {}) {
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
 
-  const defaultPageSize = options.defaultPageSize || 20;
-  const requireCompany = options.requireCompany !== false;
+  const defaultPageSize = options.defaultPageSize || config?.defaultPageSize || 20;
+  const requireCompany =
+    options.requireCompany !== undefined
+      ? Boolean(options.requireCompany)
+      : config?.requireCompany !== undefined
+      ? Boolean(config.requireCompany)
+      : true;
 
   // 0. Declarative Feature Permissions
   const { loading: permissionsLoading, can: contextCan } = useFeaturePermissions(config);

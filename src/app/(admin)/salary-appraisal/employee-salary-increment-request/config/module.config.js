@@ -18,6 +18,8 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG = defineModuleConfig(
       placeholder: 'Search increment requests...',
     },
     requireCompany: false,
+    recordLabel: (row) =>
+      row?.employee_details?.employee_full_name || 'Salary Increment Request',
     createLabel: 'New Increment Request',
     headerActions: ['create', 'modelHistory'],
     listActions: ['view', 'history'],
