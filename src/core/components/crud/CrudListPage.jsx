@@ -73,8 +73,12 @@ export default function CrudListPage({
   );
 
   const allowsExportHeaderAction = config.headerActions
-    ? config.headerActions.includes('export')
+    ? Boolean(
+        config.headerActions.includes('export') ||
+        config.headerActions.includes('excel_export')
+      )
     : Boolean(crud?.api?.exportPdf || crud?.api?.exportExcel);
+
 
   const effectiveCanExport = propCanExport !== undefined
     ? propCanExport

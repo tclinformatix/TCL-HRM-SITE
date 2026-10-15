@@ -33,8 +33,10 @@ export default function EditSalaryAppraisalModal({
 }) {
   const effectiveCompanyId =
     companyId ||
+    record?.company_id ||
     record?.company_details?.id ||
     record?.company?.id ||
+    record?.current_working_location_details?.company_id ||
     record?.company ||
     '1';
 
@@ -63,6 +65,8 @@ export default function EditSalaryAppraisalModal({
   const watchedChangeBy = watch('change_by');
   const watchedAppraisalType = watch('appraisal_type');
   const selectedLocation = watch('final_working_location');
+  const watchedEffectiveFrom = watch('effective_from');
+
 
   // Synchronize form values when modal opens or record changes
   useEffect(() => {
@@ -408,8 +412,10 @@ export default function EditSalaryAppraisalModal({
             name="effective_to"
             label="Effective To Date"
             placeholder="Select effective end date (Optional)..."
+            min={watchedEffectiveFrom}
           />
         </Col>
+
 
         <Col md={12} className="d-flex align-items-center pt-2">
           <RHFSwitch

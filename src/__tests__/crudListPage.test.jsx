@@ -179,4 +179,34 @@ describe('CrudListPage Header Actions & Create Button Resolution', () => {
 
     expect(html).toContain('Add Custom Setting');
   });
+
+  it('enables export dropdown when headerActions includes excel_export or export', () => {
+    const config = {
+      modelName: 'Appraisal',
+      headerActions: ['excel_export'],
+    };
+
+    const crudWithExport = {
+      ...mockCrud,
+      api: {
+        exportExcel: vi.fn(),
+      },
+      handleExport: vi.fn(),
+      exportFormat: null,
+      can: {
+        excel_export: true,
+      },
+    };
+
+    const html = renderWithProviders(
+      <CrudListPage
+        config={config}
+        crud={crudWithExport}
+        columns={[]}
+      />
+    );
+
+    expect(html).toContain('Export');
+  });
 });
+

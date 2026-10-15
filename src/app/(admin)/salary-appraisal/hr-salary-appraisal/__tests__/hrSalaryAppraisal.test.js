@@ -5,12 +5,14 @@ import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 import { http } from '@/utils/httpClient';
 
 import { HR_SALARY_APPRAISAL_CONFIG } from '../config/module.config';
+import { HR_SALARY_APPRAISAL_DETAIL_CONFIG } from '../config/detail.config';
 import { hrSalaryAppraisalApi } from '../utils/hrSalaryAppraisalApi';
 import {
   createSalaryAppraisalSchema,
   editSalaryAppraisalSchema,
 } from '../schemas/hrSalaryAppraisalSchema';
 import { buildHrSalaryAppraisalDetailsSections } from '../hooks/useHrSalaryAppraisalDetailsConfig';
+
 
 describe('Employee Salary Appraisal Management (HR Salary Appraisal) Module', () => {
   beforeEach(() => {
@@ -263,4 +265,62 @@ describe('Employee Salary Appraisal Management (HR Salary Appraisal) Module', ()
       expect(timelineSec.fields.find((f) => f.label === 'Applied Status')?.value).toBe('Applied');
     });
   });
+
+  // 7. Details Page Configuration Contract
+  describe('HR_SALARY_APPRAISAL_DETAIL_CONFIG', () => {
+    it('defines canonical details actions', () => {
+      expect(HR_SALARY_APPRAISAL_DETAIL_CONFIG.actions).toEqual([
+        'edit',
+        'delete',
+        'approve',
+        'reject',
+        'history',
+      ]);
+    });
+
+    it('resolves title correctly from employee_details', () => {
+      const title = HR_SALARY_APPRAISAL_DETAIL_CONFIG.title({
+        employee_details: { employee_full_name: 'John Doe', employee_id: 'EMP-001' },
+      });
+      expect(title).toBe('John Doe (EMP-001)');
+
+      const fallbackTitle = HR_SALARY_APPRAISAL_DETAIL_CONFIG.title(null);
+      expect(fallbackTitle).toBe('Salary Appraisal Details');
+    });
+
+    it('resolves subtitle with current vs proposed salary', () => {
+      const subtitle = HR_SALARY_APPRAISAL_DETAIL_CONFIG.subtitle({
+        current_salary: '50000',
+        final_salary: '55000',
+        change_by: '10.00',
+        appraisal_type: 'increment',
+      });
+      expect(subtitle).toContain('Current: ৳50,000.00');
+      expect(subtitle).toContain('Proposed: ৳55,000.00 (+10.00%)');
+    });
+
+    it('resolves status from is_applied or auto_created_approval_status', () => {
+      expect(
+        HR_SALARY_APPRAISAL_DETAIL_CONFIG.status({ is_applied: true })
+      ).toBe('applied');
+      expect(
+        HR_SALARY_APPRAISAL_DETAIL_CONFIG.status({ is_applied: false })
+      ).toBe('scheduled');
+      expect(
+        HR_SALARY_APPRAISAL_DETAIL_CONFIG.status({ auto_created_approval_status: 'Approved' })
+      ).toBe('Approved');
+    });
+  });
+
+  // 8. Module Header Actions Contract
+  describe('HR_SALARY_APPRAISAL_CONFIG Actions', () => {
+    it('declares create, export, excel_export, and modelHistory in headerActions', () => {
+      expect(HR_SALARY_APPRAISAL_CONFIG.headerActions).toContain('create');
+      expect(HR_SALARY_APPRAISAL_CONFIG.headerActions).toContain('export');
+      expect(HR_SALARY_APPRAISAL_CONFIG.headerActions).toContain('excel_export');
+      expect(HR_SALARY_APPRAISAL_CONFIG.headerActions).toContain('modelHistory');
+    });
+  });
 });
+
+

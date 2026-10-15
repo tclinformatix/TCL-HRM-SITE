@@ -1,14 +1,5 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import formatDateText from '@/utils/formatDateText';
-
-const formatCurrency = (amount) => {
-    if (amount === undefined || amount === null || amount === '') return '—';
-    const num = Number(amount);
-    if (isNaN(num)) return amount;
-    return `৳${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
+import { AppBadge, formatDateText, formatCurrency } from '@/core';
 
 /**
  * Table configuration hook for Employee Salary Appraisal Management list view.
@@ -67,21 +58,13 @@ export const useHrSalaryAppraisalTableConfig = () => {
                     const display = isIncrement ? 'Increment' : isDecrement ? 'Decrement' : (row?.appraisal_type_display || value || '—');
 
                     return (
-                        <Badge
-                            bg={isIncrement ? 'soft-success' : isDecrement ? 'soft-danger' : 'soft-secondary'}
-                            className={`px-2 py-1 fs-11 fw-medium border ${isIncrement
-                                    ? 'border-success border-opacity-25 text-success'
-                                    : isDecrement
-                                        ? 'border-danger border-opacity-25 text-danger'
-                                        : 'border-secondary border-opacity-25 text-secondary'
-                                }`}
+                        <AppBadge
+                            variant={isIncrement ? 'success' : isDecrement ? 'danger' : 'secondary'}
+                            size="sm"
+                            icon={isIncrement ? 'solar:arrow-up-linear' : isDecrement ? 'solar:arrow-down-linear' : 'solar:transfer-horizontal-linear'}
                         >
-                            <IconifyIcon
-                                icon={isIncrement ? 'solar:arrow-up-linear' : isDecrement ? 'solar:arrow-down-linear' : 'solar:transfer-horizontal-linear'}
-                                className="me-1 fs-12 align-middle"
-                            />
                             {display}
-                        </Badge>
+                        </AppBadge>
                     );
                 },
             },
@@ -111,16 +94,13 @@ export const useHrSalaryAppraisalTableConfig = () => {
                     const num = parseFloat(value || 0);
 
                     return (
-                        <span
-                            className={`badge ${isIncrement
-                                    ? 'bg-success-subtle text-success'
-                                    : isDecrement
-                                        ? 'bg-danger-subtle text-danger'
-                                        : 'bg-secondary-subtle text-secondary'
-                                } fw-semibold font-monospace px-2 py-1 fs-12`}
+                        <AppBadge
+                            variant={isIncrement ? 'success' : isDecrement ? 'danger' : 'secondary'}
+                            size="sm"
+                            className="font-monospace"
                         >
                             {prefix}{num.toFixed(2)}%
-                        </span>
+                        </AppBadge>
                     );
                 },
             },
@@ -154,7 +134,6 @@ export const useHrSalaryAppraisalTableConfig = () => {
                     </div>
                 ),
             },
-
             {
                 key: 'is_applied',
                 label: 'Status',
@@ -162,18 +141,14 @@ export const useHrSalaryAppraisalTableConfig = () => {
                 headerClassName: 'text-center',
                 className: 'text-center',
                 render: (value) => (
-                    <Badge
-                        bg={value ? 'soft-primary' : 'soft-secondary'}
-                        className={`px-2 py-1 fs-11 fw-medium border ${value
-                                ? 'border-primary border-opacity-25 text-primary'
-                                : 'border-secondary border-opacity-25 text-secondary'
-                            }`}
+                    <AppBadge
+                        variant={value ? 'success' : 'secondary'}
+                        size="sm"
                     >
                         {value ? 'Applied' : 'Scheduled'}
-                    </Badge>
+                    </AppBadge>
                 ),
             },
-
         ],
         []
     );
@@ -184,3 +159,4 @@ export const useHrSalaryAppraisalTableConfig = () => {
 };
 
 export default useHrSalaryAppraisalTableConfig;
+
