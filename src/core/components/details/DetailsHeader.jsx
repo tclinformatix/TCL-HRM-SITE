@@ -173,8 +173,8 @@ export default function DetailsHeader({
 
   return (
     <div className="page-title-box align-items-center pt-3 pb-2 mb-3">
-      <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 w-100">
-        <div className="d-flex align-items-center gap-2 min-w-0">
+      <div className="d-flex align-items-start justify-content-between flex-wrap gap-2 w-100">
+        <div className="d-flex align-items-start gap-2 min-w-0">
           {showBackButton && (
             <BackButton
               fallbackUrl={resolvedFallbackUrl}

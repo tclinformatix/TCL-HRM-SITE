@@ -29,6 +29,8 @@ export const COMPANY_SALARY_APPRAISAL_SETTINGS_DETAIL_CONFIG = {
       {
         title: 'Appraisal Policy & Schedule',
         titleIcon: 'solar:settings-minimalistic-broken',
+        collapsible: true,
+        defaultCollapsed: false,
         fields: [
           {
             label: 'Company',

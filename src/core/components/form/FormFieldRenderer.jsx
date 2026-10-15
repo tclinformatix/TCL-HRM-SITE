@@ -117,12 +117,24 @@ export default function FormFieldRenderer({
           />
         );
 
-      case 'multiSelect':
+      case 'multiSelect': {
+        const resolvedInitialSelectedItems =
+          (typeof field.initialSelectedItems === 'function'
+            ? field.initialSelectedItems(record, { isEdit, watchedValues })
+            : field.initialSelectedItems) ||
+          record?.[`${field.name}_details`] ||
+          record?.[`${field.name}_objects`] ||
+          record?.[`${field.name}_data`] ||
+          field.items ||
+          field.options ||
+          [];
+
         return (
           <RHFMultiSelectDropdown
             {...commonProps}
             type={field.registryType || field.lookupType}
             items={field.items || field.options}
+            initialSelectedItems={resolvedInitialSelectedItems}
             utilsApi={resolvedUtilsApi}
             companyId={companyId}
             reloadKey={parentValue || companyId}
@@ -134,6 +146,7 @@ export default function FormFieldRenderer({
             }
           />
         );
+      }
 
       case 'number':
       case 'integer':

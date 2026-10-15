@@ -53,6 +53,7 @@ const UniversalMultiSelectDropdown = ({
   searchPlaceholder = 'Search...',
   items = [],
   selectedIds = [],
+  initialSelectedItems = [],
   value = undefined,
   onToggle,
   onSelectAll,
@@ -128,38 +129,67 @@ const UniversalMultiSelectDropdown = ({
   const normalizeOption = useCallback(
     (item) => {
       if (!item) return item;
+      const raw = item.raw || item || {};
       const id = String(
         item.id !== undefined && item.id !== null
           ? item.id
           : item.value !== undefined && item.value !== null
           ? item.value
+          : item.employee_id !== undefined && item.employee_id !== null
+          ? item.employee_id
+          : item.employee_code !== undefined && item.employee_code !== null
+          ? item.employee_code
+          : raw.employee_id !== undefined && raw.employee_id !== null
+          ? raw.employee_id
+          : raw.employee_code !== undefined && raw.employee_code !== null
+          ? raw.employee_code
+          : raw.id !== undefined && raw.id !== null
+          ? raw.id
           : ''
       );
-      const raw = item.raw || {};
+      const empId =
+        raw.employee_code ||
+        item.employee_code ||
+        raw.employee_id ||
+        item.employee_id ||
+        (id && !id.includes(' ') && id !== item.name ? id : '');
+
       const cleanName =
+        item.employee_full_name ||
         raw.employee_full_name ||
+        item.full_name ||
         raw.full_name ||
         [raw.employee_first_name, raw.employee_middle_name, raw.employee_last_name]
           .filter(Boolean)
           .join(' ') ||
+        item.name ||
         raw.name;
 
-      const name = String(
-        item.name !== undefined && item.name !== null
+      const baseName = String(
+        item.name !== undefined && item.name !== null && !String(item.name).startsWith('Selected (')
           ? item.name
           : cleanName || (item.label !== undefined && item.label !== null ? item.label : id)
       );
+
+      // Format name with ID if available (e.g. "Bilkis Ahmed (TCL88888)")
+      const name =
+        empId && !baseName.includes(String(empId)) && !baseName.startsWith('Selected (')
+          ? `${baseName} (${empId})`
+          : baseName;
       const designation =
+        item.designation ||
         raw.designation_name ||
         raw.employee_designation__title ||
         raw.designation?.title ||
         '';
-      const department = raw.department_name || raw.department?.name || '';
+      const department = item.department || raw.department_name || raw.department?.name || '';
       const defaultSubtitle = [designation, department].filter(Boolean).join(' • ');
       const defaultBadge =
+        item.badgeText ||
         raw.employee_code ||
-        (raw.employee_id && String(raw.employee_id) !== String(name)
-          ? `ID: ${raw.employee_id}`
+        item.employee_code ||
+        ((item.employee_id || raw.employee_id || id) && String(item.employee_id || raw.employee_id || id) !== String(name)
+          ? `${item.employee_id || raw.employee_id || id}`
           : '');
 
       const base = {
@@ -167,7 +197,7 @@ const UniversalMultiSelectDropdown = ({
         id,
         name,
         subtitle: item.subtitle !== undefined ? item.subtitle : defaultSubtitle,
-        badgeText: item.badgeText !== undefined ? item.badgeText : defaultBadge,
+        badgeText: defaultBadge,
         pills: item.pills,
         raw,
       };
@@ -228,8 +258,29 @@ const UniversalMultiSelectDropdown = ({
         ? 'Please select a company first.'
         : `No ${String(cleanLabel || type || 'options').toLowerCase()} found.`);
 
-  // Update persistent cache whenever incoming or fetched items change
+  // Pre-seed persistent cache synchronously with initialSelectedItems & items
+  const seedItems = useMemo(() => [
+    ...(Array.isArray(initialSelectedItems) ? initialSelectedItems : []),
+    ...(Array.isArray(items) ? items : []),
+  ], [initialSelectedItems, items]);
+
+  seedItems.forEach((rawItem) => {
+    if (!rawItem) return;
+    const normalized = normalizeOption(rawItem);
+    if (normalized && normalized.id && !selectedCacheRef.current.has(String(normalized.id))) {
+      selectedCacheRef.current.set(String(normalized.id), normalized);
+    }
+  });
+
+  // Update persistent cache whenever incoming, initial, or fetched items change
   useEffect(() => {
+    seedItems.forEach((rawItem) => {
+      if (!rawItem) return;
+      const normalized = normalizeOption(rawItem);
+      if (normalized && normalized.id) {
+        selectedCacheRef.current.set(String(normalized.id), normalized);
+      }
+    });
     if (Array.isArray(effectiveItems)) {
       effectiveItems.forEach((item) => {
         if (item && item.id !== undefined && item.id !== null) {
@@ -237,7 +288,7 @@ const UniversalMultiSelectDropdown = ({
         }
       });
     }
-  }, [effectiveItems]);
+  }, [seedItems, effectiveItems, normalizeOption]);
 
   // Set of selected string IDs for O(1) checks
   const selectedSet = useMemo(() => {
@@ -254,9 +305,14 @@ const UniversalMultiSelectDropdown = ({
         selectedCacheRef.current.set(strId, foundInItems);
         return foundInItems;
       }
+      const foundInSeed = seedItems.map(normalizeOption).find((i) => String(i?.id) === strId);
+      if (foundInSeed) {
+        selectedCacheRef.current.set(strId, foundInSeed);
+        return foundInSeed;
+      }
       return { id: strId, name: `Selected (${strId})` };
     });
-  }, [currentSelectedIds, effectiveItems]);
+  }, [currentSelectedIds, effectiveItems, seedItems, normalizeOption]);
 
   // Reusable async data fetcher
   const loadAsyncData = useCallback(
@@ -824,10 +880,10 @@ const UniversalMultiSelectDropdown = ({
                         className="d-flex align-items-center flex-wrap fs-11 text-muted"
                         style={{ gap: '4px', marginTop: '2px', lineHeight: 1.25 }}
                       >
-                        {cleanBadge && (
+                        {cleanBadge && !item.name?.includes(cleanBadge) && (
                           <span className="fw-medium text-secondary">{cleanBadge}</span>
                         )}
-                        {cleanBadge && item.subtitle && (
+                        {cleanBadge && !item.name?.includes(cleanBadge) && item.subtitle && (
                           <span className="opacity-50">·</span>
                         )}
                         {item.subtitle && (
@@ -968,7 +1024,7 @@ const UniversalMultiSelectDropdown = ({
                 }}
                 onClick={(e) => e.stopPropagation()}
               >
-                <span className="text-truncate" style={{ maxWidth: '180px', color: 'inherit' }} title={item.name}>
+                <span className="text-truncate" style={{ maxWidth: '260px', color: 'inherit' }} title={item.name}>
                   {item.name}
                 </span>
                 {!disabled && (

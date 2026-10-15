@@ -34,7 +34,9 @@ export const companySalaryAppraisalSettingsFormConfig = {
         policy: data.policy,
         date: Number(data.date),
         month: Number(data.month),
-        skip_employees: record?.skip_employees,
+        skip_employees: Array.isArray(data.skip_employees)
+          ? data.skip_employees
+          : (record?.skip_employees || []),
       };
     }
     return data;
@@ -99,6 +101,13 @@ export const companySalaryAppraisalSettingsFormConfig = {
       dependsOn: 'company',
       disabled: ({ company }) => !company,
       helperText: 'Selected employees will be skipped during automatic appraisal runs for this company.',
+      initialSelectedItems: (record) =>
+        record?.skip_employees_details?.map((emp) => ({
+          id: emp.employee_id,
+          employee_id: emp.employee_id,
+          employee_full_name: emp.employee_full_name,
+          name: `${emp.employee_full_name} (${emp.employee_id})`,
+        })) || record?.skip_employees_details,
     },
   ],
 };

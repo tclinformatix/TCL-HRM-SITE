@@ -25,6 +25,7 @@ export default function RHFMultiSelectDropdown({
   label,
   required = false,
   items = [],
+  initialSelectedItems = [],
   placeholder = 'Select options...',
   disabled = false,
   helperText,
@@ -59,6 +60,7 @@ export default function RHFMultiSelectDropdown({
               label={label}
               required={required}
               items={items}
+              initialSelectedItems={initialSelectedItems}
               selectedIds={selectedIds}
               onChange={handleChange}
               placeholder={placeholder}

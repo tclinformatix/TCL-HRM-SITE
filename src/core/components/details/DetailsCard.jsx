@@ -1,5 +1,5 @@
-import React from 'react';
-import { Card, CardBody, CardHeader, Col, Row, Form, Badge } from 'react-bootstrap';
+import React, { useState } from 'react';
+import { Card, CardBody, CardHeader, Col, Row, Form, Badge, Collapse } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
@@ -148,7 +148,12 @@ export const DetailsCard = ({
   className = '',
   animationDelay,
   style,
+  collapsible = false,
+  defaultCollapsed = false,
 }) => {
+  const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false);
+  const effectiveCollapsed = collapsible && !isEditing ? isCollapsed : false;
+
   const hasHeightClass = className.split(' ').some((c) => c.startsWith('h-'));
   const cardClass = [
     hasHeightClass ? '' : 'h-auto',
@@ -165,50 +170,78 @@ export const DetailsCard = ({
     ...style,
   };
 
+  const headerBorderClass = effectiveCollapsed ? '' : 'border-bottom';
+
+  const cardBodyContent = isEditing ? (
+    editContent
+  ) : (
+    <Row className="gy-3 gx-3">
+      {Array.isArray(fields)
+        ? fields
+            .filter((f) => !f?.hidden)
+            .map((f, idx) => (
+              <DetailsField
+                key={f.key || f.label || idx}
+                label={f.label}
+                value={f.value}
+                type={f.type}
+                xl={f.xl}
+                lg={f.lg}
+                md={f.md}
+                sm={f.sm}
+                xs={f.xs}
+                fontMonospace={f.fontMonospace}
+                fwSemibold={f.fwSemibold}
+                className={f.className}
+                badgeBg={f.badgeBg}
+                badgeClass={f.badgeClass}
+                fileName={f.fileName}
+                buttonLabel={f.buttonLabel}
+                placeholder={f.placeholder}
+              >
+                {f.render ? f.render(f.value, f) : f.children}
+              </DetailsField>
+            ))
+        : children}
+    </Row>
+  );
+
   return (
     <Card className={cardClass} style={Object.keys(cardStyle).length > 0 ? cardStyle : undefined}>
-      <CardHeader className="py-2 border-bottom d-flex align-items-center justify-content-between gap-2">
+      <CardHeader
+        className={`py-2 ${headerBorderClass} d-flex align-items-center justify-content-between gap-2 ${
+          collapsible ? 'cursor-pointer select-none' : ''
+        }`}
+        onClick={collapsible ? () => setIsCollapsed((prev) => !prev) : undefined}
+        aria-expanded={collapsible ? !effectiveCollapsed : undefined}
+      >
         <div className="d-flex align-items-center gap-2">
           {titleIcon && <IconifyIcon icon={titleIcon} className="text-primary fs-18" />}
           <h6 className="mb-0 fw-bold text-dark">{title}</h6>
         </div>
-        {titleTrailing && <div>{titleTrailing}</div>}
+        <div className="d-flex align-items-center gap-2">
+          {titleTrailing && (
+            <div onClick={collapsible ? (e) => e.stopPropagation() : undefined}>
+              {titleTrailing}
+            </div>
+          )}
+          {collapsible && (
+            <IconifyIcon
+              icon={effectiveCollapsed ? 'solar:alt-arrow-down-broken' : 'solar:alt-arrow-up-broken'}
+              className="fs-16 text-muted"
+            />
+          )}
+        </div>
       </CardHeader>
-      <CardBody className="p-3">
-        {isEditing ? (
-          editContent
-        ) : (
-          <Row className="gy-3 gx-3">
-            {Array.isArray(fields)
-              ? fields
-                  .filter((f) => !f?.hidden)
-                  .map((f, idx) => (
-                    <DetailsField
-                      key={f.key || f.label || idx}
-                      label={f.label}
-                      value={f.value}
-                      type={f.type}
-                      xl={f.xl}
-                      lg={f.lg}
-                      md={f.md}
-                      sm={f.sm}
-                      xs={f.xs}
-                      fontMonospace={f.fontMonospace}
-                      fwSemibold={f.fwSemibold}
-                      className={f.className}
-                      badgeBg={f.badgeBg}
-                      badgeClass={f.badgeClass}
-                      fileName={f.fileName}
-                      buttonLabel={f.buttonLabel}
-                      placeholder={f.placeholder}
-                    >
-                      {f.render ? f.render(f.value, f) : f.children}
-                    </DetailsField>
-                  ))
-              : children}
-          </Row>
-        )}
-      </CardBody>
+      {collapsible ? (
+        <Collapse in={!effectiveCollapsed}>
+          <div>
+            <CardBody className="p-3">{cardBodyContent}</CardBody>
+          </div>
+        </Collapse>
+      ) : (
+        <CardBody className="p-3">{cardBodyContent}</CardBody>
+      )}
     </Card>
   );
 };

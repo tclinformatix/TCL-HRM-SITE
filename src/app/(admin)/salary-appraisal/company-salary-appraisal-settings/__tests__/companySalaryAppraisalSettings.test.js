@@ -354,5 +354,80 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
       expect(configWithoutAction.rowActions).toEqual([]);
     });
   });
+
+  // 8. detail.config.js Declarative Sections Contract Test
+  describe('detail.config.js', () => {
+    it('declares Appraisal Policy & Schedule as collapsible', async () => {
+      const { detailConfig } = await import('../config/detail.config');
+      const mockRecord = {
+        id: 3,
+        company: 1,
+        company_details: { id: 1, name: 'Tanvir Constructions Limited' },
+        policy: '7.00',
+        date: 1,
+        month: 3,
+        skip_employees: ['TCL88888', 'TCL60157'],
+        skip_employees_details: [
+          { employee_id: 'TCL88888', employee_full_name: 'Bilkis Ahmed' },
+          { employee_id: 'TCL60157', employee_full_name: 'Shumon Ali' },
+        ],
+      };
+
+      const sections = detailConfig.sections(mockRecord);
+      expect(sections).toHaveLength(1);
+      expect(sections[0].title).toBe('Appraisal Policy & Schedule');
+      expect(sections[0].collapsible).toBe(true);
+      expect(sections[0].defaultCollapsed).toBe(false);
+    });
+  });
+
+  // 9. form.config.js Edit Mode & Exemption Handling Contract Test
+  describe('companySalaryAppraisalSettingsFormConfig', () => {
+    it('properly resolves initialSelectedItems and preserves updated skip_employees on edit', async () => {
+      const { formConfig } = await import('../config/form.config');
+      const mockRecord = {
+        id: 3,
+        company: 1,
+        policy: '7.00',
+        date: 1,
+        month: 3,
+        skip_employees: ['TCL88888', 'TCL60157'],
+        skip_employees_details: [
+          { employee_id: 'TCL88888', employee_full_name: 'Bilkis Ahmed' },
+          { employee_id: 'TCL60157', employee_full_name: 'Shumon Ali' },
+        ],
+      };
+
+      const skipField = formConfig.fields.find((f) => f.name === 'skip_employees');
+      expect(skipField).toBeDefined();
+      expect(typeof skipField.initialSelectedItems).toBe('function');
+
+      const initialItems = skipField.initialSelectedItems(mockRecord);
+      expect(initialItems[0]).toEqual({
+        id: 'TCL88888',
+        employee_id: 'TCL88888',
+        employee_full_name: 'Bilkis Ahmed',
+        name: 'Bilkis Ahmed (TCL88888)',
+      });
+
+      // Verify transformSubmit preserves updated skip_employees
+      const updatedSubmit = formConfig.transformSubmit(
+        {
+          policy: '7.50',
+          date: 15,
+          month: 4,
+          skip_employees: ['TCL60157'],
+        },
+        { isEdit: true, record: mockRecord }
+      );
+
+      expect(updatedSubmit).toEqual({
+        policy: '7.50',
+        date: 15,
+        month: 4,
+        skip_employees: ['TCL60157'],
+      });
+    });
+  });
 });
 

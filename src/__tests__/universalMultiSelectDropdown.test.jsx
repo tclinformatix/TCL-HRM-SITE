@@ -87,4 +87,33 @@ describe('UniversalMultiSelectDropdown Design & Rendering', () => {
     expect(html).toContain('Abu Hena Mohammad Nasim');
     expect(html).not.toContain('font-monospace');
   });
+
+  it('auto-populates selected employee names from initialSelectedItems details array without "Selected (ID)" fallback', () => {
+    const skipEmployeesDetails = [
+      {
+        employee_id: 'TCL88888',
+        employee_full_name: 'Bilkis Ahmed',
+      },
+      {
+        employee_id: 'TCL60157',
+        employee_full_name: 'Shumon Ali',
+      },
+    ];
+
+    const html = renderWithProviders(
+      <UniversalMultiSelectDropdown
+        label="Exempted Employees (Optional)"
+        placeholder="Search employees by name or ID..."
+        selectedIds={['TCL88888', 'TCL60157']}
+        initialSelectedItems={skipEmployeesDetails}
+      />
+    );
+
+    // Verify employee full names with ID are rendered inside the chips
+    expect(html).toContain('Bilkis Ahmed (TCL88888)');
+    expect(html).toContain('Shumon Ali (TCL60157)');
+    // Ensure the raw fallback text is NOT displayed
+    expect(html).not.toContain('Selected (TCL88888)');
+    expect(html).not.toContain('Selected (TCL60157)');
+  });
 });
