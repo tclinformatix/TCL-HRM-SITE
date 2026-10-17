@@ -3,12 +3,9 @@
 import React from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { AppModal, IconifyIcon, formatCurrency, showToast } from '@/core';
 import { salaryGradeApi } from '../utils/salaryGradeApi';
 import { SALARY_GRADE_CONFIG } from '../config/module.config';
-import { showToast } from '@/utils/toast';
 
 export default function CloneSalaryGradeModal({
   show,
@@ -101,20 +98,10 @@ export default function CloneSalaryGradeModal({
             <Col xs={4} className="text-muted">
               Salary Range:
             </Col>
-            <Col xs={8} className="font-monospace fw-medium text-dark">
-              {formatCurrency(record.min_salary)} – {formatCurrency(record.max_salary)}
+            <Col xs={8} className="font-monospace text-dark">
+              {record.min_salary ? formatCurrency(record.min_salary) : '0'} –{' '}
+              {record.max_salary ? formatCurrency(record.max_salary) : '0'}
             </Col>
-
-            {record.company_details?.name && (
-              <>
-                <Col xs={4} className="text-muted">
-                  Company:
-                </Col>
-                <Col xs={8} className="text-dark">
-                  {record.company_details.name}
-                </Col>
-              </>
-            )}
           </Row>
         </div>
       )}

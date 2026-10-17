@@ -6,19 +6,19 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
   RHFCompanyFilter,
   RHFTextInput,
   RHFCurrencyInput,
   RHFTextarea,
   RHFSwitch,
-} from '@/components/form/rhf';
+  showToast,
+} from '@/core';
 import { salaryGradeApi } from '../utils/salaryGradeApi';
 import { salaryGradeSchema } from '../schemas/salaryGradeSchema';
 import { SALARY_GRADE_CONFIG } from '../config/module.config';
 import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 
 export default function CreateSalaryGradeModal({
   show,
@@ -103,54 +103,72 @@ export default function CreateSalaryGradeModal({
       form={form}
       onSubmit={handleSubmit}
       submitting={isSubmitting}
-      submitLabel="Create Grade"
+      submitLabel="Create Salary Grade"
     >
       <Row className="g-3">
-        <Col md={12}>
-          <RHFCompanyFilter options={companies} />
-        </Col>
+        {/* Company Filter (RHF Wrapper) */}
+        {companies && companies.length > 1 && (
+          <Col md={12}>
+            <RHFCompanyFilter
+              name="company"
+              options={companies}
+              value={currentCompany || activeCompany}
+              onChange={(c) => {
+                const compVal = typeof c === 'object' && c?.target ? c.target.value : c;
+                setValue('company', compVal, { shouldValidate: true });
+              }}
+              required
+            />
+          </Col>
+        )}
 
+        {/* Grade Name */}
         <Col md={12}>
           <RHFTextInput
             name="grade_name"
             label="Grade Name"
-            placeholder="e.g. Executive Grade A"
+            placeholder="e.g. Senior Executive Grade, Level 5"
             required
           />
         </Col>
 
+        {/* Minimum Salary */}
         <Col md={6}>
           <RHFCurrencyInput
             name="min_salary"
-            label="Minimum Salary"
-            placeholder="0.00"
+            label="Minimum Salary (৳)"
+            placeholder="e.g. 50000"
             required
           />
         </Col>
 
+        {/* Maximum Salary */}
         <Col md={6}>
           <RHFCurrencyInput
             name="max_salary"
-            label="Maximum Salary"
-            placeholder="0.00"
+            label="Maximum Salary (৳)"
+            placeholder="e.g. 80000"
             required
           />
         </Col>
 
-        <Col md={12}>
-          <RHFSwitch
-            name="is_active"
-            label="Active Status"
-            helperText="Inactive grades will not appear in employee salary assignments"
-          />
-        </Col>
-
+        {/* Description */}
         <Col md={12}>
           <RHFTextarea
             name="description"
-            label="Description"
+            label="Description / Purpose"
+            placeholder="Provide context or eligibility criteria for this salary grade..."
             rows={3}
-            placeholder="Enter grade description or notes..."
+            maxLength={500}
+          />
+        </Col>
+
+        {/* Status Switch */}
+        <Col md={12}>
+          <RHFSwitch
+            name="is_active"
+            label="Active Grade"
+            description="Inactive grades will be hidden from employee salary assignments"
           />
         </Col>
       </Row>

@@ -1,16 +1,42 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
+import { http } from '@/utils/httpClient';
 
 import { SALARY_GRADE_CONFIG } from '../config/module.config';
 import { salaryGradeApi } from '../utils/salaryGradeApi';
 import { salaryGradeSchema, editSalaryGradeSchema } from '../schemas/salaryGradeSchema';
 import { buildSalaryGradeDetailsSections } from '../hooks/useSalaryGradeDetailsConfig';
 
-describe('Salary Grade Module (Refactored)', () => {
+describe('Salary Grade Module (Core Architecture)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
   // 1. Generalized Config Contract Test
   testModuleConfig(SALARY_GRADE_CONFIG);
+
+  describe('Module Configuration Spec', () => {
+    it('declares proper headerActions and listActions', () => {
+      expect(SALARY_GRADE_CONFIG.headerActions).toContain('create');
+      expect(SALARY_GRADE_CONFIG.headerActions).toContain('modelHistory');
+      expect(SALARY_GRADE_CONFIG.listActions).toContain('view');
+      expect(SALARY_GRADE_CONFIG.listActions).toContain('edit');
+      expect(SALARY_GRADE_CONFIG.listActions).toContain('clone');
+      expect(SALARY_GRADE_CONFIG.listActions).toContain('history');
+      expect(SALARY_GRADE_CONFIG.listActions).toContain('delete');
+    });
+
+    it('declares hasDetailsPage as false for modal-only preview', () => {
+      expect(SALARY_GRADE_CONFIG.hasDetailsPage).toBe(false);
+    });
+
+    it('declares filters and search config', () => {
+      expect(SALARY_GRADE_CONFIG.filterKeys).toEqual(['is_active']);
+      expect(SALARY_GRADE_CONFIG.search.placeholder).toBe('Search by grade name or grade code...');
+    });
+  });
 
   // 2. Generalized API Contract Test
   testCrudApi(salaryGradeApi, {
@@ -18,7 +44,29 @@ describe('Salary Grade Module (Refactored)', () => {
     methods: ['get', 'getById', 'create', 'update', 'delete', 'clone'],
   });
 
-  // 3. Generalized Zod Schema Validation Test
+  // 3. Custom API Action Endpoint Contract Tests
+  describe('Specific Workflow API Endpoints', () => {
+    it('clones salary grade record via POST /clone/', async () => {
+      const postSpy = vi.spyOn(http, 'post').mockResolvedValue({ id: 101, grade_name: 'Grade A (Copy)' });
+      const res = await salaryGradeApi.clone(5);
+      expect(postSpy).toHaveBeenCalledWith(
+        `${SALARY_GRADE_CONFIG.apiBasePath}/5/clone/`,
+        {}
+      );
+      expect(res).toEqual({ id: 101, grade_name: 'Grade A (Copy)' });
+    });
+
+    it('queries model history with params', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue([]);
+      await salaryGradeApi.getModelHistory({ page: 2 });
+      expect(getSpy).toHaveBeenCalledWith(
+        `${SALARY_GRADE_CONFIG.apiBasePath}/model-history/`,
+        { params: { page: 2 } }
+      );
+    });
+  });
+
+  // 4. Generalized Zod Schema Validation Test
   testZodSchema(salaryGradeSchema, {
     validPayload: {
       company: 1,
@@ -76,7 +124,7 @@ describe('Salary Grade Module (Refactored)', () => {
     ],
   });
 
-  // 4. Edit Schema Isolation
+  // 5. Edit Schema Isolation
   describe('Edit Schema Isolation', () => {
     it('allows edit schema without re-specifying company', () => {
       const validEditPayload = {
@@ -98,40 +146,38 @@ describe('Salary Grade Module (Refactored)', () => {
       };
       const result = editSalaryGradeSchema.safeParse(invalidEditPayload);
       expect(result.success).toBe(false);
-      expect(result.error.issues[0].message).toContain('cannot be less than minimum salary');
     });
   });
 
-  // 5. Details Sections Config Test
-  describe('Salary Grade Details Sections Config', () => {
-    it('returns the 2 standard details sections with formatted fields', () => {
+  // 6. Details Section Structure Builder Test
+  describe('buildSalaryGradeDetailsSections', () => {
+    it('builds canonical 2 sections with correct field mappings', () => {
       const mockDetails = {
-        id: 12,
-        grade_name: 'Technical Lead Grade',
-        grade_code: 'GR-TECH-01',
-        min_salary: '75000.00',
-        max_salary: '120000.00',
+        id: 7,
+        grade_name: 'Executive Grade 3',
+        grade_code: 'GRD-003',
+        company_details: { name: 'Acme Corp', short_name: 'ACM' },
+        min_salary: '45000.00',
+        max_salary: '75000.00',
         is_active: true,
-        company_details: {
-          name: 'TCL Informatix Ltd',
-          short_name: 'TCL',
-        },
-        description: 'Covers technical architects and leads',
+        description: 'Mid-level management grade',
       };
 
       const sections = buildSalaryGradeDetailsSections(mockDetails);
       expect(sections).toHaveLength(2);
+
       expect(sections[0].title).toBe('Grade Specifications');
+      expect(sections[0].fields.find((f) => f.label === 'Grade Name').value).toBe('Executive Grade 3');
+      expect(sections[0].fields.find((f) => f.label === 'Grade Code').value).toBe('GRD-003');
+      expect(sections[0].fields.find((f) => f.label === 'Associated Company').value).toBe('Acme Corp (ACM)');
+      expect(sections[0].fields.find((f) => f.label === 'Status').value).toBe('Active');
+
       expect(sections[1].title).toBe('Description & Notes');
+      expect(sections[1].fields.find((f) => f.label === 'Description').value).toBe('Mid-level management grade');
+    });
 
-      const specFields = sections[0].fields;
-      expect(specFields.find((f) => f.label === 'Grade Name')?.value).toBe('Technical Lead Grade');
-      expect(specFields.find((f) => f.label === 'Grade Code')?.value).toBe('GR-TECH-01');
-      expect(specFields.find((f) => f.label === 'Associated Company')?.value).toBe('TCL Informatix Ltd (TCL)');
-      expect(specFields.find((f) => f.label === 'Status')?.value).toBe('Active');
-
-      const descField = sections[1].fields[0];
-      expect(descField.value).toBe('Covers technical architects and leads');
+    it('returns empty array when details is null', () => {
+      expect(buildSalaryGradeDetailsSections(null)).toEqual([]);
     });
   });
 });

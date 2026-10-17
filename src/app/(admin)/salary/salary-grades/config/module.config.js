@@ -1,4 +1,8 @@
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
+
+const { CREATE, MODEL_HISTORY } = HEADER_ACTIONS;
+const { VIEW, EDIT, CLONE, HISTORY, DELETE } = LIST_ACTIONS;
 
 /**
  * Module Configuration: Salary Grades
@@ -9,7 +13,11 @@ export const SALARY_GRADE_CONFIG = defineModuleConfig(
   {
     modelName: 'Salary Grade',
     apiBasePath: '/api/service_payroll/salary-grades',
+    hasDetailsPage: false,
+    headerActions: [CREATE, MODEL_HISTORY],
+    listActions: [VIEW, EDIT, CLONE, HISTORY, DELETE],
     filterKeys: ['is_active'],
+    defaultCollapsedFilters: true,
     search: {
       param: 'search',
       placeholder: 'Search by grade name or grade code...',

@@ -44,7 +44,7 @@ export const salaryGradeApi = {
     return http.get(url);
   },
 
-  getModelHistory: () => http.get(`${BASE}/model-history/`),
+  getModelHistory: (params = {}) => http.get(`${BASE}/model-history/`, { params }),
 };
 
 export default salaryGradeApi;

@@ -1,16 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Col, Row } from 'react-bootstrap';
-
-import ModuleGuard from '@/components/guards/ModuleGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import CrudFilterBar from '@/components/crud/CrudFilterBar';
-import { useModal } from '@/hooks/useModalView';
-import { useFeaturePermissions } from '@/context/PermissionsStore';
-import { ModuleActionModals } from '@/hooks/useRecordActions';
-import useCrudList from '@/hooks/useCrudList';
+import React, { useState, useEffect } from 'react';
+import { Col } from 'react-bootstrap';
+import { useCrudList, CrudListPage, useModal } from '@/core';
 
 import { SALARY_GRADE_CONFIG } from './config/module.config';
 import { salaryGradeApi } from './utils/salaryGradeApi';
@@ -20,31 +12,30 @@ import EditSalaryGradeModal from './modals/EditSalaryGradeModal';
 import CloneSalaryGradeModal from './modals/CloneSalaryGradeModal';
 import SalaryGradeDetailsModal from './modals/SalaryGradeDetailsModal';
 
+/**
+ * Salary Grades List Page
+ *
+ * Implemented with universal CrudListPage:
+ * - Declarative RBAC permission guard & TanStack Query lifecycle
+ * - Decoupled action toolbar with Create & Model History
+ * - Dedicated collapsible CrudFilterPanel with company and active status filters
+ * - Numeric range extra filters (Min / Max Salary) with debounced input
+ * - SmartTableSection with in-modal details preview and clone actions
+ * - Integrated CreateModal, EditModal, CloneModal, and DetailsModal
+ */
 export default function SalaryGradesPage() {
-  // 1. Declarative RBAC Permissions (Single Source of Truth)
-  const { loading: permissionsLoading, can } = useFeaturePermissions(SALARY_GRADE_CONFIG);
-
-  // 2. Universal CRUD List Engine (handles company, URL filters, pagination, TanStack Query, record actions)
   const crud = useCrudList(SALARY_GRADE_CONFIG, salaryGradeApi, {
     extraFilterKeys: ['min_salary', 'max_salary'],
     recordLabel: (row) => row?.grade_name || 'Salary Grade',
   });
 
-  // 3. Modals & Actions
-  const createModal = useModal();
-  const editModal = useModal();
-  const cloneModal = useModal();
   const detailsModal = useModal();
+  const cloneModal = useModal();
   const [selectedRecord, setSelectedRecord] = useState(null);
 
   const handleOpenDetails = (row) => {
     setSelectedRecord(row);
     detailsModal.show();
-  };
-
-  const handleOpenEdit = (row) => {
-    setSelectedRecord(row);
-    editModal.show();
   };
 
   const handleOpenClone = (row) => {
@@ -54,7 +45,7 @@ export default function SalaryGradesPage() {
 
   const { columns, actions } = useSalaryGradeTableConfig();
 
-  // 4. Debounced inputs for custom numeric filters (Min / Max Salary)
+  // Debounced inputs for custom numeric filters (Min / Max Salary)
   const [minSalaryInput, setMinSalaryInput] = useState(crud.filterValues.min_salary || '');
   const [maxSalaryInput, setMaxSalaryInput] = useState(crud.filterValues.max_salary || '');
 
@@ -114,63 +105,33 @@ export default function SalaryGradesPage() {
   );
 
   return (
-    <ModuleGuard
+    <CrudListPage
       config={SALARY_GRADE_CONFIG}
-      can={can}
-      loading={permissionsLoading || crud.companyLoading}
-      apiError={crud.apiError}
+      crud={crud}
+      columns={columns}
+      actions={actions}
+      isNavigation={false}
+      onView={handleOpenDetails}
+      onClone={handleOpenClone}
+      onRowClick={handleOpenDetails}
+      extraFilters={extraFilters}
+      CreateModal={(modalProps) => (
+        <CreateSalaryGradeModal
+          {...modalProps}
+          companies={crud.companies}
+          preselectedCompany={crud.company}
+          onSuccess={crud.refetch}
+        />
+      )}
+      EditModal={(modalProps) => (
+        <EditSalaryGradeModal
+          {...modalProps}
+          onSuccess={crud.refetch}
+        />
+      )}
+      emptyText="No salary grades found."
     >
-      <PageTitle title={SALARY_GRADE_CONFIG.title} />
-
-      <Row>
-        <Col xl={12}>
-          {/* Declarative Filter Bar */}
-          <CrudFilterBar
-            {...crud.filterProps}
-            extraFilters={extraFilters}
-            canCreate={can.create}
-            canAuditViewModel={can.auditViewModel}
-            onCreateClick={createModal.show}
-          />
-
-          {/* Smart Table with in-modal details preview (isNavigation={false}) */}
-          <SmartTableSection
-            title="Salary Grades"
-            titleIcon="solar:card-broken"
-            columns={columns}
-            actions={actions}
-            can={can}
-            isNavigation={false}
-            onView={handleOpenDetails}
-            onEdit={handleOpenEdit}
-            onClone={handleOpenClone}
-            onRowClick={handleOpenDetails}
-            rowClassName="entity-list-row cursor-pointer"
-            emptyText="No salary grades found."
-            {...crud.tableProps}
-          />
-        </Col>
-      </Row>
-
-      {/* Modals */}
-      <CreateSalaryGradeModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        companies={crud.companies}
-        preselectedCompany={crud.company}
-        onSuccess={crud.refetch}
-      />
-
-      <EditSalaryGradeModal
-        show={editModal.open}
-        onHide={() => {
-          editModal.hide();
-          setSelectedRecord(null);
-        }}
-        record={selectedRecord}
-        onSuccess={crud.refetch}
-      />
-
+      {/* Clone Confirmation Modal */}
       <CloneSalaryGradeModal
         show={cloneModal.open}
         onHide={() => {
@@ -181,7 +142,7 @@ export default function SalaryGradesPage() {
         onSuccess={crud.refetch}
       />
 
-      {/* Declarative Quick-View Details Modal */}
+      {/* Details Preview Modal */}
       <SalaryGradeDetailsModal
         show={detailsModal.open}
         onHide={() => {
@@ -190,9 +151,6 @@ export default function SalaryGradesPage() {
         }}
         record={selectedRecord}
       />
-
-      {/* Global Action Modals (Delete Confirm, Record History & Model History) */}
-      <ModuleActionModals recordActions={crud.recordActions} />
-    </ModuleGuard>
+    </CrudListPage>
   );
 }

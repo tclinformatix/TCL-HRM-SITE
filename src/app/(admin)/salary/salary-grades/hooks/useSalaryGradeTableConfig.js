@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import StatusBadge from '@/components/ui/StatusBadge';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { StatusBadge, formatCurrency } from '@/core';
 
 export function useSalaryGradeTableConfig() {
   const columns = useMemo(

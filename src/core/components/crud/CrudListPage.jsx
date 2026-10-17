@@ -30,6 +30,13 @@ export default function CrudListPage({
   actions: propActions,
   isNavigation: propIsNavigation,
   onRowClick: propOnRowClick,
+  onView: propOnView,
+  onEdit: propOnEdit,
+  onClone: propOnClone,
+  onDelete: propOnDelete,
+  onHistory: propOnHistory,
+  tableProps: propTableProps,
+  extraFilters = null,
   formConfig,
   CreateModal,
   EditModal,
@@ -58,6 +65,7 @@ export default function CrudListPage({
   );
   const { loading: permissionsLoading, can: contextCan } = useFeaturePermissions(
     crud?.can ? null : scopedConfig
+
   );
   const can = crud?.can || contextCan;
 
@@ -160,12 +168,17 @@ export default function CrudListPage({
 
   const tableProps = {
     ...crud.tableProps,
-    onEdit: hasEditModal
+    ...(propOnView ? { onView: propOnView } : {}),
+    ...(propOnClone ? { onClone: propOnClone } : {}),
+    ...(propOnDelete ? { onDelete: propOnDelete } : {}),
+    ...(propOnHistory ? { onHistory: propOnHistory } : {}),
+    ...propTableProps,
+    onEdit: propOnEdit || (hasEditModal
       ? (row) => {
           setEditingRecord(row);
           editModal.show();
         }
-      : crud.tableProps?.onEdit,
+      : crud.tableProps?.onEdit),
   };
 
   return (
@@ -181,6 +194,7 @@ export default function CrudListPage({
       {/* 2. Pure Filter Panel (Renders only if filter controls exist, otherwise returns null) */}
       <CrudFilterPanel
         {...crud.filterProps}
+        extraFilters={extraFilters || crud.filterProps?.extraFilters}
         totalFilterCount={crud.totalFilterCount}
         defaultCollapsed={
           defaultCollapsedFilters !== undefined
