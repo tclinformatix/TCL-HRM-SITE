@@ -389,4 +389,78 @@ describe('My Resignation Requests Module (Refactored)', () => {
       expect(isCompanyReady).toBe(true);
     });
   });
+
+  // 11. Canonical Details Page Configuration Contract
+  describe('MY_RESIGNATION_DETAIL_CONFIG Contract', () => {
+    it('defines actions matching canonical self-service workflow', async () => {
+      const { MY_RESIGNATION_DETAIL_CONFIG } = await import('../config/detail.config');
+      expect(MY_RESIGNATION_DETAIL_CONFIG.actions).toEqual(['edit', 'submit', 'cancel', 'history']);
+    });
+
+    it('resolves title, subtitle, and status consistently', async () => {
+      const { MY_RESIGNATION_DETAIL_CONFIG } = await import('../config/detail.config');
+
+      const mockRecord = {
+        status: 'pending',
+        status_display: 'Pending Review',
+        resignation_reason_display: 'Better Offer',
+        employee_details: {
+          employee_full_name: 'John Doe',
+          employee_id: 'EMP-100',
+          employee_department_name: 'Engineering',
+          employee_designation_name: 'Lead Developer',
+        },
+      };
+
+      expect(MY_RESIGNATION_DETAIL_CONFIG.title(mockRecord)).toBe('My Resignation Request - Better Offer');
+      expect(MY_RESIGNATION_DETAIL_CONFIG.subtitle(mockRecord)).toContain('EMP-100');
+      expect(MY_RESIGNATION_DETAIL_CONFIG.subtitle(mockRecord)).toContain('Engineering • Lead Developer');
+      expect(MY_RESIGNATION_DETAIL_CONFIG.status(mockRecord)).toBe('Pending Review');
+    });
+
+    it('builds details sections directly via detailConfig.sections', async () => {
+      const { MY_RESIGNATION_DETAIL_CONFIG } = await import('../config/detail.config');
+      const sections = MY_RESIGNATION_DETAIL_CONFIG.sections({
+        employee_details: { employee_full_name: 'Jane Doe', employee_id: 'EMP-101' },
+      });
+      expect(sections).toHaveLength(3);
+      expect(sections[0].title).toBe('Employee Profile');
+      expect(sections[1].title).toBe('Resignation Terms & Timeline');
+      expect(sections[2].title).toBe('Statement & Comments');
+    });
+  });
+
+  // 12. Table Configuration Contract
+  describe('Table Configuration Hook Contract', () => {
+    it('provides standard table columns with correct keys and formats', async () => {
+      const { buildMyResignationRequestTableConfig } = await import(
+        '../hooks/useMyResignationRequestTableConfig'
+      );
+      const { columns, actions } = buildMyResignationRequestTableConfig();
+
+      expect(actions).toEqual(['view', 'history']);
+
+      const columnKeys = columns.map((c) => c.key);
+      expect(columnKeys).toContain('resignation_reason');
+      expect(columnKeys).toContain('notice_period_type');
+      expect(columnKeys).toContain('submission_date');
+      expect(columnKeys).toContain('last_working_day');
+      expect(columnKeys).toContain('status');
+    });
+  });
+
+  // 13. Dedicated Modals Contract
+  describe('Dedicated Modals Contract', () => {
+    it('exports all dedicated modals as React functional components with valid imports', async () => {
+      const { default: CreateMyResignationRequestModal } = await import(
+        '../modals/CreateMyResignationRequestModal'
+      );
+      const { default: EditMyResignationRequestModal } = await import(
+        '../modals/EditMyResignationRequestModal'
+      );
+
+      expect(typeof CreateMyResignationRequestModal).toBe('function');
+      expect(typeof EditMyResignationRequestModal).toBe('function');
+    });
+  });
 });

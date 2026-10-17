@@ -6,21 +6,23 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import DateBadge from '@/components/ui/DateBadge';
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
+  DateBadge,
+  StatusBadge,
+  IconifyIcon,
   RHFDropdown,
   RHFTextInput,
   RHFNumberInput,
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
-} from '@/components/form/rhf';
+  showToast,
+} from '@/core';
 import { myResignationRequestApi } from '../utils/myResignationRequestApi';
 import { editMyResignationRequestSchema } from '../schemas/myResignationRequestSchema';
 import { MY_RESIGNATION_CONFIG } from '../config/module.config';
 import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 
 export default function EditMyResignationRequestModal({
@@ -116,7 +118,7 @@ export default function EditMyResignationRequestModal({
     },
   });
 
-  const handleSubmit = (values) => {
+  const handleSubmit = async (values) => {
     const data = new FormData();
     data.append('resignation_reason', values.resignation_reason);
     if (values.reason_details?.trim()) {
@@ -145,7 +147,14 @@ export default function EditMyResignationRequestModal({
     }
 
     if (typeof parentOnSubmit === 'function') {
-      parentOnSubmit(data);
+      try {
+        await parentOnSubmit(data);
+      } catch (err) {
+        const fieldErrorsApplied = applyServerErrors(err, setError);
+        if (!fieldErrorsApplied) {
+          showToast(err.message || 'Failed to update resignation request.', 'danger');
+        }
+      }
     } else {
       mutation.mutate(data);
     }
@@ -165,6 +174,31 @@ export default function EditMyResignationRequestModal({
       submitLabel="Update Resignation"
     >
       <Row className="g-3">
+        {/* Employee Profile Header (if employee details provided) */}
+        {record?.employee_details && (
+          <Col md={12}>
+            <div className="p-3 border rounded-2 bg-light-subtle d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <div className="d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-24" />
+                <div>
+                  <div className="fw-semibold text-dark fs-13">
+                    {record.employee_details.employee_full_name}
+                  </div>
+                  <div className="text-muted fs-11 font-monospace">
+                    ID: {record.employee_details.employee_id || '—'}
+                    {record.employee_details.employee_designation_name
+                      ? ` • ${record.employee_details.employee_designation_name}`
+                      : ''}
+                  </div>
+                </div>
+              </div>
+              {record.employee_details.employee_status && (
+                <StatusBadge value={record.employee_details.employee_status} />
+              )}
+            </div>
+          </Col>
+        )}
+
         {/* Resignation Reason */}
         <Col md={6}>
           <RHFDropdown

@@ -6,21 +6,21 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import DateBadge from '@/components/ui/DateBadge';
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
+  DateBadge,
   RHFDropdown,
   RHFTextInput,
   RHFNumberInput,
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
-} from '@/components/form/rhf';
+  showToast,
+} from '@/core';
 import { myResignationRequestApi } from '../utils/myResignationRequestApi';
 import { myResignationRequestSchema } from '../schemas/myResignationRequestSchema';
 import { MY_RESIGNATION_CONFIG } from '../config/module.config';
 import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 
 export default function CreateMyResignationRequestModal({
@@ -100,7 +100,7 @@ export default function CreateMyResignationRequestModal({
     },
   });
 
-  const handleSubmit = (values) => {
+  const handleSubmit = async (values) => {
     const data = new FormData();
     data.append('resignation_reason', values.resignation_reason);
     if (values.reason_details?.trim()) {
@@ -129,7 +129,14 @@ export default function CreateMyResignationRequestModal({
     }
 
     if (typeof parentOnSubmit === 'function') {
-      parentOnSubmit(data);
+      try {
+        await parentOnSubmit(data);
+      } catch (err) {
+        const fieldErrorsApplied = applyServerErrors(err, setError);
+        if (!fieldErrorsApplied) {
+          showToast(err.message || 'Failed to create resignation request.', 'danger');
+        }
+      }
     } else {
       mutation.mutate(data);
     }
