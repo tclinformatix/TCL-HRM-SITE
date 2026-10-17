@@ -89,6 +89,8 @@ describe('@/core Master Barrel Exports', () => {
   it('exports Shared UI Primitives and Feature Permissions Hook', () => {
     expect(CoreExports.useFeaturePermissions).toBeDefined();
     expect(CoreExports.AppButton).toBeDefined();
+    expect(CoreExports.AppBadge).toBeDefined();
+    expect(CoreExports.AppModal).toBeDefined();
     expect(CoreExports.StatusBadge).toBeDefined();
     expect(CoreExports.TableLink).toBeDefined();
     expect(CoreExports.PaginationBar).toBeDefined();
