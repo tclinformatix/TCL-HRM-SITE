@@ -46,6 +46,10 @@ export const FEATURE_KEYS = {
 
   // ─── Attendance Group (HRM) ─────────────────────────────────────────────────
   ATTENDANCE_SETTINGS: 'attendance-settings',
+
+  // ─── Mess Fooding Group (ERP) ────────────────────────────────────────────────
+  MESS_FOODING_CONFIG: 'mess-fooding-config',
+  MESS_FOODING_MANAGEMENT: 'mess-fooding-management',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -325,7 +329,26 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
 
 // ─── ERP Modules Group (isHrm = false) ─────────────────────────────────────────
 export const ERP_FEATURES = defineFeatureGroup(false, {
-  // When ERP modules (accounting, requisition, project management, etc.) are refactored, register here.
+  [FEATURE_KEYS.MESS_FOODING_CONFIG]: {
+    key: FEATURE_KEYS.MESS_FOODING_CONFIG,
+    label: 'Mess Fooding Config',
+    url: '/mess-fooding/mess-fooding-config',
+    category: 'Mess Fooding',
+    parentKey: 'mess-fooding',
+    icon: 'solar:tuning-square-2-broken',
+    keywords: ['mess', 'fooding', 'config', 'location'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.MESS_FOODING_MANAGEMENT]: {
+    key: FEATURE_KEYS.MESS_FOODING_MANAGEMENT,
+    label: 'Mess Fooding Management',
+    url: '/mess-fooding/mess-fooding-management',
+    category: 'Mess Fooding',
+    parentKey: 'mess-fooding',
+    icon: 'solar:clipboard-list-broken',
+    keywords: ['mess', 'fooding', 'management', 'meal'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
 });
 
 // ─── Master Unified Registry ──────────────────────────────────────────────────

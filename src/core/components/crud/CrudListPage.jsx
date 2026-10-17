@@ -28,6 +28,8 @@ export default function CrudListPage({
   crud,
   columns = [],
   actions: propActions,
+  isNavigation: propIsNavigation,
+  onRowClick: propOnRowClick,
   formConfig,
   CreateModal,
   EditModal,
@@ -214,21 +216,30 @@ export default function CrudListPage({
       </Row>
 
       {/* 4. Data Table Section (Title defaults to 'All Records' to prevent repeating the page title) */}
-      <Row>
-        <Col xl={12}>
-          <SmartTableSection
-            title={tableTitle !== undefined ? tableTitle : 'All Records'}
-            titleIcon={titleIcon}
-            columns={columns}
-            actions={actions}
-            can={can}
-            onRowClick={crud.handleView}
-            rowClassName="entity-list-row cursor-pointer"
-            emptyText={emptyText || `No ${config.title?.toLowerCase() || 'records'} found.`}
-            {...tableProps}
-          />
-        </Col>
-      </Row>
+      {(() => {
+        const hasDetailsPage = config?.hasDetailsPage !== false && config?.isNavigation !== false && propIsNavigation !== false;
+        const effectiveIsNavigation = propIsNavigation !== undefined ? propIsNavigation : hasDetailsPage;
+        const effectiveOnRowClick = propOnRowClick !== undefined ? propOnRowClick : (hasDetailsPage ? crud.handleView : null);
+
+        return (
+          <Row>
+            <Col xl={12}>
+              <SmartTableSection
+                title={tableTitle !== undefined ? tableTitle : 'All Records'}
+                titleIcon={titleIcon}
+                columns={columns}
+                actions={actions}
+                can={can}
+                isNavigation={effectiveIsNavigation}
+                onRowClick={effectiveOnRowClick}
+                rowClassName={hasDetailsPage ? 'entity-list-row cursor-pointer' : 'entity-list-row'}
+                emptyText={emptyText || `No ${config.title?.toLowerCase() || 'records'} found.`}
+                {...tableProps}
+              />
+            </Col>
+          </Row>
+        );
+      })()}
 
       {children}
 

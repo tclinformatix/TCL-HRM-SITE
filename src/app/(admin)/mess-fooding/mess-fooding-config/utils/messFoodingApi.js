@@ -1,123 +1,67 @@
-import BaseURL from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { http } from '@/utils/httpClient';
+import { MESS_FOODING_CONFIG } from '../config/module.config';
 
-const API_BASE_URL = BaseURL
-
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
-}
-
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    const message = error.error || error.detail || error.message || 'API request failed'
-    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    const err = new Error(nonFieldMatch ? nonFieldMatch[1] : (typeof message === 'string' ? message : JSON.stringify(message)))
-    err.status = response.status
-    throw err
-  }
-  if (response.status === 204 || response.headers.get('content-length') === '0') return null
-  return response.json()
-}
+const BASE = MESS_FOODING_CONFIG.apiBasePath;
 
 export const messFoodingApi = {
-  getUtils: async (params = {}) => {
-    const query = new URLSearchParams()
+  getUtils: (params = {}) => {
+    let resolvedParams = {};
     if (typeof params === 'string' || typeof params === 'number') {
-      query.set('company_id', String(params))
-      query.set('location', 'true')
+      resolvedParams = { company_id: String(params), location: 'true' };
     } else if (params && typeof params === 'object') {
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          const apiKey = key === 'company' || key === 'companyId' ? 'company_id' : key
-          query.set(apiKey, String(value))
-        }
-      })
+      resolvedParams = { ...params };
+      if (params.companyId && !params.company_id) {
+        resolvedParams.company_id = params.companyId;
+      }
+      if (params.company && !resolvedParams.company_id) {
+        resolvedParams.company_id = params.company;
+      }
     }
-
-    const url = `${API_BASE_URL}/api/mess-fooding/mess-fooding-util/util/${query.toString() ? `?${query.toString()}` : ''}`
-    const response = await fetch(url, { headers: getHeaders() })
-    return handleApiError(response)
+    return http.get('/api/mess-fooding/mess-fooding-util/util/', { params: resolvedParams });
   },
 
-  get: async ({
+  get: ({
     companyId,
     company_id,
     location_id,
+    pageSize,
+    page_size,
     search,
     page = 1,
-    pageSize = 20,
-    page_size,
+    ...rest
   } = {}) => {
-    const queryParams = new URLSearchParams()
-
-    const resolvedCompanyId = companyId || company_id
-    if (resolvedCompanyId) queryParams.append('company_id', resolvedCompanyId)
-
-    if (location_id) queryParams.append('location_id', location_id)
-    if (search) queryParams.append('search', search)
-    if (page) queryParams.append('page', page)
-
-    const resolvedPageSize = pageSize || page_size
-    if (resolvedPageSize) queryParams.append('page_size', resolvedPageSize)
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/mess-fooding/mess-fooding/list/?${queryParams.toString()}`,
-      { headers: getHeaders() }
-    )
-    return handleApiError(response)
+    const params = {
+      ...(companyId || company_id ? { company_id: companyId || company_id } : {}),
+      ...(location_id ? { location_id } : {}),
+      ...(search ? { search } : {}),
+      page,
+      page_size: pageSize || page_size || 20,
+      ...rest,
+    };
+    return http.get(`${BASE}/list/`, { params });
   },
 
-  getDetail: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding/${id}/details/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
+  getById: (id, params = {}) => {
+    const resolvedParams = { ...params };
+    return http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
+  },
+  getDetail: (id, params = {}) => {
+    const resolvedParams = { ...params };
+    return http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
   },
 
-  create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding/create/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
+  create: (payload) => http.post(`${BASE}/create/`, payload),
+
+  update: (id, payload) => http.patch(`${BASE}/${id}/update/`, payload),
+
+  delete: (id) => http.delete(`${BASE}/${id}/delete/`),
+
+  getHistory: (id = null) => {
+    const url = id ? `${BASE}/${id}/history/` : `${BASE}/model-history/`;
+    return http.get(url);
   },
 
-  update: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding/${id}/update/`, {
-      method: 'PATCH',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
+  getModelHistory: (params = {}) => http.get(`${BASE}/model-history/`, { params }),
+};
 
-  delete: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding/${id}/delete/`, {
-      method: 'DELETE',
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  getHistory: async (pk) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding/${pk}/history/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  getModelHistory: async (params = {}) => {
-    const query = typeof params === 'object' && params !== null ? new URLSearchParams(params).toString() : ''
-    const response = await fetch(
-      `${API_BASE_URL}/api/mess-fooding/mess-fooding/model-history/${query ? `?${query}` : ''}`,
-      { headers: getHeaders() }
-    )
-    return handleApiError(response)
-  },
-}
+export default messFoodingApi;
