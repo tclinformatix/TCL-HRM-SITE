@@ -21,23 +21,26 @@ import formatDateText from '@/utils/formatDateText';
  */
 export default function DateBadge({
   value,
+  date,
   children,
   variant = 'primary',
   showIcon = true,
-  format = false,
+  format = true,
   size = 'md',
   pill = false,
   className = '',
   ...props
 }) {
-  const rawDate = value ?? children;
+  const rawDate = value ?? date ?? children;
   if (!rawDate) return <span className="text-muted">—</span>;
 
+  // Sanitize outline-* variants if passed
+  const cleanVariant = String(variant).replace(/^outline-/, '') || 'primary';
   const displayDate = format ? formatDateText(rawDate) : String(rawDate);
 
   return (
     <AppBadge
-      variant={variant}
+      variant={cleanVariant}
       size={size}
       pill={pill}
       icon={showIcon ? 'solar:calendar-date-broken' : undefined}

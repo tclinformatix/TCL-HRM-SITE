@@ -27,14 +27,13 @@ export const toStatusLabel = (value) =>
     .toLowerCase()
     .replace(/\b\w/g, (char) => char.toUpperCase())
 
+import formatDateUtil from './formatDate';
+
 /**
- * Safely formats dates to DD/MM/YYYY with fallback to a dash or the raw string if parsing fails.
+ * Safely formats dates to DD-MM-YYYY with fallback to a dash or the raw string if parsing fails.
  */
-export const formatDate = (value) => {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleDateString('en-GB')
+export const formatDate = (value, fallback = '—') => {
+  return formatDateUtil(value, fallback);
 }
 
 /**

@@ -79,10 +79,40 @@ export default function CreateResignationModal({
   const calculatedLastWorkingDay = useMemo(() => {
     if (!watchedStartDate) return null;
     const days = Number(watchedDays) || 0;
-    const start = new Date(watchedStartDate);
-    if (isNaN(start.getTime())) return null;
-    start.setDate(start.getDate() + days);
-    return start.toISOString().split('T')[0];
+
+    let y, m, d;
+    if (typeof watchedStartDate === 'string') {
+      const trimmed = watchedStartDate.trim();
+      const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoMatch) {
+        y = Number(isoMatch[1]);
+        m = Number(isoMatch[2]) - 1;
+        d = Number(isoMatch[3]);
+      } else {
+        const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+        if (ddmmyyyyMatch) {
+          d = Number(ddmmyyyyMatch[1]);
+          m = Number(ddmmyyyyMatch[2]) - 1;
+          y = Number(ddmmyyyyMatch[3]);
+        }
+      }
+    } else if (watchedStartDate instanceof Date && !isNaN(watchedStartDate.getTime())) {
+      y = watchedStartDate.getFullYear();
+      m = watchedStartDate.getMonth();
+      d = watchedStartDate.getDate();
+    }
+
+    if (y === undefined) {
+      const parsed = new Date(watchedStartDate);
+      if (isNaN(parsed.getTime())) return null;
+      y = parsed.getFullYear();
+      m = parsed.getMonth();
+      d = parsed.getDate();
+    }
+
+    const result = new Date(y, m, d + days);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${result.getFullYear()}-${pad(result.getMonth() + 1)}-${pad(result.getDate())}`;
   }, [watchedStartDate, watchedDays]);
 
   // Mutation

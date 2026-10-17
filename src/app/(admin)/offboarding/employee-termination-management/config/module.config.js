@@ -1,4 +1,7 @@
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { HEADER_ACTIONS } from '@/core';
+
+const { CREATE, MODEL_HISTORY } = HEADER_ACTIONS;
 
 /**
  * Module Configuration: Employee Termination Management
@@ -10,6 +13,7 @@ export const TERMINATION_CONFIG = defineModuleConfig(
   {
     modelName: 'Termination Record',
     apiBasePath: '/api/employee/employee/employee-termination-management',
+    headerActions: [CREATE, MODEL_HISTORY],
     filterKeys: ['employee', 'termination_type', 'termination_reason', 'termination_policy', 'status'],
     search: {
       param: 'search',

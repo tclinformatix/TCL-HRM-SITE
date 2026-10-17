@@ -1,4 +1,7 @@
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { HEADER_ACTIONS } from '@/core';
+
+const { CREATE, MODEL_HISTORY } = HEADER_ACTIONS;
 
 /**
  * Module Configuration: Resignation Policy
@@ -9,6 +12,7 @@ export const RESIGNATION_POLICY_CONFIG = defineModuleConfig(
   {
     modelName: 'Resignation Policy',
     apiBasePath: '/api/employee/employee/company-resignation-policy-settings',
+    headerActions: [CREATE, MODEL_HISTORY],
     filterKeys: [],
     search: {
       param: 'search',

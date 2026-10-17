@@ -6,10 +6,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import StatusBadge from '@/components/ui/StatusBadge';
-import DateBadge from '@/components/ui/DateBadge';
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
+  DateBadge,
+  StatusBadge,
   RHFDropdown,
   RHFTextInput,
   RHFNumberInput,
@@ -18,12 +18,12 @@ import {
   RHFDatePicker,
   RHFCheckbox,
   RHFFileInput,
-} from '@/components/form/rhf';
+  showToast,
+} from '@/core';
 import { terminationApi } from '../utils/terminationApi';
 import { editTerminationSchema } from '../schemas/terminationSchema';
 import { TERMINATION_CONFIG } from '../config/module.config';
 import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 
 const MUTUAL_TYPES = ['mutual_agreement', 'early_retirement', 'voluntary_redundancy'];
 
@@ -31,80 +31,67 @@ export default function EditTerminationModal({
   show,
   onHide,
   record,
-  companyId: propCompanyId,
+  companyId,
   onSubmit: parentOnSubmit,
   submitting: parentSubmitting = false,
   onSuccess,
 }) {
   const queryClient = useQueryClient();
 
-  const rawCompany =
-    propCompanyId ||
-    record?.company_id ||
-    (typeof record?.company === 'object' ? record?.company?.id : record?.company) ||
-    record?.employee_details?.company_id ||
-    (typeof record?.employee_details?.company === 'object'
-      ? record?.employee_details?.company?.id
-      : record?.employee_details?.company) ||
-    '';
-  const companyId = rawCompany ? String(rawCompany) : '';
-
-  const defaultValues = useMemo(() => {
-    const rawPolicy = record?.notice_period_type ?? record?.termination_policy;
-    const policyId =
-      rawPolicy && typeof rawPolicy === 'object' && rawPolicy.id !== undefined
-        ? String(rawPolicy.id)
-        : rawPolicy !== null && rawPolicy !== undefined
-          ? String(rawPolicy)
-          : '';
-
-    const days =
-      record?.actual_notice_period_days !== null && record?.actual_notice_period_days !== undefined
-        ? Number(record.actual_notice_period_days)
-        : record?.standard_notice_period_days !== null && record?.standard_notice_period_days !== undefined
-          ? Number(record.standard_notice_period_days)
-          : 30;
-
-    return {
-      employee: record?.employee || '',
-      termination_type: record?.termination_type || 'termination_by_company',
-      termination_reason: record?.termination_reason || 'performance_issues',
-      reason_details: record?.reason_details || '',
-      initiated_by: record?.initiated_by || 'hr_department',
-      notice_period_type: policyId,
-      actual_notice_period_days: days,
-      notice_period_start_date: record?.notice_period_start_date || '',
-      payment_in_lieu_amount:
-        record?.payment_in_lieu_amount !== null && record?.payment_in_lieu_amount !== undefined
-          ? String(record.payment_in_lieu_amount)
-          : '',
-      settlement_amount:
-        record?.settlement_amount !== null && record?.settlement_amount !== undefined
-          ? String(record.settlement_amount)
-          : '',
-      employee_agreement: Boolean(record?.employee_agreement),
-      employee_comments: record?.employee_comments || '',
-      termination_letter: null,
-      supporting_documents: null,
-    };
-  }, [record]);
-
   const form = useForm({
     resolver: zodResolver(editTerminationSchema),
-    defaultValues,
+    defaultValues: {
+      termination_type: 'termination_by_company',
+      termination_reason: 'performance_issues',
+      reason_details: '',
+      initiated_by: 'hr_department',
+      notice_period_type: '',
+      actual_notice_period_days: 30,
+      notice_period_start_date: '',
+      payment_in_lieu_amount: '',
+      settlement_amount: '',
+      employee_agreement: false,
+      employee_comments: '',
+      termination_letter: null,
+      supporting_documents: null,
+    },
   });
 
-  const { watch, setValue, register, reset, setError } = form;
+  const { watch, reset, setError } = form;
   const watchedType = watch('termination_type');
   const watchedReason = watch('termination_reason');
   const watchedStartDate = watch('notice_period_start_date');
   const watchedDays = watch('actual_notice_period_days');
 
+  // Populate record data when modal opens
   useEffect(() => {
     if (show && record) {
-      reset(defaultValues);
+      reset({
+        termination_type: record.termination_type || 'termination_by_company',
+        termination_reason: record.termination_reason || 'performance_issues',
+        reason_details: record.reason_details || '',
+        initiated_by: record.initiated_by || 'hr_department',
+        notice_period_type: record.notice_period_type ? String(record.notice_period_type) : '',
+        actual_notice_period_days:
+          record.actual_notice_period_days !== undefined && record.actual_notice_period_days !== null
+            ? record.actual_notice_period_days
+            : 30,
+        notice_period_start_date: record.notice_period_start_date || '',
+        payment_in_lieu_amount:
+          record.payment_in_lieu_amount !== null && record.payment_in_lieu_amount !== undefined
+            ? String(record.payment_in_lieu_amount)
+            : '',
+        settlement_amount:
+          record.settlement_amount !== null && record.settlement_amount !== undefined
+            ? String(record.settlement_amount)
+            : '',
+        employee_agreement: Boolean(record.employee_agreement),
+        employee_comments: record.employee_comments || '',
+        termination_letter: null,
+        supporting_documents: null,
+      });
     }
-  }, [show, record, reset, defaultValues]);
+  }, [show, record, reset]);
 
   // Dynamic conditions
   const isOtherReason = String(watchedReason || '').toLowerCase() === 'other';
@@ -115,15 +102,45 @@ export default function EditTerminationModal({
   const calculatedLastWorkingDay = useMemo(() => {
     if (!watchedStartDate) return null;
     const days = Number(watchedDays) || 0;
-    const start = new Date(watchedStartDate);
-    if (isNaN(start.getTime())) return null;
-    start.setDate(start.getDate() + days);
-    return start.toISOString().split('T')[0];
+
+    let y, m, d;
+    if (typeof watchedStartDate === 'string') {
+      const trimmed = watchedStartDate.trim();
+      const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoMatch) {
+        y = Number(isoMatch[1]);
+        m = Number(isoMatch[2]) - 1;
+        d = Number(isoMatch[3]);
+      } else {
+        const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+        if (ddmmyyyyMatch) {
+          d = Number(ddmmyyyyMatch[1]);
+          m = Number(ddmmyyyyMatch[2]) - 1;
+          y = Number(ddmmyyyyMatch[3]);
+        }
+      }
+    } else if (watchedStartDate instanceof Date && !isNaN(watchedStartDate.getTime())) {
+      y = watchedStartDate.getFullYear();
+      m = watchedStartDate.getMonth();
+      d = watchedStartDate.getDate();
+    }
+
+    if (y === undefined) {
+      const parsed = new Date(watchedStartDate);
+      if (isNaN(parsed.getTime())) return null;
+      y = parsed.getFullYear();
+      m = parsed.getMonth();
+      d = parsed.getDate();
+    }
+
+    const result = new Date(y, m, d + days);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${result.getFullYear()}-${pad(result.getMonth() + 1)}-${pad(result.getDate())}`;
   }, [watchedStartDate, watchedDays]);
 
   // Mutation
   const mutation = useMutation({
-    mutationFn: (formData) => terminationApi.update(record.id, formData),
+    mutationFn: (formData) => terminationApi.update(record?.id, formData),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [TERMINATION_CONFIG.queryKey] });
       queryClient.invalidateQueries({ queryKey: [TERMINATION_CONFIG.queryKey, 'details', record?.id] });
@@ -139,7 +156,7 @@ export default function EditTerminationModal({
     },
   });
 
-  const handleSubmit = (values) => {
+  const handleSubmit = async (values) => {
     const data = new FormData();
     data.append('termination_type', values.termination_type);
     data.append('termination_reason', values.termination_reason);
@@ -178,7 +195,14 @@ export default function EditTerminationModal({
     }
 
     if (typeof parentOnSubmit === 'function') {
-      parentOnSubmit(record.id, data);
+      try {
+        await parentOnSubmit(data);
+      } catch (err) {
+        const fieldErrorsApplied = applyServerErrors(err, setError);
+        if (!fieldErrorsApplied) {
+          showToast(err.message || 'Failed to update termination record.', 'danger');
+        }
+      }
     } else {
       mutation.mutate(data);
     }
@@ -241,6 +265,18 @@ export default function EditTerminationModal({
           />
         </Col>
 
+        {/* Reason Details (Conditional: only if Reason is 'other') */}
+        {isOtherReason && (
+          <Col md={12}>
+            <RHFTextInput
+              name="reason_details"
+              label="Reason Details"
+              placeholder="Provide specific details for termination reason..."
+              required
+            />
+          </Col>
+        )}
+
         {/* Initiated By */}
         <Col md={6}>
           <RHFDropdown
@@ -251,40 +287,11 @@ export default function EditTerminationModal({
           />
         </Col>
 
-        {/* Notice Period Policy */}
-        <Col md={6}>
-          <RHFDropdown
-            name="notice_period_type"
-            type="termination_policy"
-            utilsApi={terminationApi.getUtils}
-            companyId={companyId}
-            isClearable={false}
-            required
-            onValueChange={(val, opt) => {
-              if (opt?.raw?.notice_period_days !== undefined) {
-                setValue('actual_notice_period_days', opt.raw.notice_period_days);
-              }
-            }}
-          />
-        </Col>
-
-        {/* Reason Details (when Other) */}
-        {isOtherReason && (
-          <Col md={12}>
-            <RHFTextInput
-              name="reason_details"
-              label="Reason Details"
-              placeholder="Please specify detailed reason for termination..."
-              required
-            />
-          </Col>
-        )}
-
-        {/* Notice Start Date */}
+        {/* Notice Period Start Date */}
         <Col md={6}>
           <RHFDatePicker
             name="notice_period_start_date"
-            label="Notice Start Date"
+            label="Notice Period Start Date"
             required
           />
         </Col>
@@ -294,6 +301,7 @@ export default function EditTerminationModal({
           <RHFNumberInput
             name="actual_notice_period_days"
             label="Notice Period (Days)"
+            placeholder="e.g. 30"
             min={0}
             max={365}
             required
@@ -301,74 +309,70 @@ export default function EditTerminationModal({
         </Col>
 
         {/* Calculated Last Working Day Display */}
-        {calculatedLastWorkingDay && (
-          <Col md={12}>
-            <div className="p-2 px-3 rounded bg-body-secondary border d-flex align-items-center justify-content-between">
-              <span className="fs-13 fw-medium text-body-secondary">
-                Calculated Last Working Day:
-              </span>
-              <DateBadge value={calculatedLastWorkingDay} />
-            </div>
-          </Col>
-        )}
+        <Col md={6} className="d-flex align-items-center">
+          <div className="w-100 mt-2">
+            <span className="text-muted fs-12 d-block mb-1">Calculated Last Working Day</span>
+            <DateBadge value={calculatedLastWorkingDay} />
+          </div>
+        </Col>
 
         {/* Payment in Lieu Amount */}
         <Col md={6}>
           <RHFCurrencyInput
             name="payment_in_lieu_amount"
-            label="Payment in Lieu Amount (Optional)"
-            placeholder="Enter compensation amount"
+            label="Payment in Lieu (Optional)"
+            placeholder="0.00"
+            min={0}
           />
         </Col>
 
-        {/* Settlement Amount (when Mutual Agreement) */}
+        {/* Settlement Amount (Visible on Mutual Types) */}
         {isMutualType && (
-          <>
-            <Col md={6}>
-              <RHFCurrencyInput
-                name="settlement_amount"
-                label="Settlement Amount"
-                placeholder="Enter agreed settlement amount"
-                required
-              />
-            </Col>
-
-            <Col md={12}>
-              <RHFCheckbox
-                name="employee_agreement"
-                label="Employee Mutual Agreement Confirmed"
-                className="mt-1"
-              />
-            </Col>
-          </>
+          <Col md={6}>
+            <RHFCurrencyInput
+              name="settlement_amount"
+              label="Settlement Amount"
+              placeholder="0.00"
+              min={0}
+            />
+          </Col>
         )}
 
-        {/* Termination Letter Upload */}
-        <Col md={6}>
-          <RHFFileInput
-            name="termination_letter"
-            label="Termination Letter (Optional)"
-            accept=".pdf,.doc,.docx,.png,.jpg"
-          />
-        </Col>
-
-        {/* Supporting Documents Upload */}
-        <Col md={6}>
-          <RHFFileInput
-            name="supporting_documents"
-            label="Supporting Documents (Optional)"
-            accept=".pdf,.doc,.docx,.png,.jpg"
-          />
-        </Col>
+        {/* Employee Mutual Agreement Checkbox (Visible on Mutual Types) */}
+        {isMutualType && (
+          <Col md={12}>
+            <RHFCheckbox
+              name="employee_agreement"
+              label="Mutual agreement acknowledged by employee"
+            />
+          </Col>
+        )}
 
         {/* Employee Comments */}
         <Col md={12}>
           <RHFTextarea
             name="employee_comments"
             label="Employee Comments (Optional)"
-            placeholder="Add comments or notes..."
+            placeholder="Any statements or notes from the employee..."
             rows={2}
-            maxLength={500}
+          />
+        </Col>
+
+        {/* Termination Letter Attachment */}
+        <Col md={6}>
+          <RHFFileInput
+            name="termination_letter"
+            label="Termination Letter (PDF/Doc)"
+            accept=".pdf,.doc,.docx"
+          />
+        </Col>
+
+        {/* Supporting Documents Attachment */}
+        <Col md={6}>
+          <RHFFileInput
+            name="supporting_documents"
+            label="Supporting Documents (Optional)"
+            accept=".pdf,.doc,.docx,.png,.jpg"
           />
         </Col>
       </Row>

@@ -342,4 +342,110 @@ describe('Employee Termination Management Module (Refactored)', () => {
       expect(res.errors.employee.message).toBe('Employee selection is required.');
     });
   });
+
+  // 10. Canonical Details Page Configuration Contract
+  describe('TERMINATION_DETAIL_CONFIG Contract', () => {
+    it('defines actions matching canonical workflow', async () => {
+      const { TERMINATION_DETAIL_CONFIG } = await import('../config/detail.config');
+      expect(TERMINATION_DETAIL_CONFIG.actions).toEqual(['edit', 'submit', 'cancel', 'history']);
+    });
+
+    it('resolves title, subtitle, and status consistently', async () => {
+      const { TERMINATION_DETAIL_CONFIG } = await import('../config/detail.config');
+
+      const mockRecord = {
+        status: 'pending',
+        status_display: 'Pending Review',
+        employee_details: {
+          employee_full_name: 'John Doe',
+          employee_id: 'EMP-100',
+          employee_department_name: 'Engineering',
+          employee_designation_name: 'Lead Developer',
+        },
+      };
+
+      expect(TERMINATION_DETAIL_CONFIG.title(mockRecord)).toBe('John Doe - Termination');
+      expect(TERMINATION_DETAIL_CONFIG.subtitle(mockRecord)).toContain('EMP-100');
+      expect(TERMINATION_DETAIL_CONFIG.subtitle(mockRecord)).toContain('Engineering • Lead Developer');
+      expect(TERMINATION_DETAIL_CONFIG.status(mockRecord)).toBe('Pending Review');
+    });
+
+    it('builds details sections directly via detailConfig.sections with collapsible: true', async () => {
+      const { TERMINATION_DETAIL_CONFIG } = await import('../config/detail.config');
+      const sections = TERMINATION_DETAIL_CONFIG.sections({
+        employee_details: { employee_full_name: 'Jane Doe', employee_id: 'EMP-101' },
+      });
+      expect(sections).toHaveLength(4);
+      expect(sections[0].title).toBe('Employee Profile');
+      expect(sections[0].collapsible).toBe(true);
+      expect(sections[0].defaultCollapsed).toBe(false);
+      expect(sections[1].title).toBe('Termination Terms & Timeline');
+      expect(sections[1].collapsible).toBe(true);
+      expect(sections[1].defaultCollapsed).toBe(false);
+      expect(sections[2].title).toBe('Financial & Agreement Overview');
+      expect(sections[2].collapsible).toBe(true);
+      expect(sections[2].defaultCollapsed).toBe(false);
+      expect(sections[3].title).toBe('Statement, Comments & Documents');
+      expect(sections[3].collapsible).toBe(true);
+      expect(sections[3].defaultCollapsed).toBe(false);
+    });
+  });
+
+  // 11. Table Configuration Contract
+  describe('Table Configuration Hook Contract', () => {
+    it('provides standard table columns with correct keys and formats', async () => {
+      const { buildTerminationTableConfig } = await import(
+        '../hooks/useTerminationTableConfig'
+      );
+      const { columns, actions } = buildTerminationTableConfig();
+
+      expect(actions).toEqual(['view', 'history']);
+
+      const columnKeys = columns.map((c) => c.key);
+      expect(columnKeys).toContain('employee');
+      expect(columnKeys).toContain('termination_type');
+      expect(columnKeys).toContain('termination_reason');
+      expect(columnKeys).toContain('initiated_by');
+      expect(columnKeys).toContain('initiation_date');
+      expect(columnKeys).toContain('notice_period_type');
+      expect(columnKeys).toContain('last_working_day');
+      expect(columnKeys).toContain('status');
+    });
+  });
+
+  // 12. Dedicated Modals Contract
+  describe('Dedicated Modals Contract', () => {
+    it('exports all dedicated modals as React functional components with valid imports', async () => {
+      const { default: CreateTerminationModal } = await import(
+        '../modals/CreateTerminationModal'
+      );
+      const { default: EditTerminationModal } = await import(
+        '../modals/EditTerminationModal'
+      );
+
+      expect(typeof CreateTerminationModal).toBe('function');
+      expect(typeof EditTerminationModal).toBe('function');
+    });
+  });
+
+  // 13. Date Badge and Calculation Contract
+  describe('DateBadge and Date Calculation Contract', () => {
+    it('renders DateBadge with value, date alias, or children properly', async () => {
+      const { default: DateBadge } = await import('@/components/ui/DateBadge');
+      expect(typeof DateBadge).toBe('function');
+
+      // Test empty cases return dash placeholder
+      const emptyResult = DateBadge({ value: null });
+      expect(emptyResult.props.className).toContain('text-muted');
+      expect(emptyResult.props.children).toBe('—');
+
+      // Test date alias prop is accepted and formats as DD-MM-YYYY
+      const badgeWithDate = DateBadge({ date: '2026-11-16' });
+      expect(badgeWithDate.props.children).toBe('16-11-2026');
+
+      // Test value prop is accepted and formats as DD-MM-YYYY
+      const badgeWithValue = DateBadge({ value: '2026-11-16' });
+      expect(badgeWithValue.props.children).toBe('16-11-2026');
+    });
+  });
 });

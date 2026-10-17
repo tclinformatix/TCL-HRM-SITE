@@ -66,11 +66,14 @@ export default function CrudListPage({
   const [submitting, setSubmitting] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
 
-  const hasModelHistory = Boolean(
-    config.headerActions?.includes('history') ||
-    config.headerActions?.includes('modelHistory') ||
-    config.hasModelHistory === true
-  );
+  const hasModelHistory = config.headerActions
+    ? Boolean(
+        config.headerActions.includes('history') ||
+        config.headerActions.includes('modelHistory') ||
+        config.headerActions.includes('audit-view-model') ||
+        config.hasModelHistory === true
+      )
+    : true;
 
   const allowsExportHeaderAction = config.headerActions
     ? Boolean(
