@@ -6,21 +6,21 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
+  StatusBadge,
   RHFDropdown,
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
   RHFFileInput,
-} from '@/components/form/rhf';
-import StatusBadge from '@/components/ui/StatusBadge';
+  showToast,
+} from '@/core';
 import DocumentDownloadButton from '@/components/ui/DocumentDownloadButton';
 import { employeeInvestmentManagementApi } from '../utils/employeeInvestmentManagementApi';
 import { editEmployeeInvestmentSchema } from '../schemas/employeeInvestmentSchema';
 import { EMPLOYEE_INVESTMENT_CONFIG } from '../config/module.config';
 import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 
 export default function EditEmployeeInvestmentManagementModal({
   show,
@@ -55,7 +55,6 @@ export default function EditEmployeeInvestmentManagementModal({
 
   useEffect(() => {
     if (show && record) {
-      setFileError('');
       reset({
         employee: record?.employee || '',
         fiscal_year: record?.fiscal_year ? String(record.fiscal_year) : '',
@@ -136,7 +135,7 @@ export default function EditEmployeeInvestmentManagementModal({
                 <span className="text-muted fs-11 font-monospace">ID: {employeeId}</span>
               )}
             </div>
-            <StatusBadge value={record?.declaration_status_display || record?.declaration_status} />
+            <StatusBadge value={record?.declaration_status_display || record?.declaration_status || record?.status} />
           </div>
         </Col>
 

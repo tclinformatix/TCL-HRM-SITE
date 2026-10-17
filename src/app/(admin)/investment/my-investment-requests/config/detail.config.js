@@ -1,0 +1,175 @@
+import { DETAILS_ACTIONS } from '@/core';
+import formatDateText from '@/utils/formatDateText';
+
+const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
+
+/**
+ * Pure function to build investment request details section configurations.
+ * Can be consumed standalone or inside the React hook / detailConfig.
+ *
+ * @param {object} details - Investment record details
+ * @returns {Array} List of section configurations for DetailsGrid
+ */
+export const buildMyInvestmentRequestDetailsSections = (details = {}) => {
+  const employee = details?.employee_details || {};
+  const fullName = employee?.employee_full_name || employee?.name || '';
+  const employeeId = employee?.employee_id || '';
+
+  const sections = [];
+
+  // 1. Investment Overview & Terms Card
+  sections.push({
+    title: 'Investment Overview & Terms',
+    titleIcon: 'solar:wallet-money-broken',
+    collapsible: true,
+    defaultCollapsed: false,
+    fields: [
+      {
+        label: 'Declaration Status',
+        value: details?.declaration_status_display || details?.declaration_status || details?.status,
+        type: 'status',
+      },
+      {
+        label: 'Investment Type',
+        value: details?.investment_type_display || details?.investment_type || '—',
+      },
+      {
+        label: 'Fiscal Year',
+        value: details?.fiscal_year || '—',
+        type: 'code',
+      },
+      {
+        label: 'Investment Amount',
+        value: details?.investment_amount,
+        type: 'currency',
+      },
+      {
+        label: 'Investment Date',
+        value: details?.investment_date,
+        type: 'date',
+      },
+      {
+        label: 'Maturity Date',
+        value: details?.maturity_date,
+        type: 'date',
+        placeholder: 'Not Specified',
+      },
+      {
+        label: 'Declaration Date',
+        value: details?.declaration_date,
+        type: 'date',
+      },
+      {
+        label: 'Days to Maturity',
+        value:
+          details?.days_to_maturity !== null && details?.days_to_maturity !== undefined
+            ? `${details.days_to_maturity} Days`
+            : null,
+        type: 'code',
+      },
+      {
+        label: 'Maturity Status',
+        value: details?.is_matured ? 'Matured' : 'Active',
+        type: 'badge',
+        badgeBg: details?.is_matured ? 'success' : 'primary',
+      },
+    ],
+  });
+
+  // 2. Employee Profile Card (if returned by backend)
+  if (fullName || employeeId) {
+    sections.push({
+      title: 'Employee Information',
+      titleIcon: 'solar:user-id-broken',
+      collapsible: true,
+      defaultCollapsed: false,
+      fields: [
+        { label: 'Employee ID', value: employeeId || '—', type: 'code' },
+        { label: 'Employee Name', value: fullName || '—' },
+        {
+          label: 'Department',
+          value: employee?.employee_department_name || employee?.department || '—',
+        },
+        {
+          label: 'Designation',
+          value: employee?.employee_designation_name || employee?.designation || '—',
+        },
+        {
+          label: 'Employment Status',
+          value: employee?.employee_status || 'Active',
+          type: 'badge',
+          badgeBg: 'info',
+        },
+        {
+          label: 'Declaration Origin',
+          value: details?.created_by_hr ? 'Declared by HR' : 'Employee Self-Service',
+        },
+      ],
+    });
+  }
+
+  // 3. Statement & Supporting Document Card
+  sections.push({
+    title: 'Statement & Supporting Documentation',
+    titleIcon: 'solar:document-text-broken',
+    collapsible: true,
+    defaultCollapsed: false,
+    fields: [
+      {
+        label: 'Investment Description',
+        value: details?.investment_description,
+        type: 'textBlock',
+        placeholder: 'No description provided.',
+        xl: 12,
+        lg: 12,
+        md: 12,
+        sm: 12,
+      },
+      {
+        label: 'Supporting Document',
+        value: details?.investment_document,
+        type: 'download',
+        fileName: `investment_doc_${details?.fiscal_year || 'request'}_${details?.id || 'file'}.pdf`,
+        buttonLabel: 'Download Supporting Document',
+        placeholder: 'No supporting document attached to this investment request.',
+        xl: 12,
+        lg: 12,
+        md: 12,
+        sm: 12,
+      },
+    ],
+  });
+
+  return sections;
+};
+
+/**
+ * Universal Details Page Configuration for My Investment Requests
+ */
+export const MY_INVESTMENT_DETAIL_CONFIG = {
+  // Declarative actions enabled for details view
+  actions: [EDIT, SUBMIT, CANCEL, HISTORY],
+
+  // Direct Title resolver
+  title: (record) => {
+    const type = record?.investment_type_display || record?.investment_type || 'Investment Request';
+    return `My Investment Request - ${type}`;
+  },
+
+  // Direct Subtitle resolver
+  subtitle: (record) => {
+    const year = record?.fiscal_year || '—';
+    const date = record?.declaration_date ? formatDateText(record.declaration_date) : '—';
+    return `Fiscal Year: ${year} | Declared: ${date}`;
+  },
+
+  // Direct Status resolver
+  status: (record) => record?.declaration_status_display || record?.declaration_status || record?.status,
+  status_display: (record) => record?.declaration_status_display || record?.declaration_status || record?.status_display,
+
+  // Declarative Details Sections Schema
+  sections: (record) => buildMyInvestmentRequestDetailsSections(record),
+};
+
+export const detailConfig = MY_INVESTMENT_DETAIL_CONFIG;
+export default MY_INVESTMENT_DETAIL_CONFIG;

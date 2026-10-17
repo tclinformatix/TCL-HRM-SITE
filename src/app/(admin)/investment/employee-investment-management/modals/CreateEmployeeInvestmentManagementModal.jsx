@@ -6,20 +6,20 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
   RHFCompanyFilter,
   RHFDropdown,
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
   RHFFileInput,
-} from '@/components/form/rhf';
+  showToast,
+} from '@/core';
 import { employeeInvestmentManagementApi } from '../utils/employeeInvestmentManagementApi';
 import { employeeInvestmentSchema } from '../schemas/employeeInvestmentSchema';
 import { EMPLOYEE_INVESTMENT_CONFIG } from '../config/module.config';
 import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 
 export default function CreateEmployeeInvestmentManagementModal({
   show,
@@ -60,7 +60,6 @@ export default function CreateEmployeeInvestmentManagementModal({
   useEffect(() => {
     if (show) {
       setSelectedCompany(companyId || preselectedCompany || '');
-      setFileError('');
       reset(defaultValues);
     }
   }, [show, companyId, preselectedCompany, reset, defaultValues]);

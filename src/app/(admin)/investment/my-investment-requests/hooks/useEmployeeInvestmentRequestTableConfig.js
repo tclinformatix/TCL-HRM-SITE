@@ -1,8 +1,5 @@
 import { useMemo } from 'react';
-import TableLink from '@/components/table/TableLink';
-import StatusBadge from '@/components/ui/StatusBadge';
-import formatDateText from '@/utils/formatDateText';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { TableLink, StatusBadge, formatDateText, formatCurrency } from '@/core';
 import { MY_INVESTMENT_CONFIG } from '../config/module.config';
 
 export const useEmployeeInvestmentRequestTableConfig = () => {
@@ -87,7 +84,7 @@ export const useEmployeeInvestmentRequestTableConfig = () => {
         headerClassName: 'text-center',
         className: 'text-center',
         render: (val, row) => {
-          const statusText = row?.declaration_status_display || row?.declaration_status || val || 'Draft';
+          const statusText = row?.declaration_status_display || row?.declaration_status || row?.status_display || row?.status || val || 'Draft';
           return <StatusBadge value={statusText} />;
         },
       },

@@ -3,6 +3,21 @@ import { EMPLOYEE_INVESTMENT_CONFIG } from '../config/module.config';
 
 const BASE = EMPLOYEE_INVESTMENT_CONFIG.apiBasePath;
 
+/**
+ * Normalizes backend response records to satisfy Core UI status contracts.
+ * Maps declaration_status to status and status_display.
+ */
+export const normalizeInvestmentRecord = (item) => {
+  if (!item || typeof item !== 'object') return item;
+  if (item.declaration_status && !item.status) {
+    item.status = item.declaration_status;
+  }
+  if (!item.status_display) {
+    item.status_display = item.declaration_status_display || item.declaration_status || item.status;
+  }
+  return item;
+};
+
 export const employeeInvestmentManagementApi = {
   getUtils: (params = {}) => {
     const resolvedParams = { ...params };
@@ -11,7 +26,7 @@ export const employeeInvestmentManagementApi = {
     return http.get(`${BASE}/utils/`, { params: resolvedParams });
   },
 
-  get: ({
+  get: async ({
     companyId,
     company_id,
     employeeId,
@@ -26,13 +41,20 @@ export const employeeInvestmentManagementApi = {
       page_size: pageSize || page_size,
       ...rest,
     };
-    return http.get(`${BASE}/fetch/`, { params });
+    const res = await http.get(`${BASE}/fetch/`, { params });
+    if (Array.isArray(res?.results)) {
+      res.results.forEach(normalizeInvestmentRecord);
+    } else if (Array.isArray(res)) {
+      res.forEach(normalizeInvestmentRecord);
+    }
+    return res;
   },
 
-  getById: (id, params = {}) => {
+  getById: async (id, params = {}) => {
     const resolvedParams = { ...params };
     if (params.companyId) resolvedParams.company_id = params.companyId;
-    return http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
+    const res = await http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
+    return normalizeInvestmentRecord(res);
   },
 
   create: (payload) => http.post(`${BASE}/create/`, payload),

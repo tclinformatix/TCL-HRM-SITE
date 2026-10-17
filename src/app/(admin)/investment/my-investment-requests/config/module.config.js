@@ -1,4 +1,8 @@
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
+
+const { CREATE } = HEADER_ACTIONS;
+const { VIEW, HISTORY } = LIST_ACTIONS;
 
 /**
  * Module Configuration: My Investment Requests
@@ -9,6 +13,8 @@ export const MY_INVESTMENT_CONFIG = defineModuleConfig(
   {
     modelName: 'Investment Request',
     apiBasePath: '/api/employee/employee/employee-investment-requests',
+    headerActions: [CREATE],
+    listActions: [VIEW, HISTORY],
     filterKeys: ['fiscal_year', 'investment_type', 'declaration_status'],
     search: {
       param: 'search',

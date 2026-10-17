@@ -3,16 +3,25 @@ import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 import { http } from '@/utils/httpClient';
+import { DETAILS_ACTIONS } from '@/core';
 
 import { EMPLOYEE_INVESTMENT_CONFIG } from '../config/module.config';
-import { employeeInvestmentManagementApi } from '../utils/employeeInvestmentManagementApi';
+import {
+  EMPLOYEE_INVESTMENT_DETAIL_CONFIG,
+  buildEmployeeInvestmentDetailsSections,
+} from '../config/detail.config';
+import {
+  employeeInvestmentManagementApi,
+  normalizeInvestmentRecord,
+} from '../utils/employeeInvestmentManagementApi';
 import {
   employeeInvestmentSchema,
   editEmployeeInvestmentSchema,
 } from '../schemas/employeeInvestmentSchema';
-import { buildEmployeeInvestmentDetailsSections } from '../hooks/useEmployeeInvestmentManagementDetailsConfig';
+import { useEmployeeInvestmentManagementDetailsConfig } from '../hooks/useEmployeeInvestmentManagementDetailsConfig';
+import { useEmployeeInvestmentManagementTableConfig } from '../hooks/useEmployeeInvestmentManagementTableConfig';
 
-describe('Employee Investment Management Module (Refactored)', () => {
+describe('Employee Investment Management Module (Core Architecture)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -20,14 +29,32 @@ describe('Employee Investment Management Module (Refactored)', () => {
   // 1. Generalized Config Contract Test
   testModuleConfig(EMPLOYEE_INVESTMENT_CONFIG);
 
+  describe('Module Configuration Spec', () => {
+    it('declares proper headerActions and listActions', () => {
+      expect(EMPLOYEE_INVESTMENT_CONFIG.headerActions).toContain('create');
+      expect(EMPLOYEE_INVESTMENT_CONFIG.headerActions).toContain('modelHistory');
+      expect(EMPLOYEE_INVESTMENT_CONFIG.listActions).toContain('view');
+      expect(EMPLOYEE_INVESTMENT_CONFIG.listActions).toContain('history');
+    });
+
+    it('declares filters and search config', () => {
+      expect(EMPLOYEE_INVESTMENT_CONFIG.filterKeys).toEqual([
+        'employee',
+        'fiscal_year',
+        'declaration_status',
+      ]);
+      expect(EMPLOYEE_INVESTMENT_CONFIG.search.placeholder).toBe('Search by employee name or ID...');
+    });
+  });
+
   // 2. Generalized API Contract Test
   testCrudApi(employeeInvestmentManagementApi, {
     basePath: EMPLOYEE_INVESTMENT_CONFIG.apiBasePath,
     methods: ['get', 'getById', 'create', 'update'],
   });
 
-  // 3. Custom API Action Endpoint Contract Tests (cancel & submit)
-  describe('Specific Workflow API Endpoints', () => {
+  // 3. Custom API Action Endpoint Contract Tests & Normalization
+  describe('Specific Workflow API Endpoints and Normalization', () => {
     it('cancels investment record via PATCH /cancel/', async () => {
       const patchSpy = vi.spyOn(http, 'patch').mockResolvedValue({ status: 'Cancelled' });
       const res = await employeeInvestmentManagementApi.cancel(99);
@@ -45,9 +72,123 @@ describe('Employee Investment Management Module (Refactored)', () => {
       );
       expect(res).toEqual({ status: 'Submitted' });
     });
+
+    it('normalizes single records and arrays with status and status_display', () => {
+      const raw = {
+        id: 1,
+        declaration_status: 'DRAFT',
+        declaration_status_display: 'Draft',
+      };
+      const normalized = normalizeInvestmentRecord(raw);
+      expect(normalized.status).toBe('DRAFT');
+      expect(normalized.status_display).toBe('Draft');
+
+      const nullNormalized = normalizeInvestmentRecord(null);
+      expect(nullNormalized).toBeNull();
+    });
+
+    it('normalizes list response items in get method', async () => {
+      vi.spyOn(http, 'get').mockResolvedValue({
+        results: [
+          { id: 10, declaration_status: 'APPROVED', declaration_status_display: 'Approved' },
+        ],
+      });
+      const data = await employeeInvestmentManagementApi.get({ page: 1 });
+      expect(data.results[0].status).toBe('APPROVED');
+      expect(data.results[0].status_display).toBe('Approved');
+    });
+
+    it('normalizes single record in getById method', async () => {
+      vi.spyOn(http, 'get').mockResolvedValue({
+        id: 10,
+        declaration_status: 'SUBMITTED',
+        declaration_status_display: 'Submitted',
+      });
+      const data = await employeeInvestmentManagementApi.getById(10);
+      expect(data.status).toBe('SUBMITTED');
+      expect(data.status_display).toBe('Submitted');
+    });
   });
 
-  // 4. Generalized Zod Schema Validation Tests
+  // 4. Universal Details Config Contract Tests
+  describe('EMPLOYEE_INVESTMENT_DETAIL_CONFIG Contracts', () => {
+    const mockRecord = {
+      id: 10,
+      declaration_status: 'DRAFT',
+      declaration_status_display: 'Draft',
+      investment_type: 'DPS',
+      investment_type_display: 'Deposit Pension Scheme',
+      fiscal_year: '2026',
+      investment_amount: '120000.00',
+      investment_date: '2026-01-15',
+      maturity_date: '2028-01-15',
+      declaration_date: '2026-01-16',
+      days_to_maturity: 730,
+      is_matured: false,
+      investment_description: 'Test DPS declaration',
+      investment_document: 'https://example.com/doc.pdf',
+      created_by_hr: true,
+      employee_details: {
+        employee_full_name: 'Jane Doe',
+        employee_id: 'EMP-001',
+        employee_department_name: 'Engineering',
+        employee_designation_name: 'Senior Architect',
+        employee_status: 'Active',
+      },
+    };
+
+    it('has correct declarative actions', () => {
+      const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
+      expect(EMPLOYEE_INVESTMENT_DETAIL_CONFIG.actions).toEqual([
+        EDIT,
+        SUBMIT,
+        CANCEL,
+        HISTORY,
+      ]);
+    });
+
+    it('resolves title correctly', () => {
+      expect(EMPLOYEE_INVESTMENT_DETAIL_CONFIG.title(mockRecord)).toBe(
+        'Jane Doe - Investment Details'
+      );
+      expect(EMPLOYEE_INVESTMENT_DETAIL_CONFIG.title({})).toBe(
+        'Employee - Investment Details'
+      );
+    });
+
+    it('resolves subtitle correctly', () => {
+      const subtitle = EMPLOYEE_INVESTMENT_DETAIL_CONFIG.subtitle(mockRecord);
+      expect(subtitle).toContain('Fiscal Year: 2026');
+      expect(subtitle).toContain('Declared:');
+    });
+
+    it('resolves status and status_display correctly', () => {
+      expect(EMPLOYEE_INVESTMENT_DETAIL_CONFIG.status(mockRecord)).toBe('Draft');
+      expect(EMPLOYEE_INVESTMENT_DETAIL_CONFIG.status_display(mockRecord)).toBe('Draft');
+    });
+
+    it('builds canonical 3 sections with correct field mappings', () => {
+      const sections = EMPLOYEE_INVESTMENT_DETAIL_CONFIG.sections(mockRecord);
+      expect(sections).toHaveLength(3);
+
+      expect(sections[0].title).toBe('Employee Profile');
+      expect(sections[0].fields.find((f) => f.label === 'Full Name').value).toBe('Jane Doe');
+      expect(sections[0].fields.find((f) => f.label === 'Declaration Origin').value).toBe(
+        'Declared by HR'
+      );
+
+      expect(sections[1].title).toBe('Investment Overview & Financial Terms');
+      expect(sections[1].fields.find((f) => f.label === 'Declaration Status').value).toBe('Draft');
+      expect(sections[1].fields.find((f) => f.label === 'Investment Amount').value).toBe('120000.00');
+
+      expect(sections[2].title).toBe('Statement & Supporting Documentation');
+      expect(sections[2].fields.find((f) => f.label === 'Supporting Document').value).toBe(
+        'https://example.com/doc.pdf'
+      );
+    });
+  });
+
+  // 5. Generalized Zod Schema Validation Tests
   const currentYear = new Date().getFullYear();
   const validPayload = {
     employee: '42',
@@ -121,54 +262,6 @@ describe('Employee Investment Management Module (Refactored)', () => {
       };
       const result = editEmployeeInvestmentSchema.safeParse(editPayload);
       expect(result.success).toBe(true);
-    });
-  });
-
-  // 5. Details Section Structure Builder Test
-  describe('buildEmployeeInvestmentDetailsSections', () => {
-    it('builds canonical 3 sections with correct field mappings', () => {
-      const mockRecord = {
-        id: 10,
-        declaration_status: 'DRAFT',
-        declaration_status_display: 'Draft',
-        investment_type: 'DPS',
-        investment_type_display: 'Deposit Pension Scheme',
-        fiscal_year: '2026',
-        investment_amount: '120000.00',
-        investment_date: '2026-01-15',
-        maturity_date: '2028-01-15',
-        declaration_date: '2026-01-16',
-        days_to_maturity: 730,
-        is_matured: false,
-        investment_description: 'Test DPS declaration',
-        investment_document: 'https://example.com/doc.pdf',
-        created_by_hr: true,
-        employee_details: {
-          employee_full_name: 'Jane Doe',
-          employee_id: 'EMP-001',
-          employee_department_name: 'Engineering',
-          employee_designation_name: 'Senior Architect',
-          employee_status: 'Active',
-        },
-      };
-
-      const sections = buildEmployeeInvestmentDetailsSections(mockRecord);
-      expect(sections).toHaveLength(3);
-
-      expect(sections[0].title).toBe('Employee Profile');
-      expect(sections[0].fields.find((f) => f.label === 'Full Name').value).toBe('Jane Doe');
-      expect(sections[0].fields.find((f) => f.label === 'Declaration Origin').value).toBe(
-        'Declared by HR'
-      );
-
-      expect(sections[1].title).toBe('Investment Overview & Financial Terms');
-      expect(sections[1].fields.find((f) => f.label === 'Declaration Status').value).toBe('Draft');
-      expect(sections[1].fields.find((f) => f.label === 'Investment Amount').value).toBe('120000.00');
-
-      expect(sections[2].title).toBe('Statement & Supporting Documentation');
-      expect(sections[2].fields.find((f) => f.label === 'Supporting Document').value).toBe(
-        'https://example.com/doc.pdf'
-      );
     });
   });
 });

@@ -6,19 +6,19 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
   RHFDropdown,
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
   RHFFileInput,
-} from '@/components/form/rhf';
+  showToast,
+} from '@/core';
 import { employeeInvestmentRequestApi } from '../utils/employeeInvestmentRequestApi';
 import { myInvestmentRequestSchema } from '../schemas/myInvestmentRequestSchema';
 import { MY_INVESTMENT_CONFIG } from '../config/module.config';
 import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 
 export default function CreateEmployeeInvestmentRequestModal({
   show,
@@ -52,7 +52,6 @@ export default function CreateEmployeeInvestmentRequestModal({
 
   useEffect(() => {
     if (show) {
-      setFileError('');
       reset(defaultValues);
     }
   }, [show, reset, defaultValues]);
@@ -129,8 +128,6 @@ export default function CreateEmployeeInvestmentRequestModal({
             name="investment_type"
             type="investment_type"
             utilsApi={employeeInvestmentRequestApi.getUtils}
-            companyId={companyId}
-            requiresCompany={false}
             label="Investment Type"
             placeholder="Select Investment Type..."
             required
@@ -169,7 +166,7 @@ export default function CreateEmployeeInvestmentRequestModal({
           <RHFTextarea
             name="investment_description"
             label="Investment Description (Optional)"
-            placeholder="Provide investment details or references..."
+            placeholder="Provide investment details or remarks..."
             rows={3}
             maxLength={500}
           />

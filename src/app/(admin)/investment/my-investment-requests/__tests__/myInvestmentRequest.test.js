@@ -3,13 +3,20 @@ import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 import { http } from '@/utils/httpClient';
+import { DETAILS_ACTIONS } from '@/core';
 
 import { MY_INVESTMENT_CONFIG } from '../config/module.config';
-import { employeeInvestmentRequestApi } from '../utils/employeeInvestmentRequestApi';
+import {
+  MY_INVESTMENT_DETAIL_CONFIG,
+  buildMyInvestmentRequestDetailsSections,
+} from '../config/detail.config';
+import {
+  employeeInvestmentRequestApi,
+  normalizeInvestmentRequestRecord,
+} from '../utils/employeeInvestmentRequestApi';
 import { myInvestmentRequestSchema } from '../schemas/myInvestmentRequestSchema';
-import { buildMyInvestmentRequestDetailsSections } from '../hooks/useMyInvestmentRequestDetailsConfig';
 
-describe('My Investment Requests Module (Refactored)', () => {
+describe('My Investment Requests Module (Core Architecture)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -17,14 +24,31 @@ describe('My Investment Requests Module (Refactored)', () => {
   // 1. Generalized Config Contract Test
   testModuleConfig(MY_INVESTMENT_CONFIG);
 
+  describe('Module Configuration Spec', () => {
+    it('declares proper headerActions and listActions', () => {
+      expect(MY_INVESTMENT_CONFIG.headerActions).toContain('create');
+      expect(MY_INVESTMENT_CONFIG.listActions).toContain('view');
+      expect(MY_INVESTMENT_CONFIG.listActions).toContain('history');
+    });
+
+    it('declares filters and search config', () => {
+      expect(MY_INVESTMENT_CONFIG.filterKeys).toEqual([
+        'fiscal_year',
+        'investment_type',
+        'declaration_status',
+      ]);
+      expect(MY_INVESTMENT_CONFIG.search.placeholder).toBe('Search investment requests...');
+    });
+  });
+
   // 2. Generalized API Contract Test
   testCrudApi(employeeInvestmentRequestApi, {
     basePath: MY_INVESTMENT_CONFIG.apiBasePath,
     methods: ['get', 'getById', 'create', 'update'],
   });
 
-  // 3. Custom API Action Endpoint Contract Tests (cancel & submit)
-  describe('Specific Workflow API Endpoints', () => {
+  // 3. Custom API Action Endpoint Contract Tests & Normalization
+  describe('Specific Workflow API Endpoints and Normalization', () => {
     it('cancels investment request via PATCH /cancel/', async () => {
       const patchSpy = vi.spyOn(http, 'patch').mockResolvedValue({ status: 'Cancelled' });
       const res = await employeeInvestmentRequestApi.cancel(55);
@@ -42,9 +66,123 @@ describe('My Investment Requests Module (Refactored)', () => {
       );
       expect(res).toEqual({ status: 'Submitted' });
     });
+
+    it('normalizes single records and arrays with status and status_display', () => {
+      const raw = {
+        id: 1,
+        declaration_status: 'SUBMITTED',
+        declaration_status_display: 'Submitted',
+      };
+      const normalized = normalizeInvestmentRequestRecord(raw);
+      expect(normalized.status).toBe('SUBMITTED');
+      expect(normalized.status_display).toBe('Submitted');
+
+      const nullNormalized = normalizeInvestmentRequestRecord(null);
+      expect(nullNormalized).toBeNull();
+    });
+
+    it('normalizes list response items in get method', async () => {
+      vi.spyOn(http, 'get').mockResolvedValue({
+        results: [
+          { id: 10, declaration_status: 'APPROVED', declaration_status_display: 'Approved' },
+        ],
+      });
+      const data = await employeeInvestmentRequestApi.get({ page: 1 });
+      expect(data.results[0].status).toBe('APPROVED');
+      expect(data.results[0].status_display).toBe('Approved');
+    });
+
+    it('normalizes single record in getById method', async () => {
+      vi.spyOn(http, 'get').mockResolvedValue({
+        id: 10,
+        declaration_status: 'DRAFT',
+        declaration_status_display: 'Draft',
+      });
+      const data = await employeeInvestmentRequestApi.getById(10);
+      expect(data.status).toBe('DRAFT');
+      expect(data.status_display).toBe('Draft');
+    });
   });
 
-  // 4. Generalized Zod Schema Validation Tests
+  // 4. Universal Details Config Contract Tests
+  describe('MY_INVESTMENT_DETAIL_CONFIG Contracts', () => {
+    const mockRecord = {
+      id: 12,
+      declaration_status: 'SUBMITTED',
+      declaration_status_display: 'Submitted',
+      investment_type: 'LIFE_INSURANCE',
+      investment_type_display: 'Life Insurance',
+      fiscal_year: '2026',
+      investment_amount: '50000.00',
+      investment_date: '2026-02-01',
+      maturity_date: '2031-02-01',
+      declaration_date: '2026-02-02',
+      days_to_maturity: 1825,
+      is_matured: false,
+      investment_description: 'Self-service insurance investment declaration',
+      investment_document: 'https://example.com/insurance.pdf',
+      created_by_hr: false,
+      employee_details: {
+        employee_full_name: 'John Smith',
+        employee_id: 'EMP-007',
+        employee_department_name: 'Operations',
+        employee_designation_name: 'Operations Specialist',
+        employee_status: 'Active',
+      },
+    };
+
+    it('has correct declarative actions', () => {
+      const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
+      expect(MY_INVESTMENT_DETAIL_CONFIG.actions).toEqual([
+        EDIT,
+        SUBMIT,
+        CANCEL,
+        HISTORY,
+      ]);
+    });
+
+    it('resolves title correctly', () => {
+      expect(MY_INVESTMENT_DETAIL_CONFIG.title(mockRecord)).toBe(
+        'My Investment Request - Life Insurance'
+      );
+      expect(MY_INVESTMENT_DETAIL_CONFIG.title({})).toBe(
+        'My Investment Request - Investment Request'
+      );
+    });
+
+    it('resolves subtitle correctly', () => {
+      const subtitle = MY_INVESTMENT_DETAIL_CONFIG.subtitle(mockRecord);
+      expect(subtitle).toContain('Fiscal Year: 2026');
+      expect(subtitle).toContain('Declared:');
+    });
+
+    it('resolves status and status_display correctly', () => {
+      expect(MY_INVESTMENT_DETAIL_CONFIG.status(mockRecord)).toBe('Submitted');
+      expect(MY_INVESTMENT_DETAIL_CONFIG.status_display(mockRecord)).toBe('Submitted');
+    });
+
+    it('builds canonical sections with correct field mappings', () => {
+      const sections = MY_INVESTMENT_DETAIL_CONFIG.sections(mockRecord);
+      expect(sections).toHaveLength(3);
+
+      expect(sections[0].title).toBe('Investment Overview & Terms');
+      expect(sections[0].fields.find((f) => f.label === 'Declaration Status').value).toBe('Submitted');
+      expect(sections[0].fields.find((f) => f.label === 'Investment Amount').value).toBe('50000.00');
+
+      expect(sections[1].title).toBe('Employee Information');
+      expect(sections[1].fields.find((f) => f.label === 'Employee Name').value).toBe('John Smith');
+      expect(sections[1].fields.find((f) => f.label === 'Declaration Origin').value).toBe(
+        'Employee Self-Service'
+      );
+
+      expect(sections[2].title).toBe('Statement & Supporting Documentation');
+      expect(sections[2].fields.find((f) => f.label === 'Supporting Document').value).toBe(
+        'https://example.com/insurance.pdf'
+      );
+    });
+  });
+
+  // 5. Generalized Zod Schema Validation Tests
   const currentYear = new Date().getFullYear();
   const validPayload = {
     fiscal_year: String(currentYear),
@@ -99,53 +237,5 @@ describe('My Investment Requests Module (Refactored)', () => {
         expectedError: 'after investment date',
       },
     ],
-  });
-
-  // 5. Details Section Structure Builder Test
-  describe('buildMyInvestmentRequestDetailsSections', () => {
-    it('builds canonical 3 sections with correct field mappings', () => {
-      const mockRecord = {
-        id: 12,
-        declaration_status: 'SUBMITTED',
-        declaration_status_display: 'Submitted',
-        investment_type: 'LIFE_INSURANCE',
-        investment_type_display: 'Life Insurance',
-        fiscal_year: '2026',
-        investment_amount: '50000.00',
-        investment_date: '2026-02-01',
-        maturity_date: '2031-02-01',
-        declaration_date: '2026-02-02',
-        days_to_maturity: 1825,
-        is_matured: false,
-        investment_description: 'Self-service insurance investment declaration',
-        investment_document: 'https://example.com/insurance.pdf',
-        created_by_hr: false,
-        employee_details: {
-          employee_full_name: 'John Smith',
-          employee_id: 'EMP-007',
-          employee_department_name: 'Operations',
-          employee_designation_name: 'Operations Specialist',
-          employee_status: 'Active',
-        },
-      };
-
-      const sections = buildMyInvestmentRequestDetailsSections(mockRecord);
-      expect(sections).toHaveLength(3);
-
-      expect(sections[0].title).toBe('Investment Overview & Terms');
-      expect(sections[0].fields.find((f) => f.label === 'Declaration Status').value).toBe('Submitted');
-      expect(sections[0].fields.find((f) => f.label === 'Investment Amount').value).toBe('50000.00');
-
-      expect(sections[1].title).toBe('Employee Information');
-      expect(sections[1].fields.find((f) => f.label === 'Employee Name').value).toBe('John Smith');
-      expect(sections[1].fields.find((f) => f.label === 'Declaration Origin').value).toBe(
-        'Employee Self-Service'
-      );
-
-      expect(sections[2].title).toBe('Statement & Supporting Documentation');
-      expect(sections[2].fields.find((f) => f.label === 'Supporting Document').value).toBe(
-        'https://example.com/insurance.pdf'
-      );
-    });
   });
 });

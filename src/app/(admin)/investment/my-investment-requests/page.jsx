@@ -1,90 +1,53 @@
 'use client';
 
-import { Col, Row } from 'react-bootstrap';
-import { useRouter } from 'next/navigation';
-
-import ModuleGuard from '@/components/guards/ModuleGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import CrudFilterBar from '@/components/crud/CrudFilterBar';
-import { useModal } from '@/hooks/useModalView';
-import { useFeaturePermissions } from '@/context/PermissionsStore';
+import { useCrudList, CrudListPage } from '@/core';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
-import { ModuleActionModals } from '@/hooks/useRecordActions';
-import useCrudList from '@/hooks/useCrudList';
-
 import { MY_INVESTMENT_CONFIG } from './config/module.config';
 import { employeeInvestmentRequestApi } from './utils/employeeInvestmentRequestApi';
 import { useEmployeeInvestmentRequestTableConfig } from './hooks/useEmployeeInvestmentRequestTableConfig';
 import CreateEmployeeInvestmentRequestModal from './modals/CreateEmployeeInvestmentRequestModal';
+import EditEmployeeInvestmentRequestModal from './modals/EditEmployeeInvestmentRequestModal';
 
+/**
+ * My Investment Requests List Page
+ *
+ * Implemented with universal CrudListPage:
+ * - Declarative RBAC permission guard & TanStack Query lifecycle
+ * - Decoupled action toolbar with Create
+ * - Dedicated collapsible CrudFilterPanel (self-service module without mandatory company filter enforcement)
+ * - SmartTableSection with listActions from module.config.js
+ * - Integrated CreateModal and EditModal
+ */
 export default function MyInvestmentRequestsPage() {
-  const router = useRouter();
-
-  // 1. Declarative RBAC Permissions (Single Source of Truth)
-  const { loading: permissionsLoading, can } = useFeaturePermissions(MY_INVESTMENT_CONFIG);
-
-  // 2. Authenticated Employee Profile & Company Context
   const { companyId } = useCurrentEmployee();
 
-  // 3. Universal CRUD List Engine (Employee self-service: requireCompany: false, record actions)
   const crud = useCrudList(MY_INVESTMENT_CONFIG, employeeInvestmentRequestApi, {
     requireCompany: false,
     recordLabel: (row) => row?.investment_type_display || 'Investment Request',
   });
 
-  // 4. Modals & Actions
-  const createModal = useModal();
-
-  const { columns, actions } = useEmployeeInvestmentRequestTableConfig();
+  const { columns } = useEmployeeInvestmentRequestTableConfig();
 
   return (
-    <ModuleGuard
+    <CrudListPage
       config={MY_INVESTMENT_CONFIG}
-      can={can}
-      loading={permissionsLoading}
-      apiError={crud.apiError}
-    >
-      <PageTitle title={MY_INVESTMENT_CONFIG.title} />
-
-      <Row>
-        <Col xl={12}>
-          {/* Declarative Filter Bar */}
-          <CrudFilterBar
-            {...crud.filterProps}
-            canCreate={can.create}
-            onCreateClick={createModal.show}
-          />
-
-          {/* Smart Table with flicker-free TanStack Query data */}
-          <SmartTableSection
-            title="My Investment Requests"
-            titleIcon="solar:wallet-money-broken"
-            columns={columns}
-            actions={actions}
-            can={can}
-            onRowClick={crud.handleView}
-            rowClassName="entity-list-row cursor-pointer"
-            emptyText="No investment requests found."
-            {...crud.tableProps}
-          />
-        </Col>
-      </Row>
-
-      {/* Create Investment Request Modal */}
-      <CreateEmployeeInvestmentRequestModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        companyId={companyId}
-        onSuccess={(res) => {
-          if (res?.id) {
-            router.push(`${MY_INVESTMENT_CONFIG.basePath}/${res.id}`);
-          }
-        }}
-      />
-
-      {/* Global Action Modals */}
-      <ModuleActionModals recordActions={crud.recordActions} />
-    </ModuleGuard>
+      crud={crud}
+      columns={columns}
+      CreateModal={(modalProps) => (
+        <CreateEmployeeInvestmentRequestModal
+          {...modalProps}
+          companyId={companyId}
+          onSuccess={crud.refetch}
+        />
+      )}
+      EditModal={(modalProps) => (
+        <EditEmployeeInvestmentRequestModal
+          {...modalProps}
+          companyId={companyId}
+          onSuccess={crud.refetch}
+        />
+      )}
+      emptyText="No investment requests found."
+    />
   );
 }

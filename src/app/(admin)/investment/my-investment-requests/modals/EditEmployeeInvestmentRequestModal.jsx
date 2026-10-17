@@ -6,21 +6,21 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
+  StatusBadge,
   RHFDropdown,
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
   RHFFileInput,
-} from '@/components/form/rhf';
-import StatusBadge from '@/components/ui/StatusBadge';
+  showToast,
+} from '@/core';
 import DocumentDownloadButton from '@/components/ui/DocumentDownloadButton';
 import { employeeInvestmentRequestApi } from '../utils/employeeInvestmentRequestApi';
 import { myInvestmentRequestSchema } from '../schemas/myInvestmentRequestSchema';
 import { MY_INVESTMENT_CONFIG } from '../config/module.config';
 import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 
 export default function EditEmployeeInvestmentRequestModal({
   show,
@@ -55,7 +55,6 @@ export default function EditEmployeeInvestmentRequestModal({
 
   useEffect(() => {
     if (show && record) {
-      setFileError('');
       reset({
         fiscal_year: record?.fiscal_year ? String(record.fiscal_year) : '',
         investment_type: record?.investment_type || '',
@@ -123,13 +122,13 @@ export default function EditEmployeeInvestmentRequestModal({
       submitLabel="Update Request"
     >
       <Row className="g-3">
-        {/* Status Banner */}
+        {/* Read-only Status Summary Card */}
         <Col md={12}>
           <div className="p-2 px-3 rounded bg-light border d-flex align-items-center justify-content-between">
             <span className="fw-semibold text-dark fs-13">
-              {record?.investment_type_display || 'Investment Request'}
+              {record?.investment_type_display || record?.investment_type || 'Investment Request'}
             </span>
-            <StatusBadge value={record?.declaration_status_display || record?.declaration_status} />
+            <StatusBadge value={record?.declaration_status_display || record?.declaration_status || record?.status} />
           </div>
         </Col>
 
@@ -150,8 +149,6 @@ export default function EditEmployeeInvestmentRequestModal({
             name="investment_type"
             type="investment_type"
             utilsApi={employeeInvestmentRequestApi.getUtils}
-            companyId={companyId}
-            requiresCompany={false}
             label="Investment Type"
             placeholder="Select Investment Type..."
             required
@@ -190,7 +187,7 @@ export default function EditEmployeeInvestmentRequestModal({
           <RHFTextarea
             name="investment_description"
             label="Investment Description (Optional)"
-            placeholder="Provide investment details or references..."
+            placeholder="Provide investment details or remarks..."
             rows={3}
             maxLength={500}
           />
@@ -203,7 +200,7 @@ export default function EditEmployeeInvestmentRequestModal({
               <label className="form-label fs-13 fw-semibold d-block">Current Document</label>
               <DocumentDownloadButton
                 fileUrl={record.investment_document}
-                fileName={`current_doc_${record?.fiscal_year || 'request'}_${record?.id || 'file'}`}
+                fileName={`current_doc_${record?.id || 'request'}`}
                 label="Download Current Document"
               />
             </div>
