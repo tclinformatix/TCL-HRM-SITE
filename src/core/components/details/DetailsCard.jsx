@@ -152,7 +152,7 @@ export const DetailsCard = ({
   className = '',
   animationDelay,
   style,
-  collapsible = false,
+  collapsible = true,
   defaultCollapsed = false,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false);

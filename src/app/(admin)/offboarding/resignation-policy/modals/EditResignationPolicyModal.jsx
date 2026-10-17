@@ -6,13 +6,18 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import CrudModal from '@/components/crud/CrudModal';
-import { RHFCompanyFilter, RHFTextInput, RHFNumberInput, RHFTextarea } from '@/components/form/rhf';
+import {
+  CrudModal,
+  RHFCompanyFilter,
+  RHFTextInput,
+  RHFNumberInput,
+  RHFTextarea,
+  showToast,
+} from '@/core';
 import { resignationPolicyApi } from '../utils/resignationPolicyApi';
 import { editResignationPolicySchema } from '../schemas/resignationPolicySchema';
 import { RESIGNATION_POLICY_CONFIG } from '../config/module.config';
 import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 
 export default function EditResignationPolicyModal({
   show,
@@ -35,8 +40,7 @@ export default function EditResignationPolicyModal({
     },
   });
 
-  const { watch, setValue, reset, setError } = form;
-  const watchedCompany = watch('company');
+  const { reset, setError } = form;
 
   useEffect(() => {
     if (show && record) {
@@ -53,10 +57,12 @@ export default function EditResignationPolicyModal({
   }, [show, record, reset]);
 
   const mutation = useMutation({
-    mutationFn: (payload) => resignationPolicyApi.update(record.id, payload),
+    mutationFn: (payload) => resignationPolicyApi.update(record?.id, payload),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [RESIGNATION_POLICY_CONFIG.queryKey] });
-      queryClient.invalidateQueries({ queryKey: [RESIGNATION_POLICY_CONFIG.queryKey, 'details', record?.id] });
+      queryClient.invalidateQueries({
+        queryKey: [RESIGNATION_POLICY_CONFIG.queryKey, 'details', record?.id],
+      });
       showToast('Resignation policy updated successfully.', 'success');
       onHide();
       onSuccess?.(data);
@@ -69,7 +75,7 @@ export default function EditResignationPolicyModal({
     },
   });
 
-  const handleSubmit = (values) => {
+  const handleSubmit = async (values) => {
     const payload = {
       company: Number(values.company || record?.company),
       notice_period_name: values.notice_period_name.trim(),
@@ -78,7 +84,14 @@ export default function EditResignationPolicyModal({
     };
 
     if (typeof parentOnSubmit === 'function') {
-      parentOnSubmit(record.id, payload);
+      try {
+        await parentOnSubmit(payload);
+      } catch (err) {
+        const fieldErrorsApplied = applyServerErrors(err, setError);
+        if (!fieldErrorsApplied) {
+          showToast(err.message || 'Failed to update resignation policy.', 'danger');
+        }
+      }
     } else {
       mutation.mutate(payload);
     }

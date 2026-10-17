@@ -201,4 +201,70 @@ describe('Resignation Policy Module (Refactored)', () => {
       expect(res.errors.company.message).toBe('Company selection is required.');
     });
   });
+
+  // 9. Canonical Details Page Configuration Contract
+  describe('RESIGNATION_POLICY_DETAIL_CONFIG Contract', () => {
+    it('defines actions matching canonical policy workflow', async () => {
+      const { RESIGNATION_POLICY_DETAIL_CONFIG } = await import('../config/detail.config');
+      expect(RESIGNATION_POLICY_DETAIL_CONFIG.actions).toEqual(['edit', 'delete', 'history']);
+    });
+
+    it('resolves title and subtitle consistently', async () => {
+      const { RESIGNATION_POLICY_DETAIL_CONFIG } = await import('../config/detail.config');
+
+      const mockRecord = {
+        notice_period_name: 'Executive Notice Policy',
+        notice_period_days: 60,
+        company_name: 'TCL Informatix Ltd',
+      };
+
+      expect(RESIGNATION_POLICY_DETAIL_CONFIG.title(mockRecord)).toBe('Executive Notice Policy');
+      expect(RESIGNATION_POLICY_DETAIL_CONFIG.subtitle(mockRecord)).toContain('TCL Informatix Ltd');
+      expect(RESIGNATION_POLICY_DETAIL_CONFIG.subtitle(mockRecord)).toContain('60 Days Notice');
+    });
+
+    it('builds details sections directly via detailConfig.sections', async () => {
+      const { RESIGNATION_POLICY_DETAIL_CONFIG } = await import('../config/detail.config');
+      const sections = RESIGNATION_POLICY_DETAIL_CONFIG.sections({
+        notice_period_name: 'Standard Policy',
+        notice_period_days: 30,
+      });
+      expect(sections).toHaveLength(2);
+      expect(sections[0].title).toBe('Policy Specifications');
+      expect(sections[1].title).toBe('Policy Notes & Guidelines');
+    });
+  });
+
+  // 10. Table Configuration Contract
+  describe('Table Configuration Hook Contract', () => {
+    it('provides standard table columns with correct keys and formats', async () => {
+      const { buildResignationPolicyTableConfig } = await import(
+        '../hooks/useResignationPolicyTableConfig'
+      );
+      const { columns, actions } = buildResignationPolicyTableConfig();
+
+      expect(actions).toEqual(['view', 'edit', 'history', 'delete']);
+
+      const columnKeys = columns.map((c) => c.key);
+      expect(columnKeys).toContain('notice_period_name');
+      expect(columnKeys).toContain('notice_period_days');
+      expect(columnKeys).toContain('resignation_count');
+      expect(columnKeys).toContain('description');
+    });
+  });
+
+  // 11. Dedicated Modals Contract
+  describe('Dedicated Modals Contract', () => {
+    it('exports all dedicated modals as React functional components with valid imports', async () => {
+      const { default: CreateResignationPolicyModal } = await import(
+        '../modals/CreateResignationPolicyModal'
+      );
+      const { default: EditResignationPolicyModal } = await import(
+        '../modals/EditResignationPolicyModal'
+      );
+
+      expect(typeof CreateResignationPolicyModal).toBe('function');
+      expect(typeof EditResignationPolicyModal).toBe('function');
+    });
+  });
 });
