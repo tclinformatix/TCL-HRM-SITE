@@ -1,0 +1,180 @@
+import { DETAILS_ACTIONS } from '@/core';
+import formatDateText from '@/utils/formatDateText';
+
+const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
+
+/**
+ * Pure function to build resignation details section specifications from record data.
+ * Can be called standalone or inside the React hook / detailConfig.
+ *
+ * @param {object} details - Resignation record data
+ * @returns {Array} List of section configurations
+ */
+export const buildResignationDetailsSections = (details = {}) => {
+  const employee = details?.employee_details || {};
+  const fullName = employee?.employee_full_name || '—';
+  const employeeId = employee?.employee_id || '';
+
+  return [
+    // 1. Employee Profile Summary Card
+    {
+      title: 'Employee Profile',
+      titleIcon: 'solar:user-id-broken',
+      collapsible: true,
+      defaultCollapsed: false,
+      fields: [
+        { label: 'Full Name', value: fullName },
+        { label: 'Employee ID', value: employeeId, type: 'code' },
+        {
+          label: 'Department',
+          value: employee?.employee_department_name || '—',
+        },
+        {
+          label: 'Designation',
+          value: employee?.employee_designation_name || '—',
+        },
+        {
+          label: 'Employee Status',
+          value: employee?.employee_status || '—',
+          type: 'status',
+        },
+      ],
+    },
+
+    // 2. Resignation Terms & Timeline Card
+    {
+      title: 'Resignation Terms & Timeline',
+      titleIcon: 'solar:calendar-date-broken',
+      collapsible: true,
+      defaultCollapsed: false,
+      fields: [
+        {
+          label: 'Status',
+          value: details?.status_display || details?.status,
+          type: 'status',
+        },
+        {
+          label: 'Resignation Reason',
+          value: details?.resignation_reason_display || '—',
+        },
+        {
+          label: 'Notice Period Type',
+          value: details?.notice_period_type_display || '—',
+        },
+        {
+          label: 'Submission Date',
+          value: details?.submission_date,
+          type: 'date',
+        },
+        {
+          label: 'Notice Period Start Date',
+          value: details?.notice_period_start_date,
+          type: 'date',
+        },
+        {
+          label: 'Last Working Day',
+          value: details?.last_working_day,
+          type: 'date',
+        },
+        {
+          label: 'Standard Notice Period',
+          value:
+            details?.standard_notice_period_days !== null && details?.standard_notice_period_days !== undefined
+              ? `${details.standard_notice_period_days} Days`
+              : null,
+          type: 'code',
+        },
+        {
+          label: 'Actual Notice Period',
+          value:
+            details?.actual_notice_period_days !== null && details?.actual_notice_period_days !== undefined
+              ? `${details.actual_notice_period_days} Days`
+              : null,
+          type: 'code',
+        },
+        {
+          label: 'Payment in Lieu Amount',
+          value: details?.payment_in_lieu_amount,
+          type: 'currency',
+          hidden: !details?.payment_in_lieu_amount,
+        },
+      ],
+    },
+
+    // 3. Statement, Comments & Attachment Card
+    {
+      title: 'Statement & Comments',
+      titleIcon: 'solar:document-text-broken',
+      collapsible: true,
+      defaultCollapsed: false,
+      fields: [
+        {
+          label: 'Reason Details',
+          value: details?.reason_details,
+          type: 'textBlock',
+          placeholder: 'No detailed reason statement provided.',
+          xl: 12,
+          lg: 12,
+          md: 12,
+          sm: 12,
+        },
+        {
+          label: 'Employee Comments',
+          value: details?.employee_comments,
+          type: 'textBlock',
+          placeholder: 'No remarks provided.',
+          xl: 12,
+          lg: 12,
+          md: 12,
+          sm: 12,
+        },
+        {
+          label: 'Attached Resignation Letter',
+          value: details?.resignation_letter,
+          type: 'download',
+          fileName: `resignation_letter_${employeeId || details?.id || 'document'}.pdf`,
+          buttonLabel: 'Download Resignation Letter',
+          placeholder: 'No document attached',
+          xl: 12,
+          lg: 12,
+          md: 12,
+          sm: 12,
+        },
+      ],
+    },
+  ];
+};
+
+/**
+ * Universal Details Page Configuration for Employee Resignation Management
+ */
+export const RESIGNATION_DETAIL_CONFIG = {
+  // Declarative actions enabled for the details header
+  actions: [EDIT, SUBMIT, CANCEL, HISTORY],
+
+  // Direct Title resolver
+  title: (record) => {
+    const emp = record?.employee_details;
+    const name = emp?.employee_full_name || 'Resignation Request';
+    return `${name} - Resignation`;
+  },
+
+  // Direct Subtitle resolver
+  subtitle: (record) => {
+    const emp = record?.employee_details;
+    const id = emp?.employee_id || '—';
+    const dept = emp?.employee_department_name;
+    const desig = emp?.employee_designation_name;
+    const roleInfo = [dept, desig].filter(Boolean).join(' • ');
+    return roleInfo ? `Employee Resignation • ID: ${id} • ${roleInfo}` : `Employee Resignation • ID: ${id}`;
+  },
+
+  // Direct Status resolver
+  status: (record) => record?.status_display || record?.status,
+
+  // Declarative Details Sections Schema
+  sections: (record) => buildResignationDetailsSections(record),
+};
+
+export const detailConfig = RESIGNATION_DETAIL_CONFIG;
+export default RESIGNATION_DETAIL_CONFIG;

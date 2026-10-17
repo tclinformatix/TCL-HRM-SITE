@@ -6,9 +6,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import DateBadge from '@/components/ui/DateBadge';
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
+  DateBadge,
   RHFCompanyFilter,
   RHFDropdown,
   RHFTextInput,
@@ -16,12 +16,12 @@ import {
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
-} from '@/components/form/rhf';
+  showToast,
+} from '@/core';
 import { resignationApi } from '../utils/resignationApi';
 import { resignationSchema } from '../schemas/resignationSchema';
 import { RESIGNATION_CONFIG } from '../config/module.config';
 import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 
 export default function CreateResignationModal({
   show,
@@ -102,7 +102,7 @@ export default function CreateResignationModal({
     },
   });
 
-  const handleSubmit = (values) => {
+  const handleSubmit = async (values) => {
     const data = new FormData();
     data.append('employee', values.employee);
     data.append('resignation_reason', values.resignation_reason);
@@ -132,7 +132,14 @@ export default function CreateResignationModal({
     }
 
     if (typeof parentOnSubmit === 'function') {
-      parentOnSubmit(data);
+      try {
+        await parentOnSubmit(data);
+      } catch (err) {
+        const fieldErrorsApplied = applyServerErrors(err, setError);
+        if (!fieldErrorsApplied) {
+          showToast(err.message || 'Failed to create resignation request.', 'danger');
+        }
+      }
     } else {
       mutation.mutate(data);
     }
@@ -152,14 +159,13 @@ export default function CreateResignationModal({
       submitLabel="Create Resignation"
     >
       <Row className="g-3">
-        {/* Company Context */}
-        <Col md={12}>
-          <RHFCompanyFilter
-            options={companies}
-            value={activeCompany}
-            disabled
-          />
-        </Col>
+        {/* 1. Global Company Selector (Self-managing col-12 and auto-hiding internally) */}
+        <RHFCompanyFilter
+          options={companies}
+          value={activeCompany}
+          disabled
+          className="mb-0"
+        />
 
         {/* Employee Dropdown */}
         <Col md={12}>

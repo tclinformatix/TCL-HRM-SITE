@@ -458,4 +458,73 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
       expect(res.errors.employee.message).toBe('Employee selection is required.');
     });
   });
+
+  // 10. Canonical Details Page Configuration Contract
+  describe('RESIGNATION_DETAIL_CONFIG Contract', () => {
+    it('defines actions matching canonical workflow', async () => {
+      const { RESIGNATION_DETAIL_CONFIG } = await import('../config/detail.config');
+      expect(RESIGNATION_DETAIL_CONFIG.actions).toEqual(['edit', 'submit', 'cancel', 'history']);
+    });
+
+    it('resolves title, subtitle, and status consistently', async () => {
+      const { RESIGNATION_DETAIL_CONFIG } = await import('../config/detail.config');
+
+      const mockRecord = {
+        status: 'pending',
+        status_display: 'Pending Review',
+        employee_details: {
+          employee_full_name: 'John Doe',
+          employee_id: 'EMP-100',
+          employee_department_name: 'Engineering',
+          employee_designation_name: 'Lead Developer',
+        },
+      };
+
+      expect(RESIGNATION_DETAIL_CONFIG.title(mockRecord)).toBe('John Doe - Resignation');
+      expect(RESIGNATION_DETAIL_CONFIG.subtitle(mockRecord)).toContain('EMP-100');
+      expect(RESIGNATION_DETAIL_CONFIG.subtitle(mockRecord)).toContain('Engineering • Lead Developer');
+      expect(RESIGNATION_DETAIL_CONFIG.status(mockRecord)).toBe('Pending Review');
+    });
+
+    it('builds details sections directly via detailConfig.sections', async () => {
+      const { RESIGNATION_DETAIL_CONFIG } = await import('../config/detail.config');
+      const sections = RESIGNATION_DETAIL_CONFIG.sections({
+        employee_details: { employee_full_name: 'Jane Doe', employee_id: 'EMP-101' },
+      });
+      expect(sections).toHaveLength(3);
+      expect(sections[0].title).toBe('Employee Profile');
+      expect(sections[1].title).toBe('Resignation Terms & Timeline');
+      expect(sections[2].title).toBe('Statement & Comments');
+    });
+  });
+
+  // 11. Table Configuration Contract
+  describe('Table Configuration Hook Contract', () => {
+    it('provides standard table columns with correct keys and formats', async () => {
+      const { buildResignationTableConfig } = await import('../hooks/useResignationTableConfig');
+      const { columns, actions } = buildResignationTableConfig();
+
+      expect(actions).toEqual(['view', 'history']);
+
+      const columnKeys = columns.map((c) => c.key);
+      expect(columnKeys).toContain('employee');
+      expect(columnKeys).toContain('resignation_reason');
+      expect(columnKeys).toContain('notice_period_type');
+      expect(columnKeys).toContain('submission_date');
+      expect(columnKeys).toContain('last_working_day');
+      expect(columnKeys).toContain('status');
+    });
+  });
+
+  // 12. Dedicated Modals Contract
+  describe('Dedicated Modals Contract', () => {
+    it('exports all dedicated modals as React functional components with valid imports', async () => {
+      const { default: CreateResignationModal } = await import('../modals/CreateResignationModal');
+      const { default: EditResignationModal } = await import('../modals/EditResignationModal');
+
+      expect(typeof CreateResignationModal).toBe('function');
+      expect(typeof EditResignationModal).toBe('function');
+    });
+  });
 });
+

@@ -18,4 +18,6 @@ export { default as RHFFileInput } from './RHFFileInput';
 export { default as RHFSearchableDropdown } from './RHFSearchableDropdown';
 export { default as RHFDropdown } from './RHFDropdown';
 export { default as RHFMultiSelectDropdown } from './RHFMultiSelectDropdown';
+export { default as RHFCompanyFilter } from '@/components/form/rhf/RHFCompanyFilter';
+
 
