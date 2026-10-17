@@ -201,4 +201,74 @@ describe('Termination Policy Module (Refactored)', () => {
       expect(res.errors.company.message).toBe('Company selection is required.');
     });
   });
+
+  // 9. Canonical Details Page Configuration Contract
+  describe('TERMINATION_POLICY_DETAIL_CONFIG Contract', () => {
+    it('defines actions matching canonical policy workflow', async () => {
+      const { TERMINATION_POLICY_DETAIL_CONFIG } = await import('../config/detail.config');
+      expect(TERMINATION_POLICY_DETAIL_CONFIG.actions).toEqual(['edit', 'delete', 'history']);
+    });
+
+    it('resolves title and subtitle consistently', async () => {
+      const { TERMINATION_POLICY_DETAIL_CONFIG } = await import('../config/detail.config');
+
+      const mockRecord = {
+        notice_period_name: 'Executive Termination Policy',
+        notice_period_days: 60,
+        company_name: 'TCL Informatix Ltd',
+      };
+
+      expect(TERMINATION_POLICY_DETAIL_CONFIG.title(mockRecord)).toBe('Executive Termination Policy');
+      expect(TERMINATION_POLICY_DETAIL_CONFIG.subtitle(mockRecord)).toContain('TCL Informatix Ltd');
+      expect(TERMINATION_POLICY_DETAIL_CONFIG.subtitle(mockRecord)).toContain('60 Days Notice');
+    });
+
+    it('builds details sections directly via detailConfig.sections with collapsible: true', async () => {
+      const { TERMINATION_POLICY_DETAIL_CONFIG } = await import('../config/detail.config');
+      const sections = TERMINATION_POLICY_DETAIL_CONFIG.sections({
+        notice_period_name: 'Standard Policy',
+        notice_period_days: 30,
+      });
+      expect(sections).toHaveLength(2);
+      expect(sections[0].title).toBe('Policy Specifications');
+      expect(sections[0].collapsible).toBe(true);
+      expect(sections[0].defaultCollapsed).toBe(false);
+      expect(sections[1].title).toBe('Policy Notes & Guidelines');
+      expect(sections[1].collapsible).toBe(true);
+      expect(sections[1].defaultCollapsed).toBe(false);
+    });
+  });
+
+  // 10. Table Configuration Contract
+  describe('Table Configuration Hook Contract', () => {
+    it('provides standard table columns with correct keys and formats', async () => {
+      const { buildTerminationPolicyTableConfig } = await import(
+        '../hooks/useTerminationPolicyTableConfig'
+      );
+      const { columns, actions } = buildTerminationPolicyTableConfig();
+
+      expect(actions).toEqual(['view', 'edit', 'history', 'delete']);
+
+      const columnKeys = columns.map((c) => c.key);
+      expect(columnKeys).toContain('notice_period_name');
+      expect(columnKeys).toContain('notice_period_days');
+      expect(columnKeys).toContain('termination_count');
+      expect(columnKeys).toContain('description');
+    });
+  });
+
+  // 11. Dedicated Modals Contract
+  describe('Dedicated Modals Contract', () => {
+    it('exports all dedicated modals as React functional components with valid imports', async () => {
+      const { default: CreateTerminationPolicyModal } = await import(
+        '../modals/CreateTerminationPolicyModal'
+      );
+      const { default: EditTerminationPolicyModal } = await import(
+        '../modals/EditTerminationPolicyModal'
+      );
+
+      expect(typeof CreateTerminationPolicyModal).toBe('function');
+      expect(typeof EditTerminationPolicyModal).toBe('function');
+    });
+  });
 });

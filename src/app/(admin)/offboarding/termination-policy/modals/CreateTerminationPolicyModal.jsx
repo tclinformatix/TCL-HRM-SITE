@@ -6,13 +6,18 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import CrudModal from '@/components/crud/CrudModal';
-import { RHFCompanyFilter, RHFTextInput, RHFNumberInput, RHFTextarea } from '@/components/form/rhf';
+import {
+  CrudModal,
+  RHFCompanyFilter,
+  RHFTextInput,
+  RHFNumberInput,
+  RHFTextarea,
+  showToast,
+} from '@/core';
 import { terminationPolicyApi } from '../utils/terminationPolicyApi';
 import { terminationPolicySchema } from '../schemas/terminationPolicySchema';
 import { TERMINATION_POLICY_CONFIG } from '../config/module.config';
 import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 
 export default function CreateTerminationPolicyModal({
   show,
@@ -42,8 +47,7 @@ export default function CreateTerminationPolicyModal({
     defaultValues,
   });
 
-  const { watch, setValue, reset, setError } = form;
-  const watchedCompany = watch('company');
+  const { reset, setError } = form;
 
   useEffect(() => {
     if (show) {
@@ -67,7 +71,7 @@ export default function CreateTerminationPolicyModal({
     },
   });
 
-  const handleSubmit = (values) => {
+  const handleSubmit = async (values) => {
     const payload = {
       company: Number(values.company || activeCompany),
       notice_period_name: values.notice_period_name.trim(),
@@ -76,7 +80,14 @@ export default function CreateTerminationPolicyModal({
     };
 
     if (typeof parentOnSubmit === 'function') {
-      parentOnSubmit(payload);
+      try {
+        await parentOnSubmit(payload);
+      } catch (err) {
+        const fieldErrorsApplied = applyServerErrors(err, setError);
+        if (!fieldErrorsApplied) {
+          showToast(err.message || 'Failed to create termination policy.', 'danger');
+        }
+      }
     } else {
       mutation.mutate(payload);
     }
