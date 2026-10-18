@@ -31,8 +31,7 @@ export default function HrSalaryAppraisalPage() {
       CreateModal={(modalProps) => (
         <CreateSalaryAppraisalModal
           {...modalProps}
-          companies={crud.companies}
-          preselectedCompany={crud.company}
+          companyId={crud.company}
         />
       )}
       emptyText="No salary appraisal records found."

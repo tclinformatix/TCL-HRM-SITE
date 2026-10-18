@@ -1,9 +1,5 @@
 import { http } from '@/utils/httpClient';
-import downloadBlobResponse from '@/utils/downloadBlob';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
-
-const API_BASE_URL = BaseURL;
+import { saveBlob } from '@/utils/downloadBlob';
 
 export const hrSalaryAppraisalApi = {
   /**
@@ -106,23 +102,9 @@ export const hrSalaryAppraisalApi = {
    * GET /api/salary_appraisal/generate-report/export-pdf/
    */
   exportPdf: async (params = {}) => {
-    const queryParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, val]) => {
-      if (val !== undefined && val !== null && val !== '') {
-        queryParams.append(key, String(val));
-      }
-    });
-
-    const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
-    const response = await fetch(
-      `${API_BASE_URL}/api/salary_appraisal/generate-report/export-pdf/${queryString}`,
-      {
-        headers: {
-          Authorization: `Bearer ${secureTokenManager.getToken('access_token') || ''}`,
-        },
-      }
-    );
-    return downloadBlobResponse(response, 'employee_salary_appraisal_report.pdf');
+    const blob = await http.blob('/api/salary_appraisal/generate-report/export-pdf/', { params });
+    saveBlob(blob, 'employee_salary_appraisal_report.pdf');
+    return 'employee_salary_appraisal_report.pdf';
   },
 
   /**
@@ -130,23 +112,9 @@ export const hrSalaryAppraisalApi = {
    * GET /api/salary_appraisal/generate-report/export-excel/
    */
   exportExcel: async (params = {}) => {
-    const queryParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, val]) => {
-      if (val !== undefined && val !== null && val !== '') {
-        queryParams.append(key, String(val));
-      }
-    });
-
-    const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
-    const response = await fetch(
-      `${API_BASE_URL}/api/salary_appraisal/generate-report/export-excel/${queryString}`,
-      {
-        headers: {
-          Authorization: `Bearer ${secureTokenManager.getToken('access_token') || ''}`,
-        },
-      }
-    );
-    return downloadBlobResponse(response, 'employee_salary_appraisal_report.xlsx');
+    const blob = await http.blob('/api/salary_appraisal/generate-report/export-excel/', { params });
+    saveBlob(blob, 'employee_salary_appraisal_report.xlsx');
+    return 'employee_salary_appraisal_report.xlsx';
   },
 };
 

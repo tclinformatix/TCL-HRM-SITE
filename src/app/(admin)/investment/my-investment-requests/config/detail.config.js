@@ -109,36 +109,38 @@ export const buildMyInvestmentRequestDetailsSections = (details = {}) => {
   }
 
   // 3. Statement & Supporting Document Card
-  sections.push({
-    title: 'Statement & Supporting Documentation',
-    titleIcon: 'solar:document-text-broken',
-    collapsible: true,
-    defaultCollapsed: false,
-    fields: [
-      {
-        label: 'Investment Description',
-        value: details?.investment_description,
-        type: 'textBlock',
-        placeholder: 'No description provided.',
-        xl: 12,
-        lg: 12,
-        md: 12,
-        sm: 12,
-      },
-      {
-        label: 'Supporting Document',
-        value: details?.investment_document,
-        type: 'download',
-        fileName: `investment_doc_${details?.fiscal_year || 'request'}_${details?.id || 'file'}.pdf`,
-        buttonLabel: 'Download Supporting Document',
-        placeholder: 'No supporting document attached to this investment request.',
-        xl: 12,
-        lg: 12,
-        md: 12,
-        sm: 12,
-      },
-    ],
-  });
+  if (details?.investment_description || details?.investment_document) {
+    sections.push({
+      title: 'Statement & Supporting Documentation',
+      titleIcon: 'solar:document-text-broken',
+      collapsible: true,
+      defaultCollapsed: false,
+      fields: [
+        {
+          label: 'Investment Description',
+          value: details?.investment_description,
+          type: 'textBlock',
+          hidden: !details?.investment_description,
+          xl: 12,
+          lg: 12,
+          md: 12,
+          sm: 12,
+        },
+        {
+          label: 'Supporting Document',
+          value: details?.investment_document,
+          type: 'download',
+          fileName: `investment_doc_${details?.fiscal_year || 'request'}_${details?.id || 'file'}.pdf`,
+          buttonLabel: 'Download Supporting Document',
+          hidden: !details?.investment_document,
+          xl: 12,
+          lg: 12,
+          md: 12,
+          sm: 12,
+        },
+      ].filter((f) => !f.hidden),
+    });
+  }
 
   return sections;
 };

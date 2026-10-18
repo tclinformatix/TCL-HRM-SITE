@@ -15,7 +15,7 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
   const fullName = employee?.employee_full_name || employee?.name || '—';
   const employeeId = employee?.employee_id || '';
 
-  return [
+  const sections = [
     // 1. Employee Profile Summary Card
     {
       title: 'Employee Profile',
@@ -104,9 +104,10 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
         },
       ],
     },
+  ];
 
-    // 3. Statement & Supporting Document Card
-    {
+  if (details?.investment_description || details?.investment_document) {
+    sections.push({
       title: 'Statement & Supporting Documentation',
       titleIcon: 'solar:document-text-broken',
       collapsible: true,
@@ -116,7 +117,7 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
           label: 'Investment Description',
           value: details?.investment_description,
           type: 'textBlock',
-          placeholder: 'No description provided.',
+          hidden: !details?.investment_description,
           xl: 12,
           lg: 12,
           md: 12,
@@ -128,15 +129,17 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
           type: 'download',
           fileName: `investment_doc_${employeeId || 'emp'}_${details?.fiscal_year || 'year'}_${details?.id || 'file'}.pdf`,
           buttonLabel: 'Download Supporting Document',
-          placeholder: 'No supporting document attached to this investment declaration.',
+          hidden: !details?.investment_document,
           xl: 12,
           lg: 12,
           md: 12,
           sm: 12,
         },
-      ],
-    },
-  ];
+      ].filter((f) => !f.hidden),
+    });
+  }
+
+  return sections;
 };
 
 /**

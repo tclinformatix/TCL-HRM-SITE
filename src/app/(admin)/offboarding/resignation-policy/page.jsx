@@ -32,15 +32,13 @@ export default function ResignationPolicyPage() {
       CreateModal={(modalProps) => (
         <CreateResignationPolicyModal
           {...modalProps}
-          companies={crud.companies}
-          preselectedCompany={crud.company}
+          companyId={crud.company}
           onSuccess={crud.refetch}
         />
       )}
       EditModal={(modalProps) => (
         <EditResignationPolicyModal
           {...modalProps}
-          companies={crud.companies}
           onSuccess={crud.refetch}
         />
       )}

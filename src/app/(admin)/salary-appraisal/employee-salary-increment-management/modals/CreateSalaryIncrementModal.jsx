@@ -3,18 +3,19 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Spinner, Badge } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { CrudModal } from '@/components/crud/CrudModal';
-import { zodResolver, useCompanySolver } from '@/core';
-import StatusBadge from '@/components/ui/StatusBadge';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
-  RHFCompanyFilter,
+  CrudModal,
+  zodResolver,
   RHFDropdown,
   RHFPercentInput,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFTextarea,
-} from '@/components/form/rhf';
+  StatusBadge,
+  IconifyIcon,
+  formatCurrency,
+  showToast,
+} from '@/core';
 import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
 import { createSalaryIncrementSchema } from '../schemas/salaryIncrementSchema';
 import { formatCurrency } from '@/utils/numberFormatter';
@@ -24,23 +25,18 @@ export default function CreateSalaryIncrementModal({
   show,
   onHide,
   onSubmit,
-  companies: propCompanies = [],
-  preselectedCompany: propPreselectedCompany = '',
+  companyId = '',
   submitting = false,
 }) {
-  const { companies: resolvedCompanies, companyId: solvedCompany } = useCompanySolver(
-    async () => {
-      const res = await salaryIncrementManagementApi.getUtils({ static: 'true' }).catch(() => null);
-      return res?.companies || [];
-    },
-    []
-  );
-  const companies = (propCompanies && propCompanies.length > 0) ? propCompanies : resolvedCompanies;
-  const preselectedCompany = propPreselectedCompany || solvedCompany || '';
-
-  const [selectedCompany, setSelectedCompany] = useState(preselectedCompany);
+  const [selectedCompany, setSelectedCompany] = useState(companyId);
   const [currentSalaryData, setCurrentSalaryData] = useState(null);
   const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
+
+  useEffect(() => {
+    if (companyId) {
+      setSelectedCompany(companyId);
+    }
+  }, [companyId]);
 
   const form = useForm({
     resolver: zodResolver(createSalaryIncrementSchema),
@@ -77,9 +73,10 @@ export default function CreateSalaryIncrementModal({
   // Synchronize company state on modal open
   useEffect(() => {
     if (show) {
-      setSelectedCompany(preselectedCompany || (companies.length === 1 ? companies[0]?.id : ''));
+      setSelectedCompany(companyId || '');
       setCurrentSalaryData(null);
       reset({
+        company: companyId ? String(companyId) : '',
         employee: '',
         increment_percentage: '',
         final_amount: '',
@@ -92,7 +89,7 @@ export default function CreateSalaryIncrementModal({
         remarks: '',
       });
     }
-  }, [show, preselectedCompany, companies, reset]);
+  }, [show, companyId, reset]);
 
   // Fetch current salary details when an employee is selected
   const handleEmployeeChange = (empVal) => {
@@ -207,28 +204,33 @@ export default function CreateSalaryIncrementModal({
       submitLabel="Submit Request"
     >
       <Row className="g-3">
-        {/* 1. Global Company Selector (Self-managing col-12 and auto-hiding internally) */}
-        <RHFCompanyFilter
-          options={companies}
-          value={selectedCompany}
-          onChange={(c) => {
-            const comp = typeof c === 'object' ? c?.target?.value : c;
-            setSelectedCompany(comp);
-            setCurrentSalaryData(null);
-            reset({
-              employee: '',
-              increment_percentage: '',
-              final_amount: '',
-              final_designation: '',
-              final_salary_structure: '',
-              final_working_location: '',
-              final_department: '',
-              effective_from: '',
-              effective_to: '',
-              remarks: '',
-            });
-          }}
-        />
+        {/* 1. Global Company Selector */}
+        <Col md={12}>
+          <RHFDropdown
+            name="company"
+            type="company"
+            label="Company"
+            placeholder="Select Company"
+            value={selectedCompany}
+            onValueChange={(comp) => {
+              setSelectedCompany(comp);
+              setCurrentSalaryData(null);
+              reset({
+                employee: '',
+                increment_percentage: '',
+                final_amount: '',
+                final_designation: '',
+                final_salary_structure: '',
+                final_working_location: '',
+                final_department: '',
+                effective_from: '',
+                effective_to: '',
+                remarks: '',
+              });
+            }}
+            required
+          />
+        </Col>
 
         {/* 2. Employee Selector (Abstracted via Dropdown Registry) */}
         <Col md={12}>

@@ -8,7 +8,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
-  RHFCompanyFilter,
   RHFDropdown,
   showToast,
 } from '@/core';
@@ -21,22 +20,18 @@ export default function CreateMessFoodingModal({
   show,
   onHide,
   onSubmit: parentOnSubmit,
-  companies = [],
-  companyId,
-  preselectedCompany,
+  companyId = '',
   submitting: parentSubmitting = false,
   onSuccess,
 }) {
   const queryClient = useQueryClient();
-  const [activeCompany, setActiveCompany] = useState(
-    companyId || preselectedCompany || ''
-  );
+  const [activeCompany, setActiveCompany] = useState(companyId || '');
 
   useEffect(() => {
-    if (companyId || preselectedCompany) {
-      setActiveCompany(companyId || preselectedCompany);
+    if (companyId) {
+      setActiveCompany(companyId);
     }
-  }, [companyId, preselectedCompany]);
+  }, [companyId]);
 
   const defaultValues = useMemo(
     () => ({
@@ -109,14 +104,18 @@ export default function CreateMessFoodingModal({
       <Row className="g-3">
         {/* Company Selector */}
         <Col md={12}>
-          <RHFCompanyFilter
-            options={companies}
+          <RHFDropdown
+            name="company"
+            type="company"
+            label="Company"
+            placeholder="Select Company"
             value={activeCompany}
-            onSelectCompany={(val) => {
+            onValueChange={(val) => {
               setActiveCompany(val);
               form.setValue('company', val ? String(val) : '');
               form.setValue('location', '');
             }}
+            required
           />
         </Col>
 

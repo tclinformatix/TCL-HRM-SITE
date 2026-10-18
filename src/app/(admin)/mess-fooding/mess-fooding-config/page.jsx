@@ -34,15 +34,13 @@ export default function MessFoodingConfigPage() {
       CreateModal={(modalProps) => (
         <CreateMessFoodingModal
           {...modalProps}
-          companies={crud.companies}
-          preselectedCompany={crud.company}
+          companyId={crud.company}
           onSuccess={crud.refetch}
         />
       )}
       EditModal={(modalProps) => (
         <EditMessFoodingModal
           {...modalProps}
-          companies={crud.companies}
           onSuccess={crud.refetch}
         />
       )}

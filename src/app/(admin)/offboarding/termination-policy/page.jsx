@@ -32,15 +32,13 @@ export default function TerminationPolicyPage() {
       CreateModal={(modalProps) => (
         <CreateTerminationPolicyModal
           {...modalProps}
-          companies={crud.companies}
-          preselectedCompany={crud.company}
+          companyId={crud.company}
           onSuccess={crud.refetch}
         />
       )}
       EditModal={(modalProps) => (
         <EditTerminationPolicyModal
           {...modalProps}
-          companies={crud.companies}
           onSuccess={crud.refetch}
         />
       )}

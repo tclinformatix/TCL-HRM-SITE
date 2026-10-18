@@ -30,8 +30,7 @@ export default function CreateSalaryStructureModal({
   show,
   onHide,
   onSubmit,
-  companies = [],
-  preselectedCompany = '',
+  companyId = '',
   submitting = false,
 }) {
   const [utilsLoading, setUtilsLoading] = useState(false);
@@ -41,7 +40,7 @@ export default function CreateSalaryStructureModal({
 
   const defaultValues = useMemo(
     () => ({
-      company: preselectedCompany ? String(preselectedCompany) : (companies[0]?.id ? String(companies[0].id) : ''),
+      company: companyId ? String(companyId) : '',
       structure_name: '',
       salary_grade: '',
       salary_type: 'BASE_SALARY',
@@ -52,7 +51,7 @@ export default function CreateSalaryStructureModal({
       is_active: true,
       description: '',
     }),
-    [preselectedCompany, companies]
+    [companyId]
   );
 
   const form = useForm({
@@ -204,27 +203,24 @@ export default function CreateSalaryStructureModal({
     >
       <Row className="g-3">
         {/* 1. Company Selection */}
-        {isCompanyFilterVisible && (
-          <Col md={6}>
-            <RHFDropdown
-              name="company"
-              type="company"
-              options={companies}
-              label="Company"
-              placeholder="Select Company"
-              onValueChange={(val) => {
-                setValue('salary_grade', '');
-                setValue('allowances', []);
-                setValue('deductions', []);
-                if (val) loadCompanyUtils(val);
-              }}
-              required
-            />
-          </Col>
-        )}
+        <Col md={6}>
+          <RHFDropdown
+            name="company"
+            type="company"
+            label="Company"
+            placeholder="Select Company"
+            onValueChange={(val) => {
+              setValue('salary_grade', '');
+              setValue('allowances', []);
+              setValue('deductions', []);
+              if (val) loadCompanyUtils(val);
+            }}
+            required
+          />
+        </Col>
 
         {/* 2. Structure Name */}
-        <Col md={isCompanyFilterVisible ? 6 : 12}>
+        <Col md={6}>
           <RHFTextInput
             name="structure_name"
             label="Structure Name"

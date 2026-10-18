@@ -31,8 +31,7 @@ export default function EmployeeSalaryIncrementManagementPage() {
       CreateModal={(modalProps) => (
         <CreateSalaryIncrementModal
           {...modalProps}
-          companies={crud.companies}
-          preselectedCompany={crud.company}
+          companyId={crud.company}
         />
       )}
       emptyText="No salary increment requests found."

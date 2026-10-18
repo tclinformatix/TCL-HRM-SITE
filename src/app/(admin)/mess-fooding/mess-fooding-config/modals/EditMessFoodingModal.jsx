@@ -8,7 +8,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
-  RHFCompanyFilter,
   RHFDropdown,
   showToast,
 } from '@/core';
@@ -22,9 +21,6 @@ export default function EditMessFoodingModal({
   onHide,
   record,
   onSubmit: parentOnSubmit,
-  companies = [],
-  companyId,
-  preselectedCompany,
   submitting: parentSubmitting = false,
   onSuccess,
 }) {
@@ -79,18 +75,7 @@ export default function EditMessFoodingModal({
     return null;
   }, [detailData, record, activeLocation]);
 
-  const resolvedCompanyOptions = useMemo(() => {
-    const list = [...companies];
-    const compName =
-      detailData?.company_information?.name || record?.company_name || '';
-    if (activeCompany && !list.some((c) => String(c.id) === String(activeCompany))) {
-      list.push({
-        id: activeCompany,
-        name: compName || `Company ${activeCompany}`,
-      });
-    }
-    return list;
-  }, [companies, activeCompany, detailData, record]);
+
 
   const form = useForm({
     resolver: zodResolver(editMessFoodingSchema),
@@ -164,10 +149,13 @@ export default function EditMessFoodingModal({
       <Row className="g-3">
         {/* Company Context (Disabled in edit) */}
         <Col md={12}>
-          <RHFCompanyFilter
-            options={resolvedCompanyOptions}
+          <RHFDropdown
+            name="company"
+            type="company"
+            label="Company"
             value={activeCompany}
             disabled
+            required
           />
         </Col>
 

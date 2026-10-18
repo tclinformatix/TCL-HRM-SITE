@@ -196,8 +196,7 @@ export default function SalaryStructuresPage() {
       CreateModal={(modalProps) => (
         <CreateSalaryStructureModal
           {...modalProps}
-          companies={crud.companies}
-          preselectedCompany={company}
+          companyId={company}
           onSubmit={handleCreate}
           submitting={submitting}
         />

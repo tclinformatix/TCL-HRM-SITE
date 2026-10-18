@@ -39,8 +39,7 @@ export default function EmployeeInvestmentManagementPage() {
       CreateModal={(modalProps) => (
         <CreateEmployeeInvestmentManagementModal
           {...modalProps}
-          companies={crud.companies}
-          preselectedCompany={crud.company}
+          companyId={crud.company}
           onSuccess={crud.refetch}
         />
       )}

@@ -187,10 +187,10 @@ export default function EditTerminationModal({
     if (values.employee_comments?.trim()) {
       data.append('employee_comments', values.employee_comments.trim());
     }
-    if (values.termination_letter) {
+    if (values.termination_letter instanceof File) {
       data.append('termination_letter', values.termination_letter);
     }
-    if (values.supporting_documents) {
+    if (values.supporting_documents instanceof File) {
       data.append('supporting_documents', values.supporting_documents);
     }
 

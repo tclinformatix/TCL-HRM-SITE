@@ -3,20 +3,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { CrudModal } from '@/components/crud/CrudModal';
-import { zodResolver } from '@/core';
 import {
-  RHFCompanyFilter,
+  CrudModal,
   RHFDropdown,
   RHFPercentInput,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFSwitch,
-} from '@/components/form/rhf';
+  zodResolver,
+  formatCurrency,
+} from '@/core';
 import { hrSalaryAppraisalApi } from '../utils/hrSalaryAppraisalApi';
 import { createSalaryAppraisalSchema } from '../schemas/hrSalaryAppraisalSchema';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { showToast } from '@/utils/toast';
 
 const APPRAISAL_TYPE_OPTIONS = [
   { value: 'increment', label: 'Increment' },
@@ -27,13 +25,18 @@ export default function CreateSalaryAppraisalModal({
   show,
   onHide,
   onSubmit,
-  companies = [],
-  preselectedCompany = '',
+  companyId = '',
   submitting = false,
 }) {
-  const [selectedCompany, setSelectedCompany] = useState(preselectedCompany);
+  const [selectedCompany, setSelectedCompany] = useState(companyId);
   const [currentSalaryData, setCurrentSalaryData] = useState(null);
   const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
+
+  useEffect(() => {
+    if (companyId) {
+      setSelectedCompany(companyId);
+    }
+  }, [companyId]);
 
   const form = useForm({
     resolver: zodResolver(createSalaryAppraisalSchema),
@@ -70,9 +73,10 @@ export default function CreateSalaryAppraisalModal({
   // Synchronize company state on modal open
   useEffect(() => {
     if (show) {
-      setSelectedCompany(preselectedCompany || (companies.length === 1 ? companies[0]?.id : ''));
+      setSelectedCompany(companyId || '');
       setCurrentSalaryData(null);
       reset({
+        company: companyId ? String(companyId) : '',
         employee: '',
         appraisal_type: 'increment',
         change_by: '',
@@ -86,7 +90,7 @@ export default function CreateSalaryAppraisalModal({
         exclude: false,
       });
     }
-  }, [show, preselectedCompany, companies, reset]);
+  }, [show, companyId, reset]);
 
   // Fetch current salary details when employee is selected
   const handleEmployeeChange = (empVal) => {
@@ -197,29 +201,34 @@ export default function CreateSalaryAppraisalModal({
       submitLabel="Create Appraisal"
     >
       <Row className="g-3">
-        {/* 1. Global Company Selector (Self-managing col-12 and auto-hiding internally) */}
-        <RHFCompanyFilter
-          options={companies}
-          value={selectedCompany}
-          onChange={(c) => {
-            const comp = typeof c === 'object' ? c?.target?.value : c;
-            setSelectedCompany(comp);
-            setCurrentSalaryData(null);
-            reset({
-              employee: '',
-              appraisal_type: 'increment',
-              change_by: '',
-              final_amount: '',
-              final_designation: '',
-              final_salary_structure: '',
-              final_working_location: '',
-              final_department: '',
-              effective_from: '',
-              effective_to: '',
-              exclude: false,
-            });
-          }}
-        />
+        {/* 1. Global Company Selector */}
+        <Col md={12}>
+          <RHFDropdown
+            name="company"
+            type="company"
+            label="Company"
+            placeholder="Select Company"
+            value={selectedCompany}
+            onValueChange={(comp) => {
+              setSelectedCompany(comp);
+              setCurrentSalaryData(null);
+              reset({
+                employee: '',
+                appraisal_type: 'increment',
+                change_by: '',
+                final_amount: '',
+                final_designation: '',
+                final_salary_structure: '',
+                final_working_location: '',
+                final_department: '',
+                effective_from: '',
+                effective_to: '',
+                exclude: false,
+              });
+            }}
+            required
+          />
+        </Col>
 
         {/* 2. Employee Selector (Abstracted via Dropdown Registry) */}
         <Col md={12}>

@@ -8,7 +8,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
-  RHFCompanyFilter,
   RHFDropdown,
   RHFCurrencyInput,
   RHFTextarea,
@@ -25,16 +24,20 @@ export default function CreateEmployeeInvestmentManagementModal({
   show,
   onHide,
   onSubmit: parentOnSubmit,
-  companies = [],
-  companyId,
-  preselectedCompany,
+  companyId = '',
   submitting: parentSubmitting = false,
   onSuccess,
 }) {
   const queryClient = useQueryClient();
-  const [selectedCompany, setSelectedCompany] = useState(companyId || preselectedCompany || '');
+  const [selectedCompany, setSelectedCompany] = useState(companyId || '');
 
-  const activeCompany = selectedCompany || companyId || preselectedCompany;
+  useEffect(() => {
+    if (companyId) {
+      setSelectedCompany(companyId);
+    }
+  }, [companyId]);
+
+  const activeCompany = selectedCompany || companyId;
 
   const defaultValues = useMemo(
     () => ({
@@ -122,14 +125,17 @@ export default function CreateEmployeeInvestmentManagementModal({
       <Row className="g-3">
         {/* Company Selector */}
         <Col md={12}>
-          <RHFCompanyFilter
-            options={companies}
+          <RHFDropdown
+            name="company"
+            type="company"
+            label="Company"
+            placeholder="Select Company"
             value={activeCompany}
-            onChange={(c) => {
-              const newCompany = typeof c === 'object' ? c?.target?.value : c;
+            onValueChange={(newCompany) => {
               setSelectedCompany(newCompany);
               setValue('employee', '');
             }}
+            required
           />
         </Col>
 

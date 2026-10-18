@@ -8,7 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
-  RHFCompanyFilter,
+  RHFDropdown,
   RHFTextInput,
   RHFNumberInput,
   RHFTextarea,
@@ -23,14 +23,12 @@ export default function CreateTerminationPolicyModal({
   show,
   onHide,
   onSubmit: parentOnSubmit,
-  companies = [],
   companyId,
-  preselectedCompany,
   submitting: parentSubmitting = false,
   onSuccess,
 }) {
   const queryClient = useQueryClient();
-  const activeCompany = companyId || preselectedCompany;
+  const activeCompany = companyId;
 
   const defaultValues = useMemo(
     () => ({
@@ -110,7 +108,13 @@ export default function CreateTerminationPolicyModal({
       <Row className="g-3">
         {/* Company Selector */}
         <Col xs={12}>
-          <RHFCompanyFilter options={companies} />
+          <RHFDropdown
+            name="company"
+            type="company"
+            label="Company"
+            placeholder="Select Company"
+            required
+          />
         </Col>
 
         {/* Notice Period Name */}

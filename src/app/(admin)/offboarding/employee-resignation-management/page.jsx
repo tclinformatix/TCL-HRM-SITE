@@ -31,8 +31,7 @@ export default function ResignationManagementPage() {
       CreateModal={(modalProps) => (
         <CreateResignationModal
           {...modalProps}
-          companies={crud.companies}
-          preselectedCompany={crud.company}
+          companyId={crud.company}
         />
       )}
       emptyText="No resignation requests found."

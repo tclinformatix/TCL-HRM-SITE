@@ -9,7 +9,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   CrudModal,
   DateBadge,
-  RHFCompanyFilter,
   RHFDropdown,
   RHFTextInput,
   RHFNumberInput,
@@ -27,16 +26,14 @@ export default function CreateResignationModal({
   show,
   onHide,
   onSubmit: parentOnSubmit,
-  companies = [],
   companyId,
-  preselectedCompany,
   reasonOptions,
   noticePeriodOptions,
   submitting: parentSubmitting = false,
   onSuccess,
 }) {
   const queryClient = useQueryClient();
-  const activeCompany = companyId || preselectedCompany;
+  const activeCompany = companyId;
 
   const defaultValues = useMemo(
     () => ({
@@ -189,13 +186,17 @@ export default function CreateResignationModal({
       submitLabel="Create Resignation"
     >
       <Row className="g-3">
-        {/* 1. Global Company Selector (Self-managing col-12 and auto-hiding internally) */}
-        <RHFCompanyFilter
-          options={companies}
-          value={activeCompany}
-          disabled
-          className="mb-0"
-        />
+        {/* 1. Global Company Selector */}
+        <Col md={12}>
+          <RHFDropdown
+            name="company"
+            type="company"
+            label="Company"
+            placeholder="Select Company"
+            disabled={Boolean(activeCompany)}
+            required
+          />
+        </Col>
 
         {/* Employee Dropdown */}
         <Col md={12}>
