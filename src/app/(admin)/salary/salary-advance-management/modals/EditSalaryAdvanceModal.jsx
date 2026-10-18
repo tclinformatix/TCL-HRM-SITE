@@ -10,6 +10,9 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import AdvanceFormLayout, { AdvanceLimitAside } from '@/components/payroll/advance/AdvanceFormLayout';
 import AdvanceAmountField from '@/components/payroll/advance/AdvanceAmountField';
 import useAdvanceHeadroom from '@/components/payroll/advance/useAdvanceHeadroom';
+import LoanAdjustmentsEditor, {
+    adjustmentsFromSaved, useLoanAdjustments,
+} from '@/components/payroll/advance/LoanAdjustmentsEditor';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const EditSalaryAdvanceModal = ({
@@ -68,18 +71,36 @@ const EditSalaryAdvanceModal = ({
     );
     const approvedPayrollRunId = formData.employee ? selectedPeriod?.approved_payroll_run_id : null;
 
+    // Seeded from what is saved on the advance each time the modal opens.
+    const loanAdjust = useLoanAdjustments({});
+    const { setAdjustments } = loanAdjust;
+
     // This advance's own amount is excluded, so editing it does not count against itself.
+    // Its loan adjustments are sent as edited, replacing the saved ones in the projection.
     const headroomState = useAdvanceHeadroom({
-        fetcher: ({ employee, period, exclude }) => salaryAdvanceApi.getAdvanceHeadroom({
+        fetcher: ({ employee, period, exclude, loans }) => salaryAdvanceApi.getAdvanceHeadroom({
             employeeId: employee, recoveryStartPeriod: period, excludeAdvance: exclude,
+            loanAdjustments: loans,
         }),
-        params: { employee: formData.employee, period: formData.recovery_start_period, exclude: record?.id },
+        params: {
+            employee: formData.employee,
+            period: formData.recovery_start_period,
+            exclude: record?.id,
+            loans: loanAdjust.debouncedPayload,
+        },
         enabled: show && Boolean(formData.employee && formData.recovery_start_period),
     });
     const headroom = headroomState.data?.headroom;
     const maxRequestable = headroom ? Number(headroom.max_requestable) : null;
     const overCap = maxRequestable !== null && Number(formData.advance_amount || 0) > maxRequestable;
     const periodBlocked = Boolean(headroomState.data) && !headroom;
+    const adjustmentsPending = JSON.stringify(loanAdjust.payload) !== JSON.stringify(loanAdjust.debouncedPayload);
+
+    // The loans stay listed while a re-projection loads.
+    const [loans, setLoans] = useState([]);
+    useEffect(() => {
+        if (headroom?.loans) setLoans(headroom.loans);
+    }, [headroom]);
     const legacyInstallments = Number(record?.recovery_installments || 1) > 1;
 
     const buildEarlyPayoutHref = () => {
@@ -112,8 +133,10 @@ const EditSalaryAdvanceModal = ({
                 reason: record.reason || '',
                 remarks: record.remarks || ''
             });
+            setAdjustments(adjustmentsFromSaved(record.loan_adjustments || []));
+            setLoans([]);
         }
-    }, [show, record]);
+    }, [show, record, setAdjustments]);
 
     const handleFormChange = (e) => {
         const { name, value } = e.target;
@@ -127,11 +150,11 @@ const EditSalaryAdvanceModal = ({
         if (e && e.preventDefault) e.preventDefault();
         if (approvedPayrollRunId || periodBlocked || overCap) return;
         // Repaid in full from one period's salary; the server accepts nothing else.
-        onSubmit({ ...formData, recovery_installments: 1 });
+        onSubmit({ ...formData, recovery_installments: 1, loan_adjustments: loanAdjust.payload });
     };
 
     const isSubmitDisabled = submitting || Boolean(approvedPayrollRunId) || periodBlocked || overCap
-        || headroomState.loading || !formData.advance_amount || !formData.recovery_start_period;
+        || headroomState.loading || adjustmentsPending || !formData.advance_amount || !formData.recovery_start_period;
 
     return (
         <AppModal
@@ -206,6 +229,11 @@ const EditSalaryAdvanceModal = ({
                                         ...prev,
                                         recovery_start_period: e.target.value
                                     }));
+                                    // Installments are per period: a new period starts over.
+                                    if (String(e.target.value) !== String(formData.recovery_start_period)) {
+                                        setAdjustments({});
+                                        setLoans([]);
+                                    }
                                     handleFilterChange('pay_period_id', e.target.value);
                                 }}
                                 placeholder={payPeriodField?.loading ? "Loading Pay Periods..." : "Select Pay Period"}
@@ -243,6 +271,23 @@ const EditSalaryAdvanceModal = ({
                             )}
                         </Form.Group>
                     </Col>
+
+                    {loans.length > 0 && !approvedPayrollRunId && (
+                        <Col md={12}>
+                            <LoanAdjustmentsEditor
+                                loans={loans}
+                                adjustments={loanAdjust.adjustments}
+                                onChange={setAdjustments}
+                                periodName={selectedPeriod?.period_name}
+                                disabled={submitting}
+                            />
+                            {formErrors.loan_adjustments && (
+                                <div className="text-danger mt-1 small fw-semibold">
+                                    {[].concat(formErrors.loan_adjustments).join(' ')}
+                                </div>
+                            )}
+                        </Col>
+                    )}
 
                     <Col md={12}>
                         <AdvanceAmountField
