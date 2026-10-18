@@ -1,21 +1,64 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
+import { http } from '@/utils/httpClient';
 
 import { BONUS_TYPES_CONFIG } from '../config/module.config';
 import { bonusTypesApi } from '../utils/bonusTypesApi';
 import { bonusTypeSchema, editBonusTypeSchema } from '../schemas/bonusTypeSchema';
 import { buildBonusTypeDetailsSections } from '../hooks/useBonusTypeDetailsConfig';
 
-describe('Bonus Types Module (Refactored Archetype B)', () => {
+describe('Bonus Types Module (Refactored Core Architecture)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
   // 1. Generalized Config Contract Test
   testModuleConfig(BONUS_TYPES_CONFIG);
+
+  describe('Module Configuration Spec', () => {
+    it('declares proper headerActions and listActions', () => {
+      expect(BONUS_TYPES_CONFIG.headerActions).toContain('create');
+      expect(BONUS_TYPES_CONFIG.headerActions).toContain('modelHistory');
+      expect(BONUS_TYPES_CONFIG.listActions).toContain('view');
+      expect(BONUS_TYPES_CONFIG.listActions).toContain('edit');
+      expect(BONUS_TYPES_CONFIG.listActions).toContain('history');
+      expect(BONUS_TYPES_CONFIG.listActions).toContain('delete');
+    });
+
+    it('declares hasDetailsPage as false for modal-only preview', () => {
+      expect(BONUS_TYPES_CONFIG.hasDetailsPage).toBe(false);
+    });
+
+    it('declares filters, defaultCollapsedFilters, and search config', () => {
+      expect(BONUS_TYPES_CONFIG.defaultCollapsedFilters).toBe(true);
+      expect(BONUS_TYPES_CONFIG.filterKeys).toEqual([
+        'calculation_type',
+        'is_taxable',
+        'is_recurring',
+        'is_active',
+      ]);
+      expect(BONUS_TYPES_CONFIG.search.placeholder).toBe('Search by bonus name or code...');
+    });
+  });
 
   // 2. Generalized API Contract Test
   testCrudApi(bonusTypesApi, {
     basePath: BONUS_TYPES_CONFIG.apiBasePath,
     methods: ['get', 'getById', 'create', 'update', 'delete'],
+  });
+
+  // 3. Custom API Action Endpoint Contract Tests
+  describe('Specific Workflow API Endpoints', () => {
+    it('queries model history with params', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue([]);
+      await bonusTypesApi.getModelHistory({ page: 2 });
+      expect(getSpy).toHaveBeenCalledWith(
+        `${BONUS_TYPES_CONFIG.apiBasePath}/model-history/`,
+        { params: { page: 2 } }
+      );
+    });
   });
 
   // 3. Generalized Zod Schema Validation Test
@@ -156,8 +199,11 @@ describe('Bonus Types Module (Refactored Archetype B)', () => {
       const specFields = sections[0].fields;
       expect(specFields.find((f) => f.label === 'Bonus Name')?.value).toBe('Festival Bonus');
       expect(specFields.find((f) => f.label === 'Bonus Code')?.value).toBe('BNS-FEST-01');
+      expect(specFields.find((f) => f.label === 'Bonus Code')?.hidden).toBe(false);
       expect(specFields.find((f) => f.label === 'Calculation Type')?.value).toBe('Fixed Amount');
       expect(specFields.find((f) => f.label === 'Benefit Value / Rate')?.value).toBe('৳15,000.00');
+      expect(specFields.find((f) => f.label === 'Associated Company')?.value).toBe('TCL Informatix Ltd (TCL)');
+      expect(specFields.find((f) => f.label === 'Associated Company')?.hidden).toBe(false);
       expect(specFields.find((f) => f.label === 'Tax Treatment')?.value).toContain('Taxable');
       expect(specFields.find((f) => f.label === 'Disbursement Recurrence')?.value).toBe('One-Time Ad-Hoc');
       expect(specFields.find((f) => f.label === 'Status')?.value).toBe('Active');
@@ -166,7 +212,7 @@ describe('Bonus Types Module (Refactored Archetype B)', () => {
       expect(descField.value).toBe('Annual Eid bonus');
     });
 
-    it('formats PERCENTAGE calculation type with percentage of base salary', () => {
+    it('formats PERCENTAGE calculation type with percentage of base salary and hides absent data', () => {
       const mockDetails = {
         id: 2,
         bonus_name: 'Performance Incentive',
@@ -183,6 +229,8 @@ describe('Bonus Types Module (Refactored Archetype B)', () => {
       expect(specFields.find((f) => f.label === 'Tax Treatment')?.value).toContain('Non-Taxable');
       expect(specFields.find((f) => f.label === 'Disbursement Recurrence')?.value).toBe('Recurring Cycle');
       expect(specFields.find((f) => f.label === 'Status')?.value).toBe('Inactive');
+      expect(specFields.find((f) => f.label === 'Associated Company')?.hidden).toBe(true);
+      expect(specFields.find((f) => f.label === 'Bonus Code')?.hidden).toBe(true);
     });
 
     it('formats PERFORMANCE calculation type with baseline or variable note', () => {
@@ -208,6 +256,25 @@ describe('Bonus Types Module (Refactored Archetype B)', () => {
 
       const sectionsVariable = buildBonusTypeDetailsSections(mockVariable);
       expect(sectionsVariable[0].fields.find((f) => f.label === 'Benefit Value / Rate')?.value).toBe('Performance Based / Variable');
+    });
+
+    it('hides Associated Company and Bonus Code when data is absent', () => {
+      const mockDetails = {
+        id: 5,
+        bonus_name: 'Ad-hoc Bonus',
+        calculation_type: 'FIXED',
+        default_amount: '1000.00',
+        is_active: true,
+      };
+
+      const sections = buildBonusTypeDetailsSections(mockDetails);
+      const specFields = sections[0].fields;
+      expect(specFields.find((f) => f.label === 'Associated Company')?.hidden).toBe(true);
+      expect(specFields.find((f) => f.label === 'Bonus Code')?.hidden).toBe(true);
+    });
+
+    it('returns empty array when details is null', () => {
+      expect(buildBonusTypeDetailsSections(null)).toEqual([]);
     });
   });
 });

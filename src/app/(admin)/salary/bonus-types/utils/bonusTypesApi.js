@@ -42,7 +42,7 @@ export const bonusTypesApi = {
     return http.get(url);
   },
 
-  getModelHistory: () => http.get(`${BASE}/model-history/`),
+  getModelHistory: (params = {}) => http.get(`${BASE}/model-history/`, { params }),
 };
 
 export default bonusTypesApi;

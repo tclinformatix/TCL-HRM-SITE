@@ -1,8 +1,19 @@
 import { useMemo } from 'react';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { formatCurrency } from '@/core';
 
 export function buildBonusTypeDetailsSections(details) {
   if (!details) return [];
+
+  const company =
+    details?.company_details ||
+    (typeof details?.company === 'object' && details?.company !== null ? details.company : {});
+  const companyName =
+    company?.name ||
+    details?.company_name ||
+    (typeof details?.company === 'string' && isNaN(Number(details?.company)) ? details.company : null);
+  const shortName = company?.short_name ? ` (${company.short_name})` : '';
+  const hasCompany = Boolean(companyName && companyName !== '—');
+  const formattedCompany = hasCompany ? `${companyName}${shortName}` : null;
 
   const isFixed = details?.calculation_type === 'FIXED';
   const isPercentage = details?.calculation_type === 'PERCENTAGE';
@@ -53,8 +64,9 @@ export function buildBonusTypeDetailsSections(details) {
         },
         {
           label: 'Bonus Code',
-          value: details.bonus_code || '—',
+          value: details.bonus_code || null,
           className: 'font-monospace text-muted',
+          hidden: !details?.bonus_code,
         },
         {
           label: 'Calculation Type',
@@ -64,6 +76,11 @@ export function buildBonusTypeDetailsSections(details) {
           label: 'Benefit Value / Rate',
           value: benefitValueDisplay,
           className: 'font-monospace fw-semibold text-primary',
+        },
+        {
+          label: 'Associated Company',
+          value: formattedCompany,
+          hidden: !hasCompany,
         },
         {
           label: 'Tax Treatment',

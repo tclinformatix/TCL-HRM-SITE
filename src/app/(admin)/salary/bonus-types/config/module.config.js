@@ -1,4 +1,8 @@
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
+
+const { CREATE, MODEL_HISTORY } = HEADER_ACTIONS;
+const { VIEW, EDIT, HISTORY, DELETE } = LIST_ACTIONS;
 
 /**
  * Module Configuration: Bonus Types
@@ -9,7 +13,11 @@ export const BONUS_TYPES_CONFIG = defineModuleConfig(
   {
     modelName: 'Bonus Type',
     apiBasePath: '/api/service_payroll/bonus-types',
+    hasDetailsPage: false,
+    headerActions: [CREATE, MODEL_HISTORY],
+    listActions: [VIEW, EDIT, HISTORY, DELETE],
     filterKeys: ['calculation_type', 'is_taxable', 'is_recurring', 'is_active'],
+    defaultCollapsedFilters: true,
     search: {
       param: 'search',
       placeholder: 'Search by bonus name or code...',

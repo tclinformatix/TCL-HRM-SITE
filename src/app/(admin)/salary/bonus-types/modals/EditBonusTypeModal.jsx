@@ -3,23 +3,23 @@
 import React, { useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
   RHFTextInput,
   RHFCurrencyInput,
   RHFPercentInput,
   RHFTextarea,
   RHFSwitch,
   RHFDropdown,
-} from '@/components/form/rhf';
+  showToast,
+  applyServerErrors,
+  zodResolver,
+} from '@/core';
 import { bonusTypesApi } from '../utils/bonusTypesApi';
 import { editBonusTypeSchema } from '../schemas/bonusTypeSchema';
 import { BONUS_TYPES_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 
 const CALCULATION_TYPES = [
   { value: 'FIXED', label: 'Fixed Amount' },
@@ -136,6 +136,7 @@ export default function EditBonusTypeModal({
       show={show}
       onHide={onHide}
       title={record ? `Edit Bonus Type: ${record.bonus_name}` : 'Edit Bonus Type'}
+      titleIcon="solar:gift-broken"
       size="lg"
       form={form}
       onSubmit={handleSubmit}
