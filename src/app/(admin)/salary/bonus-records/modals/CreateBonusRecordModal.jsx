@@ -3,23 +3,22 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import CrudModal from '@/components/crud/CrudModal';
 import {
-  RHFCompanyFilter,
+  CrudModal,
   RHFDropdown,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFTextarea,
-} from '@/components/form/rhf';
+  showToast,
+  applyServerErrors,
+  zodResolver,
+} from '@/core';
 import { bonusRecordsApi } from '../utils/bonusRecordsApi';
 import { bonusRecordSchema } from '../schemas/bonusRecordSchema';
 import { BONUS_RECORD_CONFIG } from '../config/module.config';
 import BonusBreakdownCard from '../components/BonusBreakdownCard';
-import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 
 export default function CreateBonusRecordModal({
   show,
@@ -150,12 +149,14 @@ export default function CreateBonusRecordModal({
   };
 
   const isSubmitting = parentSubmitting || mutation.isPending;
+  const isCompanyFilterVisible = Boolean(companies && companies.length > 1);
 
   return (
     <CrudModal
       show={show}
       onHide={onHide}
       title="Create Bonus Record"
+      titleIcon="solar:gift-broken"
       size="lg"
       form={form}
       onSubmit={handleSubmit}
@@ -164,18 +165,25 @@ export default function CreateBonusRecordModal({
     >
       <Row className="g-3">
         {/* 1. Company Selection */}
-        <Col xs={12}>
-          <RHFCompanyFilter
-            options={companies}
-            onChange={(c) => {
-              setValue('employee', '');
-              setValue('bonus_type', '');
-              setValue('pay_period', '');
-              setValue('bonus_amount', '');
-              setBreakdown(null);
-            }}
-          />
-        </Col>
+        {isCompanyFilterVisible && (
+          <Col xs={12}>
+            <RHFDropdown
+              name="company"
+              type="company"
+              options={companies}
+              label="Company"
+              placeholder="Select Company"
+              required
+              onChange={() => {
+                setValue('employee', '');
+                setValue('bonus_type', '');
+                setValue('pay_period', '');
+                setValue('bonus_amount', '');
+                setBreakdown(null);
+              }}
+            />
+          </Col>
+        )}
 
         {/* 2. Employee Dropdown */}
         <Col xs={12} md={6}>

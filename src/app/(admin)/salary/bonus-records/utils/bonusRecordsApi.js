@@ -159,7 +159,7 @@ export const bonusRecordsApi = {
    * Fetch model-level audit history.
    * GET /api/service_payroll/bonus-records/model-history/
    */
-  getModelHistory: () => http.get(`${BASE}/model-history/`),
+  getModelHistory: (params = {}) => http.get(`${BASE}/model-history/`, { params }),
 };
 
 export default bonusRecordsApi;

@@ -2,10 +2,7 @@
 
 import React from 'react';
 import { Row, Col, Card, CardBody } from 'react-bootstrap';
-import StatusBadge from '@/components/ui/StatusBadge';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import formatDateText from '@/utils/formatDateText';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { StatusBadge, IconifyIcon, formatDateText, formatCurrency } from '@/core';
 
 /**
  * Top KPI Metric Cards for Bonus Record Details Page.

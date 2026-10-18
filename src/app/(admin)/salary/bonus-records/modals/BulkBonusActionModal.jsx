@@ -2,13 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { Row, Col, Table, Form, Alert } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import StatusBadge from '@/components/ui/StatusBadge';
-import formatDateText from '@/utils/formatDateText';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { AppModal, IconifyIcon, StatusBadge, formatDateText, formatCurrency, showToast } from '@/core';
 import { truncateText } from '@/utils/text';
-import { showToast } from '@/utils/toast';
 import { bonusRecordsApi } from '../utils/bonusRecordsApi';
 
 const BulkBonusActionModal = ({

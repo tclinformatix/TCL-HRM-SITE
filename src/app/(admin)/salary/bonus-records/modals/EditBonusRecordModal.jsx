@@ -3,23 +3,23 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Card, CardBody } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
   RHFDropdown,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFTextarea,
-} from '@/components/form/rhf';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+  IconifyIcon,
+  showToast,
+  applyServerErrors,
+  zodResolver,
+} from '@/core';
 import { bonusRecordsApi } from '../utils/bonusRecordsApi';
 import { editBonusRecordSchema } from '../schemas/bonusRecordSchema';
 import { BONUS_RECORD_CONFIG } from '../config/module.config';
 import BonusBreakdownCard from '../components/BonusBreakdownCard';
-import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 
 export default function EditBonusRecordModal({
   show,
@@ -158,6 +158,7 @@ export default function EditBonusRecordModal({
       show={show}
       onHide={onHide}
       title="Edit Bonus Record"
+      titleIcon="solar:gift-broken"
       size="lg"
       form={form}
       onSubmit={handleSubmit}

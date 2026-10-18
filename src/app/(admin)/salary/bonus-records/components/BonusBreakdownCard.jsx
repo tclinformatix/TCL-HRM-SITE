@@ -2,8 +2,7 @@
 
 import React from 'react';
 import { Card, CardBody, Spinner, Badge, Button } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { IconifyIcon, formatCurrency } from '@/core';
 
 const formatNumber = (value) =>
     Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });

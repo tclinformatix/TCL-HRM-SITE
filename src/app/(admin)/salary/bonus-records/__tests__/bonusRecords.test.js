@@ -1,21 +1,63 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
+import { http } from '@/utils/httpClient';
 
 import { BONUS_RECORD_CONFIG } from '../config/module.config';
 import { bonusRecordsApi } from '../utils/bonusRecordsApi';
 import { bonusRecordSchema, editBonusRecordSchema } from '../schemas/bonusRecordSchema';
 import { buildBonusRecordDetailsSections } from '../hooks/useBonusRecordDetailsConfig';
 
-describe('Bonus Records Module (Refactored Archetype A)', () => {
+describe('Bonus Records Module (Refactored Core Architecture)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
   // 1. Generalized Config Contract
   testModuleConfig(BONUS_RECORD_CONFIG);
+
+  describe('Module Configuration Spec', () => {
+    it('declares proper headerActions and listActions', () => {
+      expect(BONUS_RECORD_CONFIG.headerActions).toContain('create');
+      expect(BONUS_RECORD_CONFIG.headerActions).toContain('modelHistory');
+      expect(BONUS_RECORD_CONFIG.listActions).toContain('view');
+      expect(BONUS_RECORD_CONFIG.listActions).toContain('history');
+    });
+
+    it('declares hasDetailsPage as true for dedicated details view', () => {
+      expect(BONUS_RECORD_CONFIG.hasDetailsPage).toBe(true);
+    });
+
+    it('declares filters, defaultCollapsedFilters, and search config', () => {
+      expect(BONUS_RECORD_CONFIG.defaultCollapsedFilters).toBe(true);
+      expect(BONUS_RECORD_CONFIG.filterKeys).toEqual([
+        'employee',
+        'bonus_type',
+        'pay_period',
+        'status',
+      ]);
+      expect(BONUS_RECORD_CONFIG.extraFilterKeys).toEqual(['bonus_date_from', 'bonus_date_to']);
+      expect(BONUS_RECORD_CONFIG.search.placeholder).toBe('Search by employee name or ID...');
+    });
+  });
 
   // 2. Generalized API Contract
   testCrudApi(bonusRecordsApi, {
     basePath: BONUS_RECORD_CONFIG.apiBasePath,
     methods: ['get', 'getById', 'create', 'update'],
+  });
+
+  // 3. Specific Workflow API Endpoints
+  describe('Specific Workflow API Endpoints', () => {
+    it('queries model history with params', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue([]);
+      await bonusRecordsApi.getModelHistory({ page: 2 });
+      expect(getSpy).toHaveBeenCalledWith(
+        `${BONUS_RECORD_CONFIG.apiBasePath}/model-history/`,
+        { params: { page: 2 } }
+      );
+    });
   });
 
   // 3. Generalized Zod Schema Validation
@@ -215,6 +257,37 @@ describe('Bonus Records Module (Refactored Archetype A)', () => {
       const lifecycleSection = sections[3];
       const approvedByField = lifecycleSection.fields.find((f) => f.label === 'Approved By');
       expect(approvedByField.value).toBe('Admin User');
+    });
+
+    it('hides optional fields when data is absent', () => {
+      const mockMinimal = {
+        id: 7,
+        bonus_amount: '3000.00',
+        bonus_date: '2026-10-10',
+        status: 'PENDING',
+      };
+
+      const sections = buildBonusRecordDetailsSections(mockMinimal);
+      expect(sections).toHaveLength(4);
+
+      const empSection = sections[0];
+      expect(empSection.fields.find((f) => f.label === 'Company')?.hidden).toBe(true);
+      expect(empSection.fields.find((f) => f.label === 'Department')?.hidden).toBe(true);
+      expect(empSection.fields.find((f) => f.label === 'Designation')?.hidden).toBe(true);
+
+      const bonusSection = sections[1];
+      expect(bonusSection.fields.find((f) => f.label === 'Bonus Code')?.hidden).toBe(true);
+
+      const payPeriodSection = sections[2];
+      expect(payPeriodSection.fields.find((f) => f.label === 'Period Start Date')?.hidden).toBe(true);
+      expect(payPeriodSection.fields.find((f) => f.label === 'Period End Date')?.hidden).toBe(true);
+
+      const lifecycleSection = sections[3];
+      expect(lifecycleSection.fields.find((f) => f.label === 'Approved At')?.hidden).toBe(true);
+    });
+
+    it('returns empty array when details is null', () => {
+      expect(buildBonusRecordDetailsSections(null)).toEqual([]);
     });
   });
 });

@@ -1,4 +1,7 @@
 import { useMemo } from 'react';
+import { DETAILS_ACTIONS } from '@/core';
+
+const { APPROVE, REJECT, MARK_AS_PAID, EDIT, DELETE, HISTORY } = DETAILS_ACTIONS;
 
 /**
  * Pure function to build bonus record details section specifications from record data.
@@ -7,6 +10,8 @@ import { useMemo } from 'react';
  * @returns {Array} List of section configurations
  */
 export const buildBonusRecordDetailsSections = (details = {}) => {
+  if (!details) return [];
+
   const employee = details?.employee_details || {};
   const bonusType = details?.bonus_type_details || {};
   const payPeriod = details?.pay_period_details || {};
@@ -23,7 +28,7 @@ export const buildBonusRecordDetailsSections = (details = {}) => {
       fields: [
         {
           label: 'Employee Full Name',
-          value: employee.employee_full_name || '—',
+          value: employee.employee_full_name || details?.employee_full_name || '—',
           xl: 12,
           lg: 12,
           md: 12,
@@ -38,21 +43,24 @@ export const buildBonusRecordDetailsSections = (details = {}) => {
         },
         {
           label: 'Company',
-          value: employee.company_name || '—',
+          value: employee.company_name || null,
+          hidden: !employee.company_name,
           xl: 6,
           lg: 6,
           md: 6,
         },
         {
           label: 'Department',
-          value: employee.department || '—',
+          value: employee.department || null,
+          hidden: !employee.department,
           xl: 6,
           lg: 6,
           md: 6,
         },
         {
           label: 'Designation',
-          value: employee.designation || '—',
+          value: employee.designation || null,
+          hidden: !employee.designation,
           xl: 6,
           lg: 6,
           md: 6,
@@ -77,15 +85,16 @@ export const buildBonusRecordDetailsSections = (details = {}) => {
         },
         {
           label: 'Bonus Code',
-          value: bonusType.bonus_code || '—',
+          value: bonusType.bonus_code || null,
           type: 'code',
+          hidden: !bonusType.bonus_code,
           xl: 6,
           lg: 6,
           md: 6,
         },
         {
           label: 'Calculation Type',
-          value: bonusType.calculation_type || '—',
+          value: bonusType.calculation_type_display || bonusType.calculation_type || '—',
           xl: 6,
           lg: 6,
           md: 6,
@@ -153,6 +162,7 @@ export const buildBonusRecordDetailsSections = (details = {}) => {
           label: 'Period Start Date',
           value: payPeriod.start_date,
           type: 'date',
+          hidden: !payPeriod.start_date,
           xl: 6,
           lg: 6,
           md: 6,
@@ -161,6 +171,7 @@ export const buildBonusRecordDetailsSections = (details = {}) => {
           label: 'Period End Date',
           value: payPeriod.end_date,
           type: 'date',
+          hidden: !payPeriod.end_date,
           xl: 6,
           lg: 6,
           md: 6,
@@ -191,13 +202,14 @@ export const buildBonusRecordDetailsSections = (details = {}) => {
           value: details?.approved_at,
           type: 'date',
           placeholder: 'Not Approved Yet',
+          hidden: !details?.approved_at,
           xl: 6,
           lg: 6,
           md: 6,
         },
         {
           label: 'Remarks / Justification',
-          value: details?.remarks || 'No remarks recorded.',
+          value: details?.remarks?.trim() ? details.remarks : 'No remarks recorded.',
           type: 'textBlock',
           xl: 12,
           lg: 12,
@@ -221,12 +233,12 @@ export const useBonusRecordDetailsConfig = ({ details } = {}) => {
  * Evaluated automatically against RBAC permissions and record flags.
  */
 export const BONUS_RECORD_DETAILS_ACTIONS = [
-  'approve',
-  'reject',
-  'mark_as_paid',
-  'edit',
-  'delete',
-  'history',
+  APPROVE,
+  REJECT,
+  MARK_AS_PAID,
+  EDIT,
+  DELETE,
+  HISTORY,
 ];
 
 export default useBonusRecordDetailsConfig;
