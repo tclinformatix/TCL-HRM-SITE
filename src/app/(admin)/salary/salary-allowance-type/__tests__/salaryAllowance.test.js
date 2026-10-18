@@ -1,16 +1,47 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
+import { http } from '@/utils/httpClient';
 
 import { SALARY_ALLOWANCE_CONFIG } from '../config/module.config';
 import { salaryAllowanceApi } from '../utils/salaryAllowanceApi';
 import { salaryAllowanceSchema, editSalaryAllowanceSchema } from '../schemas/salaryAllowanceSchema';
 import { buildSalaryAllowanceDetailsSections } from '../hooks/useSalaryAllowanceDetailsConfig';
 
-describe('Salary Allowance Type Module (Refactored Archetype B)', () => {
+describe('Salary Allowance Type Module (Core Architecture)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
   // 1. Generalized Config Contract Test
   testModuleConfig(SALARY_ALLOWANCE_CONFIG);
+
+  describe('Module Configuration Spec', () => {
+    it('declares proper headerActions and listActions', () => {
+      expect(SALARY_ALLOWANCE_CONFIG.headerActions).toContain('create');
+      expect(SALARY_ALLOWANCE_CONFIG.headerActions).toContain('modelHistory');
+      expect(SALARY_ALLOWANCE_CONFIG.listActions).toContain('view');
+      expect(SALARY_ALLOWANCE_CONFIG.listActions).toContain('edit');
+      expect(SALARY_ALLOWANCE_CONFIG.listActions).toContain('history');
+      expect(SALARY_ALLOWANCE_CONFIG.listActions).toContain('delete');
+    });
+
+    it('declares hasDetailsPage as false for modal-only preview', () => {
+      expect(SALARY_ALLOWANCE_CONFIG.hasDetailsPage).toBe(false);
+    });
+
+    it('declares filters, defaultCollapsedFilters, and search config', () => {
+      expect(SALARY_ALLOWANCE_CONFIG.defaultCollapsedFilters).toBe(true);
+      expect(SALARY_ALLOWANCE_CONFIG.filterKeys).toEqual([
+        'calculation_type',
+        'is_taxable',
+        'is_mandatory',
+        'is_active',
+      ]);
+      expect(SALARY_ALLOWANCE_CONFIG.search.placeholder).toBe('Search by allowance name or code...');
+    });
+  });
 
   // 2. Generalized API Contract Test
   testCrudApi(salaryAllowanceApi, {
@@ -18,7 +49,19 @@ describe('Salary Allowance Type Module (Refactored Archetype B)', () => {
     methods: ['get', 'getById', 'create', 'update', 'delete'],
   });
 
-  // 3. Generalized Zod Schema Validation Test
+  // 3. Custom API Action Endpoint Contract Tests
+  describe('Specific Workflow API Endpoints', () => {
+    it('queries model history with params', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue([]);
+      await salaryAllowanceApi.getModelHistory({ page: 2 });
+      expect(getSpy).toHaveBeenCalledWith(
+        `${SALARY_ALLOWANCE_CONFIG.apiBasePath}/model-history/`,
+        { params: { page: 2 } }
+      );
+    });
+  });
+
+  // 4. Generalized Zod Schema Validation Test
   testZodSchema(salaryAllowanceSchema, {
     validPayload: {
       company: 1,
@@ -78,7 +121,7 @@ describe('Salary Allowance Type Module (Refactored Archetype B)', () => {
     ],
   });
 
-  // 4. Edit Schema Isolation
+  // 5. Edit Schema Isolation
   describe('Edit Schema Isolation', () => {
     it('allows edit schema without company selection', () => {
       const validEditPayload = {
@@ -103,9 +146,9 @@ describe('Salary Allowance Type Module (Refactored Archetype B)', () => {
     });
   });
 
-  // 5. Details Sections Config Test
+  // 6. Details Sections Config Test
   describe('Salary Allowance Details Sections Config', () => {
-    it('formats FIXED amount with currency symbol', () => {
+    it('formats FIXED amount with currency symbol and displays company', () => {
       const mockDetails = {
         id: 1,
         allowance_name: 'House Rent',
@@ -133,6 +176,8 @@ describe('Salary Allowance Type Module (Refactored Archetype B)', () => {
       expect(specFields.find((f) => f.label === 'Allowance Code')?.value).toBe('ALW-HR-01');
       expect(specFields.find((f) => f.label === 'Calculation Type')?.value).toBe('Fixed Amount');
       expect(specFields.find((f) => f.label === 'Default Amount')?.value).toBe('৳12,000.00');
+      expect(specFields.find((f) => f.label === 'Associated Company')?.value).toBe('TCL Informatix Ltd (TCL)');
+      expect(specFields.find((f) => f.label === 'Associated Company')?.hidden).toBe(false);
       expect(specFields.find((f) => f.label === 'Taxable Allowance')?.value).toBe('Subject to Tax');
       expect(specFields.find((f) => f.label === 'Mandatory Status')?.value).toBe('Mandatory for All');
       expect(specFields.find((f) => f.label === 'Status')?.value).toBe('Active');
@@ -141,7 +186,7 @@ describe('Salary Allowance Type Module (Refactored Archetype B)', () => {
       expect(descField.value).toBe('House rent assistance');
     });
 
-    it('formats PERCENTAGE calculation type with percentage sign', () => {
+    it('formats PERCENTAGE calculation type and hides company when absent', () => {
       const mockDetails = {
         id: 2,
         allowance_name: 'Special Allowance',
@@ -155,9 +200,31 @@ describe('Salary Allowance Type Module (Refactored Archetype B)', () => {
       const sections = buildSalaryAllowanceDetailsSections(mockDetails);
       const specFields = sections[0].fields;
       expect(specFields.find((f) => f.label === 'Default Amount')?.value).toBe('20%');
+      expect(specFields.find((f) => f.label === 'Associated Company')?.hidden).toBe(true);
       expect(specFields.find((f) => f.label === 'Taxable Allowance')?.value).toBe('Non-Taxable');
       expect(specFields.find((f) => f.label === 'Mandatory Status')?.value).toBe('Optional / Discretionary');
       expect(specFields.find((f) => f.label === 'Status')?.value).toBe('Inactive');
+    });
+
+    it('hides Associated Company when company data is not present', () => {
+      const mockDetails = {
+        id: 3,
+        allowance_name: 'Tempora molestiae ma',
+        allowance_code: 'TEMPORA-MOL-0E831A2E',
+        calculation_type: 'FIXED',
+        default_amount: '120.00',
+        is_taxable: false,
+        is_mandatory: false,
+        is_active: false,
+      };
+
+      const sections = buildSalaryAllowanceDetailsSections(mockDetails);
+      const companyField = sections[0].fields.find((f) => f.label === 'Associated Company');
+      expect(companyField.hidden).toBe(true);
+    });
+
+    it('returns empty array when details is null', () => {
+      expect(buildSalaryAllowanceDetailsSections(null)).toEqual([]);
     });
   });
 });

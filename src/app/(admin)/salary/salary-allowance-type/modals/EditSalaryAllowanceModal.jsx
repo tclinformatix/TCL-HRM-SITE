@@ -3,23 +3,23 @@
 import React, { useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
+  RHFDropdown,
   RHFTextInput,
   RHFCurrencyInput,
   RHFPercentInput,
   RHFTextarea,
   RHFSwitch,
-  RHFDropdown,
-} from '@/components/form/rhf';
+  showToast,
+  applyServerErrors,
+  zodResolver,
+} from '@/core';
 import { salaryAllowanceApi } from '../utils/salaryAllowanceApi';
 import { editSalaryAllowanceSchema } from '../schemas/salaryAllowanceSchema';
 import { SALARY_ALLOWANCE_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 
 const CALCULATION_TYPES = [
   { value: 'FIXED', label: 'Fixed Amount' },
@@ -111,6 +111,7 @@ export default function EditSalaryAllowanceModal({
       show={show}
       onHide={onHide}
       title={record ? `Edit Allowance: ${record.allowance_name}` : 'Edit Salary Allowance'}
+      titleIcon="solar:wallet-money-broken"
       size="lg"
       form={form}
       onSubmit={handleSubmit}
@@ -158,7 +159,7 @@ export default function EditSalaryAllowanceModal({
           ) : (
             <RHFCurrencyInput
               name="default_amount"
-              label="Default Amount"
+              label="Default Amount (৳)"
               placeholder="0.00"
               required
             />

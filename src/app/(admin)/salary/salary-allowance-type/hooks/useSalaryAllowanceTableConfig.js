@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import StatusBadge from '@/components/ui/StatusBadge';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { StatusBadge, IconifyIcon, formatCurrency } from '@/core';
+import { SALARY_ALLOWANCE_CONFIG } from '../config/module.config';
 
 export function useSalaryAllowanceTableConfig() {
   const columns = useMemo(
@@ -84,16 +84,9 @@ export function useSalaryAllowanceTableConfig() {
               </span>
             );
           }
-          const num = Number(amt);
-          const formatted = !isNaN(num)
-            ? num.toLocaleString('en-BD', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })
-            : amt;
           return (
             <span className="fw-semibold text-dark fs-13 font-monospace">
-              ৳{formatted}
+              {formatCurrency(amt)}
             </span>
           );
         },
@@ -158,7 +151,7 @@ export function useSalaryAllowanceTableConfig() {
     []
   );
 
-  const actions = useMemo(() => ['view', 'edit', 'history', 'delete'], []);
+  const actions = SALARY_ALLOWANCE_CONFIG.listActions;
 
   return { columns, actions };
 }

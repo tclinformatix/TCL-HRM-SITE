@@ -1,4 +1,8 @@
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
+
+const { CREATE, MODEL_HISTORY } = HEADER_ACTIONS;
+const { VIEW, EDIT, HISTORY, DELETE } = LIST_ACTIONS;
 
 /**
  * Module Configuration: Salary Allowance Types
@@ -9,7 +13,11 @@ export const SALARY_ALLOWANCE_CONFIG = defineModuleConfig(
   {
     modelName: 'Salary Allowance Type',
     apiBasePath: '/api/service_payroll/allowance-types',
+    hasDetailsPage: false,
+    headerActions: [CREATE, MODEL_HISTORY],
+    listActions: [VIEW, EDIT, HISTORY, DELETE],
     filterKeys: ['calculation_type', 'is_taxable', 'is_mandatory', 'is_active'],
+    defaultCollapsedFilters: true,
     search: {
       param: 'search',
       placeholder: 'Search by allowance name or code...',
