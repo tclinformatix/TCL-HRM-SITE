@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDateText from '@/utils/formatDateText';
 import { formatCurrency } from '@/utils/numberFormatter';
+import { EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG } from '../config/module.config';
 
 /**
  * Pure column definition builder for Employee Salary Increment Requests.
@@ -128,7 +129,7 @@ export const buildEmployeeSalaryIncrementRequestTableConfig = () => {
         },
     ];
 
-    const actions = ['view', 'history'];
+    const actions = EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.listActions;
 
     return { columns, actions };
 };

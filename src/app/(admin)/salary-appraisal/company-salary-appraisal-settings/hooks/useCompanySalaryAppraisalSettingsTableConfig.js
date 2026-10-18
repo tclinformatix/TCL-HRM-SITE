@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { AppBadge } from '@/core';
 import { getMonthName } from '../utils/companySalaryAppraisalSettingsApi';
+import { COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG } from '../config/module.config';
 
 export const useCompanySalaryAppraisalSettingsTableConfig = () => {
     // 1. Column Definitions
@@ -73,7 +74,9 @@ export const useCompanySalaryAppraisalSettingsTableConfig = () => {
         []
     );
 
-    return { columns };
+    const actions = COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.listActions;
+
+    return { columns, actions };
 };
 
 export default useCompanySalaryAppraisalSettingsTableConfig;

@@ -39,19 +39,16 @@ const CALCULATION_TYPES = [
 export default function CreateSalaryDeductionModal({
   show,
   onHide,
-  companies = [],
   companyId,
-  preselectedCompany,
   onSubmit: parentOnSubmit,
   submitting: parentSubmitting = false,
   onSuccess,
 }) {
   const queryClient = useQueryClient();
-  const activeCompany = companyId || preselectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
 
   const defaultValues = useMemo(
     () => ({
-      company: activeCompany || '',
+      company: companyId ? String(companyId) : '',
       deduction_name: '',
       category: 'STATUTORY',
       calculation_type: 'FIXED',
@@ -61,7 +58,7 @@ export default function CreateSalaryDeductionModal({
       is_active: true,
       description: '',
     }),
-    [activeCompany]
+    [companyId]
   );
 
   const form = useForm({
@@ -116,7 +113,6 @@ export default function CreateSalaryDeductionModal({
 
   const isSubmitting = mutation.isPending || parentSubmitting;
   const isPercentage = watchedCalcType === 'PERCENTAGE';
-  const isCompanyFilterVisible = Boolean(companies && companies.length > 1);
 
   return (
     <CrudModal
@@ -131,19 +127,16 @@ export default function CreateSalaryDeductionModal({
       submitLabel="Create Deduction"
     >
       <Row className="g-3">
-        {/* Company Dropdown (using type="company" from @/core RHFDropdown) */}
-        {isCompanyFilterVisible && (
-          <Col md={12}>
-            <RHFDropdown
-              name="company"
-              type="company"
-              options={companies}
-              label="Company"
-              placeholder="Select Company"
-              required
-            />
-          </Col>
-        )}
+        {/* Company Dropdown (autonomously loaded via registry) */}
+        <Col md={12}>
+          <RHFDropdown
+            name="company"
+            type="company"
+            label="Company"
+            placeholder="Select Company"
+            required
+          />
+        </Col>
 
         <Col md={12}>
           <RHFTextInput

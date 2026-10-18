@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { AppBadge, StatusBadge, formatDateText, formatCurrency } from '@/core';
+import { HR_SALARY_APPRAISAL_CONFIG } from '../config/module.config';
 
 
 /**
@@ -152,7 +153,7 @@ export const useHrSalaryAppraisalTableConfig = () => {
     );
 
 
-    const actions = useMemo(() => ['view', 'history'], []);
+    const actions = HR_SALARY_APPRAISAL_CONFIG.listActions;
 
     return { columns, actions };
 };

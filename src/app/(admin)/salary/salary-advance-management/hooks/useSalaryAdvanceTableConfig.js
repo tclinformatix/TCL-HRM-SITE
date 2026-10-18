@@ -107,17 +107,7 @@ export const useSalaryAdvanceTableConfig = ({
     []
   );
 
-  const actions = useMemo(
-    () => [
-      'view',
-      {
-        key: 'delete',
-        visibleWhen: (row) => Boolean(row?.can_delete),
-      },
-      'history',
-    ],
-    []
-  );
+  const actions = SALARY_ADVANCE_MANAGEMENT_CONFIG.listActions;
 
   return {
     columns,

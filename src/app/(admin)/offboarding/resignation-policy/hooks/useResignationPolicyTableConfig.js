@@ -75,7 +75,7 @@ export const buildResignationPolicyTableConfig = () => {
     },
   ];
 
-  const actions = ['view', 'edit', 'history', 'delete'];
+  const actions = RESIGNATION_POLICY_CONFIG.listActions;
 
   return { columns, actions };
 };

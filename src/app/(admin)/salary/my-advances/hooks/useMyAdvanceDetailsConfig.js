@@ -57,7 +57,8 @@ export const buildMyAdvanceDetailsSections = (details = {}, portfolioEntry = nul
       fields: [
         {
           label: 'Recovery Start Period',
-          value: details?.recovery_period_name || advance?.recovery_period_name || '—',
+          value: details?.recovery_period_name || advance?.recovery_period_name || null,
+          hidden: !details?.recovery_period_name && !advance?.recovery_period_name,
         },
         {
           label: 'Total Recovered',
@@ -88,17 +89,20 @@ export const buildMyAdvanceDetailsSections = (details = {}, portfolioEntry = nul
         },
         {
           label: 'Approved By',
-          value: details?.approved_by_name || '—',
+          value: details?.approved_by_name || null,
+          hidden: !details?.approved_by_name,
         },
         {
           label: 'Approved Date',
           value: details?.approved_at,
           type: 'date',
+          hidden: !details?.approved_at,
         },
         {
           label: 'Submitted Date',
           value: details?.created_at,
           type: 'date',
+          hidden: !details?.created_at,
         },
       ],
     },

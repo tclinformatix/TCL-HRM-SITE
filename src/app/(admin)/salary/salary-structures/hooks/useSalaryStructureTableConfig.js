@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { StatusBadge, TableLink, IconifyIcon, formatCurrency } from '@/core';
+import { SALARY_STRUCTURE_CONFIG } from '../config/module.config';
 
 export const useSalaryStructureTableConfig = () => {
     const columns = useMemo(
@@ -121,8 +122,8 @@ export const useSalaryStructureTableConfig = () => {
         []
     );
 
-    // Row Actions: View Details, Clone, Audit History
-    const actions = useMemo(() => ['view', 'clone', 'history'], []);
+    // Row Actions: sourced directly from module config
+    const actions = SALARY_STRUCTURE_CONFIG.listActions;
 
     return { columns, actions };
 };

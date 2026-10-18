@@ -30,19 +30,16 @@ const CALCULATION_TYPES = [
 export default function CreateBonusTypeModal({
   show,
   onHide,
-  companies = [],
   companyId,
-  preselectedCompany,
   onSubmit: parentOnSubmit,
   submitting: parentSubmitting = false,
   onSuccess,
 }) {
   const queryClient = useQueryClient();
-  const activeCompany = companyId || preselectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
 
   const defaultValues = useMemo(
     () => ({
-      company: activeCompany || '',
+      company: companyId ? String(companyId) : '',
       bonus_name: '',
       calculation_type: 'FIXED',
       default_amount: '',
@@ -52,7 +49,7 @@ export default function CreateBonusTypeModal({
       is_active: true,
       description: '',
     }),
-    [activeCompany]
+    [companyId]
   );
 
   const form = useForm({
@@ -124,7 +121,6 @@ export default function CreateBonusTypeModal({
   const isFixed = watchedCalcType === 'FIXED';
   const isPercentage = watchedCalcType === 'PERCENTAGE';
   const isPerformance = watchedCalcType === 'PERFORMANCE';
-  const isCompanyFilterVisible = Boolean(companies && companies.length > 1);
 
   return (
     <CrudModal
@@ -139,19 +135,16 @@ export default function CreateBonusTypeModal({
       submitLabel="Create Bonus Type"
     >
       <Row className="g-3">
-        {/* Company Dropdown (using type="company" from @/core RHFDropdown) */}
-        {isCompanyFilterVisible && (
-          <Col md={12}>
-            <RHFDropdown
-              name="company"
-              type="company"
-              options={companies}
-              label="Company"
-              placeholder="Select Company"
-              required
-            />
-          </Col>
-        )}
+        {/* Company Dropdown (autonomously loaded via registry) */}
+        <Col md={12}>
+          <RHFDropdown
+            name="company"
+            type="company"
+            label="Company"
+            placeholder="Select Company"
+            required
+          />
+        </Col>
 
         <Col md={12}>
           <RHFTextInput

@@ -23,7 +23,7 @@ export function buildSalaryAllowanceDetailsSections(details) {
     ? formatCurrency(numAmount)
     : details?.default_amount || '—';
 
-  return [
+  const sections = [
     {
       title: 'Allowance Specifications',
       titleIcon: 'solar:wallet-money-broken',
@@ -70,18 +70,23 @@ export function buildSalaryAllowanceDetailsSections(details) {
         },
       ],
     },
-    {
+  ];
+
+  if (details.description?.trim()) {
+    sections.push({
       title: 'Description & Guidelines',
       titleIcon: 'solar:document-text-broken',
       fields: [
         {
           label: 'Description',
-          value: details.description?.trim() ? details.description : 'No description provided.',
+          value: details.description.trim(),
           colProps: { xs: 12 },
         },
       ],
-    },
-  ];
+    });
+  }
+
+  return sections;
 }
 
 export function useSalaryAllowanceDetailsConfig({ details } = {}) {

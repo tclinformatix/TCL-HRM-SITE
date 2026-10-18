@@ -14,6 +14,14 @@ export const DROPDOWN_REGISTRY = {
     filterPlaceholder: 'All Statuses',
     queryParamKey: 'status',
   },
+  industry_type: {
+    isStatic: true,
+    responseKey: 'industry_type',
+    label: 'Industry Type',
+    placeholder: 'Select Industry Type...',
+    filterPlaceholder: 'All Industry Types',
+    queryParamKey: 'industry_type',
+  },
   company: {
     isStatic: true,
     responseKey: 'companies',

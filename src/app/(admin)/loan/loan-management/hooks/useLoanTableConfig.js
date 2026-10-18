@@ -101,17 +101,7 @@ export const useLoanTableConfig = () => {
         []
     );
 
-    const actions = useMemo(
-        () => [
-            'view',
-            {
-                key: 'delete',
-                visibleWhen: (row) => row.can_delete,
-            },
-            'history',
-        ],
-        []
-    );
+    const actions = LOAN_MANAGEMENT_CONFIG.listActions;
 
     return {
         columns,

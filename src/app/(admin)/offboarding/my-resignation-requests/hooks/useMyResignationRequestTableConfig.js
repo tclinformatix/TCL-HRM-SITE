@@ -71,7 +71,7 @@ export const buildMyResignationRequestTableConfig = () => {
     },
   ];
 
-  const actions = ['view', 'history'];
+  const actions = MY_RESIGNATION_CONFIG.listActions;
 
   return { columns, actions };
 };

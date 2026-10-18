@@ -75,7 +75,7 @@ export const buildTerminationPolicyTableConfig = () => {
     },
   ];
 
-  const actions = ['view', 'edit', 'history', 'delete'];
+  const actions = TERMINATION_POLICY_CONFIG.listActions;
 
   return { columns, actions };
 };

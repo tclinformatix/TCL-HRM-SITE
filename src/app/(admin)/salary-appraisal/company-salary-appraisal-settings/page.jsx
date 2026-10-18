@@ -13,13 +13,14 @@ export default function CompanySalaryAppraisalSettingsPage() {
     companySalaryAppraisalSettingsApi
   );
 
-  const { columns } = useCompanySalaryAppraisalSettingsTableConfig();
+  const { columns, actions } = useCompanySalaryAppraisalSettingsTableConfig();
 
   return (
     <CrudListPage
       config={COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG}
       crud={crud}
       columns={columns}
+      actions={actions}
       CreateModal={CreateSalaryAppraisalSettingsModal}
       EditModal={EditSalaryAppraisalSettingsModal}
     />

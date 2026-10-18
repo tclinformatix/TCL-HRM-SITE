@@ -1,171 +1,126 @@
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { http } from '@/utils/httpClient';
 import {
-    getCountryOptions,
-    getCountryName,
-    getCountryFlag,
-    getCityOptions,
+  getCountryOptions,
+  getCountryName,
+  getCountryFlag,
+  getCityOptions,
 } from '@/utils/geoData';
+import { COMPANY_GROUP_CONFIG } from '../config/module.config';
 
-const API_BASE_URL = BaseURL;
+const BASE = COMPANY_GROUP_CONFIG.apiBasePath;
 
 export { getCountryOptions, getCountryName, getCountryFlag, getCityOptions };
 
-
-const getJsonHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-    };
-};
-
-const getAuthOnlyHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        Authorization: `Bearer ${token}`,
-    };
-};
-
-const handleApiError = async (response) => {
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        const message = error.error || error.detail || 'API request failed';
-        const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/);
-        const err = new Error(nonFieldMatch ? nonFieldMatch[1] : (typeof message === 'object' ? JSON.stringify(message) : message));
-        err.status = response.status;
-        err.body = error;
-        throw err;
-    }
-
-    if (response.status === 204 || response.headers.get('content-length') === '0') {
-        return null;
-    }
-
-    return response.json();
-};
-
-/** `clearEmpty` (updates only): send empty strings so an optional field can be cleared. */
-const toFormData = (data, { clearEmpty = false } = {}) => {
-    if (data instanceof FormData) return data;
-    const formData = new FormData();
-    Object.entries(data || {}).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-            if (value instanceof File) {
-                formData.append(key, value);
-            } else if (typeof value === 'string') {
-                if (value.trim() !== '' || clearEmpty) {
-                    formData.append(key, value.trim());
-                }
-            } else if (typeof value === 'number' || typeof value === 'boolean') {
-                formData.append(key, String(value));
-            }
+/**
+ * Convert plain object to FormData for multipart upload.
+ * `clearEmpty` (updates only): send empty strings so optional fields can be cleared.
+ */
+export const toFormData = (data, { clearEmpty = false } = {}) => {
+  if (typeof FormData !== 'undefined' && data instanceof FormData) return data;
+  const formData = new FormData();
+  Object.entries(data || {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) {
+      if (typeof File !== 'undefined' && value instanceof File) {
+        formData.append(key, value);
+      } else if (typeof value === 'string') {
+        if (value.trim() !== '' || clearEmpty) {
+          formData.append(key, value.trim());
         }
-    });
-    return formData;
+      } else if (typeof value === 'number' || typeof value === 'boolean') {
+        formData.append(key, String(value));
+      }
+    }
+  });
+  return formData;
 };
 
 export const companyGroupApi = {
-    getUtils: async (params = {}) => {
-        const queryParams = new URLSearchParams();
-        if (typeof params === 'object' && params !== null) {
-            Object.entries(params).forEach(([key, val]) => {
-                if (val !== undefined && val !== null && val !== '') {
-                    queryParams.append(key, val);
-                }
-            });
-        }
-        const queryString = queryParams.toString();
-        const url = `${API_BASE_URL}/api/business_company/company-group/utils/${queryString ? `?${queryString}` : ''}`;
-        try {
-            const response = await fetch(url, { headers: getJsonHeaders() });
-            if (response.ok) return await handleApiError(response);
-        } catch (_) {}
-        return { countries: getCountryOptions() };
-    },
+  getUtils: async (params = {}) => {
+    try {
+      const res = await http.get(`${BASE}/utils/`, { params });
+      return res || { countries: getCountryOptions() };
+    } catch (_) {
+      return { countries: getCountryOptions() };
+    }
+  },
 
-    get: async (compIdOrParams, page = 1, pageSize = 20, search = '', filters = {}) => {
-        const queryParams = new URLSearchParams();
+  get: (compIdOrParams, page = 1, pageSize = 20, search = '', filters = {}) => {
+    let params = {};
 
-        if (typeof compIdOrParams === 'object' && compIdOrParams !== null) {
-            const { page: p, pageSize: ps, search: s, filters: f = {}, ...rest } = compIdOrParams;
-            if (p) queryParams.append('page', p);
-            if (ps) queryParams.append('page_size', ps);
-            if (s) queryParams.append('search', s);
+    if (typeof compIdOrParams === 'object' && compIdOrParams !== null) {
+      const {
+        pageSize: ps,
+        page_size,
+        search: s,
+        filters: f = {},
+        companyId: _cid,
+        company_id: _cid2,
+        ...rest
+      } = compIdOrParams;
 
-            const allFilters = { ...rest, ...(typeof f === 'object' ? f : {}) };
-            Object.entries(allFilters).forEach(([key, val]) => {
-                if (val !== undefined && val !== null && val !== '' && key !== 'companyId' && key !== 'company_id') {
-                    queryParams.append(key, val);
-                }
-            });
-        } else {
-            if (page) queryParams.append('page', page);
-            if (pageSize) queryParams.append('page_size', pageSize);
-            if (search) queryParams.append('search', search);
-            if (typeof filters === 'object' && filters !== null) {
-                Object.entries(filters).forEach(([key, val]) => {
-                    if (val !== undefined && val !== null && val !== '') {
-                        queryParams.append(key, val);
-                    }
-                });
-            }
-        }
+      params = {
+        page_size: ps || page_size,
+        search: s || undefined,
+        ...rest,
+        ...(typeof f === 'object' ? f : {}),
+      };
+    } else {
+      params = {
+        page,
+        page_size: pageSize,
+        search: search || undefined,
+        ...(typeof filters === 'object' ? filters : {}),
+      };
+    }
 
-        const queryString = queryParams.toString();
-        const url = `${API_BASE_URL}/api/business_company/company-group/fetch-all/${queryString ? `?${queryString}` : ''}`;
-        const response = await fetch(url, { headers: getJsonHeaders() });
-        return handleApiError(response);
-    },
+    // Clean undefined/null/empty keys
+    Object.keys(params).forEach((key) => {
+      if (params[key] === undefined || params[key] === null || params[key] === '') {
+        delete params[key];
+      }
+    });
 
-    getById: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/business_company/company-group/${id}/detail/`, {
-            headers: getJsonHeaders(),
-        });
-        return handleApiError(response);
-    },
+    return http.get(`${BASE}/fetch-all/`, { params });
+  },
 
-    create: async (data) => {
-        const body = toFormData(data);
-        const response = await fetch(`${API_BASE_URL}/api/business_company/company-group/create/`, {
-            method: 'POST',
-            headers: getAuthOnlyHeaders(),
-            body,
-        });
-        return handleApiError(response);
-    },
+  getById: (id, params = {}) => http.get(`${BASE}/${id}/detail/`, { params }),
 
-    update: async (id, data) => {
-        const body = toFormData(data, { clearEmpty: true });
-        const response = await fetch(`${API_BASE_URL}/api/business_company/company-group/${id}/update/`, {
-            method: 'PATCH',
-            headers: getAuthOnlyHeaders(),
-            body,
-        });
-        return handleApiError(response);
-    },
+  create: (payload) => {
+    const isFormData = typeof FormData !== 'undefined' && payload instanceof FormData;
+    const hasFiles =
+      !isFormData &&
+      payload &&
+      typeof payload === 'object' &&
+      Object.values(payload).some(
+        (val) => typeof File !== 'undefined' && (val instanceof File || val instanceof Blob)
+      );
 
-    delete: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/business_company/company-group/${id}/delete/`, {
-            method: 'DELETE',
-            headers: getJsonHeaders(),
-        });
-        return handleApiError(response);
-    },
+    const body = hasFiles ? toFormData(payload) : payload;
+    return http.post(`${BASE}/create/`, body);
+  },
 
-    getHistory: async (id = null) => {
-        const url = id
-            ? `${API_BASE_URL}/api/business_company/company-group/${id}/history/`
-            : `${API_BASE_URL}/api/business_company/company-group/model-history/`;
-        const response = await fetch(url, { headers: getJsonHeaders() });
-        return handleApiError(response);
-    },
+  update: (id, payload) => {
+    const isFormData = typeof FormData !== 'undefined' && payload instanceof FormData;
+    const hasFiles =
+      !isFormData &&
+      payload &&
+      typeof payload === 'object' &&
+      Object.values(payload).some(
+        (val) => typeof File !== 'undefined' && (val instanceof File || val instanceof Blob)
+      );
 
-    getModelHistory: async () => {
-        const url = `${API_BASE_URL}/api/business_company/company-group/model-history/`;
-        const response = await fetch(url, { headers: getJsonHeaders() });
-        return handleApiError(response);
-    },
+    const body = hasFiles ? toFormData(payload, { clearEmpty: true }) : payload;
+    return http.patch(`${BASE}/${id}/update/`, body);
+  },
+
+  delete: (id) => http.delete(`${BASE}/${id}/delete/`),
+
+  getHistory: (id = null) => {
+    const url = id ? `${BASE}/${id}/history/` : `${BASE}/model-history/`;
+    return http.get(url);
+  },
+
+  getModelHistory: (params = {}) => http.get(`${BASE}/model-history/`, { params }),
 };
 
 export default companyGroupApi;

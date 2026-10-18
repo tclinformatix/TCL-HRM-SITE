@@ -49,8 +49,7 @@ export default function SalaryDeductionTypesPage() {
       CreateModal={(modalProps) => (
         <CreateSalaryDeductionModal
           {...modalProps}
-          companies={crud.companies}
-          preselectedCompany={crud.company}
+          companyId={crud.company}
           onSuccess={crud.refetch}
         />
       )}

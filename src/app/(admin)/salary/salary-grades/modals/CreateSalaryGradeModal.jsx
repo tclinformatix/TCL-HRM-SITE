@@ -8,7 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
-  RHFCompanyFilter,
+  RHFDropdown,
   RHFTextInput,
   RHFCurrencyInput,
   RHFTextarea,
@@ -23,26 +23,23 @@ import { applyServerErrors } from '@/utils/applyServerErrors';
 export default function CreateSalaryGradeModal({
   show,
   onHide,
-  companies = [],
   companyId,
-  preselectedCompany,
   onSubmit: parentOnSubmit,
   submitting: parentSubmitting = false,
   onSuccess,
 }) {
   const queryClient = useQueryClient();
-  const activeCompany = companyId || preselectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
 
   const defaultValues = useMemo(
     () => ({
-      company: activeCompany || '',
+      company: companyId ? String(companyId) : '',
       grade_name: '',
       min_salary: '',
       max_salary: '',
       description: '',
       is_active: true,
     }),
-    [activeCompany]
+    [companyId]
   );
 
   const form = useForm({
@@ -106,21 +103,16 @@ export default function CreateSalaryGradeModal({
       submitLabel="Create Salary Grade"
     >
       <Row className="g-3">
-        {/* Company Filter (RHF Wrapper) */}
-        {companies && companies.length > 1 && (
-          <Col md={12}>
-            <RHFCompanyFilter
-              name="company"
-              options={companies}
-              value={currentCompany || activeCompany}
-              onChange={(c) => {
-                const compVal = typeof c === 'object' && c?.target ? c.target.value : c;
-                setValue('company', compVal, { shouldValidate: true });
-              }}
-              required
-            />
-          </Col>
-        )}
+        {/* Company Dropdown (autonomously loaded via registry) */}
+        <Col md={12}>
+          <RHFDropdown
+            name="company"
+            type="company"
+            label="Company"
+            placeholder="Select Company"
+            required
+          />
+        </Col>
 
         {/* Grade Name */}
         <Col md={12}>

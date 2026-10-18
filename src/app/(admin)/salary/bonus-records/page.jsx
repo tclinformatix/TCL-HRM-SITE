@@ -166,8 +166,7 @@ export default function BonusRecordsPage() {
       CreateModal={(modalProps) => (
         <CreateBonusRecordModal
           {...modalProps}
-          companies={companies}
-          preselectedCompany={company}
+          companyId={company}
           onSuccess={refetch}
         />
       )}

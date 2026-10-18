@@ -118,8 +118,7 @@ export default function SalaryGradesPage() {
       CreateModal={(modalProps) => (
         <CreateSalaryGradeModal
           {...modalProps}
-          companies={crud.companies}
-          preselectedCompany={crud.company}
+          companyId={crud.company}
           onSuccess={crud.refetch}
         />
       )}

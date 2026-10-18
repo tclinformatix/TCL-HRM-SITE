@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { StatusBadge, formatCurrency } from '@/core';
+import { SALARY_GRADE_CONFIG } from '../config/module.config';
 
 export function useSalaryGradeTableConfig() {
   const columns = useMemo(
@@ -76,7 +77,7 @@ export function useSalaryGradeTableConfig() {
     []
   );
 
-  const actions = useMemo(() => ['view', 'edit', 'clone', 'history', 'delete'], []);
+  const actions = SALARY_GRADE_CONFIG.listActions;
 
   return { columns, actions };
 }

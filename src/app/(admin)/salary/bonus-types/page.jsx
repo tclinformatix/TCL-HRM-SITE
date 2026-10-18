@@ -49,8 +49,7 @@ export default function BonusTypesPage() {
       CreateModal={(modalProps) => (
         <CreateBonusTypeModal
           {...modalProps}
-          companies={crud.companies}
-          preselectedCompany={crud.company}
+          companyId={crud.company}
           onSuccess={crud.refetch}
         />
       )}

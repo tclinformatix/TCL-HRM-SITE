@@ -1,252 +1,75 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Col, Row } from 'react-bootstrap';
-import { useSearchParams } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import { useModal } from '@/hooks/useModalView';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import useFetchList from '@/hooks/useFetchList';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import useUrlFilter from '@/hooks/useUrlFilter';
-import useDebounceSearchSync from '@/hooks/useDebounceSearchSync';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import { showToast } from '@/utils/toast';
+import React, { useState } from 'react';
+import { useCrudList, CrudListPage, useModal } from '@/core';
 
-// Module-Specific API, Components, Modals, and Table Config
+import { INDUSTRY_CONFIG } from './config/module.config';
 import { industryApi } from './utils/industryApi';
-import IndustryFilters from './components/IndustryFilters';
 import { useIndustryTableConfig } from './hooks/useIndustryTableConfig';
 import CreateIndustryModal from './modals/CreateIndustryModal';
 import EditIndustryModal from './modals/EditIndustryModal';
+import IndustryDetailsModal from './modals/IndustryDetailsModal';
 
-const FEATURE_NAME = 'industry';
-
+/**
+ * Industry Management List Page
+ *
+ * Implemented with universal CrudListPage:
+ * - Declarative RBAC permission guard & TanStack Query lifecycle
+ * - Decoupled action toolbar with Create & Model History
+ * - Dedicated collapsible CrudFilterPanel with industry_type auto-resolved via DROPDOWN_REGISTRY
+ * - SmartTableSection with in-modal details preview (isNavigation={false})
+ * - Integrated CreateModal, EditModal, and IndustryDetailsModal
+ */
 export default function IndustryManagementPage() {
-    const searchParams = useSearchParams();
-    const patchUrl = useUrlFilter();
+  const crud = useCrudList(INDUSTRY_CONFIG, industryApi, {
+    recordLabel: (row) => row?.name || 'Industry',
+  });
 
-    // 1. RBAC Permissions
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
-    ]);
+  const detailsModal = useModal();
+  const [selectedRecord, setSelectedRecord] = useState(null);
 
-    // 2. Utils Metadata Fetching
-    const [utilsLoading, setUtilsLoading] = useState(true);
-    const [utilsData, setUtilsData] = useState(null);
+  const handleOpenDetails = (row) => {
+    setSelectedRecord(row);
+    detailsModal.show();
+  };
 
-    const loadUtils = useCallback(async () => {
-        setUtilsLoading(true);
-        try {
-            const data = await industryApi.getUtils({ static: 'true' });
-            setUtilsData(data);
-        } catch (err) {
-            console.error('[IndustryPage] Failed to fetch utils:', err);
-        } finally {
-            setUtilsLoading(false);
-        }
-    }, []);
+  const { columns, actions } = useIndustryTableConfig();
 
-    useEffect(() => {
-        loadUtils();
-    }, [loadUtils]);
-
-    const industryTypeMap = useMemo(() => utilsData?.industry_type || {}, [utilsData]);
-
-    const industryTypeOptions = useMemo(() => {
-        if (!utilsData?.industry_type) return [];
-        return Object.entries(utilsData.industry_type).map(([value, label]) => ({
-            value,
-            label,
-        }));
-    }, [utilsData]);
-
-    // 3. URL Search, Filters & Pagination Parameters
-    const pageNo = Number(searchParams.get('page')) || 1;
-    const pageSize = Number(searchParams.get('page_size')) || 20;
-    const urlSearch = searchParams.get('search') || '';
-    const urlIndustryType = searchParams.get('industry_type') || '';
-
-    const [searchText, setSearchText] = useState(urlSearch);
-
-    useEffect(() => {
-        setSearchText(urlSearch);
-    }, [urlSearch]);
-
-    useDebounceSearchSync(searchText, patchUrl);
-
-    const activeFilters = useMemo(() => {
-        const filters = {};
-        if (urlSearch) filters.search = urlSearch;
-        if (urlIndustryType) filters.industry_type = urlIndustryType;
-        return filters;
-    }, [urlSearch, urlIndustryType]);
-
-    // 4. Paginated List Fetching
-    const {
-        dataList: industries,
-        pagination,
-        loading: tableLoading,
-        apiError,
-        setApiError,
-        fetchList: fetchIndustries,
-    } = useFetchList(industryApi.get, {
-        companyId: 'global',
-        page: pageNo,
-        pageSize: pageSize,
-        filters: activeFilters,
-        passAsObject: true,
-        autoFetch: !utilsLoading,
-        errorMessage: 'Failed to fetch industries.',
-    });
-
-    // 5. Modals & Action Setup
-    const createModal = useModal();
-    const editModal = useModal();
-    const [editingRecord, setEditingRecord] = useState(null);
-    const [submitting, setSubmitting] = useState(false);
-
-    const handleCreateIndustry = async (payload) => {
-        setSubmitting(true);
-        try {
-            await industryApi.create(payload);
-            showToast('Industry created successfully.', 'success');
-            createModal.hide();
-            fetchIndustries('global', pageNo, pageSize, activeFilters);
-        } catch (err) {
-            showToast(err.message || 'Failed to create industry.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    const handleUpdateIndustry = async (id, payload) => {
-        setSubmitting(true);
-        try {
-            await industryApi.update(id, payload);
-            showToast('Industry updated successfully.', 'success');
-            editModal.hide();
-            setEditingRecord(null);
-            fetchIndustries('global', pageNo, pageSize, activeFilters);
-        } catch (err) {
-            showToast(err.message || 'Failed to update industry.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    // 6. Record Actions (Delete, Record History, Model History)
-    const recordActions = useRecordActions({
-        modelName: 'Industry',
-        deleteApiFn: industryApi.delete,
-        historyApiFn: industryApi.getHistory,
-        modelHistoryApiFn: industryApi.getModelHistory,
-        recordLabel: (row) => row?.name || 'Industry',
-        onDeleteSuccess: () => {
-            fetchIndustries('global', pageNo, pageSize, activeFilters);
-        },
-    });
-
-    const handleEditClick = (row) => {
-        setEditingRecord(row);
-        editModal.show();
-    };
-
-    // 7. Table Configuration
-    const { columns, actions } = useIndustryTableConfig({
-        can,
-        industryTypeMap,
-        onEdit: handleEditClick,
-        onDelete: recordActions.deleteConfirmModal.show,
-        onHistory: recordActions.recordHistoryModal.show,
-    });
-
-    const handleFilterChange = (key, value) => {
-        patchUrl({ [key]: value || undefined, page: '1' });
-    };
-
-    const handleResetFilters = () => {
-        patchUrl({ industry_type: undefined, page: '1' });
-    };
-
-    return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || utilsLoading}
-                subName="Business & Company"
-                title="Industry Management"
-            >
-                <PageTitle title="Industry Management" />
-
-                <Row>
-                    <Col xl={12}>
-                        <IndustryFilters
-                            filters={activeFilters}
-                            onFilterChange={handleFilterChange}
-                            onResetFilters={handleResetFilters}
-                            industryTypeOptions={industryTypeOptions}
-                            canCreate={can.create}
-                            onCreateClick={createModal.show}
-                            canAuditViewModel={can.auditViewModel}
-                            onOpenHistory={recordActions.modelHistoryModal.show}
-                            utilsLoading={utilsLoading}
-                        />
-
-                        <SmartTableSection
-                            guideId="industry.list"
-                            title="Industry List"
-                            titleIcon="solar:buildings-2-broken"
-                            data={industries}
-                            columns={columns}
-                            actions={actions}
-                            can={can}
-                            searchPlaceholder="Search by industry name, description..."
-                            pagination={pagination}
-                            tableLoading={tableLoading}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
-                            pageSize={pageSize}
-                            onPageSizeChange={(size) =>
-                                patchUrl({
-                                    page_size: String(size),
-                                    page: '1',
-                                })
-                            }
-                            onPageChange={(p) => patchUrl({ page: String(p) })}
-                            emptyText="No industries found."
-                        />
-                    </Col>
-                </Row>
-
-                {/* Create Modal */}
-                <CreateIndustryModal
-                    show={createModal.open}
-                    onHide={createModal.hide}
-                    onSubmit={handleCreateIndustry}
-                    industryTypeOptions={industryTypeOptions}
-                    submitting={submitting}
-                />
-
-                {/* Edit Modal */}
-                <EditIndustryModal
-                    show={editModal.open}
-                    onHide={() => {
-                        editModal.hide();
-                        setEditingRecord(null);
-                    }}
-                    onSubmit={handleUpdateIndustry}
-                    record={editingRecord}
-                    industryTypeOptions={industryTypeOptions}
-                    submitting={submitting}
-                />
-
-                {/* Global Action Modals (Delete Confirm / Record History / Model History) */}
-                <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
-    );
+  return (
+    <CrudListPage
+      config={INDUSTRY_CONFIG}
+      crud={crud}
+      columns={columns}
+      actions={actions}
+      isNavigation={false}
+      onView={handleOpenDetails}
+      onRowClick={handleOpenDetails}
+      titleIcon="solar:buildings-2-broken"
+      emptyText="No industries found."
+      guideId="industry.list"
+      tableProps={{ guideId: 'industry.list' }}
+      CreateModal={(modalProps) => (
+        <CreateIndustryModal
+          {...modalProps}
+          onSuccess={crud.refetch}
+        />
+      )}
+      EditModal={(modalProps) => (
+        <EditIndustryModal
+          {...modalProps}
+          onSuccess={crud.refetch}
+        />
+      )}
+    >
+      {/* Declarative Quick-View Details Modal */}
+      <IndustryDetailsModal
+        show={detailsModal.open}
+        onHide={() => {
+          detailsModal.hide();
+          setSelectedRecord(null);
+        }}
+        record={selectedRecord}
+      />
+    </CrudListPage>
+  );
 }

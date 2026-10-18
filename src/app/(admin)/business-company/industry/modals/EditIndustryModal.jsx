@@ -1,110 +1,134 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
-import { guideAnchor } from '@/guidance/anchor';
-import AppModal from '@/components/ui/AppModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import React, { useMemo, useEffect } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-const EditIndustryModal = ({
-    show,
-    onHide,
-    onSubmit,
-    record,
-    industryTypeOptions = [],
-    submitting = false,
-}) => {
-    const [formData, setFormData] = useState({
-        name: '',
-        industry_type: '',
-        description: '',
-    });
+import {
+  CrudModal,
+  RHFDropdown,
+  RHFTextInput,
+  RHFTextarea,
+  showToast,
+  applyServerErrors,
+  zodResolver,
+} from '@/core';
+import { industryApi } from '../utils/industryApi';
+import { editIndustrySchema } from '../schemas/industrySchema';
+import { INDUSTRY_CONFIG } from '../config/module.config';
 
-    useEffect(() => {
-        if (show && record) {
-            setFormData({
-                name: record.name || '',
-                industry_type: record.industry_type || '',
-                description: record.description || '',
-            });
-        }
-    }, [show, record]);
+export default function EditIndustryModal({
+  show,
+  onHide,
+  record,
+  onSubmit: parentOnSubmit,
+  submitting: parentSubmitting = false,
+  onSuccess,
+}) {
+  const queryClient = useQueryClient();
 
-    const handleChange = (key, value) => {
-        setFormData((prev) => ({
-            ...prev,
-            [key]: value,
-        }));
+  const defaultValues = useMemo(
+    () => ({
+      name: record?.name || '',
+      industry_type: record?.industry_type || '',
+      description: record?.description || '',
+    }),
+    [record]
+  );
+
+  const form = useForm({
+    resolver: zodResolver(editIndustrySchema),
+    defaultValues,
+  });
+
+  const { reset, setError } = form;
+
+  useEffect(() => {
+    if (show && record) {
+      reset({
+        name: record.name || '',
+        industry_type: record.industry_type || '',
+        description: record.description || '',
+      });
+    }
+  }, [show, record, reset]);
+
+  const mutation = useMutation({
+    mutationFn: (values) => industryApi.update(record?.id, values),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [INDUSTRY_CONFIG.queryKey] });
+      const toastMsg = data?.detail || data?.message || data?.msg || 'Industry updated successfully.';
+      showToast(toastMsg, 'success');
+      onHide();
+      onSuccess?.(data);
+    },
+    onError: (err) => {
+      const fieldErrorsApplied = applyServerErrors(err, setError);
+      if (!fieldErrorsApplied) {
+        showToast(err.message || 'Failed to update industry.', 'danger');
+      }
+    },
+  });
+
+  const handleSubmit = (values) => {
+    const payload = {
+      name: values.name?.trim(),
+      industry_type: values.industry_type,
+      description: values.description ? values.description.trim() : '',
     };
 
-    const handleSubmit = (e) => {
-        if (e && typeof e.preventDefault === 'function') e.preventDefault();
-        if (!formData.name.trim() || !formData.industry_type) {
-            return;
-        }
+    if (typeof parentOnSubmit === 'function') {
+      parentOnSubmit(record?.id, payload);
+    } else {
+      mutation.mutate(payload);
+    }
+  };
 
-        onSubmit(record?.id, {
-            name: formData.name.trim(),
-            industry_type: formData.industry_type,
-            description: formData.description.trim(),
-        });
-    };
+  const isSubmitting = mutation.isPending || parentSubmitting;
 
-    return (
-        <AppModal
-            guideId="industry.edit"
-            show={show}
-            onHide={onHide}
-            title="Edit Industry"
-            size="md"
-            onSubmit={handleSubmit}
-            submitLabel="Save Changes"
-            submitting={submitting}
-            submitDisabled={!formData.name.trim() || !formData.industry_type}
-        >
-            <Row className="g-3">
-                <Col md={12} {...guideAnchor('industry.edit.field.name')}>
-                    <Form.Group>
-                        <Form.Label>
-                            Industry Name <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                            type="text"
-                            value={formData.name}
-                            maxLength={100}
-                            onChange={(e) => handleChange('name', e.target.value)}
-                            placeholder="Enter industry name"
-                            required
-                        />
-                    </Form.Group>
-                </Col>
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title={`Edit Industry: ${record?.name || ''}`}
+      titleIcon="solar:buildings-2-broken"
+      size="md"
+      form={form}
+      onSubmit={handleSubmit}
+      submitting={isSubmitting}
+      submitLabel="Save Changes"
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <RHFTextInput
+            name="name"
+            label="Industry Name"
+            placeholder="e.g. Information Technology, Textile"
+            required
+          />
+        </Col>
 
-                <Col md={12} {...guideAnchor('industry.edit.field.industry_type')}>
-                    <UniversalSearchableDropdown
-                        label="Industry Type"
-                        required
-                        options={industryTypeOptions}
-                        value={formData.industry_type}
-                        onChange={(e) => handleChange('industry_type', e.target.value)}
-                        placeholder="Select Industry Type"
-                    />
-                </Col>
+        <Col md={12}>
+          <RHFDropdown
+            name="industry_type"
+            type="industry_type"
+            utilsApi={industryApi.getUtils}
+            label="Industry Type"
+            placeholder="Select Industry Type"
+            required
+          />
+        </Col>
 
-                <Col md={12} {...guideAnchor('industry.edit.field.description')}>
-                    <Form.Group>
-                        <Form.Label>Description</Form.Label>
-                        <Form.Control
-                            as="textarea"
-                            rows={3}
-                            value={formData.description}
-                            onChange={(e) => handleChange('description', e.target.value)}
-                            placeholder="Enter industry description (optional)"
-                        />
-                    </Form.Group>
-                </Col>
-            </Row>
-        </AppModal>
-    );
-};
-
-export default EditIndustryModal;
+        <Col md={12}>
+          <RHFTextarea
+            name="description"
+            label="Description"
+            rows={3}
+            placeholder="Enter industry description (optional)..."
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

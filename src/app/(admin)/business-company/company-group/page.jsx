@@ -1,186 +1,53 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { Col, Row } from 'react-bootstrap';
-import { useRouter, useSearchParams } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import { useModal } from '@/hooks/useModalView';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import useFetchList from '@/hooks/useFetchList';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import useUrlFilter from '@/hooks/useUrlFilter';
-import useDebounceSearchSync from '@/hooks/useDebounceSearchSync';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import { showToast } from '@/utils/toast';
-import { safeHref } from '@/utils/safeNavigation'
+import React from 'react';
+import { useRouter } from 'next/navigation';
+import { useCrudList, CrudListPage } from '@/core';
 
-import FilterActionButtons from '@/components/ui/FilterActionButtons';
-
-// Module-Specific API, Components, Modals, and Table Config
+import { COMPANY_GROUP_CONFIG } from './config/module.config';
 import { companyGroupApi } from './utils/companyGroupApi';
 import { useCompanyGroupTableConfig } from './hooks/useCompanyGroupTableConfig';
 import CreateCompanyGroupModal from './modals/CreateCompanyGroupModal';
 
-const FEATURE_NAME = 'company-group';
-
+/**
+ * Company Groups List Page
+ *
+ * Implemented with universal CrudListPage:
+ * - Declarative RBAC permission guard & TanStack Query lifecycle
+ * - Decoupled action toolbar with Create & Model History
+ * - SmartTableSection with row navigation to details page
+ * - Integrated CreateModal
+ */
 export default function CompanyGroupManagementPage() {
-    const router = useRouter();
-    const searchParams = useSearchParams();
-    const patchUrl = useUrlFilter();
+  const router = useRouter();
+  const crud = useCrudList(COMPANY_GROUP_CONFIG, companyGroupApi, {
+    recordLabel: (row) => row?.name || 'Company Group',
+  });
 
-    // 1. RBAC Permissions
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
-    ]);
+  const { columns, actions } = useCompanyGroupTableConfig();
 
-    // 2. URL Search & Pagination Parameters
-    const pageNo = Number(searchParams.get('page')) || 1;
-    const pageSize = Number(searchParams.get('page_size')) || 20;
-    const urlSearch = searchParams.get('search') || '';
-
-    const [searchText, setSearchText] = useState(urlSearch);
-
-    useEffect(() => {
-        setSearchText(urlSearch);
-    }, [urlSearch]);
-
-    useDebounceSearchSync(searchText, patchUrl);
-
-    const activeFilters = useMemo(() => {
-        const filters = {};
-        if (urlSearch) filters.search = urlSearch;
-        return filters;
-    }, [urlSearch]);
-
-    // 3. Paginated List Fetching
-    const {
-        dataList: companyGroups,
-        pagination,
-        loading: tableLoading,
-        apiError,
-        setApiError,
-        fetchList: fetchCompanyGroups,
-    } = useFetchList(companyGroupApi.get, {
-        companyId: 'global',
-        page: pageNo,
-        pageSize: pageSize,
-        filters: activeFilters,
-        passAsObject: true,
-        autoFetch: true,
-        errorMessage: 'Failed to fetch company groups.',
-    });
-
-    // 4. Modals & Action Setup
-    const createModal = useModal();
-    const [submitting, setSubmitting] = useState(false);
-
-    const handleCreateCompanyGroup = async (payload) => {
-        setSubmitting(true);
-        try {
-            const res = await companyGroupApi.create(payload);
-            showToast('Company group created successfully.', 'success');
-            createModal.hide();
-            if (res && res.id) {
-                router.push(`/business-company/company-group/${res.id}`);
-            } else {
-                fetchCompanyGroups('global', pageNo, pageSize, activeFilters);
+  return (
+    <CrudListPage
+      config={COMPANY_GROUP_CONFIG}
+      crud={crud}
+      columns={columns}
+      actions={actions}
+      titleIcon="solar:buildings-3-broken"
+      emptyText="No company groups found."
+      guideId="company-group.list"
+      tableProps={{ guideId: 'company-group.list' }}
+      beforeTable={<span guideId="company-group.filters" className="d-none" />}
+      CreateModal={(modalProps) => (
+        <CreateCompanyGroupModal
+          {...modalProps}
+          onSuccess={(data) => {
+            crud.refetch();
+            if (data?.id) {
+              router.push(`/business-company/company-group/${data.id}`);
             }
-        } catch (err) {
-            showToast(err.message || 'Failed to create company group.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    // 5. Record Actions (View Navigation, Delete, Record History, Model History)
-    const recordActions = useRecordActions({
-        modelName: 'Company Group',
-        basePath: '/business-company/company-group',
-        deleteApiFn: companyGroupApi.delete,
-        historyApiFn: companyGroupApi.getHistory,
-        modelHistoryApiFn: companyGroupApi.getModelHistory,
-        recordLabel: (row) => row?.name || 'Company Group',
-        onDeleteSuccess: () => {
-            fetchCompanyGroups('global', pageNo, pageSize, activeFilters);
-        },
-    });
-
-    // 6. Table Configuration
-    const { columns, actions } = useCompanyGroupTableConfig({
-        can,
-        onView: recordActions.handleView,
-        onDelete: recordActions.deleteConfirmModal.show,
-        onHistory: recordActions.recordHistoryModal.show,
-    });
-
-    return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading}
-                subName="Business & Company"
-                title="Company Groups"
-            >
-                <PageTitle title="Company Groups" />
-
-                {/* Filter Action Buttons Row */}
-                <Row className="mb-2">
-                    <Col xs={12}>
-                        <FilterActionButtons
-                            guideId="company-group.filters"
-                            showCreate={can.create}
-                            onCreate={createModal.show}
-                            createLabel="Create Company Group"
-                            showHistory={can.auditViewModel}
-                            onHistory={recordActions.modelHistoryModal.show}
-                        />
-                    </Col>
-                </Row>
-
-                <Row>
-                    <Col xl={12}>
-                        <SmartTableSection
-                            guideId="company-group.list"
-                            title="Company Group List"
-                            titleIcon="solar:buildings-3-broken"
-                            data={companyGroups}
-                            columns={columns}
-                            actions={actions}
-                            can={can}
-                            searchPlaceholder="Search by group name, city, website..."
-                            pagination={pagination}
-                            tableLoading={tableLoading}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
-                            pageSize={pageSize}
-                            onPageSizeChange={(size) =>
-                                patchUrl({
-                                    page_size: String(size),
-                                    page: '1',
-                                })
-                            }
-                            onPageChange={(p) => patchUrl({ page: String(p) })}
-                            onRowClick={recordActions.handleView}
-                            rowClassName="entity-list-row cursor-pointer"
-                            emptyText="No company groups found."
-                        />
-                    </Col>
-                </Row>
-
-                {/* Create Modal */}
-                <CreateCompanyGroupModal
-                    show={createModal.open}
-                    onHide={createModal.hide}
-                    onSubmit={handleCreateCompanyGroup}
-                    submitting={submitting}
-                />
-
-                {/* Global Action Modals (Delete Confirm / Record History / Model History) */}
-                <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
-    );
+          }}
+        />
+      )}
+    />
+  );
 }

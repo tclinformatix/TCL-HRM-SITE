@@ -29,7 +29,7 @@ export function buildSalaryDeductionDetailsSections(details) {
       ? formatCurrency(maxAmountNum)
       : 'No cap specified';
 
-  return [
+  const sections = [
     {
       title: 'Deduction Specifications',
       titleIcon: 'solar:card-recive-broken',
@@ -62,6 +62,7 @@ export function buildSalaryDeductionDetailsSections(details) {
           label: 'Maximum Cap',
           value: formattedMaxAmount,
           className: 'font-monospace text-muted',
+          hidden: !details?.max_deduction_amount,
         },
         {
           label: 'Associated Company',
@@ -80,18 +81,23 @@ export function buildSalaryDeductionDetailsSections(details) {
         },
       ],
     },
-    {
+  ];
+
+  if (details.description?.trim()) {
+    sections.push({
       title: 'Description & Guidelines',
       titleIcon: 'solar:document-text-broken',
       fields: [
         {
           label: 'Description',
-          value: details.description?.trim() ? details.description : 'No description provided.',
+          value: details.description.trim(),
           colProps: { xs: 12 },
         },
       ],
-    },
-  ];
+    });
+  }
+
+  return sections;
 }
 
 export function useSalaryDeductionDetailsConfig({ details } = {}) {

@@ -23,9 +23,7 @@ import BonusBreakdownCard from '../components/BonusBreakdownCard';
 export default function CreateBonusRecordModal({
   show,
   onHide,
-  companies = [],
   companyId,
-  preselectedCompany,
   onSubmit: parentOnSubmit,
   submitting: parentSubmitting = false,
   onSuccess,
@@ -34,14 +32,9 @@ export default function CreateBonusRecordModal({
   const [breakdown, setBreakdown] = useState(null);
   const [calculatingAmount, setCalculatingAmount] = useState(false);
 
-  const activeCompany =
-    companyId ||
-    preselectedCompany ||
-    (companies[0]?.id ? String(companies[0].id) : '');
-
   const defaultValues = useMemo(
     () => ({
-      company: activeCompany || '',
+      company: companyId ? String(companyId) : '',
       employee: '',
       bonus_type: '',
       pay_period: '',
@@ -49,7 +42,7 @@ export default function CreateBonusRecordModal({
       bonus_date: new Date().toISOString().split('T')[0],
       remarks: '',
     }),
-    [activeCompany]
+    [companyId]
   );
 
   const form = useForm({
@@ -149,7 +142,6 @@ export default function CreateBonusRecordModal({
   };
 
   const isSubmitting = parentSubmitting || mutation.isPending;
-  const isCompanyFilterVisible = Boolean(companies && companies.length > 1);
 
   return (
     <CrudModal
@@ -164,26 +156,18 @@ export default function CreateBonusRecordModal({
       submitLabel="Create Record"
     >
       <Row className="g-3">
-        {/* 1. Company Selection */}
-        {isCompanyFilterVisible && (
-          <Col xs={12}>
-            <RHFDropdown
-              name="company"
-              type="company"
-              options={companies}
-              label="Company"
-              placeholder="Select Company"
-              required
-              onChange={() => {
-                setValue('employee', '');
-                setValue('bonus_type', '');
-                setValue('pay_period', '');
-                setValue('bonus_amount', '');
-                setBreakdown(null);
-              }}
-            />
-          </Col>
-        )}
+        {/* 1. Company Selection (autonomously loaded via registry) */}
+        <Col xs={12}>
+          <RHFDropdown
+            name="company"
+            type="company"
+            label="Company"
+            placeholder="Select Company"
+            required
+            resetFieldsOnChange={['employee', 'bonus_type', 'pay_period', 'bonus_amount']}
+            onValueChange={() => setBreakdown(null)}
+          />
+        </Col>
 
         {/* 2. Employee Dropdown */}
         <Col xs={12} md={6}>

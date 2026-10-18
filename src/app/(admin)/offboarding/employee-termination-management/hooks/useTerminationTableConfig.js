@@ -118,7 +118,7 @@ export const buildTerminationTableConfig = () => {
     },
   ];
 
-  const actions = ['view', 'history'];
+  const actions = TERMINATION_CONFIG.listActions;
 
   return { columns, actions };
 };

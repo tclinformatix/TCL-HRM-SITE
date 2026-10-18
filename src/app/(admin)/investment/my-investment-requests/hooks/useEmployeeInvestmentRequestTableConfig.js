@@ -92,7 +92,7 @@ export const useEmployeeInvestmentRequestTableConfig = () => {
     []
   );
 
-  const actions = useMemo(() => ['view'], []);
+  const actions = MY_INVESTMENT_CONFIG.listActions;
 
   return { columns, actions };
 };

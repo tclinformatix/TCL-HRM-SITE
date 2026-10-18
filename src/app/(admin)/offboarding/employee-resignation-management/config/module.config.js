@@ -1,7 +1,8 @@
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
-import { HEADER_ACTIONS } from '@/core';
+import { HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
 
 const { CREATE, MODEL_HISTORY } = HEADER_ACTIONS;
+const { VIEW, HISTORY } = LIST_ACTIONS;
 
 /**
  * Module Configuration: Employee Resignation Management
@@ -14,6 +15,7 @@ export const RESIGNATION_CONFIG = defineModuleConfig(
     modelName: 'Resignation Request',
     apiBasePath: '/api/employee/employee/employee-resignation-management',
     headerActions: [CREATE, MODEL_HISTORY],
+    listActions: [VIEW, HISTORY],
     filterKeys: ['employee', 'notice_period_type', 'status'],
     search: {
       param: 'search',

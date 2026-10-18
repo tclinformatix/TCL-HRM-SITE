@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { AppBadge, StatusBadge, formatDateText, formatCurrency } from '@/core';
+import { EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG } from '../config/module.config';
 
 export const useSalaryIncrementManagementTableConfig = () => {
     const columns = useMemo(
@@ -141,7 +142,7 @@ export const useSalaryIncrementManagementTableConfig = () => {
         []
     );
 
-    const actions = useMemo(() => ['view', 'history'], []);
+    const actions = EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG.listActions;
 
     return { columns, actions };
 };

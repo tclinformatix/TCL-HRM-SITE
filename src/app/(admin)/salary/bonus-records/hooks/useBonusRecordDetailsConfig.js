@@ -192,7 +192,8 @@ export const buildBonusRecordDetailsSections = (details = {}) => {
           value:
             approvedBy.employee_full_name ||
             approvedBy.name ||
-            (details?.approved_at ? 'System Admin' : 'Pending'),
+            (details?.approved_at ? 'System Admin' : null),
+          hidden: !details?.approved_at && !approvedBy.employee_full_name,
           xl: 6,
           lg: 6,
           md: 6,
@@ -201,7 +202,6 @@ export const buildBonusRecordDetailsSections = (details = {}) => {
           label: 'Approved At',
           value: details?.approved_at,
           type: 'date',
-          placeholder: 'Not Approved Yet',
           hidden: !details?.approved_at,
           xl: 6,
           lg: 6,
@@ -209,7 +209,8 @@ export const buildBonusRecordDetailsSections = (details = {}) => {
         },
         {
           label: 'Remarks / Justification',
-          value: details?.remarks?.trim() ? details.remarks : 'No remarks recorded.',
+          value: details?.remarks?.trim() || null,
+          hidden: !details?.remarks?.trim(),
           type: 'textBlock',
           xl: 12,
           lg: 12,

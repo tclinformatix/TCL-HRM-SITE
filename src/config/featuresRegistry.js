@@ -47,6 +47,10 @@ export const FEATURE_KEYS = {
   // ─── Attendance Group (HRM) ─────────────────────────────────────────────────
   ATTENDANCE_SETTINGS: 'attendance-settings',
 
+  // ─── Business & Company Group (HRM) ──────────────────────────────────────────
+  INDUSTRY: 'industry',
+  COMPANY_GROUP: 'company-group',
+
   // ─── Mess Fooding Group (ERP) ────────────────────────────────────────────────
   MESS_FOODING_CONFIG: 'mess-fooding-config',
   MESS_FOODING_MANAGEMENT: 'mess-fooding-management',
@@ -325,10 +329,33 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     keywords: ['attendance', 'shift', 'settings', 'working days', 'lock day', 'overtime'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
+
+  // ─── Business & Company Group
+  [FEATURE_KEYS.INDUSTRY]: {
+    key: FEATURE_KEYS.INDUSTRY,
+    label: 'Industry Management',
+    url: '/business-company/industry',
+    category: 'Business & Company',
+    parentKey: 'business-company',
+    icon: 'solar:buildings-2-broken',
+    keywords: ['industry', 'sector', 'business', 'company'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.COMPANY_GROUP]: {
+    key: FEATURE_KEYS.COMPANY_GROUP,
+    label: 'Company Groups',
+    url: '/business-company/company-group',
+    category: 'Business & Company',
+    parentKey: 'business-company',
+    icon: 'solar:buildings-3-broken',
+    keywords: ['company group', 'holding', 'parent company', 'business group'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
 });
 
 // ─── ERP Modules Group (isHrm = false) ─────────────────────────────────────────
 export const ERP_FEATURES = defineFeatureGroup(false, {
+  // ─── Mess Fooding Group ─────────────────────────────────────────────────────
   [FEATURE_KEYS.MESS_FOODING_CONFIG]: {
     key: FEATURE_KEYS.MESS_FOODING_CONFIG,
     label: 'Mess Fooding Config',
