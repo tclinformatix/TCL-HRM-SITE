@@ -1,9 +1,7 @@
 'use client';
 
 import React from 'react';
-import AppModal from '@/components/ui/AppModal';
-import StatusBadge from '@/components/ui/StatusBadge';
-import { DetailsGrid } from '@/components/details/DetailsCard';
+import { AppModal, StatusBadge, DetailsGrid } from '@/core';
 import { buildSalaryDeductionDetailsSections } from '../hooks/useSalaryDeductionDetailsConfig';
 
 export default function SalaryDeductionDetailsModal({

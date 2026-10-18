@@ -1,16 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { Col, Row } from 'react-bootstrap';
-
-import ModuleGuard from '@/components/guards/ModuleGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import CrudFilterBar from '@/components/crud/CrudFilterBar';
-import { useModal } from '@/hooks/useModalView';
-import { useFeaturePermissions } from '@/context/PermissionsStore';
-import { ModuleActionModals } from '@/hooks/useRecordActions';
-import useCrudList from '@/hooks/useCrudList';
+import React, { useState } from 'react';
+import { useCrudList, CrudListPage, useModal } from '@/core';
 
 import { SALARY_DEDUCTION_CONFIG } from './config/module.config';
 import { salaryDeductionApi } from './utils/salaryDeductionApi';
@@ -19,18 +10,21 @@ import CreateSalaryDeductionModal from './modals/CreateSalaryDeductionModal';
 import EditSalaryDeductionModal from './modals/EditSalaryDeductionModal';
 import SalaryDeductionDetailsModal from './modals/SalaryDeductionDetailsModal';
 
+/**
+ * Salary Deduction Types List Page
+ *
+ * Implemented with universal CrudListPage:
+ * - Declarative RBAC permission guard & TanStack Query lifecycle
+ * - Decoupled action toolbar with Create & Model History
+ * - Dedicated collapsible CrudFilterPanel with category, calculation_type, is_mandatory, is_active
+ * - SmartTableSection with in-modal details preview
+ * - Integrated CreateModal, EditModal, and DetailsModal
+ */
 export default function SalaryDeductionTypesPage() {
-  // 1. Declarative RBAC Permissions (Single Source of Truth)
-  const { loading: permissionsLoading, can } = useFeaturePermissions(SALARY_DEDUCTION_CONFIG);
-
-  // 2. Universal CRUD List Engine (handles company, URL filters, pagination, TanStack Query, record actions)
   const crud = useCrudList(SALARY_DEDUCTION_CONFIG, salaryDeductionApi, {
-    recordLabel: (row) => row?.deduction_name || 'Deduction Type',
+    recordLabel: (row) => row?.deduction_name || 'Salary Deduction Type',
   });
 
-  // 3. Modals & Actions
-  const createModal = useModal();
-  const editModal = useModal();
   const detailsModal = useModal();
   const [selectedRecord, setSelectedRecord] = useState(null);
 
@@ -39,69 +33,34 @@ export default function SalaryDeductionTypesPage() {
     detailsModal.show();
   };
 
-  const handleOpenEdit = (row) => {
-    setSelectedRecord(row);
-    editModal.show();
-  };
-
   const { columns, actions } = useSalaryDeductionTableConfig();
 
   return (
-    <ModuleGuard
+    <CrudListPage
       config={SALARY_DEDUCTION_CONFIG}
-      can={can}
-      loading={permissionsLoading || crud.companyLoading}
-      apiError={crud.apiError}
+      crud={crud}
+      columns={columns}
+      actions={actions}
+      isNavigation={false}
+      onView={handleOpenDetails}
+      onRowClick={handleOpenDetails}
+      titleIcon="solar:card-recive-broken"
+      emptyText="No salary deduction types found."
+      CreateModal={(modalProps) => (
+        <CreateSalaryDeductionModal
+          {...modalProps}
+          companies={crud.companies}
+          preselectedCompany={crud.company}
+          onSuccess={crud.refetch}
+        />
+      )}
+      EditModal={(modalProps) => (
+        <EditSalaryDeductionModal
+          {...modalProps}
+          onSuccess={crud.refetch}
+        />
+      )}
     >
-      <PageTitle title={SALARY_DEDUCTION_CONFIG.title} />
-
-      <Row>
-        <Col xl={12}>
-          {/* Declarative Filter Bar (Auto-renders company, category, calculation_type, is_mandatory, is_active) */}
-          <CrudFilterBar
-            {...crud.filterProps}
-            canCreate={can.create}
-            canAuditViewModel={can.auditViewModel}
-            onCreateClick={createModal.show}
-          />
-
-          {/* Smart Table with in-modal details preview (isNavigation={false}) */}
-          <SmartTableSection
-            title="Salary Deduction Types"
-            titleIcon="solar:card-recive-broken"
-            columns={columns}
-            actions={actions}
-            can={can}
-            isNavigation={false}
-            onView={handleOpenDetails}
-            onEdit={handleOpenEdit}
-            onRowClick={handleOpenDetails}
-            rowClassName="entity-list-row cursor-pointer"
-            emptyText="No salary deduction types found."
-            {...crud.tableProps}
-          />
-        </Col>
-      </Row>
-
-      {/* Modals */}
-      <CreateSalaryDeductionModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        companies={crud.companies}
-        preselectedCompany={crud.company}
-        onSuccess={crud.refetch}
-      />
-
-      <EditSalaryDeductionModal
-        show={editModal.open}
-        onHide={() => {
-          editModal.hide();
-          setSelectedRecord(null);
-        }}
-        record={selectedRecord}
-        onSuccess={crud.refetch}
-      />
-
       {/* Declarative Quick-View Details Modal */}
       <SalaryDeductionDetailsModal
         show={detailsModal.open}
@@ -111,9 +70,6 @@ export default function SalaryDeductionTypesPage() {
         }}
         record={selectedRecord}
       />
-
-      {/* Global Action Modals (Delete Confirm, Record History & Model History) */}
-      <ModuleActionModals recordActions={crud.recordActions} />
-    </ModuleGuard>
+    </CrudListPage>
   );
 }

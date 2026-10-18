@@ -1,12 +1,19 @@
 import { useMemo } from 'react';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { formatCurrency } from '@/core';
 
 export function buildSalaryDeductionDetailsSections(details) {
   if (!details) return [];
 
-  const company = details?.company_details || {};
-  const companyName = company?.name || details?.company_name || '—';
+  const company =
+    details?.company_details ||
+    (typeof details?.company === 'object' && details?.company !== null ? details.company : {});
+  const companyName =
+    company?.name ||
+    details?.company_name ||
+    (typeof details?.company === 'string' && isNaN(Number(details?.company)) ? details.company : null);
   const shortName = company?.short_name ? ` (${company.short_name})` : '';
+  const hasCompany = Boolean(companyName && companyName !== '—');
+  const formattedCompany = hasCompany ? `${companyName}${shortName}` : null;
 
   const isPercentage = details?.calculation_type === 'PERCENTAGE';
   const numAmount = Number(details?.default_amount);
@@ -17,9 +24,10 @@ export function buildSalaryDeductionDetailsSections(details) {
     : details?.default_amount || '—';
 
   const maxAmountNum = Number(details?.max_deduction_amount);
-  const formattedMaxAmount = !isNaN(maxAmountNum) && details?.max_deduction_amount !== null && details?.max_deduction_amount !== ''
-    ? formatCurrency(maxAmountNum)
-    : 'No cap specified';
+  const formattedMaxAmount =
+    !isNaN(maxAmountNum) && details?.max_deduction_amount !== null && details?.max_deduction_amount !== ''
+      ? formatCurrency(maxAmountNum)
+      : 'No cap specified';
 
   return [
     {
@@ -33,8 +41,9 @@ export function buildSalaryDeductionDetailsSections(details) {
         },
         {
           label: 'Deduction Code',
-          value: details.deduction_code || '—',
+          value: details.deduction_code || null,
           className: 'font-monospace text-muted',
+          hidden: !details.deduction_code,
         },
         {
           label: 'Category',
@@ -56,7 +65,8 @@ export function buildSalaryDeductionDetailsSections(details) {
         },
         {
           label: 'Associated Company',
-          value: `${companyName}${shortName}`,
+          value: formattedCompany,
+          hidden: !hasCompany,
         },
         {
           label: 'Mandatory Status',

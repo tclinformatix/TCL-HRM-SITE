@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
-import StatusBadge from '@/components/ui/StatusBadge';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { StatusBadge, IconifyIcon, formatCurrency } from '@/core';
+import { SALARY_DEDUCTION_CONFIG } from '../config/module.config';
 
 export function useSalaryDeductionTableConfig() {
   const columns = useMemo(
@@ -100,10 +99,9 @@ export function useSalaryDeductionTableConfig() {
               </span>
             );
           }
-          const num = Number(amt);
           return (
             <span className="fw-semibold text-dark fs-13 font-monospace">
-              {!isNaN(num) ? formatCurrency(num) : amt}
+              {formatCurrency(amt)}
             </span>
           );
         },
@@ -117,10 +115,9 @@ export function useSalaryDeductionTableConfig() {
         render: (value, row) => {
           const amt = value !== undefined && value !== null ? value : row?.max_deduction_amount;
           if (amt === undefined || amt === null || amt === '') return <span className="text-muted fs-12">—</span>;
-          const num = Number(amt);
           return (
             <span className="text-muted fs-13 font-monospace">
-              {!isNaN(num) ? formatCurrency(num) : amt}
+              {formatCurrency(amt)}
             </span>
           );
         },
@@ -163,7 +160,7 @@ export function useSalaryDeductionTableConfig() {
     []
   );
 
-  const actions = useMemo(() => ['view', 'edit', 'history', 'delete'], []);
+  const actions = SALARY_DEDUCTION_CONFIG.listActions;
 
   return { columns, actions };
 }

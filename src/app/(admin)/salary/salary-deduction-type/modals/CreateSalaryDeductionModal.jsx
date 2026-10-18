@@ -3,24 +3,23 @@
 import React, { useMemo, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import CrudModal from '@/components/crud/CrudModal';
 import {
-  RHFCompanyFilter,
+  CrudModal,
+  RHFDropdown,
   RHFTextInput,
   RHFCurrencyInput,
   RHFPercentInput,
   RHFTextarea,
   RHFSwitch,
-  RHFDropdown,
-} from '@/components/form/rhf';
+  showToast,
+  applyServerErrors,
+  zodResolver,
+} from '@/core';
 import { salaryDeductionApi } from '../utils/salaryDeductionApi';
 import { salaryDeductionSchema } from '../schemas/salaryDeductionSchema';
 import { SALARY_DEDUCTION_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
 
 const CATEGORY_OPTIONS = [
   { value: 'STATUTORY', label: 'Statutory Deduction' },
@@ -70,8 +69,7 @@ export default function CreateSalaryDeductionModal({
     defaultValues,
   });
 
-  const { reset, setError, setValue, watch } = form;
-  const currentCompany = watch('company');
+  const { reset, setError, watch } = form;
   const watchedCalcType = watch('calculation_type');
 
   useEffect(() => {
@@ -118,12 +116,14 @@ export default function CreateSalaryDeductionModal({
 
   const isSubmitting = mutation.isPending || parentSubmitting;
   const isPercentage = watchedCalcType === 'PERCENTAGE';
+  const isCompanyFilterVisible = Boolean(companies && companies.length > 1);
 
   return (
     <CrudModal
       show={show}
       onHide={onHide}
       title="Create Salary Deduction Type"
+      titleIcon="solar:card-recive-broken"
       size="lg"
       form={form}
       onSubmit={handleSubmit}
@@ -131,9 +131,19 @@ export default function CreateSalaryDeductionModal({
       submitLabel="Create Deduction"
     >
       <Row className="g-3">
-        <Col md={12}>
-          <RHFCompanyFilter options={companies} />
-        </Col>
+        {/* Company Dropdown (using type="company" from @/core RHFDropdown) */}
+        {isCompanyFilterVisible && (
+          <Col md={12}>
+            <RHFDropdown
+              name="company"
+              type="company"
+              options={companies}
+              label="Company"
+              placeholder="Select Company"
+              required
+            />
+          </Col>
+        )}
 
         <Col md={12}>
           <RHFTextInput
@@ -173,7 +183,7 @@ export default function CreateSalaryDeductionModal({
           ) : (
             <RHFCurrencyInput
               name="default_amount"
-              label="Default Amount"
+              label="Default Amount (৳)"
               placeholder="0.00"
               required
             />
@@ -183,7 +193,7 @@ export default function CreateSalaryDeductionModal({
         <Col md={6}>
           <RHFCurrencyInput
             name="max_deduction_amount"
-            label="Maximum Deduction Cap"
+            label="Maximum Deduction Cap (৳)"
             placeholder="Optional cap limit"
             helperText="Maximum allowed deduction per month (optional)"
           />
