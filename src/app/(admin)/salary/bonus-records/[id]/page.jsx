@@ -40,7 +40,7 @@ export default function BonusRecordDetailsPage() {
   } = useQuery({
     queryKey: [BONUS_RECORD_CONFIG.queryKey, 'details', recordId],
     queryFn: () => bonusRecordsApi.getById(recordId),
-    enabled: Boolean(recordId && can?.view !== false),
+    enabled: Boolean(recordId && can?.view),
   });
 
   // Extract company_id directly from the details API response (no fallback)

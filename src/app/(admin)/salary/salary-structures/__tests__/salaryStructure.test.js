@@ -10,7 +10,10 @@ import {
   salaryStructureSchema,
   editSalaryStructureSchema,
 } from '../schemas/salaryStructureSchema';
-import { buildSalaryStructureDetailsSections } from '../hooks/useSalaryStructureDetailsConfig';
+import {
+  SALARY_STRUCTURE_DETAILS_CONFIG,
+  buildSalaryStructureDetailsSections,
+} from '../config/detail.config';
 import SalaryStructureComponentsCard from '../components/SalaryStructureComponentsCard';
 import SalaryStructureAssignedEmployeesCard from '../components/SalaryStructureAssignedEmployeesCard';
 
@@ -275,4 +278,66 @@ describe('Salary Structure Module (Refactored)', () => {
       expect(typeof SalaryStructureAssignedEmployeesCard).toBe('function');
     });
   });
+
+  describe('Salary Structure Detail Configuration Contract', () => {
+    it('defines standard title, subtitle, status, and actions resolvers', () => {
+      expect(SALARY_STRUCTURE_DETAILS_CONFIG.actions).toBeDefined();
+      expect(Array.isArray(SALARY_STRUCTURE_DETAILS_CONFIG.actions)).toBe(true);
+
+      const mockRecord = {
+        id: 10,
+        structure_name: 'Lead Architect Structure',
+        is_active: true,
+        company_details: { name: 'Tanvir Construction' },
+        salary_grade_details: { grade_name: 'Grade 7' },
+      };
+
+      expect(SALARY_STRUCTURE_DETAILS_CONFIG.title(mockRecord)).toBe('Lead Architect Structure');
+      expect(SALARY_STRUCTURE_DETAILS_CONFIG.subtitle(mockRecord)).toContain('Grade: Grade 7');
+      expect(SALARY_STRUCTURE_DETAILS_CONFIG.status(mockRecord)).toBe('ACTIVE');
+      expect(SALARY_STRUCTURE_DETAILS_CONFIG.status_display(mockRecord)).toBe('Active');
+
+      const sections = SALARY_STRUCTURE_DETAILS_CONFIG.sections(mockRecord);
+      expect(Array.isArray(sections)).toBe(true);
+      expect(sections.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('Assigned Employees Table Configuration (table.config.js)', () => {
+    it('builds table configuration with expected columns, search keys, and row actions', async () => {
+      const { buildAssignedEmployeesTableConfig, ASSIGNED_EMPLOYEES_SEARCH_KEYS } = await import(
+        '../config/table.config'
+      );
+
+      const removeHandler = vi.fn();
+      const config = buildAssignedEmployeesTableConfig({
+        details: { structure_name: 'Senior Dev Structure', base_salary: '95000' },
+        isHourly: false,
+        onRemoveEmployee: removeHandler,
+      });
+
+      expect(config).toBeDefined();
+      expect(Array.isArray(config.columns)).toBe(true);
+      expect(config.columns.length).toBeGreaterThanOrEqual(5);
+
+      const colKeys = config.columns.map((c) => c.key);
+      expect(colKeys).toContain('employee_id');
+      expect(colKeys).toContain('employee_name');
+      expect(colKeys).toContain('effective_from');
+      expect(colKeys).toContain('effective_to');
+      expect(colKeys).toContain('assigned_salary');
+      expect(colKeys).toContain('status');
+
+      expect(config.searchKeys).toEqual(ASSIGNED_EMPLOYEES_SEARCH_KEYS);
+      expect(config.searchPlaceholder).toContain('Search');
+      expect(Array.isArray(config.rowActions)).toBe(true);
+      expect(config.rowActions.length).toBe(1);
+      expect(config.rowActions[0].key).toBe('remove');
+
+      // Test row action click
+      config.rowActions[0].onClick({ id: 101, employee_code: 'EMP-0101' });
+      expect(removeHandler).toHaveBeenCalledWith({ id: 101, employee_code: 'EMP-0101' });
+    });
+  });
 });
+

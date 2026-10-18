@@ -1,4 +1,8 @@
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
+
+const { CREATE, MODEL_HISTORY } = HEADER_ACTIONS;
+const { VIEW, CLONE, HISTORY, DELETE } = LIST_ACTIONS;
 
 /**
  * Module Configuration: Salary Structures
@@ -9,7 +13,11 @@ import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
 export const SALARY_STRUCTURE_CONFIG = defineModuleConfig(FEATURE_KEYS.SALARY_STRUCTURE, {
   modelName: 'Salary Structure',
   apiBasePath: '/api/service_payroll/salary-structures',
+  hasDetailsPage: true,
+  headerActions: [CREATE, MODEL_HISTORY],
+  listActions: [VIEW, CLONE, HISTORY, DELETE],
   filterKeys: ['salary_grade', 'salary_type', 'is_active'],
+  defaultCollapsedFilters: true,
   search: null,
 });
 

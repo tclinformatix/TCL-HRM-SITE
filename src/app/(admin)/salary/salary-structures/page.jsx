@@ -1,67 +1,45 @@
 'use client';
 
-import { useCallback, useState, useEffect } from 'react';
-import { Col, Row } from 'react-bootstrap';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import ModuleGuard from '@/components/guards/ModuleGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import { useModal } from '@/hooks/useModalView';
-import { useFeaturePermissions } from '@/context/PermissionsStore';
-import useCrudList from '@/hooks/useCrudList';
-import { ModuleActionModals } from '@/hooks/useRecordActions';
-import CrudFilterBar from '@/components/crud/CrudFilterBar';
-import SmartTableSection from '@/components/table/SmartTableSection';
+import { useCrudList, CrudListPage, useModal, AppButton, showToast } from '@/core';
 import SmoothCollapse from '@/components/ui/SmoothCollapse';
 import AnalyticsButton from '@/components/ui/AnalyticsButton';
-import AppButton from '@/components/ui/AppButton';
-import { showToast } from '@/utils/toast';
 
-// Module-Specific API, Config, Components, Modals, and Table Config
 import { SALARY_STRUCTURE_CONFIG } from './config/module.config';
 import { salaryStructureApi } from './utils/salaryStructureApi';
-import SalaryStructureSummaryCards from './components/SalaryStructureSummaryCards';
 import { useSalaryStructureTableConfig } from './hooks/useSalaryStructureTableConfig';
+import SalaryStructureSummaryCards from './components/SalaryStructureSummaryCards';
 import CreateSalaryStructureModal from './modals/CreateSalaryStructureModal';
 import CloneSalaryStructureModal from './modals/CloneSalaryStructureModal';
 import SalaryBreakdownModal from './modals/SalaryBreakdownModal';
 import ValidateSalaryStructureModal from './modals/ValidateSalaryStructureModal';
 import CompareSalaryStructuresModal from './modals/CompareSalaryStructuresModal';
 
+/**
+ * Salary Structures List Page
+ *
+ * Implemented with universal CrudListPage:
+ * - Declarative RBAC permission guard & TanStack Query lifecycle
+ * - Decoupled action toolbar with Create, Compare Structures, and Financial Analytics buttons
+ * - Standardized collapsible filter panel (Salary Grade, Salary Type, Status)
+ * - Collapsible financial analytics summary cards
+ * - SmartTableSection with row click to details, clone, and audit history actions
+ * - Integrated CreateModal, CloneModal, BreakdownModal, ValidateModal, and CompareModal
+ */
 export default function SalaryStructuresPage() {
   const router = useRouter();
 
-  // 1. RBAC Permissions via module config (Single Source of Truth)
-  const { loading: permissionsLoading, can } = useFeaturePermissions(SALARY_STRUCTURE_CONFIG);
-
-  // 2. Standardized CRUD List Hook (TanStack Query, dynamic URL filters, company sync, record actions)
-  const crud = useCrudList(SALARY_STRUCTURE_CONFIG, salaryStructureApi, {
-    recordLabel: (row) => row?.structure_name || 'Salary Structure',
-    onDeleteSuccess: () => reloadSummary(),
-  });
-  const { company, companyLoading, records, refetch } = crud;
-
-  // 3. Modals & Action States
-  const createModal = useModal();
-  const cloneModal = useModal();
-  const breakdownModal = useModal();
-  const validateModal = useModal();
-  const compareModal = useModal();
-  const [submitting, setSubmitting] = useState(false);
-  const [selectedStructureToClone, setSelectedStructureToClone] = useState(null);
-  const [selectedStructureForBreakdown, setSelectedStructureForBreakdown] = useState(null);
-  const [selectedStructureForValidation, setSelectedStructureForValidation] = useState(null);
-  const [initialCompareIds, setInitialCompareIds] = useState([]);
-
-  // 4. Financial Analytics & Summary Statistics
+  // Financial Analytics & Summary Statistics state
   const [showSummary, setShowSummary] = useState(false);
   const [summaryData, setSummaryData] = useState(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
 
-  const reloadSummary = useCallback(() => {
-    if (!company) return;
+  const reloadSummary = useCallback((companyId) => {
+    if (!companyId) return;
     setSummaryLoading(true);
     salaryStructureApi
-      .getSummary({ company_id: company, include_inactive: 'true' })
+      .getSummary({ company_id: companyId, include_inactive: 'true' })
       .then((res) => {
         setSummaryData(res);
       })
@@ -71,38 +49,36 @@ export default function SalaryStructuresPage() {
       .finally(() => {
         setSummaryLoading(false);
       });
-  }, [company]);
+  }, []);
 
-  // Eagerly prefetch analytics summary data when company changes
+  // Standardized CRUD List Hook
+  const crud = useCrudList(SALARY_STRUCTURE_CONFIG, salaryStructureApi, {
+    recordLabel: (row) => row?.structure_name || 'Salary Structure',
+    onDeleteSuccess: () => reloadSummary(crud.company),
+  });
+
+  const { company, records, refetch } = crud;
+
+  // Eagerly prefetch analytics summary data when active company changes
   useEffect(() => {
     if (!company) {
       setSummaryData(null);
       return;
     }
+    reloadSummary(company);
+  }, [company, reloadSummary]);
 
-    let isMounted = true;
-    setSummaryLoading(true);
+  // Modal State Management
+  const cloneModal = useModal();
+  const breakdownModal = useModal();
+  const validateModal = useModal();
+  const compareModal = useModal();
 
-    salaryStructureApi
-      .getSummary({ company_id: company, include_inactive: 'true' })
-      .then((res) => {
-        if (isMounted) {
-          setSummaryData(res);
-        }
-      })
-      .catch((err) => {
-        console.error('Failed to prefetch salary structures summary:', err);
-      })
-      .finally(() => {
-        if (isMounted) {
-          setSummaryLoading(false);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [company]);
+  const [submitting, setSubmitting] = useState(false);
+  const [selectedStructureToClone, setSelectedStructureToClone] = useState(null);
+  const [selectedStructureForBreakdown, setSelectedStructureForBreakdown] = useState(null);
+  const [selectedStructureForValidation, setSelectedStructureForValidation] = useState(null);
+  const [initialCompareIds, setInitialCompareIds] = useState([]);
 
   const handleCloneClick = (row) => {
     setSelectedStructureToClone(row);
@@ -129,17 +105,16 @@ export default function SalaryStructuresPage() {
     compareModal.show();
   };
 
-  // 5. Declarative Table Configuration
+  // Table Configuration Hook
   const { columns, actions } = useSalaryStructureTableConfig();
 
-  // 7. Create Handler
+  // Create Salary Structure Submission Handler
   const handleCreate = async (formData) => {
     setSubmitting(true);
     try {
       const res = await salaryStructureApi.create(formData);
       showToast('Salary structure created successfully.', 'success');
-      createModal.hide();
-      reloadSummary();
+      reloadSummary(company);
       const newId = res?.id || res?.data?.id || res?.pk;
       if (newId) {
         router.push(`/salary/salary-structures/${newId}`);
@@ -153,7 +128,7 @@ export default function SalaryStructuresPage() {
     }
   };
 
-  // 8. Clone Handler
+  // Clone Salary Structure Submission Handler
   const handleConfirmClone = async (struct, clonePayload) => {
     setSubmitting(true);
     try {
@@ -161,7 +136,7 @@ export default function SalaryStructuresPage() {
       showToast('Salary structure cloned successfully.', 'success');
       cloneModal.hide();
       setSelectedStructureToClone(null);
-      reloadSummary();
+      reloadSummary(company);
       const newId = res?.id || res?.data?.id || res?.pk;
       if (newId) {
         router.push(`/salary/salary-structures/${newId}`);
@@ -176,128 +151,103 @@ export default function SalaryStructuresPage() {
   };
 
   return (
-    <ModuleGuard
+    <CrudListPage
       config={SALARY_STRUCTURE_CONFIG}
-      can={can}
-      loading={permissionsLoading || companyLoading}
-      apiError={crud.apiError}
-    >
-      <PageTitle title={SALARY_STRUCTURE_CONFIG.title} subName={SALARY_STRUCTURE_CONFIG.category} />
-
-        <Row>
-          <Col xl={12}>
-            {/* Standard Declarative CrudFilterBar */}
-            <CrudFilterBar
-              {...crud.filterProps}
-              canCreate={can.create}
-              canAuditViewModel={can.auditViewModel}
-              onCreateClick={createModal.show}
-              preActions={
-                <AnalyticsButton
-                  show={showSummary}
-                  onClick={() => setShowSummary((prev) => !prev)}
-                  disabled={!company}
-                />
-              }
-            >
-              <AppButton
-                pill
-                variant="outline-primary"
-                size="sm"
-                icon="solar:scale-broken"
-                onClick={() => handleCompareClick(null)}
-                disabled={!company}
-                className="d-inline-flex align-items-center gap-1 shadow-sm text-nowrap"
-                style={{ height: '34px', fontSize: '12px', fontWeight: '600' }}
-                title="Compare salary structures side by side"
-              >
-                Compare Structures
-              </AppButton>
-            </CrudFilterBar>
-
-            {/* Financial Analytics & Summary Statistics Cards */}
-            <SmoothCollapse in={showSummary && Boolean(company)}>
-              <div className="pt-2">
-                <SalaryStructureSummaryCards
-                  companyId={company}
-                  summaryData={summaryData}
-                  loading={summaryLoading}
-                />
-              </div>
-            </SmoothCollapse>
-
-            {/* Smart Table Section (No search input per backend specifications) */}
-            <SmartTableSection
-              {...crud.tableProps}
-              onSearchChange={undefined}
-              columns={columns}
-              actions={actions}
-              can={can}
-              onClone={handleCloneClick}
-              onRowClick={crud.handleView}
-              title="Salary Structures"
-              titleIcon="solar:bill-list-broken"
+      crud={crud}
+      columns={columns}
+      actions={actions}
+      onClone={handleCloneClick}
+      preActions={
+        <AnalyticsButton
+          show={showSummary}
+          onClick={() => setShowSummary((prev) => !prev)}
+          disabled={!company}
+        />
+      }
+      secondaryActions={
+        <AppButton
+          pill
+          variant="outline-primary"
+          size="sm"
+          icon="solar:scale-broken"
+          onClick={() => handleCompareClick(null)}
+          disabled={!company}
+          className="d-inline-flex align-items-center gap-1 shadow-sm text-nowrap"
+          style={{ height: '34px', fontSize: '12px', fontWeight: '600' }}
+          title="Compare salary structures side by side"
+        >
+          Compare Structures
+        </AppButton>
+      }
+      beforeTable={
+        <SmoothCollapse in={showSummary && Boolean(company)}>
+          <div className="pt-2">
+            <SalaryStructureSummaryCards
+              companyId={company}
+              summaryData={summaryData}
+              loading={summaryLoading}
             />
-          </Col>
-        </Row>
-
-        {/* Create Modal Dialog */}
+          </div>
+        </SmoothCollapse>
+      }
+      tableProps={{
+        onSearchChange: undefined,
+      }}
+      CreateModal={(modalProps) => (
         <CreateSalaryStructureModal
-          show={createModal.open}
-          onHide={createModal.hide}
-          onSubmit={handleCreate}
+          {...modalProps}
           companies={crud.companies}
           preselectedCompany={company}
+          onSubmit={handleCreate}
           submitting={submitting}
         />
+      )}
+      emptyText="No salary structures found."
+    >
+      {/* Clone Confirmation Modal */}
+      <CloneSalaryStructureModal
+        show={cloneModal.open}
+        onHide={() => {
+          cloneModal.hide();
+          setSelectedStructureToClone(null);
+        }}
+        onConfirm={handleConfirmClone}
+        record={selectedStructureToClone}
+        submitting={submitting}
+      />
 
-        {/* Clone Modal Dialog */}
-        <CloneSalaryStructureModal
-          show={cloneModal.open}
-          onHide={() => {
-            cloneModal.hide();
-            setSelectedStructureToClone(null);
-          }}
-          onConfirm={handleConfirmClone}
-          record={selectedStructureToClone}
-          submitting={submitting}
-        />
+      {/* Salary Breakdown & Simulation Modal Dialog */}
+      <SalaryBreakdownModal
+        show={breakdownModal.open}
+        onHide={() => {
+          breakdownModal.hide();
+          setSelectedStructureForBreakdown(null);
+        }}
+        structureId={selectedStructureForBreakdown?.id}
+        initialStructure={selectedStructureForBreakdown}
+      />
 
-        {/* Salary Breakdown & Simulation Modal Dialog */}
-        <SalaryBreakdownModal
-          show={breakdownModal.open}
-          onHide={() => {
-            breakdownModal.hide();
-            setSelectedStructureForBreakdown(null);
-          }}
-          structureId={selectedStructureForBreakdown?.id}
-          initialStructure={selectedStructureForBreakdown}
-        />
+      {/* Salary Structure Validation Modal Dialog */}
+      <ValidateSalaryStructureModal
+        show={validateModal.open}
+        onHide={() => {
+          validateModal.hide();
+          setSelectedStructureForValidation(null);
+        }}
+        structureId={selectedStructureForValidation?.id}
+        structureName={selectedStructureForValidation?.structure_name}
+      />
 
-        {/* Salary Structure Validation Modal Dialog */}
-        <ValidateSalaryStructureModal
-          show={validateModal.open}
-          onHide={() => {
-            validateModal.hide();
-            setSelectedStructureForValidation(null);
-          }}
-          structureId={selectedStructureForValidation?.id}
-          structureName={selectedStructureForValidation?.structure_name}
-        />
-
-        {/* Salary Structures Comparison Modal Dialog */}
-        <CompareSalaryStructuresModal
-          show={compareModal.open}
-          onHide={() => {
-            compareModal.hide();
-            setInitialCompareIds([]);
-          }}
-          availableStructures={records || []}
-          initialSelectedIds={initialCompareIds}
-        />
-
-        {/* Global Delete Confirm & History Modals */}
-        <ModuleActionModals recordActions={crud.recordActions} />
-    </ModuleGuard>
+      {/* Salary Structures Comparison Modal Dialog */}
+      <CompareSalaryStructuresModal
+        show={compareModal.open}
+        onHide={() => {
+          compareModal.hide();
+          setInitialCompareIds([]);
+        }}
+        availableStructures={records || []}
+        initialSelectedIds={initialCompareIds}
+      />
+    </CrudListPage>
   );
 }

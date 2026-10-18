@@ -2,11 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Row, Col, Table, Badge, Form, InputGroup, Spinner, Alert, Card } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { showToast } from '@/utils/toast';
+import { AppModal, UniversalMultiSelectDropdown, formatCurrency, showToast, IconifyIcon } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 const CompareSalaryStructuresModal = ({
@@ -74,48 +70,26 @@ const CompareSalaryStructuresModal = ({
             id: String(s.id),
             name: s.structure_name,
             subtitle: s.salary_grade_details?.grade_name || (s.salary_type === 'HOURLY' ? 'Hourly' : 'Monthly Base'),
+            pills: s.salary_type ? [{ text: s.salary_type, variant: 'light' }] : undefined,
             badgeText: s.salary_type || undefined,
             badgeVariant: 'light',
         }));
     }, [availableStructures]);
 
-    const handleToggleStructure = (toggledId) => {
-        const idNum = Number(toggledId);
-        let nextIds;
-        if (selectedIds.includes(idNum)) {
-            nextIds = selectedIds.filter((id) => id !== idNum);
-        } else {
-            if (selectedIds.length >= 4) {
-                showToast('You can compare a maximum of 4 structures simultaneously.', 'warning');
-                return;
+    const handleStructuresChange = (newIds) => {
+        const numeric = newIds.map(Number);
+        if (numeric.length > 4) {
+            showToast('You can compare a maximum of 4 structures simultaneously. Capping at 4.', 'warning');
+            const capped = numeric.slice(0, 4);
+            setSelectedIds(capped);
+            if (capped.length >= 2) {
+                runComparison(capped, baseSalaryInput);
             }
-            nextIds = [...selectedIds, idNum];
-        }
-        setSelectedIds(nextIds);
-        if (nextIds.length >= 2) {
-            runComparison(nextIds, baseSalaryInput);
-        }
-    };
-
-    const handleSelectAll = (ids, select) => {
-        if (!select) {
-            // Deselect All: clear all selected IDs
-            setSelectedIds([]);
             return;
         }
-
-        // Select All: select up to 4 structures
-        const numericIds = (ids || []).map(Number);
-        const combined = Array.from(new Set([...selectedIds, ...numericIds]));
-        const capped = combined.slice(0, 4);
-
-        if (combined.length > 4) {
-            showToast('You can compare a maximum of 4 structures simultaneously. Selected first 4.', 'warning');
-        }
-
-        setSelectedIds(capped);
-        if (capped.length >= 2) {
-            runComparison(capped, baseSalaryInput);
+        setSelectedIds(numeric);
+        if (numeric.length >= 2) {
+            runComparison(numeric, baseSalaryInput);
         }
     };
 
@@ -172,7 +146,7 @@ const CompareSalaryStructuresModal = ({
             {/* Top Interactive Configuration Strip */}
             <div className="bg-light p-3 rounded border mb-3">
                 <Row className="g-2 align-items-end">
-                    {/* Structure Selector via SearchableCheckboxList */}
+                    {/* Structure Selector via UniversalMultiSelectDropdown */}
                     <Col xs={12} md={7}>
                         <Form.Label className="fs-11 fw-medium text-muted mb-1 d-flex align-items-center justify-content-between">
                             <span className="d-flex align-items-center gap-1">
@@ -183,16 +157,14 @@ const CompareSalaryStructuresModal = ({
                                 {selectedIds.length} selected
                             </span>
                         </Form.Label>
-                        <SearchableCheckboxList
+                        <UniversalMultiSelectDropdown
                             items={checkboxItems}
-                            selectedIds={selectedIds.map(String)}
-                            onToggle={handleToggleStructure}
-                            onSelectAll={handleSelectAll}
-                            placeholder="Search salary structures..."
+                            value={selectedIds.map(String)}
+                            onChange={handleStructuresChange}
+                            placeholder="Select salary structures to compare..."
+                            searchPlaceholder="Search salary structures..."
                             emptyText="No salary structures found"
                             disabled={loading || availableStructures.length === 0}
-                            dropdown={true}
-                            showIdBadge={false}
                             maxHeight="250px"
                         />
                     </Col>

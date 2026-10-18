@@ -2,9 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { AppModal, IconifyIcon, formatCurrency } from '@/core';
 
 const CloneSalaryStructureModal = ({
     show,

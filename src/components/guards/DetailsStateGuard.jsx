@@ -72,8 +72,8 @@ export default function DetailsStateGuard({
     );
   }
 
-  // 2. Permission Denied (Directly from can.view, ZERO redundant network checks)
-  if (can.view === false) {
+  // 2. Permission Denied (Fail-closed: access is denied unless view permission is explicitly truthy)
+  if (!can?.view) {
     return (
       <AccessDeniedCard
         featureName={config.title || config.featureName}

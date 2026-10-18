@@ -23,7 +23,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/context/PermissionsStore', () => ({
   useFeaturePermissions: vi.fn(() => ({
     loading: false,
-    can: { view: true, update: true, delete: true, create: true },
+    can: { view: true, update: true, delete: true, create: true, auditView: true },
   })),
 }));
 

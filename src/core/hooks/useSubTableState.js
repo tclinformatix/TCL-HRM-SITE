@@ -24,6 +24,11 @@ import useUrlFilter from './useUrlFilter';
  * @param {Array<string>} [options.searchKeys=[]] - Keys to match during text search
  * @param {boolean} [options.syncUrl=true] - Whether to sync page, size, and search to URL search params
  * @param {boolean} [options.pagination=true] - Whether pagination is active
+ * @param {boolean} [options.serverPagination=false] - Whether data is already paginated by the server
+ * @param {number} [options.totalCount] - Optional total count override (standard for server-side pagination)
+ * @param {Function} [options.onPageChange] - Callback invoked when page changes
+ * @param {Function} [options.onPageSizeChange] - Callback invoked when page size changes
+ * @param {Function} [options.onSearchChange] - Callback invoked when search term changes
  */
 export function useSubTableState({
   tableKey,
@@ -34,6 +39,11 @@ export function useSubTableState({
   searchKeys = [],
   syncUrl = true,
   pagination = true,
+  serverPagination = false,
+  totalCount,
+  onPageChange,
+  onPageSizeChange,
+  onSearchChange,
 } = {}) {
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
@@ -71,6 +81,9 @@ export function useSubTableState({
   // 4. In-Memory Filter on Search
   const filteredData = useMemo(() => {
     const list = Array.isArray(data) ? data : [];
+    if (serverPagination) {
+      return list;
+    }
     if (!activeSearch.trim() || searchKeys.length === 0) {
       return list;
     }
@@ -82,18 +95,21 @@ export function useSubTableState({
         return val !== undefined && val !== null && String(val).toLowerCase().includes(q);
       });
     });
-  }, [data, activeSearch, searchKeys]);
+  }, [data, activeSearch, searchKeys, serverPagination]);
 
-  // 5. In-Memory Pagination
-  const totalRecords = filteredData.length;
+  // 5. Pagination Calculation (Supports both client-side slicing and server-side paginated payloads)
+  const totalRecords = totalCount !== undefined ? totalCount : filteredData.length;
   const totalPages = pagination ? Math.max(1, Math.ceil(totalRecords / activePageSize)) : 1;
   const clampedPage = Math.min(Math.max(1, activePage), totalPages);
 
   const paginatedData = useMemo(() => {
-    if (!pagination) return filteredData;
+    if (!pagination || serverPagination) return filteredData;
     const start = (clampedPage - 1) * activePageSize;
     return filteredData.slice(start, start + activePageSize);
-  }, [filteredData, clampedPage, activePageSize, pagination]);
+  }, [filteredData, clampedPage, activePageSize, pagination, serverPagination]);
+
+  const startRecord = totalRecords === 0 ? 0 : (clampedPage - 1) * activePageSize + 1;
+  const endRecord = totalRecords === 0 ? 0 : Math.min(clampedPage * activePageSize, totalRecords);
 
   // 6. Non-Destructive URL Updating Handlers
   const handlePageChange = useCallback(
@@ -104,8 +120,9 @@ export function useSubTableState({
       } else {
         setLocalPage(targetPage);
       }
+      onPageChange?.(targetPage);
     },
-    [syncUrl, patchUrl, pageParamKey, totalPages]
+    [syncUrl, patchUrl, pageParamKey, totalPages, onPageChange]
   );
 
   const handlePageSizeChange = useCallback(
@@ -120,8 +137,9 @@ export function useSubTableState({
         setLocalPageSize(targetSize);
         setLocalPage(1);
       }
+      onPageSizeChange?.(targetSize);
     },
-    [syncUrl, patchUrl, sizeParamKey, pageParamKey]
+    [syncUrl, patchUrl, sizeParamKey, pageParamKey, onPageSizeChange]
   );
 
   const handleSearchChange = useCallback(
@@ -136,8 +154,9 @@ export function useSubTableState({
         setLocalSearch(cleanTerm);
         setLocalPage(1);
       }
+      onSearchChange?.(cleanTerm);
     },
-    [syncUrl, patchUrl, searchParamKey, pageParamKey]
+    [syncUrl, patchUrl, searchParamKey, pageParamKey, onSearchChange]
   );
 
   // 7. Checkbox Selection Handlers
@@ -189,6 +208,8 @@ export function useSubTableState({
     totalPages,
     currentPage: clampedPage,
     pageSize: activePageSize,
+    startRecord,
+    endRecord,
     searchText: activeSearch,
     paginationInfo: {
       currentPage: clampedPage,
@@ -197,6 +218,8 @@ export function useSubTableState({
       previousPage: clampedPage > 1 ? clampedPage - 1 : null,
       nextPage: clampedPage < totalPages ? clampedPage + 1 : null,
       pageSize: activePageSize,
+      startRecord,
+      endRecord,
     },
     selectedIds,
     setSelectedIds,

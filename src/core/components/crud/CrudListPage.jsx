@@ -54,6 +54,7 @@ export default function CrudListPage({
   extraActions = null,
   secondaryActions = null,
   defaultCollapsedFilters,
+  beforeTable = null,
   children,
 }) {
 
@@ -228,6 +229,9 @@ export default function CrudListPage({
           />
         </Col>
       </Row>
+
+      {/* Optional Top Content above Table (e.g. Analytics Summary Cards, Metric Strips) */}
+      {beforeTable}
 
       {/* 4. Data Table Section (Title defaults to 'All Records' to prevent repeating the page title) */}
       {(() => {

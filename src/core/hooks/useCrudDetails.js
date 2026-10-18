@@ -86,7 +86,7 @@ export function useCrudDetails({
       }
       return api.getById(id);
     },
-    enabled: Boolean(id && can?.view !== false && (queryOptions.enabled !== undefined ? queryOptions.enabled : true)),
+    enabled: Boolean(id && Boolean(can?.view) && (queryOptions.enabled !== undefined ? queryOptions.enabled : true)),
     ...queryOptions,
   });
 

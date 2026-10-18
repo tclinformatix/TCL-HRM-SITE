@@ -194,6 +194,7 @@ describe('CrudListPage Header Actions & Create Button Resolution', () => {
       handleExport: vi.fn(),
       exportFormat: null,
       can: {
+        view: true,
         excel_export: true,
       },
     };

@@ -216,4 +216,23 @@ describe('Global RHF Components Suite', () => {
     expect(html.includes('Company')).toBe(true);
     expect(html.includes('data-company-hidden="true"')).toBe(false);
   });
+
+  it('GlobalDropdown: suppresses label when showLabel={false} or label={false}', () => {
+    const html = renderToStaticMarkup(
+      <FormWrapper defaultValues={{ status: '' }}>
+        <GlobalDropdown
+          name="status"
+          type="status"
+          showLabel={false}
+          options={[
+            { value: 'active', label: 'Active' },
+            { value: 'inactive', label: 'Inactive' },
+          ]}
+        />
+      </FormWrapper>
+    );
+
+    expect(html.includes('form-label')).toBe(false);
+    expect(html.includes('global-dropdown-container')).toBe(true);
+  });
 });

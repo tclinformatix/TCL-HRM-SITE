@@ -51,7 +51,7 @@ export default function MyLoansPage() {
   } = useQuery({
     queryKey: [MY_LOANS_CONFIG.queryKey, 'portfolio'],
     queryFn: () => myLoanApi.getPortfolio(),
-    enabled: can?.view !== false,
+    enabled: Boolean(can?.view),
   });
 
   const [submitting, setSubmitting] = useState(false);

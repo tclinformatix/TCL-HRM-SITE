@@ -2,9 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Alert, Badge, Spinner, ListGroup } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { showToast } from '@/utils/toast';
+import { AppModal, IconifyIcon, showToast } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 const ValidateSalaryStructureModal = ({

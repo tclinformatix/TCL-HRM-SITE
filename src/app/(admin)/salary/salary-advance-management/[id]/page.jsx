@@ -74,7 +74,7 @@ export default function SalaryAdvanceDetailsPage() {
   } = useQuery({
     queryKey: [SALARY_ADVANCE_MANAGEMENT_CONFIG.queryKey, 'details', requestId],
     queryFn: () => salaryAdvanceApi.getById(requestId),
-    enabled: Boolean(requestId && can?.view !== false),
+    enabled: Boolean(requestId && can?.view),
   });
 
   // 3. Employee Statistics Query (Recovery schedule + advance history)
@@ -85,7 +85,7 @@ export default function SalaryAdvanceDetailsPage() {
   } = useQuery({
     queryKey: [SALARY_ADVANCE_MANAGEMENT_CONFIG.queryKey, 'stats', requestId],
     queryFn: () => salaryAdvanceApi.getEmployeeStatistics(requestId),
-    enabled: Boolean(requestId && can?.view !== false),
+    enabled: Boolean(requestId && can?.view),
   });
 
   // 4. Disbursements Query
@@ -97,7 +97,7 @@ export default function SalaryAdvanceDetailsPage() {
   } = useQuery({
     queryKey: [SALARY_ADVANCE_MANAGEMENT_CONFIG.queryKey, 'disbursements', requestId],
     queryFn: () => salaryAdvanceApi.getDisbursements(requestId),
-    enabled: Boolean(requestId && can?.view !== false),
+    enabled: Boolean(requestId && can?.view),
   });
 
   // 5. Modals & Actions

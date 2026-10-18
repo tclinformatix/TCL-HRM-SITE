@@ -1,11 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { Card, CardBody, CardHeader } from 'react-bootstrap';
 import TableSearch from '@/components/table/TableSearch';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
 import TableView from '@/components/table/TableView';
-import StatusBadge from '@/components/ui/StatusBadge';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { formatCurrency, StatusBadge, GlobalDropdown, IconifyIcon } from '@/core';
 import { useRepaymentAnalyticsTableConfig } from '../hooks/useRepaymentAnalyticsTableConfig';
 
 const PayPeriodStatistics = ({ statistics, loading, onView, onClose }) => {
@@ -124,15 +121,15 @@ const PayPeriodStatistics = ({ statistics, loading, onView, onClose }) => {
                 <div className="d-flex align-items-center gap-2 flex-wrap w-100 w-sm-auto justify-content-start justify-content-sm-end">
                     {locationOptions.length > 0 && (
                         <div style={{ width: '220px' }}>
-                            <UniversalSearchableDropdown
+                            <GlobalDropdown
                                 placeholder="All Locations"
                                 options={locationOptions}
                                 value={selectedLocation}
-                                onChange={(e) => setSelectedLocation(e.target.value)}
-                                showIcon={false}
-                                valueKey="value"
-                                labelKey="label"
+                                onChange={setSelectedLocation}
+                                showLabel={false}
+                                label={false}
                                 compact={true}
+                                isClearable={true}
                             />
                         </div>
                     )}

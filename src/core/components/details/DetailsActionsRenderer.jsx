@@ -92,6 +92,10 @@ export default function DetailsActionsRenderer({
   canUpdate,
   canDelete,
   canHistory,
+  canPublish,
+  canCancel,
+  canExport,
+  canExcelExport,
   showDelete = true,
   showHistory = true,
 
@@ -161,18 +165,18 @@ export default function DetailsActionsRenderer({
   // Workflow Resolver
   const resolvedEnableWorkflow = enableWorkflow !== undefined ? enableWorkflow : !!onWorkflowSuccess
 
-  // Permission Checkers
-  const resolvedCanSubmit = (canSubmit !== undefined ? canSubmit : (can?.submit || false)) && resolvedEnableWorkflow
-  const resolvedCanResubmit = (can?.resubmit || false) && resolvedEnableWorkflow
+  // Permission Checkers (Fail-Closed: affirmative boolean checks)
+  const resolvedCanSubmit = (canSubmit !== undefined ? canSubmit : Boolean(can?.submit)) && resolvedEnableWorkflow
+  const resolvedCanResubmit = Boolean(can?.resubmit) && resolvedEnableWorkflow
   // Reopen is opt-in: only shown when the backend explicitly returns record.can_reopen
   // (see resolvedCanReopenDetail below) AND the api exposes a reopen method.
-  const resolvedCanReopen = (can?.update || can?.submit || false) && resolvedEnableWorkflow
-  const resolvedCanReverse = (can?.reverse || false) && resolvedEnableWorkflow
-  const resolvedCanPublish = (can?.publish !== undefined ? can.publish : true) && record?.can_publish
-  const resolvedCanCancel = (can?.cancel !== undefined ? can.cancel : true) && record?.can_cancel
-  const resolvedCanFinalize = (canFinalize !== undefined ? canFinalize : (can?.finalize !== undefined ? can.finalize : true)) && (canFinalize !== undefined ? canFinalize : (record?.can_finalize ?? false))
-  const resolvedCanExport = can?.export !== undefined ? can.export : true
-  const resolvedCanExcelExport = can?.excelExport || can?.excel_export || can?.exportExcel || false
+  const resolvedCanReopen = Boolean(can?.update || can?.submit) && resolvedEnableWorkflow
+  const resolvedCanReverse = Boolean(can?.reverse) && resolvedEnableWorkflow
+  const resolvedCanPublish = (canPublish !== undefined ? canPublish : Boolean(can?.publish)) && Boolean(record?.can_publish)
+  const resolvedCanCancel = (canCancel !== undefined ? canCancel : (can?.cancel !== undefined ? Boolean(can.cancel) : Boolean(can?.update))) && Boolean(record?.can_cancel)
+  const resolvedCanFinalize = (canFinalize !== undefined ? canFinalize : (can?.finalize !== undefined ? Boolean(can.finalize) : Boolean(can?.update))) && Boolean(record?.can_finalize)
+  const resolvedCanExport = canExport !== undefined ? canExport : (can?.export !== undefined ? Boolean(can.export) : true)
+  const resolvedCanExcelExport = canExcelExport !== undefined ? canExcelExport : Boolean(can?.excelExport || can?.excel_export || can?.exportExcel)
   const resolvedStatus = (record?.status || record?.status_display || record?.comparison_status || record?.requisition_status || '').toUpperCase()
   const isDraftOrNoStatus = resolvedStatus ? (resolvedStatus === 'DRAFT') : true
 

@@ -67,7 +67,7 @@ export default function MyLoanDetailsPage() {
   } = useQuery({
     queryKey: [MY_LOANS_CONFIG.queryKey, 'details', loanId],
     queryFn: () => myLoanApi.getById(loanId),
-    enabled: Boolean(loanId && can?.view !== false),
+    enabled: Boolean(loanId && can?.view),
   });
 
   // 3. Query Portfolio (for period breakdown)
@@ -78,7 +78,7 @@ export default function MyLoanDetailsPage() {
   } = useQuery({
     queryKey: [MY_LOANS_CONFIG.queryKey, 'portfolio'],
     queryFn: () => myLoanApi.getPortfolio(),
-    enabled: Boolean(can?.view !== false),
+    enabled: Boolean(can?.view),
   });
 
   // 4. Query Amortization Schedule
@@ -95,7 +95,7 @@ export default function MyLoanDetailsPage() {
         return null;
       }
     },
-    enabled: Boolean(loanId && can?.view !== false),
+    enabled: Boolean(loanId && can?.view),
   });
 
   const [submitting, setSubmitting] = useState(false);

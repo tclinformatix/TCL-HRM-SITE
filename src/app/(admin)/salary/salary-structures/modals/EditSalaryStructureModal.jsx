@@ -3,19 +3,19 @@
 import React, { useEffect, useCallback, useMemo, useState } from 'react';
 import { Row, Col, Spinner } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
   RHFTextInput,
   RHFSearchableDropdown,
   RHFRadioGroup,
   RHFCurrencyInput,
   RHFSwitch,
   RHFTextarea,
-} from '@/components/form/rhf';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
+  RHFMultiSelectDropdown,
+  IconifyIcon,
+  formatCurrency,
+  zodResolver,
+} from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 import { editSalaryStructureSchema } from '../schemas/salaryStructureSchema';
 
@@ -192,21 +192,7 @@ export default function EditSalaryStructureModal({
     [deductionTypes]
   );
 
-  const handleToggleAllowance = (id) => {
-    const idNum = Number(id);
-    const updated = watchedAllowances.includes(idNum)
-      ? watchedAllowances.filter((item) => item !== idNum)
-      : [...watchedAllowances, idNum];
-    setValue('allowances', updated, { shouldValidate: true });
-  };
 
-  const handleToggleDeduction = (id) => {
-    const idNum = Number(id);
-    const updated = watchedDeductions.includes(idNum)
-      ? watchedDeductions.filter((item) => item !== idNum)
-      : [...watchedDeductions, idNum];
-    setValue('deductions', updated, { shouldValidate: true });
-  };
 
   const handleFormSubmit = (data) => {
     const payload = {
@@ -220,8 +206,8 @@ export default function EditSalaryStructureModal({
         data.salary_type === 'HOURLY' || data.salary_type === 'HOURLY_RATE'
           ? String(Number(data.hourly_rate))
           : null,
-      allowances: data.allowances || [],
-      deductions: data.deductions || [],
+      allowances: (data.allowances || []).map(Number),
+      deductions: (data.deductions || []).map(Number),
       is_active: Boolean(data.is_active),
       description: data.description ? data.description.trim() : '',
     };
@@ -243,19 +229,8 @@ export default function EditSalaryStructureModal({
       submitIcon="solar:check-circle-broken"
     >
       <Row className="g-3">
-        {/* 1. Read-only Company Info */}
-        <Col md={6}>
-          <label className="form-label fs-12 fw-medium text-dark mb-1">Company</label>
-          <input
-            type="text"
-            className="form-control bg-light"
-            value={record?.company_details?.name || record?.company_name || 'Assigned Company'}
-            disabled
-          />
-        </Col>
-
-        {/* 2. Structure Name */}
-        <Col md={6}>
+        {/* 1. Structure Name */}
+        <Col md={12}>
           <RHFTextInput
             name="structure_name"
             label="Structure Name"
@@ -330,52 +305,38 @@ export default function EditSalaryStructureModal({
 
         {/* 7. Allowances Multi-Select */}
         <Col md={6}>
-          <div className="d-flex justify-content-between align-items-center mb-1">
-            <label className="form-label fs-12 fw-medium text-dark mb-0">Applicable Allowances</label>
-            <span className="text-muted fs-11">{watchedAllowances.length} selected</span>
-          </div>
-          {utilsLoading ? (
-            <div className="text-muted py-2 fs-12">
-              <Spinner size="sm" animation="border" className="me-2" />
-              Loading allowances...
-            </div>
-          ) : (
-            <SearchableCheckboxList
-              items={allowanceItems}
-              selectedIds={watchedAllowances.map(String)}
-              onToggle={handleToggleAllowance}
-              placeholder="Search allowances..."
-              emptyText="No allowance types found"
-              disabled={submitting}
-              dropdown={true}
-              showIdBadge={false}
-            />
-          )}
+          <RHFMultiSelectDropdown
+            name="allowances"
+            label="Applicable Allowances"
+            items={allowanceItems}
+            placeholder={
+              utilsLoading
+                ? 'Loading allowances...'
+                : 'Search and select allowances...'
+            }
+            emptyText="No allowance types found"
+            disabled={submitting || utilsLoading}
+            loading={utilsLoading}
+            maxHeight="250px"
+          />
         </Col>
 
         {/* 8. Deductions Multi-Select */}
         <Col md={6}>
-          <div className="d-flex justify-content-between align-items-center mb-1">
-            <label className="form-label fs-12 fw-medium text-dark mb-0">Applicable Deductions</label>
-            <span className="text-muted fs-11">{watchedDeductions.length} selected</span>
-          </div>
-          {utilsLoading ? (
-            <div className="text-muted py-2 fs-12">
-              <Spinner size="sm" animation="border" className="me-2" />
-              Loading deductions...
-            </div>
-          ) : (
-            <SearchableCheckboxList
-              items={deductionItems}
-              selectedIds={watchedDeductions.map(String)}
-              onToggle={handleToggleDeduction}
-              placeholder="Search deductions..."
-              emptyText="No deduction types found"
-              disabled={submitting}
-              dropdown={true}
-              showIdBadge={false}
-            />
-          )}
+          <RHFMultiSelectDropdown
+            name="deductions"
+            label="Applicable Deductions"
+            items={deductionItems}
+            placeholder={
+              utilsLoading
+                ? 'Loading deductions...'
+                : 'Search and select deductions...'
+            }
+            emptyText="No deduction types found"
+            disabled={submitting || utilsLoading}
+            loading={utilsLoading}
+            maxHeight="250px"
+          />
         </Col>
 
         {/* 9. Description */}

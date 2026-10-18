@@ -255,8 +255,8 @@ export const salaryStructureApi = {
    * Fetch model-level audit history.
    * GET /api/service_payroll/salary-structures/model-history/
    */
-  getModelHistory: () => {
-    return http.get(`${BASE}/model-history/`);
+  getModelHistory: (params = {}) => {
+    return http.get(`${BASE}/model-history/`, { params });
   },
 };
 

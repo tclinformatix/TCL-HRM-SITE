@@ -29,13 +29,13 @@ export function resolveAction(actionConfig, { record = {}, can = {}, handlers = 
     return null;
   }
 
-  // 1. RBAC Permission check
+  // 1. RBAC Permission check (Strict fail-closed: requires affirmative permission when permissions are evaluated)
   const permKey = base.permission;
-  if (permKey) {
+  if (permKey && can && Object.keys(can).length > 0) {
     const camelPerm = permKey.includes('-')
       ? permKey.replace(/-([a-z])/g, (g) => g[1].toUpperCase())
       : permKey;
-    if (can[permKey] === false || can[camelPerm] === false) {
+    if (!can[permKey] && !can[camelPerm]) {
       return null;
     }
   }

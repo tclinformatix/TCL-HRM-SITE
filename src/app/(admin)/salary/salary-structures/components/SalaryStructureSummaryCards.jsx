@@ -2,8 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Row, Col, Card, CardBody, Spinner } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { IconifyIcon, formatCurrency } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 const SalaryStructureSummaryCards = ({ companyId, summaryData: preloadedSummaryData = null, loading: preloadedLoading = null }) => {

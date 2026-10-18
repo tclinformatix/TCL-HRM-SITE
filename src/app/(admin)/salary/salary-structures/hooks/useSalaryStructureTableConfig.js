@@ -1,9 +1,5 @@
 import { useMemo } from 'react';
-import TableLink from '@/components/table/TableLink';
-import { Badge } from 'react-bootstrap';
-import StatusBadge from '@/components/ui/StatusBadge';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { StatusBadge, TableLink, IconifyIcon, formatCurrency } from '@/core';
 
 export const useSalaryStructureTableConfig = () => {
     const columns = useMemo(

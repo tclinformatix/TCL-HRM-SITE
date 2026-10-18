@@ -50,7 +50,7 @@ export default function MyAdvanceDetailsPage() {
   } = useQuery({
     queryKey: [MY_ADVANCES_CONFIG.queryKey, 'details', advanceId],
     queryFn: () => myAdvanceApi.getById(advanceId),
-    enabled: Boolean(advanceId) && can?.view !== false,
+    enabled: Boolean(advanceId && can?.view),
   });
 
   // 3. TanStack Query for Portfolio Schedule
@@ -61,7 +61,7 @@ export default function MyAdvanceDetailsPage() {
   } = useQuery({
     queryKey: [MY_ADVANCES_CONFIG.queryKey, 'portfolio'],
     queryFn: () => myAdvanceApi.getPortfolio(),
-    enabled: can?.view !== false,
+    enabled: Boolean(can?.view),
   });
 
   const [submitting, setSubmitting] = useState(false);

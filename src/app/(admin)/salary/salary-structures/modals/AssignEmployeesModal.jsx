@@ -2,12 +2,14 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import UniversalMultiSelectDropdown from '@/components/form/UniversalMultiSelectDropdown';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { showToast } from '@/utils/toast';
+import {
+    AppModal,
+    IconifyIcon,
+    UniversalMultiSelectDropdown,
+    UniversalDatePicker,
+    formatCurrency,
+    showToast,
+} from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 const getTodayDateString = () => {

@@ -2,10 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, Alert, Badge } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
-import { showToast } from '@/utils/toast';
+import { AppModal, IconifyIcon, UniversalDatePicker, showToast } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 const getTodayDateString = () => {

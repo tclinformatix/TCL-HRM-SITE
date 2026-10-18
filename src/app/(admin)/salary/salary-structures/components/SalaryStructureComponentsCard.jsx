@@ -3,8 +3,7 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import { Badge, Card, CardBody, Col, Collapse, Row } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
+import { IconifyIcon, AppButton } from '@/core';
 
 /**
  * SalaryStructureComponentsCard

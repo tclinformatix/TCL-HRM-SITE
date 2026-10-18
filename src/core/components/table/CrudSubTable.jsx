@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Card, CardBody, Table, Form, Col } from 'react-bootstrap';
+import { Card, CardBody, Table, Form, Col, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppBadge from '@/components/ui/AppBadge';
 import AppButton from '@/components/ui/AppButton';
@@ -33,8 +33,15 @@ import { useSubTableState } from '../../hooks/useSubTableState';
  * @param {string} [props.searchPlaceholder='Search records...'] - Search input placeholder
  * @param {Array<string>} [props.searchKeys=[]] - Record keys to search against
  * @param {boolean} [props.pagination=true] - Whether to paginate rows
- * @param {number} [props.defaultPageSize=10] - Initial page size
- * @param {Array<number>} [props.pageSizeOptions=[5, 10, 20, 50]] - Page size choices
+ * @param {number} [props.defaultPageSize=10] - Initial page size (default 10)
+ * @param {Array<number>} [props.pageSizeOptions=[5, 10, 20, 50, 100]] - Page size choices
+ * @param {boolean} [props.showPaginationInfo=true] - Whether to show the 'Showing X to Y of Z records' indicator
+ * @param {Function} [props.paginationSummary] - Custom pagination summary render function
+ * @param {boolean} [props.serverPagination=false] - Whether data is paginated by the server
+ * @param {Function} [props.onPageChange] - Callback invoked when page changes
+ * @param {Function} [props.onPageSizeChange] - Callback invoked when page size changes
+ * @param {Function} [props.onSearchChange] - Callback invoked when search text changes
+ * @param {boolean} [props.syncUrl=true] - Whether to sync pagination and search state to URL
  * @param {boolean} [props.selectable=false] - Whether rows can be checkbox-selected
  * @param {React.ReactNode|Function} [props.bulkActions] - Toolbar rendered when rows are selected
  * @param {React.ReactNode|Function} [props.headerActions] - Action buttons rendered in card header
@@ -53,15 +60,23 @@ export default function CrudSubTable({
   tableConfig,
   data = [],
   totalCount,
-  columns = [],
+  columns,
   rowKey = 'id',
   searchable = false,
-  searchPlaceholder = 'Search records...',
-  searchKeys = [],
+  searchPlaceholder,
+  searchKeys,
   pagination = true,
-  defaultPageSize = 10,
-  pageSizeOptions = [5, 10, 20, 50],
+  defaultPageSize,
+  pageSizeOptions,
+  showPaginationInfo = true,
+  paginationSummary,
+  serverPagination = false,
+  onPageChange,
+  onPageSizeChange,
+  onSearchChange,
+  syncUrl = true,
   selectable = false,
+  loading = false,
   bulkActions,
   headerActions,
   rowActions,
@@ -69,22 +84,27 @@ export default function CrudSubTable({
   emptyText = 'No records found.',
   emptyIcon = 'solar:folder-open-broken',
   emptyAction,
+  extraFilters,
   className = 'border shadow-none mb-3',
   colProps = { xl: 12 },
 }) {
-  const resolvedColumns = columns.length > 0 ? columns : (tableConfig?.columns || []);
-  const resolvedSearchKeys = searchKeys.length > 0 ? searchKeys : (tableConfig?.searchKeys || []);
-  const resolvedSearchPlaceholder = searchPlaceholder !== 'Search records...'
-    ? searchPlaceholder
-    : (tableConfig?.searchPlaceholder || 'Search records...');
+  const resolvedColumns = columns && columns.length > 0 ? columns : (tableConfig?.columns || []);
+  const resolvedSearchKeys = searchKeys && searchKeys.length > 0 ? searchKeys : (tableConfig?.searchKeys || []);
+  const resolvedSearchPlaceholder = searchPlaceholder || tableConfig?.searchPlaceholder || 'Search records...';
   const resolvedRowActions = rowActions !== undefined ? rowActions : (tableConfig?.rowActions || []);
+  const resolvedPagination = pagination !== undefined ? pagination : (tableConfig?.pagination ?? true);
+  const resolvedDefaultPageSize = defaultPageSize || tableConfig?.defaultPageSize || 10;
+  const resolvedPageSizeOptions = pageSizeOptions || tableConfig?.pageSizeOptions || [5, 10, 20, 50, 100];
 
   const {
     records,
     filteredData,
     totalRecords,
+    totalPages,
     currentPage,
     pageSize,
+    startRecord,
+    endRecord,
     searchText,
     paginationInfo,
     selectedIds,
@@ -101,9 +121,15 @@ export default function CrudSubTable({
     tableKey,
     data,
     rowKey,
-    defaultPageSize,
+    defaultPageSize: resolvedDefaultPageSize,
     searchKeys: resolvedSearchKeys,
-    pagination,
+    pagination: resolvedPagination,
+    serverPagination,
+    totalCount,
+    syncUrl,
+    onPageChange,
+    onPageSizeChange,
+    onSearchChange,
   });
 
   const displayCount = totalCount !== undefined ? totalCount : (Array.isArray(data) ? data.length : 0);
@@ -112,7 +138,7 @@ export default function CrudSubTable({
   const cardContent = (
     <Card className={className}>
       {/* 1. Header Toolbar */}
-      {(title || titleIcon || headerActions || bulkActions || (searchable && displayCount > 0)) && (
+      {(title || titleIcon || headerActions || bulkActions || extraFilters || (searchable && displayCount > 0)) && (
         <div className="card-header bg-transparent py-2 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
           {/* Left: Title & Count Badge */}
           <div className="d-flex align-items-center gap-2">
@@ -123,7 +149,7 @@ export default function CrudSubTable({
             </AppBadge>
           </div>
 
-          {/* Right Toolbar: Global Search, Bulk Actions, Header Actions (Create/Add button) */}
+          {/* Right Toolbar: Global Search, Extra Filters, Bulk Actions, Header Actions (Create/Add button) */}
           <div className="d-flex align-items-center flex-wrap gap-2 ms-auto">
             {/* Global TableSearch Box */}
             {searchable && displayCount > 0 && (
@@ -138,6 +164,9 @@ export default function CrudSubTable({
                 />
               </div>
             )}
+
+            {/* Extra Filters slot (e.g. Status filter dropdown) */}
+            {extraFilters}
 
             {/* Bulk Actions slot (shown when rows are selected) */}
             {selectable && selectedCount > 0 && (
@@ -156,7 +185,12 @@ export default function CrudSubTable({
 
       {/* 2. Card Body: Table */}
       <CardBody className="p-3">
-        {displayCount > 0 ? (
+        {loading ? (
+          <div className="text-center py-4 text-muted">
+            <Spinner size="sm" animation="border" className="me-2" />
+            Loading records...
+          </div>
+        ) : displayCount > 0 ? (
           <div>
             {/* Responsive Table Container */}
             <div className="table-responsive border rounded">
@@ -209,7 +243,7 @@ export default function CrudSubTable({
                     records.map((row, idx) => {
                       const rowId = String(row[rowKey] ?? idx);
                       const isSelected = isRowSelected(rowId);
-                      const serialNumber = pagination ? (currentPage - 1) * pageSize + idx + 1 : idx + 1;
+                      const serialNumber = resolvedPagination ? (currentPage - 1) * pageSize + idx + 1 : idx + 1;
 
                       return (
                         <tr key={rowId} className={isSelected ? 'table-active' : ''}>
@@ -295,15 +329,37 @@ export default function CrudSubTable({
               </Table>
             </div>
 
-            {/* Pagination Controls */}
-            {pagination && totalRecords > pageSize && (
-              <div className="mt-3">
+            {/* 3. Default Sub-Table Pagination Footer */}
+            {resolvedPagination && (totalRecords > 0 || displayCount > 0) && (
+              <div className="mt-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2 crud-sub-table-pagination">
+                {/* Left: Standard Page Indicator Badge (Matches SmartTableSection / Normal Tables) */}
+                {showPaginationInfo && (
+                  typeof paginationSummary === 'function' ? (
+                    paginationSummary({
+                      start: startRecord,
+                      end: endRecord,
+                      total: totalRecords,
+                      page: currentPage,
+                      totalPages,
+                      pageSize,
+                    })
+                  ) : (
+                    <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
+                      <span>Page</span>
+                      <span className="fw-semibold text-primary font-monospace">{currentPage}</span>
+                      <span className="text-muted">of</span>
+                      <span className="fw-semibold text-dark font-monospace">{totalPages}</span>
+                    </div>
+                  )
+                )}
+
+                {/* Right: Standard PaginationBar */}
                 <PaginationBar
                   info={paginationInfo}
                   pageSize={pageSize}
                   onPage={handlePageChange}
                   onPageSizeChange={handlePageSizeChange}
-                  pageSizeOptions={pageSizeOptions}
+                  pageSizeOptions={resolvedPageSizeOptions}
                   compact
                 />
               </div>

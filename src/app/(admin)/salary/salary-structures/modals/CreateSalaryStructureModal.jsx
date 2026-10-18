@@ -3,21 +3,21 @@
 import React, { useEffect, useCallback, useMemo, useState } from 'react';
 import { Row, Col, Spinner } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
-import CrudModal from '@/components/crud/CrudModal';
 import {
-  RHFCompanyFilter,
+  CrudModal,
+  RHFDropdown,
   RHFTextInput,
   RHFSearchableDropdown,
   RHFRadioGroup,
   RHFCurrencyInput,
   RHFSwitch,
   RHFTextarea,
-} from '@/components/form/rhf';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { showToast } from '@/utils/toast';
+  RHFMultiSelectDropdown,
+  IconifyIcon,
+  formatCurrency,
+  showToast,
+  zodResolver,
+} from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 import { salaryStructureSchema } from '../schemas/salaryStructureSchema';
 
@@ -163,21 +163,7 @@ export default function CreateSalaryStructureModal({
     [deductionTypes]
   );
 
-  const handleToggleAllowance = (id) => {
-    const idNum = Number(id);
-    const updated = watchedAllowances.includes(idNum)
-      ? watchedAllowances.filter((item) => item !== idNum)
-      : [...watchedAllowances, idNum];
-    setValue('allowances', updated, { shouldValidate: true });
-  };
 
-  const handleToggleDeduction = (id) => {
-    const idNum = Number(id);
-    const updated = watchedDeductions.includes(idNum)
-      ? watchedDeductions.filter((item) => item !== idNum)
-      : [...watchedDeductions, idNum];
-    setValue('deductions', updated, { shouldValidate: true });
-  };
 
   const handleFormSubmit = (data) => {
     const payload = {
@@ -193,14 +179,16 @@ export default function CreateSalaryStructureModal({
         data.salary_type === 'HOURLY'
           ? String(Number(data.hourly_rate))
           : null,
-      allowances: data.allowances || [],
-      deductions: data.deductions || [],
+      allowances: (data.allowances || []).map(Number),
+      deductions: (data.deductions || []).map(Number),
       is_active: Boolean(data.is_active),
       description: data.description ? data.description.trim() : '',
     };
 
     onSubmit(payload);
   };
+
+  const isCompanyFilterVisible = Boolean(companies && companies.length > 1);
 
   return (
     <CrudModal
@@ -216,21 +204,27 @@ export default function CreateSalaryStructureModal({
     >
       <Row className="g-3">
         {/* 1. Company Selection */}
-        <Col md={6}>
-          <RHFCompanyFilter
-            options={companies}
-            onChange={(c) => {
-              const comp = typeof c === 'object' ? c?.target?.value : c;
-              setValue('salary_grade', '');
-              setValue('allowances', []);
-              setValue('deductions', []);
-              if (comp) loadCompanyUtils(comp);
-            }}
-          />
-        </Col>
+        {isCompanyFilterVisible && (
+          <Col md={6}>
+            <RHFDropdown
+              name="company"
+              type="company"
+              options={companies}
+              label="Company"
+              placeholder="Select Company"
+              onValueChange={(val) => {
+                setValue('salary_grade', '');
+                setValue('allowances', []);
+                setValue('deductions', []);
+                if (val) loadCompanyUtils(val);
+              }}
+              required
+            />
+          </Col>
+        )}
 
         {/* 2. Structure Name */}
-        <Col md={6}>
+        <Col md={isCompanyFilterVisible ? 6 : 12}>
           <RHFTextInput
             name="structure_name"
             label="Structure Name"
@@ -311,52 +305,42 @@ export default function CreateSalaryStructureModal({
 
         {/* 7. Allowances Multi-Select */}
         <Col md={6}>
-          <div className="d-flex justify-content-between align-items-center mb-1">
-            <label className="form-label fs-12 fw-medium text-dark mb-0">Applicable Allowances</label>
-            <span className="text-muted fs-11">{watchedAllowances.length} selected</span>
-          </div>
-          {utilsLoading ? (
-            <div className="text-muted py-2 fs-12">
-              <Spinner size="sm" animation="border" className="me-2" />
-              Loading allowances...
-            </div>
-          ) : (
-            <SearchableCheckboxList
-              items={allowanceItems}
-              selectedIds={watchedAllowances.map(String)}
-              onToggle={handleToggleAllowance}
-              placeholder="Search allowances..."
-              emptyText={watchedCompany ? 'No allowance types found' : 'Select company first'}
-              disabled={!watchedCompany || submitting}
-              dropdown={true}
-              showIdBadge={false}
-            />
-          )}
+          <RHFMultiSelectDropdown
+            name="allowances"
+            label="Applicable Allowances"
+            items={allowanceItems}
+            placeholder={
+              utilsLoading
+                ? 'Loading allowances...'
+                : watchedCompany
+                ? 'Search and select allowances...'
+                : 'Select company first'
+            }
+            emptyText={watchedCompany ? 'No allowance types found' : 'Select company first'}
+            disabled={!watchedCompany || submitting || utilsLoading}
+            loading={utilsLoading}
+            maxHeight="250px"
+          />
         </Col>
 
         {/* 8. Deductions Multi-Select */}
         <Col md={6}>
-          <div className="d-flex justify-content-between align-items-center mb-1">
-            <label className="form-label fs-12 fw-medium text-dark mb-0">Applicable Deductions</label>
-            <span className="text-muted fs-11">{watchedDeductions.length} selected</span>
-          </div>
-          {utilsLoading ? (
-            <div className="text-muted py-2 fs-12">
-              <Spinner size="sm" animation="border" className="me-2" />
-              Loading deductions...
-            </div>
-          ) : (
-            <SearchableCheckboxList
-              items={deductionItems}
-              selectedIds={watchedDeductions.map(String)}
-              onToggle={handleToggleDeduction}
-              placeholder="Search deductions..."
-              emptyText={watchedCompany ? 'No deduction types found' : 'Select company first'}
-              disabled={!watchedCompany || submitting}
-              dropdown={true}
-              showIdBadge={false}
-            />
-          )}
+          <RHFMultiSelectDropdown
+            name="deductions"
+            label="Applicable Deductions"
+            items={deductionItems}
+            placeholder={
+              utilsLoading
+                ? 'Loading deductions...'
+                : watchedCompany
+                ? 'Search and select deductions...'
+                : 'Select company first'
+            }
+            emptyText={watchedCompany ? 'No deduction types found' : 'Select company first'}
+            disabled={!watchedCompany || submitting || utilsLoading}
+            loading={utilsLoading}
+            maxHeight="250px"
+          />
         </Col>
 
         {/* 9. Description */}

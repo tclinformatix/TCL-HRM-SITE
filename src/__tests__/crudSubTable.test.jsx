@@ -265,5 +265,98 @@ describe('CrudSubTable Component Suite', () => {
     expect(html).toContain('placeholder="Search employee units..."');
     expect(html).toContain('title="Delete Record"');
   });
+
+  it('renders default pagination footer with record summary and PaginationBar out of the box', () => {
+    const html = renderToStaticMarkup(
+      <CrudSubTable
+        tableKey="emp_default_page"
+        title="Employees"
+        data={sampleEmployees}
+        rowKey="employee_id"
+        columns={[{ key: 'name', label: 'Name' }]}
+      />
+    );
+
+    // Default pagination renders with standard Page indicator pill badge and PaginationBar
+    expect(html).toContain('crud-sub-table-pagination');
+    expect(html).toContain('rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1');
+    expect(html).toContain('Page');
+    expect(html).toContain('1</span><span class="text-muted">of</span><span class="fw-semibold text-dark font-monospace">1');
+    expect(html).toContain('Rows per page:');
+    expect(html).toContain('pagination-rounded');
+  });
+
+  it('supports custom defaultPageSize and renders multi-page badge', () => {
+    const html = renderToStaticMarkup(
+      <CrudSubTable
+        tableKey="emp_multi_page"
+        title="Employees"
+        data={sampleEmployees}
+        rowKey="employee_id"
+        defaultPageSize={2}
+        columns={[{ key: 'name', label: 'Name' }]}
+      />
+    );
+
+    expect(html).toContain('Page');
+    expect(html).toContain('1</span><span class="text-muted">of</span><span class="fw-semibold text-dark font-monospace">3');
+  });
+
+  it('supports serverPagination and totalCount without re-slicing pre-paginated payloads', () => {
+    const serverPageData = [
+      { employee_id: 'EMP101', name: 'Server Page Employee' },
+    ];
+
+    const html = renderToStaticMarkup(
+      <CrudSubTable
+        tableKey="emp_server_page"
+        title="Server Paginated Employees"
+        data={serverPageData}
+        totalCount={50}
+        serverPagination={true}
+        defaultPageSize={10}
+        rowKey="employee_id"
+        columns={[{ key: 'name', label: 'Name' }]}
+      />
+    );
+
+    expect(html).toContain('Server Page Employee');
+    expect(html).toContain('1</span><span class="text-muted">of</span><span class="fw-semibold text-dark font-monospace">5');
+  });
+
+  it('supports hiding record summary with showPaginationInfo={false}', () => {
+    const html = renderToStaticMarkup(
+      <CrudSubTable
+        tableKey="emp_hide_summary"
+        title="Employees"
+        data={sampleEmployees}
+        rowKey="employee_id"
+        showPaginationInfo={false}
+        columns={[{ key: 'name', label: 'Name' }]}
+      />
+    );
+
+    expect(html).not.toContain('Showing <span');
+    expect(html).toContain('pagination-rounded');
+  });
+
+  it('supports custom paginationSummary render prop', () => {
+    const html = renderToStaticMarkup(
+      <CrudSubTable
+        tableKey="emp_custom_summary"
+        title="Employees"
+        data={sampleEmployees}
+        rowKey="employee_id"
+        columns={[{ key: 'name', label: 'Name' }]}
+        paginationSummary={({ start, end, total }) => (
+          <div className="custom-summary-text">
+            Displaying items {start}-{end} of {total}
+          </div>
+        )}
+      />
+    );
+
+    expect(html).toContain('Displaying items 1-6 of 6');
+  });
 });
 

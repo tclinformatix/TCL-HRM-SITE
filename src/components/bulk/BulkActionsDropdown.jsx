@@ -71,9 +71,8 @@ const BulkActionsDropdown = ({
       icon: 'solar:clock-circle-broken',
       iconVariant: 'secondary',
       onClick: onHistory,
-      // Reading past jobs is a read of this module, so it follows `view` — it was
-      // previously the one item with no permission gate at all.
-      visible: Boolean(onHistory && can.view !== false),
+      // Reading past jobs is a read of this module, so it follows `view` (fail-closed deny-by-default)
+      visible: Boolean(onHistory && can?.view),
       disabled,
       disabledReason: 'Select a company first',
     },

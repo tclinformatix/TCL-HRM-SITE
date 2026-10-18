@@ -51,7 +51,7 @@ export default function MyAdvancesPage() {
   } = useQuery({
     queryKey: [MY_ADVANCES_CONFIG.queryKey, 'portfolio'],
     queryFn: () => myAdvanceApi.getPortfolio(),
-    enabled: can?.view !== false,
+    enabled: Boolean(can?.view),
   });
 
   const [submitting, setSubmitting] = useState(false);
@@ -215,7 +215,7 @@ export default function MyAdvancesPage() {
               : 'Your advances, recoveries and applications'}
           </small>
         </div>
-        {can?.create !== false && (
+        {Boolean(can?.create) && (
           <AppButton
             variant="primary"
             icon="solar:add-circle-broken"
@@ -323,9 +323,9 @@ export default function MyAdvancesPage() {
               basePath={MY_ADVANCES_CONFIG.basePath}
               getRowUrl={(row) => `/salary/my-advances/${row.id}`}
               showType={false}
-              canUpdate={can?.update !== false}
-              canSubmit={can?.submit !== false}
-              canDelete={can?.delete !== false}
+              canUpdate={Boolean(can?.update)}
+              canSubmit={Boolean(can?.submit)}
+              canDelete={Boolean(can?.delete)}
             />
           )}
 

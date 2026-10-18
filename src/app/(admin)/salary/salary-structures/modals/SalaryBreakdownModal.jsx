@@ -2,10 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Row, Col, Table, Badge, Form, InputGroup, Spinner, Alert } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { showToast } from '@/utils/toast';
+import { AppModal, IconifyIcon, formatCurrency, showToast } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 const SalaryBreakdownModal = ({
