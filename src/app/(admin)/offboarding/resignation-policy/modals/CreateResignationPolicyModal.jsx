@@ -3,11 +3,12 @@
 import React, { useMemo, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
+  zodResolver,
+  applyServerErrors,
   RHFDropdown,
   RHFTextInput,
   RHFNumberInput,
@@ -17,7 +18,6 @@ import {
 import { resignationPolicyApi } from '../utils/resignationPolicyApi';
 import { resignationPolicySchema } from '../schemas/resignationPolicySchema';
 import { RESIGNATION_POLICY_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
 
 export default function CreateResignationPolicyModal({
   show,

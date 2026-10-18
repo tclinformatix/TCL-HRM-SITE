@@ -90,10 +90,16 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
           label: 'Created By HR',
           value: details?.created_by_hr ? 'Yes' : 'No',
         },
-        {
-          label: 'Remarks',
-          value: details?.remarks || 'No remarks provided.',
-        },
+        ...(details?.remarks
+          ? [
+              {
+                label: 'Remarks',
+                value: details.remarks,
+                type: 'textBlock',
+                xl: 12,
+              },
+            ]
+          : []),
       ],
     },
     {

@@ -3,20 +3,20 @@
 import React, { useEffect, useMemo } from 'react';
 import { Row, Col, Badge } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { CrudModal } from '@/components/crud/CrudModal';
-import { zodResolver } from '@/core';
-import StatusBadge from '@/components/ui/StatusBadge';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
+  CrudModal,
+  zodResolver,
+  StatusBadge,
+  IconifyIcon,
   RHFDropdown,
   RHFPercentInput,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFTextarea,
-} from '@/components/form/rhf';
+  formatCurrency,
+} from '@/core';
 import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
 import { editSalaryIncrementSchema } from '../schemas/salaryIncrementSchema';
-import { formatCurrency } from '@/utils/numberFormatter';
 
 export default function EditSalaryIncrementModal({
   show,

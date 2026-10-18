@@ -170,11 +170,16 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG = {
             value: record?.effective_to ? formatDateText(record.effective_to) : 'Ongoing duration',
             xl: 6,
           },
-          {
-            label: 'Request Remarks / Rationale',
-            value: record?.remarks || 'No remarks provided.',
-            xl: 12,
-          },
+          ...(record?.remarks
+            ? [
+                {
+                  label: 'Request Remarks / Rationale',
+                  value: record.remarks,
+                  type: 'textBlock',
+                  xl: 12,
+                },
+              ]
+            : []),
         ],
       },
     ];

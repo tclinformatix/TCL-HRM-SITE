@@ -18,8 +18,6 @@ import {
 } from '@/core';
 import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
 import { createSalaryIncrementSchema } from '../schemas/salaryIncrementSchema';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { showToast } from '@/utils/toast';
 
 export default function CreateSalaryIncrementModal({
   show,

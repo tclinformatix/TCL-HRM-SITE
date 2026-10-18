@@ -113,9 +113,9 @@ export const buildMyResignationDetailsSections = (details = {}) => {
     fields: [
       {
         label: 'Reason Details',
-        value: details?.reason_details,
+        value: details?.reason_details || null,
         type: 'textBlock',
-        placeholder: 'No detailed reason statement provided.',
+        hidden: !details?.reason_details,
         xl: 12,
         lg: 12,
         md: 12,
@@ -123,9 +123,9 @@ export const buildMyResignationDetailsSections = (details = {}) => {
       },
       {
         label: 'Employee Comments',
-        value: details?.employee_comments,
+        value: details?.employee_comments || null,
         type: 'textBlock',
-        placeholder: 'No remarks provided.',
+        hidden: !details?.employee_comments,
         xl: 12,
         lg: 12,
         md: 12,
@@ -133,11 +133,11 @@ export const buildMyResignationDetailsSections = (details = {}) => {
       },
       {
         label: 'Attached Resignation Letter',
-        value: details?.resignation_letter,
+        value: details?.resignation_letter || null,
         type: 'download',
         fileName: `resignation_letter_${employeeId || details?.id || 'document'}.pdf`,
         buttonLabel: 'Download Resignation Letter',
-        placeholder: 'No document attached',
+        hidden: !details?.resignation_letter,
         xl: 12,
         lg: 12,
         md: 12,

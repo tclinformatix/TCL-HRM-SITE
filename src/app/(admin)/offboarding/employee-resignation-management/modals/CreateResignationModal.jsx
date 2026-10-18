@@ -154,7 +154,7 @@ export default function CreateResignationModal({
     if (values.employee_comments?.trim()) {
       data.append('employee_comments', values.employee_comments.trim());
     }
-    if (values.resignation_letter) {
+    if (values.resignation_letter instanceof File) {
       data.append('resignation_letter', values.resignation_letter);
     }
 

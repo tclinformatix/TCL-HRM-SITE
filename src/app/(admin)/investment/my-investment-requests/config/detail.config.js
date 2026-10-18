@@ -48,12 +48,15 @@ export const buildMyInvestmentRequestDetailsSections = (details = {}) => {
         value: details?.investment_date,
         type: 'date',
       },
-      {
-        label: 'Maturity Date',
-        value: details?.maturity_date,
-        type: 'date',
-        placeholder: 'Not Specified',
-      },
+      ...(details?.maturity_date
+        ? [
+            {
+              label: 'Maturity Date',
+              value: details.maturity_date,
+              type: 'date',
+            },
+          ]
+        : []),
       {
         label: 'Declaration Date',
         value: details?.declaration_date,

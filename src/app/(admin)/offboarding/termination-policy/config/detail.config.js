@@ -56,7 +56,6 @@ export const buildTerminationPolicyDetailsSections = (details = {}) => {
         },
       ],
     },
-
     // 2. Policy Notes & Guidelines
     {
       title: 'Policy Notes & Guidelines',
@@ -66,9 +65,8 @@ export const buildTerminationPolicyDetailsSections = (details = {}) => {
       fields: [
         {
           label: 'Policy Description',
-          value: details?.description,
+          value: details?.description?.trim() || null,
           type: 'textBlock',
-          placeholder: 'No special notes or terms specified for this termination policy.',
           xl: 12,
           lg: 12,
           md: 12,

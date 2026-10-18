@@ -145,7 +145,6 @@ export const buildTerminationDetailsSections = (details = {}) => {
         },
       ],
     },
-
     // 4. Statement, Comments & Attached Documents Card
     {
       title: 'Statement, Comments & Documents',
@@ -155,9 +154,9 @@ export const buildTerminationDetailsSections = (details = {}) => {
       fields: [
         {
           label: 'Reason Details',
-          value: details?.reason_details,
+          value: details?.reason_details || null,
           type: 'textBlock',
-          placeholder: 'No detailed reason statement provided.',
+          hidden: !details?.reason_details,
           xl: 12,
           lg: 12,
           md: 12,
@@ -165,9 +164,9 @@ export const buildTerminationDetailsSections = (details = {}) => {
         },
         {
           label: 'Employee Comments',
-          value: details?.employee_comments,
+          value: details?.employee_comments || null,
           type: 'textBlock',
-          placeholder: 'No employee remarks provided.',
+          hidden: !details?.employee_comments,
           xl: 12,
           lg: 12,
           md: 12,
@@ -175,22 +174,22 @@ export const buildTerminationDetailsSections = (details = {}) => {
         },
         {
           label: 'Termination Letter',
-          value: details?.termination_letter,
+          value: details?.termination_letter || null,
           type: 'download',
           fileName: `termination_letter_${employeeId || details?.id || 'document'}.pdf`,
           buttonLabel: 'Download Termination Letter',
-          placeholder: 'No letter attached',
+          hidden: !details?.termination_letter,
           xl: 6,
           lg: 6,
           md: 12,
         },
         {
           label: 'Supporting Documents',
-          value: details?.supporting_documents,
+          value: details?.supporting_documents || null,
           type: 'download',
           fileName: `supporting_docs_${employeeId || details?.id || 'document'}.pdf`,
           buttonLabel: 'Download Supporting Documents',
-          placeholder: 'No documents attached',
+          hidden: !details?.supporting_documents,
           xl: 6,
           lg: 6,
           md: 12,
@@ -198,6 +197,8 @@ export const buildTerminationDetailsSections = (details = {}) => {
       ],
     },
   ];
+
+  return sections;
 };
 
 /**

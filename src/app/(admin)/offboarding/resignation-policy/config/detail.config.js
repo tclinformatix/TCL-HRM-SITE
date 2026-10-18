@@ -56,7 +56,6 @@ export const buildResignationPolicyDetailsSections = (details = {}) => {
         },
       ],
     },
-
     // 2. Policy Notes & Guidelines
     {
       title: 'Policy Notes & Guidelines',
@@ -66,9 +65,8 @@ export const buildResignationPolicyDetailsSections = (details = {}) => {
       fields: [
         {
           label: 'Policy Description',
-          value: details?.description,
+          value: details?.description?.trim() || null,
           type: 'textBlock',
-          placeholder: 'No special notes or terms specified for this notice period policy.',
           xl: 12,
           lg: 12,
           md: 12,
