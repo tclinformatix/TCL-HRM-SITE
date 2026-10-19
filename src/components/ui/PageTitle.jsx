@@ -47,15 +47,10 @@ const PageTitle = ({
   }, [title, subtitle]);
 
   const isHeader = Boolean(leading || titleExtra || subtitle || actions);
-
-  // If there are no custom header slots (leading/actions/subtitle/titleExtra) and showHeading is false,
-  // do not render the redundant in-page heading box since the title is now in the sticky topbar.
-  if (!isHeader && !showHeading) {
-    return null;
-  }
+  const isMobileOnly = !isHeader && !showHeading;
 
   return (
-    <Row>
+    <Row className={isMobileOnly ? 'd-md-none' : ''}>
       <Col xs={12}>
         {isHeader ? (
           <div className="page-title-box align-items-start">
@@ -75,9 +70,9 @@ const PageTitle = ({
             )}
           </div>
         ) : (
-          <div className="page-title-box">
+          <div className="page-title-box py-2">
             <div className="page-title-heading">
-              <h4 className="mb-0 fw-semibold">{title}</h4>
+              <h5 className="mb-0 fw-semibold fs-16">{title}</h5>
               <GuideButton guideKey={guideKey} />
             </div>
           </div>

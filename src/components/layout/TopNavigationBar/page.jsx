@@ -31,12 +31,8 @@ const page = () => {
             </div>
             <div className="d-flex align-items-center gap-1 flex-shrink-0">
               <PageSearch />
-              <div className="d-none d-sm-flex align-items-center">
-                <NexoraAIButton />
-              </div>
-              <div className="d-none d-sm-flex align-items-center">
-                <ThemeModeToggle />
-              </div>
+              <NexoraAIButton />
+              <ThemeModeToggle />
               <Notifications />
               <SettingsLink />
               <ProfileDropdown />

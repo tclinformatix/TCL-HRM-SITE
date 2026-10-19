@@ -63,7 +63,7 @@ const TableSearch = React.forwardRef(({
           height: '100%',
           lineHeight: 1,
           boxSizing: 'border-box',
-          fontSize: isSm ? '12.5px' : isLg ? '14px' : '13px',
+          fontSize: isSm ? '11.5px' : isLg ? '14px' : undefined,
         }}
       />
       {value && (

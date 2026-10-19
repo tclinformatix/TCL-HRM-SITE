@@ -86,6 +86,12 @@ $value in $theme-colors {
   padding: 0 12px;
   height: 38px;
 
+  @media (max-width: 575.98px) {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 10px !important;
+  }
+
   [data-bs-theme="dark"] & {
     border-color: #2e343b;
     background-color: #15191c;
@@ -107,6 +113,11 @@ $value in $theme-colors {
     margin-right: 8px;
     flex-shrink: 0;
 
+    @media (max-width: 575.98px) {
+      font-size: 14px !important;
+      margin-right: 6px !important;
+    }
+
     [data-bs-theme="dark"] & {
       color: #94a3b8;
     }
@@ -123,9 +134,17 @@ $value in $theme-colors {
     font-size: 0.8125rem;
     color: var(--bs-body-color);
 
+    @media (max-width: 575.98px) {
+      font-size: 0.75rem !important; // Decreased from 13px to 12px for mobile screens
+    }
+
     &::placeholder {
       color: #64748b;
       opacity: 0.85;
+
+      @media (max-width: 575.98px) {
+        font-size: 0.75rem !important;
+      }
 
       [data-bs-theme="dark"] & {
         color: #94a3b8;

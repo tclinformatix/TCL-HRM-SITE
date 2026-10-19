@@ -250,13 +250,26 @@ const SlideActionDrawer = ({
 
         /* ── Responsive Styling ── */
         @media (max-width: 768px) {
+          .slide-drawer-wrapper,
+          .slide-dock-capsule,
+          .slide-track-viewport,
+          .slide-dock-trigger,
           .slide-track-content {
-            gap: 0.35rem;
-            padding: 0 0.35rem 0 0;
+            height: 26px !important;
+            min-height: 26px !important;
+          }
+          .slide-track-content {
+            gap: 0.3rem;
+            padding: 0 0.3rem 0 0;
           }
           .slide-dock-trigger {
-            padding: 0 10px;
-            font-size: 11.5px;
+            padding: 0 8px;
+            font-size: 0.72rem;
+            gap: 4px;
+          }
+          .slide-dock-trigger .trigger-icon,
+          .slide-dock-trigger .trigger-arrow {
+            font-size: 12px;
           }
         }
       `}</style>

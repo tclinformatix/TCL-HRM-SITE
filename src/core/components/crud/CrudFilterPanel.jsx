@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Card, CardHeader, CardBody, Row, Col, Collapse } from 'react-bootstrap';
+import { Card, CardHeader, CardBody, Row, Col, Collapse, Modal } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppBadge from '@/components/ui/AppBadge';
 import CompanyFilter from '@/components/ui/CompanyFilter';
@@ -50,6 +50,7 @@ export default function CrudFilterPanel({
       : true;
 
   const [collapsed, setCollapsed] = useState(initialCollapsed);
+  const [showMobileModal, setShowMobileModal] = useState(false);
 
   // Determine company filter visibility (auto-hides when single or 0 company)
   const isCompanyFilterVisible = companyOptions && companyOptions.length > 1;
@@ -97,116 +98,227 @@ export default function CrudFilterPanel({
 
   const isFiveFilterLayout = effectiveTotalCount === 5;
 
+  const renderFilterFields = (isModal = false) => (
+    <Row className={`align-items-end g-2 ${!isModal && isFiveFilterLayout ? 'crud-filter-row-5' : ''}`}>
+      {/* 1. Global Company Selector */}
+      {isCompanyFilterVisible && (
+        <Col xs={12} xl={isModal ? 12 : 3} lg={isModal ? 12 : 3} md={isModal ? 12 : 6}>
+          <CompanyFilter
+            options={companyOptions}
+            value={company}
+            onChange={(e) => onCompanyChange?.(e.target.value)}
+            valueKey="id"
+            labelKey="name"
+            placeholder="Select Company"
+          />
+        </Col>
+      )}
+
+      {/* 2. Registered Filter Keys from moduleConfig */}
+      {filterKeys.map((typeKey) => {
+        const itemConfig = getDropdownConfig(typeKey) || {};
+        const queryKey = itemConfig.queryParamKey || typeKey;
+        const currentValue = filterValues[queryKey] || filterValues[typeKey] || '';
+
+        return (
+          <Col key={typeKey} xs={12} xl={isModal ? 12 : 3} lg={isModal ? 12 : 3} md={isModal ? 12 : 6}>
+            <GlobalDropdown
+              type={typeKey}
+              utilsApi={utilsApi}
+              companyId={company}
+              value={currentValue}
+              onChange={(newVal) => onFilterChange?.(queryKey, newVal)}
+              label={itemConfig.label}
+              placeholder={getFilterPlaceholder(itemConfig, typeKey)}
+              isClearable
+              disabled={Boolean(itemConfig.requiresCompany) && !company}
+            />
+          </Col>
+        );
+      })}
+
+      {/* 3. Extra Custom Filters */}
+      {extraFilterNodes.map((child, idx) => {
+        if (!React.isValidElement(child)) return child;
+        const isCol =
+          child.type === Col ||
+          (typeof child.props?.className === 'string' &&
+            child.props.className.includes('col'));
+
+        if (isCol) return child;
+
+        return (
+          <Col key={`extra-filter-${idx}`} xs={12} xl={isModal ? 12 : 3} lg={isModal ? 12 : 3} md={isModal ? 12 : 6}>
+            {child}
+          </Col>
+        );
+      })}
+    </Row>
+  );
+
   return (
-    <Card className="mb-3 border">
-      <CardHeader
-        className="py-2 border-bottom cursor-pointer select-none"
-        onClick={() => setCollapsed((prev) => !prev)}
-      >
-        <div className="d-flex align-items-center justify-content-between gap-2">
-          <div className="d-flex align-items-center gap-2">
-            <IconifyIcon icon="solar:filter-broken" className="fs-16 text-primary" />
+    <>
+      {/* Desktop View: Collapsible Card (>= md) */}
+      <Card className="mb-3 border d-none d-md-block">
+        <CardHeader
+          className="py-2 border-bottom cursor-pointer select-none"
+          onClick={() => setCollapsed((prev) => !prev)}
+        >
+          <div className="d-flex align-items-center justify-content-between gap-2">
+            <div className="d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:filter-broken" className="fs-16 text-primary" />
+              <span className="fw-medium">Filters</span>
+              {appliedFilters.length > 0 && (
+                <AppBadge variant="primary" size="sm" pill>
+                  {appliedFilters.length} active
+                </AppBadge>
+              )}
+            </div>
+
+            <div className="d-flex align-items-center gap-2">
+              {/* Show active filter badges when collapsed */}
+              {collapsed && appliedFilters.length > 0 && (
+                <div className="d-flex align-items-center gap-1 flex-wrap">
+                  {appliedFilters.map((f) => (
+                    <AppBadge
+                      key={f.key}
+                      variant="secondary"
+                      size="sm"
+                      className="py-1 px-2 d-inline-flex align-items-center gap-1"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <span>
+                        {f.label}: {f.value}
+                      </span>
+                      <IconifyIcon
+                        icon="solar:close-circle-bold"
+                        className="fs-14 text-secondary cursor-pointer"
+                        onClick={() => onFilterChange?.(f.key, '')}
+                      />
+                    </AppBadge>
+                  ))}
+                </div>
+              )}
+              <IconifyIcon
+                icon={collapsed ? 'solar:alt-arrow-down-broken' : 'solar:alt-arrow-up-broken'}
+                className="fs-16 text-muted"
+              />
+            </div>
+          </div>
+        </CardHeader>
+
+        <Collapse in={!collapsed}>
+          <div>
+            <CardBody className="p-3">
+              {renderFilterFields(false)}
+            </CardBody>
+          </div>
+        </Collapse>
+      </Card>
+
+      {/* Mobile View: Compact Trigger Bar + Modal (< md) */}
+      <div className="d-md-none mb-1">
+        <div
+          className="d-flex align-items-center justify-content-between gap-1 py-0.5 px-2 bg-light-subtle border rounded-pill"
+          style={{ minHeight: '26px' }}
+        >
+          <button
+            type="button"
+            className="btn btn-xs btn-outline-secondary d-inline-flex align-items-center gap-1 rounded-pill py-0 px-2"
+            style={{ height: '22px', fontSize: '0.7rem', minHeight: '22px' }}
+            onClick={() => setShowMobileModal(true)}
+          >
+            <IconifyIcon icon="solar:filter-broken" className="text-primary" style={{ fontSize: '11px' }} />
             <span className="fw-medium">Filters</span>
             {appliedFilters.length > 0 && (
-              <AppBadge variant="primary" size="sm" pill>
-                {appliedFilters.length} active
+              <AppBadge variant="primary" size="sm" pill className="py-0 px-1" style={{ fontSize: '9.5px', lineHeight: '1.2' }}>
+                {appliedFilters.length}
               </AppBadge>
             )}
-          </div>
+          </button>
 
-          <div className="d-flex align-items-center gap-2">
-            {/* Show active filter badges when collapsed */}
-            {collapsed && appliedFilters.length > 0 && (
-              <div className="d-flex align-items-center gap-1 flex-wrap">
-                {appliedFilters.map((f) => (
-                  <AppBadge
-                    key={f.key}
-                    variant="secondary"
-                    size="sm"
-                    className="py-1 px-2 d-inline-flex align-items-center gap-1"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <span>
-                      {f.label}: {f.value}
-                    </span>
-                    <IconifyIcon
-                      icon="solar:close-circle-bold"
-                      className="fs-14 text-secondary cursor-pointer"
-                      onClick={() => onFilterChange?.(f.key, '')}
-                    />
-                  </AppBadge>
-                ))}
-              </div>
-            )}
-            <IconifyIcon
-              icon={collapsed ? 'solar:alt-arrow-down-broken' : 'solar:alt-arrow-up-broken'}
-              className="fs-16 text-muted"
-            />
-          </div>
-        </div>
-      </CardHeader>
-
-      <Collapse in={!collapsed}>
-        <div>
-          <CardBody className="p-3">
-            <Row className={`align-items-end g-2 ${isFiveFilterLayout ? 'crud-filter-row-5' : ''}`}>
-              {/* 1. Global Company Selector */}
-              {isCompanyFilterVisible && (
-                <Col xs={12} xl={3} lg={3} md={6}>
-                  <CompanyFilter
-                    options={companyOptions}
-                    value={company}
-                    onChange={(e) => onCompanyChange?.(e.target.value)}
-                    valueKey="id"
-                    labelKey="name"
-                    placeholder="Select Company"
+          {appliedFilters.length > 0 ? (
+            <div className="d-flex align-items-center gap-1 flex-wrap overflow-hidden justify-content-end">
+              {appliedFilters.slice(0, 2).map((f) => (
+                <AppBadge
+                  key={f.key}
+                  variant="secondary"
+                  size="sm"
+                  className="py-0 px-1.5 d-inline-flex align-items-center gap-1"
+                  style={{ fontSize: '10px', height: '18px' }}
+                >
+                  <span className="text-truncate" style={{ maxWidth: '75px' }}>
+                    {f.label}: {f.value}
+                  </span>
+                  <IconifyIcon
+                    icon="solar:close-circle-bold"
+                    className="text-secondary cursor-pointer"
+                    style={{ fontSize: '10px' }}
+                    onClick={() => onFilterChange?.(f.key, '')}
                   />
-                </Col>
+                </AppBadge>
+              ))}
+              {appliedFilters.length > 2 && (
+                <span className="text-muted" style={{ fontSize: '10px' }}>+{appliedFilters.length - 2}</span>
               )}
-
-              {/* 2. Registered Filter Keys from moduleConfig */}
-              {filterKeys.map((typeKey) => {
-                const itemConfig = getDropdownConfig(typeKey) || {};
-                const queryKey = itemConfig.queryParamKey || typeKey;
-                const currentValue = filterValues[queryKey] || filterValues[typeKey] || '';
-
-                return (
-                  <Col key={typeKey} xs={12} xl={3} lg={3} md={6}>
-                    <GlobalDropdown
-                      type={typeKey}
-                      utilsApi={utilsApi}
-                      companyId={company}
-                      value={currentValue}
-                      onChange={(newVal) => onFilterChange?.(queryKey, newVal)}
-                      label={itemConfig.label}
-                      placeholder={getFilterPlaceholder(itemConfig, typeKey)}
-                      isClearable
-                      disabled={Boolean(itemConfig.requiresCompany) && !company}
-                    />
-                  </Col>
-                );
-              })}
-
-              {/* 3. Extra Custom Filters */}
-              {extraFilterNodes.map((child, idx) => {
-                if (!React.isValidElement(child)) return child;
-                const isCol =
-                  child.type === Col ||
-                  (typeof child.props?.className === 'string' &&
-                    child.props.className.includes('col'));
-
-                if (isCol) return child;
-
-                return (
-                  <Col key={`extra-filter-${idx}`} xs={12} xl={3} lg={3} md={6}>
-                    {child}
-                  </Col>
-                );
-              })}
-            </Row>
-          </CardBody>
+            </div>
+          ) : (
+            <span className="text-muted pe-1" style={{ fontSize: '0.68rem' }}>No active filters</span>
+          )}
         </div>
-      </Collapse>
-    </Card>
+
+        {/* Mobile Filter Modal (rendered only when open for SSR portal safety) */}
+        {showMobileModal && (
+          <Modal
+            show={showMobileModal}
+            onHide={() => setShowMobileModal(false)}
+            centered
+            size="sm"
+          >
+            <Modal.Header closeButton className="py-2.5 px-3">
+              <Modal.Title className="fs-15 fw-semibold d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:filter-broken" className="text-primary fs-18" />
+                <span>Filters</span>
+                {appliedFilters.length > 0 && (
+                  <AppBadge variant="primary" size="sm" pill>
+                    {appliedFilters.length} active
+                  </AppBadge>
+                )}
+              </Modal.Title>
+            </Modal.Header>
+            <Modal.Body className="p-3">
+              {renderFilterFields(true)}
+            </Modal.Body>
+            <Modal.Footer className="py-2 px-3 d-flex justify-content-between align-items-center">
+              {appliedFilters.length > 0 ? (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-link text-danger p-0 text-decoration-none"
+                  onClick={() => {
+                    filterKeys.forEach((typeKey) => {
+                      const itemConfig = getDropdownConfig(typeKey) || {};
+                      const queryKey = itemConfig.queryParamKey || typeKey;
+                      onFilterChange?.(queryKey, '');
+                    });
+                    if (isCompanyFilterVisible && company) {
+                      onCompanyChange?.('');
+                    }
+                  }}
+                >
+                  Clear all
+                </button>
+              ) : <div />}
+              <button
+                type="button"
+                className="btn btn-sm btn-primary rounded-pill px-3"
+                onClick={() => setShowMobileModal(false)}
+              >
+                Apply Filters
+              </button>
+            </Modal.Footer>
+          </Modal>
+        )}
+      </div>
+    </>
   );
 }

@@ -207,8 +207,8 @@ export default function CrudListPage({
       />
 
       {/* 3. Action Toolbar Row (Positioned between Filter Panel & Table) */}
-      <Row className="mb-3">
-        <Col xl={12}>
+      <Row className="g-0 mb-1 mb-md-3">
+        <Col xs={12}>
           <CrudHeaderActions
             config={config}
             hasFilters={crud.totalFilterCount > 0}

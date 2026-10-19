@@ -87,7 +87,7 @@ export default function TopbarPageTitle() {
   if (!activeTitle) return null;
 
   return (
-    <div className="d-flex align-items-center gap-1 gap-md-2 ms-1 ms-md-2 min-w-0 flex-grow-1">
+    <div className="d-none d-md-flex align-items-center gap-2 ms-2 min-w-0 flex-grow-1">
       {/* Category / Parent Module (Desktop only) */}
       {parentLabel && (
         <>
@@ -106,7 +106,7 @@ export default function TopbarPageTitle() {
 
       {/* Active Page Title */}
       <span
-        className="fw-semibold text-body-emphasis fs-14 text-truncate"
+        className="fw-semibold text-body-emphasis fs-13 fs-sm-14 text-truncate"
         style={{ maxWidth: 'min(450px, 100%)' }}
         title={activeTitle}
       >

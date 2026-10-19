@@ -76,7 +76,6 @@ export default function CrudHeaderActions({
         <ModelHistoryButton
           show={canAuditViewModel}
           onClick={onOpenHistory}
-          style={{ height: '34px' }}
         >
           Feature Audit History
         </ModelHistoryButton>
@@ -95,7 +94,7 @@ export default function CrudHeaderActions({
   ) : null;
 
   return (
-    <div className={`d-flex flex-row justify-content-end align-items-center gap-2 ${className}`} style={style}>
+    <div className={`d-flex flex-row justify-content-end align-items-center gap-2 crud-mobile-actions ${className}`} style={style}>
       {/* 1. Pre-Actions (e.g. view toggle: board vs table / analytics) */}
       {preActions}
 
@@ -104,7 +103,7 @@ export default function CrudHeaderActions({
         <ResetButton
           onClick={onResetFilters}
           disabled={isResetDisabled}
-          style={{ height: '34px', borderRadius: '50rem' }}
+          pill
         />
       )}
 

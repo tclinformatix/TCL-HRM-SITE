@@ -430,3 +430,57 @@ html[data-bs-theme='dark'] .btn-soft-danger *,
 html[data-bs-theme='dark'] .btn-soft-info * {
     color: inherit !important;
 }
+
+// Compact Mobile Action Buttons (<768px)
+.crud-mobile-actions {
+  @media (max-width: 767.98px) {
+    gap: 0.3rem !important;
+
+    .btn {
+      height: 26px !important;
+      min-height: 26px !important;
+      max-height: 26px !important;
+      padding: 0.15rem 0.5rem !important;
+      padding-left: 0.5rem !important;
+      padding-right: 0.5rem !important;
+      font-size: 0.72rem !important;
+      line-height: 1 !important;
+      border-radius: 50rem !important;
+
+      .fs-16,
+      .fs-18,
+      svg,
+      i,
+      .iconify {
+        font-size: 12px !important;
+        width: 12px !important;
+        height: 12px !important;
+      }
+
+      span {
+        font-size: 0.72rem !important;
+        line-height: 1 !important;
+      }
+    }
+
+    // Scale SlideActionDrawer to 26px on mobile
+    .slide-drawer-wrapper,
+    .slide-dock-capsule,
+    .slide-track-viewport,
+    .slide-dock-trigger {
+      height: 26px !important;
+      min-height: 26px !important;
+      max-height: 26px !important;
+    }
+
+    .slide-dock-trigger {
+      padding: 0 0.5rem !important;
+      font-size: 0.72rem !important;
+
+      .trigger-icon,
+      .trigger-arrow {
+        font-size: 12px !important;
+      }
+    }
+  }
+}
