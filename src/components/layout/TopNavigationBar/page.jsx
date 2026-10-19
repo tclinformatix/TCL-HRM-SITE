@@ -1,5 +1,6 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import LeftSideBarToggle from './components/LeftSideBarToggle';
+import TopbarPageTitle from './components/TopbarPageTitle';
 import ProfileDropdown from './components/ProfileDropdown';
 import Notifications from './components/Notifications';
 import ThemeModeToggle from './components/ThemeModeToggle';
@@ -24,13 +25,18 @@ const page = () => {
       <div className="topbar">
         <Container fluid>
           <div className="navbar-header">
-            <div className="d-flex align-items-center gap-2">
+            <div className="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
               <LeftSideBarToggle />
+              <TopbarPageTitle />
             </div>
-            <div className="d-flex align-items-center gap-1">
+            <div className="d-flex align-items-center gap-1 flex-shrink-0">
               <PageSearch />
-              <NexoraAIButton />
-              <ThemeModeToggle />
+              <div className="d-none d-sm-flex align-items-center">
+                <NexoraAIButton />
+              </div>
+              <div className="d-none d-sm-flex align-items-center">
+                <ThemeModeToggle />
+              </div>
               <Notifications />
               <SettingsLink />
               <ProfileDropdown />

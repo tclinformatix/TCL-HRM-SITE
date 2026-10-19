@@ -95,7 +95,7 @@ export default function CrudHeaderActions({
   ) : null;
 
   return (
-    <div className={`d-flex flex-row flex-wrap justify-content-end align-items-center gap-2 ${className}`} style={style}>
+    <div className={`d-flex flex-row justify-content-end align-items-center gap-2 ${className}`} style={style}>
       {/* 1. Pre-Actions (e.g. view toggle: board vs table / analytics) */}
       {preActions}
 
@@ -125,7 +125,8 @@ export default function CrudHeaderActions({
           onClick={onCreateClick}
           icon="solar:add-circle-broken"
         >
-          {effectiveCreateLabel}
+          <span className="d-inline d-sm-none">Create</span>
+          <span className="d-none d-sm-inline">{effectiveCreateLabel}</span>
         </AppButton>
       )}
     </div>

@@ -16,7 +16,8 @@ const ModelHistoryButton = ({ onClick, show = true, children, pill = true, ...pr
       pill={pill}
       {...props}
     >
-      {children || 'Feature Audit History'}
+      <span className="d-inline d-sm-none">History</span>
+      <span className="d-none d-sm-inline">{children || 'Feature Audit History'}</span>
     </AppButton>
   )
 }

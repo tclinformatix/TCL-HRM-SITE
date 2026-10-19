@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useEffect } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import GuideButton from '@/guidance/components/GuideButton';
@@ -24,6 +26,7 @@ const PageTitle = ({
   titleExtra = null,
   subtitle = null,
   actions = null,
+  showHeading = false,
   guideKey,
 }) => {
   useEffect(() => {
@@ -32,16 +35,24 @@ const PageTitle = ({
       if (typeof window !== 'undefined') {
         window.__customTitle = expectedTitle;
         document.title = expectedTitle;
+        window.dispatchEvent(new CustomEvent('page-title-update', { detail: { title, subtitle } }));
       }
       return () => {
         if (typeof window !== 'undefined') {
           window.__customTitle = null;
+          window.dispatchEvent(new CustomEvent('page-title-update', { detail: { title: null, subtitle: null } }));
         }
       };
     }
-  }, [title]);
+  }, [title, subtitle]);
 
   const isHeader = Boolean(leading || titleExtra || subtitle || actions);
+
+  // If there are no custom header slots (leading/actions/subtitle/titleExtra) and showHeading is false,
+  // do not render the redundant in-page heading box since the title is now in the sticky topbar.
+  if (!isHeader && !showHeading) {
+    return null;
+  }
 
   return (
     <Row>
