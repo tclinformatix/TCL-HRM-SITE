@@ -299,8 +299,8 @@ const SmartTableSection = ({
       </div>
 
       {pagination && !tableLoading && data.length > 0 && (
-        <div className={`mt-2 pt-2 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2 ${viewportLocked ? 'smart-table-pagination-row' : ''}`.trim()} {...subAnchor(guideId, 'pagination')}>
-          <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
+        <div className={`mt-1 pt-1 mt-sm-2 pt-sm-2 d-flex align-items-center justify-content-between flex-wrap flex-sm-nowrap gap-2 ${viewportLocked ? 'smart-table-pagination-row' : ''}`.trim()} {...subAnchor(guideId, 'pagination')}>
+          <div className="d-none d-sm-inline-flex bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 align-items-center gap-1">
             <span>Page</span>
             <span className="fw-semibold text-primary font-monospace">{pagination?.currentPage ?? pagination?.current_page ?? 1}</span>
             <span className="text-muted">of</span>
