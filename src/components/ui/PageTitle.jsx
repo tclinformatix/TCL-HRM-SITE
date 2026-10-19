@@ -50,35 +50,42 @@ const PageTitle = ({
   const isMobileOnly = !isHeader && !showHeading;
 
   return (
-    <Row className={isMobileOnly ? 'd-md-none' : ''}>
-      <Col xs={12}>
-        {isHeader ? (
-          <div className="page-title-box align-items-start">
-            <div className="d-flex align-items-start gap-3 min-w-0" style={{ flex: '1 1 280px' }}>
-              {leading && <div className="flex-shrink-0">{leading}</div>}
-              <div className="min-w-0 flex-grow-1">
-                <div className="d-flex align-items-center flex-wrap gap-2">
-                  <h4 className="mb-0 fw-semibold text-break">{title}</h4>
-                  <GuideButton guideKey={guideKey} />
-                  {titleExtra}
+    <>
+      <Row className={isMobileOnly ? 'd-md-none' : ''}>
+        <Col xs={12}>
+          {isHeader ? (
+            <div className="page-title-box align-items-start">
+              <div className="d-flex align-items-start gap-3 min-w-0" style={{ flex: '1 1 280px' }}>
+                {leading && <div className="flex-shrink-0">{leading}</div>}
+                <div className="min-w-0 flex-grow-1">
+                  <div className="d-flex align-items-center flex-wrap gap-2">
+                    <h4 className="mb-0 fw-semibold text-break">{title}</h4>
+                    <GuideButton guideKey={guideKey} />
+                    {titleExtra}
+                  </div>
+                  {subtitle && <div className="text-muted fs-13 mt-1">{subtitle}</div>}
                 </div>
-                {subtitle && <div className="text-muted fs-13 mt-1">{subtitle}</div>}
+              </div>
+              {actions && (
+                <div className="d-flex align-items-center flex-wrap gap-2 flex-shrink-1">{actions}</div>
+              )}
+            </div>
+          ) : (
+            <div className="page-title-box py-2">
+              <div className="page-title-heading">
+                <h5 className="mb-0 fw-semibold fs-16">{title}</h5>
+                <GuideButton guideKey={guideKey} />
               </div>
             </div>
-            {actions && (
-              <div className="d-flex align-items-center flex-wrap gap-2 flex-shrink-1">{actions}</div>
-            )}
-          </div>
-        ) : (
-          <div className="page-title-box py-2">
-            <div className="page-title-heading">
-              <h5 className="mb-0 fw-semibold fs-16">{title}</h5>
-              <GuideButton guideKey={guideKey} />
-            </div>
-          </div>
-        )}
-      </Col>
-    </Row>
+          )}
+        </Col>
+      </Row>
+
+      {/* When title is in the topbar on desktop, maintain a clean 34px gap from the topbar */}
+      {isMobileOnly && (
+        <div className="d-none d-md-block" style={{ height: '34px' }} aria-hidden="true" />
+      )}
+    </>
   );
 };
 export default PageTitle;
