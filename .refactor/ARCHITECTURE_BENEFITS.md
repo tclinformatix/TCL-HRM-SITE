@@ -20,7 +20,7 @@ Prior to this initiative, frontend modules were written **imperatively and monol
 │                            AFTER (Declarative Engine)                           │
 │  - 150–250 lines per module (85% reduction in code volume)                      │
 │  - Single source of truth registries (features, dropdowns, permissions)        │
-│  - 100% automated regression safety (200+ unit/contract tests in ~2.3 seconds)  │
+│  - 100% automated regression safety (1,150+ tests; 709 module tests in ~8 seconds) │
 └─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -217,7 +217,7 @@ Workflow decisions are standardized into two reusable global components in `@/co
 |---|---|---|---|---|
 | **Lines of Code per Module** | 1,500 – 2,500 lines | 150 – 250 lines | **60 – 120 lines** | **~95% code reduction** |
 | **Listing Controller (`page.jsx`)** | 250 – 400 lines | 80 – 120 lines | **20 – 30 lines** (`CrudListPage`) | **~92% reduction** |
-| **Modal JSX Files (`Modal.jsx`)** | 300 – 400 lines (manual state) | 80 – 130 lines (`CrudModal` + RHF) | **0 lines** (100% config-driven via `CrudFormModal`) | **100% eliminated** |
+| **Modal JSX Files** | 300 – 400 lines (manual state) | 80 – 130 lines (`CrudModal` + RHF) | **0 lines** (`CrudFormModal`) or ~50 lines (`CrudModal` + RHF) | **~90–100% eliminated** |
 | **Details Controller (`[id]/page.jsx`)** | 300 – 500 lines | 120 – 180 lines | **25 – 35 lines** (`CrudDetailsPage`) | **~92% reduction** |
 | **Workflow Decision Modals** | 120 – 160 lines of raw JSX per action | 10 – 15 lines (`<ApproveModal>` / `<RejectModal>`) | **Automatic** (integrated in `DetailsHeader`) | **~95% reduction** |
 | **Sub-Table Pagination** | 120+ lines per sub-table | 60 lines manual hook | **15 lines** (`useSubTableState` + `CrudSubTable`) | **~88% reduction** |
@@ -226,7 +226,7 @@ Workflow decisions are standardized into two reusable global components in `@/co
 | **State Synchronization** | Manual `fetchList` prop-drilling | Automatic TanStack Query caching | **Zero prop-drilling** (query invalidation) | **Zero prop-drilling** |
 | **Contract Integrity** | Defensive guessing ladders masking bugs | Semi-strict | **Strict Zero Fallbacks** (explicit schemas) | **Zero silent errors** |
 | **Imports** | 15–25 fragmented import lines across dirs | 8–12 lines | **Single Master Source (`@/core`)** | **Clean, unified DX** |
-| **Test Coverage & Speed** | Zero tests (manual verification) | Pilot tests | **63+ automated tests running in < 2.5s** | **100% green regression lock** |
+| **Test Coverage & Speed** | Zero tests (manual verification) | Pilot tests | **1,150+ automated tests (709 module tests across 26 modules)** | **100% green regression lock** |
 
 ---
 

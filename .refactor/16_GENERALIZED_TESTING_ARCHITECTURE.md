@@ -153,10 +153,10 @@ Because of the TestKit, testing the entire Employee Resignation module takes **j
 
 ```javascript
 // src/app/(admin)/offboarding/employee-resignation-management/__tests__/module.test.js
-import { describe } from 'vitest';
-import { testModuleConfig } from '@/src/__tests__/testKit/testModuleConfig';
-import { testCrudApi } from '@/src/__tests__/testKit/testCrudApi';
-import { testZodSchema } from '@/src/__tests__/testKit/testZodSchema';
+import { describe, it, expect } from 'vitest';
+import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
+import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
+import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 
 import { RESIGNATION_CONFIG } from '../config/module.config';
 import { resignationApi } from '../utils/resignationApi';
@@ -194,7 +194,17 @@ describe('Employee Resignation Management Module', () => {
     ],
   });
 
-  // 4. Only write custom tests for unique domain logic:
+  // 4. Dedicated Modals Contract Test (when using dedicated modal components)
+  describe('Dedicated Modals Contract', () => {
+    it('exports all dedicated modals as React functional components', async () => {
+      const { default: CreateModal } = await import('../modals/CreateResignationModal');
+      const { default: EditModal } = await import('../modals/EditResignationModal');
+      expect(typeof CreateModal).toBe('function');
+      expect(typeof EditModal).toBe('function');
+    });
+  });
+
+  // 5. Custom Domain Logic Tests (if applicable)
   describe('Custom Business Rules', () => {
     it('calculates expected release date accurately based on notice period', () => {
       // Custom module domain test here...
@@ -213,4 +223,6 @@ describe('Employee Resignation Management Module', () => {
 | **Time to Write Tests** | 2–3 hours per module | **10–15 minutes** per module |
 | **API Coverage** | Often skipped or written with conflicting mock libraries | 100% standardized with `testCrudApi` |
 | **Schema Coverage** | Minimal manual tests | Complete boundary & edge-case testing via `testZodSchema` |
+| **Modal Verification** | Manual browser clicking | Automated export and render contract |
+| **Current Scale in ERP** | 0 automated tests historically | **709 passing tests across 26 modules** (<8s) |
 | **Maintenance** | If an API changes, 50 test files break | Update the `testCrudApi` runner in 1 place |

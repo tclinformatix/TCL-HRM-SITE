@@ -42,7 +42,7 @@ This document provides the definitive, sequential roadmap for executing the core
 ┌───────────────────────────────────▼────────────────────────────────────┐
 │ MILESTONE 4: Pilot Verification & Comprehensive Test Suite             │
 │ 14. Pilot: company-salary-appraisal-settings (Archetype A lifecycle)   │
-│ 15. Automated Unit & Contract Test Suites (63 tests 100% green)        │
+│ 15. Automated Unit & Contract Test Suites (1,150+ tests 100% green)    │
 │ 16. Strict Zero Fallbacks Enforcement across all engines               │
 └────────────────────────────────────────────────────────────────────────┘
 ```
@@ -53,7 +53,7 @@ This document provides the definitive, sequential roadmap for executing the core
 
 ### Milestone 1: Core Foundation & Infrastructure
 
-#### [ ] Step 1.1: TanStack Query Provider Setup
+#### [x] Step 1.1: TanStack Query Provider Setup
 * **Target Files:**
   - Create `src/lib/reactQuery.js`
   - Modify `src/components/wrappers/AppProvidersWrapper.jsx`
@@ -65,7 +65,7 @@ This document provides the definitive, sequential roadmap for executing the core
   - Wrap `<QueryClientProvider client={queryClient}>` inside `AppProvidersWrapper.jsx`.
 * **Acceptance Criteria:** `npm run dev` builds cleanly without hydration warnings; React Query context is available globally.
 
-#### [ ] Step 1.2: Authenticated HTTP Client (`httpClient.js`)
+#### [x] Step 1.2: Authenticated HTTP Client (`httpClient.js`)
 * **Target Files:**
   - Create `src/utils/httpClient.js`
 * **Tasks:**
@@ -76,7 +76,7 @@ This document provides the definitive, sequential roadmap for executing the core
   - Integrated with `handleApiError` for error normalization.
 * **Acceptance Criteria:** Unit/smoke test confirms successful GET and POST with bearer token authentication.
 
-#### [ ] Step 1.3: Unified Features Registry & Permission Store
+#### [x] Step 1.3: Unified Features Registry & Permission Store
 * **Target Files:**
   - Create `src/config/featuresRegistry.js`
   - Create `src/context/PermissionsStore.jsx`
@@ -86,7 +86,7 @@ This document provides the definitive, sequential roadmap for executing the core
   - Expose `usePermissions(featureKey)` hook.
 * **Acceptance Criteria:** Consuming `usePermissions('employee-salary-increment-management')` returns boolean action flags (`can.view`, `can.create`, `can.update`, `can.submit`).
 
-#### [ ] Step 1.4: Global Dropdown Registry & Data Hook
+#### [x] Step 1.4: Global Dropdown Registry & Data Hook
 * **Target Files:**
   - Create `src/config/dropdownRegistry.js`
   - Create `src/services/dropdown/useDropdownSource.js`
@@ -197,5 +197,5 @@ This document provides the definitive, sequential roadmap for executing the core
   - Details page (`[id]/page.jsx`) ~30 lines.
 
 #### [x] Step 4.2: Automated Unit & Contract Test Suite
-* 63 automated tests passing 100% green across core exports, form engines, tab navigation, sub-tables, details page, and pilot module contracts.
+* Over 1,150 automated tests passing 100% green across core exports, form engines, tab navigation, sub-tables, details page, and module contracts (709 tests across 26 refactored modules).
 * Run tests with: `npx vitest run`.

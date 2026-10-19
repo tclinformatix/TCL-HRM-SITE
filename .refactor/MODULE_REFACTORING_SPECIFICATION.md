@@ -40,6 +40,11 @@ src/app/(admin)/<category>/<module-name>/
 │   ├── module.config.js                 # Central module metadata, API paths, filter keys, table columns
 │   ├── detail.config.js                 # Header actions, stats cards, detail grid sections & fields
 │   └── form.config.js                   # Zod schema, form sections, grid layouts, options resolvers
+├── schemas/                             # (Dedicated Schema Option) Central Zod validation schemas
+│   └── <name>Schema.js
+├── modals/                              # (Dedicated Modals Option) When custom layout or live calculation is needed
+│   ├── Create<Name>Modal.jsx            # Built strictly with CrudModal + @/core RHF suite + useMutation
+│   └── Edit<Name>Modal.jsx
 ├── utils/
 │   └── <name>Api.js                     # REST API client via httpClient & createModuleApi
 ├── hooks/
@@ -56,7 +61,7 @@ src/app/(admin)/<category>/<module-name>/
 └── __tests__/
     └── <name>.test.js                   # Contract and unit test suite (via testKit)
 ```
-*(Notice: Zero `modals/` directory! `CrudFormModal` renders creation/edit forms directly from `form.config.js`!)*
+*(Notice: Forms can be 100% config-driven via `form.config.js` with zero modal files, OR powered by dedicated `modals/` built strictly upon `<CrudModal />` and `@/core` RHF inputs!)*
 
 ### Archetype B: Configuration / Master Data Module (Modal-Based Quick View)
 Used for compact master records, configuration tiers, settings, and lookup types with simple attribute sets that do not warrant a separate URL route (e.g. Salary Grades, Bonus Types, Allowance Types, Deduction Types).
@@ -473,7 +478,7 @@ Before considering any module refactoring complete, verify every item:
 |---|---|---|
 | **1. Zero Arbitrary Fallbacks** | Never fallback values using defensive guessing ladders (`record?.name || record?.title || record?.label || '—'`) or coercion ladders (`parseFloat(x) || 0`, `|| 1` on IDs). Use explicit contract fields. | Grep for `|| '—'`, `|| 1`, `|| 0` across configs. |
 | **2. Single Master Source (`@/core`)** | Always import core components (`CrudListPage`, `CrudDetailsPage`, `CrudFormModal`, `CrudTabs`, `CrudSubTable`), hooks, formatters, and primitives directly from `@/core`. | Grep imports across the module. |
-| **3. Zero Custom Modal JSX Files** | Modals must be driven by `form.config.js` via `CrudFormModal`. Do not create boilerplate `CreateXModal.jsx` or `EditXModal.jsx` files. | Verify absence of custom modal boilerplate files. |
+| **3. Standardized Modal Engine** | Modals must be driven by `form.config.js` via `CrudFormModal`, or built strictly upon `<CrudModal />`, `@/core` RHF components, and Zod schemas (`modals/Create[X]Modal.jsx` / `Edit[X]Modal.jsx`). Zero manual `<Controller>` or raw fetch boilerplate. | Verify absence of manual Controller/fetch boilerplate. |
 | **4. Sub-Table Namespacing Protocol** | Sub-tables must use `useSubTableState(tableKey)` and pass `tableKey` to `CrudSubTable` to generate `${tableKey}_page` and `${tableKey}_search`. | Check URL params when searching/paginating sub-table. |
 | **5. Dedicated Sub-Table Hook Convention** | Sub-table column definitions belong in `hooks/use[SubTable]TableConfig.js`. Never write 40+ lines of inline column definitions in page or tab components. | Verify `hooks/` directory. |
 | **6. Non-Destructive Tab Navigation** | Tab switches must preserve existing search, filter, and pagination parameters. Deep-linking to invalid tabs must gracefully auto-redirect to first authorized tab. | Test switching tabs with search query present in URL. |

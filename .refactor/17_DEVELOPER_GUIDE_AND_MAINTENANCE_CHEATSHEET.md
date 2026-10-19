@@ -15,6 +15,11 @@ src/app/(admin)/[category]/[module-name]/
 │   ├── module.config.js          # 1. Module descriptor (feature keys, API paths, filter keys)
 │   ├── detail.config.js          # 2. Detail descriptor (header metadata, stats, grid sections, actions)
 │   └── form.config.js            # 3. Form descriptor (Zod schema, grid layout, options resolvers)
+├── schemas/                      # 3b. (Alternative/Companion) Dedicated Zod schema definitions
+│   └── [module]Schema.js
+├── modals/                       # (Optional) Dedicated modals if specialized custom layouts are needed
+│   ├── Create[Module]Modal.jsx   # Built strictly with CrudModal + RHF components + useMutation
+│   └── Edit[Module]Modal.jsx
 ├── utils/
 │   └── [module]Api.js            # 4. HTTP API client (via createModuleApi)
 ├── hooks/
@@ -31,7 +36,7 @@ src/app/(admin)/[category]/[module-name]/
 └── __tests__/
     └── [module].test.js          # 10. Declarative tests (crudTestKit)
 ```
-*(Notice: Zero `modals/` folder! Creation and edit modals are rendered automatically by `CrudFormModal` directly from `form.config.js`!)*
+*(Notice: Modals can be rendered 100% config-driven via `form.config.js` with zero modal JSX files, OR via dedicated `modals/` built strictly upon `<CrudModal />` and `@/core` RHF components!)*
 
 ---
 
@@ -43,7 +48,7 @@ src/app/(admin)/[category]/[module-name]/
 | Fragmented imports (`@/components/crud/*`, `@/components/ui/*`, `@/utils/formatDateText`) | Import everything from `@/core` | Master Single Source of Truth; prevents test mock drift and path divergence. |
 | Writing defensive guessing ladders (`record?.name || record?.title || record?.label || '—'`) | Strict explicit property access (`record?.title`) | **Strict Zero Fallbacks:** Prevents silent masking of missing data, schema drift, and API contract bugs. |
 | Writing coercion fallbacks (`parseFloat(val) || 0`, `id || 1`) | Explicit validation and schema definitions | Enforces data integrity and strict types. |
-| Creating custom `Create[X]Modal.jsx` and `Edit[X]Modal.jsx` files | Use `CrudFormModal` driven by `form.config.js` | 100% eliminates repetitive modal boilerplate, state synchronization, and JSX duplication. |
+| Writing raw boilerplate modals with manual `useState` & `<Controller>` | Use `CrudFormModal` (via `form.config.js`) OR `<CrudModal />` with `@/core` RHF inputs | 100% eliminates repetitive modal state synchronization, raw fetch, and Controller boilerplate. |
 | Hardcoding `queryKey: 'my-custom-key'` | Auto-inherited from `defineModuleConfig` | Enforces unique TanStack Query keys across ERP. |
 | Manually writing a `components/*Filters.jsx` file | `filterKeys: ['employee', 'status']` in config | `CrudFilterBar` auto-renders filters, caches, and badges. |
 | Writing inline column definitions inside Details/Tab JSX | Dedicated `hooks/use[SubTable]TableConfig.js` | Keeps view components under 50 lines; separates view layout from column specs. |
@@ -237,7 +242,10 @@ No modal JSX files to touch! Everything is declarative in `config/form.config.js
 
 ## 4. The Canonical Listing Page Template (`page.jsx`)
 
-Keep `page.jsx` strictly under 30 lines:
+Keep `page.jsx` strictly under 30–45 lines. `CrudListPage` supports two canonical modal patterns:
+
+### Option A: 100% Config-Driven Form (`formConfig`)
+Ideal when standard responsive form grids declared in `config/form.config.js` fulfill the module's requirements (zero modal files):
 
 ```jsx
 'use client';
@@ -258,6 +266,42 @@ export default function ModuleListingPage() {
       api={moduleApi}
       tableConfig={tableConfig}
       formConfig={moduleFormConfig}
+    />
+  );
+}
+```
+
+### Option B: Dedicated Modals (`CreateModal` & `EditModal`)
+Ideal when the module features custom multi-column calculations, live tables, or specialized UI requirements (modals powered by `<CrudModal />` and `@/core` inputs):
+
+```jsx
+'use client';
+
+import React from 'react';
+import { useCrudList, CrudListPage } from '@/core';
+import { MODULE_CONFIG } from './config/module.config';
+import { moduleApi } from './utils/moduleApi';
+import { useModuleTableConfig } from './hooks/useModuleTableConfig';
+import CreateModuleModal from './modals/CreateModuleModal';
+import EditModuleModal from './modals/EditModuleModal';
+
+export default function ModuleListingPage() {
+  const crud = useCrudList(MODULE_CONFIG, moduleApi, {
+    recordLabel: (row) => row?.title || 'Record',
+  });
+  const { columns } = useModuleTableConfig();
+
+  return (
+    <CrudListPage
+      config={MODULE_CONFIG}
+      crud={crud}
+      columns={columns}
+      CreateModal={(modalProps) => (
+        <CreateModuleModal {...modalProps} companyId={crud.company} onSuccess={crud.refetch} />
+      )}
+      EditModal={(modalProps) => (
+        <EditModuleModal {...modalProps} onSuccess={crud.refetch} />
+      )}
     />
   );
 }
@@ -350,7 +394,7 @@ When migrating any legacy module:
 - [ ] 6. Create listing table config in `hooks/use[Module]TableConfig.js` with formatters from `@/core`.
 - [ ] 7. (If sub-tables exist): Create `hooks/use[SubTable]TableConfig.js` with namespaced URL protocol.
 - [ ] 8. (If tabs exist): Create `tabs/[tabKey]/` subfolders with archetype hooks and views.
-- [ ] 9. Refactor `page.jsx` using `<CrudListPage />` (~25 lines). Delete legacy `modals/` and `*Filters.jsx` files.
+- [ ] 9. Refactor `page.jsx` using `<CrudListPage />` (~25–35 lines). Delete legacy ad-hoc filters, and wire forms either via declarative `formConfig` or standardized modals in `modals/` built with `<CrudModal />` and `@/core` RHF components.
 - [ ] 10. Refactor `[id]/page.jsx` using `<CrudDetailsPage />` (~30 lines).
 - [ ] 11. Add `__tests__/[module].test.js` using `crudTestKit` and run `npx vitest run`.
 - [ ] 12. Verify page, forms, and actions in browser on localhost:3000.
