@@ -434,9 +434,34 @@ html[data-bs-theme='dark'] .btn-soft-info * {
 // Compact Mobile Action Buttons (<768px)
 .crud-mobile-actions {
   @media (max-width: 767.98px) {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    max-width: 100%;
     gap: 0.3rem !important;
+    padding: 2px 0 !important;
+    justify-content: flex-start !important;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    > *:first-child {
+      margin-left: auto;
+    }
+
+    > * {
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+    }
 
     .btn {
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
       height: 26px !important;
       min-height: 26px !important;
       max-height: 26px !important;

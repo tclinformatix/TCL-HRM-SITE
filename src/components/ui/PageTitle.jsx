@@ -81,9 +81,9 @@ const PageTitle = ({
         </Col>
       </Row>
 
-      {/* When title is in the topbar on desktop, maintain a clean 34px gap from the topbar */}
+      {/* When title is in the topbar on desktop, maintain a clean 18px gap from the topbar */}
       {isMobileOnly && (
-        <div className="d-none d-md-block" style={{ height: '34px' }} aria-hidden="true" />
+        <div className="d-none d-md-block" style={{ height: '18px' }} aria-hidden="true" />
       )}
     </>
   );

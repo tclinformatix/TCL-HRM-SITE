@@ -207,7 +207,7 @@ export default function CrudListPage({
       />
 
       {/* 3. Action Toolbar Row (Positioned between Filter Panel & Table) */}
-      <Row className="g-0 mb-1 mb-md-3">
+      <Row className="g-0 mb-1 mb-md-2">
         <Col xs={12}>
           <CrudHeaderActions
             config={config}

@@ -159,7 +159,7 @@ export default function CrudFilterPanel({
   return (
     <>
       {/* Desktop View: Collapsible Card (>= md) */}
-      <Card className="mb-3 border d-none d-md-block">
+      <Card className="mb-2 border d-none d-md-block">
         <CardHeader
           className="py-2 border-bottom cursor-pointer select-none"
           onClick={() => setCollapsed((prev) => !prev)}

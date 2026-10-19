@@ -1,14 +1,14 @@
 'use client'
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
-import { Button } from 'react-bootstrap'
+import { Button, Modal } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 /**
  * SlideActionDrawer
  * 
  * An ultra-smooth, responsive action dock that expands horizontally from right to left
- * on click. Labeled "More Actions" by default.
+ * on desktop, and opens a clean, focused action modal on mobile to prevent overflow.
  * Designed for secondary actions (Audit History, Sync, Export, etc.), while essential actions
  * like Reset and Create remain directly visible in their proper semantic locations.
  */
@@ -22,9 +22,20 @@ const SlideActionDrawer = ({
   const [isOpen, setIsOpen] = useState(false)
   const [trackWidth, setTrackWidth] = useState(0)
   const [domCount, setDomCount] = useState(null)
+  const [showMobileModal, setShowMobileModal] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
 
   const containerRef = useRef(null)
   const trackRef = useRef(null)
+
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(typeof window !== 'undefined' && window.innerWidth < 768)
+    }
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [])
 
   // Dynamically count valid action children (recursively unwrapping fragments)
   const actionCount = useMemo(() => {
@@ -78,8 +89,12 @@ const SlideActionDrawer = ({
 
   const handleTriggerClick = (e) => {
     e.stopPropagation()
-    measureTrack()
-    setIsOpen((prev) => !prev)
+    if (isMobile) {
+      setShowMobileModal(true)
+    } else {
+      measureTrack()
+      setIsOpen((prev) => !prev)
+    }
   }
 
   // Close when clicking outside
@@ -115,10 +130,12 @@ const SlideActionDrawer = ({
     )
   }
 
+  const isTriggerActive = !isMobile && isOpen
+
   return (
     <div
       ref={containerRef}
-      className={`slide-drawer-wrapper ${isOpen ? 'is-open' : ''} ${className}`}
+      className={`slide-drawer-wrapper ${isTriggerActive ? 'is-open' : ''} ${className}`}
     >
       <style>{`
         .slide-drawer-wrapper {
@@ -252,15 +269,9 @@ const SlideActionDrawer = ({
         @media (max-width: 768px) {
           .slide-drawer-wrapper,
           .slide-dock-capsule,
-          .slide-track-viewport,
-          .slide-dock-trigger,
-          .slide-track-content {
+          .slide-dock-trigger {
             height: 26px !important;
             min-height: 26px !important;
-          }
-          .slide-track-content {
-            gap: 0.3rem;
-            padding: 0 0.3rem 0 0;
           }
           .slide-dock-trigger {
             padding: 0 8px;
@@ -272,50 +283,123 @@ const SlideActionDrawer = ({
             font-size: 12px;
           }
         }
+
+        /* Mobile Action Modal Styling */
+        .mobile-secondary-actions > * {
+          width: 100% !important;
+        }
+        .mobile-secondary-actions .btn {
+          width: 100% !important;
+          height: 38px !important;
+          min-height: 38px !important;
+          font-size: 0.8125rem !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          border-radius: 50rem !important;
+          padding: 0.35rem 1rem !important;
+          gap: 6px !important;
+        }
+        .mobile-secondary-actions .btn svg,
+        .mobile-secondary-actions .btn i,
+        .mobile-secondary-actions .btn .iconify {
+          font-size: 16px !important;
+          width: 16px !important;
+          height: 16px !important;
+        }
+        .mobile-secondary-actions .dropdown {
+          width: 100% !important;
+        }
+        .mobile-secondary-actions .dropdown-menu {
+          width: 100% !important;
+          border-radius: 12px !important;
+        }
       `}</style>
 
       {/* Dock Shell */}
-      <div className={`slide-dock-capsule ${isOpen ? 'is-active' : ''}`}>
-        {/* Animated Sliding Viewport */}
-        <div
-          className={`slide-track-viewport ${isOpen ? 'is-open' : ''}`}
-          style={{
-            width: isOpen ? `${trackWidth || 420}px` : '0px',
-            opacity: isOpen ? 1 : 0,
-            pointerEvents: isOpen ? 'auto' : 'none',
-          }}
-        >
-          <div ref={trackRef} className="slide-track-content">
-            {actions}
+      <div className={`slide-dock-capsule ${isTriggerActive ? 'is-active' : ''}`}>
+        {/* Animated Sliding Viewport (Desktop Only) */}
+        {!isMobile && (
+          <div
+            className={`slide-track-viewport ${isOpen ? 'is-open' : ''}`}
+            style={{
+              width: isOpen ? `${trackWidth || 420}px` : '0px',
+              opacity: isOpen ? 1 : 0,
+              pointerEvents: isOpen ? 'auto' : 'none',
+            }}
+          >
+            <div ref={trackRef} className="slide-track-content">
+              {actions}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Dock Trigger & Toggle Button */}
         <Button
-          variant={isOpen ? 'primary' : 'outline-secondary'}
-          className={`slide-dock-trigger ${isOpen ? 'is-active text-white' : ''}`}
+          variant={isTriggerActive ? 'primary' : 'outline-secondary'}
+          className={`slide-dock-trigger ${isTriggerActive ? 'is-active text-white' : ''}`}
           onClick={handleTriggerClick}
-          title={isOpen ? 'Click to collapse actions' : 'Click to view more actions'}
-          aria-expanded={isOpen}
+          title={isMobile ? `Open ${label}` : (isOpen ? 'Click to collapse actions' : 'Click to view more actions')}
+          aria-expanded={isMobile ? showMobileModal : isOpen}
         >
           <IconifyIcon
-            icon={isOpen ? 'solar:close-circle-bold' : 'solar:tuning-square-2-broken'}
-            className={`fs-16 trigger-icon ${!isOpen ? 'text-primary' : ''}`}
+            icon={isTriggerActive ? 'solar:close-circle-bold' : 'solar:tuning-square-2-broken'}
+            className={`fs-16 trigger-icon ${!isTriggerActive ? 'text-primary' : ''}`}
           />
           <span className="trigger-label">
-            {isOpen ? closeLabel : label}
+            {!isMobile && isOpen ? closeLabel : label}
           </span>
-          {!isOpen && (
+          {(!isMobile ? !isOpen : true) && (
             <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-1.5 py-0 fs-10 rounded-pill ms-0.5">
               {effectiveCount}
             </span>
           )}
           <IconifyIcon
-            icon={isOpen ? 'solar:alt-arrow-right-broken' : 'solar:alt-arrow-left-broken'}
+            icon={
+              isMobile
+                ? 'solar:alt-arrow-down-broken'
+                : (isOpen ? 'solar:alt-arrow-right-broken' : 'solar:alt-arrow-left-broken')
+            }
             className="fs-14 trigger-arrow ms-0.5"
           />
         </Button>
       </div>
+
+      {/* Mobile Action Modal (mounted only when opened for SSR portal safety) */}
+      {showMobileModal && (
+        <Modal
+          show={showMobileModal}
+          onHide={() => setShowMobileModal(false)}
+          centered
+          size="sm"
+          className="mobile-actions-modal"
+        >
+          <Modal.Header closeButton className="py-2.5 px-3">
+            <Modal.Title className="fs-15 fw-semibold d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:tuning-square-2-broken" className="text-primary fs-18" />
+              <span>{label}</span>
+              {effectiveCount > 0 && (
+                <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-1.5 py-0 fs-10 rounded-pill ms-0.5">
+                  {effectiveCount}
+                </span>
+              )}
+            </Modal.Title>
+          </Modal.Header>
+          <Modal.Body className="p-3">
+            <div
+              className="d-flex flex-column gap-2 mobile-secondary-actions"
+              onClick={(e) => {
+                // Auto-close modal for direct action buttons, keep open for dropdown toggle/menu interactions
+                if (!e.target.closest('.dropdown-toggle') && !e.target.closest('.dropdown-menu')) {
+                  setShowMobileModal(false)
+                }
+              }}
+            >
+              {actions}
+            </div>
+          </Modal.Body>
+        </Modal>
+      )}
     </div>
   )
 }
