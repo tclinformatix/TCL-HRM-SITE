@@ -385,6 +385,14 @@ html[data-bs-theme='dark'] {
     margin-bottom: 0 !important;
     overflow: hidden !important;
 
+    .card-header {
+      flex: 0 0 auto !important;
+      flex-shrink: 0 !important;
+      flex-grow: 0 !important;
+      height: auto !important;
+      min-height: auto !important;
+    }
+
     > .collapse,
     > .collapsing,
     > .collapse.show {
@@ -394,7 +402,15 @@ html[data-bs-theme='dark'] {
       min-height: 0 !important;
       overflow: hidden !important;
 
-      > div {
+      > .card-header {
+        flex: 0 0 auto !important;
+        flex-shrink: 0 !important;
+        flex-grow: 0 !important;
+        height: auto !important;
+        min-height: auto !important;
+      }
+
+      > div:not(.card-header) {
         display: flex !important;
         flex-direction: column !important;
         flex: 1 1 0 !important;
@@ -410,6 +426,7 @@ html[data-bs-theme='dark'] {
       min-height: 0 !important;
       overflow: hidden !important;
       padding-bottom: 0.5rem !important;
+      justify-content: flex-start !important;
     }
 
     .smart-table-scroll-container {
@@ -418,6 +435,7 @@ html[data-bs-theme='dark'] {
       overflow: hidden !important;
       display: flex !important;
       flex-direction: column !important;
+      justify-content: flex-start !important;
 
       .table-responsive {
         flex: 1 1 0 !important;
@@ -426,6 +444,7 @@ html[data-bs-theme='dark'] {
         overflow-y: auto !important;
         overflow-x: auto !important;
         overscroll-behavior: contain;
+        display: block !important;
 
         &::-webkit-scrollbar {
           width: 6px;

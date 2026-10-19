@@ -336,7 +336,12 @@ const SmartTableSection = ({
         </CardHeader>
       )}
 
-      {subHeaderIsCollapsible ? (
+      {!collapsible ? (
+        <>
+          {subHeader}
+          {cardBody}
+        </>
+      ) : subHeaderIsCollapsible ? (
         <>
           {subHeader}
           <Collapse in={!isCollapsed}>

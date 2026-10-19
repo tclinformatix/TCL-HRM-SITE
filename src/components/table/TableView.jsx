@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useMemo, useState, useEffect, useRef, useCallback } from 'react'
+import React, { memo, useMemo, useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { Spinner } from 'react-bootstrap'
 import Link from 'next/link'

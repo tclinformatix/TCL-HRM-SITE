@@ -73,4 +73,22 @@ describe('SmartTableSection Viewport-Locked Mode', () => {
     expect(html).toContain('smart-table-scroll-container');
     expect(html).toContain('smart-table-pagination-row');
   });
+
+  it('renders subHeader and cardBody directly without collapse wrapper when collapsible is false', () => {
+    const html = renderToStaticMarkup(
+      <SmartTableSection
+        data={dummyData}
+        columns={[{ key: 'name', label: 'Name' }]}
+        pagination={dummyPagination}
+        viewportLocked={true}
+        collapsible={false}
+      />
+    );
+
+    // subHeader card-header must be a direct child without collapse container
+    expect(html).not.toContain('collapse');
+    expect(html).toContain('card-header');
+    expect(html).toContain('smart-table-card-body');
+  });
 });
+
