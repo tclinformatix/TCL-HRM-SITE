@@ -47,6 +47,8 @@ const UniversalSearchableDropdown = ({
   initialOption = null,
   initialLabel = null,
   nextUrl = null,
+  menuWidth = null,
+  minMenuWidth = null,
 }) => {
   const dropdownRef = useRef(null)
   const controlRef = useRef(null)
@@ -67,7 +69,6 @@ const UniversalSearchableDropdown = ({
   const [openUpward, setOpenUpward] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
-  const [selected, setSelected] = useState(isMulti ? [] : null)
   const [showAssigned, setShowAssigned] = useState('all')
   const [theme, setTheme] = useState('light')
   const [resolvedPortalTarget, setResolvedPortalTarget] = useState(null)
@@ -138,6 +139,19 @@ const UniversalSearchableDropdown = ({
     }
     return opt;
   }, [initialOption, value, initialLabel, valueKey, labelKey, isStatusDropdown])
+
+  const initialSelectedValue = useMemo(() => {
+    if (isMulti) {
+      if (!Array.isArray(value)) return []
+      return mappedOptions.filter((opt) => value?.includes(opt.value))
+    }
+    if (value !== undefined && value !== null && value !== '') {
+      return mappedOptions.find((opt) => opt.value?.toString() === value?.toString()) || mappedInitialOption || null
+    }
+    return null
+  }, [value, isMulti, mappedOptions, mappedInitialOption])
+
+  const [selected, setSelected] = useState(initialSelectedValue)
 
   const loadData = useCallback(async (search, page, append = false) => {
     if (!fetchOptions) return
@@ -283,15 +297,27 @@ const UniversalSearchableDropdown = ({
 
     // 1. Determine target menu width
     let targetWidth
-    if (isMobile) {
+    if (menuWidth === 'trigger') {
+      targetWidth = rect.width
+    } else if (typeof menuWidth === 'number' && menuWidth > 0) {
+      targetWidth = menuWidth
+    } else if (typeof menuWidth === 'string' && /^\d+px$/.test(menuWidth)) {
+      targetWidth = parseInt(menuWidth, 10)
+    } else if (minMenuWidth !== null && minMenuWidth !== undefined) {
+      targetWidth = Math.max(rect.width, minMenuWidth)
+    } else if (!searchable) {
+      // When dropdown is non-searchable (simple picker like page size, numbers, quick pickers),
+      // match the trigger width unless trigger is unusually narrow (< 70px)
+      targetWidth = Math.max(rect.width, 70)
+    } else if (isMobile) {
       // On mobile screens, match trigger width if reasonably wide (>= 200px)
       // for a clean, flush appearance inside modals and cards without hanging outside.
       targetWidth = rect.width >= 200
         ? rect.width
         : Math.max(rect.width, Math.min(280, clientWidth - 2 * viewportPadding))
     } else {
-      // On desktop, keep a minimum readable width of 300px or the trigger's width
-      targetWidth = Math.max(rect.width, 300)
+      // On desktop searchable dropdowns, maintain a comfortable reading/searching width
+      targetWidth = Math.max(rect.width, 280)
     }
 
     // Clamp targetWidth to available screen width
@@ -327,7 +353,7 @@ const UniversalSearchableDropdown = ({
       maxHeight: `${Math.floor(computedMaxHeight)}px`,
       overflowY: 'auto',
     })
-  }, [renderInPortal])
+  }, [renderInPortal, menuWidth, minMenuWidth, searchable])
 
   // ── Theme detection ────────────────────────────────────────────────────
 
@@ -806,7 +832,13 @@ const UniversalSearchableDropdown = ({
   // ── Render ─────────────────────────────────────────────────────────────
 
   return (
-    <div className={`position-relative w-100 ${className}`} style={{ minWidth: 0 }} ref={dropdownRef} data-name={name} name={name}>
+    <div
+      className={`position-relative ${style?.width ? '' : 'w-100'} ${className}`.trim()}
+      style={{ minWidth: 0, ...(style?.width ? { width: style.width } : {}) }}
+      ref={dropdownRef}
+      data-name={name}
+      name={name}
+    >
       {/* Label */}
       {label &&
         (typeof label === 'string' ? (

@@ -58,6 +58,7 @@ const PaginationBar = ({
             size="sm"
             compact={compact}
             style={{ width: '80px', minHeight: compact ? '28px' : '31px' }}
+            menuWidth="trigger"
             options={dropdownOptions}
             value={pageSize}
             onChange={(e) => handlePageSizeSelect(e.target.value)}

@@ -78,6 +78,8 @@ const UniversalMultiSelectDropdown = ({
   maxHeight = '280px',
   showSelectedBadge = true,
   className = '',
+  menuWidth = null,
+  minMenuWidth = null,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -464,7 +466,15 @@ const UniversalMultiSelectDropdown = ({
 
     // 1. Determine target menu width
     let targetWidth;
-    if (isMobile) {
+    if (menuWidth === 'trigger') {
+      targetWidth = rect.width;
+    } else if (typeof menuWidth === 'number' && menuWidth > 0) {
+      targetWidth = menuWidth;
+    } else if (typeof menuWidth === 'string' && /^\d+px$/.test(menuWidth)) {
+      targetWidth = parseInt(menuWidth, 10);
+    } else if (minMenuWidth !== null && minMenuWidth !== undefined) {
+      targetWidth = Math.max(rect.width, minMenuWidth);
+    } else if (isMobile) {
       // On mobile screens, match trigger width if reasonably wide (>= 200px)
       // for a clean, flush appearance inside modals and cards without hanging outside.
       // If trigger is unusually narrow (< 200px), expand up to comfortable readable width.
@@ -472,8 +482,8 @@ const UniversalMultiSelectDropdown = ({
         ? rect.width
         : Math.max(rect.width, Math.min(280, clientWidth - 2 * viewportPadding));
     } else {
-      // On desktop, maintain a minimum readable width of 300px or the trigger's width
-      targetWidth = Math.max(rect.width, 300);
+      // On desktop, maintain a minimum readable width of 280px or the trigger's width
+      targetWidth = Math.max(rect.width, 280);
     }
 
     // Clamp targetWidth to available screen width
@@ -511,7 +521,7 @@ const UniversalMultiSelectDropdown = ({
       display: 'flex',
       flexDirection: 'column',
     });
-  }, []);
+  }, [menuWidth, minMenuWidth]);
 
   const toggleDropdown = useCallback(() => {
     if (disabled) return;
