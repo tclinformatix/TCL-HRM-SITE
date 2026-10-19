@@ -198,43 +198,44 @@ export default function CrudListPage({
         {/* 1. Page Title Heading at Top */}
         <PageTitle title={title || config.title} />
 
-        {/* 2. Pure Filter Panel (Renders only if filter controls exist, otherwise returns null) */}
-        <CrudFilterPanel
-          {...crud.filterProps}
-          extraFilters={extraFilters || crud.filterProps?.extraFilters}
-          totalFilterCount={crud.totalFilterCount}
-          defaultCollapsed={
-            defaultCollapsedFilters !== undefined
-              ? defaultCollapsedFilters
-              : config?.defaultCollapsedFilters !== undefined
-              ? config.defaultCollapsedFilters
-              : true
-          }
-        />
+        {/* 2 & 3. Mobile Sticky Header (Filter Strip + Action Toolbar) */}
+        <div className="crud-mobile-sticky-controls">
+          <CrudFilterPanel
+            {...crud.filterProps}
+            extraFilters={extraFilters || crud.filterProps?.extraFilters}
+            totalFilterCount={crud.totalFilterCount}
+            defaultCollapsed={
+              defaultCollapsedFilters !== undefined
+                ? defaultCollapsedFilters
+                : config?.defaultCollapsedFilters !== undefined
+                ? config.defaultCollapsedFilters
+                : true
+            }
+          />
 
-        {/* 3. Action Toolbar Row (Positioned between Filter Panel & Table) */}
-        <Row className="g-0 mb-1 mb-md-2 crud-action-row">
-          <Col xs={12}>
-            <CrudHeaderActions
-              config={config}
-              hasFilters={crud.totalFilterCount > 0}
-              activeFilterCount={crud.activeFilterCount}
-              onResetFilters={crud.handleResetFilters}
-              canCreate={effectiveCanCreate}
-              onCreateClick={effectiveOnCreateClick}
-              createLabel={effectiveCreateLabel}
-              canAuditViewModel={hasModelHistory && can.auditViewModel}
-              onOpenHistory={crud.recordActions?.modelHistoryModal?.show}
-              canExport={effectiveCanExport}
-              onExport={crud.handleExport}
-              exportFormat={crud.exportFormat}
-              exportCan={can}
-              preActions={preActions}
-              extraActions={extraActions}
-              secondaryActions={secondaryActions}
-            />
-          </Col>
-        </Row>
+          <Row className="g-0 mb-1 mb-md-2 crud-action-row">
+            <Col xs={12}>
+              <CrudHeaderActions
+                config={config}
+                hasFilters={crud.totalFilterCount > 0}
+                activeFilterCount={crud.activeFilterCount}
+                onResetFilters={crud.handleResetFilters}
+                canCreate={effectiveCanCreate}
+                onCreateClick={effectiveOnCreateClick}
+                createLabel={effectiveCreateLabel}
+                canAuditViewModel={hasModelHistory && can.auditViewModel}
+                onOpenHistory={crud.recordActions?.modelHistoryModal?.show}
+                canExport={effectiveCanExport}
+                onExport={crud.handleExport}
+                exportFormat={crud.exportFormat}
+                exportCan={can}
+                preActions={preActions}
+                extraActions={extraActions}
+                secondaryActions={secondaryActions}
+              />
+            </Col>
+          </Row>
+        </div>
 
         {/* Optional Top Content above Table (e.g. Analytics Summary Cards, Metric Strips) */}
         {beforeTable && <div className="crud-before-table">{beforeTable}</div>}

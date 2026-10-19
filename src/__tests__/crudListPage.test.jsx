@@ -226,5 +226,14 @@ describe('CrudListPage Header Actions & Create Button Resolution', () => {
     );
     expect(html).not.toContain('crud-page-viewport');
   });
+
+  it('renders crud-mobile-sticky-controls wrapping the filter panel and action toolbar for mobile stickiness', () => {
+    const config = { modelName: 'Appraisal' };
+    const html = renderWithProviders(
+      <CrudListPage config={config} crud={mockCrud} columns={[]} />
+    );
+    expect(html).toContain('crud-mobile-sticky-controls');
+    expect(html).toContain('crud-action-row');
+  });
 });
 

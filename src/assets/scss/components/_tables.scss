@@ -357,7 +357,8 @@ html[data-bs-theme='dark'] {
     > .page-title-box,
     > .crud-filter-panel,
     > .crud-action-row,
-    > .crud-before-table {
+    > .crud-before-table,
+    > .crud-mobile-sticky-controls {
       flex-shrink: 0;
     }
 
@@ -483,5 +484,28 @@ html[data-bs-theme='dark'] {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Mobile Sticky Filter & Action Controls
+// ─────────────────────────────────────────────────────────────────────────────
+@media (max-width: 767.98px) {
+  .crud-mobile-sticky-controls {
+    position: sticky;
+    top: var(--#{$prefix}topbar-height, 60px);
+    z-index: 990;
+    background-color: var(--#{$prefix}body-bg);
+    margin-left: calc(var(--bs-gutter-x, 1.5rem) * -0.5);
+    margin-right: calc(var(--bs-gutter-x, 1.5rem) * -0.5);
+    padding-left: calc(var(--bs-gutter-x, 1.5rem) * 0.5);
+    padding-right: calc(var(--bs-gutter-x, 1.5rem) * 0.5);
+    padding-top: 4px;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--#{$prefix}border-color, rgba(0, 0, 0, 0.08));
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
 
-
+    .crud-action-row {
+      margin-bottom: 0 !important;
+    }
+  }
+}
