@@ -277,23 +277,52 @@ const UniversalSearchableDropdown = ({
     const maxAvailableHeight = Math.max(120, openUpward ? spaceAbove : spaceBelow)
     const computedMaxHeight = Math.min(preferredMenuHeight, maxAvailableHeight)
 
-    // Use clientWidth (excludes scrollbar) so that CSS `right` in fixed positioning
-    // aligns correctly — window.innerWidth includes the scrollbar and would offset the menu.
+    // Use clientWidth (excludes scrollbar) for accurate viewport calculations
     const clientWidth = document.documentElement.clientWidth
-    const maxMenuWidth = Math.min(450, clientWidth * 0.95)
-    const wouldOverflowRight = rect.left + maxMenuWidth > clientWidth - viewportPadding
-    const horizontalStyle = wouldOverflowRight
-      ? { right: clientWidth - rect.right }
-      : { left: Math.max(rect.left, viewportPadding) }
+    const isMobile = clientWidth < 768
+
+    // 1. Determine target menu width
+    let targetWidth
+    if (isMobile) {
+      // On mobile screens, match trigger width if reasonably wide (>= 200px)
+      // for a clean, flush appearance inside modals and cards without hanging outside.
+      targetWidth = rect.width >= 200
+        ? rect.width
+        : Math.max(rect.width, Math.min(280, clientWidth - 2 * viewportPadding))
+    } else {
+      // On desktop, keep a minimum readable width of 300px or the trigger's width
+      targetWidth = Math.max(rect.width, 300)
+    }
+
+    // Clamp targetWidth to available screen width
+    targetWidth = Math.min(targetWidth, clientWidth - 2 * viewportPadding)
+
+    // 2. Determine left position
+    let left = rect.left
+
+    // If aligning to rect.left would overflow the right viewport edge:
+    if (left + targetWidth > clientWidth - viewportPadding) {
+      // Align to the right edge of the trigger, but stay inside viewport padding
+      const rightAlignedLeft = rect.right - targetWidth
+      left = Math.min(rightAlignedLeft, clientWidth - viewportPadding - targetWidth)
+    }
+
+    // CRITICAL: Ensure left edge never goes below viewportPadding (never hangs off left edge of screen/modal)
+    left = Math.max(viewportPadding, left)
+
+    // If left + targetWidth still overflows right edge, fit exactly into available space
+    if (left + targetWidth > clientWidth - viewportPadding) {
+      targetWidth = Math.max(rect.width, clientWidth - viewportPadding - left)
+    }
 
     setMenuStyle({
       position: 'fixed',
-      top: openUpward ? 'auto' : rect.bottom,
-      bottom: openUpward ? window.innerHeight - rect.top : 'auto',
-      ...horizontalStyle,
-      minWidth: `${rect.width}px`,
-      width: 'max-content',
-      maxWidth: 'min(450px, 95vw)',
+      top: openUpward ? 'auto' : `${rect.bottom + 4}px`,
+      bottom: openUpward ? `${window.innerHeight - rect.top + 4}px` : 'auto',
+      left: `${Math.floor(left)}px`,
+      width: `${Math.floor(targetWidth)}px`,
+      minWidth: `${Math.floor(targetWidth)}px`,
+      maxWidth: `${Math.floor(clientWidth - 2 * viewportPadding)}px`,
       zIndex: 9999,
       maxHeight: `${Math.floor(computedMaxHeight)}px`,
       overflowY: 'auto',

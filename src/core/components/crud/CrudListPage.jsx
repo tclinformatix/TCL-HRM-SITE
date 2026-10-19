@@ -55,6 +55,7 @@ export default function CrudListPage({
   secondaryActions = null,
   defaultCollapsedFilters,
   beforeTable = null,
+  viewportLocked = true,
   children,
 }) {
 
@@ -182,6 +183,10 @@ export default function CrudListPage({
       : crud.tableProps?.onEdit),
   };
 
+  const isViewportLocked = propTableProps?.viewportLocked !== undefined
+    ? propTableProps.viewportLocked
+    : viewportLocked;
+
   return (
     <ModuleGuard
       config={config}
@@ -189,75 +194,78 @@ export default function CrudListPage({
       loading={permissionsLoading || crud.companyLoading}
       apiError={crud.apiError}
     >
-      {/* 1. Page Title Heading at Top */}
-      <PageTitle title={title || config.title} />
+      <div className={isViewportLocked ? 'crud-page-viewport' : ''}>
+        {/* 1. Page Title Heading at Top */}
+        <PageTitle title={title || config.title} />
 
-      {/* 2. Pure Filter Panel (Renders only if filter controls exist, otherwise returns null) */}
-      <CrudFilterPanel
-        {...crud.filterProps}
-        extraFilters={extraFilters || crud.filterProps?.extraFilters}
-        totalFilterCount={crud.totalFilterCount}
-        defaultCollapsed={
-          defaultCollapsedFilters !== undefined
-            ? defaultCollapsedFilters
-            : config?.defaultCollapsedFilters !== undefined
-            ? config.defaultCollapsedFilters
-            : true
-        }
-      />
+        {/* 2. Pure Filter Panel (Renders only if filter controls exist, otherwise returns null) */}
+        <CrudFilterPanel
+          {...crud.filterProps}
+          extraFilters={extraFilters || crud.filterProps?.extraFilters}
+          totalFilterCount={crud.totalFilterCount}
+          defaultCollapsed={
+            defaultCollapsedFilters !== undefined
+              ? defaultCollapsedFilters
+              : config?.defaultCollapsedFilters !== undefined
+              ? config.defaultCollapsedFilters
+              : true
+          }
+        />
 
-      {/* 3. Action Toolbar Row (Positioned between Filter Panel & Table) */}
-      <Row className="g-0 mb-1 mb-md-2">
-        <Col xs={12}>
-          <CrudHeaderActions
-            config={config}
-            hasFilters={crud.totalFilterCount > 0}
-            activeFilterCount={crud.activeFilterCount}
-            onResetFilters={crud.handleResetFilters}
-            canCreate={effectiveCanCreate}
-            onCreateClick={effectiveOnCreateClick}
-            createLabel={effectiveCreateLabel}
-            canAuditViewModel={hasModelHistory && can.auditViewModel}
-            onOpenHistory={crud.recordActions?.modelHistoryModal?.show}
-            canExport={effectiveCanExport}
-            onExport={crud.handleExport}
-            exportFormat={crud.exportFormat}
-            exportCan={can}
-            preActions={preActions}
-            extraActions={extraActions}
-            secondaryActions={secondaryActions}
-          />
-        </Col>
-      </Row>
+        {/* 3. Action Toolbar Row (Positioned between Filter Panel & Table) */}
+        <Row className="g-0 mb-1 mb-md-2 crud-action-row">
+          <Col xs={12}>
+            <CrudHeaderActions
+              config={config}
+              hasFilters={crud.totalFilterCount > 0}
+              activeFilterCount={crud.activeFilterCount}
+              onResetFilters={crud.handleResetFilters}
+              canCreate={effectiveCanCreate}
+              onCreateClick={effectiveOnCreateClick}
+              createLabel={effectiveCreateLabel}
+              canAuditViewModel={hasModelHistory && can.auditViewModel}
+              onOpenHistory={crud.recordActions?.modelHistoryModal?.show}
+              canExport={effectiveCanExport}
+              onExport={crud.handleExport}
+              exportFormat={crud.exportFormat}
+              exportCan={can}
+              preActions={preActions}
+              extraActions={extraActions}
+              secondaryActions={secondaryActions}
+            />
+          </Col>
+        </Row>
 
-      {/* Optional Top Content above Table (e.g. Analytics Summary Cards, Metric Strips) */}
-      {beforeTable}
+        {/* Optional Top Content above Table (e.g. Analytics Summary Cards, Metric Strips) */}
+        {beforeTable && <div className="crud-before-table">{beforeTable}</div>}
 
-      {/* 4. Data Table Section (Title defaults to 'All Records' to prevent repeating the page title) */}
-      {(() => {
-        const hasDetailsPage = config?.hasDetailsPage !== false && config?.isNavigation !== false && propIsNavigation !== false;
-        const effectiveIsNavigation = propIsNavigation !== undefined ? propIsNavigation : hasDetailsPage;
-        const effectiveOnRowClick = propOnRowClick !== undefined ? propOnRowClick : (hasDetailsPage ? crud.handleView : null);
+        {/* 4. Data Table Section (Title defaults to 'All Records' to prevent repeating the page title) */}
+        {(() => {
+          const hasDetailsPage = config?.hasDetailsPage !== false && config?.isNavigation !== false && propIsNavigation !== false;
+          const effectiveIsNavigation = propIsNavigation !== undefined ? propIsNavigation : hasDetailsPage;
+          const effectiveOnRowClick = propOnRowClick !== undefined ? propOnRowClick : (hasDetailsPage ? crud.handleView : null);
 
-        return (
-          <Row>
-            <Col xl={12}>
-              <SmartTableSection
-                title={tableTitle !== undefined ? tableTitle : 'All Records'}
-                titleIcon={titleIcon}
-                columns={columns}
-                actions={actions}
-                can={can}
-                isNavigation={effectiveIsNavigation}
-                onRowClick={effectiveOnRowClick}
-                rowClassName={hasDetailsPage ? 'entity-list-row cursor-pointer' : 'entity-list-row'}
-                emptyText={emptyText || `No ${config.title?.toLowerCase() || 'records'} found.`}
-                {...tableProps}
-              />
-            </Col>
-          </Row>
-        );
-      })()}
+          return (
+            <Row className="g-0 crud-table-row">
+              <Col xl={12}>
+                <SmartTableSection
+                  title={tableTitle !== undefined ? tableTitle : 'All Records'}
+                  titleIcon={titleIcon}
+                  columns={columns}
+                  actions={actions}
+                  can={can}
+                  isNavigation={effectiveIsNavigation}
+                  onRowClick={effectiveOnRowClick}
+                  rowClassName={hasDetailsPage ? 'entity-list-row cursor-pointer' : 'entity-list-row'}
+                  emptyText={emptyText || `No ${config.title?.toLowerCase() || 'records'} found.`}
+                  viewportLocked={isViewportLocked}
+                  {...tableProps}
+                />
+              </Col>
+            </Row>
+          );
+        })()}
+      </div>
 
       {children}
 

@@ -100,6 +100,7 @@ const SmartTableSection = ({
   actionsDropdownVariant,
   className = '',
   guideId, // page-guide anchors: <guideId>, .search, .pagination (src/guidance/anchor.js)
+  viewportLocked = false,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
   const pathname = usePathname()
@@ -265,8 +266,8 @@ const SmartTableSection = ({
   )
 
   const cardBody = (
-    <CardBody className="p-2 p-sm-3">
-      <div className="w-100 overflow-hidden">
+    <CardBody className={`p-2 p-sm-3 ${viewportLocked ? 'smart-table-card-body' : ''}`.trim()}>
+      <div className={`w-100 overflow-hidden ${viewportLocked ? 'smart-table-scroll-container' : ''}`.trim()}>
         <TableView
           data={data}
           columns={columns}
@@ -298,7 +299,7 @@ const SmartTableSection = ({
       </div>
 
       {pagination && !tableLoading && data.length > 0 && (
-        <div className="mt-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2" {...subAnchor(guideId, 'pagination')}>
+        <div className={`mt-2 pt-2 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2 ${viewportLocked ? 'smart-table-pagination-row' : ''}`.trim()} {...subAnchor(guideId, 'pagination')}>
           <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
             <span>Page</span>
             <span className="fw-semibold text-primary font-monospace">{pagination?.currentPage ?? pagination?.current_page ?? 1}</span>
@@ -317,7 +318,7 @@ const SmartTableSection = ({
   )
 
   return (
-    <Card ref={sectionRef} className={`mb-3 border-0 shadow-sm smart-table-section-animate ${className}`.trim()} {...guideAnchor(guideId)}>
+    <Card ref={sectionRef} className={`mb-3 border-0 shadow-sm smart-table-section-animate ${viewportLocked ? 'smart-table-viewport-card' : ''} ${className}`.trim()} {...guideAnchor(guideId)}>
       {headerActions && (
         <CardHeader
           className={`py-2 bg-transparent ${!isCollapsed ? 'border-bottom' : ''} ${topHeaderIsCollapsible ? 'cursor-pointer select-none' : ''}`}

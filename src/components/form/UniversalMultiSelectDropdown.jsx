@@ -460,21 +460,51 @@ const UniversalMultiSelectDropdown = ({
     const maxAvailableHeight = Math.max(160, (shouldOpenUpward ? spaceAbove : spaceBelow) - 10);
     const computedMaxHeight = Math.min(preferredMenuHeight, maxAvailableHeight);
     const clientWidth = document.documentElement.clientWidth;
-    const menuWidth = Math.max(rect.width, 300);
-    const wouldOverflowRight = rect.left + menuWidth > clientWidth - viewportPadding;
+    const isMobile = clientWidth < 768;
 
-    const horizontalStyle = wouldOverflowRight
-      ? { right: `${clientWidth - rect.right}px` }
-      : { left: `${Math.max(rect.left, viewportPadding)}px` };
+    // 1. Determine target menu width
+    let targetWidth;
+    if (isMobile) {
+      // On mobile screens, match trigger width if reasonably wide (>= 200px)
+      // for a clean, flush appearance inside modals and cards without hanging outside.
+      // If trigger is unusually narrow (< 200px), expand up to comfortable readable width.
+      targetWidth = rect.width >= 200
+        ? rect.width
+        : Math.max(rect.width, Math.min(280, clientWidth - 2 * viewportPadding));
+    } else {
+      // On desktop, maintain a minimum readable width of 300px or the trigger's width
+      targetWidth = Math.max(rect.width, 300);
+    }
+
+    // Clamp targetWidth to available screen width
+    targetWidth = Math.min(targetWidth, clientWidth - 2 * viewportPadding);
+
+    // 2. Determine left position
+    let left = rect.left;
+
+    // If aligning to rect.left would overflow the right viewport edge:
+    if (left + targetWidth > clientWidth - viewportPadding) {
+      // Align to the right edge of the trigger, but stay inside viewport padding
+      const rightAlignedLeft = rect.right - targetWidth;
+      left = Math.min(rightAlignedLeft, clientWidth - viewportPadding - targetWidth);
+    }
+
+    // CRITICAL: Ensure left edge never goes below viewportPadding (never hangs off left edge of screen/modal)
+    left = Math.max(viewportPadding, left);
+
+    // If left + targetWidth still overflows right edge, fit exactly into available space
+    if (left + targetWidth > clientWidth - viewportPadding) {
+      targetWidth = Math.max(rect.width, clientWidth - viewportPadding - left);
+    }
 
     setMenuStyle({
       position: 'fixed',
       top: shouldOpenUpward ? 'auto' : `${rect.bottom + 6}px`,
       bottom: shouldOpenUpward ? `${window.innerHeight - rect.top + 6}px` : 'auto',
-      ...horizontalStyle,
-      width: `${Math.min(rect.width, clientWidth - 2 * viewportPadding)}px`,
-      minWidth: `${Math.min(300, clientWidth - 2 * viewportPadding)}px`,
-      maxWidth: 'min(580px, 95vw)',
+      left: `${Math.floor(left)}px`,
+      width: `${Math.floor(targetWidth)}px`,
+      minWidth: `${Math.floor(targetWidth)}px`,
+      maxWidth: `${Math.floor(clientWidth - 2 * viewportPadding)}px`,
       zIndex: 1065,
       maxHeight: `${Math.floor(computedMaxHeight)}px`,
       overflow: 'hidden',

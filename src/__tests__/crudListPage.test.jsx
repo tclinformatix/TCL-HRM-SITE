@@ -209,5 +209,22 @@ describe('CrudListPage Header Actions & Create Button Resolution', () => {
 
     expect(html).toContain('Export');
   });
+
+  it('renders with crud-page-viewport by default for 100vh app-style desktop layout', () => {
+    const config = { modelName: 'Appraisal' };
+    const html = renderWithProviders(
+      <CrudListPage config={config} crud={mockCrud} columns={[]} />
+    );
+    expect(html).toContain('crud-page-viewport');
+    expect(html).toContain('crud-table-row');
+  });
+
+  it('allows disabling viewport-locked mode via viewportLocked={false}', () => {
+    const config = { modelName: 'Appraisal' };
+    const html = renderWithProviders(
+      <CrudListPage config={config} crud={mockCrud} columns={[]} viewportLocked={false} />
+    );
+    expect(html).not.toContain('crud-page-viewport');
+  });
 });
 
