@@ -7,6 +7,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import { myRegularizationRequestApi } from '../utils/myRegularizationRequestApi';
 import formatDate from '@/utils/formatDate';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { guideAnchor } from '@/guidance/anchor';
 
 const CreateMyRegularizationRequestModal = ({
     show,
@@ -186,6 +187,7 @@ const CreateMyRegularizationRequestModal = ({
 
     return (
         <AppModal
+            guideId="attendance-regularization-request.create"
             show={show}
             onHide={onHide}
             title="New Regularization Request"
@@ -209,7 +211,7 @@ const CreateMyRegularizationRequestModal = ({
                     </Col>
                 )}
 
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('attendance-regularization-request.create.field.date')}>
                     <Form.Group>
                         <Form.Label>Date <span className="text-danger">*</span></Form.Label>
                         <UniversalDatePicker
@@ -250,7 +252,7 @@ const CreateMyRegularizationRequestModal = ({
 
                 {attendanceRecord && (
                     <>
-                        <Col md={6}>
+                        <Col md={6} {...guideAnchor('attendance-regularization-request.create.field.requested_status')}>
                             <UniversalSearchableDropdown
                                 label="Requested Status"
                                 options={attendanceChoices}
@@ -266,7 +268,7 @@ const CreateMyRegularizationRequestModal = ({
                         </Col>
 
                         {formData.requested_status === 'on_leave' ? (
-                            <Col md={6}>
+                            <Col md={6} {...guideAnchor('attendance-regularization-request.create.field.leave_type')}>
                                 <UniversalSearchableDropdown
                                     label="Leave Type"
                                     options={leaveTypes}
@@ -282,7 +284,7 @@ const CreateMyRegularizationRequestModal = ({
                             </Col>
                         ) : (
                             <>
-                                <Col md={3}>
+                                <Col md={3} {...guideAnchor('attendance-regularization-request.create.field.check_in_time')}>
                                     <Form.Group>
                                         <Form.Label>Requested Check-in Time</Form.Label>
                                         <Form.Control
@@ -292,7 +294,7 @@ const CreateMyRegularizationRequestModal = ({
                                         />
                                     </Form.Group>
                                 </Col>
-                                <Col md={3}>
+                                <Col md={3} {...guideAnchor('attendance-regularization-request.create.field.check_out_time')}>
                                     <Form.Group>
                                         <Form.Label>Requested Check-out Time</Form.Label>
                                         <Form.Control
@@ -305,7 +307,7 @@ const CreateMyRegularizationRequestModal = ({
                             </>
                         )}
 
-                        <Col md={12}>
+                        <Col md={12} {...guideAnchor('attendance-regularization-request.create.field.reason')}>
                             <Form.Group>
                                 <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
                                 <Form.Control

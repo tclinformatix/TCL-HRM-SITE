@@ -1,0 +1,73 @@
+// Earned pay on the record sheet - the live twin of `attendance_rules.earned_pay`.
+//
+// A record with `salary_basis === 'EARNED'` pays the daily rate for each paid day:
+//   Gross Pay    = earned base + benefits
+//   earned base  = per_day_rate x paid days (present, late, paid leave, holidays at 100%;
+//                  half day, unrecorded, absent at their attendance rule), never more than
+//                  the salary, and exactly the salary when nothing is unpaid
+//   Total Income = Gross Pay - penalties (attendance_deductions: the late penalty)
+//
+// The days not paid (Absent Deduction, ...) live in `unpaid_attendance`. They are shown in
+// the attendance columns for information and are never subtracted - the pay was never
+// earned. Records calculated before earned pay existed are `FULL` and keep the old sheet
+// arithmetic (full salary, every attendance amount deducted).
+
+import { roundTaka } from './roundTaka';
+
+export const SALARY_BASIS_EARNED = 'EARNED';
+
+/** Matches `attendance_rules.SHEET_FIXED_PAID_DAYS` - paid days the sheet cannot edit. */
+const FIXED_PAID_DAYS = '_fixed_paid_days';
+
+/** The attendance statuses the sheet edits (or derives), and the description each is unpaid under. */
+const EDITABLE_STATUSES = [
+    { status: 'present', field: 'days_present', unpaid: 'Present Day Deduction' },
+    { status: 'late', field: 'days_late', unpaid: null },
+    { status: 'half_day', field: 'days_half_day', unpaid: 'Half Day Deduction' },
+    { status: 'absent', field: 'days_absent', unpaid: 'Absent Deduction' },
+    { status: 'unrecorded', field: 'days_unrecorded', unpaid: 'Unrecorded Deduction' },
+];
+
+export const isEarnedBasis = (record) => record?.salary_basis === SALARY_BASIS_EARNED;
+
+/**
+ * Whether an attendance column's cell on this row is information only. On an EARNED row
+ * every attendance amount except a penalty (the late deduction, or one the server put in
+ * `attendance_deductions`) is unpaid salary, derived from the day counts.
+ */
+export const isUnpaidAttendanceCell = (record, key) =>
+    isEarnedBasis(record)
+    && key !== 'Late Deduction'
+    && !Object.prototype.hasOwnProperty.call(record?.attendance_deductions || {}, key);
+
+const num = (value) => parseFloat(value) || 0;
+
+/**
+ * Re-price an EARNED row from its (possibly edited) day counts.
+ * Returns `{ earnedBase, unpaid }`; `unpaid` keeps the server's figures for what the
+ * sheet cannot edit (not-employed days, unpaid leave) and recomputes the rest.
+ */
+export const recomputeEarnedPay = (record) => {
+    const rate = num(record.per_day_rate);
+    const rates = record.attendance_pay_rates || {};
+    const pct = (status) => (rates[status] === undefined ? 100 : num(rates[status]));
+    const salary = num(record.base_salary);
+
+    let paidDays = num(rates[FIXED_PAID_DAYS]);
+    const unpaid = { ...(record.unpaid_attendance || {}) };
+
+    EDITABLE_STATUSES.forEach(({ status, field, unpaid: description }) => {
+        const count = num(record[field]);
+        const share = pct(status);
+        paidDays += (count * share) / 100;
+        if (!description) return;
+        const lost = roundTaka((rate * count * (100 - share)) / 100);
+        if (lost > 0) unpaid[description] = lost;
+        else delete unpaid[description];
+    });
+
+    const raw = roundTaka(rate * paidDays);
+    const anythingUnpaid = Object.values(unpaid).some((value) => num(value) > 0);
+    const earnedBase = anythingUnpaid ? Math.min(salary, raw) : salary;
+    return { earnedBase: Math.max(0, earnedBase), unpaid };
+};

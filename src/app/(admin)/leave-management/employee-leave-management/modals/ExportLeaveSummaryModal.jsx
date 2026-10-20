@@ -9,6 +9,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 import { showToast } from '@/utils/toast';
+import { guideAnchor } from '@/guidance/anchor';
 
 const ExportLeaveSummaryModal = ({
     show,
@@ -125,6 +126,7 @@ const ExportLeaveSummaryModal = ({
             show={show}
             onHide={onHide}
             title="Export Leave Request Summary"
+            guideId="employee-leave-management.export"
             size="lg"
             onSubmit={handleExport}
             submitLabel="Download Summary PDF"
@@ -147,7 +149,7 @@ const ExportLeaveSummaryModal = ({
                 )}
 
                 {/* Specific Selected Date */}
-                <Col md={12}>
+                <Col {...guideAnchor('employee-leave-management.export.field.selected_date')} md={12}>
                     <UniversalDatePicker
                         label="Specific Date (Optional)"
                         value={selectedDate}
@@ -165,7 +167,7 @@ const ExportLeaveSummaryModal = ({
                 </Col>
 
                 {/* Date Range Filters */}
-                <Col md={6}>
+                <Col {...guideAnchor('employee-leave-management.export.field.start_date')} md={6}>
                     <UniversalDatePicker
                         label="Start Date"
                         value={startDate}
@@ -178,7 +180,7 @@ const ExportLeaveSummaryModal = ({
                     />
                 </Col>
 
-                <Col md={6}>
+                <Col {...guideAnchor('employee-leave-management.export.field.end_date')} md={6}>
                     <UniversalDatePicker
                         label="End Date"
                         value={endDate}
@@ -189,7 +191,7 @@ const ExportLeaveSummaryModal = ({
                 </Col>
 
                 {/* Leave Status */}
-                <Col md={12}>
+                <Col {...guideAnchor('employee-leave-management.export.field.leave_status')} md={12}>
                     <Form.Group>
                         <Form.Label className="fw-semibold">Leave Status</Form.Label>
                         <UniversalSearchableDropdown
@@ -204,7 +206,7 @@ const ExportLeaveSummaryModal = ({
                 </Col>
 
                 {/* Locations Checklist */}
-                <Col md={12}>
+                <Col {...guideAnchor('employee-leave-management.export.field.locations')} md={12}>
                     <Form.Group>
                         <Form.Label className="fw-semibold d-flex align-items-center justify-content-between">
                             <span>Locations</span>

@@ -22,6 +22,7 @@ const PayrollRunFilters = ({
     onOpenHistory,
     can = {},
     onExportPayPeriodClick,
+    onSimulateClick,
     onCostCentersClick,
     unassignedCostCentreCount = 0,
 }) => {
@@ -113,6 +114,18 @@ const PayrollRunFilters = ({
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
                     >
+                        {/* A preview of what a run would pay; creates no run and no record. */}
+                        {onSimulateClick && (
+                            <AppButton
+                                variant="outline-primary"
+                                onClick={onSimulateClick}
+                                disabled={!company}
+                                icon="solar:test-tube-broken"
+                            >
+                                Simulate Payroll
+                            </AppButton>
+                        )}
+
                         {(can?.export || can?.excel_export) && (
                             <AppButton
                                 variant="outline-primary"

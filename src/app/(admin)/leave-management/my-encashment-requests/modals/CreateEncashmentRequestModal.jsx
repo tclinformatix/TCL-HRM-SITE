@@ -5,6 +5,7 @@ import { Row, Col, Form, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import { formatCurrency } from '@/utils/numberFormatter';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { guideAnchor } from '@/guidance/anchor';
 
 const CreateEncashmentRequestModal = ({
     show,
@@ -117,6 +118,7 @@ const CreateEncashmentRequestModal = ({
             show={show}
             onHide={onHide}
             title="Request Leave Encashment"
+            guideId="employee-encashment.create"
             size="lg"
             onSubmit={handleSubmit}
             submitLabel="Submit Request"
@@ -132,7 +134,7 @@ const CreateEncashmentRequestModal = ({
             <Row className="g-3">
                 {/* Encashment Policy Quick Context */}
                 {encashable && (
-                    <Col xs={12}>
+                    <Col {...guideAnchor('employee-encashment.create.field.policy_summary')} xs={12}>
                         <div className="p-3 rounded-2 bg-light border">
                             <div className="d-flex align-items-center justify-content-between mb-2">
                                 <span className="fs-12 fw-semibold text-muted text-uppercase">
@@ -187,7 +189,7 @@ const CreateEncashmentRequestModal = ({
                 )}
 
                 {/* Number of Days Requested */}
-                <Col md={6}>
+                <Col {...guideAnchor('employee-encashment.create.field.number_of_days_requested')} md={6}>
                     <Form.Group>
                         <div className="d-flex align-items-center justify-content-between mb-1">
                             <Form.Label className="fs-13 fw-semibold mb-0">
@@ -278,7 +280,7 @@ const CreateEncashmentRequestModal = ({
                 </Col>
 
                 {/* Estimated Encashment Amount */}
-                <Col md={6}>
+                <Col {...guideAnchor('employee-encashment.create.field.payout')} md={6}>
                     <Form.Group>
                         <Form.Label className="fs-13 fw-semibold">
                             Estimated Encashment Payout
@@ -296,7 +298,7 @@ const CreateEncashmentRequestModal = ({
                 </Col>
 
                 {/* Employee Comments */}
-                <Col xs={12}>
+                <Col {...guideAnchor('employee-encashment.create.field.employee_comments')} xs={12}>
                     <Form.Group>
                         <Form.Label className="fs-13 fw-semibold">
                             Employee Remarks / Comments

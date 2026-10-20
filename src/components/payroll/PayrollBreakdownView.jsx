@@ -18,6 +18,9 @@ export const PayrollBreakdownView = ({
     payPeriodName,
     amount,
     title = 'Approved Payroll Snapshot & Breakdown',
+    // A forecast rather than a calculated record: there is no payment to report, so the
+    // header says "Estimate" instead of Paid/Unpaid.
+    projected = false,
 }) => {
     if (!breakdown || Object.keys(breakdown).length === 0) {
         return (
@@ -69,7 +72,27 @@ export const PayrollBreakdownView = ({
     const numStyle = { fontVariantNumeric: 'tabular-nums' };
 
     // ── Build Structured Earnings Rows ──
-    const earningsRows = [
+    // Earned pay: Gross Pay is built from the salary the attendance earned (daily rate x
+    // paid days), so the earnings start there. The days not paid are listed for
+    // information - they were never earned, so they are not deducted anywhere.
+    const earnedBasis = totals.salary_basis === 'EARNED';
+    const unpaidItems = earnedBasis && Array.isArray(getSection('unpaid_attendance').items)
+        ? getSection('unpaid_attendance').items : [];
+    const earningsRows = earnedBasis ? [
+        {
+            label: 'Earned Salary',
+            subtext: `Daily rate x paid days, of a ${grossSalary.toLocaleString()} monthly salary`,
+            amount: Number(totals.earned_salary ?? 0),
+            isTotal: false,
+        },
+        ...unpaidItems.map((item) => ({
+            label: `${item.label || item.key} (not paid)`,
+            subtext: 'For information - not deducted',
+            amount: item.amount,
+            isTotal: false,
+            informational: true,
+        })),
+    ] : [
         {
             label: 'Contractual Base Salary',
             subtext: 'Standard monthly base wage',
@@ -159,6 +182,11 @@ export const PayrollBreakdownView = ({
 
                         {/* Status Badges */}
                         <div className="d-flex align-items-center gap-3 flex-wrap">
+                            {projected ? (
+                                <span className="badge bg-info-subtle text-info border border-info-subtle fs-12 fw-semibold px-2 py-1">
+                                    Estimate
+                                </span>
+                            ) : (
                             <div className="d-flex align-items-center gap-2">
                                 <span className="text-muted fs-12 fw-medium">Payment Status:</span>
                                 <StatusBadge
@@ -167,7 +195,8 @@ export const PayrollBreakdownView = ({
                                     className="px-2 py-1"
                                 />
                             </div>
-                            {paymentDate && (
+                            )}
+                            {!projected && paymentDate && (
                                 <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle fs-12 fw-normal px-2.5 py-1.5">
                                     Disbursed: {formatDate(paymentDate)}
                                 </span>
@@ -228,8 +257,8 @@ export const PayrollBreakdownView = ({
                                                         <div className="text-muted fs-11 mt-0.5">{earn.subtext}</div>
                                                     )}
                                                 </td>
-                                                <td className="text-end pe-3 py-2.5 fw-bold text-body-emphasis text-nowrap" style={numStyle}>
-                                                    {formatCurrency(earn.amount)}
+                                                <td className={`text-end pe-3 py-2.5 text-nowrap ${earn.informational ? 'text-muted fst-italic' : 'fw-bold text-body-emphasis'}`} style={numStyle}>
+                                                    {earn.informational ? `(${formatCurrency(earn.amount)})` : formatCurrency(earn.amount)}
                                                 </td>
                                             </>
                                         ) : (

@@ -26,7 +26,11 @@ export const BankAccountCell = ({ row }) => {
 }
 
 /** Columns of the run workspace's record lists (To Pay, Paid). */
-export const useRecordColumns = ({ withOutstanding = true } = {}) => useMemo(() => [
+/**
+ * `emergency` is `{ [employee_id]: rows[] }` from EmergencyRecordsBanner: an employee with
+ * an open emergency request is badged, since paying their salary resolves it.
+ */
+export const useRecordColumns = ({ withOutstanding = true, emergency = null } = {}) => useMemo(() => [
   {
     key: 'employee_id',
     label: 'Employee',
@@ -35,6 +39,12 @@ export const useRecordColumns = ({ withOutstanding = true } = {}) => useMemo(() 
         <span className="font-monospace fw-semibold">{value}</span>
         <span className="ms-2">{row.employee_full_name}</span>
         <div className="text-muted fs-12">{row.designation || '—'}</div>
+        {emergency?.[value]?.length > 0 && (
+          <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-medium mt-1"
+            title="An emergency request is open for this salary. Paying it resolves the request.">
+            Emergency request
+          </span>
+        )}
       </div>
     ),
   },
@@ -82,7 +92,7 @@ export const useRecordColumns = ({ withOutstanding = true } = {}) => useMemo(() 
     label: 'Status',
     render: (value, row) => <PaymentStatusBadge status={value} onHold={row.on_hold} />,
   },
-], [withOutstanding])
+], [withOutstanding, emergency])
 
 /** Columns of the payment ledger. A reversed payment is struck through, not hidden. */
 export const usePaymentColumns = (companyId) => useMemo(() => [

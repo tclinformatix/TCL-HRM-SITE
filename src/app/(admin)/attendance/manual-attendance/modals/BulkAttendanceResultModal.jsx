@@ -24,6 +24,7 @@ const BulkAttendanceResultModal = ({ show, onHide, result }) => {
 
   return (
     <AppModal
+      guideId="manual-attendance.result"
       show={show}
       onHide={onHide}
       title="Bulk Submission Summary"

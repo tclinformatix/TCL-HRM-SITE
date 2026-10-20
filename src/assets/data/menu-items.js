@@ -646,12 +646,24 @@ export const MENU_ITEMS = [
       //   url: '/salary-appraisal/salary-increment-approval',
       //   parentKey: 'salary-appraisal',
       // },
-      // {
-      //   key: 'hr-salary-appraisal',
-      //   label: 'HR Salary Appraisal',
-      //   url: '/salary-appraisal/hr-salary-appraisal',
-      //   parentKey: 'salary-appraisal',
-      // },
+      {
+        key: 'employee-salary-increment-management',
+        label: 'Employee Salary Increment Management',
+        url: '/salary-appraisal/employee-salary-increment-management',
+        parentKey: 'salary-appraisal',
+      },
+      {
+        key: 'hr-salary-appraisal',
+        label: 'Employee Salary Appraisal Management',
+        url: '/salary-appraisal/hr-salary-appraisal',
+        parentKey: 'salary-appraisal',
+      },
+      {
+        key: 'auto-created-appraisals',
+        label: 'Automated Salary Appraisals',
+        url: '/salary-appraisal/automated-salary-appraisal',
+        parentKey: 'salary-appraisal',
+      },
     ],
   },
   // {
@@ -797,6 +809,12 @@ export const MENU_ITEMS = [
         key: 'employee-payroll-payment-collection-request',
         label: 'Employee Early Payouts',
         url: '/salary/employee-early-payouts',
+        parentKey: 'salary-advance',
+      },
+      {
+        key: 'emergency-advance-payout',
+        label: 'Emergency Advance & Early Payouts',
+        url: '/salary/emergency-advance-payouts',
         parentKey: 'salary-advance',
       },
     ],

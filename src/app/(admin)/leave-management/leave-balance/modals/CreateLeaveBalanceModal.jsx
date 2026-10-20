@@ -7,6 +7,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { useDependencyDropdowns } from '@/hooks/useDependencyDropdowns';
 import { leaveBalanceApi } from '../utils/leaveBalanceApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 const CreateLeaveBalanceModal = ({
     show,
@@ -171,6 +172,7 @@ const CreateLeaveBalanceModal = ({
             show={show}
             onHide={onHide}
             title="Create Leave Balance"
+            guideId="leave-balance.create"
             size="lg"
             onSubmit={handleSubmit}
             submitLabel="Create Balance"
@@ -180,7 +182,7 @@ const CreateLeaveBalanceModal = ({
             <Row className="g-3">
                 {/* 1. Company Selector */}
                 {companies.length > 0 && (
-                    <Col md={12}>
+                    <Col {...guideAnchor('leave-balance.create.field.company')} md={12}>
                         <CompanyFilter
                             options={companies}
                             value={selectedCompany}
@@ -197,7 +199,7 @@ const CreateLeaveBalanceModal = ({
                 )}
 
                 {/* 2. Employee */}
-                <Col md={6}>
+                <Col {...guideAnchor('leave-balance.create.field.employee')} md={6}>
                     <Form.Group>
                         <UniversalSearchableDropdown
                             label="Employee"
@@ -223,7 +225,7 @@ const CreateLeaveBalanceModal = ({
                 </Col>
 
                 {/* 3. Leave Policy */}
-                <Col md={6}>
+                <Col {...guideAnchor('leave-balance.create.field.leave_policy')} md={6}>
                     <Form.Group>
                         <UniversalSearchableDropdown
                             label="Leave Policy"
@@ -249,7 +251,7 @@ const CreateLeaveBalanceModal = ({
                 </Col>
 
                 {/* 4. Year */}
-                <Col md={4}>
+                <Col {...guideAnchor('leave-balance.create.field.year')} md={4}>
                     <Form.Group>
                         <UniversalSearchableDropdown
                             label="Year"
@@ -269,7 +271,7 @@ const CreateLeaveBalanceModal = ({
                 </Col>
 
                 {/* 5. Total Used Days */}
-                <Col md={4}>
+                <Col {...guideAnchor('leave-balance.create.field.total_used_days')} md={4}>
                     <Form.Group>
                         <Form.Label className="fs-12 fw-medium text-dark">
                             Total Used Days
@@ -291,7 +293,7 @@ const CreateLeaveBalanceModal = ({
                 </Col>
 
                 {/* 6. Carry Forward Balance */}
-                <Col md={4}>
+                <Col {...guideAnchor('leave-balance.create.field.carry_forward_balance')} md={4}>
                     <Form.Group>
                         <Form.Label className="fs-12 fw-medium text-dark">
                             Carry Forward Balance (Days)

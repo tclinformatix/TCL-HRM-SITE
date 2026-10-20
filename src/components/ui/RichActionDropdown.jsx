@@ -3,6 +3,7 @@
 import { memo, useState, useRef, useCallback, useEffect } from 'react'
 import { Dropdown, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { guideAnchor } from '@/guidance/anchor'
 import { useLayoutContext } from '@/context/useLayoutContext'
 
 function getItemThemeColors(variant, isDark, active, disabled) {
@@ -181,6 +182,7 @@ const RichActionDropdown = memo(({
             iconVariant = 'primary',
             active = false,
             onClick,
+            guideId, // page-guide anchor for this item (src/guidance/anchor.js)
             disabled: itemDisabled = false,
             disabledReason,
           } = item
@@ -206,6 +208,7 @@ const RichActionDropdown = memo(({
           return (
             <Dropdown.Item
               key={idx}
+              {...guideAnchor(guideId)}
               onClick={(e) => {
                 setIsOpen(false)
                 if (isItemDisabled) {

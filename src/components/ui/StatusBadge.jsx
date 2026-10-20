@@ -79,6 +79,11 @@ const STATUS_VARIANTS = {
   submitted: 'success',
   approved: 'success',
   recovered: 'success',
+  disbursed: 'success',
+  // Emergency Advance & Early Payouts (resolved is 'dark' elsewhere; those pages pass a variant)
+  unresolved: 'warning',
+  not_calculated: 'secondary',
+  no_run: 'secondary',
   active: 'success',
   frozen: 'success',
   processed: 'success',

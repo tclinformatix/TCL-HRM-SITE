@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useCallback, useEffect, useState } from 'react';
 import { Col, Row, ProgressBar, Card, CardBody } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -31,6 +33,7 @@ import RecoveryScheduleTab from '../components/RecoveryScheduleTab';
 import EmployeeAdvanceHistoryTab from '../components/EmployeeAdvanceHistoryTab';
 import DisbursementVouchersCard from '@/components/accounting/DisbursementVouchersCard';
 import { voidOutcomeMessage } from '@/utils/disbursementOutcome';
+import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
 
 const SUB_TABS = [
   {
@@ -375,6 +378,19 @@ const SalaryAdvanceDetailsPage = () => {
               >
                 <StatusBadge value={details?.status} />
               </DetailsField>
+              {details?.emergency_source && (
+                <DetailsField
+                  label="Raised For"
+                  xl={12} lg={12} md={12} sm={12}
+                >
+                  <Link href={`/salary/emergency-advance-payouts/${details.emergency_source.id}`}>
+                    Emergency request #{details.emergency_source.id}
+                  </Link>
+                  <span className="text-muted ms-1">
+                    ({details.emergency_source.pay_period_name}, {formatCurrency(details.emergency_source.amount)})
+                  </span>
+                </DetailsField>
+              )}
             </DetailsCard>
           </Col>
         </Row>
@@ -420,18 +436,22 @@ const SalaryAdvanceDetailsPage = () => {
                 xl={3} lg={3} md={6} sm={12}
               />
               <DetailsField
-                label="Total Installments"
-                value={details?.recovery_installments}
+                label="Recovery Plan"
+                value={details ? (isSinglePeriod(details)
+                  ? 'Repaid in full from one salary'
+                  : recoveryPlanLabel(details)) : '—'}
                 xl={3} lg={3} md={6} sm={12}
               />
               <DetailsField
-                label="Installment Amount"
+                label={isSinglePeriod(details) ? 'Recovered From Salary' : 'Installment Amount'}
                 value={formatCurrency(details?.installment_amount)}
                 xl={3} lg={3} md={6} sm={12}
               />
               <DetailsField
-                label="Recovered Installments"
-                value={details ? `${Math.round((parseFloat(details.total_recovered) || 0) / (parseFloat(details.installment_amount) || 1))} / ${details.recovery_installments}` : '—'}
+                label={isSinglePeriod(details) ? 'Recovery Status' : 'Recovered Installments'}
+                value={!details ? '—' : isSinglePeriod(details)
+                  ? (parseFloat(details.remaining_balance) > 0 ? 'Awaiting payroll' : 'Recovered')
+                  : `${Math.round((parseFloat(details.total_recovered) || 0) / (parseFloat(details.installment_amount) || 1))} / ${details.recovery_installments}`}
                 xl={3} lg={3} md={6} sm={12}
               />
               <DetailsField

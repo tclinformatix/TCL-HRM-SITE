@@ -6,6 +6,7 @@ import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { guideAnchor } from '@/guidance/anchor'
 
 const STATUS_CHOICES = [
   { value: 'PENDING', label: 'Pending Approval' },
@@ -61,7 +62,7 @@ const OvertimeRecordFilters = ({
       onRemoveFilter={handleRemoveFilter}
     >
       <Row className="align-items-end g-2">
-        <Col xs={12} md={3}>
+        <Col xs={12} md={3} {...guideAnchor('overtime.record.filter.company')}>
           <CompanyFilter
             options={companies}
             value={company}
@@ -72,7 +73,7 @@ const OvertimeRecordFilters = ({
         </Col>
 
         {fields.map((field) => (
-          <Col xs={12} md={3} key={field.queryParamKey}>
+          <Col xs={12} md={3} key={field.queryParamKey} {...guideAnchor(field.queryParamKey === 'employee_id' ? 'overtime.record.filter.employee' : 'overtime.record.filter.type')}>
             <UniversalSearchableDropdown
               label={field.label}
               options={field.options}
@@ -90,7 +91,7 @@ const OvertimeRecordFilters = ({
           </Col>
         ))}
 
-        <Col xs={12} md={3}>
+        <Col xs={12} md={3} {...guideAnchor('overtime.record.filter.status')}>
           <Form.Group>
             <Form.Label className="fs-12 text-muted mb-1">Status</Form.Label>
             <UniversalSearchableDropdown
@@ -111,6 +112,7 @@ const OvertimeRecordFilters = ({
       <Row className="mt-3">
         <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 flex-wrap pb-1">
           <FilterActionButtons
+            guideId="overtime.record.filters"
             showCreate={canCreate && !!company}
             onCreate={onCreateClick}
             createLabel="Add Overtime Record"

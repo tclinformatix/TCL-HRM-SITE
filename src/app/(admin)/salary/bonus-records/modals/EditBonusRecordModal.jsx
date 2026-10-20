@@ -26,7 +26,6 @@ export default function EditBonusRecordModal({
         bonus_date: '',
         remarks: '',
     });
-    const [validated, setValidated] = useState(false);
     const [clientErrors, setClientErrors] = useState({});
     const [breakdown, setBreakdown] = useState(null);
     const [calculatingAmount, setCalculatingAmount] = useState(false);
@@ -141,7 +140,6 @@ export default function EditBonusRecordModal({
                 bonus_date: record.bonus_date ? String(record.bonus_date).split('T')[0] : '',
                 remarks: record.remarks || '',
             });
-            setValidated(false);
             setClientErrors({});
         }
     }, [show, record, handleClearFilters]);
@@ -215,7 +213,6 @@ export default function EditBonusRecordModal({
 
     const handleSubmit = (e) => {
         if (e?.preventDefault) e.preventDefault();
-        setValidated(true);
 
         if (!validateForm()) {
             return;
@@ -248,7 +245,7 @@ export default function EditBonusRecordModal({
             submitting={submitting}
             submitDisabled={submitting}
         >
-            <Form noValidate validated={validated} onSubmit={handleSubmit}>
+            <Form noValidate onSubmit={handleSubmit}>
                 <Row className="g-3">
                     {/* Employee Profile Preview (Read-Only) */}
                     <Col md={12}>

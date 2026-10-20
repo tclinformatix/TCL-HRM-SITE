@@ -5,6 +5,7 @@ import { Row, Col, Form } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import { guideAnchor } from '@/guidance/anchor'
 
 const CALCULATION_TYPE_CHOICES = [
   { value: 'HOURLY', label: 'Hourly Rate' },
@@ -112,6 +113,7 @@ const CreateEditOvertimeTypeModal = ({
 
   return (
     <AppModal
+      guideId="overtime.type.form"
       show={show}
       onHide={onHide}
       onSubmit={handleSubmit}
@@ -121,7 +123,7 @@ const CreateEditOvertimeTypeModal = ({
       submitLabel={isEdit ? 'Save Changes' : 'Create'}
     >
       <Row className="g-3">
-        <Col xs={12}>
+        <Col xs={12} {...guideAnchor('overtime.type.form.field.company')}>
           <CompanyFilter
             options={companies}
             value={formData.company}
@@ -133,7 +135,7 @@ const CreateEditOvertimeTypeModal = ({
           />
         </Col>
 
-        <Col xs={12}>
+        <Col xs={12} {...guideAnchor('overtime.type.form.field.overtime_name')}>
           <Form.Group controlId="overtime_name">
             <Form.Label className="fs-13 text-dark fw-medium">Overtime Name <span className="text-danger">*</span></Form.Label>
             <Form.Control
@@ -148,7 +150,7 @@ const CreateEditOvertimeTypeModal = ({
           </Form.Group>
         </Col>
 
-        <Col xs={12} md={6}>
+        <Col xs={12} md={6} {...guideAnchor('overtime.type.form.field.calculation_type')}>
           <Form.Group>
             <Form.Label className="fs-13 text-dark fw-medium">Calculation Type <span className="text-danger">*</span></Form.Label>
             <UniversalSearchableDropdown
@@ -169,7 +171,7 @@ const CreateEditOvertimeTypeModal = ({
           </Form.Group>
         </Col>
 
-        <Col xs={12} md={6}>
+        <Col xs={12} md={6} {...guideAnchor('overtime.type.form.field.rate_multiplier')}>
           <Form.Group controlId="rate_multiplier">
             <Form.Label className="fs-13 text-dark fw-medium">Rate Multiplier <span className="text-danger">*</span></Form.Label>
             <Form.Control
@@ -185,7 +187,7 @@ const CreateEditOvertimeTypeModal = ({
           </Form.Group>
         </Col>
 
-        <Col xs={12}>
+        <Col xs={12} {...guideAnchor('overtime.type.form.field.is_active')}>
           <Form.Group controlId="is_active">
             <Form.Check
               type="switch"
@@ -198,7 +200,7 @@ const CreateEditOvertimeTypeModal = ({
           </Form.Group>
         </Col>
 
-        <Col xs={12}>
+        <Col xs={12} {...guideAnchor('overtime.type.form.field.description')}>
           <Form.Group controlId="description">
             <Form.Label className="fs-13 text-dark fw-medium">Description</Form.Label>
             <Form.Control

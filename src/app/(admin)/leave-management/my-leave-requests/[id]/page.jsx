@@ -21,6 +21,7 @@ import myLeaveRequestApi from '../utils/myLeaveRequestApi';
 import EditLeaveRequestModal from '../modals/EditLeaveRequestModal';
 import LeaveSignatoryModal from '../../employee-leave-management/modals/LeaveSignatoryModal';
 import AppButton from '@/components/ui/AppButton';
+import { guideAnchor } from '@/guidance/anchor';
 
 const FEATURE_NAME = 'my-leave-requests';
 const LIST_URL = '/leave-management/my-leave-requests';
@@ -87,7 +88,6 @@ const MyLeaveRequestDetailsPage = () => {
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
         'view',
         'update',
-        'delete',
         'cancel',
         'export',
         'audit-view',
@@ -143,10 +143,6 @@ const MyLeaveRequestDetailsPage = () => {
         }
     };
 
-    const handleDeleteSuccess = useCallback(() => {
-        router.push(LIST_URL);
-    }, [router]);
-
     if (permissionsLoading || pageLoading) {
         return (
             <LoadingComponent
@@ -176,6 +172,7 @@ const MyLeaveRequestDetailsPage = () => {
         <>
             {approvals.length > 0 && (
                 <AppButton
+                    {...guideAnchor('my-leave-requests/detail.signatories')}
                     variant="soft-primary"
                     size="sm"
                     icon="solar:users-group-two-rounded-broken"
@@ -253,9 +250,9 @@ const MyLeaveRequestDetailsPage = () => {
                     canUpdate={Boolean(can.update && details?.can_update)}
                     canExport={Boolean(can.export)}
                     onWorkflowSuccess={loadDetails}
-                    onDeleteSuccess={handleDeleteSuccess}
-                    canDelete={Boolean(can.delete && String(details?.status || '').toLowerCase() === 'draft')}
-                    deleteMessage="Are you sure you want to delete this leave request? This cannot be undone."
+                    canDelete={false}
+                    guideKey="my-leave-requests/detail"
+                    guideId="my-leave-requests/detail.header"
                     showHistory={false}
                     subTitle={
                         details
@@ -274,7 +271,7 @@ const MyLeaveRequestDetailsPage = () => {
                 />
 
                 {/* KPI Metrics Strip */}
-                <Row className="g-2 mb-3">
+                <Row className="g-2 mb-3" {...guideAnchor('my-leave-requests/detail.summary')}>
                     <Col xs={6} lg={3}>
                         <div className="kpi-hover-card h-100">
                             <KpiTile
@@ -321,7 +318,7 @@ const MyLeaveRequestDetailsPage = () => {
 
                 <Row className="g-3">
                     {/* Leave Specifications */}
-                    <Col md={12}>
+                    <Col {...guideAnchor('my-leave-requests/detail.specifications')} md={12}>
                         <DetailsCard title="Leave Specifications">
                             <DetailsField
                                 label="Leave Type"
@@ -373,7 +370,7 @@ const MyLeaveRequestDetailsPage = () => {
 
                 {/* 3. Reason for Leave */}
                 <Row className="g-3 mt-1">
-                    <Col md={12}>
+                    <Col {...guideAnchor('my-leave-requests/detail.reason')} md={12}>
                         <DetailsCard title="Reason for Leave">
                             <DetailsField label="Statement / Purpose" xl={12} lg={12} md={12} sm={12}>
                                 <div
@@ -390,7 +387,7 @@ const MyLeaveRequestDetailsPage = () => {
                 {/* 4. Policy Terms & Conditions */}
                 {policy.terms_and_conditions && (
                     <Row className="g-3 mt-1">
-                        <Col md={12}>
+                        <Col {...guideAnchor('my-leave-requests/detail.terms')} md={12}>
                             <DetailsCard title="Policy Terms & Guidelines">
                                 <DetailsField label="Terms and Conditions" xl={12} lg={12} md={12} sm={12}>
                                     <div
@@ -408,7 +405,7 @@ const MyLeaveRequestDetailsPage = () => {
                 {/* 5. Supporting Documents */}
                 {documents.length > 0 && (
                     <Row className="g-3 mt-1">
-                        <Col md={12}>
+                        <Col {...guideAnchor('my-leave-requests/detail.documents')} md={12}>
                             <DetailsCard title={`Supporting Documents (${documents.length})`}>
                                 <Col xs={12}>
                                     <Row className="g-3 my-1">

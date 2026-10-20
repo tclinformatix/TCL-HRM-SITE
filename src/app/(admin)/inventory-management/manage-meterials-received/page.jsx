@@ -19,6 +19,7 @@ import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import BulkUploadModal from '@/components/bulk/BulkUploadModal'
 import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal'
+import useBulkJobFocus from '@/hooks/useBulkJobFocus'
 import BulkSubmitModal from '@/components/bulk/BulkSubmitModal'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useGrnTableConfig } from './hooks/useGrnTableConfig'
@@ -45,6 +46,8 @@ const GrnPage = () => {
   const purchaseOrder = searchParams.get('purchase_order') || ''
   const requisition = searchParams.get('requisition') || ''
   const warehouse = searchParams.get('warehouse') || ''
+  const supplier = searchParams.get('supplier') || ''
+  const challan = searchParams.get('challan') || ''
   const dateFrom = searchParams.get('date_from') || ''
   const dateTo = searchParams.get('date_to') || ''
   const isReversed = searchParams.get('is_reversed') || ''
@@ -64,6 +67,7 @@ const GrnPage = () => {
   const [grnStatuses, setGrnStatuses] = useState({})
   const [warehouses, setWarehouses] = useState([])
   const [currencies, setCurrencies] = useState([])
+  const [baseCurrencyId, setBaseCurrencyId] = useState(null)
   const [searchText, setSearchText] = useState(searchTextFromUrl)
 
   const [selectedGrn, setSelectedGrn] = useState(null)
@@ -78,6 +82,11 @@ const GrnPage = () => {
   const recordHistoryModal = useModal()
   const bulkUploadModal = useModal()
   const bulkHistoryModal = useModal()
+  // A multi-supplier receipt file usually fails a few rows, not the whole upload,
+  // so the review stage can hand those rows straight to the fix form.
+  const [fixJobId, setFixJobId] = useState(null)
+  // `?bulk_job=` opens the history straight on one job (Nexora AI links to it).
+  const bulkJobFocus = useBulkJobFocus()
   const bulkSubmitModal = useModal()
 
   // Selection, for bulk submit. Only DRAFT receipts can be submitted, so the
@@ -127,6 +136,7 @@ const GrnPage = () => {
       setGrnStatuses(utils?.goods_receipt_note_status || {})
       setWarehouses(Array.isArray(utils?.warehouse) ? utils.warehouse : [])
       setCurrencies(Array.isArray(utils?.currency) ? utils.currency : [])
+      setBaseCurrencyId(utils?.base_currency_id ?? null)
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
         setApiError(err)
@@ -177,12 +187,14 @@ const GrnPage = () => {
     if (purchaseOrder) filters.purchase_order = purchaseOrder
     if (requisition) filters.requisition = requisition
     if (warehouse) filters.warehouse = warehouse
+    if (supplier) filters.supplier = supplier
+    if (challan) filters.challan = challan
     if (dateFrom) filters.date_from = dateFrom
     if (dateTo) filters.date_to = dateTo
     if (isReversed) filters.is_reversed = isReversed
     if (searchTextFromUrl) filters.search = searchTextFromUrl
     return filters
-  }, [status, purchaseOrder, requisition, warehouse, dateFrom, dateTo, isReversed, searchTextFromUrl])
+  }, [status, purchaseOrder, requisition, warehouse, supplier, challan, dateFrom, dateTo, isReversed, searchTextFromUrl])
 
   // Fetch list with debouncing when parameters change
   useEffect(() => {
@@ -212,7 +224,7 @@ const GrnPage = () => {
       setPagination(EMPTY_PAGINATION)
       setSearchText('')
       await loadOptions(id)
-      patchUrl({ company: id }, ['status', 'purchase_order', 'requisition', 'warehouse', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
+      patchUrl({ company: id }, ['status', 'purchase_order', 'requisition', 'warehouse', 'supplier', 'challan', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
     },
     [patchUrl, loadOptions],
   )
@@ -226,7 +238,7 @@ const GrnPage = () => {
 
   const handleResetFilter = useCallback(async () => {
     setSearchText('')
-    patchUrl({}, ['status', 'purchase_order', 'requisition', 'warehouse', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
+    patchUrl({}, ['status', 'purchase_order', 'requisition', 'warehouse', 'supplier', 'challan', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
   }, [patchUrl])
 
   // Form Submission for Create GRN
@@ -403,6 +415,8 @@ const GrnPage = () => {
               purchase_order: purchaseOrder,
               requisition,
               warehouse,
+              supplier,
+              challan,
               date_from: dateFrom,
               date_to: dateTo,
               is_reversed: isReversed,
@@ -483,6 +497,7 @@ const GrnPage = () => {
         companyId={company}
         warehouseOptions={warehouseOptions}
         currencyOptions={currencyOptions}
+        baseCurrencyId={baseCurrencyId}
         submitting={submitting}
       />
 
@@ -501,14 +516,24 @@ const GrnPage = () => {
         company={company}
         title="Bulk Upload Goods Receipts"
         onCompleted={refreshList}
+        onFixRows={(job) => {
+          bulkUploadModal.hide()
+          setFixJobId(job?.id ? String(job.id) : null)
+        }}
       />
 
       <BulkJobHistoryModal
-        show={bulkHistoryModal.open}
-        onHide={bulkHistoryModal.hide}
+        show={bulkHistoryModal.open || Boolean(bulkJobFocus.jobId) || Boolean(fixJobId)}
+        onHide={() => {
+          bulkHistoryModal.hide()
+          bulkJobFocus.clear()
+          setFixJobId(null)
+        }}
+        focusJobId={fixJobId || bulkJobFocus.jobId}
         api={grnBulkApi}
         company={company}
         title="Goods Receipt Bulk Upload History"
+        onCompleted={refreshList}
       />
 
       {/* Either spec key works here — submission is source-independent and both

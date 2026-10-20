@@ -34,6 +34,8 @@ import LoadingComponent from '@/components/ui/LoadingComponent'
 import AttendanceAnalyticsSection from './components/analytics/AttendanceAnalyticsSection'
 import { usePagePermissions } from '@/hooks/usePermissions'
 
+import { todayDhaka } from '@/utils/dhakaDate'
+import { guideAnchor } from '@/guidance/anchor'
 const AttendanceRecordPage = () => {
   const {
     loading: permissionsLoading,
@@ -205,7 +207,7 @@ const AttendanceRecordPage = () => {
   const selectedDepartment = searchParams.get('department_id') || ''
   const selectedDate = (() => {
     const d = searchParams.get('date')
-    if (!d) return new Date().toISOString().split('T')[0]
+    if (!d) return todayDhaka()
     const parts = d.split('-')
     if (parts.length === 3 && parts[2].length === 4) {
       const [day, month, year] = parts
@@ -486,13 +488,6 @@ const AttendanceRecordPage = () => {
     fetchRecords,
   ])
 
-  const getWeekStartDate = useCallback((date) => {
-    const d = new Date(date)
-    const day = d.getDay()
-    const diff = d.getDate() - day // Adjust to get Monday as start of week
-    const weekStart = new Date(d.setDate(diff))
-    return weekStart.toISOString().split('T')[0]
-  }, [])
 
   // ✅ PERMISSIONS: Protected employee report functions
   const fetchEmployeeMonthlyReport = useCallback(
@@ -1023,10 +1018,27 @@ const AttendanceRecordPage = () => {
   const headerActions = useMemo(() => {
     return (
       <>
+        {/* Model Audit History Button */}
+        {uiPermissions.canAuditViewModel && (
+          <Button
+            pill
+            variant="outline-secondary"
+            size="sm"
+            {...guideAnchor('record-attendance.filters.audit')}
+            className="d-inline-flex align-items-center gap-1"
+            onClick={recordActions.modelHistoryModal.show}
+            disabled={!selectedCompany}
+          >
+            <IconifyIcon icon="solar:history-broken" className="fs-16" />
+            Audit History
+          </Button>
+        )}
+
         {/* Lock/Unlock Button */}
         {uiPermissions.canLockUnlockAttendance && (
           <Button
             pill
+            {...guideAnchor('record-attendance.filters.lock')}
             variant={isAttendanceLocked ? 'outline-warning' : 'outline-danger'}
             size="sm"
             className="d-inline-flex align-items-center gap-1"
@@ -1045,6 +1057,7 @@ const AttendanceRecordPage = () => {
         {uiPermissions.canSync && (
           <Button
             pill
+            {...guideAnchor('record-attendance.filters.sync')}
             variant="outline-info"
             size="sm"
             onClick={handleSyncClick}
@@ -1064,6 +1077,7 @@ const AttendanceRecordPage = () => {
         {(uiPermissions.canExport || uiPermissions.canExportExcel) && (
           <Button
             pill
+            {...guideAnchor('record-attendance.filters.export')}
             variant="outline-primary"
             size="sm"
             className="d-inline-flex align-items-center gap-1"
@@ -1076,21 +1090,6 @@ const AttendanceRecordPage = () => {
               <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
             )}
             Export Reports
-          </Button>
-        )}
-
-        {/* Model Audit History Button */}
-        {uiPermissions.canAuditViewModel && (
-          <Button
-            pill
-            variant="outline-secondary"
-            size="sm"
-            className="d-inline-flex align-items-center gap-1"
-            onClick={recordActions.modelHistoryModal.show}
-            disabled={!selectedCompany}
-          >
-            <IconifyIcon icon="solar:history-broken" className="fs-16" />
-            Audit History
           </Button>
         )}
       </>
@@ -1116,7 +1115,7 @@ const AttendanceRecordPage = () => {
    */
   const handleRemoveFilter = useCallback((key) => {
     if (key === 'date') {
-      patchUrl({ date: new Date().toISOString().split('T')[0], page: '1' })
+      patchUrl({ date: todayDhaka(), page: '1' })
     } else {
       patchUrl({ [key]: '', page: '1' })
     }
@@ -1125,6 +1124,7 @@ const AttendanceRecordPage = () => {
   const analyticsAction = useMemo(() => {
     return (
       <AnalyticsButton
+        {...guideAnchor('record-attendance.filters.analytics')}
         show={showStats}
         onClick={() => setShowStats((prev) => !prev)}
       />
@@ -1202,7 +1202,7 @@ const AttendanceRecordPage = () => {
             setSearchText('')
             patchUrl(
               {
-                date: new Date().toISOString().split('T')[0],
+                date: todayDhaka(),
                 page: '1',
               },
               ['location_id', 'department_id', 'status', 'search']
@@ -1223,6 +1223,7 @@ const AttendanceRecordPage = () => {
         */}
         {showStats && (
           <AttendanceAnalyticsSection
+            guideId="record-attendance.analytics"
             analytics={analytics}
             loading={analyticsLoading}
             open
@@ -1239,6 +1240,7 @@ const AttendanceRecordPage = () => {
         <Row>
           <Col xl={12} className="main-attendance-table-col">
             <SmartTableSection
+              guideId="record-attendance.list"
               title="Attendance Records"
               data={recordsList}
               columns={columns}

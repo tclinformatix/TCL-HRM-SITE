@@ -7,6 +7,13 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import ResetButton from '@/components/ui/buttons/ResetButton';
 import AppButton from '@/components/ui/AppButton';
+import { guideAnchor } from '@/guidance/anchor';
+
+const FIELD_ANCHORS = {
+    employee_id: 'employee-leave-management.filters.employee',
+    leave_policy_id: 'employee-leave-management.filters.policy',
+    status: 'employee-leave-management.filters.status',
+};
 
 const LeaveManagementFilters = ({
     companyOptions = [],
@@ -47,7 +54,7 @@ const LeaveManagementFilters = ({
         >
             {/* Dropdown Filters Row */}
             <Row className="row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-2 align-items-end">
-                <Col>
+                <Col {...guideAnchor('employee-leave-management.filters.company')}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -58,7 +65,7 @@ const LeaveManagementFilters = ({
                 </Col>
 
                 {dropdownFields.map((field) => (
-                    <Col key={field.queryParamKey}>
+                    <Col key={field.queryParamKey} {...guideAnchor(FIELD_ANCHORS[field.queryParamKey])}>
                         <UniversalSearchableDropdown
                             label={field.label}
                             options={field.options || []}
@@ -79,7 +86,7 @@ const LeaveManagementFilters = ({
 
             {/* Date Range Filters Row */}
             <Row className="align-items-end g-2 mt-2">
-                <Col xs={12} sm={6} md={3} lg={3}>
+                <Col {...guideAnchor('employee-leave-management.filters.start_date')} xs={12} sm={6} md={3} lg={3}>
                     <UniversalDatePicker
                         label="Start Date"
                         value={startDateValue}
@@ -88,7 +95,7 @@ const LeaveManagementFilters = ({
                     />
                 </Col>
 
-                <Col xs={12} sm={6} md={3} lg={3}>
+                <Col {...guideAnchor('employee-leave-management.filters.end_date')} xs={12} sm={6} md={3} lg={3}>
                     <UniversalDatePicker
                         label="End Date"
                         value={endDateValue}
@@ -101,6 +108,7 @@ const LeaveManagementFilters = ({
 
             {/* Action Buttons */}
             <FilterActionButtons
+                guideId="employee-leave-management.filters"
                 showCreate={canCreate}
                 onCreate={onCreateClick}
                 createLabel="Create Leave Request"
@@ -112,7 +120,7 @@ const LeaveManagementFilters = ({
                 onHistory={onOpenHistory}
             >
                 {canExport && (
-                    <AppButton
+                    <AppButton {...guideAnchor('employee-leave-management.filters.export_summary')}
                         pill
                         variant="soft-success"
                         size="sm"

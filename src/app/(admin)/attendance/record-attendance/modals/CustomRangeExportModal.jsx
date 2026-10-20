@@ -7,6 +7,7 @@ import { Card, CardBody, Row, Col, Form, Alert, Dropdown, Button, Spinner } from
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
+import { todayDhaka } from '@/utils/dhakaDate'
 const CustomRangeExportModal = ({
   show,
   onHide,
@@ -23,7 +24,7 @@ const CustomRangeExportModal = ({
   selectedDepartment = '',
   departments = [],
 }) => {
-  const todayStr = new Date().toISOString().split('T')[0]
+  const todayStr = todayDhaka()
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
 

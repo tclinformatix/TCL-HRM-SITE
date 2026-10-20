@@ -8,6 +8,7 @@ import AppButton from '@/components/ui/AppButton';
 import HistoryButton from '@/components/ui/HistoryButton';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { guideAnchor } from '@/guidance/anchor';
 
 const AttendanceSettingsFilters = ({
     companies = [],
@@ -24,7 +25,7 @@ const AttendanceSettingsFilters = ({
     return (
         <FilterContainer>
             <Row className="align-items-end g-2">
-                <Col xs={12} md={4} lg={3}>
+                <Col xs={12} md={4} lg={3} {...guideAnchor('attendance-settings.filter.company')}>
                     <CompanyFilter
                         options={companies}
                         value={company}
@@ -40,24 +41,22 @@ const AttendanceSettingsFilters = ({
                     <div className="d-flex justify-content-end pb-1">
                         {settings ? (
                             <FilterActionButtons
+                                guideId="attendance-settings.filters"
                                 showHistory={can.auditViewModel}
                                 onHistory={onModelHistory}
                                 className="d-inline-flex gap-2"
                             >
-                                {can.update && (
-                                    <AppButton
-                                        variant="primary"
-                                        icon="ri:edit-line"
-                                        onClick={onEditSettings}
-                                        className="shadow-sm"
+                                {can.auditView && (
+                                    <HistoryButton
+                                        {...guideAnchor('attendance-settings.filters.record-history')}
+                                        onClick={onRecordHistory}
                                         style={{ height: 38 }}
-                                    >
-                                        Edit Settings
-                                    </AppButton>
+                                    />
                                 )}
                                 {can.delete && (
                                     <AppButton
                                         variant="danger"
+                                        {...guideAnchor('attendance-settings.filters.reset-settings')}
                                         icon="ri:refresh-line"
                                         onClick={onResetSettings}
                                         className="shadow-sm"
@@ -66,17 +65,23 @@ const AttendanceSettingsFilters = ({
                                         Reset Settings
                                     </AppButton>
                                 )}
-                                {can.auditView && (
-                                    <HistoryButton
-                                        onClick={onRecordHistory}
+                                {can.update && (
+                                    <AppButton
+                                        variant="primary"
+                                        {...guideAnchor('attendance-settings.filters.edit')}
+                                        icon="ri:edit-line"
+                                        onClick={onEditSettings}
+                                        className="shadow-sm"
                                         style={{ height: 38 }}
-                                    />
+                                    >
+                                        Edit Settings
+                                    </AppButton>
                                 )}
                             </FilterActionButtons>
                         ) : (
                             !fetchingSettings && (
                                 <div className="d-flex align-items-center">
-                                    <Badge bg="warning-subtle" className="text-warning fs-12 px-3 py-2 fw-semibold rounded-pill d-flex align-items-center gap-1 border border-warning-subtle">
+                                    <Badge {...guideAnchor('attendance-settings.pending')} bg="warning-subtle" className="text-warning fs-12 px-3 py-2 fw-semibold rounded-pill d-flex align-items-center gap-1 border border-warning-subtle">
                                         <IconifyIcon icon="solar:info-circle-bold-duotone" className="fs-16" />
                                         Pending Configuration
                                     </Badge>

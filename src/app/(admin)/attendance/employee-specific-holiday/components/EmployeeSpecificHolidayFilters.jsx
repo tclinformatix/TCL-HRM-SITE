@@ -8,6 +8,7 @@ import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { guideAnchor } from '@/guidance/anchor'
 
 const EmployeeSpecificHolidayFilters = ({
   companies = [],
@@ -18,6 +19,7 @@ const EmployeeSpecificHolidayFilters = ({
   onResetFilters = () => {},
   isResetDisabled = false,
   canCreate = false,
+  canUpdate = false,
   onCreateClick = () => {},
   onBulkUpdateClick = () => {},
   canAuditViewModel = false,
@@ -37,7 +39,7 @@ const EmployeeSpecificHolidayFilters = ({
       onRemoveFilter={handleRemoveFilter}
     >
       <Row className="align-items-end g-2">
-        <Col xs={12} sm={6} md={4} lg={4}>
+        <Col xs={12} sm={6} md={4} lg={4} {...guideAnchor('holiday.employee.filter.company')}>
           <CompanyFilter
             options={companies}
             value={company}
@@ -81,6 +83,7 @@ const EmployeeSpecificHolidayFilters = ({
       <Row className="mt-3">
         <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 flex-wrap pb-1">
           <FilterActionButtons
+            guideId="holiday.employee.filters"
             showCreate={false}
             showReset={!!company}
             onReset={onResetFilters}
@@ -89,23 +92,25 @@ const EmployeeSpecificHolidayFilters = ({
             onHistory={onOpenHistory}
             className="d-flex gap-2"
           >
+            {canUpdate && !!company && (
+              <AppButton
+                {...guideAnchor('holiday.employee.filters.bulk')}
+                variant="soft-primary"
+                onClick={onBulkUpdateClick}
+              >
+                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
+                Bulk Update
+              </AppButton>
+            )}
             {canCreate && !!company && (
-              <>
-                <AppButton
-                  variant="primary"
-                  onClick={onCreateClick}
-                  icon="solar:add-circle-broken"
-                >
-                  Add Holiday
-                </AppButton>
-                <AppButton
-                  variant="soft-primary"
-                  onClick={onBulkUpdateClick}
-                >
-                  <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
-                  Bulk Update
-                </AppButton>
-              </>
+              <AppButton
+                {...guideAnchor('holiday.employee.filters.add')}
+                variant="primary"
+                onClick={onCreateClick}
+                icon="solar:add-circle-broken"
+              >
+                Add Holiday
+              </AppButton>
             )}
           </FilterActionButtons>
         </Col>

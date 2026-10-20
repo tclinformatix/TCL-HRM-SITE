@@ -1,5 +1,11 @@
 import BaseURL from '@/components/utils/BaseURL';
+import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+
+// Bulk update of one run's records through the bulk_operations engine. Every call is
+// scoped to the run by passing `{ payroll_run_id }` as params (templateParams on the
+// modal) - the template's columns are that run's own.
+export const payrollRecordBulkApi = createBulkApi('/api/service_payroll/payroll-records/bulk', BaseURL);
 
 const API_BASE_URL = BaseURL;
 
@@ -342,46 +348,6 @@ export const payrollRunApi = {
         return fetch(url, { headers: getHeaders() });
     },
 
-    downloadTemplate: async (payrollRunId, companyId) => {
-        const queryParams = new URLSearchParams({
-            type: 'excel',
-            company: companyId?.toString() || '',
-            payroll_run: payrollRunId?.toString() || ''
-        });
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-records/export-template/?${queryParams.toString()}`;
-        const response = await fetch(url, { headers: getHeaders() });
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({ error: 'Failed to download template' }));
-            throw new Error(error.error || error.detail || error.message || 'Failed to download template');
-        }
-        const blob = await response.blob();
-
-        // Try to get filename from response headers, fallback to generated name
-        const contentDisposition = response.headers.get('content-disposition');
-        let filename = `payroll_template_${payrollRunId}.xlsx`;
-        if (contentDisposition) {
-            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-            if (filenameMatch && filenameMatch[1]) {
-                filename = filenameMatch[1].replace(/['"]/g, '');
-            }
-        }
-
-        return { blob, filename };
-    },
-
-    bulkUpdate: async (formData) => {
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-records/bulk-update/`;
-        const token = secureTokenManager.getToken('access_token');
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },
-            body: formData,
-        });
-        return handleApiError(response);
-    },
-
     deleteRecord: async (id) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-records/${id}/delete/`;
         const response = await fetch(url, {
@@ -411,6 +377,57 @@ export const payrollRunApi = {
         });
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-pay-period-summary/?${queryParams.toString()}`;
         return fetch(url, { headers: getHeaders() });
+    },
+
+    // ── Simulations ──────────────────────────────────────────────────────────
+    // Calculated by the real payroll engine and rolled back: no run and no record is
+    // created. Only saveSimulation writes, and only to the simulation tables.
+
+    simulate: async (data) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/simulations/simulate/`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(response);
+    },
+
+    saveSimulation: async (data) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/simulations/`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(response);
+    },
+
+    listSimulations: async ({ company_id, pay_period_id, search, page = 1, page_size = 10 } = {}) => {
+        const queryParams = new URLSearchParams();
+        if (company_id) queryParams.append('company_id', company_id);
+        if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
+        if (search) queryParams.append('search', search);
+        if (page) queryParams.append('page', page);
+        if (page_size) queryParams.append('page_size', page_size);
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/simulations/?${queryParams.toString()}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    getSimulation: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/simulations/${id}/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    deleteSimulation: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/simulations/${id}/`;
+        const response = await fetch(url, {
+            method: 'DELETE',
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
     },
 };
 

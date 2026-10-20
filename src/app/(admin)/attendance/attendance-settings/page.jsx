@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
+import { Alert } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -30,24 +31,33 @@ export default function AttendanceSettingsPage() {
 
     const [settings, setSettings] = useState(null);
     const [fetchingSettings, setFetchingSettings] = useState(false);
+    const [settingsError, setSettingsError] = useState(null);
+    const settingsRequestRef = useRef(0);
     const [submitting, setSubmitting] = useState(false);
 
     // Fetch attendance settings for a company
     const fetchSettings = useCallback(async (companyId) => {
         if (!companyId) return;
+        const requestId = ++settingsRequestRef.current;
         setFetchingSettings(true);
+        setSettingsError(null);
         try {
             const data = await attendanceSettingsApi.getCompanySettings(companyId);
+            if (requestId !== settingsRequestRef.current) return;
             if (Array.isArray(data)) {
                 setSettings(data[0] || null);
             } else {
                 setSettings(data);
             }
         } catch (err) {
-            console.warn('Failed to fetch settings, probably not configured:', err);
+            if (requestId !== settingsRequestRef.current) return;
             setSettings(null);
+            // Only a 404 means "not configured"; anything else is a failure to load.
+            if (err.status !== 404) {
+                setSettingsError(err.message || 'Failed to load attendance settings.');
+            }
         } finally {
-            setFetchingSettings(false);
+            if (requestId === settingsRequestRef.current) setFetchingSettings(false);
         }
     }, []);
 
@@ -151,7 +161,10 @@ export default function AttendanceSettingsPage() {
                 />
 
                 {/* Empty State Callout when Settings do not exist */}
-                {!fetchingSettings && !settings && (
+                {!fetchingSettings && settingsError && (
+                    <Alert variant="danger">{settingsError}</Alert>
+                )}
+                {!fetchingSettings && !settings && !settingsError && (
                     <EmptyAttendanceSettings
                         canCreate={can.create}
                         onCreateClick={createModal.show}

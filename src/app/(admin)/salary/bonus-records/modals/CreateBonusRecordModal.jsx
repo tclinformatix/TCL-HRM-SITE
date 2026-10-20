@@ -29,7 +29,6 @@ export default function CreateBonusRecordModal({
     submitting = false,
 }) {
     const [formData, setFormData] = useState(INITIAL_FORM_STATE);
-    const [validated, setValidated] = useState(false);
     const [clientErrors, setClientErrors] = useState({});
 
     // Auto-calc bonus amount state
@@ -110,7 +109,6 @@ export default function CreateBonusRecordModal({
                 company: initialCompany,
                 bonus_date: new Date().toISOString().split('T')[0],
             });
-            setValidated(false);
             setClientErrors({});
             setBreakdown(null);
         }
@@ -237,7 +235,6 @@ export default function CreateBonusRecordModal({
 
     const handleSubmit = (e) => {
         if (e?.preventDefault) e.preventDefault();
-        setValidated(true);
 
         if (!validateForm()) {
             return;
@@ -265,7 +262,7 @@ export default function CreateBonusRecordModal({
             submitting={submitting}
             submitDisabled={submitting}
         >
-            <Form noValidate validated={validated} onSubmit={handleSubmit}>
+            <Form noValidate onSubmit={handleSubmit}>
                 <Row className="g-3">
                     {/* 1. Company Selection */}
                     <Col md={12}>

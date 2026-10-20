@@ -15,7 +15,9 @@ const handleApiError = async (response) => {
     if (!response.ok) {
         const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
         const message = error.error || error.detail || error.message || 'API request failed';
-        throw new Error(message);
+        const err = new Error(message);
+        err.status = response.status;
+        throw err;
     }
 
     if (response.status === 204 || response.headers.get('content-length') === '0') {

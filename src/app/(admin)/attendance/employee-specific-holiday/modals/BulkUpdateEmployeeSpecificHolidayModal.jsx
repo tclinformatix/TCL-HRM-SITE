@@ -9,6 +9,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import { employeeSpecificHolidayApi } from '../utils/employeeSpecificHolidayApi'
+import { guideAnchor } from '@/guidance/anchor'
 
 const getEmployeeName = (emp) => {
   if (!emp) return ''
@@ -224,6 +225,7 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
 
   return (
     <AppModal
+      guideId="holiday.employee.bulk"
       show={show}
       onHide={onHide}
       title="Bulk Update Employee Specific Holidays"
@@ -235,7 +237,7 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
     >
       <div className="d-flex flex-column gap-4">
         {/* Step 1: Filter Employees */}
-        <div className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
+        <div className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm" {...guideAnchor('holiday.employee.bulk.field.filters')}>
           <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
             <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
               1
@@ -287,7 +289,7 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
         </div>
 
         {/* Step 2: Select Employees */}
-        <div className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
+        <div className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm" {...guideAnchor('holiday.employee.bulk.field.employees')}>
           <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
             <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
               2
@@ -330,7 +332,7 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
         </div>
 
         {/* Step 3: Define Holiday Days */}
-        <div className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
+        <div className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm" {...guideAnchor('holiday.employee.bulk.field.holiday_days')}>
           <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
             <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
               3

@@ -10,6 +10,8 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { grnApi } from '../utils/grnApi'
+import useTransportRate from '../hooks/useTransportRate'
+import TransportRateField from '../components/TransportRateField'
 import { showToast } from '@/utils/toast'
 import { GrnLineItemsSection } from '../components/GrnLineItemsSection'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
@@ -46,9 +48,14 @@ const GrnDetailsPage = () => {
     receive_date: '',
     warehouse_id: '',
     transport_cost_currency_id: '',
-    transport_cost_exchange_rate: '',
     remarks: '',
   })
+  // Only looked up while editing; the saved GRN shows its stored (frozen) rate.
+  const transportRate = useTransportRate(
+    isEditing ? searchParams.get('company') : null,
+    formData.transport_cost_currency_id,
+    formData.receive_date,
+  )
   const loadDropdownOptions = useCallback(async (companyId) => {
     if (!companyId) return
     try {
@@ -78,7 +85,6 @@ const GrnDetailsPage = () => {
         receive_date: data?.receive_date || '',
         warehouse_id: data?.warehouse || '',
         transport_cost_currency_id: data?.transport_cost_currency_id || data?.transport_cost_currency || '',
-        transport_cost_exchange_rate: data?.transport_cost_exchange_rate ? Number(data.transport_cost_exchange_rate).toFixed(3) : '1.000',
         remarks: data?.remarks || '',
       })
 
@@ -123,7 +129,6 @@ const GrnDetailsPage = () => {
         receive_date: details.receive_date || '',
         warehouse_id: details.warehouse || '',
         transport_cost_currency_id: details.transport_cost_currency_id || details.transport_cost_currency || '',
-        transport_cost_exchange_rate: details.transport_cost_exchange_rate ? Number(details.transport_cost_exchange_rate).toFixed(3) : '1.000',
         remarks: details.remarks || '',
       })
     }
@@ -133,13 +138,19 @@ const GrnDetailsPage = () => {
   const handleSubmitEdit = async (e) => {
     e.preventDefault()
     const isGeneralReceipt = details?.source_type === 'REQUISITION_GENERAL'
-    if ((!isGeneralReceipt && !formData.challan_no.trim()) || !formData.receive_date || !formData.warehouse_id) {
+    const challanRequired = !isGeneralReceipt && !isEmployeeSettled
+    if ((challanRequired && !formData.challan_no.trim()) || !formData.receive_date || !formData.warehouse_id) {
       showToast(
-        isGeneralReceipt
-          ? 'Receive Date and Warehouse are required.'
-          : 'Challan No, Receive Date and Warehouse are required.',
+        challanRequired
+          ? 'Challan No, Receive Date and Warehouse are required.'
+          : 'Receive Date and Warehouse are required.',
         'warning'
       )
+      return
+    }
+
+    if (transportRate.error) {
+      showToast(transportRate.error, 'warning')
       return
     }
 
@@ -150,7 +161,6 @@ const GrnDetailsPage = () => {
         receive_date: formData.receive_date,
         warehouse_id: formData.warehouse_id,
         transport_cost_currency_id: formData.transport_cost_currency_id ? Number(formData.transport_cost_currency_id) : null,
-        transport_cost_exchange_rate: formData.transport_cost_exchange_rate ? String(Number(formData.transport_cost_exchange_rate).toFixed(3)) : '1.000',
         remarks: formData.remarks ? formData.remarks.trim() : null,
       }
 
@@ -190,6 +200,10 @@ const GrnDetailsPage = () => {
   }, [details?.transport_cost_currency, currencies])
 
   const isDraft = details?.status === 'DRAFT'
+  // An employee-paid purchase has no header challan: one receipt covers all its
+  // shops, and each line keeps its own shop's challan.
+  const isEmployeeSettled = details?.settlement_mode === 'EMPLOYEE'
+  const shopChallans = details?.challans || []
 
   return (
     <PageAccessGuard featureName="manage-meterials-received" requiredAction="view">
@@ -210,7 +224,16 @@ const GrnDetailsPage = () => {
         api={grnApi}
         modelName="Received Material"
         signatoryModelName="goodsreceiptnote"
-        subTitle={details?.challan_no ? `Challan: ${details.challan_no}` : ''}
+        subTitle={
+          isEmployeeSettled
+            ? [
+              details?.settlement_employee_name ? `Purchased by: ${details.settlement_employee_name}` : null,
+              shopChallans.length
+                ? `${shopChallans.length} shop bill${shopChallans.length === 1 ? '' : 's'}`
+                : null,
+            ].filter(Boolean).join(' · ')
+            : (details?.challan_no ? `Challan: ${details.challan_no}` : '')
+        }
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
@@ -233,13 +256,15 @@ const GrnDetailsPage = () => {
               editContent={
                 <Form onSubmit={handleSubmitEdit}>
                   <Row className="g-3">
-                    <DetailsFormField
-                      label="Challan Number"
-                      required
-                      type="text"
-                      value={formData.challan_no}
-                      onChange={(e) => handleFormChange('challan_no', e.target.value)}
-                    />
+                    {!isEmployeeSettled && (
+                      <DetailsFormField
+                        label="Challan Number"
+                        required
+                        type="text"
+                        value={formData.challan_no}
+                        onChange={(e) => handleFormChange('challan_no', e.target.value)}
+                      />
+                    )}
 
                     <DetailsFormField
                       label="Receive Date"
@@ -270,20 +295,9 @@ const GrnDetailsPage = () => {
                       />
                     </DetailsFormField>
 
-                    <DetailsFormField
-                      label="Exchange Rate"
-                      type="number"
-                      step="0.001"
-                      value={formData.transport_cost_exchange_rate}
-                      onChange={(e) => {
-                        const val = e.target.value
-                        if (val === '' || /^\d*\.?\d{0,3}$/.test(val)) handleFormChange('transport_cost_exchange_rate', val)
-                      }}
-                      onBlur={() => {
-                        const num = parseFloat(formData.transport_cost_exchange_rate)
-                        handleFormChange('transport_cost_exchange_rate', isNaN(num) ? '1.000' : num.toFixed(3))
-                      }}
-                    />
+                    <Col xl={3} lg={4} sm={6}>
+                      <TransportRateField {...transportRate} />
+                    </Col>
 
                     <DetailsFormField
                       label="Remarks"
@@ -327,7 +341,13 @@ const GrnDetailsPage = () => {
                       {details?.po_no || '—'}
                     </a>
                   </DetailsField>
-                  <DetailsField label="Supplier" value={details?.supplier_name} />
+                  <DetailsField
+                    label={isEmployeeSettled ? 'Shops' : 'Supplier'}
+                    value={details?.supplier_name}
+                  />
+                  {isEmployeeSettled && (
+                    <DetailsField label="Purchased by" value={details?.settlement_employee_name} />
+                  )}
                   {details?.po_requisition_detail && (
                     <DetailsField label="Tagged Requisition">
                       <a
@@ -365,7 +385,26 @@ const GrnDetailsPage = () => {
                   )}
                 </a>
               </DetailsField>
-              <DetailsField label="Challan Number" value={details?.challan_no} />
+              {isEmployeeSettled ? (
+                <DetailsField label="Shop bills">
+                  {shopChallans.length === 0 ? (
+                    <span className="text-muted">—</span>
+                  ) : (
+                    <span className="d-flex flex-column gap-1">
+                      {shopChallans.map((row) => (
+                        <span key={row.id} className="fs-13">
+                          <span className="text-dark fw-medium">{row.shop}</span>
+                          <span className="text-muted font-monospace ms-1">
+                            {row.document_no || 'No challan'}
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </DetailsField>
+              ) : (
+                <DetailsField label="Challan Number" value={details?.challan_no} />
+              )}
               <DetailsField label="Receive Date" value={details?.receive_date ? new Date(details.receive_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
               <DetailsField label="Transport Cost Currency" value={displayCurrency} />
               <DetailsField label="Exchange Rate" value={details?.transport_cost_exchange_rate} fontMonospace />

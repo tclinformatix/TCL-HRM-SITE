@@ -6,6 +6,7 @@ import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { guideAnchor } from '@/guidance/anchor'
 
 const CompanyHolidayFilters = ({
   companies = [],
@@ -34,7 +35,7 @@ const CompanyHolidayFilters = ({
       onRemoveFilter={handleRemoveFilter}
     >
       <Row className="align-items-end g-2">
-        <Col xs={12} sm={6} md={4} lg={3}>
+        <Col xs={12} sm={6} md={4} lg={3} {...guideAnchor('holiday.company.filter.company')}>
           <CompanyFilter
             options={companies}
             value={company}
@@ -45,7 +46,7 @@ const CompanyHolidayFilters = ({
         </Col>
 
         {fields.map((field) => (
-          <Col xs={12} sm={6} md={3} lg={2} key={field.queryParamKey}>
+          <Col xs={12} sm={6} md={3} lg={2} key={field.queryParamKey} {...guideAnchor('holiday.company.filter.location')}>
             <UniversalSearchableDropdown
               label={field.label}
               options={field.options}
@@ -68,6 +69,7 @@ const CompanyHolidayFilters = ({
       <Row className="mt-3">
         <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 flex-wrap pb-1">
           <FilterActionButtons
+            guideId="holiday.company.filters"
             showCreate={canCreate && !!company}
             onCreate={onCreateClick}
             createLabel="Add Holiday"

@@ -45,15 +45,28 @@ export const usePurchaseOrderTableConfig = ({
       },
       {
         key: 'supplier_name',
-        label: 'Supplier',
+        label: 'Supplier / Shops',
         whiteSpace: 'normal',
         width: 160,
-        render: (value, row) => (
-          <div className="d-flex flex-column text-wrap">
-            <span className="text-dark fw-medium fs-13">{value || '—'}</span>
-            {row.supplier_code && <small className="text-muted font-monospace fs-11">{row.supplier_code}</small>}
-          </div>
-        ),
+        render: (value, row) => {
+          // An employee-paid purchase has no supplier: the backend sends the shop
+          // names (or a count), and the buyer is who the company settles with.
+          const isEmployeeSettled = row.settlement_mode === 'EMPLOYEE'
+          return (
+            <div className="d-flex flex-column text-wrap">
+              <span className="text-dark fw-medium fs-13">{value || '—'}</span>
+              {isEmployeeSettled ? (
+                <small className="text-muted fs-11">
+                  Paid by {row.settlement_employee_name || 'an employee'}
+                </small>
+              ) : (
+                row.supplier_code && (
+                  <small className="text-muted font-monospace fs-11">{row.supplier_code}</small>
+                )
+              )}
+            </div>
+          )
+        },
       },
       {
         key: 'line_items_count',

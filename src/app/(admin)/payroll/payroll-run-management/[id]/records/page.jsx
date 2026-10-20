@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
-import { Card, CardBody, Spinner } from 'react-bootstrap';
+import { Card, CardBody, Spinner, Dropdown, Form } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
-import { payrollRunApi } from '../../utils/payrollRunApi';
+import { payrollRecordBulkApi, payrollRunApi } from '../../utils/payrollRunApi';
 import { showToast } from '@/utils/toast';
 import { toast } from 'react-hot-toast';
 import AppButton from '@/components/ui/AppButton';
@@ -18,8 +18,11 @@ import { useModal } from '@/hooks/useModalView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableSearch from '@/components/table/TableSearch';
 import { fuzzyFilter } from '@/utils/fuzzySearch';
+import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
+import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
-import { mergeDeductionOrder, orderWithinFamily, orderCarriedForward, carriedToNextPeriod } from '../../utils/deductionOrder';
+import { carriedToNextPeriod } from '../../utils/deductionOrder';
+import { buildDynamicKeys } from '../../utils/recordDynamicKeys';
 import { BreakdownModal } from '../../modals/BreakdownModal';
 import LineItemsModal from '../../modals/LineItemsModal';
 import OutstandingItemsModal from '../../modals/OutstandingItemsModal';
@@ -31,8 +34,31 @@ import PayrollSummaryMetrics from '../../components/PayrollSummaryMetrics';
 import PayrollSummaryBreakdown from '../../components/PayrollSummaryBreakdown';
 import { buildSummaryBreakdown } from '../../utils/summaryBreakdown';
 import * as XLSX from 'xlsx';
-import BulkUploadModal from '@/components/ui/BulkUploadModal';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { MONEY_FIELDS, roundIfMoney, roundTaka } from '../../utils/roundTaka';
+import { isEarnedBasis, recomputeEarnedPay } from '../../utils/earnedPay';
+
+// Columns the user has hidden on the sheet, remembered per browser. The Employee Details
+// columns stay put: the sticky-column classes are assigned by position (first three).
+const HIDDEN_COLUMNS_STORAGE_KEY = 'payrollSpreadsheetHiddenColumns';
+const LOCKED_COLUMN_CATEGORIES = ['frozen_info'];
+
+const CATEGORY_LABELS = {
+    frozen_info: 'Employee Details',
+    info: 'General Information',
+    attendance: 'Attendance',
+    leave: 'Leave',
+    allowance: 'Allowances & Benefits (৳)',
+    attendance_deductions: 'Attendance Deductions (৳)',
+    arrears_owed: 'Outstanding Brought Forward (৳)',
+    other_deductions: 'Other Deductions (৳)',
+    // What this month is handing to the next one. It used to read
+    // "Outstanding This Month", which said the opposite: the shortfall is
+    // not owed in the month it arises, it is owed in the month after.
+    outstanding_this_month: 'Carried to Next Period (৳)'
+};
 
 const PayrollRunRecordsPage = () => {
     const params = useParams();
@@ -46,7 +72,10 @@ const PayrollRunRecordsPage = () => {
         'view',
         'update',
         'export',
-        'bulk-upload'
+        'bulk-upload',
+        'bulk-upload-excel',
+        'bulk-upload-csv',
+        'bulk-upload-json',
     ]);
     // Paying is gated as it is on the server — `mark-as-pay` on this feature or on
     // `payroll-disbursement` — not merely on the run being approved.
@@ -85,19 +114,59 @@ const PayrollRunRecordsPage = () => {
     const [excelData, setExcelData] = useState([]);
     const [editedRecords, setEditedRecords] = useState(new Set());
     const [runDetails, setRunDetails] = useState(null);
+    // employee_id -> open payroll sync issues, filled by PayrollSyncIssuesBanner.
+    const [syncIssues, setSyncIssues] = useState({});
+    const [syncRefreshKey, setSyncRefreshKey] = useState(0);
     // The URL is the fast path; the run itself knows its company. A link without
     // `?company_id=` used to leave every ERP picker in the disbursement modal disabled and
     // empty — no bank account, no cheque book — so a cheque batch could not be paid.
     const companyId = companyIdParam || (runDetails?.company ? String(runDetails.company) : '');
     const [showBulkModal, setShowBulkModal] = useState(false);
-    const [submittingBulk, setSubmittingBulk] = useState(false);
-    const [downloadingTemplate, setDownloadingTemplate] = useState(false);
-    const [modalError, setModalError] = useState('');
+    const [showBulkHistory, setShowBulkHistory] = useState(false);
+    // Scopes the bulk template and upload to this run: the template's columns are the
+    // run's own allowances and deductions. Memoised so the modal does not refetch.
+    const bulkParams = useMemo(() => ({ payroll_run_id: requestId }), [requestId]);
+    // The bulk window checks one permission per format. The server accepts this
+    // module's older umbrella `bulk-upload` for every format too, so it counts for all
+    // three here - otherwise a role that could always bulk update is told it cannot.
+    const bulkCan = useMemo(() => ({
+        bulkUploadExcel: Boolean(can.bulkUpload || can.bulkUploadExcel),
+        bulkUploadCsv: Boolean(can.bulkUpload || can.bulkUploadCsv),
+        bulkUploadJson: Boolean(can.bulkUpload || can.bulkUploadJson),
+    }), [can]);
+    const canBulkUpload = bulkCan.bulkUploadExcel || bulkCan.bulkUploadCsv || bulkCan.bulkUploadJson;
     const [companySettings, setCompanySettings] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedLocation, setSelectedLocation] = useState('');
+    const [hiddenColumns, setHiddenColumns] = useState([]);
+
+    useEffect(() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem(HIDDEN_COLUMNS_STORAGE_KEY) || '[]');
+            if (Array.isArray(saved)) setHiddenColumns(saved);
+        } catch {
+            // Storage unavailable or corrupt — show every column.
+        }
+    }, []);
+
+    const updateHiddenColumns = useCallback((next) => {
+        setHiddenColumns(next);
+        try {
+            localStorage.setItem(HIDDEN_COLUMNS_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+            // Not persisted; the choice still applies for this visit.
+        }
+    }, []);
+
+    const toggleColumn = useCallback((key) => {
+        updateHiddenColumns(
+            hiddenColumns.includes(key)
+                ? hiddenColumns.filter((k) => k !== key)
+                : [...hiddenColumns, key]
+        );
+    }, [hiddenColumns, updateHiddenColumns]);
     const [history, setHistory] = useState([]);
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [showChangesPanel, setShowChangesPanel] = useState(false);
@@ -159,6 +228,7 @@ const PayrollRunRecordsPage = () => {
         setRecalculatingRecord(true);
         try {
             await payrollRunApi.recalculateRecord(recordToRecalculate.id);
+            setSyncRefreshKey((k) => k + 1);
             showToast('Payroll record recalculated successfully.', 'success');
             recalculateConfirmModal.hide();
             setRecordToRecalculate(null);
@@ -395,18 +465,43 @@ const PayrollRunRecordsPage = () => {
         // Carrying the server's values through unchanged is the honest thing to do: absent
         // and late are the only two counts editable on this sheet, so they are the only two
         // an edit can move.
-        updated.attendance_deductions = {
-            ...(updated.attendance_deductions || {}),
-            'Absent Deduction': absentDeduction,
-            'Late Deduction': lateDeduction
-        };
+        // Earned pay (salary_basis EARNED): Gross Pay is the daily rate x paid days, so
+        // absence is never deducted - it is unpaid salary, shown in `unpaid_attendance` -
+        // and only the late penalty stays in `attendance_deductions`. Priced exactly as
+        // the server does (`attendance_rules.earned_pay`), at a rate that follows an edited
+        // base salary, so the row reads the same before and after the save.
+        const earnedBasis = isEarnedBasis(updated);
+        let earnedBase = base;
+        if (earnedBasis) {
+            if (settings) {
+                const divisor = (settings.use_fixed_30_days ?? false)
+                    ? 30 : (parseFloat(updated.total_days_in_the_month) || 30);
+                updated.per_day_rate = divisor > 0 ? roundTaka(base / divisor) : 0;
+            }
+            const priced = recomputeEarnedPay(updated);
+            earnedBase = priced.earnedBase;
+            updated.earned_base_salary = earnedBase;
+            updated.unpaid_attendance = priced.unpaid;
+            // Unpaid days are never penalties: drop any that a fill-down or paste wrote
+            // into the deductions, so they cannot reach Total Income before the save.
+            const penalties = { ...(updated.attendance_deductions || {}) };
+            delete penalties['Absent Deduction'];
+            Object.keys(priced.unpaid).forEach((key) => { delete penalties[key]; });
+            updated.attendance_deductions = { ...penalties, 'Late Deduction': lateDeduction };
+        } else {
+            updated.attendance_deductions = {
+                ...(updated.attendance_deductions || {}),
+                'Absent Deduction': absentDeduction,
+                'Late Deduction': lateDeduction
+            };
+        }
 
         const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const totalRemainingTax = Object.values(updated.remaining_amount_after_company_tax_policy || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
 
-        const gross = base + totalAllowances + totalOvertime + totalBonuses + totalRemainingTax;
+        const gross = earnedBase + totalAllowances + totalOvertime + totalBonuses + totalRemainingTax;
         updated.gross_salary = gross.toFixed(2);
 
         // Every attendance key, not just the two modelled above — the server's
@@ -833,7 +928,9 @@ const PayrollRunRecordsPage = () => {
         // The payroll location (salary, else working) — the same one bank advice and the
         // reports group by, so a location's head count here matches theirs.
         excelData.forEach(r => {
-            const location = r.employee_payroll_location || r.employee_working_location;
+            // Snapshotted on the record — no fallback to the employee's live working
+            // location, which would move past runs whenever someone is transferred.
+            const location = r.employee_payroll_location;
             if (location) {
                 locationsSet.add(location);
             }
@@ -851,7 +948,7 @@ const PayrollRunRecordsPage = () => {
     const filteredRecords = useMemo(() => {
         let rows = excelData;
         if (selectedLocation) {
-            rows = rows.filter(r => (r.employee_payroll_location || r.employee_working_location) === selectedLocation);
+            rows = rows.filter(r => r.employee_payroll_location === selectedLocation);
         }
         // The sheet holds the whole run for editing, so it is searched here — with the same
         // typo-tolerant rules the server uses ("toton" finds Tutan).
@@ -871,74 +968,10 @@ const PayrollRunRecordsPage = () => {
     const canDisburse = isApproved && disbursementCan.markAsPay;
 
     // Extract unique dynamic keys from original records to build the columns
-    const dynamicKeys = useMemo(() => {
-        const allowanceKeys = new Set();
-        const overtimeKeys = new Set();
-        const bonusKeys = new Set();
-        const attendanceDeductionKeys = new Set(['Absent Deduction', 'Late Deduction']);
-        const taxKeys = new Set();
-        const loanKeys = new Set();
-        const advanceKeys = new Set();
-        const outstandingKeys = new Set();
-        const leaveKeys = new Set();
-        const remainingTaxKeys = new Set();
-        const regularDeductionKeys = new Set();
-        const outstandingDeductionKeys = new Set();
-        const arrearsOwedKeys = new Set();
-
-        records.forEach(r => {
-            Object.keys(r.allowances || {}).forEach(k => allowanceKeys.add(k));
-            Object.keys(r.overtime || {}).forEach(k => overtimeKeys.add(k));
-            Object.keys(r.bonuses || {}).forEach(k => bonusKeys.add(k));
-            Object.keys(r.attendance_deductions || {}).forEach(k => attendanceDeductionKeys.add(k));
-            Object.keys(r.original_attendance_deductions || {}).forEach(k => attendanceDeductionKeys.add(k));
-            Object.keys(r.tax_deductions || {}).forEach(k => taxKeys.add(k));
-            Object.keys(r.original_tax_deductions || {}).forEach(k => taxKeys.add(k));
-            Object.keys(r.loan_deductions || {}).forEach(k => loanKeys.add(k));
-            Object.keys(r.original_loan_deductions || {}).forEach(k => loanKeys.add(k));
-            Object.keys(r.advance_deductions || {}).forEach(k => advanceKeys.add(k));
-            Object.keys(r.original_advance_deductions || {}).forEach(k => advanceKeys.add(k));
-            // Everything handed to the next period, which includes arrears brought in and
-            // only part-paid. Keyed off the stored field alone, a month that billed nothing
-            // new and cleared part of an arrear produced no carry-forward column at all.
-            Object.keys(carriedToNextPeriod(r)).forEach(k => outstandingKeys.add(k));
-            Object.keys(r.original_outstanding_deductions_for_current_month || {}).forEach(k => outstandingKeys.add(k));
-            Object.keys(r.leave || {}).forEach(k => leaveKeys.add(k));
-            Object.keys(r.remaining_amount_after_company_tax_policy || {}).forEach(k => remainingTaxKeys.add(k));
-            Object.keys(r.regular_deductions || {}).forEach(k => regularDeductionKeys.add(k));
-            Object.keys(r.original_regular_deductions || {}).forEach(k => regularDeductionKeys.add(k));
-            Object.keys(r.outstanding_deductions || {}).forEach(k => outstandingDeductionKeys.add(k));
-            Object.keys(r.arrears_owed_at_period_start || {}).forEach(k => arrearsOwedKeys.add(k));
-        });
-
-        // The deduction columns are ordered by what the backend reports, not by the order
-        // the keys came out of the JSON. Postgres stores those blobs as jsonb, which sorts
-        // keys by length and then bytes — so without this the deduction columns appear in
-        // an order nobody chose and which can differ between records. See
-        // utils/deductionOrder.js.
-        const order = mergeDeductionOrder(records);
-
-        return {
-            allowances: Array.from(allowanceKeys),
-            overtime: Array.from(overtimeKeys),
-            bonuses: Array.from(bonusKeys),
-            attendanceDeductions: orderWithinFamily(Array.from(attendanceDeductionKeys), order.attendance_deductions),
-            taxDeductions: orderWithinFamily(Array.from(taxKeys), order.tax_deductions),
-            loanDeductions: orderWithinFamily(Array.from(loanKeys), order.loan_deductions),
-            advanceDeductions: orderWithinFamily(Array.from(advanceKeys), order.advance_deductions),
-            outstandingDeductionsCurrentMonth: orderCarriedForward(Array.from(outstandingKeys), order),
-            leave: Array.from(leaveKeys),
-            remainingTax: Array.from(remainingTaxKeys),
-            regularDeductions: orderWithinFamily(Array.from(regularDeductionKeys), order.regular_deductions),
-            outstandingDeductions: orderWithinFamily(Array.from(outstandingDeductionKeys), order.outstanding_deductions),
-            // Same keys the carried-forward columns use, so they order the same way:
-            // "Outstanding X" belongs beside wherever X sits in the deduction order.
-            arrearsOwed: orderCarriedForward(Array.from(arrearsOwedKeys), order)
-        };
-    }, [records]);
+    const dynamicKeys = useMemo(() => buildDynamicKeys(records), [records]);
 
     // Resolve column layout dynamically from the spreadsheet hook configuration
-    const columns = usePayrollSpreadsheetConfig(dynamicKeys, {
+    const allColumns = usePayrollSpreadsheetConfig(dynamicKeys, {
         isApproved,
         formatOvertimeHours,
         handleShowOutstandingItems,
@@ -951,8 +984,93 @@ const PayrollRunRecordsPage = () => {
         handleDeleteRecord: handleDeleteRecordClick,
         handleRecalculateRecord: handleRecalculateRecordClick,
         isRecalculating: recalculatingRecord,
+        syncIssues,
         isCalculating
     });
+
+    // Everything below — headers, cells, keyboard navigation — works off the visible set.
+    const columns = useMemo(
+        () => allColumns.filter((col) => !hiddenColumns.includes(col.key)),
+        [allColumns, hiddenColumns]
+    );
+
+    // The column picker lists hideable columns under the same groups as the header row.
+    const columnPickerGroups = useMemo(() => {
+        const groups = [];
+        allColumns.forEach((col) => {
+            if (LOCKED_COLUMN_CATEGORIES.includes(col.category)) return;
+            const label = col.rowSpan === 2 ? col.header : (CATEGORY_LABELS[col.category] || col.category);
+            let group = groups[groups.length - 1];
+            if (!group || group.label !== label) {
+                group = { label, columns: [] };
+                groups.push(group);
+            }
+            group.columns.push(col);
+        });
+        return groups;
+    }, [allColumns]);
+    const hiddenColumnCount = allColumns.filter((col) => hiddenColumns.includes(col.key)).length;
+
+    // Excel-style unhide markers: each run of hidden columns is pinned to the visible
+    // header right after it (or, for a trailing run, to the last visible header).
+    const hiddenRunsByKey = useMemo(() => {
+        const runs = {};
+        let pending = [];
+        let lastVisibleKey = null;
+        allColumns.forEach((col) => {
+            if (hiddenColumns.includes(col.key)) {
+                pending.push(col);
+                return;
+            }
+            if (pending.length) runs[col.key] = { before: pending };
+            pending = [];
+            lastVisibleKey = col.key;
+        });
+        if (pending.length && lastVisibleKey) {
+            runs[lastVisibleKey] = { ...runs[lastVisibleKey], after: pending };
+        }
+        return runs;
+    }, [allColumns, hiddenColumns]);
+
+    const unhideColumns = useCallback((cols) => {
+        const keys = cols.map((c) => c.key);
+        updateHiddenColumns(hiddenColumns.filter((k) => !keys.includes(k)));
+    }, [hiddenColumns, updateHiddenColumns]);
+
+    // Hover-to-hide button plus any unhide markers, rendered inside a header cell.
+    const renderHeaderControls = (colKey, category) => {
+        const runs = hiddenRunsByKey[colKey] || {};
+        const marker = (cols, side) => (
+            <button
+                type="button"
+                className={`col-unhide-marker ${side}`}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    unhideColumns(cols);
+                }}
+                title={`Unhide: ${cols.map((c) => c.header).join(', ')}`}
+            />
+        );
+        return (
+            <>
+                {runs.before && marker(runs.before, 'before')}
+                {runs.after && marker(runs.after, 'after')}
+                {!LOCKED_COLUMN_CATEGORIES.includes(category) && (
+                    <button
+                        type="button"
+                        className="col-hide-btn"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            toggleColumn(colKey);
+                        }}
+                        title="Hide column"
+                    >
+                        <IconifyIcon icon="solar:eye-closed-broken" width="13" height="13" />
+                    </button>
+                )}
+            </>
+        );
+    };
 
     // Build two-row category header groups
     const categoryHeaders = useMemo(() => {
@@ -968,6 +1086,7 @@ const PayrollRunRecordsPage = () => {
                     colSpan: 1,
                     rowSpan: 2,
                     label: col.header,
+                    colKey: col.key,
                     isSticky: col.isSticky,
                     stickyClass: col.key === 'serial' ? 'sticky-th-1' : (col.key === 'employee_id' ? 'sticky-th-2' : '')
                 });
@@ -980,26 +1099,11 @@ const PayrollRunRecordsPage = () => {
                     j++;
                 }
 
-                const categoryLabels = {
-                    frozen_info: 'Employee Details',
-                    info: 'General Information',
-                    attendance: 'Attendance',
-                    leave: 'Leave',
-                    allowance: 'Allowances & Benefits (৳)',
-                    attendance_deductions: 'Attendance Deductions (৳)',
-                    arrears_owed: 'Outstanding Brought Forward (৳)',
-                    other_deductions: 'Other Deductions (৳)',
-                    // What this month is handing to the next one. It used to read
-                    // "Outstanding This Month", which said the opposite: the shortfall is
-                    // not owed in the month it arises, it is owed in the month after.
-                    outstanding_this_month: 'Carried to Next Period (৳)'
-                };
-
                 groups.push({
                     category: col.category,
                     colSpan,
                     rowSpan: 1,
-                    label: categoryLabels[col.category] || col.category,
+                    label: CATEGORY_LABELS[col.category] || col.category,
                     isSticky: col.isSticky,
                     stickyClass: col.category === 'frozen_info' ? 'sticky-hdr-group-1' : ''
                 });
@@ -1051,6 +1155,17 @@ const PayrollRunRecordsPage = () => {
         () => (isCalculating ? null : buildSummaryBreakdown(filteredRecords)),
         [filteredRecords, isCalculating]
     );
+
+    // Rounds a money cell to the whole taka when its edit is committed (blur or Enter), as
+    // the server will on save. Not on every keystroke: that would make "1234.5" untypeable.
+    // Goes through handleCellChange, so it lands in the same undo step as the typing.
+    const commitRoundedAmount = (record, field, subkey = null) => {
+        if (!MONEY_FIELDS.has(field)) return;
+        const current = subkey ? record[field]?.[subkey] : record[field];
+        const rounded = roundTaka(current);
+        if (typeof rounded !== 'number' || rounded === parseFloat(current)) return;
+        handleCellChange(record.id, field, String(rounded), subkey);
+    };
 
     const handleCellChange = (recordId, field, value, subkey = null) => {
         if (isReadOnly) return;
@@ -1177,13 +1292,13 @@ const PayrollRunRecordsPage = () => {
             if (subkey) {
                 updated[field] = {
                     ...(updated[field] || {}),
-                    [subkey]: valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0)
+                    [subkey]: valueToCopy === '' ? '' : roundIfMoney(field, parseFloat(valueToCopy) || 0)
                 };
             } else {
                 if (field === 'remarks') {
                     updated[field] = valueToCopy;
                 } else {
-                    updated[field] = valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0);
+                    updated[field] = valueToCopy === '' ? '' : roundIfMoney(field, parseFloat(valueToCopy) || 0);
                 }
             }
 
@@ -1354,13 +1469,13 @@ const PayrollRunRecordsPage = () => {
             if (subkey) {
                 updated[field] = {
                     ...(updated[field] || {}),
-                    [subkey]: valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0)
+                    [subkey]: valueToCopy === '' ? '' : roundIfMoney(field, parseFloat(valueToCopy) || 0)
                 };
             } else {
                 if (field === 'remarks') {
                     updated[field] = valueToCopy;
                 } else {
-                    updated[field] = valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0);
+                    updated[field] = valueToCopy === '' ? '' : roundIfMoney(field, parseFloat(valueToCopy) || 0);
                 }
             }
 
@@ -1670,50 +1785,6 @@ const PayrollRunRecordsPage = () => {
 
 
 
-    const handleDownloadTemplate = async () => {
-        setDownloadingTemplate(true);
-        setModalError('');
-        try {
-            const company = runDetails?.company || companyId;
-            const { blob, filename } = await payrollRunApi.downloadTemplate(requestId, company);
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename || `payroll_template_${requestId}.xlsx`;
-            document.body.appendChild(a);
-            a.click();
-            window.URL.revokeObjectURL(url);
-            document.body.removeChild(a);
-            showToast('Template downloaded successfully.', 'success');
-        } catch (err) {
-            setModalError(err.message || 'Failed to download template.');
-            showToast(err.message || 'Failed to download template.', 'danger');
-        } finally {
-            setDownloadingTemplate(false);
-        }
-    };
-
-    const handleBulkUpload = async (file) => {
-        if (!file) return;
-        setSubmittingBulk(true);
-        setModalError('');
-        try {
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('payroll_run_id', requestId);
-
-            await payrollRunApi.bulkUpdate(formData);
-            showToast('Payroll records updated successfully.', 'success');
-            setShowBulkModal(false);
-            await loadData();
-        } catch (err) {
-            setModalError(err.message || 'Failed to upload and update payroll records.');
-            showToast(err.message || 'Failed to upload and update payroll records.', 'danger');
-        } finally {
-            setSubmittingBulk(false);
-        }
-    };
-
     const handleExportExcel = () => {
         if (pendingChanges.length > 0) {
             showToast('You have unsaved changes. Please save them before exporting.', 'warning');
@@ -1763,7 +1834,7 @@ const PayrollRunRecordsPage = () => {
             r.employee_name || '—',
             r.employee_department || '—',
             r.employee_designation || '—',
-            r.employee_payroll_location || r.employee_working_location || '—',
+            r.employee_payroll_location || '—',
             r.employee_joining_date || '—',
             parseFloat(r.base_salary) || 0,
             r.total_days_in_the_month ?? 0,
@@ -1816,6 +1887,16 @@ const PayrollRunRecordsPage = () => {
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <>
                 <PageTitle title="Payroll Spreadsheet View" />
+
+                <PayrollSyncIssuesBanner
+                    payrollRunId={requestId}
+                    runStatus={runDetails?.status}
+                    canRecalculate={Boolean(runDetails?.can_recalculate)}
+                    onLoaded={setSyncIssues}
+                    onRecalculated={() => loadData(false)}
+                    refreshKey={`${runDetails?.status}-${syncRefreshKey}`}
+                />
+                <EmergencyRecordsBanner payrollRunId={requestId} refreshKey={runDetails?.status} />
 
                 {isCalculating && (
                     <div className="alert alert-warning d-flex align-items-center gap-2.5 mb-3 py-2 px-3 border border-warning border-opacity-25 rounded shadow-sm animate__animated animate__pulse animate__infinite" role="alert">
@@ -1893,6 +1974,53 @@ const PayrollRunRecordsPage = () => {
                         padding: 10px 12px;
                         white-space: nowrap;
                         z-index: 10;
+                    }
+                    /* Excel-style column hiding: eye button on header hover, double-line unhide marker */
+                    /* Reserve a gutter on the right so the eye never sits on the header text */
+                    .excel-table thead tr th.th-hideable.th-hideable {
+                        padding-right: 24px !important;
+                    }
+                    .excel-table th .col-hide-btn {
+                        position: absolute;
+                        top: 50%;
+                        right: 4px;
+                        transform: translateY(-50%);
+                        opacity: 0;
+                        border: 0;
+                        background: transparent;
+                        padding: 0 2px;
+                        line-height: 1;
+                        color: #6c757d;
+                        cursor: pointer;
+                        transition: opacity 0.12s;
+                    }
+                    .excel-table th:hover .col-hide-btn {
+                        opacity: 1;
+                    }
+                    .excel-table th .col-hide-btn:hover {
+                        color: #dc3545;
+                    }
+                    .excel-table th .col-unhide-marker {
+                        position: absolute;
+                        top: 0;
+                        bottom: 0;
+                        width: 6px;
+                        padding: 0;
+                        border: 0;
+                        background: transparent;
+                        cursor: pointer;
+                        z-index: 1;
+                    }
+                    .excel-table th .col-unhide-marker.before {
+                        left: 0;
+                        border-left: 3px double #0d6efd;
+                    }
+                    .excel-table th .col-unhide-marker.after {
+                        right: 0;
+                        border-right: 3px double #0d6efd;
+                    }
+                    .excel-table th .col-unhide-marker:hover {
+                        background: rgba(13, 110, 253, 0.15);
                     }
                     /* Top section accent borders and pastel tints for logical category grouping */
                     .excel-table th.hdr-frozen_info,
@@ -2671,6 +2799,51 @@ const PayrollRunRecordsPage = () => {
                             </div>
                         )}
 
+                        {/* Fixed label so the toolbar keeps its geometry; the variant flags hidden columns. */}
+                        <Dropdown autoClose="outside" align="end" className="flex-shrink-0">
+                            <Dropdown.Toggle
+                                variant={hiddenColumnCount > 0 ? 'primary' : 'outline-secondary'}
+                                size="sm"
+                                title={hiddenColumnCount > 0 ? `${hiddenColumnCount} column(s) hidden` : 'Show or hide columns'}
+                            >
+                                <IconifyIcon icon="solar:eye-closed-broken" className="me-1" />
+                                Columns
+                            </Dropdown.Toggle>
+                            <Dropdown.Menu style={{ minWidth: '260px', maxHeight: '420px', overflowY: 'auto' }}>
+                                <div className="d-flex justify-content-between align-items-center px-3 pb-2 border-bottom">
+                                    <small className="text-muted fw-medium">
+                                        Show columns{hiddenColumnCount > 0 ? ` (${hiddenColumnCount} hidden)` : ''}
+                                    </small>
+                                    <button
+                                        type="button"
+                                        className="btn btn-link btn-sm p-0"
+                                        disabled={hiddenColumnCount === 0}
+                                        onClick={() => updateHiddenColumns([])}
+                                    >
+                                        Show all
+                                    </button>
+                                </div>
+                                {columnPickerGroups.map((group, gIdx) => (
+                                    <div key={`${group.label}-${gIdx}`} className="px-3 pt-2">
+                                        <div className="text-uppercase text-muted fw-semibold mb-1" style={{ fontSize: '10px', letterSpacing: '0.05em' }}>
+                                            {group.label}
+                                        </div>
+                                        {group.columns.map((col) => (
+                                            <Form.Check
+                                                key={col.key}
+                                                type="checkbox"
+                                                id={`sheet-col-${col.key}`}
+                                                label={col.header}
+                                                checked={!hiddenColumns.includes(col.key)}
+                                                onChange={() => toggleColumn(col.key)}
+                                                className="mb-1 small"
+                                            />
+                                        ))}
+                                    </div>
+                                ))}
+                            </Dropdown.Menu>
+                        </Dropdown>
+
                         {canAddEmployees && (
                             <AppButton
                                 variant="outline-primary"
@@ -2684,7 +2857,19 @@ const PayrollRunRecordsPage = () => {
                             </AppButton>
                         )}
 
-                        {runDetails?.can_edit && can.bulkUpload ? (
+                        {canBulkUpload && (
+                            <AppButton
+                                variant="outline-secondary"
+                                size="sm"
+                                onClick={() => setShowBulkHistory(true)}
+                                icon="solar:clock-circle-broken"
+                                className="responsive-action-btn"
+                            >
+                                Upload History
+                            </AppButton>
+                        )}
+
+                        {runDetails?.can_edit && canBulkUpload ? (
                             <AppButton
                                 variant="primary"
                                 size="sm"
@@ -2791,7 +2976,7 @@ const PayrollRunRecordsPage = () => {
                                                 key={`cat-${idx}`}
                                                 colSpan={grp.colSpan}
                                                 rowSpan={grp.rowSpan}
-                                                className={`hdr-${grp.category} ${stickyClass} text-center fw-bold ${grp.rowSpan === 2 ? 'row1-rowspan-header' : 'row1-colspan-header'}`}
+                                                className={`hdr-${grp.category} ${stickyClass} text-center fw-bold ${grp.rowSpan === 2 ? 'row1-rowspan-header' : 'row1-colspan-header'} ${grp.colKey && !LOCKED_COLUMN_CATEGORIES.includes(grp.category) ? 'th-hideable' : ''}`}
                                                 style={{
                                                     borderBottom: grp.rowSpan === 2 ? '2px solid #dee2e6' : '1px solid rgba(0,0,0,0.1)',
                                                     borderRight: '1px solid #dee2e6',
@@ -2803,6 +2988,7 @@ const PayrollRunRecordsPage = () => {
                                                 }}
                                             >
                                                 {grp.label}
+                                                {grp.colKey && renderHeaderControls(grp.colKey, grp.category)}
                                             </th>
                                         );
                                     })}
@@ -2816,10 +3002,11 @@ const PayrollRunRecordsPage = () => {
                                         return (
                                             <th
                                                 key={col.key}
-                                                className={`hdr-${col.category} ${stickyClass}`}
+                                                className={`hdr-${col.category} ${stickyClass} ${LOCKED_COLUMN_CATEGORIES.includes(col.category) ? '' : 'th-hideable'}`}
                                                 style={col.minWidth ? { minWidth: col.minWidth } : undefined}
                                             >
                                                 {col.header}
+                                                {renderHeaderControls(col.key, col.category)}
                                             </th>
                                         );
                                     })}
@@ -2842,7 +3029,7 @@ const PayrollRunRecordsPage = () => {
                                                         ? 'sticky-td-1'
                                                         : (colIdx === 1 ? 'sticky-td-2' : (colIdx === 2 ? 'sticky-td-3' : ''));
 
-                                                    if (col.isStatic) {
+                                                    if (col.isStatic || col.isStaticFor?.(r)) {
                                                         return (
                                                             <td
                                                                 key={col.key}
@@ -2938,11 +3125,13 @@ const PayrollRunRecordsPage = () => {
                                                                     disabled={isRowReadOnly}
                                                                     autoFocus
                                                                     onBlur={() => {
+                                                                        commitRoundedAmount(r, col.field, col.subkey);
                                                                         setEditingCell(null);
                                                                         activeCellRef.current = null;
                                                                     }}
                                                                     onKeyDown={(e) => {
                                                                         if (e.key === 'Enter') {
+                                                                            commitRoundedAmount(r, col.field, col.subkey);
                                                                             setEditingCell(null);
                                                                             const nextRow = filteredRecords[filteredRecords.findIndex(row => row.id === r.id) + 1];
                                                                             if (nextRow) {
@@ -3154,17 +3343,27 @@ const PayrollRunRecordsPage = () => {
                     sheet used to be an "are you sure?" that posted with no method, so which
                     account the money left from depended on where you happened to press the
                     button. One modal, one set of choices, either way in. */}
-            {/* Bulk Update Modal */}
+            {/* Bulk Update - the bulk_operations engine, as every other module uses it:
+                    template in Excel/CSV/JSON pre-filled with this run's records, validated
+                    in the background, reviewed, then imported. */}
             <BulkUploadModal
                 show={showBulkModal}
                 onHide={() => setShowBulkModal(false)}
+                api={payrollRecordBulkApi}
+                company={companyId}
+                can={bulkCan}
                 title="Bulk Update Payroll Records"
-                step1Description="Download the Excel template for this payroll run, fill in the employee records, and then upload it here."
-                onDownloadTemplate={handleDownloadTemplate}
-                onUpload={handleBulkUpload}
-                submitting={submittingBulk}
-                downloading={downloadingTemplate}
-                error={modalError}
+                templateParams={bulkParams}
+                onCompleted={() => loadData()}
+            />
+
+            <BulkJobHistoryModal
+                show={showBulkHistory}
+                onHide={() => setShowBulkHistory(false)}
+                api={payrollRecordBulkApi}
+                company={companyId}
+                title="Payroll Records Bulk Update History"
+                onCompleted={() => loadData()}
             />
 
         </>

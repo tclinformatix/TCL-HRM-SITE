@@ -327,6 +327,55 @@ export const purchaseOrderApi = {
   },
 
   /**
+   * Everything needed to settle an employee-paid purchase: per-shop figures,
+   * the receipt vouchers, the payments made, and the buyer's running balance.
+   */
+  getEmployeeSettlement: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/employee-settlement/`,
+      { headers: getHeaders() }
+    )
+    return handleApiError(response)
+  },
+
+  /** Add one shop's bill (challan / cash memo) to a DRAFT employee purchase. */
+  addShopBill: async (id, data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/shop-bills/add/`,
+      { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) }
+    )
+    return handleApiError(response)
+  },
+
+  updateShopBill: async (id, shopBillId, data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/shop-bills/${shopBillId}/update/`,
+      { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(data) }
+    )
+    return handleApiError(response)
+  },
+
+  deleteShopBill: async (id, shopBillId) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/shop-bills/${shopBillId}/delete/`,
+      { method: 'DELETE', headers: getHeaders() }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Add (or reuse) a local shop straight from the purchase form. Gated on
+   * purchase-order create, so the buyer needs no vendor permission.
+   */
+  quickCreateLocalShop: async (data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/vendor-management/vendors/quick-create-local-shop/`,
+      { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) }
+    )
+    return handleApiError(response)
+  },
+
+  /**
    * Fetch audit history for a specific purchase order
    */
   getPoHistory: async (id) => {

@@ -118,6 +118,9 @@ const CreateMessFoodingDebitedModal = ({
           date: defaultDate,
           amount: '',
           saved: false,
+          isEditing: false,
+          recordId: null,
+          savedValues: null,
           error: '',
         },
       ])
@@ -297,27 +300,70 @@ const CreateMessFoodingDebitedModal = ({
         date: defaultDate,
         amount: '',
         saved: false,
+        isEditing: false,
+        recordId: null,
+        savedValues: null,
         error: '',
       },
     ])
   }
 
   const handleRemoveRow = (index) => {
-    if (rows.length === 1) {
+    setRows((prev) => {
+      const unsavedRows = prev.filter((r) => !r.saved)
       const defaultDate = getDefaultDateForPeriod(activePayPeriod)
-      setRows([
-        {
-          id: Date.now(),
-          employee: '',
-          date: defaultDate,
-          amount: '',
-          saved: false,
+
+      // If this is the only row OR the only unsaved row in the table, reset it to clean
+      if (prev.length === 1 || unsavedRows.length <= 1) {
+        return prev.map((r, idx) =>
+          idx === index
+            ? {
+                id: Date.now() + Math.random(),
+                employee: '',
+                date: defaultDate,
+                amount: '',
+                saved: false,
+                isEditing: false,
+                recordId: null,
+                savedValues: null,
+                error: '',
+              }
+            : r,
+        )
+      }
+      return prev.filter((_, idx) => idx !== index)
+    })
+  }
+
+  const handleEditRow = (index) => {
+    setRows((prev) => {
+      const next = [...prev]
+      next[index] = {
+        ...next[index],
+        isEditing: true,
+      }
+      return next
+    })
+  }
+
+  const handleCancelEditRow = (index) => {
+    setRows((prev) => {
+      const next = [...prev]
+      const row = next[index]
+      if (row.saved && row.savedValues) {
+        next[index] = {
+          ...row,
+          employee: row.savedValues.employee,
+          date: row.savedValues.date,
+          amount: row.savedValues.amount,
+          isEditing: false,
           error: '',
-        },
-      ])
-      return
-    }
-    setRows((prev) => prev.filter((_, idx) => idx !== index))
+        }
+      } else {
+        return prev.filter((_, idx) => idx !== index)
+      }
+      return next
+    })
   }
 
   const handleRowChange = (index, field, value) => {
@@ -333,6 +379,7 @@ const CreateMessFoodingDebitedModal = ({
     const row = rows[index]
     if (!context.company || !context.pay_period || !context.mess_fooding_header) {
       setValidated(true)
+      showToast('Please select company, pay period, and mess fooding header.', 'warning')
       return
     }
 
@@ -353,27 +400,83 @@ const CreateMessFoodingDebitedModal = ({
 
     setSavingRowIdx(index)
     try {
-      await onSubmit({
-        mess_fooding_header: Number(context.mess_fooding_header),
-        employee: row.employee,
-        date: row.date,
-        amount: String(row.amount),
-      })
+      if (row.saved && row.recordId) {
+        // Updating previously saved record (only date and amount are editable)
+        await messFoodingDebitedApi.update(row.recordId, {
+          date: row.date,
+          amount: String(row.amount),
+        })
+        showToast('Record updated successfully.', 'success')
 
-      // Mark row as saved
-      setRows((prev) => {
-        const next = [...prev]
-        next[index] = { ...next[index], saved: true, error: '' }
-        return next
-      })
-      setSavedCount((c) => c + 1)
+        setRows((prev) => {
+          const next = [...prev]
+          next[index] = {
+            ...next[index],
+            saved: true,
+            isEditing: false,
+            savedValues: {
+              employee: row.employee,
+              date: row.date,
+              amount: row.amount,
+            },
+            error: '',
+          }
+          return next
+        })
+      } else {
+        // Creating new record
+        const res = await onSubmit({
+          mess_fooding_header: Number(context.mess_fooding_header),
+          employee: row.employee,
+          date: row.date,
+          amount: String(row.amount),
+        })
 
-      // If it is the last row, automatically append a fresh row for quick input
-      if (index === rows.length - 1) {
-        handleAddRow()
+        const recordId = res?.id || res?.pk || res?.data?.id || res?.data?.pk || null
+
+        setRows((prev) => {
+          const next = [...prev]
+          next[index] = {
+            ...next[index],
+            saved: true,
+            isEditing: false,
+            recordId,
+            savedValues: {
+              employee: row.employee,
+              date: row.date,
+              amount: row.amount,
+            },
+            error: '',
+          }
+          return next
+        })
+        setSavedCount((c) => c + 1)
+
+        // Automatically append a fresh row if no other unsaved row exists
+        setRows((prev) => {
+          const hasUnsaved = prev.some((r, i) => i !== index && !r.saved)
+          if (!hasUnsaved) {
+            const defaultDate = getDefaultDateForPeriod(activePayPeriod)
+            return [
+              ...prev,
+              {
+                id: Date.now() + Math.random(),
+                employee: '',
+                date: defaultDate,
+                amount: '',
+                saved: false,
+                isEditing: false,
+                recordId: null,
+                savedValues: null,
+                error: '',
+              },
+            ]
+          }
+          return prev
+        })
       }
     } catch (err) {
-      // Error toast is already displayed by the onSubmit handler
+      // Error toast is already displayed
     } finally {
       setSavingRowIdx(null)
     }
@@ -477,28 +580,11 @@ const CreateMessFoodingDebitedModal = ({
         </Row>
       </div>
 
-      {/* 2. Row by Row Header & Add Row Button */}
+      {/* 2. Row by Row Header */}
       <div className="d-flex align-items-center justify-content-between mb-2">
-        <div className="d-flex align-items-center gap-2">
-          <span className="fs-12 fw-bold text-uppercase text-muted">
-            Enter Records Line by Line
-          </span>
-          {savedCount > 0 && (
-            <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 fs-11">
-              ✓ {savedCount} Saved
-            </span>
-          )}
-        </div>
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={handleAddRow}
-          disabled={!context.mess_fooding_header}
-          className="d-flex align-items-center gap-1 px-2.5 py-1"
-        >
-          <IconifyIcon icon="solar:add-circle-bold" className="fs-16" />
-          Add Row
-        </Button>
+        <span className="fs-12 fw-bold text-uppercase text-muted">
+          Enter Records Line by Line
+        </span>
       </div>
 
       {/* Row by Row Entry Table */}
@@ -506,40 +592,78 @@ const CreateMessFoodingDebitedModal = ({
         <Table hover className="align-middle mb-0 text-nowrap table-sm">
           <thead className="table-light sticky-top" style={{ zIndex: 10 }}>
             <tr className="fs-12 text-muted text-uppercase">
-              <th style={{ width: '40px' }} className="text-center">#</th>
+              <th style={{ width: '60px' }} className="text-center">#</th>
               <th style={{ minWidth: '280px' }}>Employee *</th>
               <th style={{ width: '180px' }}>Date *</th>
               <th style={{ width: '160px' }}>Amount (৳) *</th>
-              <th style={{ width: '140px' }} className="text-center">Action</th>
+              <th style={{ width: '100px' }} className="text-start ps-2">Action</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row, idx) => (
-              <tr key={row.id}>
-                {/* Index */}
-                <td className="text-center fw-medium text-muted fs-12">{idx + 1}</td>
+              <tr
+                key={row.id}
+                style={{
+                  backgroundColor: row.isEditing ? 'rgba(245, 158, 11, 0.07)' : undefined,
+                  borderLeft: row.isEditing ? '3px solid #f59e0b' : '3px solid transparent',
+                  transition: 'background-color 0.2s ease, border-color 0.2s ease',
+                }}
+              >
+                {/* Index & Mode Badge */}
+                <td className="text-center align-middle" style={{ verticalAlign: 'middle' }}>
+                  <div className="d-flex flex-column align-items-center justify-content-center">
+                    <span className="fw-semibold text-muted fs-12">{idx + 1}</span>
+                    {row.isEditing ? (
+                      <span
+                        className="badge bg-warning-subtle text-warning border border-warning-subtle fw-bold mt-1"
+                        style={{ fontSize: '9px', padding: '1px 5px', letterSpacing: '0.3px' }}
+                      >
+                        EDIT
+                      </span>
+                    ) : !row.saved ? (
+                      <span
+                        className="badge bg-primary-subtle text-primary border border-primary-subtle fw-semibold mt-1"
+                        style={{ fontSize: '9px', padding: '1px 5px', letterSpacing: '0.3px' }}
+                      >
+                        NEW
+                      </span>
+                    ) : null}
+                  </div>
+                </td>
 
                 {/* Employee dropdown */}
                 <td>
-                  <UniversalSearchableDropdown
-                    options={employees}
-                    fetchOptions={fetchEmployeeOptions}
-                    hasMore={employeesHasMore}
-                    nextUrl={employeesNext}
-                    value={row.employee}
-                    onChange={(e) =>
-                      handleRowChange(
-                        idx,
-                        'employee',
-                        e?.target?.value !== undefined ? e.target.value : e,
-                      )
-                    }
-                    placeholder={employeesLoading ? 'Loading employees...' : 'Select Employee...'}
-                    disabled={row.saved || !context.company || employeesLoading}
-                    showIcon={false}
-                    searchable={true}
-                    size="sm"
-                  />
+                  <div className="d-flex align-items-center gap-1">
+                    <div className="flex-grow-1">
+                      <UniversalSearchableDropdown
+                        options={employees}
+                        fetchOptions={fetchEmployeeOptions}
+                        hasMore={employeesHasMore}
+                        nextUrl={employeesNext}
+                        value={row.employee}
+                        onChange={(e) =>
+                          handleRowChange(
+                            idx,
+                            'employee',
+                            e?.target?.value !== undefined ? e.target.value : e,
+                          )
+                        }
+                        placeholder={employeesLoading ? 'Loading employees...' : 'Select Employee...'}
+                        disabled={row.saved || !context.company || employeesLoading}
+                        showIcon={false}
+                        searchable={true}
+                        size="sm"
+                      />
+                    </div>
+                    {row.saved && (
+                      <span
+                        title="Employee is locked for saved records"
+                        className="text-muted d-inline-flex align-items-center px-1"
+                      >
+                        <IconifyIcon icon="solar:lock-broken" className="fs-15" />
+                      </span>
+                    )}
+                  </div>
                 </td>
 
                 {/* Date Picker */}
@@ -549,7 +673,7 @@ const CreateMessFoodingDebitedModal = ({
                     min={activePayPeriod?.start_date || ''}
                     max={activePayPeriod?.end_date || ''}
                     onChange={(e) => handleRowChange(idx, 'date', e.target.value)}
-                    disabled={row.saved || !context.company}
+                    disabled={(row.saved && !row.isEditing) || !context.company}
                     size="sm"
                   />
                 </td>
@@ -565,48 +689,85 @@ const CreateMessFoodingDebitedModal = ({
                     required
                     value={row.amount}
                     onChange={(e) => handleRowChange(idx, 'amount', e.target.value)}
-                    disabled={row.saved}
+                    disabled={row.saved && !row.isEditing}
+                    className={row.isEditing ? 'border-warning-subtle' : ''}
                     isInvalid={Boolean(row.amount !== '' && (isNaN(Number(row.amount)) || Number(row.amount) <= 0))}
                   />
                 </td>
 
                 {/* Actions per row */}
-                <td className="text-center">
-                  <div className="d-flex align-items-center justify-content-center gap-1">
-                    {row.saved ? (
-                      <span
-                        className="btn btn-sm btn-soft-success pe-none d-inline-flex align-items-center gap-1 fw-semibold"
-                        style={{ cursor: 'default' }}
-                      >
-                        <IconifyIcon icon="solar:check-circle-bold" className="fs-14" />
-                        Saved
-                      </span>
-                    ) : (
+                <td className="text-start align-middle ps-2" style={{ verticalAlign: 'middle' }}>
+                  <div className="d-flex align-items-center justify-content-start gap-1">
+                    {row.saved && !row.isEditing ? (
                       <Button
-                        variant="soft-success"
+                        variant="soft-warning"
                         size="sm"
-                        className="d-inline-flex align-items-center gap-1 px-2.5 fw-semibold"
-                        onClick={() => handleSaveRow(idx)}
-                        disabled={savingRowIdx === idx || submitting || !context.mess_fooding_header}
+                        className="d-inline-flex align-items-center justify-content-center p-0"
+                        style={{ width: '30px', height: '30px' }}
+                        onClick={() => handleEditRow(idx)}
+                        title="Edit Record"
                       >
-                        {savingRowIdx === idx ? (
-                          <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
-                        ) : (
-                          'Save'
-                        )}
+                        <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
                       </Button>
+                    ) : row.isEditing ? (
+                      <>
+                        <Button
+                          variant="soft-warning"
+                          size="sm"
+                          className="d-inline-flex align-items-center justify-content-center p-0"
+                          style={{ width: '30px', height: '30px' }}
+                          onClick={() => handleSaveRow(idx)}
+                          disabled={savingRowIdx === idx || submitting || !context.mess_fooding_header}
+                          title="Update Record"
+                        >
+                          {savingRowIdx === idx ? (
+                            <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+                          ) : (
+                            <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
+                          )}
+                        </Button>
+                        <Button
+                          variant="soft-secondary"
+                          size="sm"
+                          className="d-inline-flex align-items-center justify-content-center p-0"
+                          style={{ width: '30px', height: '30px' }}
+                          onClick={() => handleCancelEditRow(idx)}
+                          disabled={savingRowIdx === idx}
+                          title="Cancel Edit"
+                        >
+                          <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          variant="soft-success"
+                          size="sm"
+                          className="d-inline-flex align-items-center justify-content-center p-0"
+                          style={{ width: '30px', height: '30px' }}
+                          onClick={() => handleSaveRow(idx)}
+                          disabled={savingRowIdx === idx || submitting || !context.mess_fooding_header}
+                          title="Save Record"
+                        >
+                          {savingRowIdx === idx ? (
+                            <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+                          ) : (
+                            <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
+                          )}
+                        </Button>
+                        <Button
+                          variant="soft-danger"
+                          size="sm"
+                          className="d-inline-flex align-items-center justify-content-center p-0"
+                          style={{ width: '30px', height: '30px' }}
+                          onClick={() => handleRemoveRow(idx)}
+                          disabled={savingRowIdx === idx}
+                          title="Remove Row"
+                        >
+                          <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+                        </Button>
+                      </>
                     )}
-
-                    <Button
-                      variant="soft-danger"
-                      size="sm"
-                      className="d-inline-flex align-items-center justify-content-center px-2"
-                      onClick={() => handleRemoveRow(idx)}
-                      disabled={savingRowIdx === idx}
-                      title="Remove row"
-                    >
-                      <IconifyIcon icon="solar:trash-bin-trash-bold" className="fs-14" />
-                    </Button>
                   </div>
                 </td>
               </tr>

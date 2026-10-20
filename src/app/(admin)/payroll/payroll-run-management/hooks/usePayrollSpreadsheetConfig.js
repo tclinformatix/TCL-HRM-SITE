@@ -3,6 +3,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Form } from 'react-bootstrap';
 import { carriedToNextPeriod } from '../utils/deductionOrder';
+import { isUnpaidAttendanceCell } from '../utils/earnedPay';
 
 const formatCellNumber = (amount) => {
     if (amount === undefined || amount === null || amount === '') return '0.00';
@@ -15,7 +16,7 @@ const formatCellNumber = (amount) => {
  * Custom hook to generate column configurations for the payroll spreadsheet.
  * Decouples column rendering, sticky attributes, styling, and categories from records page view.
  */
-export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating } = {}) => {
+export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating, syncIssues } = {}) => {
     return useMemo(() => {
         const columns = [
             // Sticky Employee Detail columns (rowSpan: 1, under General Information group)
@@ -67,15 +68,35 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 leftOffset: 150,
                 alignClass: 'static-cell fw-semibold text-body',
                 rowSpan: 1,
-                renderCell: (r) => r.employee_name
+                renderCell: (r) => {
+                    // Inputs changed after this run was calculated — see PayrollSyncIssuesBanner.
+                    const issues = syncIssues?.[r.employee_id_display || r.employee];
+                    return (
+                        <>
+                            {r.employee_name}
+                            {issues?.length > 0 && (
+                                <IconifyIcon
+                                    icon="solar:refresh-circle-bold-duotone"
+                                    className="text-warning ms-1 align-middle"
+                                    width="15"
+                                    height="15"
+                                    title={`Out of sync — changed after calculation: ${issues.map((i) => i.source_label).join(', ')}. Recalculate this employee.`}
+                                    style={{ cursor: 'help' }}
+                                />
+                            )}
+                        </>
+                    );
+                }
             },
             {
                 // The location the employee is *paid* against — the backend resolves it as
                 // salary location falling back to working location, which is the same rule
                 // that decides which run they belong to. Filtering and bulk disbursement
-                // key off this value.
+                // key off this value. Frozen on the record when it is calculated, so it is
+                // read-only here: change the employee's salary location in Basic Information
+                // and recalculate the record to move it.
                 key: 'employee_location_short',
-                header: 'Location',
+                header: 'Salary Location',
                 category: 'info',
                 isStatic: true,
                 minWidth: 90,
@@ -95,7 +116,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             },
             {
                 key: 'employee_working_location',
-                header: 'Location',
+                header: 'Working Location',
                 category: 'info',
                 isStatic: true,
                 minWidth: 180,
@@ -251,7 +272,11 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                     // 'unrecorded' attendance pay rule, which is at full pay unless
                     // somebody changed it — so the tooltip reports what this row actually
                     // shows rather than promising the salary is unaffected.
-                    const deducted = parseFloat(r.attendance_deductions?.['Unrecorded Deduction']) || 0;
+                    // Earned pay reports it as unpaid rather than deducted - same figure.
+                    const deducted = parseFloat(
+                        r.attendance_deductions?.['Unrecorded Deduction']
+                        ?? r.unpaid_attendance?.['Unrecorded Deduction'],
+                    ) || 0;
                     return total === 0 ? (
                         <span className="text-muted opacity-40">0</span>
                     ) : (
@@ -486,18 +511,36 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
         });
 
         // Dynamic Attendance Deductions (Editable, rowSpan: 1)
+        //
+        // On an earned-pay row (salary_basis EARNED) a cell other than a penalty is the
+        // unpaid salary for those days - read-only, muted, and never part of Total Income:
+        // Gross Pay already pays only the paid days. `isStaticFor` makes just that cell
+        // static; the same column stays editable on older full-salary rows.
         dynamicKeys.attendanceDeductions.forEach(k => {
             columns.push({
                 key: `att_deduction_${k}`,
                 header: k,
                 category: 'attendance_deductions',
                 isStatic: false,
+                isStaticFor: (r) => isUnpaidAttendanceCell(r, k),
                 field: 'attendance_deductions',
                 subkey: k,
                 inputType: 'number',
                 inputClass: 'excel-input-num',
                 minWidth: 120,
-                rowSpan: 1
+                rowSpan: 1,
+                alignClass: 'excel-num-cell-calc static-cell text-muted',
+                renderCell: (r) => {
+                    const amount = parseFloat(r.unpaid_attendance?.[k]) || 0;
+                    return (
+                        <span
+                            className={amount > 0 ? 'text-muted fst-italic' : 'text-muted opacity-40'}
+                            title="Not paid - shown for information. Gross Pay already pays only the paid days, so this is not deducted."
+                        >
+                            {formatCellNumber(amount)}
+                        </span>
+                    );
+                },
             });
         });
 
@@ -905,5 +948,5 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
         }
 
         return columns;
-    }, [dynamicKeys, isApproved, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating]);
+    }, [dynamicKeys, isApproved, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating, syncIssues]);
 };

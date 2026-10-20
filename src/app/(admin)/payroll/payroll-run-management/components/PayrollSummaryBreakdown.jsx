@@ -20,6 +20,7 @@ export const PayrollSummaryBreakdown = ({ breakdown, formatCurrency, scopeLabel 
     const {
         earnings, earningsTotal, deductionGroups, deductionsTotal, afterIncomeTotal,
         carriedForward, carriedForwardTotal, totalIncome, netWages, employeeCount,
+        unpaidDays = [], unpaidDaysTotal = 0,
     } = breakdown;
 
     // The per-family subtotals must add up to the record's own total_deductions. If they
@@ -91,6 +92,17 @@ export const PayrollSummaryBreakdown = ({ breakdown, formatCurrency, scopeLabel 
                         total={earningsTotal}
                         totalLabel="Total Earnings"
                         variant="success"
+                    />
+
+                    {/* Information only: these days were not paid, so they are not
+                        deducted - Earnings already starts from the earned salary. */}
+                    <Section
+                        title="Unpaid Days (not deducted)"
+                        icon="solar:info-circle-broken"
+                        rows={unpaidDays}
+                        total={unpaidDaysTotal}
+                        totalLabel="Total Not Paid"
+                        variant="secondary"
                     />
 
                     {deductionGroups.map((group) => (

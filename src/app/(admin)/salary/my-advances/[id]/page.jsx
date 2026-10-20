@@ -25,6 +25,7 @@ import { employeeSalaryAdvanceRequestApi } from '../../../employees/employee-sal
 import EditAdvanceRequestModal from '../../../employees/employee-salary-advance-request/modals/EditAdvanceRequestModal'
 import RecoveryScheduleTab from '../../salary-advance-management/components/RecoveryScheduleTab'
 import KpiTile from '@/components/ui/KpiTile'
+import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
 
 const FEATURE_NAME = 'my-advances'
 const LIST_URL = '/salary/my-advances'
@@ -217,7 +218,7 @@ const MyAdvanceDetailsPage = () => {
               value={formatCurrency(details?.advance_amount)}
               icon="solar:card-send-broken"
               variant="primary"
-              sub={`${details?.recovery_installments || 0} installments`}
+              sub={isSinglePeriod(details) ? 'repaid from one salary' : recoveryPlanLabel(details)}
             />
           </Col>
           <Col xs={6} lg={3}>
@@ -240,7 +241,7 @@ const MyAdvanceDetailsPage = () => {
           </Col>
           <Col xs={6} lg={3}>
             <KpiTile
-              label="Per Period"
+              label={isSinglePeriod(details) ? 'Repaid From' : 'Per Period'}
               value={formatCurrency(details?.installment_amount)}
               icon="solar:calendar-mark-broken"
               variant="info"
@@ -313,12 +314,12 @@ const MyAdvanceDetailsPage = () => {
                 xl={3} lg={3} md={6} sm={12}
               />
               <DetailsField
-                label="Total Installments"
-                value={details?.recovery_installments}
+                label="Recovery Plan"
+                value={details ? recoveryPlanLabel(details) : '—'}
                 xl={3} lg={3} md={6} sm={12}
               />
               <DetailsField
-                label="Installment Amount"
+                label={isSinglePeriod(details) ? 'Deducted From Salary' : 'Installment Amount'}
                 value={formatCurrency(details?.installment_amount)}
                 xl={3} lg={3} md={6} sm={12}
               />

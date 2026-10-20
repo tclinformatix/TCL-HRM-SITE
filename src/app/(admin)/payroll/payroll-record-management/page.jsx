@@ -15,6 +15,8 @@ import useServerList from '@/hooks/useServerList';
 import PaginationBar from '@/components/table/PaginationBar';
 import PaymentStatusBadge from '@/components/payroll/PaymentStatusBadge';
 import { payrollRecordApi } from './utils/payrollRecordApi';
+import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
+import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner';
 
 const PayrollRecordManagementPage = () => {
     const API_BASE_URL = BaseURL;
@@ -49,6 +51,8 @@ const PayrollRecordManagementPage = () => {
     const [locations, setLocations] = useState([]); // Add this
     const [employees, setEmployees] = useState([]);
     const [selectedPayrollRun, setSelectedPayrollRun] = useState(null);
+    // employee_id -> open payroll sync issues for the selected run.
+    const [syncIssues, setSyncIssues] = useState({});
     const [exportPayrollRun, setExportPayrollRun] = useState(null);
     const [showExportModal, setShowExportModal] = useState(false);
     const [exportFormat, setExportFormat] = useState('excel');
@@ -1213,6 +1217,19 @@ const PayrollRecordManagementPage = () => {
                                     zIndex: 100,
                                     backgroundColor: 'var(--bs-body-bg)'
                                 }}>
+                                    {/* Payroll inputs changed after this run was calculated. */}
+                                    <PayrollSyncIssuesBanner
+                                        payrollRunId={selectedPayrollRun.id}
+                                        runStatus={selectedPayrollRun.status}
+                                        canRecalculate={Boolean(selectedPayrollRun.can_recalculate)}
+                                        onLoaded={setSyncIssues}
+                                        onRecalculated={fetchPayrollRunRecords}
+                                    />
+                                    <EmergencyRecordsBanner
+                                        payrollRunId={selectedPayrollRun.id}
+                                        refreshKey={selectedPayrollRun.status}
+                                    />
+
                                     {/* Payroll Run Info */}
                                     <div className="bg-light p-3 rounded mb-3">
                                         <Row>
@@ -1374,7 +1391,7 @@ const PayrollRecordManagementPage = () => {
                                             }}>
                                                 <tr>
                                                     <th style={{ minWidth: '150px', position: 'sticky', left: 0, backgroundColor: 'var(--bs-table-bg)', zIndex: 11 }}>Employee</th>
-                                                    <th style={{ minWidth: '150px' }}>Location</th>
+                                                    <th style={{ minWidth: '150px' }}>Salary Location</th>
                                                     <th style={{ minWidth: '120px' }}>Department</th>
                                                     <th style={{ minWidth: '120px' }}>Designation</th>
                                                     <th style={{ minWidth: '120px', textAlign: 'right' }}>Gross Salary</th>
@@ -1392,10 +1409,19 @@ const PayrollRecordManagementPage = () => {
                                                 {filteredModalRecords.map((record, index) => (
                                                     <tr key={record.id}>
                                                         <td style={{ position: 'sticky', left: 0, backgroundColor: index % 2 === 0 ? 'var(--bs-table-striped-bg)' : 'var(--bs-table-bg)', zIndex: 9 }}>
-                                                            <div className="fw-medium">{record.employee_name}</div>
+                                                            <div className="fw-medium">
+                                                                {record.employee_name}
+                                                                {syncIssues[record.employee_id_display]?.length > 0 && (
+                                                                    <IconifyIcon
+                                                                        icon="solar:refresh-circle-bold-duotone"
+                                                                        className="text-warning ms-1 align-middle"
+                                                                        title={`Out of sync — changed after calculation: ${syncIssues[record.employee_id_display].map((i) => i.source_label).join(', ')}`}
+                                                                    />
+                                                                )}
+                                                            </div>
                                                             <small className="text-muted">ID: {record.employee_id_display}</small>
                                                         </td>
-                                                        <td>{record.employee_payroll_location || record.employee_working_location}</td>
+                                                        <td>{record.employee_payroll_location || '—'}</td>
                                                         <td>{record.employee_department || '-'}</td>
                                                         <td>{record.employee_designation || '-'}</td>
                                                         <td style={{ textAlign: 'right' }}>{formatCurrency(record.base_salary)}</td>

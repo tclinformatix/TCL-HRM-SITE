@@ -8,6 +8,8 @@ import ModalActions from '@/components/modals/ModalActions'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { grnApi } from '../utils/grnApi'
 import { showToast } from '@/utils/toast'
+import useTransportRate from '../hooks/useTransportRate'
+import TransportRateField from '../components/TransportRateField'
 
 const CreateGrnModal = ({
   show,
@@ -16,6 +18,7 @@ const CreateGrnModal = ({
   companyId,
   warehouseOptions = [],
   currencyOptions = [],
+  baseCurrencyId = null,
   submitting = false,
 }) => {
   const [poId, setPoId] = useState('')
@@ -23,11 +26,15 @@ const CreateGrnModal = ({
   const [challanNo, setChallanNo] = useState('')
   const [receiveDate, setReceiveDate] = useState('')
   const [currencyId, setCurrencyId] = useState('')
-  const [exchangeRate, setExchangeRate] = useState('1.000')
   const [remarks, setRemarks] = useState('')
 
   const [lines, setLines] = useState([])
   const [loadingLines, setLoadingLines] = useState(false)
+  // An employee-paid purchase has no header challan: one receipt covers all its
+  // shops, and each line carries its own shop's challan from the purchase.
+  const [settlementMode, setSettlementMode] = useState('SUPPLIER')
+  const [purchasedBy, setPurchasedBy] = useState('')
+  const isEmployeeSettled = settlementMode === 'EMPLOYEE'
 
   // Reset form when modal opens/closes
   useEffect(() => {
@@ -36,12 +43,16 @@ const CreateGrnModal = ({
       setWarehouseId('')
       setChallanNo('')
       setReceiveDate(new Date().toISOString().split('T')[0])
-      setCurrencyId(currencyOptions[0]?.value || '')
-      setExchangeRate('1.000')
+      // Base currency first: its rate is always 1, so no FX rate is needed.
+      setCurrencyId(baseCurrencyId || currencyOptions[0]?.value || '')
       setRemarks('')
       setLines([])
+      setSettlementMode('SUPPLIER')
+      setPurchasedBy('')
     }
-  }, [show, currencyOptions])
+  }, [show, currencyOptions, baseCurrencyId])
+
+  const transportRate = useTransportRate(companyId, currencyId, receiveDate)
 
   // Load line items when PO changes
   useEffect(() => {
@@ -55,7 +66,12 @@ const CreateGrnModal = ({
       try {
         const data = await grnApi.getUtils(companyId, poId)
         const poLines = data.po_lines || []
-        
+        const selectedPo = (data.purchase_orders || []).find(
+          (row) => String(row.id) === String(poId)
+        )
+        setSettlementMode(selectedPo?.settlement_mode || 'SUPPLIER')
+        setPurchasedBy(selectedPo?.settlement_employee__employee_full_name || '')
+
         setLines(
           poLines.map((line) => {
             const ordered = Number(line.ordered_quantity || 0)
@@ -70,6 +86,8 @@ const CreateGrnModal = ({
               prev_received_quantity: received,
               remaining_quantity: remaining,
               unit_symbol: line.unit_symbol || 'UOM',
+              shop_name: line.shop_name || '',
+              shop_challan_no: line.challan_document_no || line.challan_no || line.challan_invoice_no || '',
               received_quantity: remaining > 0 ? String(remaining) : '0',
               challan_quantity: '',
               transport_cost: '0.00',
@@ -107,7 +125,7 @@ const CreateGrnModal = ({
       showToast('Please select a Warehouse.', 'warning')
       return
     }
-    if (!challanNo.trim()) {
+    if (!isEmployeeSettled && !challanNo.trim()) {
       showToast('Please enter a Challan Number.', 'warning')
       return
     }
@@ -117,6 +135,10 @@ const CreateGrnModal = ({
     }
     if (!currencyId) {
       showToast('Please select a Currency.', 'warning')
+      return
+    }
+    if (transportRate.error) {
+      showToast(transportRate.error, 'warning')
       return
     }
 
@@ -152,10 +174,11 @@ const CreateGrnModal = ({
     const payload = {
       purchase_order_id: poId,
       warehouse_id: warehouseId,
-      challan_no: challanNo.trim(),
+      // Blank for an employee purchase — the challans live on its shop bills.
+      challan_no: isEmployeeSettled ? null : challanNo.trim(),
       receive_date: receiveDate,
+      // The exchange rate is derived on the server from FX Rates — never sent.
       transport_cost_currency_id: Number(currencyId),
-      transport_cost_exchange_rate: String(Number(exchangeRate || 1).toFixed(3)),
       remarks: remarks.trim() || null,
       lines: submittedLines,
     }
@@ -199,18 +222,30 @@ const CreateGrnModal = ({
             </Col>
 
             <Col md={6}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">
-                  Challan Number <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="text"
-                  value={challanNo}
-                  onChange={(e) => setChallanNo(e.target.value)}
-                  placeholder="e.g. CH-2026-001"
-                  required
-                />
-              </Form.Group>
+              {isEmployeeSettled ? (
+                <Form.Group>
+                  <Form.Label className="fs-12 text-muted mb-1">Challan Number</Form.Label>
+                  <div className="border rounded bg-light-subtle px-2 py-2 fs-12 text-muted">
+                    Not needed — this purchase was paid in cash
+                    {purchasedBy ? ` by ${purchasedBy}` : ''}, and one receipt covers
+                    every shop. Each item keeps its own shop&apos;s challan, shown in the
+                    table below.
+                  </div>
+                </Form.Group>
+              ) : (
+                <Form.Group>
+                  <Form.Label className="fs-12 text-muted mb-1">
+                    Challan Number <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={challanNo}
+                    onChange={(e) => setChallanNo(e.target.value)}
+                    placeholder="e.g. CH-2026-001"
+                    required
+                  />
+                </Form.Group>
+              )}
             </Col>
 
             <Col md={6}>
@@ -241,26 +276,7 @@ const CreateGrnModal = ({
             </Col>
 
             <Col md={6}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">
-                  Exchange Rate <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  value={exchangeRate}
-                  onChange={(e) => {
-                    const val = e.target.value
-                    if (val === '' || /^\d*\.?\d{0,3}$/.test(val)) setExchangeRate(val)
-                  }}
-                  onBlur={() => {
-                    const num = parseFloat(exchangeRate)
-                    setExchangeRate(isNaN(num) ? '1.000' : num.toFixed(3))
-                  }}
-                  placeholder="1.000"
-                  required
-                />
-              </Form.Group>
+              <TransportRateField {...transportRate} />
             </Col>
 
             <Col md={12}>
@@ -292,6 +308,9 @@ const CreateGrnModal = ({
                   <Table className="align-middle mb-0 table-sm" hover>
                     <thead className="table-light">
                       <tr>
+                        {isEmployeeSettled && (
+                          <th className="px-2 py-2 fs-11 text-muted" style={{ minWidth: 150 }}>Shop bill</th>
+                        )}
                         <th className="px-2 py-2 fs-11 text-muted" style={{ minWidth: 200 }}>Item Description</th>
                         <th className="px-2 py-2 fs-11 text-muted text-end" style={{ width: 80 }}>Ordered</th>
                         <th className="px-2 py-2 fs-11 text-muted text-end" style={{ width: 80 }}>Received</th>
@@ -306,6 +325,14 @@ const CreateGrnModal = ({
                     <tbody>
                       {lines.map((line, idx) => (
                         <tr key={line.po_line_item_id}>
+                          {isEmployeeSettled && (
+                            <td className="px-2 py-1.5 fs-12">
+                              <span className="fw-semibold text-dark d-block">{line.shop_name || '—'}</span>
+                              <small className="text-muted font-monospace">
+                                {line.shop_challan_no || 'No challan'}
+                              </small>
+                            </td>
+                          )}
                           <td className="px-2 py-1.5 fs-12">
                             <span className="fw-semibold text-dark d-block">{line.item_name}</span>
                             <small className="text-muted font-monospace">{line.item_sku}</small>

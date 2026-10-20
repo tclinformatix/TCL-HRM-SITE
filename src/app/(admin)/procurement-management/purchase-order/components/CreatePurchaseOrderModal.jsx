@@ -14,7 +14,17 @@ import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'
 import { computeLine, computePoTotals, formatPct, sameRate } from '../utils/poCalculations'
 import { LineTotalWithReceipt, TotalsWaterfall, buildWaterfallRows } from './PoCalculationParts'
+import ModalActions from '@/components/modals/ModalActions'
 import PoAdjustmentsEditor, { adjustmentsPayload, validateAdjustments } from './PoAdjustmentsEditor'
+import ShopBillsEditor, {
+  newShopBill, shopBillLabel, shopBillsPayload, validateShopBills,
+} from './ShopBillsEditor'
+
+// Who the company settles a Direct Purchase with. SUPPLIER is every purchase
+// that existed before; EMPLOYEE is one an employee paid cash for at local shops,
+// where the shops carry no payable and the buyer is the only party.
+const SETTLE_SUPPLIER = 'SUPPLIER'
+const SETTLE_EMPLOYEE = 'EMPLOYEE'
 
 const lineCalc = (item) => computeLine({
   qty: item.ordered_quantity,
@@ -103,12 +113,29 @@ const CreatePurchaseOrderModal = ({
   const [deliveryContactPhone, setDeliveryContactPhone] = useState('')
   const [remarks, setRemarks] = useState('')
   const [advanceRecoveryPercent, setAdvanceRecoveryPercent] = useState('')
+  const [settlementMode, setSettlementMode] = useState(SETTLE_SUPPLIER)
+  const [settlementEmployeeId, setSettlementEmployeeId] = useState('')
+  // [{ ref, supplier_id, supplier_name, challan_no, invoice_no, challan_date }]
+  const [shopBills, setShopBills] = useState([])
   const [termsAndConditionsId, setTermsAndConditionsId] = useState('')
   const [termsAndConditionsText, setTermsAndConditionsText] = useState('')
 
   // Line Items State
   // { item_id, order_unit_id, ordered_quantity, unit_price, description, value_added_tax_percentage, advance_income_tax_percentage, discount_amount }
   const [lineItems, setLineItems] = useState([])
+
+  // Only a Direct Purchase can be employee-settled, so the flag follows the mode.
+  const isEmployeeSettled = creationType === 'direct' && settlementMode === SETTLE_EMPLOYEE
+
+  // The buyer is usually whoever is filling the form in, so the picker starts there.
+  const currentEmployeeId = useMemo(() => {
+    if (typeof window === 'undefined') return ''
+    try {
+      return localStorage.getItem('employee_id') || ''
+    } catch {
+      return ''
+    }
+  }, [])
 
   const searchTimeoutRef = useRef(null)
   const searchSeqRef = useRef(0)
@@ -400,6 +427,9 @@ const CreatePurchaseOrderModal = ({
       setDeliveryContactPhone('')
       setRemarks('')
       setAdvanceRecoveryPercent('')
+      setSettlementMode(SETTLE_SUPPLIER)
+      setSettlementEmployeeId('')
+      setShopBills([])
       setTermsAndConditionsList([])
       setTermsAndConditionsId('')
       setTermsAndConditionsText('')
@@ -443,8 +473,12 @@ const CreatePurchaseOrderModal = ({
         unit_price: '0.00',
         description: '',
         value_added_tax_percentage: defaultVatPercent,
-        advance_income_tax_percentage: defaultAitPercent,
+        // Nothing is withheld from a cash memo.
+        advance_income_tax_percentage: isEmployeeSettled ? '0.000' : defaultAitPercent,
         discount_amount: '0.000',
+        // Items off one shop's bill are usually typed together, so a new row
+        // starts on the same bill as the previous one.
+        shop_bill_ref: prev.length ? prev[prev.length - 1].shop_bill_ref || '' : (shopBills[0]?.ref || ''),
       },
     ])
   }
@@ -503,6 +537,28 @@ const CreatePurchaseOrderModal = ({
     [activeLines, adjustments]
   )
 
+  const shopBillOptions = useMemo(
+    () => shopBills
+      .filter((bill) => bill.supplier_id)
+      .map((bill) => ({ value: bill.ref, label: shopBillLabel(bill) })),
+    [shopBills]
+  )
+  const lineSubtotal = useCallback((line) => lineCalc(line).total, [])
+
+  // What the buyer is owed: the whole purchase, since they paid for all of it.
+  const shopCount = useMemo(
+    () => new Set(shopBills.filter((b) => b.supplier_id).map((b) => b.supplier_id)).size,
+    [shopBills]
+  )
+  const challanCount = useMemo(
+    () => shopBills.filter((b) => (b.challan_no || '').trim() || (b.invoice_no || '').trim()).length,
+    [shopBills]
+  )
+  const settlementEmployeeName = useMemo(() => {
+    const matched = employeeOptions.find((o) => String(o.value) === String(settlementEmployeeId))
+    return matched?.label || 'the buyer'
+  }, [employeeOptions, settlementEmployeeId])
+
   // Submit Handler
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -525,9 +581,29 @@ const CreatePurchaseOrderModal = ({
       setError(`${creationType === 'from_raised_po' ? 'Purchase Order' : 'Requisition'} No is required.`)
       return
     }
-    if (creationType === 'direct' && !supplierId) {
+    if (creationType === 'direct' && !isEmployeeSettled && !supplierId) {
       setError('Supplier is required.')
       return
+    }
+    if (isEmployeeSettled) {
+      if (!settlementEmployeeId) {
+        setError('Choose who paid for this purchase.')
+        return
+      }
+      if (shopBills.length === 0) {
+        setError('Add at least one shop bill.')
+        return
+      }
+      const shopProblems = validateShopBills(shopBills)
+      if (shopProblems.length) {
+        setError(shopProblems[0])
+        return
+      }
+      const unassigned = lineItems.findIndex((line) => !line.shop_bill_ref)
+      if (unassigned !== -1) {
+        setError(`Row ${unassigned + 1}: choose the shop bill this item was bought on.`)
+        return
+      }
     }
     if (!purchaseCurrencyId || !exchangeCurrencyId) {
       setError('Currencies are required.')
@@ -632,12 +708,19 @@ const CreatePurchaseOrderModal = ({
         raised_for_po_id: creationType === 'from_raised_po' ? Number(raisedForPoId) : null,
         requisition_id: creationType === 'from_requisition' ? raisedForPoId : null,
         requisition_pk: creationType === 'from_requisition' ? raisedForPoId : null,
-        supplier_id: supplierId || null,
+        supplier_id: isEmployeeSettled ? null : (supplierId || null),
+        settlement_mode: creationType === 'direct' ? settlementMode : SETTLE_SUPPLIER,
+        settlement_employee_id: isEmployeeSettled ? settlementEmployeeId : null,
+        shop_bills: isEmployeeSettled ? shopBillsPayload(shopBills) : undefined,
         purchase_currency_id: Number(purchaseCurrencyId),
         exchange_currency_id: Number(exchangeCurrencyId),
         exchange_rate: Number(exchangeRate).toFixed(3),
         default_value_added_tax_percentage: Number(defaultVatPercent).toFixed(3),
-        default_advance_income_tax_percentage: Number(defaultAitPercent).toFixed(3),
+        // Nothing is withheld from a cash memo, and there is no supplier advance
+        // to recover against.
+        default_advance_income_tax_percentage: isEmployeeSettled
+          ? '0.000'
+          : Number(defaultAitPercent).toFixed(3),
         adjustments: adjustmentsPayload(adjustments),
         expected_delivery_date: expectedDeliveryDate,
         delivery_address: deliveryAddress,
@@ -646,7 +729,9 @@ const CreatePurchaseOrderModal = ({
         terms_and_conditions_id: Number(termsAndConditionsId),
         terms_and_conditions_text: termsAndConditionsText,
         remarks: remarks || null,
-        advance_recovery_percent: advanceRecoveryPercent === '' ? null : Number(advanceRecoveryPercent).toFixed(3),
+        advance_recovery_percent: (isEmployeeSettled || advanceRecoveryPercent === '')
+          ? null
+          : Number(advanceRecoveryPercent).toFixed(3),
         line_items: activeLineItems.map((line) => {
           const itemPayload = {
             item_id: line.item_id,
@@ -655,8 +740,13 @@ const CreatePurchaseOrderModal = ({
             unit_price: Number(line.unit_price).toFixed(3),
             description: line.description || null,
             value_added_tax_percentage: Number(line.value_added_tax_percentage).toFixed(3),
-            advance_income_tax_percentage: Number(line.advance_income_tax_percentage).toFixed(3),
+            advance_income_tax_percentage: isEmployeeSettled
+              ? '0.000'
+              : Number(line.advance_income_tax_percentage).toFixed(3),
             discount_amount: Number(line.discount_amount).toFixed(3),
+          }
+          if (isEmployeeSettled) {
+            itemPayload.shop_bill_ref = line.shop_bill_ref
           }
           if (['from_raised_po', 'from_requisition'].includes(creationType)) {
             itemPayload.tagged_requisition_line_id = line.tagged_requisition_line_id
@@ -765,6 +855,71 @@ const CreatePurchaseOrderModal = ({
             </Row>
           </div>
 
+          {creationType === 'direct' && (
+            <div className="bg-light-subtle p-3 rounded border mb-3">
+              <div className="fs-13 fw-semibold text-dark mb-2">Who pays the shops?</div>
+              <div className="d-flex flex-wrap gap-2">
+                {[
+                  {
+                    value: SETTLE_SUPPLIER,
+                    icon: 'solar:shop-broken',
+                    title: 'Supplier on credit',
+                    hint: 'One listed supplier bills the company and is paid later.',
+                  },
+                  {
+                    value: SETTLE_EMPLOYEE,
+                    icon: 'solar:wallet-money-broken',
+                    title: 'Employee paid cash at local shops',
+                    hint: 'Several shops, each with its own challan. Settled with the buyer.',
+                  },
+                ].map((option) => {
+                  const selected = settlementMode === option.value
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className={`btn text-start flex-grow-1 ${selected ? 'btn-primary' : 'btn-outline-secondary'}`}
+                      style={{ minWidth: '260px' }}
+                      disabled={submitting}
+                      onClick={() => {
+                        if (settlementMode === option.value) return
+                        setSettlementMode(option.value)
+                        if (option.value === SETTLE_EMPLOYEE) {
+                          setSupplierId('')
+                          setAdvanceRecoveryPercent('')
+                          setDefaultAitPercent('0.000')
+                          committedDefaultsRef.current.advance_income_tax_percentage = '0.000'
+                          const firstBill = newShopBill()
+                          setShopBills([firstBill])
+                          setLineItems((prev) => prev.map((line) => ({
+                            ...line,
+                            advance_income_tax_percentage: '0.000',
+                            shop_bill_ref: firstBill.ref,
+                          })))
+                          if (!settlementEmployeeId) {
+                            setSettlementEmployeeId(currentEmployeeId || '')
+                          }
+                        } else {
+                          setShopBills([])
+                          setSettlementEmployeeId('')
+                          setLineItems((prev) => prev.map(({ shop_bill_ref, ...line }) => line))
+                        }
+                      }}
+                    >
+                      <span className="d-flex align-items-center gap-2 fw-semibold">
+                        <IconifyIcon icon={option.icon} />
+                        {option.title}
+                      </span>
+                      <span className={`d-block fs-11 mt-1 ${selected ? 'text-white-50' : 'text-muted'}`}>
+                        {option.hint}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           {!creationType && (
             <div className="text-center py-5 border border-dashed rounded bg-light">
               <IconifyIcon icon="solar:document-add-broken" className="fs-36 text-muted mb-2 d-block mx-auto" />
@@ -790,17 +945,36 @@ const CreatePurchaseOrderModal = ({
                   <Row className="g-3">
                     <Col lg={6} xl={3}>
                       <Form.Group>
-                        <UniversalSearchableDropdown
-                          options={supplierOptions}
-                          value={supplierId}
-                          label="Supplier"
-                          onChange={(e) => setSupplierId(e.target.value)}
-                          placeholder="Select Supplier..."
-                          showIcon={false}
-                          required
-                          disabled={submitting}
-                          truncateLength={28}
-                        />
+                        {isEmployeeSettled ? (
+                          <>
+                            <UniversalSearchableDropdown
+                              options={employeeOptions}
+                              value={settlementEmployeeId}
+                              label="Purchased by"
+                              onChange={(e) => setSettlementEmployeeId(e.target.value)}
+                              placeholder="Select the buyer..."
+                              showIcon={false}
+                              required
+                              disabled={submitting}
+                              truncateLength={28}
+                            />
+                            <Form.Text className="text-muted fs-11">
+                              The company settles with this person, not with the shops.
+                            </Form.Text>
+                          </>
+                        ) : (
+                          <UniversalSearchableDropdown
+                            options={supplierOptions}
+                            value={supplierId}
+                            label="Supplier"
+                            onChange={(e) => setSupplierId(e.target.value)}
+                            placeholder="Select Supplier..."
+                            showIcon={false}
+                            required
+                            disabled={submitting}
+                            truncateLength={28}
+                          />
+                        )}
                       </Form.Group>
                     </Col>
 
@@ -943,6 +1117,7 @@ const CreatePurchaseOrderModal = ({
                       </Form.Group>
                     </Col>
 
+                    {!isEmployeeSettled && (
                     <Col lg={4}>
                       <Form.Group>
                         <Form.Label className="fw-semibold d-flex justify-content-between align-items-center">
@@ -973,7 +1148,9 @@ const CreatePurchaseOrderModal = ({
                         <DefaultRateStatus lines={activeLines} field="advance_income_tax_percentage" rate={defaultAitPercent} />
                       </Form.Group>
                     </Col>
+                    )}
 
+                    {!isEmployeeSettled && (
                     <Col lg={4}>
                       <Form.Group>
                         <Form.Label className="fw-semibold">
@@ -997,6 +1174,7 @@ const CreatePurchaseOrderModal = ({
                         </Form.Text>
                       </Form.Group>
                     </Col>
+                    )}
 
                     <Col md={12}>
                       <Form.Group>
@@ -1056,6 +1234,37 @@ const CreatePurchaseOrderModal = ({
                 </Row>
               </div>
 
+              {/* Section 2b: Shop bills — only on an employee-paid purchase */}
+              {isEmployeeSettled && (
+                <div className="bg-light-subtle p-3 rounded mb-3 border">
+                  <div className="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                    <h5 className="fs-14 fw-semibold text-dark mb-0 d-flex align-items-center gap-1">
+                      <IconifyIcon icon="solar:bill-list-broken" className="text-primary" />
+                      Shop bills
+                    </h5>
+                    <span className="text-muted fs-11">
+                      One card per challan or cash memo the buyer is holding.
+                    </span>
+                  </div>
+                  <ShopBillsEditor
+                    bills={shopBills}
+                    onChange={setShopBills}
+                    shopOptions={supplierOptions}
+                    onShopCreated={(option) => {
+                      setSupplierOptions((prev) => (
+                        prev.some((o) => String(o.value) === String(option.value))
+                          ? prev
+                          : [option, ...prev]
+                      ))
+                    }}
+                    lineItems={lineItems}
+                    currencySymbol=""
+                    lineSubtotal={lineSubtotal}
+                    disabled={submitting}
+                  />
+                </div>
+              )}
+
               {/* Section 3: Line Items */}
               <div className="bg-light-subtle p-3 rounded mb-3 border">
                 <div className="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
@@ -1093,6 +1302,11 @@ const CreatePurchaseOrderModal = ({
                     <Table bordered hover className="align-middle fs-13" style={{ minWidth: '100%' }}>
                       <thead className="table-light">
                         <tr>
+                          {isEmployeeSettled && (
+                            <th style={{ width: '200px', minWidth: '200px' }}>
+                              Shop bill <span className="text-danger">*</span>
+                            </th>
+                          )}
                           <th style={{ minWidth: '280px' }}>Item Details & Specs <span className="text-danger">*</span></th>
                           <th style={{ width: '230px', minWidth: '230px' }}>Qty & UOM <span className="text-danger">*</span></th>
                           <th style={{ width: '180px', minWidth: '180px' }}>Price & Discount <span className="text-danger">*</span></th>
@@ -1116,6 +1330,26 @@ const CreatePurchaseOrderModal = ({
                               className="po-line-row"
                               style={{ opacity: (!isDirect && !item.checked) ? 0.6 : 1 }}
                             >
+                              {isEmployeeSettled && (
+                                <td>
+                                  <UniversalSearchableDropdown
+                                    options={shopBillOptions}
+                                    value={item.shop_bill_ref || ''}
+                                    onChange={(e) => updateLineItem(index, 'shop_bill_ref', e.target.value)}
+                                    placeholder="Which shop?"
+                                    emptyPlaceholder="Add a shop bill above first"
+                                    showIcon={false}
+                                    disabled={submitting}
+                                    truncateLength={22}
+                                  />
+                                  {!item.shop_bill_ref && (
+                                    <div className="text-danger fs-11 mt-1">
+                                      Choose the bill this item is on.
+                                    </div>
+                                  )}
+                                </td>
+                              )}
+
                               {/* Item Selector & Description */}
                               <td>
                                 <div className="d-flex flex-column gap-1">
@@ -1347,6 +1581,22 @@ const CreatePurchaseOrderModal = ({
                   </div>
                 )}
 
+                {isEmployeeSettled && activeLines.length > 0 && (
+                  <div className="border rounded bg-white p-2 mt-3 d-flex flex-wrap align-items-center gap-2 fs-13">
+                    <IconifyIcon icon="solar:wallet-money-broken" className="text-primary" />
+                    <span className="fw-semibold text-dark">
+                      {shopCount} shop{shopCount === 1 ? '' : 's'}
+                    </span>
+                    <span className="text-muted">·</span>
+                    <span className="fw-semibold text-dark">
+                      {challanCount} challan{challanCount === 1 ? '' : 's'}
+                    </span>
+                    <span className="text-muted">·</span>
+                    <span className="fw-semibold text-dark">{formatAmount(totals.grandTotal)}</span>
+                    <span className="text-muted">to settle with {settlementEmployeeName}</span>
+                  </div>
+                )}
+
                 {activeLines.length > 0 && (
                   <Row className="g-3 mt-1">
                     <Col lg={5}>
@@ -1359,14 +1609,18 @@ const CreatePurchaseOrderModal = ({
                           <li className="mb-1"><b className="text-dark">Gross</b> = quantity × unit price, per line.</li>
                           <li className="mb-1"><span className="text-danger fw-semibold">− Line discount</span> → taxable value.</li>
                           <li className="mb-1">
-                            <span className="text-success fw-semibold">+ VAT</span> and{' '}
+                            <span className="text-success fw-semibold">+ VAT</span> at each line&apos;s own rate, on the
+                            taxable value → subtotal after VAT.
+                          </li>
+                          <li className="mb-1">
                             <span className="text-danger fw-semibold">− AIT (withheld)</span> at each line&apos;s own
-                            rate, on the taxable value → line total.
+                            rate, on the taxable value → lines total.
                           </li>
                           <li>
                             <span className="text-success fw-semibold">+ added</span> /{' '}
                             <span className="text-danger fw-semibold">− deducted</span> PO-level adjustments apply once
-                            to the whole PO; those in item cost also raise or lower the received stock cost.
+                            to the whole PO → <b className="text-dark">net payable</b>. Those in item cost also raise or
+                            lower the received stock cost.
                           </li>
                         </ol>
                         <div className="text-muted border-top pt-2">
@@ -1382,6 +1636,7 @@ const CreatePurchaseOrderModal = ({
                           rows={buildWaterfallRows(totals, {
                             linesTotalHint: 'Sum of the line totals above',
                             emptyAdjustmentsHint: 'None added',
+                            settleWith: isEmployeeSettled ? settlementEmployeeName : undefined,
                           })}
                         />
                       </div>
@@ -1396,31 +1651,28 @@ const CreatePurchaseOrderModal = ({
           )}
         </Modal.Body>
         <Modal.Footer className="border-top py-2 bg-light">
-          <Button variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            type="submit"
-            disabled={
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            cancelVariant="light"
+            primaryLabel={submitting ? 'Creating…' : 'Create Purchase Order'}
+            primaryLoading={submitting}
+            primaryDisabled={
               submitting ||
               loadingOptions ||
               !creationType ||
               ((creationType === 'from_raised_po' || creationType === 'from_requisition') && !raisedForPoId) ||
               (creationType === 'direct' ? lineItems.length === 0 : lineItems.filter((li) => li.checked).length === 0) ||
+              (isEmployeeSettled && (
+                shopBills.length === 0 ||
+                validateShopBills(shopBills).length > 0 ||
+                !settlementEmployeeId ||
+                lineItems.some((line) => !line.shop_bill_ref)
+              )) ||
               !termsAndConditionsId ||
               !termsAndConditionsText.replace(/<[^>]*>/g, '').trim()
             }
-          >
-            {submitting ? (
-              <>
-                <Spinner size="sm" className="me-2" />
-                Creating...
-              </>
-            ) : (
-              'Create Purchase Order'
-            )}
-          </Button>
+          />
         </Modal.Footer>
         <style jsx global>{`
           .po-line-row td {

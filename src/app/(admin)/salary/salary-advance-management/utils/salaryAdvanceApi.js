@@ -32,6 +32,20 @@ export const salaryAdvanceApi = {
         return handleApiError(response);
     },
 
+    /** The basic-salary / projected-net-pay caps for `employeeId` against a period. */
+    getAdvanceHeadroom: async ({ employeeId, recoveryStartPeriod, excludeAdvance } = {}) => {
+        const queryParams = new URLSearchParams();
+        queryParams.append('employee', employeeId);
+        queryParams.append('recovery_start_period', recoveryStartPeriod);
+        if (excludeAdvance) queryParams.append('exclude_advance', excludeAdvance);
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-advances/advance-headroom/?${queryParams.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+
     get: async ({ companyId, company_id, status, employeeId, employee_id, pay_period_id, start_date, end_date, startDate, endDate, search, page = 1, pageSize = 10 }) => {
         const queryParams = new URLSearchParams();
         const resolvedCompanyId = companyId || company_id;

@@ -68,11 +68,16 @@ export const useGrnTableConfig = ({
       },
       {
         key: 'supplier_name',
-        label: 'Supplier',
+        label: 'Supplier / Shops',
         width: 150,
-        render: (value) => (
-          <div className="text-wrap text-dark fw-semibold fs-12" style={{ whiteSpace: 'normal' }}>
-            {value || '—'}
+        render: (value, row) => (
+          <div className="text-wrap" style={{ whiteSpace: 'normal' }}>
+            <span className="text-dark fw-semibold fs-12">{value || '—'}</span>
+            {/* An employee-paid purchase has no supplier — the column shows the
+                shops the items came from, so it is worth saying who paid. */}
+            {row?.settlement_mode === 'EMPLOYEE' && (
+              <small className="d-block text-muted fs-11">Paid in cash by an employee</small>
+            )}
           </div>
         ),
       },
@@ -182,5 +187,7 @@ export const useGrnTableConfig = ({
     [onView, onDelete, onHistory, onExportPdf, canExport, exportingId],
   )
 
-  return { columns, actions, searchPlaceholder: 'search by grn no, po no...' }
+  // The backend search also matches the shop name and challan of an employee
+  // purchase's lines, which is the only way to find such a receipt by its paper.
+  return { columns, actions, searchPlaceholder: 'search by grn no, po no, challan, shop...' }
 }

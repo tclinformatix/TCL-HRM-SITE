@@ -178,6 +178,7 @@ const WorkShiftsPage = () => {
                         />
 
                         <SmartTableSection
+                            guideId="workshifts.list"
                             data={workShifts}
                             columns={columns}
                             actions={actions}

@@ -16,6 +16,7 @@ import EditEmployeeRegularizationModal from '../modals/EditEmployeeRegularizatio
 import formatDate from '@/utils/formatDate';
 import formatTime from '@/utils/formatTime';
 import StatusBadge from '@/components/ui/StatusBadge';
+import { guideAnchor } from '@/guidance/anchor';
 
 const EmployeeRegularizationDetailsPage = () => {
     const params = useParams();
@@ -85,6 +86,8 @@ const EmployeeRegularizationDetailsPage = () => {
             <PageTitle title="Employee Regularization Details" />
 
             <DetailsPageHeader
+                guideKey="attendance-regularization/detail"
+                guideId="attendance-regularization/detail.header"
                 record={{
                     ...details,
                     id: details?.id,
@@ -107,7 +110,7 @@ const EmployeeRegularizationDetailsPage = () => {
 
             <Row className="g-2">
                 {/* Left Side: Employee & Current Attendance */}
-                <Col xs={12}>
+                <Col xs={12} {...guideAnchor('attendance-regularization/detail.employee_attendance')}>
                     <DetailsCard title="Employee & Current Attendance">
                         <DetailsField
                             label="Employee Name"
@@ -166,7 +169,7 @@ const EmployeeRegularizationDetailsPage = () => {
                 </Col>
 
                 {/* Right Side: Requested Regularization Changes */}
-                <Col xs={12}>
+                <Col xs={12} {...guideAnchor('attendance-regularization/detail.requested_changes')}>
                     <DetailsCard title="Requested Changes">
                         <DetailsField
                             label="Requested Date"
@@ -224,7 +227,7 @@ const EmployeeRegularizationDetailsPage = () => {
 
                 {/* Approval details block if request is reviewed */}
                 {(apr.reviewed_by || apr.reviewer_comments || apr.approved_requested_status) && (
-                    <Col md={12}>
+                    <Col md={12} {...guideAnchor('attendance-regularization/detail.approval')}>
                         <DetailsCard title="Approval & Review Details">
                             <DetailsField
                                 label="Approved Status"

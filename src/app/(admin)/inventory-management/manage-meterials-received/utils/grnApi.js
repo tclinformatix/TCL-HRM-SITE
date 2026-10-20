@@ -72,6 +72,9 @@ const lookup = async (path, params = {}, search = '', page = 1) => {
 export const grnApi = {
   lookups: {
     purchaseOrders: (params, search, page) => lookup('purchase-orders', params, search, page),
+    // Suppliers AND the local shops that appear on employee-paid purchases, since
+    // such a receipt has no PO-level supplier to filter on.
+    suppliers: (params, search, page) => lookup('suppliers', params, search, page),
     requisitions: (params, search, page) => lookup('requisitions', params, search, page),
   },
 
@@ -130,6 +133,20 @@ export const grnApi = {
       {
         headers: getHeaders(),
       }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * The transport exchange rate a GRN gets for `currencyId` on `receiveDate` — derived on
+   * the server from Accounting → FX Rates. Display only: saving derives it again.
+   */
+  getTransportRate: async (companyId, currencyId, receiveDate) => {
+    const params = new URLSearchParams({ company_id: companyId, currency_id: currencyId })
+    if (receiveDate) params.set('receive_date', receiveDate)
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/receiving/grn/transport-rate/?${params.toString()}`,
+      { headers: getHeaders() }
     )
     return handleApiError(response)
   },

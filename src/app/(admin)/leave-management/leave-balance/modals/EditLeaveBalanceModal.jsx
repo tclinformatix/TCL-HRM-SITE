@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, Badge } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import { guideAnchor } from '@/guidance/anchor';
 
 const EditLeaveBalanceModal = ({
     show,
@@ -46,6 +47,7 @@ const EditLeaveBalanceModal = ({
             show={show}
             onHide={onHide}
             title="Edit Leave Balance"
+            guideId="leave-balance/detail.edit"
             size="lg"
             onSubmit={handleSubmit}
             submitLabel="Update Balance"
@@ -84,7 +86,7 @@ const EditLeaveBalanceModal = ({
                 </Col>
 
                 {/* Total Used Days */}
-                <Col md={6}>
+                <Col {...guideAnchor('leave-balance/detail.edit.field.total_used_days')} md={6}>
                     <Form.Group>
                         <Form.Label className="fs-12 fw-medium text-dark">
                             Total Used Days <span className="text-danger">*</span>
@@ -110,7 +112,7 @@ const EditLeaveBalanceModal = ({
                 </Col>
 
                 {/* Carry Forward Balance */}
-                <Col md={6}>
+                <Col {...guideAnchor('leave-balance/detail.edit.field.carry_forward_balance')} md={6}>
                     <Form.Group>
                         <Form.Label className="fs-12 fw-medium text-dark">
                             Carry Forward Balance (Days) <span className="text-danger">*</span>

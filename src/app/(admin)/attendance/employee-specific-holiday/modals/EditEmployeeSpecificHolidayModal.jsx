@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
+import { guideAnchor } from '@/guidance/anchor'
 
 const EditEmployeeSpecificHolidayModal = ({
   show,
@@ -58,6 +59,7 @@ const EditEmployeeSpecificHolidayModal = ({
 
   return (
     <AppModal
+      guideId="holiday.employee.edit"
       show={show}
       onHide={onHide}
       title="Edit Employee Specific Holiday"
@@ -67,7 +69,7 @@ const EditEmployeeSpecificHolidayModal = ({
       submitting={submitting}
     >
       <Row className="g-3">
-        <Col md={12}>
+        <Col md={12} {...guideAnchor('holiday.employee.edit.field.employee')}>
           <Form.Group>
             <Form.Label>Employee</Form.Label>
             <Form.Control
@@ -78,7 +80,7 @@ const EditEmployeeSpecificHolidayModal = ({
           </Form.Group>
         </Col>
 
-        <Col md={12}>
+        <Col md={12} {...guideAnchor('holiday.employee.edit.field.holiday_days')}>
           <Form.Group>
             <Form.Label>Holiday Days <span className="text-danger">*</span></Form.Label>
             {formErrors.holiday_days && (

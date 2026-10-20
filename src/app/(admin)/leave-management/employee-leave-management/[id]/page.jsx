@@ -1,14 +1,12 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Row, Col, Badge, Modal, Card } from 'react-bootstrap';
+import { Row, Col, Badge } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
-import StatusBadge from '@/components/ui/StatusBadge';
-import KpiTile from '@/components/ui/KpiTile';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -21,26 +19,18 @@ import formatDate from '@/utils/formatDate';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 import EditLeaveModal from '../modals/EditLeaveModal';
 import LeaveSignatoryModal from '../modals/LeaveSignatoryModal';
+import LeaveDocumentPreviewModal from '../modals/LeaveDocumentPreviewModal';
+import LeaveHistorySection from '../components/LeaveHistorySection';
+import LeaveAvailabilitySection from '../components/LeaveAvailabilitySection';
 import AppButton from '@/components/ui/AppButton';
+import { guideAnchor } from '@/guidance/anchor';
 
 const FEATURE_NAME = 'employee-leave-management';
 const LIST_URL = '/leave-management/employee-leave-management';
 
+// Documents arrive as { id, name } only; the file itself is streamed on preview.
 const getDocInfo = (doc, idx) => {
-    const docUrl = typeof doc === 'string' ? doc : (doc?.file || doc?.document || doc?.url || '');
-    let docName = doc?.name;
-    if (!docName && docUrl) {
-        try {
-            const urlParts = docUrl.split('/');
-            const rawFileName = urlParts[urlParts.length - 1];
-            if (rawFileName) {
-                docName = decodeURIComponent(rawFileName.split('?')[0]);
-            }
-        } catch {
-            docName = `Document #${idx + 1}`;
-        }
-    }
-    if (!docName) docName = `Document #${idx + 1}`;
+    const docName = doc?.name || `Document #${idx + 1}`;
 
     const ext = docName.split('.').pop()?.toLowerCase() || '';
     const isImage = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'].includes(ext);
@@ -77,7 +67,7 @@ const getDocInfo = (doc, idx) => {
         badgeText = 'warning';
     }
 
-    return { docUrl, docName, ext: ext ? ext.toUpperCase() : 'FILE', isImage, icon, iconBg, badgeBg, badgeText };
+    return { docName, ext: ext ? ext.toUpperCase() : 'FILE', icon, iconBg, badgeBg, badgeText };
 };
 
 const LeaveManagementDetailsPage = () => {
@@ -89,7 +79,6 @@ const LeaveManagementDetailsPage = () => {
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
         'view',
         'update',
-        'delete',
         'export',
         'audit-view',
         'audit-view-model',
@@ -99,7 +88,7 @@ const LeaveManagementDetailsPage = () => {
     const [pageLoading, setPageLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
-    const [previewImage, setPreviewImage] = useState({ show: false, url: '', name: '' });
+    const [previewDoc, setPreviewDoc] = useState(null);
 
     const editModal = useModal();
     const signatoryModal = useModal();
@@ -148,22 +137,18 @@ const LeaveManagementDetailsPage = () => {
     const recordActions = useRecordActions({
         modelName: 'Leave Request',
         basePath: LIST_URL,
-        deleteApiFn: leaveManagementApi.delete,
         historyApiFn: leaveManagementApi.getHistory,
         modelHistoryApiFn: leaveManagementApi.getHistory,
         recordLabel: (row) =>
             row?.employee?.employee_full_name
                 ? `${row.employee.employee_full_name} (${row.employee.employee_id}) - ${row.leave_policy?.leave_type || 'Leave'}`
                 : `#${row?.id || leaveId}`,
-        onDeleteSuccess: () => {
-            const company = searchParams.get('company_id') || searchParams.get('company') || '';
-            router.push(`${LIST_URL}${company ? `?company=${company}` : ''}`);
-        },
     });
 
+    const companyId = searchParams.get('company_id') || searchParams.get('company') || '';
+
     const handleBack = () => {
-        const company = searchParams.get('company_id') || searchParams.get('company') || '';
-        router.push(`${LIST_URL}${company ? `?company=${company}` : ''}`);
+        router.push(`${LIST_URL}${companyId ? `?company=${companyId}` : ''}`);
     };
 
     if (permissionsLoading || pageLoading) {
@@ -178,22 +163,14 @@ const LeaveManagementDetailsPage = () => {
 
     const employee = details?.employee || {};
     const policy = details?.leave_policy || {};
-    const createdBy = details?.created_by || {};
     const approvals = Array.isArray(details?.approvals) ? details.approvals : [];
     const documents = Array.isArray(details?.documents) ? details.documents : [];
-
-    const getStatusVariant = (status) => {
-        const s = String(status || '').toLowerCase();
-        if (s === 'approved') return 'success';
-        if (s === 'pending') return 'warning';
-        if (s === 'rejected' || s === 'cancelled') return 'danger';
-        return 'secondary';
-    };
 
     const signatoryButton = (
         <>
             {approvals.length > 0 && (
                 <AppButton
+                    {...guideAnchor('employee-leave-management/detail.signatories_button')}
                     variant="soft-primary"
                     size="sm"
                     icon="solar:users-group-two-rounded-broken"
@@ -233,11 +210,9 @@ const LeaveManagementDetailsPage = () => {
                 canUpdate={Boolean(can.update && details?.can_update)}
                 canExport={Boolean(can.export)}
                 onWorkflowSuccess={loadDetails}
-                onDeleteSuccess={() => {
-                    const company = searchParams.get('company_id') || searchParams.get('company') || '';
-                    router.push(`${LIST_URL}${company ? `?company=${company}` : ''}`);
-                }}
-                deleteMessage="Are you sure you want to delete this leave application? This action cannot be undone."
+                canDelete={false}
+                guideKey="employee-leave-management/detail"
+                guideId="employee-leave-management/detail.header"
                 historyFetchData={() => leaveManagementApi.getHistory(leaveId)}
             />
 
@@ -250,236 +225,90 @@ const LeaveManagementDetailsPage = () => {
                 onActionSuccess={loadDetails}
             />
 
-            {/* KPI Metric Tiles */}
-            <Row className="g-2 mb-3">
-                <Col xs={6} lg={3}>
-                    <KpiTile
-                        label="Requested Duration"
-                        value={`${details?.leave_days || 0} ${details?.leave_days === 1 ? 'Day' : 'Days'}`}
-                        icon="solar:calendar-broken"
-                        variant="primary"
-                        sub={`${formatDate(details?.leave_start_date, '—')} to ${formatDate(details?.leave_end_date, '—')}`}
-                    />
-                </Col>
-                <Col xs={6} lg={3}>
-                    <KpiTile
-                        label="Leave Policy"
-                        value={policy.leave_type || '—'}
-                        icon="solar:tag-broken"
-                        variant="info"
-                    />
-                </Col>
-                <Col xs={6} lg={3}>
-                    <KpiTile
-                        label="Current Status"
-                        value={details?.status || '—'}
-                        icon="solar:shield-check-broken"
-                        variant={getStatusVariant(details?.status)}
-                    />
-                </Col>
-                <Col xs={6} lg={3}>
-                    <KpiTile
-                        label="Applicant"
-                        value={employee.employee_full_name || employee.employee_id || '—'}
-                        icon="solar:user-broken"
-                        variant="success"
-                        sub={employee.employee_department || employee.employee_designation || 'Staff'}
-                    />
-                </Col>
-            </Row>
-
-            {/* Employee Profile Information */}
             <Row className="g-3">
-                <Col md={12}>
-                    <DetailsCard title="Employee Profile Information">
-                        <DetailsField
-                            label="Employee Full Name"
-                            value={employee.employee_full_name}
-                            xl={3} lg={3} md={6} sm={6}
-                        />
-                        <DetailsField
-                            label="Employee ID"
-                            value={employee.employee_id}
-                            xl={3} lg={3} md={6} sm={6}
-                        />
-                        <DetailsField
-                            label="Designation"
-                            value={employee.employee_designation}
-                            xl={3} lg={3} md={6} sm={6}
-                        />
-                        <DetailsField
-                            label="Department"
-                            value={employee.employee_department}
-                            xl={3} lg={3} md={6} sm={6}
-                        />
-                        {employee.employee_working_location && (
-                            <DetailsField
-                                label="Working Location"
-                                value={employee.employee_working_location}
-                                xl={3} lg={3} md={6} sm={6}
-                            />
-                        )}
+                {/* Employee Details */}
+                <Col {...guideAnchor('employee-leave-management/detail.employee')} lg={6}>
+                    <DetailsCard title="Employee Details" className="h-100">
+                        <DetailsField label="Employee ID" value={employee.employee_id} xl={6} lg={6} md={6} sm={6} fontMonospace />
+                        <DetailsField label="Name" value={employee.employee_full_name} xl={6} lg={6} md={6} sm={6} />
+                        <DetailsField label="Designation" value={employee.employee_designation} xl={6} lg={6} md={6} sm={6} />
+                        <DetailsField label="Department" value={employee.employee_department} xl={6} lg={6} md={6} sm={6} />
+                        <DetailsField label="Location" value={employee.employee_working_location} xl={6} lg={6} md={6} sm={6} />
                     </DetailsCard>
                 </Col>
-            </Row>
 
-            {/* Leave Application Specifications */}
-            <Row className="g-3 mt-1">
-                <Col md={12}>
-                    <DetailsCard title="Leave Application Specifications">
-                        <DetailsField
-                            label="Leave Type"
-                            value={policy.leave_type}
-                            xl={3} lg={3} md={6} sm={6}
-                        />
-                        <DetailsField
-                            label="Application Status"
-                            value={<StatusBadge value={details?.status} />}
-                            xl={3} lg={3} md={6} sm={6}
-                        />
-                        <DetailsField
-                            label="Start Date"
-                            value={formatDate(details?.leave_start_date, '—')}
-                            xl={3} lg={3} md={6} sm={6}
-                        />
-                        <DetailsField
-                            label="End Date"
-                            value={formatDate(details?.leave_end_date, '—')}
-                            xl={3} lg={3} md={6} sm={6}
-                        />
+                {/* Leave Details */}
+                <Col {...guideAnchor('employee-leave-management/detail.leave')} lg={6}>
+                    <DetailsCard title="Leave Details" className="h-100">
+                        <DetailsField label="Leave Type" value={policy.leave_type} xl={6} lg={6} md={6} sm={6} />
                         <DetailsField
                             label="Total Days"
                             value={`${details?.leave_days ?? 0} ${details?.leave_days === 1 ? 'Day' : 'Days'}`}
-                            xl={3} lg={3} md={6} sm={6}
+                            xl={6} lg={6} md={6} sm={6}
                         />
-                        <DetailsField
-                            label="Applied On"
-                            value={formatDate(details?.created_at, '—')}
-                            xl={3} lg={3} md={6} sm={6}
-                        />
-                        {createdBy.employee_full_name && (
-                            <DetailsField
-                                label="Created By"
-                                value={`${createdBy.employee_full_name} (${createdBy.employee_id || ''})`}
-                                xl={6} lg={6} md={12} sm={12}
-                            />
-                        )}
-                    </DetailsCard>
-                </Col>
-            </Row>
-
-            {/* Reason for Leave */}
-            <Row className="g-3 mt-1">
-                <Col md={12}>
-                    <DetailsCard title="Reason for Leave">
-                        <DetailsField label="Justification / Statement" xl={12} lg={12} md={12} sm={12}>
-                            <div
-                                className="p-3 rounded fs-13 text-dark border bg-light"
-                                style={{ whiteSpace: 'pre-wrap' }}
-                            >
-                                {details?.leave_reason || 'No statement or reason provided.'}
+                        <DetailsField label="Leave From" value={formatDate(details?.leave_start_date, '—')} xl={6} lg={6} md={6} sm={6} />
+                        <DetailsField label="Leave To" value={formatDate(details?.leave_end_date, '—')} xl={6} lg={6} md={6} sm={6} />
+                        <DetailsField label="Reason" xl={12} lg={12} md={12} sm={12}>
+                            <div className="fs-13 text-body-emphasis" style={{ whiteSpace: 'pre-wrap' }}>
+                                {details?.leave_reason || '—'}
                             </div>
+                        </DetailsField>
+                        <DetailsField label="Documents" xl={12} lg={12} md={12} sm={12}>
+                            {documents.length === 0 ? (
+                                <span className="text-body-emphasis fs-13 fw-semibold">—</span>
+                            ) : (
+                                <div className="d-flex flex-column gap-2" {...guideAnchor('employee-leave-management/detail.documents')}>
+                                    {documents.map((doc, idx) => {
+                                        const { docName, ext, icon, iconBg, badgeBg, badgeText } = getDocInfo(doc, idx);
+                                        return (
+                                            <div
+                                                key={doc?.id ?? idx}
+                                                role="button"
+                                                tabIndex={0}
+                                                className="p-2 rounded-2 border bg-light d-flex align-items-center justify-content-between"
+                                                title="Preview document"
+                                                onClick={() => setPreviewDoc(doc)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter' || e.key === ' ') {
+                                                        e.preventDefault();
+                                                        setPreviewDoc(doc);
+                                                    }
+                                                }}
+                                            >
+                                                <div className="d-flex align-items-center gap-2 overflow-hidden me-2">
+                                                    <div
+                                                        className={`rounded-2 d-flex align-items-center justify-content-center flex-shrink-0 ${iconBg}`}
+                                                        style={{ width: '34px', height: '34px' }}
+                                                    >
+                                                        <IconifyIcon icon={icon} className="fs-18" />
+                                                    </div>
+                                                    <span className="fw-semibold text-dark text-truncate fs-13" title={docName}>
+                                                        {docName}
+                                                    </span>
+                                                    <Badge bg={badgeBg} text={badgeText} className="px-2 py-0.5 fs-10 fw-semibold text-uppercase flex-shrink-0">
+                                                        {ext}
+                                                    </Badge>
+                                                </div>
+                                                <IconifyIcon icon="solar:eye-broken" className="fs-16 text-primary flex-shrink-0" />
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
                         </DetailsField>
                     </DetailsCard>
                 </Col>
+
+                {/* Leave History */}
+                <Col xs={12}>
+                    <LeaveHistorySection leaveId={leaveId} companyId={companyId} />
+                </Col>
+
+                {/* Availability */}
+                <Col xs={12}>
+                    <LeaveAvailabilitySection leaveId={leaveId} refreshKey={details} />
+                </Col>
             </Row>
-
-
-
-            {/* Policy Terms & Conditions if available */}
-            {policy.terms_and_conditions && (
-                <Row className="g-3 mt-1">
-                    <Col md={12}>
-                        <DetailsCard title="Policy Terms & Guidelines">
-                            <DetailsField label="Terms and Conditions" xl={12} lg={12} md={12} sm={12}>
-                                <div
-                                    className="p-3 rounded fs-13 text-muted border bg-white"
-                                    style={{ whiteSpace: 'pre-line' }}
-                                >
-                                    {policy.terms_and_conditions}
-                                </div>
-                            </DetailsField>
-                        </DetailsCard>
-                    </Col>
-                </Row>
-            )}
-
-            {/* Supporting Documents */}
-            {documents.length > 0 && (
-                <Row className="g-3 mt-1">
-                    <Col md={12}>
-                        <DetailsCard title={`Supporting Documents (${documents.length})`}>
-                            <Col xs={12}>
-                                <Row className="g-3 my-1">
-                                    {documents.map((doc, idx) => {
-                                        const { docUrl, docName, ext, isImage, icon, iconBg, badgeBg, badgeText } = getDocInfo(doc, idx);
-                                        return (
-                                            <Col xs={12} sm={6} lg={4} key={idx}>
-                                                <div
-                                                    className="p-3 rounded-3 border bg-light d-flex align-items-center justify-content-between h-100 shadow-none"
-                                                    style={{ cursor: docUrl ? 'pointer' : 'default' }}
-                                                    onClick={() => {
-                                                        if (!docUrl) return;
-                                                        if (isImage) {
-                                                            setPreviewImage({ show: true, url: docUrl, name: docName });
-                                                        } else {
-                                                            window.open(docUrl, '_blank', 'noopener,noreferrer');
-                                                        }
-                                                    }}
-                                                >
-                                                    <div className="d-flex align-items-center gap-3 overflow-hidden me-2">
-                                                        <div
-                                                            className={`rounded-2 d-flex align-items-center justify-content-center flex-shrink-0 ${iconBg}`}
-                                                            style={{ width: '42px', height: '42px' }}
-                                                        >
-                                                            <IconifyIcon icon={icon} className="fs-22" />
-                                                        </div>
-                                                        <div className="overflow-hidden">
-                                                            <div className="fw-semibold text-dark text-truncate fs-13" title={docName}>
-                                                                {docName}
-                                                            </div>
-                                                            <div className="d-flex align-items-center gap-2 mt-1">
-                                                                <Badge bg={badgeBg} text={badgeText} className="px-2 py-0.5 fs-10 fw-semibold text-uppercase">
-                                                                    {ext}
-                                                                </Badge>
-                                                                <span className="text-muted fs-11">Attachment #{idx + 1}</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div className="d-flex align-items-center gap-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-                                                        {isImage && docUrl && (
-                                                            <button
-                                                                type="button"
-                                                                className="btn btn-sm btn-icon btn-light rounded-circle border"
-                                                                title="Preview Image"
-                                                                onClick={() => setPreviewImage({ show: true, url: docUrl, name: docName })}
-                                                            >
-                                                                <IconifyIcon icon="solar:eye-broken" className="fs-15 text-primary" />
-                                                            </button>
-                                                        )}
-                                                        {docUrl && (
-                                                            <a
-                                                                href={docUrl}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                download
-                                                                className="btn btn-sm btn-icon btn-light rounded-circle border"
-                                                                title="Open / Download"
-                                                            >
-                                                                <IconifyIcon icon="solar:download-broken" className="fs-15 text-muted" />
-                                                            </a>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </Col>
-                                        );
-                                    })}
-                                </Row>
-                            </Col>
-                        </DetailsCard>
-                    </Col>
-                </Row>
-            )}
 
             {/* Edit Leave Request Modal */}
             <EditLeaveModal
@@ -491,47 +320,13 @@ const LeaveManagementDetailsPage = () => {
                 formErrors={formErrors}
             />
 
-            {/* Supporting Document Lightbox Modal */}
-            <Modal
-                show={previewImage.show}
-                onHide={() => setPreviewImage({ show: false, url: '', name: '' })}
-                centered
-                size="lg"
-                backdrop={true}
-            >
-                <Modal.Header closeButton className="py-2 px-3">
-                    <Modal.Title className="fs-14 fw-semibold text-truncate d-flex align-items-center gap-2">
-                        <IconifyIcon icon="solar:gallery-bold-duotone" className="fs-18 text-info" />
-                        {previewImage.name}
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body className="p-3 text-center bg-light">
-                    {previewImage.url && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                            src={previewImage.url}
-                            alt={previewImage.name}
-                            className="img-fluid rounded border shadow-sm"
-                            style={{ maxHeight: '75vh', objectFit: 'contain' }}
-                        />
-                    )}
-                </Modal.Body>
-                <Modal.Footer className="py-2 px-3 d-flex justify-content-between align-items-center">
-                    <small className="text-muted fs-12">Click outside or press Esc to close</small>
-                    {previewImage.url && (
-                        <a
-                            href={previewImage.url}
-                            download
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
-                        >
-                            <IconifyIcon icon="solar:download-broken" className="fs-14" />
-                            Download Original
-                        </a>
-                    )}
-                </Modal.Footer>
-            </Modal>
+            {/* Supporting Document Preview Modal */}
+            <LeaveDocumentPreviewModal
+                show={Boolean(previewDoc)}
+                onHide={() => setPreviewDoc(null)}
+                leaveId={leaveId}
+                document={previewDoc}
+            />
 
             <ModuleActionModals recordActions={recordActions} />
         </PageAccessGuard>

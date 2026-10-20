@@ -17,6 +17,7 @@ import EditAdvanceRequestModal from '../modals/EditAdvanceRequestModal';
 import { employeeSalaryAdvanceRequestApi } from '../utils/employeeSalaryAdvanceRequestApi';
 import AdvanceDeductionBreakdown from '../components/AdvanceDeductionBreakdown';
 import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
+import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
 
 const EmployeeSalaryAdvanceRequestDetailPage = () => {
     const { id } = useParams();
@@ -144,9 +145,9 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
                                         </span>
                                     </DetailsField>
                                     <DetailsField label="Advance Date" value={formatDate(record.advance_date, '—')} />
-                                    <DetailsField label="Recovery Start Period" value={record.recovery_period_name || '—'} />
-                                    <DetailsField label="Recovery Installments" value={record.recovery_installments ? `${record.recovery_installments} Month(s)` : '—'} />
-                                    <DetailsField label="Installment Amount">
+                                    <DetailsField label={isSinglePeriod(record) ? 'Repaid From' : 'Recovery Start Period'} value={record.recovery_period_name || '—'} />
+                                    <DetailsField label="Recovery Plan" value={isSinglePeriod(record) ? 'Repaid in full from one salary' : recoveryPlanLabel(record)} />
+                                    <DetailsField label={isSinglePeriod(record) ? 'Deducted From Salary' : 'Installment Amount'}>
                                         <span className="fw-medium text-danger font-monospace">
                                             {formatCurrency(record.installment_amount)}
                                         </span>

@@ -26,7 +26,14 @@ export const useVendorTableConfig = ({ can, onView, onEdit, onDelete }) => {
         underlineOnHover: true,
         render: (value, record) => (
           <div>
-            <div className="fw-semibold text-dark">{value}</div>
+            <div className="fw-semibold text-dark d-flex align-items-center gap-1 flex-wrap">
+              {value}
+              {/* A shop quick-added from a purchase form: a seller, but not yet a
+                  payable supplier — it has no bank details until it is upgraded. */}
+              {record.is_local_shop && (
+                <Badge bg="soft-info" className="text-info fs-11">Local shop</Badge>
+              )}
+            </div>
             {(record.email || record.contact_no) && (
               <div className="text-muted fs-12">{record.email || record.contact_no}</div>
             )}

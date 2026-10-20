@@ -49,6 +49,7 @@ const VendorManagement = ({ uiPermissions }) => {
       type_code: searchParams.get('type_code') || '',
       is_foreign: searchParams.get('is_foreign') || '',
       is_active: searchParams.get('is_active') || '',
+      is_local_shop: searchParams.get('is_local_shop') || '',
     }),
     [searchParams],
   )
@@ -92,6 +93,7 @@ const VendorManagement = ({ uiPermissions }) => {
         typeCode: filters.type_code,
         isForeign: filters.is_foreign,
         isActive: filters.is_active,
+        isLocalShop: filters.is_local_shop,
         page,
         pageSize,
       })
@@ -167,7 +169,7 @@ const VendorManagement = ({ uiPermissions }) => {
 
   const handleCompanyChange = useCallback((value) => {
     setPage(1)
-    patchUrl({ company: value, type_code: '', is_foreign: '', is_active: '', page: '1' })
+    patchUrl({ company: value, type_code: '', is_foreign: '', is_active: '', is_local_shop: '', page: '1' })
   }, [patchUrl])
 
   const handleFilterChange = useCallback((key, value) => {
@@ -177,7 +179,7 @@ const VendorManagement = ({ uiPermissions }) => {
 
   const handleClearFilters = useCallback(() => {
     setPage(1)
-    patchUrl({ type_code: '', is_foreign: '', is_active: '', page: '1' })
+    patchUrl({ type_code: '', is_foreign: '', is_active: '', is_local_shop: '', page: '1' })
   }, [patchUrl])
 
   if (initLoading) {

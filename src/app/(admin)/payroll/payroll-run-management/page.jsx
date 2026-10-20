@@ -24,6 +24,7 @@ import CostCenterAssignmentAlert from './components/CostCenterAssignmentAlert';
 import CreatePayrollRunModal from './modals/CreatePayrollRunModal';
 import AssignCostCentersModal from './modals/AssignCostCentersModal';
 import ExportPayPeriodSummaryModal from './modals/ExportPayPeriodSummaryModal';
+import SimulatePayrollModal from './modals/SimulatePayrollModal';
 import { payrollRunApi } from './utils/payrollRunApi';
 import { payrollCostCenterApi } from './utils/payrollCostCenterApi';
 import { usePayrollRunTableConfig } from './hooks/usePayrollRunTableConfig';
@@ -46,7 +47,7 @@ const PayrollRunManagementPage = () => {
     const router = useRouter();
 
     // 1. RBAC Permissions
-    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export', 'excel_export'], []);
+    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export', 'excel_export', 'simulate'], []);
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
 
     // 2. Cascading Dropdown Schema
@@ -170,6 +171,7 @@ const PayrollRunManagementPage = () => {
     // 6. Record Actions Orchestration
     const createModal = useModal();
     const exportPayPeriodModal = useModal();
+    const simulateModal = useModal();
     const recordActions = useRecordActions({
         modelName: 'Payroll Run',
         basePath: '/payroll/payroll-run-management',
@@ -333,6 +335,7 @@ const PayrollRunManagementPage = () => {
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             can={can}
                             onExportPayPeriodClick={exportPayPeriodModal.show}
+                            onSimulateClick={can.simulate ? simulateModal.show : null}
                             onCostCentersClick={assignCostCentersModal.show}
                             unassignedCostCentreCount={accountingStatus.unassignedCount}
                         />
@@ -390,6 +393,13 @@ const PayrollRunManagementPage = () => {
                     company={company}
                     payPeriodField={fields.find((f) => f.queryParamKey === 'pay_period_id')}
                     can={can}
+                />
+
+                <SimulatePayrollModal
+                    show={simulateModal.open}
+                    onHide={simulateModal.hide}
+                    companies={companies}
+                    companyId={company}
                 />
 
                 <ModuleActionModals recordActions={recordActions} />

@@ -63,11 +63,31 @@ const RecoveryLane = ({
                     ? `linear-gradient(135deg, rgba(var(--bs-${variant}-rgb), 0.08), var(--bs-tertiary-bg) 60%)`
                     : 'var(--bs-tertiary-bg)',
                 borderLeft: `3px solid var(--bs-${enabled ? variant : 'secondary'})`,
-                opacity: enabled ? 1 : 0.6,
-                transition: 'opacity .2s ease, background .2s ease',
+                transition: 'background .2s ease',
             }}>
+            {/* Only the content dims when off — the switch must stay clearly visible. */}
+            <style>{`
+                .recovery-lane-switch.form-switch { padding-left: 2.9em; min-height: 1.4em; }
+                .recovery-lane-switch .form-check-input {
+                    width: 2.6em; height: 1.4em; cursor: pointer;
+                    margin-left: -2.9em; margin-top: 0;
+                    border: 2px solid var(--bs-secondary);
+                    background-color: var(--bs-body-bg);
+                    box-shadow: 0 0 0 3px rgba(var(--bs-secondary-rgb), 0.15);
+                }
+                .recovery-lane-switch .form-check-input:checked {
+                    border-color: var(--lane-color);
+                    background-color: var(--lane-color);
+                    box-shadow: 0 0 0 3px rgba(var(--lane-rgb), 0.25);
+                }
+                .recovery-lane-switch .form-check-input:focus {
+                    box-shadow: 0 0 0 4px rgba(var(--lane-rgb), 0.35);
+                }
+            `}</style>
             <div className="d-flex align-items-start justify-content-between gap-2">
-                <div className="d-flex align-items-center gap-2 min-w-0">
+                <div
+                    className="d-flex align-items-center gap-2 min-w-0"
+                    style={{ opacity: enabled ? 1 : 0.6, transition: 'opacity .2s ease' }}>
                     <span
                         className={`d-inline-flex align-items-center justify-content-center rounded-circle text-${variant} flex-shrink-0`}
                         style={{ width: 34, height: 34, background: `rgba(var(--bs-${variant}-rgb), 0.12)` }}>
@@ -80,17 +100,28 @@ const RecoveryLane = ({
                         </small>
                     </div>
                 </div>
-                <Form.Check
-                    type="switch"
-                    id={id}
-                    checked={enabled}
-                    disabled={disabled}
-                    onClick={(e) => e.stopPropagation()}
-                    onChange={(e) => onToggle(e.target.checked)}
-                    aria-label={`Include ${title}`}
-                />
+                <div
+                    className="d-flex align-items-center gap-2 flex-shrink-0 rounded-pill px-2 py-1 border"
+                    style={{
+                        '--lane-color': `var(--bs-${variant})`,
+                        '--lane-rgb': `var(--bs-${variant}-rgb)`,
+                        background: 'var(--bs-body-bg)',
+                        borderColor: enabled ? `var(--bs-${variant})` : 'var(--bs-secondary)',
+                    }}
+                    onClick={(e) => e.stopPropagation()}>
+                    <Form.Check
+                        type="switch"
+                        id={id}
+                        className="recovery-lane-switch m-0"
+                        checked={enabled}
+                        disabled={disabled}
+                        onChange={(e) => onToggle(e.target.checked)}
+                        aria-label={`Include ${title}`}
+                    />
+                </div>
             </div>
 
+            <div style={{ opacity: enabled ? 1 : 0.6, transition: 'opacity .2s ease' }}>
             <div className={`mt-3 fw-bold font-monospace fs-20 ${enabled ? `text-${variant}` : 'text-muted text-decoration-line-through'}`}>
                 {formatCurrency(total)}
             </div>
@@ -125,6 +156,7 @@ const RecoveryLane = ({
                     {skippedCount} skipped · −{formatCurrency(skippedAmount)}
                 </span>
             )}
+            </div>
         </div>
     );
 };

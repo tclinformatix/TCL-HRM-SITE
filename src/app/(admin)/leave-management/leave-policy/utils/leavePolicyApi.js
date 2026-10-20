@@ -67,16 +67,10 @@ export const leavePolicyApi = {
      * Fetch single leave policy detail
      */
     getById: async (id) => {
-        let response = await fetch(
+        const response = await fetch(
             `${API_BASE_URL}/api/service_leave_management/leave-policies/${id}/detail/`,
             { headers: getHeaders() }
         );
-        if (!response.ok && response.status === 404) {
-            response = await fetch(
-                `${API_BASE_URL}/api/service_leave_management/leave-policies/${id}/`,
-                { headers: getHeaders() }
-            );
-        }
         return handleApiError(response);
     },
 
