@@ -8,6 +8,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import AdvanceFormLayout, { AdvanceLimitAside } from '@/components/payroll/advance/AdvanceFormLayout';
 import AdvanceAmountField from '@/components/payroll/advance/AdvanceAmountField';
 import useAdvanceHeadroom from '@/components/payroll/advance/useAdvanceHeadroom';
+import LoanAdjustmentsEditor, { useLoanAdjustments } from '@/components/payroll/advance/LoanAdjustmentsEditor';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 
@@ -113,19 +114,39 @@ const CreateSalaryAdvanceModal = ({
     );
     const approvedPayrollRunId = formData.employee ? selectedPeriod?.approved_payroll_run_id : null;
 
-    // Repaid in full from the chosen period's salary: the employee's basic salary less
-    // what they owe on advances, and that period's projected net pay, cap the amount.
+    // Loan installments HR skips or reduces for the period; the projection is re-run with them.
+    const loanAdjust = useLoanAdjustments({});
+    const { setAdjustments } = loanAdjust;
+
+    // Repaid in full from the chosen period's salary: the basic salary less what other
+    // advances take from that period, and that period's projected net pay, cap the amount.
     const headroomState = useAdvanceHeadroom({
-        fetcher: ({ employee, period }) => salaryAdvanceApi.getAdvanceHeadroom({
-            employeeId: employee, recoveryStartPeriod: period,
+        fetcher: ({ employee, period, loans }) => salaryAdvanceApi.getAdvanceHeadroom({
+            employeeId: employee, recoveryStartPeriod: period, loanAdjustments: loans,
         }),
-        params: { employee: formData.employee, period: formData.recovery_start_period },
+        params: {
+            employee: formData.employee,
+            period: formData.recovery_start_period,
+            loans: loanAdjust.debouncedPayload,
+        },
         enabled: show && Boolean(formData.employee && formData.recovery_start_period),
     });
     const headroom = headroomState.data?.headroom;
     const maxRequestable = headroom ? Number(headroom.max_requestable) : null;
     const overCap = maxRequestable !== null && Number(formData.advance_amount || 0) > maxRequestable;
     const periodBlocked = Boolean(headroomState.data) && !headroom;
+    // A custom amount still being typed has not been projected yet.
+    const adjustmentsPending = JSON.stringify(loanAdjust.payload) !== JSON.stringify(loanAdjust.debouncedPayload);
+
+    // The loans stay listed while a re-projection loads; a new employee or period starts over.
+    const [loans, setLoans] = useState([]);
+    useEffect(() => {
+        if (headroom?.loans) setLoans(headroom.loans);
+    }, [headroom]);
+    useEffect(() => {
+        setLoans([]);
+        setAdjustments({});
+    }, [formData.employee, formData.recovery_start_period, setAdjustments]);
 
     const buildEarlyPayoutHref = () => {
         const params = new URLSearchParams();
@@ -191,13 +212,14 @@ const CreateSalaryAdvanceModal = ({
             recovery_installments: 1,
             recovery_start_period: String(formData.recovery_start_period),
             reason: formData.reason,
-            remarks: formData.remarks || ''
+            remarks: formData.remarks || '',
+            loan_adjustments: loanAdjust.payload,
         };
         onSubmit(payload);
     };
 
     const isSubmitDisabled = submitting || Boolean(approvedPayrollRunId) || periodBlocked
-        || overCap || headroomState.loading;
+        || overCap || headroomState.loading || adjustmentsPending;
 
     const amountError = constraintErrors.advance_amount || (showValidationErrors ? requiredErrors.advance_amount : null);
     const advanceDateError = constraintErrors.advance_date || (showValidationErrors ? requiredErrors.advance_date : null);
@@ -324,6 +346,23 @@ const CreateSalaryAdvanceModal = ({
                             )}
                         </Form.Group>
                     </Col>
+
+                    {loans.length > 0 && !approvedPayrollRunId && (
+                        <Col md={12}>
+                            <LoanAdjustmentsEditor
+                                loans={loans}
+                                adjustments={loanAdjust.adjustments}
+                                onChange={setAdjustments}
+                                periodName={selectedPeriod?.period_name}
+                                disabled={submitting}
+                            />
+                            {formErrors.loan_adjustments && (
+                                <div className="text-danger mt-1 small fw-semibold">
+                                    {[].concat(formErrors.loan_adjustments).join(' ')}
+                                </div>
+                            )}
+                        </Col>
+                    )}
 
                     <Col md={12}>
                         <AdvanceAmountField

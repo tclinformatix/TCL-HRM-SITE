@@ -17,7 +17,8 @@ import { useAdvanceDetailSlot } from './advanceDetailSlot'
  *
  * An advance is repaid in full from that period's salary, so two limits apply:
  *
- *   Basic salary      everything owed on advances + this request ≤ basic
+ *   Basic salary      other advances repaid from this period + this request ≤ basic
+ *                     (advances repaid from other periods are settled there)
  *   Projected net pay this request + other advances recovering from the same salary
  *                     ≤ what that salary is projected to pay (tax, mess, loans… already off)
  *
@@ -230,6 +231,8 @@ const AdvanceHeadroomPanel = ({
   const binding = h.binding_constraint
   const notes = [...(projection.assumptions || []), ...(projection.warnings || [])]
   const otherSamePeriod = num(h.pending_same_period_advances)
+  const samePeriodAdvances = num(h.same_period_advances)
+  const adjustedLoans = (h.loans || []).filter((loan) => loan.adjusted_amount !== null && loan.adjusted_amount !== undefined)
 
   return (
     <div className="rounded-3 border overflow-hidden">
@@ -257,8 +260,8 @@ const AdvanceHeadroomPanel = ({
         <CapMeter
           label="Basic salary"
           limit={num(h.basic_cap)}
-          committed={num(h.outstanding_advances)}
-          committedLabel="Owed on advances"
+          committed={samePeriodAdvances}
+          committedLabel={`Other advances repaid from ${name}`}
           request={request}
           limiting={binding === 'BASIC'}
         />
@@ -277,7 +280,7 @@ const AdvanceHeadroomPanel = ({
             <span>
               {binding === 'NET'
                 ? 'An advance cannot be larger than the salary it is repaid from.'
-                : 'Advances together may not exceed the basic salary.'}
+                : `Advances repaid from ${name} together may not exceed the basic salary.`}
             </span>
           </div>
         )}
@@ -290,10 +293,18 @@ const AdvanceHeadroomPanel = ({
         <div className="border-top border-bottom my-2 py-1">
           <LedgerRow label="Basic salary" value={formatCurrency(h.basic_cap)} />
           <LedgerRow label="Projected net pay" value={formatCurrency(h.projected_net)} strong />
-          <LedgerRow label="Owed on other advances" value={formatCurrency(h.outstanding_advances)} muted />
+          <LedgerRow label={`Other advances repaid from ${name}`} value={formatCurrency(samePeriodAdvances)} muted />
           {otherSamePeriod > 0 && (
             <LedgerRow label="Other advances from this salary" value={formatCurrency(otherSamePeriod)} muted />
           )}
+          {adjustedLoans.map((loan) => (
+            <LedgerRow
+              key={loan.id}
+              label={`${loan.name}: installment adjusted by HR`}
+              value={`${formatCurrency(loan.scheduled_amount)} → ${formatCurrency(loan.adjusted_amount)}`}
+              muted
+            />
+          ))}
         </div>
 
         <AssumptionChips items={notes} size={11} className="mb-1" />
