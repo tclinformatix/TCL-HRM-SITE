@@ -3,6 +3,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Form } from 'react-bootstrap';
 import { carriedToNextPeriod } from '../utils/deductionOrder';
+import { isMessFooding } from '../utils/deductionWaterfall';
 import { isUnpaidAttendanceCell } from '../utils/earnedPay';
 
 const formatCellNumber = (amount) => {
@@ -18,7 +19,8 @@ const formatCellNumber = (amount) => {
  */
 export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating, syncIssues } = {}) => {
     return useMemo(() => {
-        const columns = [
+        const columns = [];
+        const generalColumns = [
             // Sticky Employee Detail columns (rowSpan: 1, under General Information group)
             {
                 key: 'serial',
@@ -142,277 +144,8 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 }
             },
             
-            // Writable Gross Salary (Base Salary) cell (rowSpan: 2)
-            {
-                key: 'base_salary',
-                header: 'Gross Salary (৳)',
-                category: 'base_salary',
-                isStatic: false,
-                field: 'base_salary',
-                inputType: 'number',
-                inputClass: 'excel-input-num',
-                minWidth: 120,
-                rowSpan: 2
-            },
-
-            // Read-only static day count cells
-            {
-                key: 'total_days_in_the_month',
-                header: 'Total Days',
-                category: 'attendance',
-                isStatic: true,
-                minWidth: 90,
-                alignClass: 'excel-center-cell fw-medium text-muted static-cell',
-                rowSpan: 1,
-                renderCell: (r, { hasRowWarning, rowError, rowNotice }) => (
-                    <div className="d-flex align-items-center justify-content-center" title={rowError || rowNotice || ''}>
-                        {hasRowWarning && (
-                            <IconifyIcon
-                                icon="solar:danger-triangle-bold-duotone"
-                                className="text-danger me-1 align-middle"
-                                width="14"
-                                height="14"
-                                style={{ cursor: 'help' }}
-                            />
-                        )}
-                        {/* Advisory, not an error: the day counts add up, only the per-type
-                            leave split is incomplete. Distinct icon and colour so it is not
-                            mistaken for a row that refuses to save. */}
-                        {!hasRowWarning && rowNotice && (
-                            <IconifyIcon
-                                icon="solar:info-circle-bold-duotone"
-                                className="text-warning me-1 align-middle"
-                                width="14"
-                                height="14"
-                                style={{ cursor: 'help' }}
-                            />
-                        )}
-                        <span className={hasRowWarning ? 'text-danger fw-bold' : ''}>
-                            {r.total_days_in_the_month}
-                        </span>
-                    </div>
-                )
-            },
-            {
-                key: 'days_worked',
-                header: 'Work Days',
-                category: 'attendance',
-                isStatic: true,
-                minWidth: 90,
-                alignClass: 'excel-center-cell fw-medium text-muted static-cell',
-                rowSpan: 1,
-                renderCell: (r) => r.total_working_days ?? 0
-            },
-
-            // Writable Day Count fields
-            {
-                key: 'days_present',
-                header: 'Present',
-                category: 'attendance',
-                isStatic: false,
-                field: 'days_present',
-                inputType: 'number',
-                inputClass: 'excel-input-center text-success',
-                isDayField: true,
-                minWidth: 80,
-                rowSpan: 1
-            },
-            {
-                key: 'days_half_day',
-                header: 'Half Day',
-                category: 'attendance',
-                isStatic: false,
-                field: 'days_half_day',
-                inputType: 'number',
-                inputClass: 'excel-input-center text-warning',
-                isDayField: true,
-                minWidth: 85,
-                rowSpan: 1
-            },
-            {
-                key: 'days_late',
-                header: 'Late',
-                category: 'attendance',
-                isStatic: false,
-                field: 'days_late',
-                inputType: 'number',
-                inputClass: 'excel-input-center text-warning',
-                isDayField: true,
-                minWidth: 80,
-                rowSpan: 1
-            },
-            {
-                key: 'days_absent',
-                header: 'Absent',
-                category: 'attendance',
-                isStatic: false,
-                field: 'days_absent',
-                inputType: 'number',
-                inputClass: 'excel-input-center text-danger',
-                isDayField: true,
-                minWidth: 80,
-                rowSpan: 1
-            },
-            // Working days no attendance record covers. Derived, never editable: the
-            // backend takes it from whatever the five editable counts leave over, so an
-            // operator recording a day by hand watches this fall as it should. It exists
-            // because those days used to be counted as Present, which made a month the
-            // attendance sync never ran for read as full attendance for everybody.
-            {
-                key: 'days_unrecorded',
-                header: 'Unrecorded',
-                category: 'attendance',
-                isStatic: true,
-                minWidth: 95,
-                alignClass: 'excel-center-cell static-cell text-muted',
-                rowSpan: 1,
-                renderCell: (r) => {
-                    const total = parseFloat(r.days_unrecorded) || 0;
-                    // Whether these days cost anything is a company policy — the
-                    // 'unrecorded' attendance pay rule, which is at full pay unless
-                    // somebody changed it — so the tooltip reports what this row actually
-                    // shows rather than promising the salary is unaffected.
-                    // Earned pay reports it as unpaid rather than deducted - same figure.
-                    const deducted = parseFloat(
-                        r.attendance_deductions?.['Unrecorded Deduction']
-                        ?? r.unpaid_attendance?.['Unrecorded Deduction'],
-                    ) || 0;
-                    return total === 0 ? (
-                        <span className="text-muted opacity-40">0</span>
-                    ) : (
-                        <span
-                            className={deducted > 0 ? 'text-danger fw-medium' : 'text-warning fw-medium'}
-                            title={
-                                deducted > 0
-                                    ? `Working days with no attendance record at all. Your company's Unrecorded attendance pay rule deducts for them — ${formatCellNumber(deducted)} on this row. Record the attendance for this period to clear it.`
-                                    : "Working days with no attendance record at all. Not counted as present or absent, and your company's Unrecorded attendance pay rule leaves them at full pay, so the salary is unaffected. Record the attendance for this period to clear it."
-                            }
-                        >
-                            {total}
-                        </span>
-                    );
-                }
-            },
-            // On Leave and Unpaid complete the day-sum identity the sheet validates against:
-            //   present + half + late + absent + on_leave + unrecorded + holiday + unpaid
-            //     == total days
-            // Both were previously invisible, which made a flagged row unexplainable — the
-            // operator could see the mismatch but not the two terms causing it.
-            {
-                key: 'days_on_leave',
-                header: 'On Leave',
-                category: 'attendance',
-                isStatic: true,
-                minWidth: 85,
-                alignClass: 'excel-center-cell static-cell text-muted',
-                rowSpan: 1,
-                renderCell: (r) => {
-                    const total = parseFloat(r.days_on_leave) || 0;
-                    return total === 0 ? (
-                        <span className="text-muted opacity-40">0</span>
-                    ) : (
-                        <span title="Approved leave taken on a working day. The Leave columns split this by type.">
-                            {total}
-                        </span>
-                    );
-                }
-            },
-            {
-                key: 'holiday',
-                header: 'Holiday',
-                category: 'attendance',
-                isStatic: true,
-                minWidth: 90,
-                alignClass: 'excel-center-cell static-cell text-muted',
-                rowSpan: 1,
-                renderCell: (r) => {
-                    const total = (parseFloat(r.weekly_holidays) || 0) + (parseFloat(r.special_holidays) || 0);
-                    return total === 0 ? (
-                        <span className="text-muted opacity-40">0</span>
-                    ) : total;
-                }
-            },
-            {
-                key: 'unpaid_days',
-                header: 'Unpaid',
-                category: 'attendance',
-                isStatic: true,
-                minWidth: 85,
-                alignClass: 'excel-center-cell static-cell text-muted',
-                rowSpan: 1,
-                renderCell: (r) => {
-                    const total = parseFloat(r.unpaid_days) || 0;
-                    return total === 0 ? (
-                        <span className="text-muted opacity-40">0</span>
-                    ) : (
-                        <span
-                            className="text-info"
-                            title="Working days the employee was not employed for — before joining or after exit. Prorated off the salary, not deducted as absence."
-                        >
-                            {total}
-                        </span>
-                    );
-                }
-            },
-            {
-                key: 'overtime_hours',
-                header: 'Overtime Hours',
-                category: 'attendance',
-                isStatic: true,
-                minWidth: 110,
-                alignClass: 'excel-center-cell static-cell text-muted',
-                rowSpan: 1,
-                renderCell: (r) => {
-                    const hrs = parseFloat(r.overtime_hours) || 0;
-                    if (hrs === 0) {
-                        return <span className="text-muted opacity-40">0 hours</span>;
-                    }
-                    return formatOvertimeHours ? formatOvertimeHours(r.overtime_hours) : `${hrs} hours`;
-                }
-            }
         ];
-
-        // Dynamic Leave (Read-only static cells, rowSpan: 1)
-        if (dynamicKeys.leave && Array.isArray(dynamicKeys.leave)) {
-            dynamicKeys.leave.forEach(k => {
-                columns.push({
-                    key: `leave_${k}`,
-                    header: k,
-                    category: 'leave',
-                    isStatic: true,
-                    alignClass: 'excel-center-cell static-cell',
-                    minWidth: 90,
-                    rowSpan: 1,
-                    renderCell: (r) => {
-                        const val = r.leave?.[k] ?? 0;
-                        return val === 0 ? (
-                            <span className="text-muted opacity-50 font-monospace">0</span>
-                        ) : (
-                            <span className="fw-semibold text-primary font-monospace">{val}</span>
-                        );
-                    }
-                });
-            });
-        }
-
-        // Total Leave (rowSpan: 1)
-        columns.push({
-            key: 'total_leave',
-            header: 'Total Leave',
-            category: 'leave',
-            isStatic: true,
-            alignClass: 'excel-center-cell fw-bold static-cell',
-            minWidth: 100,
-            rowSpan: 1,
-            renderCell: (r) => {
-                const total = Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                return total === 0 ? (
-                    <span className="text-muted opacity-50 font-monospace">0</span>
-                ) : (
-                    <span className="fw-bold text-primary font-monospace">{total}</span>
-                );
-            }
-        });
+        columns.push(...generalColumns);
 
         // Dynamic Allowances (Editable)
         dynamicKeys.allowances.forEach(k => {
@@ -498,16 +231,278 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             }
         });
 
-        // Gross Pay (rowSpan: 2)
+        // Monthly Salary: the contract base salary, editable (rowSpan: 2).
         columns.push({
-            key: 'gross_salary',
-            header: 'Gross Pay (৳)',
-            category: 'gross_pay',
-            isStatic: true,
+            key: 'base_salary',
+            header: 'Monthly Salary (৳)',
+            category: 'base_salary',
+            isStatic: false,
+            field: 'base_salary',
+            inputType: 'number',
+            inputClass: 'excel-input-num',
             minWidth: 120,
-            alignClass: 'excel-num-cell-calc fw-semibold text-dark static-cell',
-            rowSpan: 2,
-            renderCell: (r) => formatCellNumber(r.gross_salary)
+            rowSpan: 2
+        });
+
+        const attendanceColumns = [
+            // Read-only static day count cells
+            {
+                key: 'total_days_in_the_month',
+                header: 'Total Days',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 90,
+                alignClass: 'excel-center-cell fw-medium text-muted static-cell',
+                rowSpan: 1,
+                renderCell: (r, { hasRowWarning, rowError, rowNotice }) => (
+                    <div className="d-flex align-items-center justify-content-center" title={rowError || rowNotice || ''}>
+                        {hasRowWarning && (
+                            <IconifyIcon
+                                icon="solar:danger-triangle-bold-duotone"
+                                className="text-danger me-1 align-middle"
+                                width="14"
+                                height="14"
+                                style={{ cursor: 'help' }}
+                            />
+                        )}
+                        {/* Advisory, not an error: the day counts add up, only the per-type
+                            leave split is incomplete. Distinct icon and colour so it is not
+                            mistaken for a row that refuses to save. */}
+                        {!hasRowWarning && rowNotice && (
+                            <IconifyIcon
+                                icon="solar:info-circle-bold-duotone"
+                                className="text-warning me-1 align-middle"
+                                width="14"
+                                height="14"
+                                style={{ cursor: 'help' }}
+                            />
+                        )}
+                        <span className={hasRowWarning ? 'text-danger fw-bold' : ''}>
+                            {r.total_days_in_the_month}
+                        </span>
+                    </div>
+                )
+            },
+            {
+                key: 'days_worked',
+                header: 'Work Days',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 90,
+                alignClass: 'excel-center-cell fw-medium text-muted static-cell',
+                rowSpan: 1,
+                renderCell: (r) => r.total_working_days ?? 0
+            },
+            // Working days no attendance record covers. Derived, never editable: the
+            // backend takes it from whatever the five editable counts leave over, so an
+            // operator recording a day by hand watches this fall as it should. It exists
+            // because those days used to be counted as Present, which made a month the
+            // attendance sync never ran for read as full attendance for everybody.
+            {
+                key: 'days_unrecorded',
+                header: 'Unrecorded',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 95,
+                alignClass: 'excel-center-cell static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => {
+                    const total = parseFloat(r.days_unrecorded) || 0;
+                    // Whether these days cost anything is a company policy — the
+                    // 'unrecorded' attendance pay rule, which is at full pay unless
+                    // somebody changed it — so the tooltip reports what this row actually
+                    // shows rather than promising the salary is unaffected.
+                    // Earned pay reports it as unpaid rather than deducted - same figure.
+                    const deducted = parseFloat(
+                        r.attendance_deductions?.['Unrecorded Deduction']
+                        ?? r.unpaid_attendance?.['Unrecorded Deduction'],
+                    ) || 0;
+                    return total === 0 ? (
+                        <span className="text-muted opacity-40">0</span>
+                    ) : (
+                        <span
+                            className={deducted > 0 ? 'text-danger fw-medium' : 'text-warning fw-medium'}
+                            title={
+                                deducted > 0
+                                    ? `Working days with no attendance record at all. Your company's Unrecorded attendance pay rule deducts for them — ${formatCellNumber(deducted)} on this row. Record the attendance for this period to clear it.`
+                                    : "Working days with no attendance record at all. Not counted as present or absent, and your company's Unrecorded attendance pay rule leaves them at full pay, so the salary is unaffected. Record the attendance for this period to clear it."
+                            }
+                        >
+                            {total}
+                        </span>
+                    );
+                }
+            },
+
+            // Writable Day Count fields
+            {
+                key: 'days_present',
+                header: 'Present',
+                category: 'attendance',
+                isStatic: false,
+                field: 'days_present',
+                inputType: 'number',
+                inputClass: 'excel-input-center text-success',
+                isDayField: true,
+                minWidth: 80,
+                rowSpan: 1
+            },
+            {
+                key: 'days_half_day',
+                header: 'Half Day',
+                category: 'attendance',
+                isStatic: false,
+                field: 'days_half_day',
+                inputType: 'number',
+                inputClass: 'excel-input-center text-warning',
+                isDayField: true,
+                minWidth: 85,
+                rowSpan: 1
+            },
+            {
+                key: 'days_absent',
+                header: 'Absent',
+                category: 'attendance',
+                isStatic: false,
+                field: 'days_absent',
+                inputType: 'number',
+                inputClass: 'excel-input-center text-danger',
+                isDayField: true,
+                minWidth: 80,
+                rowSpan: 1
+            },
+            {
+                key: 'days_late',
+                header: 'Late',
+                category: 'attendance',
+                isStatic: false,
+                field: 'days_late',
+                inputType: 'number',
+                inputClass: 'excel-input-center text-warning',
+                isDayField: true,
+                minWidth: 80,
+                rowSpan: 1
+            },
+            // On Leave and Unpaid complete the day-sum identity the sheet validates against:
+            //   present + half + late + absent + on_leave + unrecorded + holiday + unpaid
+            //     == total days
+            // Both were previously invisible, which made a flagged row unexplainable — the
+            // operator could see the mismatch but not the two terms causing it.
+            {
+                key: 'days_on_leave',
+                header: 'On Leave',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 85,
+                alignClass: 'excel-center-cell static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => {
+                    const total = parseFloat(r.days_on_leave) || 0;
+                    return total === 0 ? (
+                        <span className="text-muted opacity-40">0</span>
+                    ) : (
+                        <span title="Approved leave taken on a working day. The Leave columns split this by type.">
+                            {total}
+                        </span>
+                    );
+                }
+            },
+            {
+                key: 'holiday',
+                header: 'Holiday',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 90,
+                alignClass: 'excel-center-cell static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => {
+                    const total = (parseFloat(r.weekly_holidays) || 0) + (parseFloat(r.special_holidays) || 0);
+                    return total === 0 ? (
+                        <span className="text-muted opacity-40">0</span>
+                    ) : total;
+                }
+            },
+            {
+                key: 'unpaid_days',
+                header: 'Unpaid',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 85,
+                alignClass: 'excel-center-cell static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => {
+                    const total = parseFloat(r.unpaid_days) || 0;
+                    return total === 0 ? (
+                        <span className="text-muted opacity-40">0</span>
+                    ) : (
+                        <span
+                            className="text-info"
+                            title="Working days the employee was not employed for — before joining or after exit. Prorated off the salary, not deducted as absence."
+                        >
+                            {total}
+                        </span>
+                    );
+                }
+            },
+            {
+                key: 'overtime_hours',
+                header: 'Overtime Hours',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 110,
+                alignClass: 'excel-center-cell static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => {
+                    const hrs = parseFloat(r.overtime_hours) || 0;
+                    if (hrs === 0) {
+                        return <span className="text-muted opacity-40">0 hours</span>;
+                    }
+                    return formatOvertimeHours ? formatOvertimeHours(r.overtime_hours) : `${hrs} hours`;
+                }
+            }
+        ];
+        columns.push(...attendanceColumns);
+
+        // Dynamic Leave (Read-only static cells, rowSpan: 1)
+        if (dynamicKeys.leave && Array.isArray(dynamicKeys.leave)) {
+            dynamicKeys.leave.forEach(k => {
+                columns.push({
+                    key: `leave_${k}`,
+                    header: k,
+                    category: 'leave',
+                    isStatic: true,
+                    alignClass: 'excel-center-cell static-cell',
+                    minWidth: 90,
+                    rowSpan: 1,
+                    renderCell: (r) => {
+                        const val = r.leave?.[k] ?? 0;
+                        return val === 0 ? (
+                            <span className="text-muted opacity-50 font-monospace">0</span>
+                        ) : (
+                            <span className="fw-semibold text-primary font-monospace">{val}</span>
+                        );
+                    }
+                });
+            });
+        }
+
+        // Total Leave (rowSpan: 1)
+        columns.push({
+            key: 'total_leave',
+            header: 'Total Leave',
+            category: 'leave',
+            isStatic: true,
+            alignClass: 'excel-center-cell fw-bold static-cell',
+            minWidth: 100,
+            rowSpan: 1,
+            renderCell: (r) => {
+                const total = Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+                return total === 0 ? (
+                    <span className="text-muted opacity-50 font-monospace">0</span>
+                ) : (
+                    <span className="fw-bold text-primary font-monospace">{total}</span>
+                );
+            }
         });
 
         // Dynamic Attendance Deductions (Editable, rowSpan: 1)
@@ -535,7 +530,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                     return (
                         <span
                             className={amount > 0 ? 'text-muted fst-italic' : 'text-muted opacity-40'}
-                            title="Not paid - shown for information. Gross Pay already pays only the paid days, so this is not deducted."
+                            title="Not paid - shown for information. The earned salary already leaves these days out, so this is not deducted again."
                         >
                             {formatCellNumber(amount)}
                         </span>
@@ -544,16 +539,202 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             });
         });
 
-        // Total Income (rowSpan: 2)
+        // Gross Salary (rowSpan: 2): Monthly Salary + Total Benefits - the Absent/Late
+        // Deduction block. The figure formerly called Total Income.
         columns.push({
             key: 'total_income',
-            header: 'Total Income (৳)',
+            header: 'Gross Salary (৳)',
             category: 'total_income',
             isStatic: true,
             minWidth: 120,
             alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
             rowSpan: 2,
             renderCell: (r) => formatCellNumber(r.total_income)
+        });
+
+        // ── Other Deductions, in the order the salary is spent ────────────────────
+        // TDS, Mess Fooding, the other regular deductions, Loan, Advance - each family's
+        // "Carried" (what this month collected for it from earlier payrolls) just before
+        // its "Current". The same serial the deduction waterfall runs (policy v2) and the
+        // PDF/Excel exports print.
+        const carriedOf = (r, family) => Object.values(r.carried_by_family?.[family] || {})
+            .reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const carriedColumn = (family, category, header = 'Carried') => ({
+            key: `carried_${family}`,
+            header,
+            category,
+            isStatic: true,
+            alignClass: 'excel-num-cell-calc static-cell',
+            minWidth: 100,
+            rowSpan: 1,
+            renderCell: (r) => {
+                const amount = carriedOf(r, family);
+                return amount > 0 ? (
+                    <span className="fw-semibold" title="Collected this month for an amount an earlier payroll could not deduct.">
+                        {formatCellNumber(amount)}
+                    </span>
+                ) : <span className="text-muted opacity-40">{formatCellNumber(0)}</span>;
+            }
+        });
+        const staticSum = (key, header, category, read) => ({
+            key,
+            header,
+            category,
+            isStatic: true,
+            minWidth: 100,
+            rowSpan: 1,
+            alignClass: 'excel-num-cell-calc static-cell',
+            renderCell: (r) => formatCellNumber(read(r)),
+        });
+        const carriedFamilies = new Set(dynamicKeys.carriedFamilies || []);
+        const regularKeys = dynamicKeys.regularDeductions || [];
+        const messKeys = regularKeys.filter(isMessFooding);
+        const otherRegularKeys = regularKeys.filter((k) => !isMessFooding(k));
+
+        if (carriedFamilies.has('ATTENDANCE')) {
+            columns.push(carriedColumn('ATTENDANCE', 'ded_attendance'));
+        }
+
+        // TDS: system owned - recalculated on every save, never typed.
+        columns.push(carriedColumn('TAX', 'ded_tax'));
+        columns.push(staticSum('tds_current', 'Current', 'ded_tax',
+            (r) => Object.values(r.tax_deductions || {}).reduce((s, v) => s + (parseFloat(v) || 0), 0)));
+
+        columns.push(carriedColumn('MESS', 'ded_mess'));
+        columns.push(staticSum('mess_current', 'Current', 'ded_mess',
+            (r) => messKeys.reduce((s, k) => s + (parseFloat(r.regular_deductions?.[k]) || 0), 0)));
+
+        if (carriedFamilies.has('OTHER_REGULAR')) {
+            columns.push(carriedColumn('OTHER_REGULAR', 'other_deductions'));
+        }
+        otherRegularKeys.forEach((k) => {
+            columns.push(staticSum(`regular_${k}`, k, 'other_deductions',
+                (r) => parseFloat(r.regular_deductions?.[k]) || 0));
+        });
+
+        // Loan: the current installment is the operator's to adjust.
+        columns.push(carriedColumn('LOAN', 'ded_loan'));
+        (dynamicKeys.loanDeductions || []).forEach((k) => {
+            columns.push({
+                key: `loan_deduction_${k}`,
+                header: (dynamicKeys.loanDeductions || []).length > 1 ? `Current — ${k}` : 'Current',
+                category: 'ded_loan',
+                isStatic: false,
+                field: 'loan_deductions',
+                subkey: k,
+                inputType: 'number',
+                inputClass: 'excel-input-num text-dark',
+                minWidth: 110,
+                rowSpan: 1
+            });
+        });
+
+        columns.push(carriedColumn('ADVANCE', 'ded_advance'));
+        (dynamicKeys.advanceDeductions?.length ? dynamicKeys.advanceDeductions : ['Advance Recovery'])
+            .forEach((k) => {
+                columns.push({
+                    key: `advance_deduction_${k}`,
+                    header: 'Current',
+                    category: 'ded_advance',
+                    isStatic: false,
+                    field: 'advance_deductions',
+                    subkey: k,
+                    inputType: 'number',
+                    inputClass: 'excel-input-num text-dark',
+                    minWidth: 110,
+                    rowSpan: 1
+                });
+            });
+
+        if (carriedFamilies.has('UNCLASSIFIED')) {
+            columns.push(carriedColumn('UNCLASSIFIED', 'ded_unclassified'));
+        }
+
+        // Total (rowSpan: 2)
+        //
+        // The deductions taken *after* Total Income — which is what this position means and
+        // what the PDF and Excel sheets have always called "Total". It used to render
+        // `total_deductions`, which is gross-based: it counts the attendance deductions the
+        // Total Income column to the left has already netted off. On a 150,000 salary with
+        // 130,000 of unrecorded days it read 150,000 beside deduction columns summing to
+        // 20,000. `total_income - total === net_salary`, exactly as
+        // `gross_salary - total_deductions === net_salary`; the two totals are different
+        // numbers and this column wants the first one.
+        columns.push({
+            key: 'total_deductions',
+            header: 'Total (৳)',
+            category: 'total_deductions',
+            isStatic: true,
+            minWidth: 120,
+            alignClass: 'excel-num-cell-calc fw-bold text-danger static-cell',
+            rowSpan: 2,
+            renderCell: (r) => formatCellNumber(r.total)
+        });
+
+        // Net Payable (rowSpan: 2)
+        columns.push({
+            key: 'net_salary',
+            header: 'Net Payable (৳)',
+            category: 'net_wages',
+            isStatic: true,
+            minWidth: 120,
+            alignClass: 'excel-num-cell-calc fw-bold text-success static-cell',
+            rowSpan: 2,
+            renderCell: (r) => formatCellNumber(r.net_salary)
+        });
+
+        // Remarks (rowSpan: 2)
+        columns.push({
+            key: 'remarks',
+            header: 'Remarks',
+            category: 'summary',
+            isStatic: false,
+            field: 'remarks',
+            inputType: 'text',
+            minWidth: 150,
+            rowSpan: 2
+        });
+
+        // What this month could not collect and is handing to the next one (read-only).
+        //
+        // Both halves of it: this month's own shortfall *and* the part of the brought-forward
+        // balance the salary could not clear. The record only stores the first, so a month
+        // that billed nothing new - because the recovery was already in arrears and correctly
+        // not re-billed - read 0 here while still owing the remainder. See
+        // `carriedToNextPeriod`.
+        //
+        // The header drops the "Outstanding " prefix because with the group label above it
+        // that read as a debt owed *now*, in the very month the shortfall arose — the
+        // opposite of what it is. What is owed coming in is the Outstanding Brought Forward
+        // group, further left.
+        if (dynamicKeys.outstandingDeductionsCurrentMonth && Array.isArray(dynamicKeys.outstandingDeductionsCurrentMonth)) {
+            dynamicKeys.outstandingDeductionsCurrentMonth.forEach(k => {
+                columns.push({
+                    key: `outstanding_current_${k}`,
+                    header: k.replace(/^Outstanding /, ''),
+                    category: 'outstanding_this_month',
+                    isStatic: true,
+                    alignClass: 'excel-num-cell-calc static-cell',
+                    minWidth: 110,
+                    rowSpan: 1,
+                    renderCell: (r) => formatCellNumber(carriedToNextPeriod(r)[k])
+                });
+            });
+        }
+
+        // Total Outstanding Current Month (rowSpan: 1)
+        columns.push({
+            key: 'total_outstanding_current_month',
+            header: 'Total Carried Forward (৳)',
+            category: 'outstanding_this_month',
+            isStatic: true,
+            alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
+            minWidth: 120,
+            rowSpan: 1,
+            renderCell: (r) => {
+                const total = Object.values(carriedToNextPeriod(r)).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                return formatCellNumber(total);
+            }
         });
 
         // Arrears already owed when the period opened (read-only, rowSpan: 1)
@@ -598,177 +779,6 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             }
         }
 
-        // Dynamic Regular Deductions (Writable, rowSpan: 1)
-        if (dynamicKeys.regularDeductions && Array.isArray(dynamicKeys.regularDeductions)) {
-            dynamicKeys.regularDeductions.forEach(k => {
-                columns.push({
-                    key: `regular_${k}`,
-                    header: k,
-                    category: 'other_deductions',
-                    isStatic: false,
-                    field: 'regular_deductions',
-                    subkey: k,
-                    inputType: 'number',
-                    inputClass: 'excel-input-num text-dark',
-                    minWidth: 110,
-                    rowSpan: 1
-                });
-            });
-        }
-
-        // Dynamic Tax Deductions (Writable, rowSpan: 1)
-        dynamicKeys.taxDeductions.forEach(k => {
-            columns.push({
-                key: `tax_deduction_${k}`,
-                header: k,
-                category: 'other_deductions',
-                isStatic: false,
-                field: 'tax_deductions',
-                subkey: k,
-                inputType: 'number',
-                inputClass: 'excel-input-num text-dark',
-                minWidth: 110,
-                rowSpan: 1
-            });
-        });
-
-        // Dynamic Loan Deductions (Writable, rowSpan: 1)
-        dynamicKeys.loanDeductions.forEach(k => {
-            columns.push({
-                key: `loan_deduction_${k}`,
-                header: k,
-                category: 'other_deductions',
-                isStatic: false,
-                field: 'loan_deductions',
-                subkey: k,
-                inputType: 'number',
-                inputClass: 'excel-input-num text-dark',
-                minWidth: 110,
-                rowSpan: 1
-            });
-        });
-
-        // Dynamic Advance Deductions (Writable, rowSpan: 1)
-        dynamicKeys.advanceDeductions.forEach(k => {
-            columns.push({
-                key: `advance_deduction_${k}`,
-                header: k,
-                category: 'other_deductions',
-                isStatic: false,
-                field: 'advance_deductions',
-                subkey: k,
-                inputType: 'number',
-                inputClass: 'excel-input-num text-dark',
-                minWidth: 110,
-                rowSpan: 1
-            });
-        });
-
-        // Dynamic Outstanding Deductions (Read-only static cells, rowSpan: 1)
-        if (dynamicKeys.outstandingDeductions && Array.isArray(dynamicKeys.outstandingDeductions)) {
-            dynamicKeys.outstandingDeductions.forEach(k => {
-                columns.push({
-                    key: `outstanding_deduction_${k}`,
-                    header: k,
-                    category: 'other_deductions',
-                    isStatic: true,
-                    alignClass: 'excel-num-cell-calc static-cell',
-                    minWidth: 110,
-                    rowSpan: 1,
-                    renderCell: (r) => formatCellNumber(r.outstanding_deductions?.[k])
-                });
-            });
-        }
-
-        // Adjust Column (rowSpan: 1)
-        columns.push({
-            key: 'other_deductions_adjust',
-            header: 'Adjust (৳)',
-            category: 'other_deductions',
-            isStatic: true,
-            alignClass: 'excel-num-cell-calc fw-semibold text-dark static-cell',
-            minWidth: 110,
-            rowSpan: 1,
-            renderCell: (r) => {
-                const total = Object.values(r.outstanding_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                return formatCellNumber(total);
-            }
-        });
-
-        // Total (rowSpan: 2)
-        //
-        // The deductions taken *after* Total Income — which is what this position means and
-        // what the PDF and Excel sheets have always called "Total". It used to render
-        // `total_deductions`, which is gross-based: it counts the attendance deductions the
-        // Total Income column to the left has already netted off. On a 150,000 salary with
-        // 130,000 of unrecorded days it read 150,000 beside deduction columns summing to
-        // 20,000. `total_income - total === net_salary`, exactly as
-        // `gross_salary - total_deductions === net_salary`; the two totals are different
-        // numbers and this column wants the first one.
-        columns.push({
-            key: 'total_deductions',
-            header: 'Total (৳)',
-            category: 'total_deductions',
-            isStatic: true,
-            minWidth: 120,
-            alignClass: 'excel-num-cell-calc fw-bold text-danger static-cell',
-            rowSpan: 2,
-            renderCell: (r) => formatCellNumber(r.total)
-        });
-
-        // Net Wages (rowSpan: 2)
-        columns.push({
-            key: 'net_salary',
-            header: 'Net Wages (৳)',
-            category: 'net_wages',
-            isStatic: true,
-            minWidth: 120,
-            alignClass: 'excel-num-cell-calc fw-bold text-success static-cell',
-            rowSpan: 2,
-            renderCell: (r) => formatCellNumber(r.net_salary)
-        });
-
-        // What this month could not collect and is handing to the next one (read-only).
-        //
-        // Both halves of it: this month's own shortfall *and* the part of the brought-forward
-        // balance the salary could not clear. The record only stores the first, so a month
-        // that billed nothing new - because the recovery was already in arrears and correctly
-        // not re-billed - read 0 here while still owing the remainder. See
-        // `carriedToNextPeriod`.
-        //
-        // The header drops the "Outstanding " prefix because with the group label above it
-        // that read as a debt owed *now*, in the very month the shortfall arose — the
-        // opposite of what it is. What is owed coming in is the Outstanding Brought Forward
-        // group, further left.
-        if (dynamicKeys.outstandingDeductionsCurrentMonth && Array.isArray(dynamicKeys.outstandingDeductionsCurrentMonth)) {
-            dynamicKeys.outstandingDeductionsCurrentMonth.forEach(k => {
-                columns.push({
-                    key: `outstanding_current_${k}`,
-                    header: k.replace(/^Outstanding /, ''),
-                    category: 'outstanding_this_month',
-                    isStatic: true,
-                    alignClass: 'excel-num-cell-calc static-cell',
-                    minWidth: 110,
-                    rowSpan: 1,
-                    renderCell: (r) => formatCellNumber(carriedToNextPeriod(r)[k])
-                });
-            });
-        }
-
-        // Total Outstanding Current Month (rowSpan: 1)
-        columns.push({
-            key: 'total_outstanding_current_month',
-            header: 'Total Carried Forward (৳)',
-            category: 'outstanding_this_month',
-            isStatic: true,
-            alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
-            minWidth: 120,
-            rowSpan: 1,
-            renderCell: (r) => {
-                const total = Object.values(carriedToNextPeriod(r)).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                return formatCellNumber(total);
-            }
-        });
 
         // Outstanding Items (rowSpan: 2)
         columns.push({
@@ -891,18 +901,6 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 }
             });
         }
-
-        // Remarks (rowSpan: 2)
-        columns.push({
-            key: 'remarks',
-            header: 'Remarks',
-            category: 'summary',
-            isStatic: false,
-            field: 'remarks',
-            inputType: 'text',
-            minWidth: 150,
-            rowSpan: 2
-        });
 
         // Action Column (Recalculate & Delete Row) (rowSpan: 2, conditional)
         if (!isReadOnly) {

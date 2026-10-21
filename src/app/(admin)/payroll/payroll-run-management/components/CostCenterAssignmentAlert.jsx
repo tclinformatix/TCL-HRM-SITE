@@ -20,6 +20,9 @@ const CostCenterAssignmentAlert = ({
     missingAccounts = [],
     onAssignClick,
     canAssign = true,
+    // A single run's check names its people, and says finalizing waits on them.
+    employees = [],
+    scope = 'company',
 }) => {
     if (loading) {
         return (
@@ -42,7 +45,28 @@ const CostCenterAssignmentAlert = ({
                     Payroll cannot be posted to the ledger yet
                 </div>
 
-                {hasUnassigned && (
+                {hasUnassigned && scope === 'run' && (
+                    <div className="mb-1">
+                        {unassignedCount} employee{unassignedCount === 1 ? '' : 's'} in this
+                        run cannot be charged to a cost centre (leavers included). Finalizing is
+                        blocked until {unassignedCount === 1 ? 'it is' : 'they are'} assigned.
+                        <ul className="mb-0 mt-1 ps-3">
+                            {employees.slice(0, 10).map((emp) => (
+                                <li key={emp.employee_id}>
+                                    <span className="font-monospace">{emp.employee_id}</span>
+                                    {emp.employee_name ? ` ${emp.employee_name}` : ''}
+                                    {emp.working_location_name ? ` @ ${emp.working_location_name}` : ''}
+                                    {' '}<span className="text-muted">
+                                        ({emp.reason_display || emp.reason_label || emp.reason})
+                                    </span>
+                                </li>
+                            ))}
+                            {employees.length > 10 && <li>and {employees.length - 10} more</li>}
+                        </ul>
+                    </div>
+                )}
+
+                {hasUnassigned && scope !== 'run' && (
                     <div className="mb-1">
                         {unassignedCount} employee{unassignedCount === 1 ? '' : 's'} ha
                         {unassignedCount === 1 ? 's' : 've'} no cost centre. Payroll journal

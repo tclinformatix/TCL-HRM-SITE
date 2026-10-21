@@ -39,25 +39,62 @@ import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { MONEY_FIELDS, roundIfMoney, roundTaka } from '../../utils/roundTaka';
 import { isEarnedBasis, recomputeEarnedPay } from '../../utils/earnedPay';
+import { runDeductionWaterfall, isMessFooding } from '../../utils/deductionWaterfall';
 
 // Columns the user has hidden on the sheet, remembered per browser. The Employee Details
 // columns stay put: the sticky-column classes are assigned by position (first three).
 const HIDDEN_COLUMNS_STORAGE_KEY = 'payrollSpreadsheetHiddenColumns';
 const LOCKED_COLUMN_CATEGORIES = ['frozen_info'];
 
+// The client's sheet: Benefits, Monthly Salary, Attendance, Leave, Absent/Late Deduction,
+// Gross Salary, then the deductions in the order the salary is spent - TDS, Mess Fooding,
+// other deductions, Loan, Advance - each family's "Carried" (collected from earlier
+// payrolls) beside its "Current", then Total and Net Payable. Mirrors the PDF and Excel
+// exports (service_payroll/utils/utils_payroll/sheet_layout.py).
 const CATEGORY_LABELS = {
     frozen_info: 'Employee Details',
     info: 'General Information',
     attendance: 'Attendance',
     leave: 'Leave',
-    allowance: 'Allowances & Benefits (৳)',
-    attendance_deductions: 'Attendance Deductions (৳)',
-    arrears_owed: 'Outstanding Brought Forward (৳)',
+    allowance: 'Benefits (৳)',
+    attendance_deductions: 'Absent/Late Deduction (৳)',
+    ded_attendance: 'Attendance Arrears (৳)',
+    ded_tax: 'TDS (৳)',
+    ded_mess: 'Mess Fooding (৳)',
     other_deductions: 'Other Deductions (৳)',
+    ded_loan: 'Loan (৳)',
+    ded_advance: 'Advance (৳)',
+    ded_unclassified: 'Other Arrears (৳)',
+    arrears_owed: 'Owed Coming In (৳)',
     // What this month is handing to the next one. It used to read
     // "Outstanding This Month", which said the opposite: the shortfall is
     // not owed in the month it arises, it is owed in the month after.
     outstanding_this_month: 'Carried to Next Period (৳)'
+};
+
+const num = (value) => {
+    const parsed = parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const sumValues = (obj) => Object.values(obj || {}).reduce((sum, v) => sum + num(v), 0);
+
+/**
+ * The row as the server should receive it. The sheet shows what the waterfall *paid*, but
+ * the server reads a loan or advance figure that differs from the stored one as the
+ * operator's instruction - so a part-paid figure echoed back would become next save's bill.
+ * Send the stored dicts with only the cells the operator typed into on top, and the stored
+ * carry-forward (the server derives its own).
+ */
+const toSavePayload = (r) => {
+    const { _server: server, _overrides: overrides, ...row } = r;
+    if (!server) return row;
+    return {
+        ...row,
+        loan_deductions: { ...(server.loan_deductions || {}), ...(overrides?.loan_deductions || {}) },
+        advance_deductions: { ...(server.advance_deductions || {}), ...(overrides?.advance_deductions || {}) },
+        outstanding_deductions_for_current_month: { ...(server.outstanding_deductions_for_current_month || {}) },
+    };
 };
 
 const PayrollRunRecordsPage = () => {
@@ -509,6 +546,78 @@ const PayrollRunRecordsPage = () => {
         // what made the net on screen differ from the net that was saved.
         const attDeductions = Object.values(updated.attendance_deductions || {})
             .reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+
+        // An edit replays the deduction waterfall the server will run on save, in the run's
+        // deduction order, so a row whose salary runs out shows who goes short before the
+        // round trip. The server's figures stay authoritative: the save replaces the row.
+        if (triggerField) {
+            // A loan or advance figure typed (or pasted, or filled down) by the operator is
+            // an instruction the waterfall bills; it is remembered apart from the paid
+            // figure the cell shows afterwards.
+            if ((triggerField === 'loan_deductions' || triggerField === 'advance_deductions') && triggerSubkey) {
+                updated._overrides = {
+                    ...(updated._overrides || {}),
+                    [triggerField]: {
+                        ...((updated._overrides || {})[triggerField] || {}),
+                        [triggerSubkey]: num(updated[triggerField]?.[triggerSubkey]),
+                    },
+                };
+            }
+            const overrides = updated._overrides || {};
+            const original = (field) => updated[`original_${field}`] || {};
+            const loanDue = { ...original('loan_deductions'), ...(overrides.loan_deductions || {}) };
+            const advanceDue = (overrides.advance_deductions || {})['Advance Recovery']
+                ?? original('advance_deductions')['Advance Recovery'] ?? 0;
+            const regularOrder = updated.deduction_order?.regular_deductions || [];
+            const regularDue = Object.entries(original('regular_deductions'))
+                .sort(([a], [b]) => {
+                    const pa = regularOrder.indexOf(a); const pb = regularOrder.indexOf(b);
+                    return (pa < 0 ? 1e6 : pa) - (pb < 0 ? 1e6 : pb);
+                });
+            const arrears = {};
+            Object.entries(updated.arrears_owed_by_family || {}).forEach(([family, keys]) => {
+                arrears[family] = Object.entries(keys || {});
+            });
+
+            const result = runDeductionWaterfall({
+                gross,
+                version: updated.deduction_policy_version || 2,
+                attendance: Object.entries(updated.attendance_deductions || {}),
+                tax: num(original('tax_deductions')['Monthly Tax']),
+                regular: regularDue,
+                loan: Object.entries(loanDue),
+                advance: num(advanceDue),
+                arrears,
+            });
+
+            const withZeros = (keys, paid) => {
+                const out = {};
+                keys.forEach((key) => { out[key] = 0; });
+                return { ...out, ...paid };
+            };
+            updated.attendance_deductions = withZeros(
+                Object.keys(updated.attendance_deductions || {}), result.paid.attendance);
+            updated.regular_deductions = withZeros(Object.keys(original('regular_deductions')), result.paid.regular);
+            if (Object.prototype.hasOwnProperty.call(updated.tax_deductions || {}, 'Monthly Tax')
+                || Object.keys(original('tax_deductions')).length > 0) {
+                updated.tax_deductions = { 'Monthly Tax': result.paid.tax['Monthly Tax'] || 0 };
+            }
+            updated.loan_deductions = withZeros(Object.keys(loanDue), result.paid.loan);
+            updated.advance_deductions = withZeros(
+                Object.keys(updated.advance_deductions || {}), result.paid.advance);
+            const collected = {};
+            Object.values(result.collected).forEach((keys) => Object.assign(collected, keys));
+            updated.outstanding_deductions = collected;
+            updated.carried_by_family = result.collected;
+            updated.outstanding_deductions_for_current_month = result.carriedOut;
+
+            const attendancePaid = sumValues(result.paid.attendance);
+            updated.total_deductions = result.totalDeductions.toFixed(2);
+            updated.net_salary = result.net.toFixed(2);
+            updated.total_income = Math.max(0, gross - attendancePaid);
+            updated.total = Math.max(0, result.totalDeductions - attendancePaid);
+            return updated;
+        }
         const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
@@ -531,6 +640,15 @@ const PayrollRunRecordsPage = () => {
             loanDeductions + advDeductions + taxDeductions + regDeductions + actualOutDeductions,
         );
 
+        // Not an edit (a load, or a row the server just returned): the server's own figures,
+        // never a re-derivation that might round or order differently.
+        if (updated._server) {
+            updated.net_salary = updated._server.net_salary ?? updated.net_salary;
+            updated.total_deductions = updated._server.total_deductions ?? updated.total_deductions;
+            if (updated._server.total !== undefined) updated.total = updated._server.total;
+            if (updated._server.total_income !== undefined) updated.total_income = updated._server.total_income;
+        }
+
         return updated;
     };
 
@@ -538,6 +656,18 @@ const PayrollRunRecordsPage = () => {
         if (!recordsList) return [];
         return recordsList.map(r => {
             const updated = JSON.parse(JSON.stringify(r));
+            // What the server stored, before anything here touches the row: the save echoes
+            // it back (see toSavePayload) and a reload shows it unchanged.
+            updated._server = {
+                loan_deductions: { ...(r.loan_deductions || {}) },
+                advance_deductions: { ...(r.advance_deductions || {}) },
+                outstanding_deductions_for_current_month: { ...(r.outstanding_deductions_for_current_month || {}) },
+                net_salary: r.net_salary,
+                total_deductions: r.total_deductions,
+                total: r.total,
+                total_income: r.total_income,
+            };
+            updated._overrides = {};
 
             // Default top-level number fields to 0 if not provided
             const numFields = [
@@ -563,12 +693,17 @@ const PayrollRunRecordsPage = () => {
                 { active: 'outstanding_deductions_for_current_month', original: 'original_outstanding_deductions_for_current_month' }
             ];
 
+            // A key the calculation billed but could not collect (carried whole) still gets
+            // its column. Paid families get it at 0 - what was *paid* - not at the amount
+            // due, which overstated the deduction on exactly the rows that went short.
+            const paidFamilies = ['regular_deductions', 'loan_deductions', 'tax_deductions'];
             categories.forEach(cat => {
                 if (updated[cat.original] && Object.keys(updated[cat.original]).length > 0) {
                     updated[cat.active] = updated[cat.active] || {};
                     Object.keys(updated[cat.original]).forEach(k => {
                         if (updated[cat.active][k] === undefined) {
-                            updated[cat.active][k] = updated[cat.original][k];
+                            updated[cat.active][k] = paidFamilies.includes(cat.active)
+                                ? 0 : updated[cat.original][k];
                         }
                     });
                 }
@@ -1668,7 +1803,7 @@ const PayrollRunRecordsPage = () => {
         setSaving(true);
         showToast('Syncing changes...', 'info', { id: 'payroll-sync', duration: 10000 });
         try {
-            const response = await payrollRunApi.updateRecords(validChangedRows);
+            const response = await payrollRunApi.updateRecords(validChangedRows.map(toSavePayload));
 
             // Extract the updated records from the response if present
             let updatedRecordsFromBackend = null;
@@ -1791,85 +1926,64 @@ const PayrollRunRecordsPage = () => {
             return;
         }
 
-        const headers = [
-            'Employee ID',
-            'Employee Name',
-            'Department',
-            'Designation',
-            'Payroll Location',
-            'Joining Date',
-            'Base Salary',
-            'Total Days',
-            'Days Worked',
-            'Days Present',
-            'Days Absent',
-            'Days Late',
-            'Days Half Day',
-            'Days on Leave',
-            'Weekly Holidays',
-            'Special Holidays',
-            'Unpaid Days',
-            ...dynamicKeys.allowances.map(k => `Allowance: ${k}`),
-            ...dynamicKeys.overtime.map(k => `Overtime: ${k}`),
-            ...dynamicKeys.bonuses.map(k => `Bonus: ${k}`),
-            ...dynamicKeys.attendanceDeductions.map(k => `Att. Deduction: ${k}`),
-            ...dynamicKeys.loanDeductions.map(k => `Loan: ${k}`),
-            ...dynamicKeys.advanceDeductions.map(k => `Advance: ${k}`),
-            ...dynamicKeys.taxDeductions.map(k => `Tax: ${k}`),
-            ...dynamicKeys.outstandingDeductions.map(k => `Outstanding: ${k}`),
-            ...dynamicKeys.arrearsOwed.map(k => `Owed: ${k}`),
-            ...dynamicKeys.outstandingDeductionsCurrentMonth.map(k => `Carried: ${k.replace(/^Outstanding /, '')}`),
-            'Gross Salary',
-            'Total Income',
-            'Total Deductions (incl. attendance)',
-            'Total',
-            'Net Salary',
-            'Is Paid',
-            'Payment Date',
-            'Remarks'
+        // The sheet's own layout (see CATEGORY_LABELS): benefits, Monthly Salary, attendance,
+        // the Absent/Late Deduction block, Gross Salary, then TDS, Mess Fooding, other
+        // deductions, Loan and Advance - each family's Carried beside its Current - Total,
+        // Net Payable and Remarks. The balances follow.
+        const carried = (r, family) => Object.values(r.carried_by_family?.[family] || {})
+            .reduce((sum, v) => sum + num(v), 0);
+        const messKeys = (dynamicKeys.regularDeductions || []).filter(isMessFooding);
+        const otherKeys = (dynamicKeys.regularDeductions || []).filter((k) => !isMessFooding(k));
+        const carriedFamilies = new Set(dynamicKeys.carriedFamilies || []);
+        const spec = [
+            ['Employee ID', (r) => r.employee_id_display || r.employee || '—'],
+            ['Employee Name', (r) => r.employee_name || '—'],
+            ['Department', (r) => r.employee_department || '—'],
+            ['Designation', (r) => r.employee_designation || '—'],
+            ['Salary Location', (r) => r.employee_payroll_location || '—'],
+            ['Joining Date', (r) => r.employee_joining_date || '—'],
+            ...dynamicKeys.allowances.map(k => [`Benefit: ${k}`, (r) => num(r.allowances?.[k])]),
+            ...dynamicKeys.overtime.map(k => [`Benefit: ${k} (OT)`, (r) => num(r.overtime?.[k])]),
+            ...dynamicKeys.bonuses.map(k => [`Benefit: ${k} (Bonus)`, (r) => num(r.bonuses?.[k])]),
+            ['Total Benefits', (r) => num(r.total_allowances)],
+            ['Monthly Salary', (r) => num(r.base_salary)],
+            ['Total Days', (r) => r.total_days_in_the_month ?? 0],
+            ['Work Days', (r) => r.total_working_days ?? 0],
+            ['Unrecorded Days', (r) => r.days_unrecorded ?? 0],
+            ['Present', (r) => r.days_present ?? 0],
+            ['Half Day', (r) => r.days_half_day ?? 0],
+            ['Absent Days', (r) => r.days_absent ?? 0],
+            ['Late Days', (r) => r.days_late ?? 0],
+            ['On Leave', (r) => r.days_on_leave ?? 0],
+            ['Holidays', (r) => (r.weekly_holidays ?? 0) + (r.special_holidays ?? 0)],
+            ['Unpaid Days', (r) => r.unpaid_days ?? 0],
+            ...dynamicKeys.attendanceDeductions.map(k => [`Absent/Late Deduction: ${k}`,
+                (r) => num(r.attendance_deductions?.[k]) || num(r.unpaid_attendance?.[k])]),
+            ['Gross Salary', (r) => num(r.total_income)],
+            ...(carriedFamilies.has('ATTENDANCE') ? [['Attendance: Carried', (r) => carried(r, 'ATTENDANCE')]] : []),
+            ['TDS: Carried', (r) => carried(r, 'TAX')],
+            ['TDS: Current', (r) => sumValues(r.tax_deductions)],
+            ['Mess Fooding: Carried', (r) => carried(r, 'MESS')],
+            ['Mess Fooding: Current', (r) => messKeys.reduce((s, k) => s + num(r.regular_deductions?.[k]), 0)],
+            ...(carriedFamilies.has('OTHER_REGULAR') ? [['Other Deductions: Carried', (r) => carried(r, 'OTHER_REGULAR')]] : []),
+            ...otherKeys.map(k => [`Other Deductions: ${k}`, (r) => num(r.regular_deductions?.[k])]),
+            ['Loan: Carried', (r) => carried(r, 'LOAN')],
+            ...dynamicKeys.loanDeductions.map(k => [`Loan: Current — ${k}`, (r) => num(r.loan_deductions?.[k])]),
+            ['Advance: Carried', (r) => carried(r, 'ADVANCE')],
+            ['Advance: Current', (r) => sumValues(r.advance_deductions)],
+            ...(carriedFamilies.has('UNCLASSIFIED') ? [['Other Arrears: Carried', (r) => carried(r, 'UNCLASSIFIED')]] : []),
+            ['Total', (r) => num(r.total)],
+            ['Net Payable', (r) => num(r.net_salary)],
+            ['Remarks', (r) => r.remarks || '—'],
+            ...dynamicKeys.outstandingDeductionsCurrentMonth.map(k => [`Carried to Next Period: ${k.replace(/^Outstanding /, '')}`,
+                (r) => num(carriedToNextPeriod(r)[k])]),
+            ...dynamicKeys.arrearsOwed.map(k => [`Owed Coming In: ${k.replace(/^Outstanding /, '')}`,
+                (r) => num(r.arrears_owed_at_period_start?.[k])]),
+            ['Is Paid', (r) => (r.is_paid ? 'Yes' : 'No')],
+            ['Payment Date', (r) => r.payment_date || '—'],
         ];
-
-        const rows = filteredRecords.map((r) => [
-            r.employee_id_display || r.employee || '—',
-            r.employee_name || '—',
-            r.employee_department || '—',
-            r.employee_designation || '—',
-            r.employee_payroll_location || '—',
-            r.employee_joining_date || '—',
-            parseFloat(r.base_salary) || 0,
-            r.total_days_in_the_month ?? 0,
-            r.days_worked ?? 0,
-            r.days_present ?? 0,
-            r.days_absent ?? 0,
-            r.days_late ?? 0,
-            r.days_half_day ?? 0,
-            r.days_on_leave ?? 0,
-            r.weekly_holidays ?? 0,
-            r.special_holidays ?? 0,
-            r.unpaid_days ?? 0,
-            ...dynamicKeys.allowances.map(k => parseFloat(r.allowances?.[k]) || 0),
-            ...dynamicKeys.overtime.map(k => parseFloat(r.overtime?.[k]) || 0),
-            ...dynamicKeys.bonuses.map(k => parseFloat(r.bonuses?.[k]) || 0),
-            ...dynamicKeys.attendanceDeductions.map(k => parseFloat(r.attendance_deductions?.[k]) || 0),
-            ...dynamicKeys.loanDeductions.map(k => parseFloat(r.loan_deductions?.[k]) || 0),
-            ...dynamicKeys.advanceDeductions.map(k => parseFloat(r.advance_deductions?.[k]) || 0),
-            ...dynamicKeys.taxDeductions.map(k => parseFloat(r.tax_deductions?.[k]) || 0),
-            // The 'Outstanding: ...' headers come from `outstanding_deductions`, whose keys
-            // are 'Paid Outstanding X'. Reading them out of the carried-forward blob, keyed
-            // 'Outstanding X', matched nothing and exported a column of zeros. Each blob is
-            // now read with the keys it is actually keyed by.
-            ...dynamicKeys.outstandingDeductions.map(k => parseFloat(r.outstanding_deductions?.[k]) || 0),
-            ...dynamicKeys.arrearsOwed.map(k => parseFloat(r.arrears_owed_at_period_start?.[k]) || 0),
-            ...dynamicKeys.outstandingDeductionsCurrentMonth.map(k => parseFloat(carriedToNextPeriod(r)[k]) || 0),
-            parseFloat(r.gross_salary) || 0,
-            parseFloat(r.total_income) || 0,
-            parseFloat(r.total_deductions) || 0,
-            parseFloat(r.total) || 0,
-            parseFloat(r.net_salary) || 0,
-            r.is_paid ? 'Yes' : 'No',
-            r.payment_date || '—',
-            r.remarks || '—'
-        ]);
+        const headers = spec.map(([header]) => header);
+        const rows = filteredRecords.map((r) => spec.map(([, read]) => read(r)));
 
         const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
         const workbook = XLSX.utils.book_new();
@@ -2046,6 +2160,12 @@ const PayrollRunRecordsPage = () => {
                         background-color: #f0fdf4 !important; /* Soft Green */
                         color: #047857 !important;
                     }
+                    .excel-table th.hdr-ded_attendance,
+                    .excel-table th.hdr-ded_tax,
+                    .excel-table th.hdr-ded_mess,
+                    .excel-table th.hdr-ded_loan,
+                    .excel-table th.hdr-ded_advance,
+                    .excel-table th.hdr-ded_unclassified,
                     .excel-table th.hdr-attendance_deductions, 
                     .excel-table th.hdr-other_deductions, 
                     .excel-table th.hdr-total_deductions {
@@ -2606,6 +2726,12 @@ const PayrollRunRecordsPage = () => {
                         background-color: #064e3b !important;
                         color: #34d399 !important;
                     }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-ded_attendance,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-ded_tax,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-ded_mess,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-ded_loan,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-ded_advance,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-ded_unclassified,
                     html[data-bs-theme='dark'] .excel-table th.hdr-attendance_deductions, 
                     html[data-bs-theme='dark'] .excel-table th.hdr-other_deductions, 
                     html[data-bs-theme='dark'] .excel-table th.hdr-total_deductions {

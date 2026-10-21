@@ -9,7 +9,9 @@ export const buildDynamicKeys = (records) => {
     const allowanceKeys = new Set();
     const overtimeKeys = new Set();
     const bonusKeys = new Set();
-    const attendanceDeductionKeys = new Set(['Absent Deduction', 'Late Deduction']);
+    // Absent, Late and Unrecorded always have a column: the sheet's Absent/Late Deduction
+    // block shows all three whether or not anybody on this run was charged for them.
+    const attendanceDeductionKeys = new Set(['Absent Deduction', 'Late Deduction', 'Unrecorded Deduction']);
     const taxKeys = new Set();
     const loanKeys = new Set();
     const advanceKeys = new Set();
@@ -19,6 +21,9 @@ export const buildDynamicKeys = (records) => {
     const regularDeductionKeys = new Set();
     const outstandingDeductionKeys = new Set();
     const arrearsOwedKeys = new Set();
+    // Families with an amount collected from earlier payrolls on some row, so the optional
+    // Carried columns (attendance, other deductions, unclassified) appear only when used.
+    const carriedFamilies = new Set();
 
     records.forEach(r => {
         Object.keys(r.allowances || {}).forEach(k => allowanceKeys.add(k));
@@ -46,6 +51,9 @@ export const buildDynamicKeys = (records) => {
         Object.keys(r.original_regular_deductions || {}).forEach(k => regularDeductionKeys.add(k));
         Object.keys(r.outstanding_deductions || {}).forEach(k => outstandingDeductionKeys.add(k));
         Object.keys(r.arrears_owed_at_period_start || {}).forEach(k => arrearsOwedKeys.add(k));
+        Object.entries(r.carried_by_family || {}).forEach(([family, keys]) => {
+            if (Object.values(keys || {}).some(v => (parseFloat(v) || 0) > 0)) carriedFamilies.add(family);
+        });
     });
 
     // The deduction columns are ordered by what the backend reports, not by the order
@@ -63,7 +71,7 @@ export const buildDynamicKeys = (records) => {
         // items rank only the penalties, so the unpaid days need the explicit lead.
         attendanceDeductions: orderWithinFamily(
             Array.from(attendanceDeductionKeys),
-            [...new Set(['Unpaid Days (Not Employed)', 'Absent Deduction', 'Late Deduction',
+            [...new Set(['Unpaid Days (Not Employed)', 'Absent Deduction', 'Late Deduction', 'Unrecorded Deduction',
                 ...(order.attendance_deductions || [])])],
         ),
         taxDeductions: orderWithinFamily(Array.from(taxKeys), order.tax_deductions),
@@ -76,6 +84,7 @@ export const buildDynamicKeys = (records) => {
         outstandingDeductions: orderWithinFamily(Array.from(outstandingDeductionKeys), order.outstanding_deductions),
         // Same keys the carried-forward columns use, so they order the same way:
         // "Outstanding X" belongs beside wherever X sits in the deduction order.
-        arrearsOwed: orderCarriedForward(Array.from(arrearsOwedKeys), order)
+        arrearsOwed: orderCarriedForward(Array.from(arrearsOwedKeys), order),
+        carriedFamilies: Array.from(carriedFamilies)
     };
 };

@@ -238,6 +238,13 @@ export const payrollRunApi = {
      * Also reports a failed posting. The accrual runs in a background task, so without this
      * a run could sit approved-but-unposted with nothing on screen to say so.
      */
+    /** Which of this run's employees (leavers included) ERP cannot charge to a cost centre. */
+    getCostCenterCoverage: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/cost-center-coverage/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
     getErpVouchers: async (id) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/erp-vouchers/`;
         const response = await fetch(url, { headers: getHeaders() });
@@ -296,7 +303,7 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
-    fetchEmployeesDueLoan: async (companyId) => {
+    fetchEmployeesDueLoan: async (companyId, payrollRunId) => {
         if (!companyId) {
             throw new Error('company_id is required');
         }

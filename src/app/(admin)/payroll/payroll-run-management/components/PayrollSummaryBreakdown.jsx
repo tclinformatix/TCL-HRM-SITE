@@ -129,7 +129,7 @@ export const PayrollSummaryBreakdown = ({ breakdown, formatCurrency, scopeLabel 
 
                 <div className="d-flex flex-wrap gap-4 border-top pt-3 mt-1">
                     <div>
-                        <div className="text-muted fs-11">Total Income</div>
+                        <div className="text-muted fs-11">Gross Salary</div>
                         <div className="fw-bold font-monospace fs-13">{formatCurrency(totalIncome)}</div>
                     </div>
                     <div>
@@ -143,7 +143,7 @@ export const PayrollSummaryBreakdown = ({ breakdown, formatCurrency, scopeLabel 
                         </div>
                     </div>
                     <div>
-                        <div className="text-muted fs-11">Net Wages</div>
+                        <div className="text-muted fs-11">Net Payable</div>
                         <div className="fw-bold font-monospace fs-13 text-success">
                             {formatCurrency(netWages)}
                         </div>
