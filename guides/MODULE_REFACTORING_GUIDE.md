@@ -69,10 +69,8 @@ src/app/(admin)/<category>/<module-name>/
 ├── config/
 │   ├── module.config.js                 # Endpoints, permissions, filterKeys, actions
 │   ├── detail.config.js                 # Details header, summary stats, grid sections
-│   └── form.config.js                   # Zod schema, form sections, options resolvers
-├── schemas/                             # (Optional) Dedicated Zod schemas if complex
-│   └── <name>Schema.js
-├── modals/                              # (Optional) Only if custom layout/live calculations needed
+│   └── form.config.js                   # Zod schema & sections (or Lean schema-only for Mode B)
+├── modals/                              # (Optional) Only if custom layout/live calculations needed (Mode B)
 │   ├── Create<Name>Modal.jsx            # Built with CrudModal + @/core RHF suite
 │   └── Edit<Name>Modal.jsx
 ├── utils/
@@ -453,6 +451,11 @@ export default function CreateSalaryGradeModal({ isOpen, onClose, onSubmit, isSu
 }
 ```
 
+> [!IMPORTANT]
+> **Lean `form.config.js` Rule for Mode B Modules:**
+> Even when a module requires custom modals (Mode B), **always place the Zod validation schemas in `config/form.config.js`** instead of creating a separate `schemas/` folder. This preserves the universal **3-Config Standard** (`module.config.js`, `detail.config.js`, `form.config.js`) across every module in the application.
+> However, because the custom modal JSX files own the UI layout, **do not write an unused `sections: [...]` layout array** in `form.config.js`. Keep it **Lean** containing only the Zod schemas and default-exporting the primary schema.
+
 ---
 
 ## 6. The 3-Config Standard Specification
@@ -541,7 +544,10 @@ export default salaryGradeDetailConfig;
 ```
 
 ### 6.3 `config/form.config.js`
-Specifies the Zod validation schemas and form sections layout:
+Specifies the Zod validation schemas and (for Mode A) the form layout configuration.
+
+#### Mode A: Full Declarative (Standard Modules)
+Used when `CrudFormModal` renders the form without custom JSX files:
 
 ```javascript
 import { z } from 'zod';
@@ -573,6 +579,25 @@ export const salaryGradeFormConfig = {
 };
 
 export default salaryGradeFormConfig;
+```
+
+#### Mode B: Lean Schemas-Only (Modules with Custom Modals)
+When a module requires dedicated modal components in `modals/` (due to live math, async context cards, or multi-item pickers), `config/form.config.js` serves as the single source of truth for Zod schemas. Omit the unused `sections: [...]` layout array:
+
+```javascript
+import { z } from 'zod';
+
+export const salaryGradeSchema = z.object({
+  name: z.string().min(1, 'Name is required.'),
+  min_salary: z.coerce.number().min(0, 'Min salary must be positive.'),
+  max_salary: z.coerce.number().min(1, 'Max salary must be greater than zero.'),
+});
+
+export const editSalaryGradeSchema = salaryGradeSchema.extend({
+  // Override or add edit-specific constraints if needed
+});
+
+export default salaryGradeSchema;
 ```
 
 ---

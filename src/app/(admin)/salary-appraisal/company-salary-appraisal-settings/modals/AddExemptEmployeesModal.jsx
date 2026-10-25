@@ -23,16 +23,12 @@ export default function AddExemptEmployeesModal({
   const newSkipEmployees = watch('new_skip_employees') || [];
 
   const companyId = useMemo(() => {
-    return record?.company || record?.company_details?.id || record?.company_id || '';
+    return record?.company || record?.company_id || '';
   }, [record]);
 
   const companyName = useMemo(() => {
-    return (
-      record?.company_details?.name ||
-      record?.company_name ||
-      `Company #${companyId}`
-    );
-  }, [record, companyId]);
+    return record?.company_details?.name || record?.company_name || '';
+  }, [record]);
 
   const currentExemptIds = useMemo(() => {
     return Array.isArray(record?.skip_employees)

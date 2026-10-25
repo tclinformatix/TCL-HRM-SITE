@@ -16,7 +16,7 @@ import {
 import {
   salaryAppraisalSettingsSchema,
   editSalaryAppraisalSettingsSchema,
-} from '../schemas/salaryAppraisalSettingsSchema';
+} from '../config/form.config';
 import { detailConfig } from '../config/detail.config';
 
 describe('Company Salary Appraisal Settings Module (Refactored)', () => {
@@ -26,6 +26,14 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
 
   // 1. Generalized Module Config Contract Test
   testModuleConfig(COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG);
+
+  describe('Module Configuration Constraints', () => {
+    it('declares emptyText matching model conventions', () => {
+      expect(COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.emptyText).toBe(
+        'No salary appraisal settings found.'
+      );
+    });
+  });
 
   // 2. Generalized API Contract Test
   testCrudApi(companySalaryAppraisalSettingsApi, {

@@ -11,7 +11,7 @@ import {
   RHFCompanyField,
   zodResolver,
 } from '@/core';
-import { editSalaryAppraisalSettingsSchema } from '../schemas/salaryAppraisalSettingsSchema';
+import { editSalaryAppraisalSettingsSchema } from '../config/form.config';
 import {
   companySalaryAppraisalSettingsApi,
   MONTH_OPTIONS,
@@ -37,7 +37,7 @@ export default function EditSalaryAppraisalSettingsModal({
   const { reset } = form;
 
   const companyId = useMemo(() => {
-    return record?.company || record?.company_details?.id || record?.company_id || '';
+    return record?.company || record?.company_id || '';
   }, [record]);
 
   useEffect(() => {

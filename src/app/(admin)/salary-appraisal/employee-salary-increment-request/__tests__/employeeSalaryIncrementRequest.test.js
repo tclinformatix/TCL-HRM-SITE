@@ -322,9 +322,8 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
   // 7. Table Configuration Verification
   describe('useEmployeeSalaryIncrementRequestTableConfig', () => {
     it('defines columns matching fetch response schema', () => {
-      const { columns, actions } = buildEmployeeSalaryIncrementRequestTableConfig();
+      const { columns } = buildEmployeeSalaryIncrementRequestTableConfig();
 
-      expect(actions).toEqual(['view', 'history']);
       const columnKeys = columns.map((c) => c.key);
       expect(columnKeys).toContain('employee');
       expect(columnKeys).toContain('current_salary');

@@ -23,6 +23,7 @@ export const COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG = defineModuleConfig(
       param: 'search',
       placeholder: 'Search by company name...',
     },
+    emptyText: 'No salary appraisal settings found.',
   }
 );
 

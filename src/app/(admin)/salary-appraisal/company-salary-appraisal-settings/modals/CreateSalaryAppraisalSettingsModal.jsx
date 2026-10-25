@@ -12,7 +12,7 @@ import {
   RHFCompanyField,
   zodResolver,
 } from '@/core';
-import { salaryAppraisalSettingsSchema } from '../schemas/salaryAppraisalSettingsSchema';
+import { salaryAppraisalSettingsSchema } from '../config/form.config';
 import {
   companySalaryAppraisalSettingsApi,
   MONTH_OPTIONS,

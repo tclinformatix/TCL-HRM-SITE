@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { StatusBadge, formatDateText, formatCurrency } from '@/core';
-import { EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG } from '../config/module.config';
 
 /**
  * Pure column definition builder for Employee Salary Increment Requests.
@@ -123,9 +122,7 @@ export const buildEmployeeSalaryIncrementRequestTableConfig = () => {
         },
     ];
 
-    const actions = EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.listActions;
-
-    return { columns, actions };
+    return { columns };
 };
 
 /**

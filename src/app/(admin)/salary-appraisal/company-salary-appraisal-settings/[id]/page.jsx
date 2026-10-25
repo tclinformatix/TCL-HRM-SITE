@@ -55,7 +55,7 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
       addEmployeesModal.hide();
       await reload();
     } catch (err) {
-      showToast(err.message || 'Failed to add exempt employees.', 'danger');
+      showToast(err?.detail || err?.message || err?.msg || 'Failed to add exempt employees.', 'danger');
     } finally {
       setSubmittingExemption(false);
     }
@@ -94,7 +94,7 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
       if (clearBulkSelectionFn) clearBulkSelectionFn();
       await reload();
     } catch (err) {
-      showToast(err.message || 'Failed to remove exemption.', 'danger');
+      showToast(err?.detail || err?.message || err?.msg || 'Failed to remove exemption.', 'danger');
     } finally {
       setSubmittingExemption(false);
     }

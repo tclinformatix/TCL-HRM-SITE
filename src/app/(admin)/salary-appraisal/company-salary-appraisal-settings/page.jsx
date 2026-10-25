@@ -16,7 +16,6 @@ export default function CompanySalaryAppraisalSettingsPage() {
 
   return (
     <CrudListPage
-      config={COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG}
       crud={crud}
       columns={columns}
       CreateModal={CreateSalaryAppraisalSettingsModal}
