@@ -54,7 +54,7 @@ const validateInvestmentDates = (data, ctx) => {
 };
 
 /**
- * Zod validation schema for Creating an Employee Investment
+ * Zod validation schema for Creating an Employee Investment (Mode B: Lean Schema-Only)
  */
 export const employeeInvestmentSchema = z
   .object({

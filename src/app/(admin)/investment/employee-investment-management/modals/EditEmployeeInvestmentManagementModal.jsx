@@ -3,7 +3,6 @@
 import React, { useMemo, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -14,13 +13,14 @@ import {
   RHFTextarea,
   RHFDatePicker,
   RHFFileInput,
+  DocumentDownloadButton,
   showToast,
+  applyServerErrors,
+  zodResolver,
 } from '@/core';
-import DocumentDownloadButton from '@/components/ui/DocumentDownloadButton';
 import { employeeInvestmentManagementApi } from '../utils/employeeInvestmentManagementApi';
-import { editEmployeeInvestmentSchema } from '../schemas/employeeInvestmentSchema';
+import { editEmployeeInvestmentSchema } from '../config/form.config';
 import { EMPLOYEE_INVESTMENT_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
 
 export default function EditEmployeeInvestmentManagementModal({
   show,
@@ -51,7 +51,7 @@ export default function EditEmployeeInvestmentManagementModal({
     defaultValues,
   });
 
-  const { setValue, reset, setError } = form;
+  const { reset, setError } = form;
 
   useEffect(() => {
     if (show && record) {
@@ -79,7 +79,10 @@ export default function EditEmployeeInvestmentManagementModal({
     onError: (err) => {
       const fieldErrorsApplied = applyServerErrors(err, setError);
       if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to update investment record.', 'danger');
+        showToast(
+          err?.response?.data?.detail || err?.response?.data?.message || err?.message || 'Failed to update investment record.',
+          'danger'
+        );
       }
     },
   });
@@ -109,8 +112,8 @@ export default function EditEmployeeInvestmentManagementModal({
   };
 
   const employee = record?.employee_details || {};
-  const fullName = employee?.employee_full_name || employee?.name || 'Employee';
-  const employeeId = employee?.employee_id || '';
+  const fullName = employee.employee_full_name || employee.name || 'Employee';
+  const employeeId = employee.employee_id;
   const isSubmitting = mutation.isPending || parentSubmitting;
 
   return (
@@ -135,7 +138,7 @@ export default function EditEmployeeInvestmentManagementModal({
                 <span className="text-muted fs-11 font-monospace">ID: {employeeId}</span>
               )}
             </div>
-            <StatusBadge value={record?.declaration_status_display || record?.declaration_status || record?.status} />
+            <StatusBadge value={record?.declaration_status_display || record?.status_display} />
           </div>
         </Col>
 
@@ -207,7 +210,7 @@ export default function EditEmployeeInvestmentManagementModal({
               <label className="form-label fs-13 fw-semibold d-block">Current Document</label>
               <DocumentDownloadButton
                 fileUrl={record.investment_document}
-                fileName={`current_doc_${employeeId || 'emp'}_${record?.id || 'file'}`}
+                fileName={`investment_doc_${employeeId || 'doc'}_${record?.id || 'file'}`}
                 label="Download Current Document"
               />
             </div>

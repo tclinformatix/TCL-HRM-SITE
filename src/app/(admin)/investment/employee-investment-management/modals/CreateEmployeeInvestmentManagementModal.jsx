@@ -3,22 +3,23 @@
 import React, { useMemo, useEffect, useState } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDropdown,
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
   RHFFileInput,
   showToast,
+  applyServerErrors,
+  zodResolver,
 } from '@/core';
 import { employeeInvestmentManagementApi } from '../utils/employeeInvestmentManagementApi';
-import { employeeInvestmentSchema } from '../schemas/employeeInvestmentSchema';
+import { employeeInvestmentSchema } from '../config/form.config';
 import { EMPLOYEE_INVESTMENT_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
 
 export default function CreateEmployeeInvestmentManagementModal({
   show,
@@ -41,6 +42,7 @@ export default function CreateEmployeeInvestmentManagementModal({
 
   const defaultValues = useMemo(
     () => ({
+      company: companyId || '',
       employee: '',
       fiscal_year: String(new Date().getFullYear()),
       investment_type: '',
@@ -50,7 +52,7 @@ export default function CreateEmployeeInvestmentManagementModal({
       investment_description: '',
       investment_document: null,
     }),
-    []
+    [companyId]
   );
 
   const form = useForm({
@@ -62,10 +64,10 @@ export default function CreateEmployeeInvestmentManagementModal({
 
   useEffect(() => {
     if (show) {
-      setSelectedCompany(companyId || preselectedCompany || '');
+      setSelectedCompany(companyId || '');
       reset(defaultValues);
     }
-  }, [show, companyId, preselectedCompany, reset, defaultValues]);
+  }, [show, companyId, reset, defaultValues]);
 
   const mutation = useMutation({
     mutationFn: (formData) => employeeInvestmentManagementApi.create(formData),
@@ -78,7 +80,10 @@ export default function CreateEmployeeInvestmentManagementModal({
     onError: (err) => {
       const fieldErrorsApplied = applyServerErrors(err, setError);
       if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to create employee investment.', 'danger');
+        showToast(
+          err?.response?.data?.detail || err?.response?.data?.message || err?.message || 'Failed to create employee investment.',
+          'danger'
+        );
       }
     },
   });
@@ -123,14 +128,11 @@ export default function CreateEmployeeInvestmentManagementModal({
       submitLabel="Save Investment"
     >
       <Row className="g-3">
-        {/* Company Selector */}
+        {/* Universal Company Field */}
         <Col md={12}>
-          <RHFDropdown
+          <RHFCompanyField
             name="company"
-            type="company"
-            label="Company"
-            placeholder="Select Company"
-            value={activeCompany}
+            utilsApi={employeeInvestmentManagementApi.getUtils}
             onValueChange={(newCompany) => {
               setSelectedCompany(newCompany);
               setValue('employee', '');

@@ -13,7 +13,7 @@ export const normalizeInvestmentRecord = (item) => {
     item.status = item.declaration_status;
   }
   if (!item.status_display) {
-    item.status_display = item.declaration_status_display || item.declaration_status || item.status;
+    item.status_display = item.declaration_status_display || item.declaration_status;
   }
   return item;
 };

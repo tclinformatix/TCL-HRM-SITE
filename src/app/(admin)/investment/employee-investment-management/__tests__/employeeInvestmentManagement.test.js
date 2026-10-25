@@ -17,8 +17,7 @@ import {
 import {
   employeeInvestmentSchema,
   editEmployeeInvestmentSchema,
-} from '../schemas/employeeInvestmentSchema';
-import { useEmployeeInvestmentManagementDetailsConfig } from '../hooks/useEmployeeInvestmentManagementDetailsConfig';
+} from '../config/form.config';
 import { useEmployeeInvestmentManagementTableConfig } from '../hooks/useEmployeeInvestmentManagementTableConfig';
 
 describe('Employee Investment Management Module (Core Architecture)', () => {
@@ -37,13 +36,21 @@ describe('Employee Investment Management Module (Core Architecture)', () => {
       expect(EMPLOYEE_INVESTMENT_CONFIG.listActions).toContain('history');
     });
 
-    it('declares filters and search config', () => {
+    it('declares detailsActions for workflow and audit', () => {
+      expect(EMPLOYEE_INVESTMENT_CONFIG.detailsActions).toContain('edit');
+      expect(EMPLOYEE_INVESTMENT_CONFIG.detailsActions).toContain('submit');
+      expect(EMPLOYEE_INVESTMENT_CONFIG.detailsActions).toContain('cancel');
+      expect(EMPLOYEE_INVESTMENT_CONFIG.detailsActions).toContain('history');
+    });
+
+    it('declares filters, search, and emptyText config', () => {
       expect(EMPLOYEE_INVESTMENT_CONFIG.filterKeys).toEqual([
         'employee',
         'fiscal_year',
         'declaration_status',
       ]);
       expect(EMPLOYEE_INVESTMENT_CONFIG.search.placeholder).toBe('Search by employee name or ID...');
+      expect(EMPLOYEE_INVESTMENT_CONFIG.emptyText).toBe('No investment declarations found.');
     });
   });
 
@@ -165,6 +172,13 @@ describe('Employee Investment Management Module (Core Architecture)', () => {
     it('resolves status and status_display correctly', () => {
       expect(EMPLOYEE_INVESTMENT_DETAIL_CONFIG.status(mockRecord)).toBe('Draft');
       expect(EMPLOYEE_INVESTMENT_DETAIL_CONFIG.status_display(mockRecord)).toBe('Draft');
+    });
+
+    it('declares 4 summary stats cards', () => {
+      expect(EMPLOYEE_INVESTMENT_DETAIL_CONFIG.stats).toBeDefined();
+      expect(EMPLOYEE_INVESTMENT_DETAIL_CONFIG.stats).toHaveLength(4);
+      expect(EMPLOYEE_INVESTMENT_DETAIL_CONFIG.stats[0].label).toBe('Investment Amount');
+      expect(EMPLOYEE_INVESTMENT_DETAIL_CONFIG.stats[1].label).toBe('Fiscal Year');
     });
 
     it('builds canonical 3 sections with correct field mappings', () => {

@@ -1,19 +1,23 @@
-import { DETAILS_ACTIONS } from '@/core';
-import formatDateText from '@/utils/formatDateText';
+import {
+  DETAILS_ACTIONS,
+  formatCurrency,
+  formatDateText,
+  StatusBadge,
+} from '@/core';
 
-const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
+const { EDIT, SUBMIT, CANCEL, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
 
 /**
  * Pure function to build employee investment details section configurations from record data.
- * Can be called standalone or inside the React hook / detailConfig.
+ * Can be called standalone or inside detailConfig.
  *
  * @param {object} details - Investment record details
  * @returns {Array} List of section configurations for DetailsGrid
  */
 export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
   const employee = details?.employee_details || {};
-  const fullName = employee?.employee_full_name || employee?.name || '—';
-  const employeeId = employee?.employee_id || '';
+  const fullName = employee.employee_full_name || employee.name;
+  const employeeId = employee.employee_id;
 
   const sections = [
     // 1. Employee Profile Summary Card
@@ -27,21 +31,21 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
         { label: 'Employee ID', value: employeeId, type: 'code' },
         {
           label: 'Department',
-          value: employee?.employee_department_name || employee?.department || '—',
+          value: employee.employee_department_name,
         },
         {
           label: 'Designation',
-          value: employee?.employee_designation_name || employee?.designation || '—',
+          value: employee.employee_designation_name,
         },
         {
           label: 'Employment Status',
-          value: employee?.employee_status || 'Active',
+          value: employee.employee_status,
           type: 'badge',
           badgeBg: 'info',
         },
         {
           label: 'Declaration Origin',
-          value: details?.created_by_hr ? 'Declared by HR' : 'Employee Self-Service',
+          value: details.created_by_hr ? 'Declared by HR' : 'Employee Self-Service',
         },
       ],
     },
@@ -55,29 +59,29 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
       fields: [
         {
           label: 'Declaration Status',
-          value: details?.declaration_status_display || details?.declaration_status || details?.status,
+          value: details.declaration_status_display || details.status_display,
           type: 'status',
         },
         {
           label: 'Investment Type',
-          value: details?.investment_type_display || details?.investment_type || '—',
+          value: details.investment_type_display,
         },
         {
           label: 'Fiscal Year',
-          value: details?.fiscal_year || '—',
+          value: details.fiscal_year,
           type: 'code',
         },
         {
           label: 'Investment Amount',
-          value: details?.investment_amount,
+          value: details.investment_amount,
           type: 'currency',
         },
         {
           label: 'Investment Date',
-          value: details?.investment_date,
+          value: details.investment_date,
           type: 'date',
         },
-        ...(details?.maturity_date
+        ...(details.maturity_date
           ? [
               {
                 label: 'Maturity Date',
@@ -88,28 +92,28 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
           : []),
         {
           label: 'Declaration Date',
-          value: details?.declaration_date,
+          value: details.declaration_date,
           type: 'date',
         },
         {
           label: 'Days to Maturity',
           value:
-            details?.days_to_maturity !== null && details?.days_to_maturity !== undefined
+            details.days_to_maturity !== null && details.days_to_maturity !== undefined
               ? `${details.days_to_maturity} Days`
               : null,
           type: 'code',
         },
         {
           label: 'Maturity Status',
-          value: details?.is_matured ? 'Matured' : 'Active',
+          value: details.is_matured ? 'Matured' : 'Active',
           type: 'badge',
-          badgeBg: details?.is_matured ? 'success' : 'primary',
+          badgeBg: details.is_matured ? 'success' : 'primary',
         },
       ],
     },
   ];
 
-  if (details?.investment_description || details?.investment_document) {
+  if (details.investment_description || details.investment_document) {
     sections.push({
       title: 'Statement & Supporting Documentation',
       titleIcon: 'solar:document-text-broken',
@@ -118,9 +122,9 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
       fields: [
         {
           label: 'Investment Description',
-          value: details?.investment_description,
+          value: details.investment_description,
           type: 'textBlock',
-          hidden: !details?.investment_description,
+          hidden: !details.investment_description,
           xl: 12,
           lg: 12,
           md: 12,
@@ -128,11 +132,11 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
         },
         {
           label: 'Supporting Document',
-          value: details?.investment_document,
+          value: details.investment_document,
           type: 'download',
-          fileName: `investment_doc_${employeeId || 'emp'}_${details?.fiscal_year || 'year'}_${details?.id || 'file'}.pdf`,
+          fileName: `investment_doc_${employeeId || 'doc'}_${details.fiscal_year || 'year'}_${details.id || 'file'}.pdf`,
           buttonLabel: 'Download Supporting Document',
-          hidden: !details?.investment_document,
+          hidden: !details.investment_document,
           xl: 12,
           lg: 12,
           md: 12,
@@ -150,7 +154,7 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
  */
 export const EMPLOYEE_INVESTMENT_DETAIL_CONFIG = {
   // Declarative actions enabled for details view
-  actions: [EDIT, SUBMIT, CANCEL, HISTORY],
+  actions: [EDIT, SUBMIT, CANCEL, DETAIL_HISTORY],
 
   // Direct Title resolver
   title: (record) => {
@@ -161,14 +165,50 @@ export const EMPLOYEE_INVESTMENT_DETAIL_CONFIG = {
 
   // Direct Subtitle resolver
   subtitle: (record) => {
-    const year = record?.fiscal_year || '—';
-    const date = record?.declaration_date ? formatDateText(record.declaration_date) : '—';
-    return `Fiscal Year: ${year} | Declared: ${date}`;
+    const year = record?.fiscal_year;
+    const date = record?.declaration_date ? formatDateText(record.declaration_date) : null;
+    return [year ? `Fiscal Year: ${year}` : null, date ? `Declared: ${date}` : null]
+      .filter(Boolean)
+      .join(' | ');
   },
 
   // Direct Status resolver
-  status: (record) => record?.declaration_status_display || record?.declaration_status || record?.status,
-  status_display: (record) => record?.declaration_status_display || record?.declaration_status || record?.status_display,
+  status: (record) => record?.declaration_status_display || record?.status_display,
+  status_display: (record) => record?.declaration_status_display || record?.status_display,
+
+  // Summary Stat Cards
+  stats: [
+    {
+      label: 'Investment Amount',
+      icon: 'solar:wallet-money-broken',
+      value: (record) => formatCurrency(record?.investment_amount),
+      variant: 'primary',
+    },
+    {
+      label: 'Fiscal Year',
+      icon: 'solar:calendar-broken',
+      value: (record) => record?.fiscal_year,
+      variant: 'secondary',
+    },
+    {
+      label: 'Maturity Status',
+      icon: 'solar:clock-circle-broken',
+      value: (record) =>
+        record?.is_matured
+          ? 'Matured'
+          : record?.days_to_maturity !== null && record?.days_to_maturity !== undefined
+          ? `${record.days_to_maturity} Days Left`
+          : 'Active',
+      variant: (record) => (record?.is_matured ? 'success' : 'info'),
+    },
+    {
+      label: 'Declaration Status',
+      icon: 'solar:check-circle-broken',
+      render: (record) => (
+        <StatusBadge value={record?.declaration_status_display || record?.status_display} />
+      ),
+    },
+  ],
 
   // Declarative Details Sections Schema
   sections: (record) => buildEmployeeInvestmentDetailsSections(record),

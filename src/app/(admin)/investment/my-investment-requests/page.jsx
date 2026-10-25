@@ -5,7 +5,6 @@ import { MY_INVESTMENT_CONFIG } from './config/module.config';
 import { employeeInvestmentRequestApi } from './utils/employeeInvestmentRequestApi';
 import { useEmployeeInvestmentRequestTableConfig } from './hooks/useEmployeeInvestmentRequestTableConfig';
 import CreateEmployeeInvestmentRequestModal from './modals/CreateEmployeeInvestmentRequestModal';
-import EditEmployeeInvestmentRequestModal from './modals/EditEmployeeInvestmentRequestModal';
 
 /**
  * My Investment Requests List Page
@@ -31,7 +30,6 @@ export default function MyInvestmentRequestsPage() {
       crud={crud}
       columns={columns}
       CreateModal={CreateEmployeeInvestmentRequestModal}
-      EditModal={EditEmployeeInvestmentRequestModal}
     />
   );
 }
