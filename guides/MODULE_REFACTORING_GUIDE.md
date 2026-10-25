@@ -1,0 +1,854 @@
+# Enterprise Module Refactoring Master Guide (Single Source of Truth)
+
+> **MANDATE:** This document is the **sole authoritative reference** for refactoring any ERP / HRM module into the modern declarative architecture. 
+> Every developer and AI coding agent must follow only this file when modernizing modules.
+> **RULE ON GLOBAL SETUP:** If any refactoring task alters, extends, or updates any global setup (e.g. `@/core`, `featuresRegistry.js`, `dropdownRegistry.js`, `httpClient.js`, shared constants, or testing kits), **this document MUST be updated in the exact same changeset**.
+
+---
+
+## Table of Contents
+1. [Architectural Vision & The "Lego-Brick" Standard](#1-architectural-vision--the-lego-brick-standard)
+2. [Module Archetypes & Directory Conventions](#2-module-archetypes--directory-conventions)
+3. [Global Setup Architecture & Living Catalog](#3-global-setup-architecture--living-catalog)
+4. [Global Setup Synchronization & Evolution Protocol](#4-global-setup-synchronization--evolution-protocol)
+5. [The `@/core` React Hook Form (RHF) Input Suite](#5-the-core-react-hook-form-rhf-input-suite)
+6. [The 3-Config Standard Specification](#6-the-3-config-standard-specification)
+7. [The 8-Step Refactoring Implementation Playbook](#7-the-8-step-refactoring-implementation-playbook)
+8. [Universal Engines (Listing, Details, Sub-Tables, Tabs)](#8-universal-engines-listing-details-sub-tables-tabs)
+9. [Strict Safety & Contract Integrity Rules](#9-strict-safety--contract-integrity-rules)
+10. [Automated Contract Testing Suite (`__tests__/`)](#10-automated-contract-testing-suite-__tests__)
+11. [Pre-Commit Sign-Off Checklist](#11-pre-commit-sign-off-checklist)
+
+---
+
+## 1. Architectural Vision & The "Lego-Brick" Standard
+
+### The Problem
+Legacy modules in this ERP application suffered from severe boilerplate creep:
+* **1,500 – 2,500 lines per module** of manual `useState`, inline modals, ad-hoc tables, and repetitive filter markup.
+* **Fragile fallbacks:** Guessing ladders (`record?.name || record?.title || record?.label || '—'`) masking backend bugs.
+* **Redundant API files:** Disjointed endpoint definitions lacking consistent query param resolution.
+
+### The Modern Target State
+* **Under 60–120 lines total** across standard module files.
+* **Single Master Source of Truth (`@/core`):** All containers, UI primitives, hooks, formatters, and form inputs are imported directly from `@/core`.
+* **Zero Boilerplate Forms:** Standard forms are powered 100% declaratively by `config/form.config.js` via `CrudFormModal` (zero modal JSX files needed).
+* **Strict Safety Contracts:** Strict validation using Zod, zero arbitrary fallbacks, dynamic backend toast messaging, and exact backend permission flag respect.
+
+---
+
+## 2. Module Archetypes & Directory Conventions
+
+Modules fall into one of two standardized architectural archetypes:
+
+```
+                      ┌────────────────────────────────────────┐
+                      │ Does the entity require a full-page    │
+                      │ lifecycle (history, sub-tables, tabs,  │
+                      │ approval actions, audit logs)?         │
+                      └───────────────────┬────────────────────┘
+                                          │
+                         ┌────────────────┴────────────────┐
+                         │                                 │
+                      [ YES ]                           [ NO ]
+                         │                                 │
+                         ▼                                 ▼
+             ┌───────────────────────┐         ┌───────────────────────┐
+             │      Archetype A      │         │      Archetype B      │
+             │ Full Workflow Module  │         │  Master Data / Config │
+             │  (Dedicated [id] URL) │         │ (Modal-Only View)     │
+             └───────────────────────┘         └───────────────────────┘
+```
+
+### Archetype A: Full Workflow / Lifecycle Module (with Dedicated Details Page)
+Used for business entities with state machines, approval cycles, sub-tables, and multi-tab layouts (e.g., *Resignations, Terminations, Salary Increment Management, Company Appraisal Settings, Salary Advances*).
+* **Row Click Behavior:** Navigates to `/category/module-name/[id]`
+* **Directory Structure:**
+```text
+src/app/(admin)/<category>/<module-name>/
+├── config/
+│   ├── module.config.js                 # Endpoints, permissions, filterKeys, actions
+│   ├── detail.config.js                 # Details header, summary stats, grid sections
+│   └── form.config.js                   # Zod schema, form sections, options resolvers
+├── schemas/                             # (Optional) Dedicated Zod schemas if complex
+│   └── <name>Schema.js
+├── modals/                              # (Optional) Only if custom layout/live calculations needed
+│   ├── Create<Name>Modal.jsx            # Built with CrudModal + @/core RHF suite
+│   └── Edit<Name>Modal.jsx
+├── utils/
+│   └── <name>Api.js                     # REST API client via httpClient
+├── hooks/
+│   ├── use<Name>TableConfig.js          # Listing table columns, badges, row action dropdown
+│   └── use<SubTable>TableConfig.js      # (Optional) Sub-table columns for child grids
+├── tabs/                                # (Optional) Multi-tab folder convention
+│   ├── [tabKey1]/
+│   │   ├── use[TabKey1]Data.js          # Tab-specific queries/mutations
+│   │   └── [TabKey1]View.jsx            # Tab view component
+│   └── [tabKey2]/
+│       └── [TabKey2]View.jsx
+├── page.jsx                             # Listing page container (~25 lines via CrudListPage)
+├── [id]/page.jsx                        # Details page container (~30 lines via CrudDetailsPage)
+└── __tests__/
+    └── <name>.test.js                   # Contract and unit test suite
+```
+
+### Archetype B: Configuration & Master Data Module (Modal-Based Quick View)
+Used for compact master records, configuration tiers, settings, and lookups that do not require a standalone URL route (e.g., *Salary Grades, Bonus Types, Allowance Types, Deduction Types*).
+* **Row Click Behavior:** Opens detail modal or quick view in place (`isNavigation={false}`).
+* **Directory Structure (No `[id]` folder):**
+```text
+src/app/(admin)/<category>/<module-name>/
+├── config/
+│   ├── module.config.js                 # Endpoints, permissions, filterKeys
+│   ├── detail.config.js                 # Sections for detail modal
+│   └── form.config.js                   # Zod schema, sections, options resolvers
+├── utils/
+│   └── <name>Api.js                     # REST API client via httpClient
+├── hooks/
+│   └── use<Name>TableConfig.js          # Table columns, badges, row actions
+├── page.jsx                             # Listing page container (isNavigation={false})
+└── __tests__/
+    └── <name>.test.js                   # Contract and unit test suite
+```
+
+---
+
+## 3. Global Setup Architecture & Living Catalog
+
+This section indexes all foundational assets in the codebase. **Always check here before writing new utilities or components.**
+
+### 3.1 Features Registry (`src/config/featuresRegistry.js`)
+The central registry defining RBAC feature keys, routes, titles, and HRM/ERP domain groupings:
+* `FEATURE_KEYS`: Master dictionary of module identifiers (e.g. `FEATURE_KEYS.COMPANY_SALARY_APPRAISAL_SETTINGS`).
+* `defineModuleConfig(featureKey, overrides)`: Factory generating the unified configuration with inherited feature metadata.
+* `HRM_FEATURES` / `ERP_FEATURES`: Group definitions automatically tagging modules with `isHrm: true` or `isHrm: false`.
+
+### 3.2 Master Barrel Exports (`@/core`)
+All refactored code must import core elements exclusively from `@/core`:
+
+| Category | Primary Exports from `@/core` |
+|---|---|
+| **CRUD Engines** | `useCrudList`, `CrudListPage`, `CrudDetailsPage`, `CrudModal`, `CrudFormModal`, `CrudFormCard`, `FormFieldRenderer` |
+| **Sub-Tables & Tabs** | `CrudSubTable`, `useSubTableState`, `CrudTabs`, `useTabNavigation` |
+| **Form Inputs (RHF)** | `RHFTextInput`, `RHFNumberInput`, `RHFCurrencyInput`, `RHFPercentInput`, `RHFDatePicker`, `RHFTimePicker`, `RHFDropdown`, `RHFMultiSelectDropdown`, `RHFSearchableDropdown`, `RHFSwitch`, `RHFCheckbox`, `RHFCheckboxGroup`, `RHFRadioGroup`, `RHFTextarea`, `RHFFileInput` |
+| **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter` |
+| **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `IconifyIcon`, `PaginationBar` |
+| **Utilities & Toast** | `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver` |
+| **Registry & Constants**| `DROPDOWN_REGISTRY`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS` |
+
+### 3.3 Global Dropdown Registry (`src/core/config/dropdownRegistry.js`)
+Configures all standard dropdown lookups across the ERP:
+* **Static lookups:** `status`, `industry_type`, `resignation_reason`, `termination_type`, etc.
+* **Dynamic endpoints:** `company` (`/api/company/`), `employee` (`/api/employee/`), `department`, `designation`.
+* **Utility helpers:** `parseDropdownOptions(data)`, `smartHumanizeLabel(str)`, `getDropdownConfig(type)`.
+
+### 3.4 HTTP Client & Token Manager (`src/utils/httpClient.js`)
+* `http.get(url, { params })`, `http.post(url, data)`, `http.put(url, data)`, `http.patch(url, data)`, `http.delete(url)`.
+* Automatic silent JWT refresh and centralized error bubbling.
+
+### 3.5 Action Constants (`src/core/constants/index.js`)
+* `HEADER_ACTIONS`: `CREATE`, `EXPORT`, `IMPORT`, `MODEL_HISTORY`.
+* `LIST_ACTIONS`: `VIEW`, `EDIT`, `DELETE`, `HISTORY`.
+* `DETAILS_ACTIONS`: `EDIT`, `DELETE`, `SUBMIT`, `CANCEL`, `APPROVE`, `REJECT`, `REVERSE`, `HISTORY`.
+
+---
+
+## 4. Global Setup Synchronization & Evolution Protocol
+
+> **CRITICAL ARCHITECTURAL RULE:**
+> If any module refactor requires updating, expanding, or altering the global setup, **this markdown file MUST be updated in the exact same commit/PR**.
+
+### What Qualifies as a Global Setup Update?
+1. Adding a new key to `FEATURE_KEYS` in `src/config/featuresRegistry.js`.
+2. Registering a new lookup or endpoint in `src/core/config/dropdownRegistry.js`.
+3. Exporting a new component, hook, or utility through `src/core/index.js`.
+4. Adding or modifying an RHF input component in `src/core/components/form/`.
+5. Enhancing universal engine behavior (`CrudListPage`, `CrudDetailsPage`, `CrudSubTable`, `CrudTabs`).
+6. Adding or updating helper utilities in `src/utils/` or `src/core/utils/`.
+
+### The 4-Step Global Update Workflow
+Whenever a global setup change is made:
+1. **Implement & Test:** Create or modify the file under `src/core/`, `src/config/`, or `src/utils/`. Ensure unit tests exist in `src/__tests__/`.
+2. **Re-Export in Master Barrel:** If it is a reusable UI component, hook, or utility, export it in `src/core/index.js`.
+3. **Update This Guide (`guides/MODULE_REFACTORING_GUIDE.md`):**
+   * Add the new export to the table in **Section 3.2**.
+   * If a new RHF input was added, document its props and schema in **Section 5**.
+   * If a new registry entry was added, record it in **Section 3.1** or **Section 3.3**.
+4. **Verify No Regressions:** Run the test suite:
+   ```bash
+   npm run test
+   # or
+   npx vitest run src/__tests__/coreIndexExports.test.js
+   ```
+
+---
+
+## 5. The `@/core` React Hook Form (RHF) Input Suite
+
+All form inputs are controlled, accessible, and automatically wired to React Hook Form via `useFormContext()`.
+
+### Key Characteristics of All `@/core` RHF Inputs
+* **Automatic Error Handling:** Detects `error` for `name` and renders `<Form.Control.Feedback type="invalid">` with exact message from Zod or backend server errors.
+* **Standard Label & Asterisk:** `label="Name"` with `required={true}` renders `<span className="text-danger ms-1">*</span>`.
+* **Zero Boilerplate:** Works seamlessly with `FormProvider`—no manual `value`, `onChange`, or `<Controller>` required.
+
+### 5.1 Complete RHF Input Specifications
+
+#### 1. `RHFTextInput`
+Standard text, email, password, or URL input.
+```jsx
+<RHFTextInput
+  name="title"
+  label="Title"
+  placeholder="Enter title..."
+  required
+  prefixIcon="solar:tag-broken"
+  helperText="Short descriptive title"
+/>
+```
+
+#### 2. `RHFNumberInput`
+Strict numeric input handling parsing and min/max/step bounds.
+```jsx
+<RHFNumberInput
+  name="quantity"
+  label="Quantity"
+  min={1}
+  max={100}
+  step={1}
+  required
+/>
+```
+
+#### 3. `RHFCurrencyInput`
+Financial input enforcing currency symbol formatting while writing clean numbers to the form state.
+```jsx
+<RHFCurrencyInput
+  name="amount"
+  label="Basic Salary"
+  currencySymbol="৳"
+  required
+/>
+```
+
+#### 4. `RHFPercentInput`
+Percentage input with automatic `%` badge and 0–100 bounds.
+```jsx
+<RHFPercentInput
+  name="increment_percentage"
+  label="Increment Percentage"
+  min={0}
+  max={100}
+  step={0.1}
+/>
+```
+
+#### 5. `RHFDatePicker`
+Date picker wrapping Flatpickr; strictly outputs `YYYY-MM-DD`.
+```jsx
+<RHFDatePicker
+  name="effective_date"
+  label="Effective Date"
+  required
+  minDate="today"
+/>
+```
+
+#### 6. `RHFTimePicker`
+Time picker formatted as `HH:mm:ss`.
+```jsx
+<RHFTimePicker
+  name="start_time"
+  label="Start Time"
+  required
+/>
+```
+
+#### 7. `RHFDropdown`
+The master dropdown component connected to `DROPDOWN_REGISTRY`. Automatically resolves static lookups or dynamic backend `/utils/` datasets.
+* **Props:**
+  * `type`: Registry key (e.g. `'company'`, `'employee'`, `'status'`, `'resignation_reason'`).
+  * `companyId`: Current company ID for tenant-filtered dropdowns.
+  * `resetFieldsOnChange`: Array of field names to clear when this value changes (e.g. `['employee']`).
+  * `utilsApi`: Module API function returning `/utils/` payload.
+  * `onValueChange`: Optional callback `(val, opt) => ...`.
+
+```jsx
+<RHFDropdown
+  name="company"
+  type="company"
+  label="Company"
+  required
+  resetFieldsOnChange={['employee']}
+/>
+<RHFDropdown
+  name="employee"
+  type="employee"
+  label="Employee"
+  companyId={watchedCompanyId}
+  utilsApi={myModuleApi.getUtils}
+  required
+/>
+```
+
+#### 8. `RHFMultiSelectDropdown`
+Multi-select pills/badges component for selecting multiple records (e.g. exempt employees, departments).
+```jsx
+<RHFMultiSelectDropdown
+  name="exempted_employees"
+  label="Exempted Employees"
+  type="employee"
+  companyId={watchedCompanyId}
+  initialSelectedItems={record?.exempted_employees}
+  searchPlaceholder="Search employees by name or ID..."
+/>
+```
+
+#### 9. `RHFSwitch`
+Toggle switch for boolean configuration flags.
+```jsx
+<RHFSwitch
+  name="is_active"
+  label="Active Status"
+/>
+```
+
+#### 10. `RHFTextarea`
+Multi-line text input with rows and character counters.
+```jsx
+<RHFTextarea
+  name="remarks"
+  label="Remarks / Justification"
+  rows={3}
+  maxLength={500}
+/>
+```
+
+#### 11. `RHFFileInput`
+File upload component with MIME type filtering and size validation.
+```jsx
+<RHFFileInput
+  name="attachment"
+  label="Supporting Document"
+  accept=".pdf,.png,.jpg"
+  maxSizeMB={5}
+/>
+```
+
+#### 12. `RHFCheckbox` & `RHFCheckboxGroup`
+Single boolean checkbox or multi-item option list.
+```jsx
+<RHFCheckbox name="agree_terms" label="I confirm the accuracy of this data" required />
+<RHFCheckboxGroup name="applicable_grades" label="Applicable Grades" options={gradeOptions} />
+```
+
+---
+
+### 5.2 The Two Form Implementation Modes
+
+#### Mode A: 100% Declarative via `form.config.js` (Recommended)
+Used for 90% of modules. **No custom modal JSX files are required.** The form layout is driven by `config/form.config.js` and rendered by `CrudFormModal`:
+
+```javascript
+// config/form.config.js
+import { z } from 'zod';
+
+export const salaryGradeSchema = z.object({
+  name: z.string().min(1, 'Grade name is required.'),
+  min_salary: z.coerce.number().min(0, 'Minimum salary must be 0 or more.'),
+  max_salary: z.coerce.number().min(1, 'Maximum salary must be greater than 0.'),
+  is_active: z.boolean().default(true),
+});
+
+export const salaryGradeFormConfig = {
+  schema: salaryGradeSchema,
+  sections: [
+    {
+      title: 'Grade Details',
+      columns: 2,
+      fields: [
+        { name: 'name', label: 'Grade Name', type: 'text', required: true, col: 12 },
+        { name: 'min_salary', label: 'Minimum Salary', type: 'currency', required: true, col: 6 },
+        { name: 'max_salary', label: 'Maximum Salary', type: 'currency', required: true, col: 6 },
+        { name: 'is_active', label: 'Is Active', type: 'switch', col: 12 },
+      ],
+    },
+  ],
+};
+```
+
+#### Mode B: Dedicated Modals via `<CrudModal />` + `@/core` Inputs
+Used when a module requires custom layouts, multi-step wizards, or live calculations (e.g. loan amortization schedules, headroom calculators).
+
+```jsx
+// modals/CreateSalaryGradeModal.jsx
+'use client';
+
+import React from 'react';
+import { useForm, FormProvider } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  CrudModal,
+  RHFTextInput,
+  RHFCurrencyInput,
+  RHFSwitch,
+} from '@/core';
+import { salaryGradeSchema } from '../config/form.config';
+
+export default function CreateSalaryGradeModal({ isOpen, onClose, onSubmit, isSubmitting }) {
+  const methods = useForm({
+    resolver: zodResolver(salaryGradeSchema),
+    defaultValues: { name: '', min_salary: '', max_salary: '', is_active: true },
+  });
+
+  return (
+    <CrudModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Create Salary Grade"
+      onSubmit={methods.handleSubmit(onSubmit)}
+      isSubmitting={isSubmitting}
+      size="md"
+    >
+      <FormProvider {...methods}>
+        <div className="row g-3">
+          <div className="col-12">
+            <RHFTextInput name="name" label="Grade Name" required />
+          </div>
+          <div className="col-md-6">
+            <RHFCurrencyInput name="min_salary" label="Minimum Salary" required />
+          </div>
+          <div className="col-md-6">
+            <RHFCurrencyInput name="max_salary" label="Maximum Salary" required />
+          </div>
+          <div className="col-12">
+            <RHFSwitch name="is_active" label="Is Active" />
+          </div>
+        </div>
+      </FormProvider>
+    </CrudModal>
+  );
+}
+```
+
+---
+
+## 6. The 3-Config Standard Specification
+
+Every refactored module is defined by 3 standard configuration files under `config/`:
+
+### 6.1 `config/module.config.js`
+The master descriptor governing permissions, endpoints, actions, and filter bars:
+
+```javascript
+import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS } from '@/core';
+
+const { CREATE, MODEL_HISTORY, EXPORT } = HEADER_ACTIONS;
+const { VIEW, HISTORY: LIST_HISTORY } = LIST_ACTIONS;
+const { EDIT, DELETE, SUBMIT, CANCEL, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
+
+export const SALARY_GRADE_CONFIG = defineModuleConfig(
+  FEATURE_KEYS.SALARY_GRADE,
+  {
+    modelName: 'Salary Grade',
+    recordLabel: 'name',
+    apiBasePath: '/api/salary/salary-grades',
+    filterKeys: ['status'], // Automatically generates cascading filter bar
+    headerActions: [CREATE, EXPORT, MODEL_HISTORY],
+    listActions: [VIEW, LIST_HISTORY],
+    detailsActions: [EDIT, SUBMIT, CANCEL, DELETE, DETAIL_HISTORY],
+    search: {
+      param: 'search',
+      placeholder: 'Search by grade name...',
+    },
+  }
+);
+
+export default SALARY_GRADE_CONFIG;
+```
+
+### 6.2 `config/detail.config.js`
+Governs the header badges, stats cards, and field display grid for details views:
+
+```javascript
+import { formatDateText, formatCurrency, StatusBadge } from '@/core';
+
+export const salaryGradeDetailConfig = {
+  title: (record) => record?.name,
+  subtitle: (record) => `Grade Code: ${record?.code}`,
+  status: (record) => record?.status_display,
+
+  stats: [
+    {
+      label: 'Minimum Salary',
+      icon: 'solar:dollar-broken',
+      value: (record) => formatCurrency(record?.min_salary),
+      variant: 'primary',
+    },
+    {
+      label: 'Maximum Salary',
+      icon: 'solar:dollar-broken',
+      value: (record) => formatCurrency(record?.max_salary),
+      variant: 'success',
+    },
+    {
+      label: 'Status',
+      icon: 'solar:check-circle-broken',
+      render: (record) => <StatusBadge value={record?.status_display} />,
+    },
+  ],
+
+  sections: [
+    {
+      title: 'General Information',
+      icon: 'solar:document-text-broken',
+      fields: [
+        { label: 'Grade Name', key: 'name' },
+        { label: 'Grade Code', key: 'code' },
+        { label: 'Minimum Salary', key: 'min_salary', render: (val) => formatCurrency(val) },
+        { label: 'Maximum Salary', key: 'max_salary', render: (val) => formatCurrency(val) },
+        { label: 'Created At', key: 'created_at', render: (val) => formatDateText(val) },
+      ],
+    },
+  ],
+};
+
+export default salaryGradeDetailConfig;
+```
+
+### 6.3 `config/form.config.js`
+Specifies the Zod validation schemas and form sections layout:
+
+```javascript
+import { z } from 'zod';
+
+export const salaryGradeSchema = z.object({
+  name: z.string().min(1, 'Name is required.'),
+  min_salary: z.coerce.number().min(0, 'Min salary must be positive.'),
+  max_salary: z.coerce.number().min(1, 'Max salary must be greater than zero.'),
+});
+
+export const editSalaryGradeSchema = salaryGradeSchema.extend({
+  // Override or add edit-specific constraints if needed
+});
+
+export const salaryGradeFormConfig = {
+  schema: salaryGradeSchema,
+  editSchema: editSalaryGradeSchema,
+  sections: [
+    {
+      title: 'Basic Information',
+      columns: 2,
+      fields: [
+        { name: 'name', label: 'Name', type: 'text', required: true, col: 12 },
+        { name: 'min_salary', label: 'Min Salary', type: 'currency', required: true, col: 6 },
+        { name: 'max_salary', label: 'Max Salary', type: 'currency', required: true, col: 6 },
+      ],
+    },
+  ],
+};
+
+export default salaryGradeFormConfig;
+```
+
+---
+
+## 7. The 8-Step Refactoring Implementation Playbook
+
+Follow these steps sequentially to refactor any legacy module:
+
+```
+[Step 1: Audit & Feature Registration]
+                 │
+                 ▼
+[Step 2: Module Configuration (module.config.js)]
+                 │
+                 ▼
+[Step 3: API Client Standardization (utils/<name>Api.js)]
+                 │
+                 ▼
+[Step 4: Table Configuration Hook (hooks/use<Name>TableConfig.js)]
+                 │
+                 ▼
+[Step 5: Form Config & Zod Schema (config/form.config.js)]
+                 │
+                 ▼
+[Step 6: Detail Configuration (config/detail.config.js)]
+                 │
+                 ▼
+[Step 7: Page Containers Assembly (page.jsx & [id]/page.jsx)]
+                 │
+                 ▼
+[Step 8: Automated Contract Testing (__tests__/<name>.test.js)]
+```
+
+### Step 1: Feature Registration in `src/config/featuresRegistry.js`
+1. Ensure the module key exists in `FEATURE_KEYS`.
+2. Ensure the feature is registered under `HRM_FEATURES` or `ERP_FEATURES`:
+```javascript
+export const FEATURE_KEYS = {
+  // ...
+  MY_MODULE: 'my-module-name',
+};
+
+export const HRM_FEATURES = defineFeatureGroup(true, {
+  [FEATURE_KEYS.MY_MODULE]: {
+    key: FEATURE_KEYS.MY_MODULE,
+    label: 'My Module Title',
+    url: '/salary/my-module-name',
+    category: 'Salary',
+    parentKey: 'salary',
+    icon: 'solar:wallet-money-broken',
+    keywords: ['salary', 'module'],
+    actions: ['view', 'create', 'update', 'delete', 'submit', 'cancel', 'audit-view'],
+  },
+});
+```
+
+### Step 2: Create `config/module.config.js`
+Create `src/app/(admin)/<category>/<module-name>/config/module.config.js` using `defineModuleConfig`.
+
+### Step 3: Standardize the API Client (`utils/<name>Api.js`)
+Use `http` from `@/utils/httpClient`. Normalize params and support standard CRUD endpoints:
+```javascript
+import { http } from '@/utils/httpClient';
+import { MY_MODULE_CONFIG } from '../config/module.config';
+
+const BASE = MY_MODULE_CONFIG.apiBasePath;
+
+export const myModuleApi = {
+  getUtils: (params = {}) => {
+    const resolvedParams = { ...params };
+    if (params.companyId) {
+      resolvedParams.company_id = params.companyId;
+      delete resolvedParams.companyId;
+    }
+    return http.get(`${BASE}/utils/`, { params: resolvedParams });
+  },
+  get: (params = {}) => http.get(`${BASE}/`, { params }),
+  getById: (id) => http.get(`${BASE}/${id}/`),
+  create: (data) => http.post(`${BASE}/`, data),
+  update: (id, data) => http.put(`${BASE}/${id}/`, data),
+  delete: (id) => http.delete(`${BASE}/${id}/`),
+  submit: (id) => http.post(`${BASE}/${id}/submit/`),
+  cancel: (id, data) => http.post(`${BASE}/${id}/cancel/`, data),
+  getHistory: (id) => http.get(`${BASE}/${id}/history/`),
+};
+
+export default myModuleApi;
+```
+
+### Step 4: Table Configuration Hook (`hooks/use<Name>TableConfig.js`)
+Define columns and actions in a dedicated hook. **Never define 40+ lines of column objects inline inside `page.jsx`**.
+```javascript
+import { useMemo } from 'react';
+import { StatusBadge, TableLink, formatDateText, formatCurrency } from '@/core';
+
+export function useMyModuleTableConfig({ basePath } = {}) {
+  const columns = useMemo(() => [
+    {
+      key: 'id',
+      label: 'ID',
+      render: (val) => <span className="font-monospace fw-semibold">#{val}</span>,
+    },
+    {
+      key: 'title',
+      label: 'Title',
+      render: (val, row) => (
+        <TableLink basePath={basePath} id={row?.id} subText={row?.code}>
+          {val}
+        </TableLink>
+      ),
+    },
+    {
+      key: 'amount',
+      label: 'Amount',
+      render: (val) => formatCurrency(val),
+    },
+    {
+      key: 'status_display',
+      label: 'Status',
+      render: (val) => <StatusBadge value={val} />,
+    },
+    {
+      key: 'created_at',
+      label: 'Created At',
+      render: (val) => formatDateText(val),
+    },
+  ], [basePath]);
+
+  return { columns };
+}
+
+export default useMyModuleTableConfig;
+```
+
+### Step 5: Form Configuration & Zod Validation
+Create `config/form.config.js` (refer to Section 5.2 / Section 6.3).
+
+### Step 6: Detail Configuration
+Create `config/detail.config.js` (refer to Section 6.2).
+
+### Step 7: Page Containers Assembly
+
+#### Listing Page (`page.jsx`)
+```jsx
+'use client';
+
+import { useCrudList, CrudListPage } from '@/core';
+import { MY_MODULE_CONFIG } from './config/module.config';
+import { myModuleApi } from './utils/myModuleApi';
+import { useMyModuleTableConfig } from './hooks/useMyModuleTableConfig';
+import { myModuleFormConfig } from './config/form.config';
+
+export default function MyModuleListPage() {
+  const crud = useCrudList(MY_MODULE_CONFIG, myModuleApi);
+  const { columns } = useMyModuleTableConfig({ basePath: MY_MODULE_CONFIG.basePath });
+
+  return (
+    <CrudListPage
+      config={MY_MODULE_CONFIG}
+      crud={crud}
+      columns={columns}
+      formConfig={myModuleFormConfig}
+    />
+  );
+}
+```
+
+#### Dedicated Details Page (`[id]/page.jsx` - Archetype A)
+```jsx
+'use client';
+
+import { CrudDetailsPage } from '@/core';
+import { MY_MODULE_CONFIG } from '../config/module.config';
+import { myModuleDetailConfig } from '../config/detail.config';
+import { myModuleFormConfig } from '../config/form.config';
+import { myModuleApi } from '../utils/myModuleApi';
+
+export default function MyModuleDetailsPage() {
+  return (
+    <CrudDetailsPage
+      config={MY_MODULE_CONFIG}
+      detailConfig={myModuleDetailConfig}
+      formConfig={myModuleFormConfig}
+      api={myModuleApi}
+    />
+  );
+}
+```
+
+### Step 8: Automated Contract Testing
+Create `__tests__/<name>.test.js` using the standardized test kit (refer to Section 10).
+
+---
+
+## 8. Universal Engines (Listing, Details, Sub-Tables, Tabs)
+
+### 8.1 Universal Listing Engine (`CrudListPage` & `useCrudList`)
+* **Features:** Automatic TanStack Query integration, caching, pagination, debounced search, cascading filters driven by `filterKeys`, modal management, and RBAC action permissions.
+* **Filter Bar:** Declaring `filterKeys: ['company', 'status', 'employee']` in `module.config.js` automatically renders the responsive filter panel.
+
+### 8.2 Universal Details Engine (`CrudDetailsPage` & `useCrudDetails`)
+* **Features:** Automatic permission checks, status resolution, summary stat cards, auto-wired edit and workflow action modals (`submit`, `cancel`, `reverse`, `delete`), and record history logs.
+
+### 8.3 Universal Sub-Table Engine (`CrudSubTable` & `useSubTableState`)
+Used for child grids inside detail views (e.g. exempt employees, installment schedules, item breakdowns).
+* **Automatic URL Namespacing:** Generates `${tableKey}_page`, `${tableKey}_page_size`, and `${tableKey}_search` query parameters to prevent collisions with the parent page.
+* **Dedicated Hook Convention:** Store sub-table columns in `hooks/use[SubTable]TableConfig.js`.
+
+```jsx
+// Inside [id]/page.jsx or sub-tab
+const tableConfig = useExemptEmployeesTableConfig({ onRemove: handleRemove });
+const subTableState = useSubTableState('exempt_employees', { data: record?.exempted_employees });
+
+<CrudSubTable
+  tableKey="exempt_employees"
+  data={subTableState.paginatedData}
+  tableConfig={tableConfig}
+  state={subTableState}
+  handlers={subTableState.handlers}
+/>
+```
+
+### 8.4 Universal Tab Engine (`CrudTabs` & `useTabNavigation`)
+Used for tabbed screens in details or management views.
+* **Non-Destructive URL Preservation:** Switching tabs retains parent search, filters, and sub-table page numbers.
+* **Autonomous RBAC Validation:** Validates `permission` on each tab. If a user deep-links to an unauthorized tab, it automatically redirects them to the first authorized tab.
+* **Folder Convention:** Put complex tab contents in `tabs/[tabKey]/` with dedicated view components (`[TabKey]View.jsx`).
+
+---
+
+## 9. Strict Safety & Contract Integrity Rules
+
+Every refactored module must strictly adhere to the following zero-compromise rules:
+
+| Rule | Violation Example | Correct Modern Pattern |
+|---|---|---|
+| **1. Zero Guessing Ladders** | `record?.name \|\| record?.title \|\| record?.label \|\| '—'` | `record?.name` (Bind explicitly to contract schema) |
+| **2. Zero Coercion Ladders** | `parseFloat(x) \|\| 0` or `record.id \|\| 1` | Strict coercion in Zod (`z.coerce.number()`) or backend contract |
+| **3. Single Master Source** | `import AppButton from '@/components/ui/AppButton'` | `import { AppButton } from '@/core'` |
+| **4. Strict Backend Flags** | `const canEdit = record.status === 'Draft'` | `const canEdit = row.can_edit` (Respect backend permission flags) |
+| **5. Dynamic Backend Toasts** | `showToast('Failed to save', 'danger')` | `showToast(data?.detail \|\| data?.message \|\| data?.msg, 'danger')` |
+| **6. No Raw Form Controllers**| Manual `<Controller render={...} />` in pages | Use `@/core` RHF inputs (`RHFTextInput`, `RHFDropdown`, etc.) |
+| **7. Sub-Table Namespacing** | Plain `page=1` query param for child table | Namespaced `${tableKey}_page` via `useSubTableState` |
+
+---
+
+## 10. Automated Contract Testing Suite (`__tests__/`)
+
+Every refactored module must include a contract test in `__tests__/<name>.test.js` using `@/__tests__/testKit`:
+
+```javascript
+import { describe, it, expect } from 'vitest';
+import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
+import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
+import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
+
+import { SALARY_GRADE_CONFIG } from '../config/module.config';
+import { salaryGradeApi } from '../utils/salaryGradeApi';
+import { salaryGradeSchema, editSalaryGradeSchema } from '../config/form.config';
+
+describe('Salary Grade Module Contracts', () => {
+  // 1. Validate Module Config
+  testModuleConfig(SALARY_GRADE_CONFIG);
+
+  // 2. Validate API Contract
+  testCrudApi(salaryGradeApi, { basePath: SALARY_GRADE_CONFIG.apiBasePath });
+
+  // 3. Validate Zod Schema
+  testZodSchema(salaryGradeSchema, {
+    validPayload: { name: 'Grade A', min_salary: 10000, max_salary: 20000 },
+    invalidCases: [
+      { description: 'missing name', payload: { name: '', min_salary: 10000, max_salary: 20000 }, expectedPath: 'name' },
+      { description: 'negative min_salary', payload: { name: 'Grade A', min_salary: -10, max_salary: 20000 }, expectedPath: 'min_salary' },
+    ],
+  });
+
+  // 4. Custom Unit Tests
+  it('allows valid payload in edit schema', () => {
+    const res = editSalaryGradeSchema.safeParse({ name: 'Updated Grade', min_salary: 12000, max_salary: 25000 });
+    expect(res.success).toBe(true);
+  });
+});
+```
+
+---
+
+## 11. Pre-Commit Sign-Off Checklist
+
+Before considering any module refactor complete, verify every item in this checklist:
+
+- [ ] **Feature Registration:** Feature key and permissions registered in `src/config/featuresRegistry.js`.
+- [ ] **Master Imports:** 100% of core components, hooks, formatters, and RHF inputs imported from `@/core`.
+- [ ] **The 3 Configs:** `config/module.config.js`, `config/detail.config.js`, and `config/form.config.js` properly configured.
+- [ ] **Form Inputs:** No manual `<Controller>` boilerplate; standard forms powered by `form.config.js` or `<CrudModal />` + `@/core` RHF inputs.
+- [ ] **Dropdown Integration:** Dropdowns hook into `DROPDOWN_REGISTRY` and properly handle company filtering and cascading resets.
+- [ ] **Sub-Table Protocol:** Any child tables use `useSubTableState` and `CrudSubTable` with URL namespacing.
+- [ ] **Tab Protocol:** Any tabbed layouts use `CrudTabs` with RBAC fallback and non-destructive URL preservation.
+- [ ] **Zero Arbitrary Fallbacks:** No `|| '—'`, `|| 0`, or `|| 1` defensive guessing ladders.
+- [ ] **Backend Permission Flags:** Workflow actions strictly conditioned on backend flags (`can_edit`, `can_submit`, `can_cancel`).
+- [ ] **Dynamic Toasts:** Toasts display real backend error/success messages.
+- [ ] **Green Tests:** Vitest contract test suite in `__tests__/` passes completely.
+- [ ] **Global Setup Synchronization:** If any global file (`@/core`, `featuresRegistry`, `dropdownRegistry`, `httpClient`, etc.) was modified, **this guide has been updated in the same commit**.
