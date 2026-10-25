@@ -23,6 +23,7 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG = defineModuleConfig(
     recordLabel: (row) =>
       row?.employee_details?.employee_full_name || 'Salary Increment Request',
     createLabel: 'New Increment Request',
+    emptyText: 'No salary increment requests found.',
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
     detailsActions: [EDIT, SUBMIT, CANCEL, DETAIL_HISTORY],

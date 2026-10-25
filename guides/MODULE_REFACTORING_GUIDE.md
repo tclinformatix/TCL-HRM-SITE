@@ -484,6 +484,7 @@ export const SALARY_GRADE_CONFIG = defineModuleConfig(
       param: 'search',
       placeholder: 'Search by grade name...',
     },
+    emptyText: 'No salary grades found.',
   }
 );
 
@@ -771,6 +772,7 @@ Create `__tests__/<name>.test.js` using the standardized test kit (refer to Sect
 ### 8.1 Universal Listing Engine (`CrudListPage` & `useCrudList`)
 * **Features:** Automatic TanStack Query integration, caching, pagination, debounced search, cascading filters driven by `filterKeys`, modal management, and RBAC action permissions.
 * **Filter Bar:** Declaring `filterKeys: ['company', 'status', 'employee']` in `module.config.js` automatically renders the responsive filter panel.
+* **Empty State:** Resolves declaratively from `config.emptyText` with automatic fallback to `"No <modelName> found."`, eliminating ad-hoc string props in `page.jsx`.
 
 ### 8.2 Universal Details Engine (`CrudDetailsPage` & `useCrudDetails`)
 * **Features:** Automatic permission checks, status resolution, summary stat cards, auto-wired edit and workflow action modals (`submit`, `cancel`, `reverse`, `delete`), and record history logs.

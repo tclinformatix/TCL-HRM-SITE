@@ -112,6 +112,7 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
     it('configures self-service employee access without mandatory company filter', () => {
       expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.requireCompany).toBe(false);
       expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.createLabel).toBe('New Increment Request');
+      expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.emptyText).toBe('No salary increment requests found.');
       expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.filterKeys).toContain('status');
       expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.headerActions).toContain('create');
       expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.headerActions).toContain('modelHistory');

@@ -30,7 +30,6 @@ export default function EmployeeSalaryIncrementRequestPage() {
       crud={crud}
       columns={columns}
       CreateModal={CreateSalaryIncrementRequestModal}
-      emptyText="No salary increment requests found."
     />
   );
 }

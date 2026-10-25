@@ -258,7 +258,7 @@ export default function CrudListPage({
                   isNavigation={effectiveIsNavigation}
                   onRowClick={effectiveOnRowClick}
                   rowClassName={hasDetailsPage ? 'entity-list-row cursor-pointer' : 'entity-list-row'}
-                  emptyText={emptyText || `No ${config.title?.toLowerCase() || 'records'} found.`}
+                  emptyText={emptyText || config?.emptyText || `No ${config.title?.toLowerCase() || 'records'} found.`}
                   viewportLocked={isViewportLocked}
                   {...tableProps}
                 />
