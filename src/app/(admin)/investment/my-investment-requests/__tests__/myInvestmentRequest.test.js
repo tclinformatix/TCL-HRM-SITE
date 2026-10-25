@@ -14,7 +14,7 @@ import {
   employeeInvestmentRequestApi,
   normalizeInvestmentRequestRecord,
 } from '../utils/employeeInvestmentRequestApi';
-import { myInvestmentRequestSchema } from '../schemas/myInvestmentRequestSchema';
+import { myInvestmentRequestSchema } from '../config/form.config';
 
 describe('My Investment Requests Module (Core Architecture)', () => {
   beforeEach(() => {
@@ -25,19 +25,24 @@ describe('My Investment Requests Module (Core Architecture)', () => {
   testModuleConfig(MY_INVESTMENT_CONFIG);
 
   describe('Module Configuration Spec', () => {
-    it('declares proper headerActions and listActions', () => {
+    it('declares proper headerActions, listActions, and detailsActions', () => {
       expect(MY_INVESTMENT_CONFIG.headerActions).toContain('create');
       expect(MY_INVESTMENT_CONFIG.listActions).toContain('view');
       expect(MY_INVESTMENT_CONFIG.listActions).toContain('history');
+      expect(MY_INVESTMENT_CONFIG.detailsActions).toContain('edit');
+      expect(MY_INVESTMENT_CONFIG.detailsActions).toContain('submit');
+      expect(MY_INVESTMENT_CONFIG.detailsActions).toContain('cancel');
+      expect(MY_INVESTMENT_CONFIG.detailsActions).toContain('history');
     });
 
-    it('declares filters and search config', () => {
+    it('declares filters, search config, and emptyText', () => {
       expect(MY_INVESTMENT_CONFIG.filterKeys).toEqual([
         'fiscal_year',
         'investment_type',
         'declaration_status',
       ]);
       expect(MY_INVESTMENT_CONFIG.search.placeholder).toBe('Search investment requests...');
+      expect(MY_INVESTMENT_CONFIG.emptyText).toBe('No investment requests found.');
     });
   });
 
@@ -159,6 +164,19 @@ describe('My Investment Requests Module (Core Architecture)', () => {
     it('resolves status and status_display correctly', () => {
       expect(MY_INVESTMENT_DETAIL_CONFIG.status(mockRecord)).toBe('Submitted');
       expect(MY_INVESTMENT_DETAIL_CONFIG.status_display(mockRecord)).toBe('Submitted');
+    });
+
+    it('declares summary stats correctly', () => {
+      expect(Array.isArray(MY_INVESTMENT_DETAIL_CONFIG.stats)).toBe(true);
+      expect(MY_INVESTMENT_DETAIL_CONFIG.stats).toHaveLength(4);
+
+      const amountStat = MY_INVESTMENT_DETAIL_CONFIG.stats[0];
+      expect(amountStat.label).toBe('Investment Amount');
+      expect(amountStat.value(mockRecord)).toContain('50,000');
+
+      const yearStat = MY_INVESTMENT_DETAIL_CONFIG.stats[1];
+      expect(yearStat.label).toBe('Fiscal Year');
+      expect(yearStat.value(mockRecord)).toBe('2026');
     });
 
     it('builds canonical sections with correct field mappings', () => {

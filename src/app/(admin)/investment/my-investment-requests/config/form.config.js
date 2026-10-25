@@ -54,7 +54,7 @@ const validateInvestmentDates = (data, ctx) => {
 };
 
 /**
- * Zod validation schema for Creating/Editing My Investment Request
+ * Zod validation schema for Creating/Editing My Investment Request (Mode B: Lean Schema-Only)
  */
 export const myInvestmentRequestSchema = z
   .object({

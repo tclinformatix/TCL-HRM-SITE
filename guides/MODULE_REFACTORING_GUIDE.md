@@ -130,7 +130,7 @@ All refactored code must import core elements exclusively from `@/core`:
 | **Sub-Tables & Tabs** | `CrudSubTable`, `useSubTableState`, `CrudTabs`, `useTabNavigation` |
 | **Form Inputs (RHF)** | `RHFTextInput`, `RHFNumberInput`, `RHFCurrencyInput`, `RHFPercentInput`, `RHFDatePicker`, `RHFTimePicker`, `RHFDropdown`, `RHFMultiSelectDropdown`, `RHFSearchableDropdown`, `RHFCompanyField`, `RHFSwitch`, `RHFCheckbox`, `RHFCheckboxGroup`, `RHFRadioGroup`, `RHFTextarea`, `RHFFileInput` |
 | **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter` |
-| **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `IconifyIcon`, `PaginationBar` |
+| **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `IconifyIcon`, `PaginationBar`, `DocumentDownloadButton` |
 | **Utilities & Toast** | `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver` |
 | **Registry & Constants**| `DROPDOWN_REGISTRY`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS` |
 

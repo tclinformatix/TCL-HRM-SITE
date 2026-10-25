@@ -3,7 +3,6 @@
 import React, { useMemo, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -14,17 +13,17 @@ import {
   RHFDatePicker,
   RHFFileInput,
   showToast,
+  zodResolver,
+  applyServerErrors,
 } from '@/core';
 import { employeeInvestmentRequestApi } from '../utils/employeeInvestmentRequestApi';
-import { myInvestmentRequestSchema } from '../schemas/myInvestmentRequestSchema';
+import { myInvestmentRequestSchema } from '../config/form.config';
 import { MY_INVESTMENT_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
 
 export default function CreateEmployeeInvestmentRequestModal({
   show,
   onHide,
   onSubmit: parentOnSubmit,
-  companyId = '',
   submitting: parentSubmitting = false,
   onSuccess,
 }) {
@@ -48,7 +47,7 @@ export default function CreateEmployeeInvestmentRequestModal({
     defaultValues,
   });
 
-  const { setValue, reset, setError } = form;
+  const { reset, setError } = form;
 
   useEffect(() => {
     if (show) {
@@ -67,7 +66,13 @@ export default function CreateEmployeeInvestmentRequestModal({
     onError: (err) => {
       const fieldErrorsApplied = applyServerErrors(err, setError);
       if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to submit investment request.', 'danger');
+        const msg =
+          err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          err?.response?.data?.msg ||
+          err?.message ||
+          'Failed to submit investment request.';
+        showToast(msg, 'danger');
       }
     },
   });

@@ -1,20 +1,21 @@
-import { DETAILS_ACTIONS } from '@/core';
-import formatDateText from '@/utils/formatDateText';
+import React from 'react';
+import {
+  formatDateText,
+  formatCurrency,
+  StatusBadge,
+  DETAILS_ACTIONS,
+} from '@/core';
 
 const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
 
 /**
  * Pure function to build investment request details section configurations.
- * Can be consumed standalone or inside the React hook / detailConfig.
  *
  * @param {object} details - Investment record details
  * @returns {Array} List of section configurations for DetailsGrid
  */
 export const buildMyInvestmentRequestDetailsSections = (details = {}) => {
-  const employee = details?.employee_details || {};
-  const fullName = employee?.employee_full_name || employee?.name || '';
-  const employeeId = employee?.employee_id || '';
-
+  const employee = details?.employee_details;
   const sections = [];
 
   // 1. Investment Overview & Terms Card
@@ -26,16 +27,16 @@ export const buildMyInvestmentRequestDetailsSections = (details = {}) => {
     fields: [
       {
         label: 'Declaration Status',
-        value: details?.declaration_status_display || details?.declaration_status || details?.status,
+        value: details?.declaration_status_display || details?.status_display,
         type: 'status',
       },
       {
         label: 'Investment Type',
-        value: details?.investment_type_display || details?.investment_type || '—',
+        value: details?.investment_type_display,
       },
       {
         label: 'Fiscal Year',
-        value: details?.fiscal_year || '—',
+        value: details?.fiscal_year,
         type: 'code',
       },
       {
@@ -80,26 +81,26 @@ export const buildMyInvestmentRequestDetailsSections = (details = {}) => {
   });
 
   // 2. Employee Profile Card (if returned by backend)
-  if (fullName || employeeId) {
+  if (employee?.employee_full_name || employee?.employee_id) {
     sections.push({
       title: 'Employee Information',
       titleIcon: 'solar:user-id-broken',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
-        { label: 'Employee ID', value: employeeId || '—', type: 'code' },
-        { label: 'Employee Name', value: fullName || '—' },
+        { label: 'Employee ID', value: employee?.employee_id, type: 'code' },
+        { label: 'Employee Name', value: employee?.employee_full_name },
         {
           label: 'Department',
-          value: employee?.employee_department_name || employee?.department || '—',
+          value: employee?.employee_department_name,
         },
         {
           label: 'Designation',
-          value: employee?.employee_designation_name || employee?.designation || '—',
+          value: employee?.employee_designation_name,
         },
         {
           label: 'Employment Status',
-          value: employee?.employee_status || 'Active',
+          value: employee?.employee_status,
           type: 'badge',
           badgeBg: 'info',
         },
@@ -156,21 +157,47 @@ export const MY_INVESTMENT_DETAIL_CONFIG = {
   actions: [EDIT, SUBMIT, CANCEL, HISTORY],
 
   // Direct Title resolver
-  title: (record) => {
-    const type = record?.investment_type_display || record?.investment_type || 'Investment Request';
-    return `My Investment Request - ${type}`;
-  },
+  title: (record) => `My Investment Request - ${record?.investment_type_display || 'Investment Request'}`,
 
   // Direct Subtitle resolver
   subtitle: (record) => {
-    const year = record?.fiscal_year || '—';
-    const date = record?.declaration_date ? formatDateText(record.declaration_date) : '—';
-    return `Fiscal Year: ${year} | Declared: ${date}`;
+    const year = record?.fiscal_year;
+    const date = record?.declaration_date ? formatDateText(record.declaration_date) : '';
+    return year && date ? `Fiscal Year: ${year} | Declared: ${date}` : (year ? `Fiscal Year: ${year}` : '');
   },
 
   // Direct Status resolver
-  status: (record) => record?.declaration_status_display || record?.declaration_status || record?.status,
-  status_display: (record) => record?.declaration_status_display || record?.declaration_status || record?.status_display,
+  status: (record) => record?.declaration_status_display || record?.status_display,
+  status_display: (record) => record?.declaration_status_display || record?.status_display,
+
+  // Summary Stat Cards
+  stats: [
+    {
+      label: 'Investment Amount',
+      icon: 'solar:dollar-broken',
+      value: (record) => formatCurrency(record?.investment_amount),
+      variant: 'primary',
+    },
+    {
+      label: 'Fiscal Year',
+      icon: 'solar:calendar-mark-broken',
+      value: (record) => record?.fiscal_year,
+      variant: 'warning',
+    },
+    {
+      label: 'Maturity Status',
+      icon: 'solar:hourglass-broken',
+      value: (record) => (record?.is_matured ? 'Matured' : 'Active'),
+      variant: (record) => (record?.is_matured ? 'success' : 'info'),
+    },
+    {
+      label: 'Declaration Status',
+      icon: 'solar:check-circle-broken',
+      render: (record) => (
+        <StatusBadge value={record?.declaration_status_display || record?.status_display} />
+      ),
+    },
+  ],
 
   // Declarative Details Sections Schema
   sections: (record) => buildMyInvestmentRequestDetailsSections(record),

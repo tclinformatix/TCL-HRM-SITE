@@ -3,7 +3,6 @@
 import React, { useMemo, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -14,20 +13,20 @@ import {
   RHFTextarea,
   RHFDatePicker,
   RHFFileInput,
+  DocumentDownloadButton,
   showToast,
+  zodResolver,
+  applyServerErrors,
 } from '@/core';
-import DocumentDownloadButton from '@/components/ui/DocumentDownloadButton';
 import { employeeInvestmentRequestApi } from '../utils/employeeInvestmentRequestApi';
-import { myInvestmentRequestSchema } from '../schemas/myInvestmentRequestSchema';
+import { myInvestmentRequestSchema } from '../config/form.config';
 import { MY_INVESTMENT_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
 
 export default function EditEmployeeInvestmentRequestModal({
   show,
   onHide,
   onSubmit: parentOnSubmit,
   record,
-  companyId = '',
   submitting: parentSubmitting = false,
   onSuccess,
 }) {
@@ -51,7 +50,7 @@ export default function EditEmployeeInvestmentRequestModal({
     defaultValues,
   });
 
-  const { setValue, reset, setError } = form;
+  const { reset, setError } = form;
 
   useEffect(() => {
     if (show && record) {
@@ -78,7 +77,13 @@ export default function EditEmployeeInvestmentRequestModal({
     onError: (err) => {
       const fieldErrorsApplied = applyServerErrors(err, setError);
       if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to update investment request.', 'danger');
+        const msg =
+          err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          err?.response?.data?.msg ||
+          err?.message ||
+          'Failed to update investment request.';
+        showToast(msg, 'danger');
       }
     },
   });
@@ -126,9 +131,9 @@ export default function EditEmployeeInvestmentRequestModal({
         <Col md={12}>
           <div className="p-2 px-3 rounded bg-light border d-flex align-items-center justify-content-between">
             <span className="fw-semibold text-dark fs-13">
-              {record?.investment_type_display || record?.investment_type || 'Investment Request'}
+              {record?.investment_type_display || 'Investment Request'}
             </span>
-            <StatusBadge value={record?.declaration_status_display || record?.declaration_status || record?.status} />
+            <StatusBadge value={record?.declaration_status_display || record?.status_display} />
           </div>
         </Col>
 

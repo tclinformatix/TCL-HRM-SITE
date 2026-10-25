@@ -1,7 +1,6 @@
 'use client';
 
 import { useCrudList, CrudListPage } from '@/core';
-import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 import { MY_INVESTMENT_CONFIG } from './config/module.config';
 import { employeeInvestmentRequestApi } from './utils/employeeInvestmentRequestApi';
 import { useEmployeeInvestmentRequestTableConfig } from './hooks/useEmployeeInvestmentRequestTableConfig';
@@ -19,35 +18,20 @@ import EditEmployeeInvestmentRequestModal from './modals/EditEmployeeInvestmentR
  * - Integrated CreateModal and EditModal
  */
 export default function MyInvestmentRequestsPage() {
-  const { companyId } = useCurrentEmployee();
-
   const crud = useCrudList(MY_INVESTMENT_CONFIG, employeeInvestmentRequestApi, {
     requireCompany: false,
-    recordLabel: (row) => row?.investment_type_display || 'Investment Request',
   });
 
-  const { columns } = useEmployeeInvestmentRequestTableConfig();
+  const { columns } = useEmployeeInvestmentRequestTableConfig({
+    basePath: MY_INVESTMENT_CONFIG.basePath,
+  });
 
   return (
     <CrudListPage
-      config={MY_INVESTMENT_CONFIG}
       crud={crud}
       columns={columns}
-      CreateModal={(modalProps) => (
-        <CreateEmployeeInvestmentRequestModal
-          {...modalProps}
-          companyId={companyId}
-          onSuccess={crud.refetch}
-        />
-      )}
-      EditModal={(modalProps) => (
-        <EditEmployeeInvestmentRequestModal
-          {...modalProps}
-          companyId={companyId}
-          onSuccess={crud.refetch}
-        />
-      )}
-      emptyText="No investment requests found."
+      CreateModal={CreateEmployeeInvestmentRequestModal}
+      EditModal={EditEmployeeInvestmentRequestModal}
     />
   );
 }

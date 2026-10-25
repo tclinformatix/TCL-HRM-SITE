@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { TableLink, StatusBadge, formatDateText, formatCurrency } from '@/core';
 import { MY_INVESTMENT_CONFIG } from '../config/module.config';
 
-export const useEmployeeInvestmentRequestTableConfig = () => {
+export const useEmployeeInvestmentRequestTableConfig = ({ basePath = MY_INVESTMENT_CONFIG.basePath } = {}) => {
   const columns = useMemo(
     () => [
       {
@@ -13,7 +13,7 @@ export const useEmployeeInvestmentRequestTableConfig = () => {
         className: 'text-start',
         render: (val, row) => (
           <TableLink
-            basePath={MY_INVESTMENT_CONFIG.basePath}
+            basePath={basePath}
             id={row?.id}
             variant="dark"
             className="fs-13"
@@ -25,7 +25,7 @@ export const useEmployeeInvestmentRequestTableConfig = () => {
               ) : null
             }
           >
-            {row?.investment_type_display || val || '—'}
+            {row?.investment_type_display || val}
           </TableLink>
         ),
       },
@@ -37,7 +37,7 @@ export const useEmployeeInvestmentRequestTableConfig = () => {
         className: 'text-end',
         render: (val) => (
           <span className="fw-semibold text-dark fs-13 font-monospace">
-            {val ? formatCurrency(val) : '—'}
+            {formatCurrency(val)}
           </span>
         ),
       },
@@ -49,7 +49,7 @@ export const useEmployeeInvestmentRequestTableConfig = () => {
         className: 'text-center',
         render: (val) => (
           <span className="text-muted fs-12 font-monospace">
-            {val ? formatDateText(val) : '—'}
+            {formatDateText(val)}
           </span>
         ),
       },
@@ -61,7 +61,7 @@ export const useEmployeeInvestmentRequestTableConfig = () => {
         className: 'text-center',
         render: (val) => (
           <span className="text-muted fs-12 font-monospace">
-            {val ? formatDateText(val) : '—'}
+            {formatDateText(val)}
           </span>
         ),
       },
@@ -73,7 +73,7 @@ export const useEmployeeInvestmentRequestTableConfig = () => {
         className: 'text-center',
         render: (val) => (
           <span className="text-muted fs-12 font-monospace">
-            {val ? formatDateText(val) : '—'}
+            {formatDateText(val)}
           </span>
         ),
       },
@@ -83,13 +83,12 @@ export const useEmployeeInvestmentRequestTableConfig = () => {
         align: 'center',
         headerClassName: 'text-center',
         className: 'text-center',
-        render: (val, row) => {
-          const statusText = row?.declaration_status_display || row?.declaration_status || row?.status_display || row?.status || val || 'Draft';
-          return <StatusBadge value={statusText} />;
-        },
+        render: (val, row) => (
+          <StatusBadge value={row?.declaration_status_display || row?.status_display || val} />
+        ),
       },
     ],
-    []
+    [basePath]
   );
 
   const actions = MY_INVESTMENT_CONFIG.listActions;

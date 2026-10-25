@@ -98,6 +98,7 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.PaginationBar).toBeDefined();
     expect(CoreExports.ActionConfirmModal).toBeDefined();
     expect(CoreExports.IconifyIcon).toBeDefined();
+    expect(CoreExports.DocumentDownloadButton).toBeDefined();
   });
 });
 
