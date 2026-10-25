@@ -1935,6 +1935,9 @@ const PayrollRunRecordsPage = () => {
         const messKeys = (dynamicKeys.regularDeductions || []).filter(isMessFooding);
         const otherKeys = (dynamicKeys.regularDeductions || []).filter((k) => !isMessFooding(k));
         const carriedFamilies = new Set(dynamicKeys.carriedFamilies || []);
+        const messCurrent = (r) => messKeys.reduce((s, k) => s + num(r.regular_deductions?.[k]), 0);
+        const otherCurrent = (r) => otherKeys.reduce((s, k) => s + num(r.regular_deductions?.[k]), 0);
+        const otherColumns = (carriedFamilies.has('OTHER_REGULAR') ? 1 : 0) + otherKeys.length;
         const spec = [
             ['Employee ID', (r) => r.employee_id_display || r.employee || '—'],
             ['Employee Name', (r) => r.employee_name || '—'],
@@ -1963,14 +1966,19 @@ const PayrollRunRecordsPage = () => {
             ...(carriedFamilies.has('ATTENDANCE') ? [['Attendance: Carried', (r) => carried(r, 'ATTENDANCE')]] : []),
             ['TDS: Carried', (r) => carried(r, 'TAX')],
             ['TDS: Current', (r) => sumValues(r.tax_deductions)],
+            ['TDS: Total', (r) => carried(r, 'TAX') + sumValues(r.tax_deductions)],
             ['Mess Fooding: Carried', (r) => carried(r, 'MESS')],
-            ['Mess Fooding: Current', (r) => messKeys.reduce((s, k) => s + num(r.regular_deductions?.[k]), 0)],
+            ['Mess Fooding: Current', messCurrent],
+            ['Mess Fooding: Total', (r) => carried(r, 'MESS') + messCurrent(r)],
             ...(carriedFamilies.has('OTHER_REGULAR') ? [['Other Deductions: Carried', (r) => carried(r, 'OTHER_REGULAR')]] : []),
             ...otherKeys.map(k => [`Other Deductions: ${k}`, (r) => num(r.regular_deductions?.[k])]),
+            ...(otherColumns > 1 ? [['Other Deductions: Total', (r) => carried(r, 'OTHER_REGULAR') + otherCurrent(r)]] : []),
             ['Loan: Carried', (r) => carried(r, 'LOAN')],
             ...dynamicKeys.loanDeductions.map(k => [`Loan: Current — ${k}`, (r) => num(r.loan_deductions?.[k])]),
+            ...(dynamicKeys.loanDeductions.length ? [['Loan: Total', (r) => carried(r, 'LOAN') + sumValues(r.loan_deductions)]] : []),
             ['Advance: Carried', (r) => carried(r, 'ADVANCE')],
             ['Advance: Current', (r) => sumValues(r.advance_deductions)],
+            ['Advance: Total', (r) => carried(r, 'ADVANCE') + sumValues(r.advance_deductions)],
             ...(carriedFamilies.has('UNCLASSIFIED') ? [['Other Arrears: Carried', (r) => carried(r, 'UNCLASSIFIED')]] : []),
             ['Total', (r) => num(r.total)],
             ['Net Payable', (r) => num(r.net_salary)],

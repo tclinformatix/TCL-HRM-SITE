@@ -586,10 +586,29 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             alignClass: 'excel-num-cell-calc static-cell',
             renderCell: (r) => formatCellNumber(read(r)),
         });
+        // Closes a family's group: Carried + Current summed from the row, so it follows
+        // live edits to the Loan/Advance installments. Skipped when the group has a
+        // single column - the total would only repeat it.
+        const familyTotal = (category, read) => {
+            const groupSize = columns.filter((c) => c.category === category).length;
+            if (groupSize < 2) return;
+            columns.push({
+                key: `total_${category}`,
+                header: 'Total',
+                category,
+                isStatic: true,
+                minWidth: 110,
+                rowSpan: 1,
+                alignClass: 'excel-num-cell-calc static-cell fw-bold',
+                renderCell: (r) => formatCellNumber(read(r)),
+            });
+        };
+        const sumOf = (obj) => Object.values(obj || {}).reduce((s, v) => s + (parseFloat(v) || 0), 0);
         const carriedFamilies = new Set(dynamicKeys.carriedFamilies || []);
         const regularKeys = dynamicKeys.regularDeductions || [];
         const messKeys = regularKeys.filter(isMessFooding);
         const otherRegularKeys = regularKeys.filter((k) => !isMessFooding(k));
+        const messCurrent = (r) => messKeys.reduce((s, k) => s + (parseFloat(r.regular_deductions?.[k]) || 0), 0);
 
         if (carriedFamilies.has('ATTENDANCE')) {
             columns.push(carriedColumn('ATTENDANCE', 'ded_attendance'));
@@ -598,11 +617,12 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
         // TDS: system owned - recalculated on every save, never typed.
         columns.push(carriedColumn('TAX', 'ded_tax'));
         columns.push(staticSum('tds_current', 'Current', 'ded_tax',
-            (r) => Object.values(r.tax_deductions || {}).reduce((s, v) => s + (parseFloat(v) || 0), 0)));
+            (r) => sumOf(r.tax_deductions)));
+        familyTotal('ded_tax', (r) => carriedOf(r, 'TAX') + sumOf(r.tax_deductions));
 
         columns.push(carriedColumn('MESS', 'ded_mess'));
-        columns.push(staticSum('mess_current', 'Current', 'ded_mess',
-            (r) => messKeys.reduce((s, k) => s + (parseFloat(r.regular_deductions?.[k]) || 0), 0)));
+        columns.push(staticSum('mess_current', 'Current', 'ded_mess', messCurrent));
+        familyTotal('ded_mess', (r) => carriedOf(r, 'MESS') + messCurrent(r));
 
         if (carriedFamilies.has('OTHER_REGULAR')) {
             columns.push(carriedColumn('OTHER_REGULAR', 'other_deductions'));
@@ -611,6 +631,8 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             columns.push(staticSum(`regular_${k}`, k, 'other_deductions',
                 (r) => parseFloat(r.regular_deductions?.[k]) || 0));
         });
+        familyTotal('other_deductions', (r) => carriedOf(r, 'OTHER_REGULAR')
+            + otherRegularKeys.reduce((s, k) => s + (parseFloat(r.regular_deductions?.[k]) || 0), 0));
 
         // Loan: the current installment is the operator's to adjust.
         columns.push(carriedColumn('LOAN', 'ded_loan'));
@@ -628,6 +650,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 rowSpan: 1
             });
         });
+        familyTotal('ded_loan', (r) => carriedOf(r, 'LOAN') + sumOf(r.loan_deductions));
 
         columns.push(carriedColumn('ADVANCE', 'ded_advance'));
         (dynamicKeys.advanceDeductions?.length ? dynamicKeys.advanceDeductions : ['Advance Recovery'])
@@ -645,6 +668,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                     rowSpan: 1
                 });
             });
+        familyTotal('ded_advance', (r) => carriedOf(r, 'ADVANCE') + sumOf(r.advance_deductions));
 
         if (carriedFamilies.has('UNCLASSIFIED')) {
             columns.push(carriedColumn('UNCLASSIFIED', 'ded_unclassified'));
