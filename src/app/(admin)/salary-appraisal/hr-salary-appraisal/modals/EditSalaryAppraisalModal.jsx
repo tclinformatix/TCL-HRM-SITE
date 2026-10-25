@@ -3,20 +3,21 @@
 import React, { useEffect, useMemo } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { CrudModal } from '@/components/crud/CrudModal';
-import { zodResolver, AppBadge, StatusBadge } from '@/core';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-
 import {
+  CrudModal,
   RHFDropdown,
   RHFPercentInput,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFSwitch,
-} from '@/components/form/rhf';
+  zodResolver,
+  AppBadge,
+  StatusBadge,
+  IconifyIcon,
+  formatCurrency,
+} from '@/core';
 import { hrSalaryAppraisalApi } from '../utils/hrSalaryAppraisalApi';
-import { editSalaryAppraisalSchema } from '../schemas/hrSalaryAppraisalSchema';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { editSalaryAppraisalSchema } from '../config/form.config';
 
 const APPRAISAL_TYPE_OPTIONS = [
   { value: 'increment', label: 'Increment' },
@@ -31,14 +32,7 @@ export default function EditSalaryAppraisalModal({
   companyId = '',
   submitting = false,
 }) {
-  const effectiveCompanyId =
-    companyId ||
-    record?.company_id ||
-    record?.company_details?.id ||
-    record?.company?.id ||
-    record?.current_working_location_details?.company_id ||
-    record?.company ||
-    '1';
+  const effectiveCompanyId = companyId || record?.company_id || record?.company_details?.id;
 
   const baseSalary = useMemo(() => {
     return parseFloat(record?.current_salary || 0);
@@ -67,7 +61,6 @@ export default function EditSalaryAppraisalModal({
   const selectedLocation = watch('final_working_location');
   const watchedEffectiveFrom = watch('effective_from');
 
-
   // Synchronize form values when modal opens or record changes
   useEffect(() => {
     if (show && record) {
@@ -78,33 +71,25 @@ export default function EditSalaryAppraisalModal({
         appraisal_type: record.appraisal_type || 'increment',
         final_amount: initialFinal ? String(parseFloat(initialFinal)) : '',
         change_by: initialChange,
-        final_designation: record.final_designation
+        final_designation: record.final_designation != null
           ? Number(record.final_designation)
-          : record.final_designation_details?.id
+          : record.final_designation_details?.id != null
           ? Number(record.final_designation_details.id)
-          : record.current_designation_details?.id
-          ? Number(record.current_designation_details.id)
           : '',
-        final_salary_structure: record.final_salary_structure
+        final_salary_structure: record.final_salary_structure != null
           ? Number(record.final_salary_structure)
-          : record.final_salary_structure_details?.id
+          : record.final_salary_structure_details?.id != null
           ? Number(record.final_salary_structure_details.id)
-          : record.current_salary_structure_details?.id
-          ? Number(record.current_salary_structure_details.id)
           : '',
-        final_working_location: record.final_working_location
+        final_working_location: record.final_working_location != null
           ? Number(record.final_working_location)
-          : record.final_working_location_details?.id
+          : record.final_working_location_details?.id != null
           ? Number(record.final_working_location_details.id)
-          : record.current_working_location_details?.id
-          ? Number(record.current_working_location_details.id)
           : '',
-        final_department: record.final_department
+        final_department: record.final_department != null
           ? Number(record.final_department)
-          : record.final_department_details?.id
+          : record.final_department_details?.id != null
           ? Number(record.final_department_details.id)
-          : record.current_department_details?.id
-          ? Number(record.current_department_details.id)
           : '',
         effective_from: record.effective_from || '',
         effective_to: record.effective_to || '',
@@ -208,16 +193,26 @@ export default function EditSalaryAppraisalModal({
                 <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-22" />
                 <div>
                   <span className="fw-semibold text-dark fs-14 d-block">
-                    {emp.employee_full_name || emp.name || 'Employee'}
+                    {emp.employee_full_name || 'Employee'}
                   </span>
-                  <span className="text-muted fs-11 font-monospace">
-                    ID: {emp.employee_id || '—'}
-                  </span>
+                  {emp.employee_id && (
+                    <span className="text-muted fs-11 font-monospace">
+                      ID: {emp.employee_id}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="d-flex align-items-center gap-2">
                 <StatusBadge value={emp.employee_status || 'Active'} />
-                <StatusBadge value={record?.is_applied !== undefined ? (record.is_applied ? 'applied' : 'scheduled') : (record?.auto_created_approval_status || 'Pending')} />
+                <StatusBadge
+                  value={
+                    record?.is_applied !== undefined
+                      ? record.is_applied
+                        ? 'applied'
+                        : 'scheduled'
+                      : record?.auto_created_approval_status || 'Pending'
+                  }
+                />
               </div>
             </div>
 
@@ -238,7 +233,6 @@ export default function EditSalaryAppraisalModal({
                 >
                   {watchedChangeBy ? `${isIncrement ? '+' : '-'}${watchedChangeBy}%` : '0.00%'}
                 </AppBadge>
-
               </div>
               <div className="text-center">
                 <span className="text-muted fs-11 d-block">Delta Amount</span>
@@ -302,15 +296,15 @@ export default function EditSalaryAppraisalModal({
             utilsApi={hrSalaryAppraisalApi.getUtils}
             companyId={effectiveCompanyId}
             initialOption={
-              record?.final_designation_details || record?.current_designation_details
+              record?.final_designation_details
                 ? {
-                    value: String(
-                      record?.final_designation_details?.id ||
-                        record?.current_designation_details?.id
-                    ),
-                    label:
-                      record?.final_designation_details?.title ||
-                      record?.current_designation_details?.title,
+                    value: String(record.final_designation_details.id),
+                    label: record.final_designation_details.title,
+                  }
+                : record?.current_designation_details
+                ? {
+                    value: String(record.current_designation_details.id),
+                    label: record.current_designation_details.title,
                   }
                 : undefined
             }
@@ -327,15 +321,15 @@ export default function EditSalaryAppraisalModal({
             utilsApi={hrSalaryAppraisalApi.getUtils}
             companyId={effectiveCompanyId}
             initialOption={
-              record?.final_salary_structure_details || record?.current_salary_structure_details
+              record?.final_salary_structure_details
                 ? {
-                    value: String(
-                      record?.final_salary_structure_details?.id ||
-                        record?.current_salary_structure_details?.id
-                    ),
-                    label:
-                      record?.final_salary_structure_details?.structure_name ||
-                      record?.current_salary_structure_details?.structure_name,
+                    value: String(record.final_salary_structure_details.id),
+                    label: record.final_salary_structure_details.structure_name,
+                  }
+                : record?.current_salary_structure_details
+                ? {
+                    value: String(record.current_salary_structure_details.id),
+                    label: record.current_salary_structure_details.structure_name,
                   }
                 : undefined
             }
@@ -353,15 +347,15 @@ export default function EditSalaryAppraisalModal({
             companyId={effectiveCompanyId}
             resetFieldsOnChange={['final_department']}
             initialOption={
-              record?.final_working_location_details || record?.current_working_location_details
+              record?.final_working_location_details
                 ? {
-                    value: String(
-                      record?.final_working_location_details?.id ||
-                        record?.current_working_location_details?.id
-                    ),
-                    label:
-                      record?.final_working_location_details?.name ||
-                      record?.current_working_location_details?.name,
+                    value: String(record.final_working_location_details.id),
+                    label: record.final_working_location_details.name,
+                  }
+                : record?.current_working_location_details
+                ? {
+                    value: String(record.current_working_location_details.id),
+                    label: record.current_working_location_details.name,
                   }
                 : undefined
             }
@@ -379,15 +373,15 @@ export default function EditSalaryAppraisalModal({
             companyId={effectiveCompanyId}
             dependencies={{ locationId: selectedLocation }}
             initialOption={
-              record?.final_department_details || record?.current_department_details
+              record?.final_department_details
                 ? {
-                    value: String(
-                      record?.final_department_details?.id ||
-                        record?.current_department_details?.id
-                    ),
-                    label:
-                      record?.final_department_details?.name ||
-                      record?.current_department_details?.name,
+                    value: String(record.final_department_details.id),
+                    label: record.final_department_details.name,
+                  }
+                : record?.current_department_details
+                ? {
+                    value: String(record.current_department_details.id),
+                    label: record.current_department_details.name,
                   }
                 : undefined
             }
@@ -415,7 +409,6 @@ export default function EditSalaryAppraisalModal({
             min={watchedEffectiveFrom}
           />
         </Col>
-
 
         <Col md={12} className="d-flex align-items-center pt-2">
           <RHFSwitch

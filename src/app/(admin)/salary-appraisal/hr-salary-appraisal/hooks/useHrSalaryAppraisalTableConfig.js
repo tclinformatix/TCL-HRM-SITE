@@ -24,12 +24,14 @@ export const useHrSalaryAppraisalTableConfig = () => {
                     return (
                         <div className="d-flex flex-column py-1">
                             <span className="fw-semibold text-dark fs-13">
-                                {emp.employee_full_name || emp.name || '—'}
+                                {emp.employee_full_name || '—'}
                             </span>
                             <div className="d-flex align-items-center gap-2 text-muted fs-11 mt-1">
-                                <span className="font-monospace text-primary fw-medium">
-                                    {emp.employee_id || '—'}
-                                </span>
+                                {emp.employee_id && (
+                                    <span className="font-monospace text-primary fw-medium">
+                                        {emp.employee_id}
+                                    </span>
+                                )}
                                 {emp.employee_designation_name && (
                                     <>
                                         <span>•</span>
@@ -57,7 +59,7 @@ export const useHrSalaryAppraisalTableConfig = () => {
                     const type = (value || row?.appraisal_type || '').toLowerCase();
                     const isIncrement = type === 'increment';
                     const isDecrement = type === 'decrement';
-                    const display = isIncrement ? 'Increment' : isDecrement ? 'Decrement' : (row?.appraisal_type_display || value || '—');
+                    const display = isIncrement ? 'Increment' : isDecrement ? 'Decrement' : (row?.appraisal_type_display || value);
 
                     return (
                         <AppBadge

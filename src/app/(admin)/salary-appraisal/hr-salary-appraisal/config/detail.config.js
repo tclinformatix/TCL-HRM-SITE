@@ -1,6 +1,4 @@
-import { DETAILS_ACTIONS } from '@/core';
-import { formatCurrency } from '@/utils/numberFormatter';
-import formatDateText from '@/utils/formatDateText';
+import { DETAILS_ACTIONS, formatCurrency, formatDateText } from '@/core';
 
 const { EDIT, DELETE, APPROVE, REJECT, HISTORY } = DETAILS_ACTIONS;
 
@@ -37,7 +35,7 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
         },
         {
           label: 'Appraisal Type',
-          value: isIncrement ? 'Increment' : isDecrement ? 'Decrement' : details?.appraisal_type_display || '—',
+          value: isIncrement ? 'Increment' : isDecrement ? 'Decrement' : details?.appraisal_type_display,
           type: 'badge',
           badgeBg: isIncrement ? 'success' : isDecrement ? 'danger' : 'secondary',
           xl: 2,
@@ -72,29 +70,29 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
       fields: [
         {
           label: 'Full Name',
-          value: emp.employee_full_name || '—',
+          value: emp.employee_full_name,
           fwSemibold: true,
         },
         {
           label: 'Employee ID',
-          value: emp.employee_id || '—',
+          value: emp.employee_id,
           fontMonospace: true,
         },
         {
           label: 'Company',
-          value: details?.company_details?.name || '—',
+          value: details?.company_details?.name,
         },
         {
           label: 'Department',
-          value: emp.employee_department_name || details?.current_department_details?.name || '—',
+          value: emp.employee_department_name || details?.current_department_details?.name,
         },
         {
           label: 'Designation',
-          value: emp.employee_designation_name || details?.current_designation_details?.title || '—',
+          value: emp.employee_designation_name || details?.current_designation_details?.title,
         },
         {
           label: 'Employee Status',
-          value: emp.employee_status || 'Active',
+          value: emp.employee_status,
           type: 'status',
         },
       ],
@@ -116,10 +114,9 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
           value: details?.is_applied ? 'Applied' : 'Pending Application',
           type: 'status',
         },
-
         {
           label: 'Effective From',
-          value: details?.effective_from ? formatDateText(details.effective_from) : '—',
+          value: details?.effective_from ? formatDateText(details.effective_from) : undefined,
           type: 'date',
         },
         {
@@ -159,9 +156,10 @@ export const HR_SALARY_APPRAISAL_DETAIL_CONFIG = {
   // Direct Title resolver
   title: (record) => {
     const emp = record?.employee_details;
-    return emp
-      ? `${emp.employee_full_name || 'Salary Appraisal'} (${emp.employee_id || '—'})`
-      : 'Salary Appraisal Details';
+    if (!emp) return 'Salary Appraisal Details';
+    return emp.employee_id
+      ? `${emp.employee_full_name || 'Salary Appraisal'} (${emp.employee_id})`
+      : emp.employee_full_name || 'Salary Appraisal';
   },
 
   // Direct Subtitle resolver
@@ -177,7 +175,7 @@ export const HR_SALARY_APPRAISAL_DETAIL_CONFIG = {
       return `Current: ${current} • Proposed: ${proposed}${pct}`;
     }
     const emp = record?.employee_details;
-    return `Salary Appraisal • ID: ${emp?.employee_id || '—'}`;
+    return emp?.employee_id ? `Salary Appraisal • ID: ${emp.employee_id}` : 'Salary Appraisal';
   },
 
   // Direct Status resolver

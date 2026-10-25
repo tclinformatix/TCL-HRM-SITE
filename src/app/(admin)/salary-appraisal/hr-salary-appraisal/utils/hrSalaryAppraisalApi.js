@@ -1,13 +1,22 @@
 import { http } from '@/utils/httpClient';
 import { saveBlob } from '@/utils/downloadBlob';
+import { HR_SALARY_APPRAISAL_CONFIG } from '../config/module.config';
+
+const BASE = HR_SALARY_APPRAISAL_CONFIG.apiBasePath;
 
 export const hrSalaryAppraisalApi = {
   /**
    * Fetch utility datasets for cascading dropdowns & filters.
    * GET /api/salary_appraisal/hr-salary-appraisal/utils/
    */
-  getUtils: (params = {}) =>
-    http.get('/api/salary_appraisal/hr-salary-appraisal/utils/', { params }),
+  getUtils: (params = {}) => {
+    const resolvedParams = { ...params };
+    if (params.companyId) {
+      resolvedParams.company_id = params.companyId;
+      delete resolvedParams.companyId;
+    }
+    return http.get(`${BASE}/utils/`, { params: resolvedParams });
+  },
 
   /**
    * Fetch current salary & structure of an employee.
@@ -18,7 +27,7 @@ export const hrSalaryAppraisalApi = {
       typeof params === 'object' && params !== null
         ? params
         : { employee_id: params };
-    return http.get('/api/salary_appraisal/hr-salary-appraisal/current-salary/', {
+    return http.get(`${BASE}/current-salary/`, {
       params: query,
     });
   },
@@ -28,56 +37,55 @@ export const hrSalaryAppraisalApi = {
    * GET /api/salary_appraisal/hr-salary-appraisal/fetch/
    */
   get: (params = {}) =>
-    http.get('/api/salary_appraisal/hr-salary-appraisal/fetch/', { params }),
+    http.get(`${BASE}/fetch/`, { params }),
 
   /**
    * Fetch details of a single appraisal record.
    * GET /api/salary_appraisal/hr-salary-appraisal/{id}/details/
    */
   getById: (id, options = {}) =>
-    http.get(`/api/salary_appraisal/hr-salary-appraisal/${id}/details/`, options),
+    http.get(`${BASE}/${id}/details/`, options),
 
   /**
    * Alias for getById
    */
   getDetails: (id, options = {}) =>
-    http.get(`/api/salary_appraisal/hr-salary-appraisal/${id}/details/`, options),
-
+    http.get(`${BASE}/${id}/details/`, options),
 
   /**
    * Create a new employee salary appraisal record.
    * POST /api/salary_appraisal/hr-salary-appraisal/create/
    */
   create: (data) =>
-    http.post('/api/salary_appraisal/hr-salary-appraisal/create/', data),
+    http.post(`${BASE}/create/`, data),
 
   /**
    * Update an existing salary appraisal record.
    * PATCH /api/salary_appraisal/hr-salary-appraisal/{id}/update/
    */
   update: (id, data) =>
-    http.patch(`/api/salary_appraisal/hr-salary-appraisal/${id}/update/`, data),
+    http.patch(`${BASE}/${id}/update/`, data),
 
   /**
    * Delete a salary appraisal record.
    * DELETE /api/salary_appraisal/hr-salary-appraisal/{id}/delete/
    */
   delete: (id) =>
-    http.delete(`/api/salary_appraisal/hr-salary-appraisal/${id}/delete/`),
+    http.delete(`${BASE}/${id}/delete/`),
 
   /**
    * Approve a salary appraisal record.
    * POST /api/salary_appraisal/hr-salary-appraisal/{id}/approve/
    */
   approve: (id, data = {}) =>
-    http.post(`/api/salary_appraisal/hr-salary-appraisal/${id}/approve/`, data),
+    http.post(`${BASE}/${id}/approve/`, data),
 
   /**
    * Reject a salary appraisal record.
    * POST /api/salary_appraisal/hr-salary-appraisal/{id}/reject/
    */
   reject: (id, data = {}) =>
-    http.post(`/api/salary_appraisal/hr-salary-appraisal/${id}/reject/`, data),
+    http.post(`${BASE}/${id}/reject/`, data),
 
   /**
    * Fetch audit history for a record. Falls back to model-history when id is omitted.
@@ -85,8 +93,8 @@ export const hrSalaryAppraisalApi = {
    */
   getHistory: (id) => {
     const url = id
-      ? `/api/salary_appraisal/hr-salary-appraisal/${id}/history/`
-      : '/api/salary_appraisal/hr-salary-appraisal/model-history/';
+      ? `${BASE}/${id}/history/`
+      : `${BASE}/model-history/`;
     return http.get(url);
   },
 
@@ -95,7 +103,7 @@ export const hrSalaryAppraisalApi = {
    * GET /api/salary_appraisal/hr-salary-appraisal/model-history/
    */
   getModelHistory: (params = {}) =>
-    http.get('/api/salary_appraisal/hr-salary-appraisal/model-history/', { params }),
+    http.get(`${BASE}/model-history/`, { params }),
 
   /**
    * Export PDF report (List Page).

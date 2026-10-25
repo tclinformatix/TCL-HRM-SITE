@@ -5,6 +5,7 @@ import { Row, Col, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDropdown,
   RHFPercentInput,
   RHFCurrencyInput,
@@ -12,9 +13,10 @@ import {
   RHFSwitch,
   zodResolver,
   formatCurrency,
+  showToast,
 } from '@/core';
 import { hrSalaryAppraisalApi } from '../utils/hrSalaryAppraisalApi';
-import { createSalaryAppraisalSchema } from '../schemas/hrSalaryAppraisalSchema';
+import { createSalaryAppraisalSchema } from '../config/form.config';
 
 const APPRAISAL_TYPE_OPTIONS = [
   { value: 'increment', label: 'Increment' },
@@ -28,19 +30,13 @@ export default function CreateSalaryAppraisalModal({
   companyId = '',
   submitting = false,
 }) {
-  const [selectedCompany, setSelectedCompany] = useState(companyId);
   const [currentSalaryData, setCurrentSalaryData] = useState(null);
   const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
-
-  useEffect(() => {
-    if (companyId) {
-      setSelectedCompany(companyId);
-    }
-  }, [companyId]);
 
   const form = useForm({
     resolver: zodResolver(createSalaryAppraisalSchema),
     defaultValues: {
+      company: companyId ? String(companyId) : '',
       employee: '',
       appraisal_type: 'increment',
       change_by: '',
@@ -56,6 +52,7 @@ export default function CreateSalaryAppraisalModal({
   });
 
   const { reset, setValue, watch } = form;
+  const watchedCompany = watch('company');
   const watchedEmployee = watch('employee');
   const watchedAppraisalType = watch('appraisal_type');
   const selectedLocation = watch('final_working_location');
@@ -73,7 +70,6 @@ export default function CreateSalaryAppraisalModal({
   // Synchronize company state on modal open
   useEffect(() => {
     if (show) {
-      setSelectedCompany(companyId || '');
       setCurrentSalaryData(null);
       reset({
         company: companyId ? String(companyId) : '',
@@ -92,6 +88,19 @@ export default function CreateSalaryAppraisalModal({
     }
   }, [show, companyId, reset]);
 
+  const handleCompanyChange = () => {
+    setCurrentSalaryData(null);
+    setValue('employee', '', { shouldValidate: false });
+    setValue('final_amount', '', { shouldValidate: false });
+    setValue('change_by', '', { shouldValidate: false });
+    setValue('final_designation', '', { shouldValidate: false });
+    setValue('final_salary_structure', '', { shouldValidate: false });
+    setValue('final_working_location', '', { shouldValidate: false });
+    setValue('final_department', '', { shouldValidate: false });
+    setValue('effective_from', '', { shouldValidate: false });
+    setValue('effective_to', '', { shouldValidate: false });
+  };
+
   // Fetch current salary details when employee is selected
   const handleEmployeeChange = (empVal) => {
     setValue('employee', empVal ? String(empVal) : '', { shouldValidate: true });
@@ -103,7 +112,7 @@ export default function CreateSalaryAppraisalModal({
     hrSalaryAppraisalApi
       .getCurrentSalary({
         employee_id: empVal,
-        company_id: selectedCompany,
+        company_id: watchedCompany,
       })
       .then((data) => {
         setCurrentSalaryData(data);
@@ -123,7 +132,12 @@ export default function CreateSalaryAppraisalModal({
         }
       })
       .catch((err) => {
-        showToast(err.message || 'Failed to fetch employee salary details', 'warning');
+        const msg =
+          err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          err?.message ||
+          'Failed to fetch employee salary details';
+        showToast(msg, 'warning');
         setCurrentSalaryData(null);
       })
       .finally(() => {
@@ -201,31 +215,12 @@ export default function CreateSalaryAppraisalModal({
       submitLabel="Create Appraisal"
     >
       <Row className="g-3">
-        {/* 1. Global Company Selector */}
+        {/* 1. Global Company Selector via RHFCompanyField */}
         <Col md={12}>
-          <RHFDropdown
+          <RHFCompanyField
             name="company"
-            type="company"
-            label="Company"
-            placeholder="Select Company"
-            value={selectedCompany}
-            onValueChange={(comp) => {
-              setSelectedCompany(comp);
-              setCurrentSalaryData(null);
-              reset({
-                employee: '',
-                appraisal_type: 'increment',
-                change_by: '',
-                final_amount: '',
-                final_designation: '',
-                final_salary_structure: '',
-                final_working_location: '',
-                final_department: '',
-                effective_from: '',
-                effective_to: '',
-                exclude: false,
-              });
-            }}
+            utilsApi={hrSalaryAppraisalApi.getUtils}
+            onValueChange={handleCompanyChange}
             required
           />
         </Col>
@@ -236,11 +231,11 @@ export default function CreateSalaryAppraisalModal({
             name="employee"
             type="employee"
             utilsApi={hrSalaryAppraisalApi.getUtils}
-            companyId={selectedCompany}
+            companyId={watchedCompany}
             onValueChange={handleEmployeeChange}
             label="Employee"
-            placeholder={selectedCompany ? 'Select Employee...' : 'Select Company first'}
-            disabled={!selectedCompany}
+            placeholder={watchedCompany ? 'Select Employee...' : 'Select Company first'}
+            disabled={!watchedCompany}
             required
           />
         </Col>
@@ -279,7 +274,7 @@ export default function CreateSalaryAppraisalModal({
                 <Col sm={6} md={currentSalaryData?.designation || currentSalaryData?.department ? 3 : 6}>
                   <span className="text-muted fs-11 d-block">Structure:</span>
                   <span className="fw-semibold">
-                    {currentSalaryData?.salary_structure?.structure_name || currentSalaryData?.structure_name || '—'}
+                    {currentSalaryData?.salary_structure?.structure_name || currentSalaryData?.structure_name}
                   </span>
                 </Col>
                 {(currentSalaryData?.department?.name || currentSalaryData?.employee_department) && (
@@ -342,10 +337,10 @@ export default function CreateSalaryAppraisalModal({
             name="final_designation"
             type="designation"
             utilsApi={hrSalaryAppraisalApi.getUtils}
-            companyId={selectedCompany}
+            companyId={watchedCompany}
             label="Final Designation"
-            placeholder={selectedCompany ? 'Select Designation...' : 'Select Company first'}
-            disabled={!selectedCompany}
+            placeholder={watchedCompany ? 'Select Designation...' : 'Select Company first'}
+            disabled={!watchedCompany}
             required
           />
         </Col>
@@ -355,10 +350,10 @@ export default function CreateSalaryAppraisalModal({
             name="final_salary_structure"
             type="salary_structure"
             utilsApi={hrSalaryAppraisalApi.getUtils}
-            companyId={selectedCompany}
+            companyId={watchedCompany}
             label="Final Salary Structure"
-            placeholder={selectedCompany ? 'Select Salary Structure...' : 'Select Company first'}
-            disabled={!selectedCompany}
+            placeholder={watchedCompany ? 'Select Salary Structure...' : 'Select Company first'}
+            disabled={!watchedCompany}
             required
           />
         </Col>
@@ -368,11 +363,11 @@ export default function CreateSalaryAppraisalModal({
             name="final_working_location"
             type="location"
             utilsApi={hrSalaryAppraisalApi.getUtils}
-            companyId={selectedCompany}
+            companyId={watchedCompany}
             resetFieldsOnChange={['final_department']}
             label="Final Working Location"
-            placeholder={selectedCompany ? 'Select Location...' : 'Select Company first'}
-            disabled={!selectedCompany}
+            placeholder={watchedCompany ? 'Select Location...' : 'Select Company first'}
+            disabled={!watchedCompany}
             required
           />
         </Col>
@@ -382,10 +377,10 @@ export default function CreateSalaryAppraisalModal({
             name="final_department"
             type="department"
             utilsApi={hrSalaryAppraisalApi.getUtils}
-            companyId={selectedCompany}
+            companyId={watchedCompany}
             dependencies={{ locationId: selectedLocation }}
-            disabled={!selectedCompany || !selectedLocation}
-            disabledPlaceholder={!selectedCompany ? 'Select Company first...' : 'Select Location first...'}
+            disabled={!watchedCompany || !selectedLocation}
+            disabledPlaceholder={!watchedCompany ? 'Select Company first...' : 'Select Location first...'}
             label="Final Department"
             placeholder="Select Department..."
             required

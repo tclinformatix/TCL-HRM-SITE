@@ -3,9 +3,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { Card, Col, Table } from 'react-bootstrap';
-import { AppBadge } from '@/core';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { AppBadge, IconifyIcon, formatCurrency } from '@/core';
 
 /**
  * AppraisalTransitionCard
@@ -20,8 +18,8 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
 
   // Designation
   const currentDesig =
-    details?.current_designation_details?.title || emp.employee_designation_name || '—';
-  const proposedDesig = details?.final_designation_details?.title || '—';
+    details?.current_designation_details?.title || emp.employee_designation_name;
+  const proposedDesig = details?.final_designation_details?.title;
   const isDesigChanged = Boolean(
     details?.current_designation_details?.id &&
       details?.final_designation_details?.id &&
@@ -30,9 +28,9 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
 
   // Salary Structure
   const currentStructure =
-    details?.current_salary_structure_details?.structure_name || '—';
+    details?.current_salary_structure_details?.structure_name;
   const proposedStructure =
-    details?.final_salary_structure_details?.structure_name || '—';
+    details?.final_salary_structure_details?.structure_name;
   const isStructureChanged = Boolean(
     details?.current_salary_structure_details?.id &&
       details?.final_salary_structure_details?.id &&
@@ -41,9 +39,9 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
 
   // Location
   const currentLocation =
-    details?.current_working_location_details?.name || '—';
+    details?.current_working_location_details?.name;
   const proposedLocation =
-    details?.final_working_location_details?.name || '—';
+    details?.final_working_location_details?.name;
   const isLocationChanged = Boolean(
     details?.current_working_location_details?.id &&
       details?.final_working_location_details?.id &&
@@ -52,9 +50,9 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
 
   // Department
   const currentDept =
-    details?.current_department_details?.name || emp.employee_department_name || '—';
+    details?.current_department_details?.name || emp.employee_department_name;
   const proposedDept =
-    details?.final_department_details?.name || '—';
+    details?.final_department_details?.name;
   const isDeptChanged = Boolean(
     details?.current_department_details?.id &&
       details?.final_department_details?.id &&
@@ -87,9 +85,9 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
               {/* Designation */}
               <tr>
                 <td className="fw-semibold text-muted">Designation</td>
-                <td className="text-dark">{currentDesig}</td>
+                <td className="text-dark">{currentDesig || <span className="text-muted">—</span>}</td>
                 <td className={isDesigChanged ? 'fw-bold text-primary' : 'text-dark'}>
-                  {proposedDesig}
+                  {proposedDesig || <span className="text-muted">—</span>}
                 </td>
                 <td className="text-center">
                   {isDesigChanged ? (
@@ -97,7 +95,7 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
                       Promoted
                     </AppBadge>
                   ) : (
-                    <span className="text-muted fs-12">—</span>
+                    <span className="text-muted fs-12">Unchanged</span>
                   )}
                 </td>
               </tr>
@@ -105,9 +103,9 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
               {/* Salary Structure */}
               <tr>
                 <td className="fw-semibold text-muted">Salary Structure</td>
-                <td className="text-dark">{currentStructure}</td>
+                <td className="text-dark">{currentStructure || <span className="text-muted">—</span>}</td>
                 <td className={isStructureChanged ? 'fw-bold text-primary' : 'text-dark'}>
-                  {proposedStructure}
+                  {proposedStructure || <span className="text-muted">—</span>}
                 </td>
                 <td className="text-center">
                   {isStructureChanged ? (
@@ -115,7 +113,7 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
                       Revised
                     </AppBadge>
                   ) : (
-                    <span className="text-muted fs-12">—</span>
+                    <span className="text-muted fs-12">Unchanged</span>
                   )}
                 </td>
               </tr>
@@ -123,9 +121,9 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
               {/* Working Location */}
               <tr>
                 <td className="fw-semibold text-muted">Working Location</td>
-                <td className="text-dark">{currentLocation}</td>
+                <td className="text-dark">{currentLocation || <span className="text-muted">—</span>}</td>
                 <td className={isLocationChanged ? 'fw-bold text-primary' : 'text-dark'}>
-                  {proposedLocation}
+                  {proposedLocation || <span className="text-muted">—</span>}
                 </td>
                 <td className="text-center">
                   {isLocationChanged ? (
@@ -133,7 +131,7 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
                       Transferred
                     </AppBadge>
                   ) : (
-                    <span className="text-muted fs-12">—</span>
+                    <span className="text-muted fs-12">Unchanged</span>
                   )}
                 </td>
               </tr>
@@ -141,9 +139,9 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
               {/* Department */}
               <tr>
                 <td className="fw-semibold text-muted">Department</td>
-                <td className="text-dark">{currentDept}</td>
+                <td className="text-dark">{currentDept || <span className="text-muted">—</span>}</td>
                 <td className={isDeptChanged ? 'fw-bold text-primary' : 'text-dark'}>
-                  {proposedDept}
+                  {proposedDept || <span className="text-muted">—</span>}
                 </td>
                 <td className="text-center">
                   {isDeptChanged ? (
@@ -151,7 +149,7 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
                       Reassigned
                     </AppBadge>
                   ) : (
-                    <span className="text-muted fs-12">—</span>
+                    <span className="text-muted fs-12">Unchanged</span>
                   )}
                 </td>
               </tr>
@@ -178,7 +176,6 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
               </tr>
             </tbody>
           </Table>
-
         </div>
       </Card.Body>
     </Card>

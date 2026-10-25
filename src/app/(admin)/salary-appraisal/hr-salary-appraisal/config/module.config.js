@@ -24,6 +24,7 @@ export const HR_SALARY_APPRAISAL_CONFIG = defineModuleConfig(
         ? `${row.employee_details.employee_full_name} (${row.employee_details.employee_id || ''})`
         : 'Salary Appraisal',
     createLabel: 'New Appraisal',
+    emptyText: 'No salary appraisal records found.',
     headerActions: [CREATE, EXPORT, EXCEL_EXPORT, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
     detailsActions: [EDIT, DELETE, APPROVE, REJECT, DETAIL_HISTORY],

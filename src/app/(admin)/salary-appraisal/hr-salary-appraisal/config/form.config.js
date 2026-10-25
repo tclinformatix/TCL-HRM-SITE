@@ -2,8 +2,10 @@ import { z } from 'zod';
 
 /**
  * Zod validation schema for creating an Employee Salary Appraisal
+ * Mode B (Lean Schema): Used by CreateSalaryAppraisalModal
  */
 export const createSalaryAppraisalSchema = z.object({
+  company: z.union([z.string(), z.number()]).optional(),
   employee: z
     .union([z.string().min(1, 'Employee is required.'), z.number()])
     .pipe(z.coerce.string().min(1, 'Employee is required.')),
@@ -39,6 +41,7 @@ export const createSalaryAppraisalSchema = z.object({
 
 /**
  * Zod validation schema for editing an existing Salary Appraisal
+ * Mode B (Lean Schema): Used by EditSalaryAppraisalModal
  */
 export const editSalaryAppraisalSchema = createSalaryAppraisalSchema
   .omit({ employee: true })

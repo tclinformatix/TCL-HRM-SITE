@@ -10,8 +10,8 @@ import { hrSalaryAppraisalApi } from '../utils/hrSalaryAppraisalApi';
 import {
   createSalaryAppraisalSchema,
   editSalaryAppraisalSchema,
-} from '../schemas/hrSalaryAppraisalSchema';
-import { buildHrSalaryAppraisalDetailsSections } from '../hooks/useHrSalaryAppraisalDetailsConfig';
+} from '../config/form.config';
+import { buildHrSalaryAppraisalDetailsSections } from '../config/detail.config';
 
 
 describe('Employee Salary Appraisal Management (HR Salary Appraisal) Module', () => {

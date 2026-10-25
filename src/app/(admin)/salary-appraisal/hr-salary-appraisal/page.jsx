@@ -25,17 +25,9 @@ export default function HrSalaryAppraisalPage() {
 
   return (
     <CrudListPage
-      config={HR_SALARY_APPRAISAL_CONFIG}
       crud={crud}
       columns={columns}
-      CreateModal={(modalProps) => (
-        <CreateSalaryAppraisalModal
-          {...modalProps}
-          companyId={crud.company}
-        />
-      )}
-      emptyText="No salary appraisal records found."
+      CreateModal={CreateSalaryAppraisalModal}
     />
   );
 }
-
