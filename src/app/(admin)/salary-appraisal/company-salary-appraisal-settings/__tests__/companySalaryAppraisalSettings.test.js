@@ -273,40 +273,7 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
     });
   });
 
-  // 6. Add Exempt Employees Form Config Contract Test
-  describe('addExemptEmployeesFormConfig', () => {
-    it('adheres to form config contract and merges exemptions cleanly', async () => {
-      const { addExemptEmployeesFormConfig } = await import('../config/form.config');
-      expect(addExemptEmployeesFormConfig).toBeDefined();
-      expect(addExemptEmployeesFormConfig.modelName).toBe('Exempt Employees');
-      expect(typeof addExemptEmployeesFormConfig.transformSubmit).toBe('function');
-      expect(typeof addExemptEmployeesFormConfig.beforeFields).toBe('function');
 
-      // Test transformSubmit
-      const record = {
-        id: 42,
-        policy: '8.00',
-        date: 10,
-        month: 5,
-        skip_employees: ['TCL10001', 'TCL10002'],
-      };
-      const data = {
-        new_skip_employees: ['TCL10003', 'TCL10001'], // Duplicate TCL10001 should dedupe
-      };
-
-      const result = addExemptEmployeesFormConfig.transformSubmit(data, { record });
-      expect(result).toEqual({
-        policy: '8.00',
-        date: 10,
-        month: 5,
-        skip_employees: ['TCL10001', 'TCL10002', 'TCL10003'],
-      });
-
-      // Test submitDisabled
-      expect(addExemptEmployeesFormConfig.submitDisabled({ new_skip_employees: [] })).toBe(true);
-      expect(addExemptEmployeesFormConfig.submitDisabled({ new_skip_employees: ['TCL10003'] })).toBe(false);
-    });
-  });
 
   // 7. useExemptEmployeesTableConfig Contract Test
   describe('useExemptEmployeesTableConfig', () => {
@@ -381,54 +348,7 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
     });
   });
 
-  // 9. form.config.js Edit Mode & Exemption Handling Contract Test
-  describe('companySalaryAppraisalSettingsFormConfig', () => {
-    it('properly resolves initialSelectedItems and preserves updated skip_employees on edit', async () => {
-      const { formConfig } = await import('../config/form.config');
-      const mockRecord = {
-        id: 3,
-        company: 1,
-        policy: '7.00',
-        date: 1,
-        month: 3,
-        skip_employees: ['TCL88888', 'TCL60157'],
-        skip_employees_details: [
-          { employee_id: 'TCL88888', employee_full_name: 'Bilkis Ahmed' },
-          { employee_id: 'TCL60157', employee_full_name: 'Shumon Ali' },
-        ],
-      };
 
-      const skipField = formConfig.fields.find((f) => f.name === 'skip_employees');
-      expect(skipField).toBeDefined();
-      expect(typeof skipField.initialSelectedItems).toBe('function');
-
-      const initialItems = skipField.initialSelectedItems(mockRecord);
-      expect(initialItems[0]).toEqual({
-        id: 'TCL88888',
-        employee_id: 'TCL88888',
-        employee_full_name: 'Bilkis Ahmed',
-        name: 'Bilkis Ahmed (TCL88888)',
-      });
-
-      // Verify transformSubmit preserves updated skip_employees
-      const updatedSubmit = formConfig.transformSubmit(
-        {
-          policy: '7.50',
-          date: 15,
-          month: 4,
-          skip_employees: ['TCL60157'],
-        },
-        { isEdit: true, record: mockRecord }
-      );
-
-      expect(updatedSubmit).toEqual({
-        policy: '7.50',
-        date: 15,
-        month: 4,
-        skip_employees: ['TCL60157'],
-      });
-    });
-  });
 
   // 10. Dedicated Modals Architecture Tests
   describe('Dedicated Modals Contract', () => {

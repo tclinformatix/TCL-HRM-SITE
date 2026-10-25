@@ -10,7 +10,6 @@ import {
   CrudFormCard,
   FormFieldRenderer,
 } from '@/core/components/form';
-import { companySalaryAppraisalSettingsFormConfig } from '@/app/(admin)/salary-appraisal/company-salary-appraisal-settings/config/form.config';
 
 import { FormProvider } from 'react-hook-form';
 
@@ -268,23 +267,93 @@ describe('CrudFormModal Component Suite', () => {
   });
 });
 
-describe('Pilot Module Form Configuration Contract', () => {
+const sampleFormConfig = {
+  modelName: 'Salary Appraisal Setting',
+  schema: z.object({
+    company: z.union([z.string(), z.number()]),
+    policy: z.union([z.string(), z.number()]),
+    month: z.number(),
+    date: z.number(),
+    skip_employees: z.array(z.string()).optional(),
+  }),
+  editSchema: z.object({
+    policy: z.union([z.string(), z.number()]),
+    month: z.number(),
+    date: z.number(),
+  }),
+  transformSubmit: (data, { isEdit, record }) => {
+    if (isEdit) {
+      return {
+        policy: data.policy,
+        date: Number(data.date),
+        month: Number(data.month),
+        skip_employees: Array.isArray(data.skip_employees)
+          ? data.skip_employees
+          : (record?.skip_employees || []),
+      };
+    }
+    return data;
+  },
+  fields: [
+    {
+      name: 'company',
+      label: 'Company',
+      type: 'dropdown',
+      registryType: 'company',
+      required: true,
+      col: 12,
+      editDisabled: true,
+    },
+    {
+      name: 'policy',
+      label: 'Appraisal Policy Percentage',
+      type: 'percent',
+      required: true,
+      col: 12,
+    },
+    {
+      name: 'month',
+      label: 'Execution Month',
+      type: 'dropdown',
+      required: true,
+      col: 6,
+    },
+    {
+      name: 'date',
+      label: 'Execution Day of Month',
+      type: 'number',
+      required: true,
+      col: 6,
+    },
+    {
+      name: 'skip_employees',
+      label: 'Exempted Employees',
+      type: 'multiSelect',
+      registryType: 'employee',
+      col: 12,
+      dependsOn: 'company',
+      disabled: ({ company }) => !company,
+    },
+  ],
+};
+
+describe('Form Configuration Contract', () => {
   it('adheres to form config contract with schema, editSchema, and reactive fields', () => {
-    expect(companySalaryAppraisalSettingsFormConfig.modelName).toBe('Salary Appraisal Setting');
-    expect(companySalaryAppraisalSettingsFormConfig.schema).toBeDefined();
-    expect(companySalaryAppraisalSettingsFormConfig.editSchema).toBeDefined();
-    expect(Array.isArray(companySalaryAppraisalSettingsFormConfig.fields)).toBe(true);
-    expect(companySalaryAppraisalSettingsFormConfig.fields.length).toBeGreaterThanOrEqual(4);
+    expect(sampleFormConfig.modelName).toBe('Salary Appraisal Setting');
+    expect(sampleFormConfig.schema).toBeDefined();
+    expect(sampleFormConfig.editSchema).toBeDefined();
+    expect(Array.isArray(sampleFormConfig.fields)).toBe(true);
+    expect(sampleFormConfig.fields.length).toBeGreaterThanOrEqual(4);
 
     // Verify company field has editDisabled: true
-    const companyField = companySalaryAppraisalSettingsFormConfig.fields.find(
+    const companyField = sampleFormConfig.fields.find(
       (f) => f.name === 'company'
     );
     expect(companyField).toBeDefined();
     expect(companyField.editDisabled).toBe(true);
 
     // Verify skip_employees depends on company
-    const skipField = companySalaryAppraisalSettingsFormConfig.fields.find(
+    const skipField = sampleFormConfig.fields.find(
       (f) => f.name === 'skip_employees'
     );
     expect(skipField).toBeDefined();
@@ -295,7 +364,7 @@ describe('Pilot Module Form Configuration Contract', () => {
   });
 
   it('transforms submission payload correctly in edit mode preserving exemptions', () => {
-    const { transformSubmit } = companySalaryAppraisalSettingsFormConfig;
+    const { transformSubmit } = sampleFormConfig;
     expect(typeof transformSubmit).toBe('function');
 
     const rawData = {

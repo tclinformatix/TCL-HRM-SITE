@@ -5,7 +5,6 @@ import { COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG } from './config/module.config
 import { companySalaryAppraisalSettingsApi } from './utils/companySalaryAppraisalSettingsApi';
 import { useCompanySalaryAppraisalSettingsTableConfig } from './hooks/useCompanySalaryAppraisalSettingsTableConfig';
 import CreateSalaryAppraisalSettingsModal from './modals/CreateSalaryAppraisalSettingsModal';
-import EditSalaryAppraisalSettingsModal from './modals/EditSalaryAppraisalSettingsModal';
 
 export default function CompanySalaryAppraisalSettingsPage() {
   const crud = useCrudList(
@@ -22,7 +21,6 @@ export default function CompanySalaryAppraisalSettingsPage() {
       columns={columns}
       actions={actions}
       CreateModal={CreateSalaryAppraisalSettingsModal}
-      EditModal={EditSalaryAppraisalSettingsModal}
     />
   );
 }
