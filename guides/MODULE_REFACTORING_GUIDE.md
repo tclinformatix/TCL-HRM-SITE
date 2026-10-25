@@ -731,7 +731,6 @@ export default function MyModuleListPage() {
 
   return (
     <CrudListPage
-      config={MY_MODULE_CONFIG}
       crud={crud}
       columns={columns}
       formConfig={myModuleFormConfig}
@@ -739,6 +738,7 @@ export default function MyModuleListPage() {
   );
 }
 ```
+*(Note: `config` is automatically derived from `crud.config`, eliminating the need to pass it twice.)*
 
 #### Dedicated Details Page (`[id]/page.jsx` - Archetype A)
 ```jsx
@@ -773,6 +773,7 @@ Create `__tests__/<name>.test.js` using the standardized test kit (refer to Sect
 * **Features:** Automatic TanStack Query integration, caching, pagination, debounced search, cascading filters driven by `filterKeys`, modal management, and RBAC action permissions.
 * **Filter Bar:** Declaring `filterKeys: ['company', 'status', 'employee']` in `module.config.js` automatically renders the responsive filter panel.
 * **Empty State:** Resolves declaratively from `config.emptyText` with automatic fallback to `"No <modelName> found."`, eliminating ad-hoc string props in `page.jsx`.
+* **Automatic Config Inheritance:** `CrudListPage` automatically inherits `config` from `crud.config`, eliminating redundant `config={CONFIG}` props in `page.jsx`.
 
 ### 8.2 Universal Details Engine (`CrudDetailsPage` & `useCrudDetails`)
 * **Features:** Automatic permission checks, status resolution, summary stat cards, auto-wired edit and workflow action modals (`submit`, `cancel`, `reverse`, `delete`), and record history logs.

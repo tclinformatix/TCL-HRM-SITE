@@ -395,6 +395,7 @@ export function useCrudList(config, api, options = {}) {
     filterProps,
     tableProps,
     api,
+    config: scopedConfig || config,
   };
 }
 

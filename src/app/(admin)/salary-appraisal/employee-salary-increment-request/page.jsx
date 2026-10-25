@@ -26,7 +26,6 @@ export default function EmployeeSalaryIncrementRequestPage() {
 
   return (
     <CrudListPage
-      config={EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG}
       crud={crud}
       columns={columns}
       CreateModal={CreateSalaryIncrementRequestModal}

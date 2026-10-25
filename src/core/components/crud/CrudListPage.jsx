@@ -24,7 +24,7 @@ import CrudFormModal from '../form/CrudFormModal';
  * - ModuleActionModals (Delete confirmation modal, Record history, Model history)
  */
 export default function CrudListPage({
-  config,
+  config: propConfig,
   crud,
   columns = [],
   actions: propActions,
@@ -58,7 +58,7 @@ export default function CrudListPage({
   viewportLocked = true,
   children,
 }) {
-
+  const config = propConfig || crud?.config || {};
   const router = useRouter();
   const listActions = config?.listPermissions || config?.actions;
   const scopedConfig = useMemo(
