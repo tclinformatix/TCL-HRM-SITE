@@ -3,19 +3,19 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Badge } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { CrudModal } from '@/components/crud/CrudModal';
-import { zodResolver } from '@/core';
 import {
+  CrudModal,
   RHFDropdown,
   RHFPercentInput,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFTextarea,
-} from '@/components/form/rhf';
+  formatCurrency,
+  showToast,
+  zodResolver,
+} from '@/core';
 import { employeeSalaryIncrementRequestApi } from '../utils/employeeSalaryIncrementRequestApi';
-import { editSalaryIncrementRequestSchema } from '../schemas/salaryIncrementRequestSchema';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { showToast } from '@/utils/toast';
+import { editSalaryIncrementRequestSchema } from '../config/form.config';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 
 export default function EditSalaryIncrementRequestModal({
@@ -55,10 +55,8 @@ export default function EditSalaryIncrementRequestModal({
   const activeCompanyId = useMemo(() => {
     return (
       companyId ||
-      record?.company ||
       record?.company_id ||
-      record?.salary_structure_details?.company ||
-      record?.employee_details?.company_id ||
+      record?.company ||
       employeeCompanyId ||
       ''
     );
@@ -158,7 +156,7 @@ export default function EditSalaryIncrementRequestModal({
       onHide();
       onSuccess?.(res);
     } catch (err) {
-      showToast(err.message || 'Failed to update salary increment request.', 'danger');
+      showToast(err?.detail || err?.message || err?.msg || 'Failed to update salary increment request.', 'danger');
     } finally {
       setInternalSubmitting(false);
     }
@@ -191,7 +189,7 @@ export default function EditSalaryIncrementRequestModal({
             </div>
             <div>
               <Badge bg="secondary-subtle" className="text-secondary border border-secondary-subtle fs-12">
-                {record?.status_display || record?.status || 'Draft'}
+                {record?.status_display || record?.status}
               </Badge>
             </div>
           </div>

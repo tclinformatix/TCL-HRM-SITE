@@ -1,6 +1,4 @@
-import { DETAILS_ACTIONS } from '@/core';
-import { formatCurrency } from '@/utils/numberFormatter';
-import formatDateText from '@/utils/formatDateText';
+import { DETAILS_ACTIONS, formatCurrency, formatDateText } from '@/core';
 
 const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
 
@@ -42,10 +40,10 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG = {
     if (!record) return [];
 
     const employee = record?.employee_details;
-    const currentBaseSalary = record?.current_salary ? parseFloat(record.current_salary) : 0;
-    const incrementPct = record?.increment_percentage ? parseFloat(record.increment_percentage) : 0;
-    const incrementAmt = record?.final_increment ? parseFloat(record.final_increment) : 0;
-    const finalSalary = record?.final_salary ? parseFloat(record.final_salary) : 0;
+    const currentBaseSalary = record?.current_salary != null ? Number(record.current_salary) : null;
+    const incrementPct = record?.increment_percentage != null ? Number(record.increment_percentage) : null;
+    const incrementAmt = record?.final_increment != null ? Number(record.final_increment) : null;
+    const finalSalary = record?.final_salary != null ? Number(record.final_salary) : null;
 
     return [
       {
@@ -56,25 +54,25 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG = {
         fields: [
           {
             label: 'Employee Name',
-            value: employee?.employee_full_name || '—',
+            value: employee?.employee_full_name,
             fwSemibold: true,
             xl: 3,
           },
           {
             label: 'Employee ID',
-            value: employee?.employee_id || '—',
+            value: employee?.employee_id,
             fontMonospace: true,
             type: 'code',
             xl: 3,
           },
           {
             label: 'Current Designation',
-            value: record?.current_designation_details?.title || employee?.employee_designation_name || '—',
+            value: record?.current_designation_details?.title || employee?.employee_designation_name,
             xl: 3,
           },
           {
             label: 'Current Department',
-            value: record?.current_department_details?.name || employee?.employee_department_name || '—',
+            value: record?.current_department_details?.name || employee?.employee_department_name,
             xl: 3,
           },
         ],
@@ -113,7 +111,7 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG = {
           },
           {
             label: 'Request Submission Date',
-            value: record?.created_at ? formatDateText(record.created_at) : '—',
+            value: record?.created_at ? formatDateText(record.created_at) : null,
             type: 'date',
             xl: 3,
           },
@@ -137,31 +135,31 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG = {
         fields: [
           {
             label: 'Current Base Salary',
-            value: formatCurrency(currentBaseSalary),
+            value: currentBaseSalary != null ? formatCurrency(currentBaseSalary) : null,
             type: 'code',
             xl: 3,
           },
           {
             label: 'Increment Percentage',
-            value: `+${incrementPct.toFixed(2)}%`,
+            value: incrementPct != null ? `+${incrementPct.toFixed(2)}%` : null,
             type: 'badge',
             badgeBg: 'success',
             xl: 3,
           },
           {
             label: 'Monthly Adjustment Amount',
-            value: `+${formatCurrency(incrementAmt)}`,
+            value: incrementAmt != null ? `+${formatCurrency(incrementAmt)}` : null,
             xl: 3,
           },
           {
             label: 'Proposed Final Salary',
-            value: formatCurrency(finalSalary),
+            value: finalSalary != null ? formatCurrency(finalSalary) : null,
             type: 'code',
             xl: 3,
           },
           {
             label: 'Effective Start Date',
-            value: record?.effective_from ? formatDateText(record.effective_from) : '—',
+            value: record?.effective_from ? formatDateText(record.effective_from) : null,
             type: 'date',
             xl: 6,
           },

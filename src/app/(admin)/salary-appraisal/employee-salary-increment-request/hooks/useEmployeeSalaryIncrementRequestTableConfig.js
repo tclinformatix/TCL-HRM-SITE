@@ -1,7 +1,5 @@
 import { useMemo } from 'react';
-import StatusBadge from '@/components/ui/StatusBadge';
-import formatDateText from '@/utils/formatDateText';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { StatusBadge, formatDateText, formatCurrency } from '@/core';
 import { EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG } from '../config/module.config';
 
 /**
@@ -21,7 +19,7 @@ export const buildEmployeeSalaryIncrementRequestTableConfig = () => {
             className: 'text-start',
             render: (_, row) => {
                 const emp = row?.employee_details;
-                const fullName = emp?.employee_full_name || '—';
+                const fullName = emp?.employee_full_name;
                 const empId = emp?.employee_id;
                 const designation = emp?.employee_designation_name;
                 const department = emp?.employee_department_name;
@@ -54,9 +52,7 @@ export const buildEmployeeSalaryIncrementRequestTableConfig = () => {
             className: 'text-end font-monospace fs-13 text-muted',
             render: (value, row) => {
                 const salary = value ?? row?.current_salary;
-                return salary !== undefined && salary !== null
-                    ? formatCurrency(salary)
-                    : '—';
+                return salary != null ? formatCurrency(salary) : null;
             },
         },
         {
@@ -68,7 +64,7 @@ export const buildEmployeeSalaryIncrementRequestTableConfig = () => {
             render: (value, row) => {
                 const pct = value ?? row?.increment_percentage;
                 const parsed = parseFloat(pct);
-                if (isNaN(parsed)) return '—';
+                if (isNaN(parsed)) return null;
                 return (
                     <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 fs-12 fw-semibold">
                         {`+${parsed.toFixed(2)}%`}
@@ -84,9 +80,7 @@ export const buildEmployeeSalaryIncrementRequestTableConfig = () => {
             className: 'text-end font-monospace fs-13 fw-semibold text-body-emphasis',
             render: (value, row) => {
                 const salary = value ?? row?.final_salary;
-                return salary !== undefined && salary !== null
-                    ? formatCurrency(salary)
-                    : '—';
+                return salary != null ? formatCurrency(salary) : null;
             },
         },
         {
@@ -96,7 +90,7 @@ export const buildEmployeeSalaryIncrementRequestTableConfig = () => {
             className: 'text-start font-monospace fs-12 text-muted',
             render: (value, row) => {
                 const date = value ?? row?.effective_from;
-                return date ? formatDateText(date) : '—';
+                return date ? formatDateText(date) : null;
             },
         },
         {
@@ -106,7 +100,7 @@ export const buildEmployeeSalaryIncrementRequestTableConfig = () => {
             headerClassName: 'text-center',
             className: 'text-center',
             render: (value, row) => {
-                const isHr = value !== undefined ? Boolean(value) : Boolean(row?.created_by_hr);
+                const isHr = Boolean(value ?? row?.created_by_hr);
                 return (
                     <span className={`badge ${isHr ? 'bg-info-subtle text-info border border-info-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'} px-2 py-1 fs-11 fw-normal`}>
                         {isHr ? 'HR' : 'Self'}

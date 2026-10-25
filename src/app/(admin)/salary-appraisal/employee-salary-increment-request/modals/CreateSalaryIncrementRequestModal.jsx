@@ -3,19 +3,19 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { CrudModal } from '@/components/crud/CrudModal';
-import { zodResolver } from '@/core';
 import {
+  CrudModal,
   RHFDropdown,
   RHFPercentInput,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFTextarea,
-} from '@/components/form/rhf';
+  formatCurrency,
+  showToast,
+  zodResolver,
+} from '@/core';
 import { employeeSalaryIncrementRequestApi } from '../utils/employeeSalaryIncrementRequestApi';
-import { salaryIncrementRequestSchema } from '../schemas/salaryIncrementRequestSchema';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { showToast } from '@/utils/toast';
+import { salaryIncrementRequestSchema } from '../config/form.config';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 
 export default function CreateSalaryIncrementRequestModal({
@@ -85,7 +85,7 @@ export default function CreateSalaryIncrementRequestModal({
           });
         })
         .catch((err) => {
-          showToast(err.message || 'Failed to fetch current salary details.', 'warning');
+          showToast(err?.detail || err?.message || err?.msg || 'Failed to fetch current salary details.', 'warning');
         })
         .finally(() => {
           setLoadingCurrentSalary(false);

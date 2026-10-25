@@ -10,7 +10,7 @@ import { employeeSalaryIncrementRequestApi } from '../utils/employeeSalaryIncrem
 import {
   salaryIncrementRequestSchema,
   editSalaryIncrementRequestSchema,
-} from '../schemas/salaryIncrementRequestSchema';
+} from '../config/form.config';
 import { buildEmployeeSalaryIncrementRequestTableConfig } from '../hooks/useEmployeeSalaryIncrementRequestTableConfig';
 
 const MOCK_FETCH_ROW = {
