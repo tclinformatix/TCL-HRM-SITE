@@ -29,8 +29,11 @@ export const BankAccountCell = ({ row }) => {
 /**
  * `emergency` is `{ [employee_id]: rows[] }` from EmergencyRecordsBanner: an employee with
  * an open emergency request is badged, since paying their salary resolves it.
+ * `withPaymentDate` adds the date the salary was settled, after Status (the Paid tab).
  */
-export const useRecordColumns = ({ withOutstanding = true, emergency = null } = {}) => useMemo(() => [
+export const useRecordColumns = ({
+  withOutstanding = true, withPaymentDate = false, emergency = null,
+} = {}) => useMemo(() => [
   {
     key: 'employee_id',
     label: 'Employee',
@@ -92,7 +95,12 @@ export const useRecordColumns = ({ withOutstanding = true, emergency = null } = 
     label: 'Status',
     render: (value, row) => <PaymentStatusBadge status={value} onHold={row.on_hold} />,
   },
-], [withOutstanding, emergency])
+  ...(withPaymentDate ? [{
+    key: 'last_payment_date',
+    label: 'Payment Date',
+    render: (value) => <span className="text-nowrap">{value ? formatDate(value) : '—'}</span>,
+  }] : []),
+], [withOutstanding, withPaymentDate, emergency])
 
 /** Columns of the payment ledger. A reversed payment is struck through, not hidden. */
 export const usePaymentColumns = (companyId) => useMemo(() => [

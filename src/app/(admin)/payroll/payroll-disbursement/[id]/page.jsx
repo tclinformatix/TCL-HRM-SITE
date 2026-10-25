@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { Alert, Card, CardBody, Col, Row } from 'react-bootstrap'
+import { Alert, Card, CardBody, Col, Form, Row } from 'react-bootstrap'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
@@ -59,6 +59,40 @@ import {
  */
 const TABS = ['pay', 'held', 'paid', 'payments', 'advices', 'vouchers']
 
+const NO_PAID_FILTER = { startDate: '', endDate: '', locationId: '' }
+
+/** The Paid list's filters: payment date range (inclusive, YYYY-MM-DD) and location. */
+const PaidFilter = ({ value, onChange, locations = [] }) => {
+  const set = (key) => (e) => onChange({ ...value, [key]: e.target.value })
+  const active = value.startDate || value.endDate || value.locationId
+  return (
+    <div className="d-flex flex-wrap align-items-center gap-2">
+      <Form.Control type="date" size="sm" style={{ width: 150 }}
+        value={value.startDate} max={value.endDate || undefined}
+        onChange={set('startDate')} aria-label="Paid from" title="Paid from" />
+      <span className="text-muted fs-13">to</span>
+      <Form.Control type="date" size="sm" style={{ width: 150 }}
+        value={value.endDate} min={value.startDate || undefined}
+        onChange={set('endDate')} aria-label="Paid to" title="Paid to" />
+      {locations.length > 0 && (
+        <Form.Select size="sm" style={{ width: 200 }} value={value.locationId}
+          onChange={set('locationId')} aria-label="Location">
+          <option value="">All locations</option>
+          {locations.map((location) => (
+            <option key={location.id} value={location.id}>{location.name}</option>
+          ))}
+        </Form.Select>
+      )}
+      {active && (
+        <AppButton variant="soft-secondary" size="sm" icon="solar:close-circle-broken"
+          onClick={() => onChange(NO_PAID_FILTER)}>
+          Clear
+        </AppButton>
+      )}
+    </div>
+  )
+}
+
 const PayrollDisbursementRunPage = () => {
   const { id: runId } = useParams()
   const router = useRouter()
@@ -78,6 +112,7 @@ const PayrollDisbursementRunPage = () => {
   const [releaseIds, setReleaseIds] = useState([])
   const [payFilter, setPayFilter] = useState('payable')
   const [locationId, setLocationId] = useState('')
+  const [paidFilter, setPaidFilter] = useState(NO_PAID_FILTER)
   // The whole run, for the disbursement window — fetched when the window opens.
   const [roster, setRoster] = useState([])
   const [rosterLoading, setRosterLoading] = useState(false)
@@ -99,7 +134,12 @@ const PayrollDisbursementRunPage = () => {
     onError: listError,
   })
   const paidList = useServerList((q) => payrollDisbursementApi.records(runId, q), {
-    params: { state: 'paid', location_id: locationId },
+    params: {
+      state: 'paid',
+      location_id: paidFilter.locationId,
+      start_date: paidFilter.startDate,
+      end_date: paidFilter.endDate,
+    },
     enabled: activeTab === 'paid',
     onError: listError,
   })
@@ -235,7 +275,7 @@ const PayrollDisbursementRunPage = () => {
 
   const [emergencyByEmployee, setEmergencyByEmployee] = useState({})
   const columns = useRecordColumns({ emergency: emergencyByEmployee })
-  const paidColumns = useRecordColumns({ withOutstanding: false })
+  const paidColumns = useRecordColumns({ withOutstanding: false, withPaymentDate: true })
   const paymentColumns = usePaymentColumns(companyId)
 
   const toPayColumns = useMemo(
@@ -474,7 +514,16 @@ const PayrollDisbursementRunPage = () => {
               {...paidList.tableProps}
               searchPlaceholder="Search name, ID or location…"
               requireCompany={false}
-              emptyText="Nobody has been paid in full yet."
+              emptyText={paidFilter.startDate || paidFilter.endDate || paidFilter.locationId
+                ? 'Nobody paid in full matches these filters.'
+                : 'Nobody has been paid in full yet.'}
+              headerActions={(
+                <PaidFilter
+                  value={paidFilter}
+                  onChange={setPaidFilter}
+                  locations={run.locations || []}
+                />
+              )}
               title="Paid in Full"
               titleIcon="solar:check-circle-broken"
             />
