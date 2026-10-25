@@ -47,6 +47,7 @@ const UniversalSearchableDropdown = ({
   initialOption = null,
   initialLabel = null,
   nextUrl = null,
+  totalCount = null,
   menuWidth = null,
   minMenuWidth = null,
 }) => {
@@ -79,6 +80,7 @@ const UniversalSearchableDropdown = ({
   const [localPage, setLocalPage] = useState(1)
   const [localHasMore, setLocalHasMore] = useState(false)
   const [localNextUrl, setLocalNextUrl] = useState(null)
+  const [localTotalCount, setLocalTotalCount] = useState(typeof totalCount === 'number' ? totalCount : null)
   const searchTimer = useRef(null)
   const isSelectingRef = useRef(false)
   const lastSelectedRef = useRef(null)
@@ -164,6 +166,15 @@ const UniversalSearchableDropdown = ({
       const res = await fetchOptions(search, page, append ? localNextUrl : null)
       const newResults = res?.results || (Array.isArray(res?.options) ? res.options : (Array.isArray(res) ? res : []))
       const hasNext = newResults.length > 0 && Boolean(res?.next || res?.hasMore)
+      const incomingCount =
+        typeof res?.count === 'number'
+          ? res.count
+          : typeof res?.totalCount === 'number'
+          ? res.totalCount
+          : null
+      if (incomingCount !== null) {
+        setLocalTotalCount(incomingCount)
+      }
 
       setLocalOptions(prev => {
         if (append) {
@@ -187,11 +198,21 @@ const UniversalSearchableDropdown = ({
 
   const hasLoadedRef = useRef(false)
 
+  // Sync prop totalCount into local state
+  useEffect(() => {
+    if (typeof totalCount === 'number') {
+      setLocalTotalCount(totalCount)
+    }
+  }, [totalCount])
+
   // Trigger initial load or update state when dropdown is opened
   useEffect(() => {
     if (isOpen && fetchOptions) {
       if (!hasLoadedRef.current) {
         hasLoadedRef.current = true
+        if (typeof totalCount === 'number') {
+          setLocalTotalCount(totalCount)
+        }
         if (mappedOptions.length > 0) {
           setLocalOptions(mappedOptions)
           setLocalHasMore(Boolean(hasMore))
@@ -205,7 +226,7 @@ const UniversalSearchableDropdown = ({
         if (nextUrl) setLocalNextUrl(nextUrl)
       }
     }
-  }, [isOpen, fetchOptions, loadData, mappedOptions, hasMore, nextUrl, searchTerm, localPage])
+  }, [isOpen, fetchOptions, loadData, mappedOptions, hasMore, nextUrl, searchTerm, localPage, totalCount])
 
   // Reset local state when dropdown is closed
   useEffect(() => {
@@ -216,8 +237,13 @@ const UniversalSearchableDropdown = ({
       setLocalNextUrl(null)
       setSearchTerm('')
       hasLoadedRef.current = false
+      if (typeof totalCount === 'number') {
+        setLocalTotalCount(totalCount)
+      } else {
+        setLocalTotalCount(null)
+      }
     }
-  }, [isOpen, fetchOptions])
+  }, [isOpen, fetchOptions, totalCount])
 
   // Handle local searching
   const handleLocalSearch = useCallback((term) => {
@@ -512,6 +538,20 @@ const UniversalSearchableDropdown = ({
     mappedInitialOption,
   ])
 
+  const remainingCount = useMemo(() => {
+    const activeTotal =
+      typeof localTotalCount === 'number'
+        ? localTotalCount
+        : typeof totalCount === 'number'
+        ? totalCount
+        : null
+
+    if (activeTotal !== null && activeTotal > filteredOptions.length) {
+      return activeTotal - filteredOptions.length
+    }
+    return null
+  }, [localTotalCount, totalCount, filteredOptions.length])
+
   // ── Handlers ───────────────────────────────────────────────────────────
 
   const handleSelect = (item) => {
@@ -790,6 +830,8 @@ const UniversalSearchableDropdown = ({
                     <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
                     Loading...
                   </>
+                ) : remainingCount !== null && remainingCount > 0 ? (
+                  `Load More (${remainingCount} remaining)...`
                 ) : (
                   'Load More...'
                 )}

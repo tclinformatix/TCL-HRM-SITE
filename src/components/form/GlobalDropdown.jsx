@@ -57,6 +57,7 @@ export default function GlobalDropdown({
     options: fetchedOptions,
     hasMore,
     nextUrl,
+    totalCount,
     fetchOptions,
     isLoading,
     config,
@@ -201,6 +202,7 @@ export default function GlobalDropdown({
         showIcon={false}
         hasMore={resolvedHasMore}
         nextUrl={resolvedNextUrl}
+        totalCount={totalCount}
         fetchOptions={resolvedFetchOptions}
         {...rest}
       />

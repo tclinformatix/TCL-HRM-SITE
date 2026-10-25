@@ -148,6 +148,12 @@ export function useDropdownSource(type, {
     return false;
   }, [nextUrl, targetData, rawData]);
 
+  const totalCount = useMemo(() => {
+    if (typeof targetData?.count === 'number') return targetData.count;
+    if (typeof rawData?.count === 'number') return rawData.count;
+    return null;
+  }, [targetData, rawData]);
+
   // Parse and normalize into [{ value, label, raw }]
   const formattedOptions = useMemo(() => {
     if (hasDirectOptions) {
@@ -227,11 +233,19 @@ export function useDropdownSource(type, {
           }
         }
 
+        const resCount =
+          typeof resTarget?.count === 'number'
+            ? resTarget.count
+            : typeof res?.count === 'number'
+            ? res.count
+            : totalCount;
+
         return {
           results: parsedResults,
           next: newNext,
           hasMore: nextHasMore,
-          count: resTarget?.count,
+          count: resCount,
+          totalCount: resCount,
         };
       } catch (err) {
         console.error(`[useDropdownSource] Error fetching options for ${type}:`, err);
@@ -239,10 +253,12 @@ export function useDropdownSource(type, {
           results: [],
           next: null,
           hasMore: false,
+          count: null,
+          totalCount: null,
         };
       }
     },
-    [utilsApi, isStatic, config, companyId, dependencies, type, formattedOptions]
+    [utilsApi, isStatic, config, companyId, dependencies, type, formattedOptions, totalCount]
   );
 
   return {
@@ -250,6 +266,7 @@ export function useDropdownSource(type, {
     rawData,
     hasMore,
     nextUrl,
+    totalCount,
     fetchOptions: (!isStatic && !hasDirectOptions && typeof utilsApi === 'function') ? fetchOptions : null,
     isLoading: queryEnabled ? queryLoading : false,
     isFetching,

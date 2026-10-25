@@ -270,6 +270,7 @@ The master dropdown component connected to `DROPDOWN_REGISTRY`. Automatically re
   * `resetFieldsOnChange`: Array of field names to clear when this value changes (e.g. `['employee']`).
   * `utilsApi`: Module API function returning `/utils/` payload.
   * `onValueChange`: Optional callback `(val, opt) => ...`.
+* **Dynamic Pagination:** Automatically computes total items and remaining count on the infinite pagination button: `Load More (X remaining)...`.
 
 ```jsx
 <RHFDropdown
