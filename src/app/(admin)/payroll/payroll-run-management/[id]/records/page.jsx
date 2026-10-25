@@ -108,6 +108,7 @@ const PayrollRunRecordsPage = () => {
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
         'view',
         'update',
+        'edit-monthly-salary',
         'export',
         'bulk-upload',
         'bulk-upload-excel',
@@ -1108,6 +1109,8 @@ const PayrollRunRecordsPage = () => {
     // Resolve column layout dynamically from the spreadsheet hook configuration
     const allColumns = usePayrollSpreadsheetConfig(dynamicKeys, {
         isApproved,
+        // The server refuses a changed Monthly Salary without this, on top of `update`.
+        canEditMonthlySalary: Boolean(can.editMonthlySalary),
         formatOvertimeHours,
         handleShowOutstandingItems,
         handleShowLineItems,

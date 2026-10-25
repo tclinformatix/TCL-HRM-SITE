@@ -17,7 +17,7 @@ const formatCellNumber = (amount) => {
  * Custom hook to generate column configurations for the payroll spreadsheet.
  * Decouples column rendering, sticky attributes, styling, and categories from records page view.
  */
-export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating, syncIssues } = {}) => {
+export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMonthlySalary, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating, syncIssues } = {}) => {
     return useMemo(() => {
         const columns = [];
         const generalColumns = [
@@ -231,17 +231,26 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             }
         });
 
-        // Monthly Salary: the contract base salary, editable (rowSpan: 2).
+        // Monthly Salary: the contract base salary (rowSpan: 2). Editable only with
+        // `edit-monthly-salary` - the server refuses a changed salary without it.
         columns.push({
             key: 'base_salary',
             header: 'Monthly Salary (৳)',
             category: 'base_salary',
-            isStatic: false,
+            isStatic: !canEditMonthlySalary,
             field: 'base_salary',
             inputType: 'number',
             inputClass: 'excel-input-num',
             minWidth: 120,
-            rowSpan: 2
+            rowSpan: 2,
+            ...(!canEditMonthlySalary && {
+                alignClass: 'excel-num-cell-calc static-cell',
+                renderCell: (r) => (
+                    <span title="You need the 'Edit Monthly Salary' permission to change this.">
+                        {formatCellNumber(r.base_salary)}
+                    </span>
+                ),
+            }),
         });
 
         const attendanceColumns = [
@@ -970,5 +979,5 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
         }
 
         return columns;
-    }, [dynamicKeys, isApproved, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating, syncIssues]);
+    }, [dynamicKeys, isApproved, canEditMonthlySalary, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating, syncIssues]);
 };
