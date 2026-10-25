@@ -3,8 +3,7 @@
 import React, { useMemo } from 'react';
 import { Row, Col, Badge } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { CrudModal } from '@/components/crud/CrudModal';
-import { RHFMultiSelectDropdown } from '@/components/form/rhf';
+import { CrudModal, RHFMultiSelectDropdown, useCompanySolver } from '@/core';
 import { companySalaryAppraisalSettingsApi } from '../utils/companySalaryAppraisalSettingsApi';
 
 export default function AddExemptEmployeesModal({
@@ -70,6 +69,13 @@ export default function AddExemptEmployeesModal({
     onSubmit?.(payload);
   };
 
+  const { companies } = useCompanySolver({
+    utilsApi: companySalaryAppraisalSettingsApi.getUtils,
+    enabled: show,
+  });
+
+  const hasMultipleCompanies = Boolean(companies && companies.length > 1);
+
   return (
     <CrudModal
       show={show}
@@ -86,12 +92,18 @@ export default function AddExemptEmployeesModal({
         {/* 1. Context Information Banner */}
         <Col md={12}>
           <div className="p-3 border rounded bg-light-subtle d-flex align-items-center justify-content-between">
-            <div>
-              <span className="text-muted fs-11 text-uppercase fw-semibold d-block">
-                Target Company
+            {hasMultipleCompanies ? (
+              <div>
+                <span className="text-muted fs-11 text-uppercase fw-semibold d-block">
+                  Target Company
+                </span>
+                <span className="fw-semibold text-dark fs-14">{companyName}</span>
+              </div>
+            ) : (
+              <span className="text-muted fs-13">
+                Select employees to exempt from automated appraisal runs.
               </span>
-              <span className="fw-semibold text-dark fs-14">{companyName}</span>
-            </div>
+            )}
             <Badge
               bg="secondary-subtle"
               className="text-secondary border fs-12 fw-normal px-2 py-1"

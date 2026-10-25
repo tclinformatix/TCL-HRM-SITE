@@ -17,7 +17,7 @@ import {
   salaryAppraisalSettingsSchema,
   editSalaryAppraisalSettingsSchema,
 } from '../schemas/salaryAppraisalSettingsSchema';
-import { buildCompanySalaryAppraisalSettingsDetailsSections } from '../hooks/useCompanySalaryAppraisalSettingsDetailsConfig';
+import { detailConfig } from '../config/detail.config';
 
 describe('Company Salary Appraisal Settings Module (Refactored)', () => {
   beforeEach(() => {
@@ -164,7 +164,7 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
   // 6. Details Section Builder
   describe('Details Section Builder', () => {
     it('correctly builds details sections from raw record', () => {
-      const sections = buildCompanySalaryAppraisalSettingsDetailsSections({
+      const sections = detailConfig.sections({
         id: 1,
         company: 1,
         company_details: { id: 1, name: 'Tech Corp Limited' },

@@ -3,14 +3,14 @@
 import React from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { CrudModal } from '@/components/crud/CrudModal';
-import { zodResolver } from '@/core';
 import {
+  CrudModal,
   RHFDropdown,
   RHFPercentInput,
   RHFNumberInput,
   RHFMultiSelectDropdown,
-} from '@/components/form/rhf';
+  zodResolver,
+} from '@/core';
 import { salaryAppraisalSettingsSchema } from '../schemas/salaryAppraisalSettingsSchema';
 import {
   companySalaryAppraisalSettingsApi,

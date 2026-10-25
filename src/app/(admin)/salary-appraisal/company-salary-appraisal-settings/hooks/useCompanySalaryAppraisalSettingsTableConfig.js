@@ -14,7 +14,7 @@ export const useCompanySalaryAppraisalSettingsTableConfig = () => {
                 className: 'text-start',
                 render: (value, row) => (
                     <span className="fw-semibold text-dark fs-13">
-                        {value || row?.company_name || '—'}
+                        {value ?? row?.company_name}
                     </span>
                 ),
             },
@@ -27,7 +27,7 @@ export const useCompanySalaryAppraisalSettingsTableConfig = () => {
                 render: (value, row) => {
                     const policyVal = value ?? row?.policy;
                     const parsed = parseFloat(policyVal);
-                    const formatted = !isNaN(parsed) ? `${parsed.toFixed(2)}%` : `${policyVal || '0.00'}%`;
+                    const formatted = !isNaN(parsed) ? `${parsed.toFixed(2)}%` : '';
                     return (
                         <AppBadge variant="primary" size="sm">
                             {formatted}

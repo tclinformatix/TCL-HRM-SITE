@@ -3,15 +3,19 @@
 import React, { useEffect, useMemo } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { CrudModal } from '@/components/crud/CrudModal';
-import { zodResolver } from '@/core';
 import {
+  CrudModal,
   RHFDropdown,
   RHFPercentInput,
   RHFNumberInput,
-} from '@/components/form/rhf';
+  zodResolver,
+  useCompanySolver,
+} from '@/core';
 import { editSalaryAppraisalSettingsSchema } from '../schemas/salaryAppraisalSettingsSchema';
-import { MONTH_OPTIONS } from '../utils/companySalaryAppraisalSettingsApi';
+import {
+  companySalaryAppraisalSettingsApi,
+  MONTH_OPTIONS,
+} from '../utils/companySalaryAppraisalSettingsApi';
 
 export default function EditSalaryAppraisalSettingsModal({
   show,
@@ -64,6 +68,13 @@ export default function EditSalaryAppraisalSettingsModal({
     onSubmit?.(record?.id, payload);
   };
 
+  const { companies } = useCompanySolver({
+    utilsApi: companySalaryAppraisalSettingsApi.getUtils,
+    enabled: show,
+  });
+
+  const hasMultipleCompanies = Boolean(companies && companies.length > 1);
+
   return (
     <CrudModal
       show={show}
@@ -76,20 +87,22 @@ export default function EditSalaryAppraisalSettingsModal({
       submitLabel="Save Changes"
     >
       <Row className="g-3">
-        {/* 1. Immutable Company Banner */}
-        <Col md={12}>
-          <div className="p-3 border rounded bg-light-subtle d-flex align-items-center justify-content-between">
-            <div>
-              <span className="text-muted fs-11 text-uppercase fw-semibold d-block">
-                Company
+        {/* 1. Immutable Company Banner (Only shown if user has multiple companies) */}
+        {hasMultipleCompanies && (
+          <Col md={12}>
+            <div className="p-3 border rounded bg-light-subtle d-flex align-items-center justify-content-between">
+              <div>
+                <span className="text-muted fs-11 text-uppercase fw-semibold d-block">
+                  Company
+                </span>
+                <span className="fw-bold text-dark fs-14">{companyName}</span>
+              </div>
+              <span className="text-muted fs-12 fst-italic">
+                Company cannot be changed after creation
               </span>
-              <span className="fw-bold text-dark fs-14">{companyName}</span>
             </div>
-            <span className="text-muted fs-12 fst-italic">
-              Company cannot be changed after creation
-            </span>
-          </div>
-        </Col>
+          </Col>
+        )}
 
         {/* 2. Appraisal Policy Percentage */}
         <Col md={12}>
