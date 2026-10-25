@@ -216,14 +216,12 @@ export default function CreateSalaryAppraisalModal({
     >
       <Row className="g-3">
         {/* 1. Global Company Selector via RHFCompanyField */}
-        <Col md={12}>
-          <RHFCompanyField
-            name="company"
-            utilsApi={hrSalaryAppraisalApi.getUtils}
-            onValueChange={handleCompanyChange}
-            required
-          />
-        </Col>
+        <RHFCompanyField
+          name="company"
+          utilsApi={hrSalaryAppraisalApi.getUtils}
+          onValueChange={handleCompanyChange}
+          required
+        />
 
         {/* 2. Employee Selector (Abstracted via Dropdown Registry) */}
         <Col md={12}>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useEffect } from 'react';
 import { Col } from 'react-bootstrap';
 import { useFormContext } from 'react-hook-form';
 import RHFDropdown from './RHFDropdown';
@@ -12,6 +12,7 @@ import { useCompanySolver } from '../../hooks/useCompanySolver';
  * Encapsulates company selection in Create mode and immutable banner display in Edit mode.
  * Automatically resolves single-company vs multi-company context:
  * - In Create mode: Renders RHFDropdown with autoHideIfSingle and autoSelectSingle.
+ *   When single company, collapses completely without creating any column gutter/gap.
  * - In Edit mode: Renders the immutable banner only if the user has multiple companies.
  *   If the user has only 1 company, it automatically hides itself to save modal space.
  *
@@ -49,6 +50,7 @@ export default function RHFCompanyField({
   ...rest
 }) {
   const form = useFormContext();
+  const hiddenContainerRef = useRef(null);
 
   // 1. Solve companies list to detect single vs multi-company context
   const { companies } = useCompanySolver({
@@ -62,7 +64,28 @@ export default function RHFCompanyField({
 
   const hasMultipleCompanies = Boolean(companies && companies.length > 1);
 
-  // 2. Resolve display company name in Edit mode
+  // 2. Intelligently collapse parent container (e.g. outer <Col> or wrapper) when hidden
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const el = hiddenContainerRef.current;
+    if (!el) return;
+
+    const parent = el.parentElement;
+    if (parent && (!hasMultipleCompanies || (isEdit && !hasMultipleCompanies))) {
+      const visibleSiblings = Array.from(parent.children).filter(
+        (child) => child !== el && child.tagName !== 'SCRIPT' && child.style.display !== 'none'
+      );
+      if (visibleSiblings.length === 0) {
+        const prevDisplay = parent.style.display;
+        parent.style.display = 'none';
+        return () => {
+          parent.style.display = prevDisplay;
+        };
+      }
+    }
+  }, [hasMultipleCompanies, isEdit]);
+
+  // 3. Resolve display company name in Edit mode
   const resolvedCompanyName = useMemo(() => {
     if (propCompanyName) return propCompanyName;
     if (record) {
@@ -80,11 +103,11 @@ export default function RHFCompanyField({
     return '';
   }, [propCompanyName, record, form, name, companies]);
 
-  // 3. EDIT MODE RENDERING
+  // 4. EDIT MODE RENDERING
   if (isEdit) {
-    // If user has only 1 company, hide the banner completely
+    // If user has only 1 company, hide the banner completely without leaving any layout gap
     if (!hasMultipleCompanies) {
-      return null;
+      return <div ref={hiddenContainerRef} style={{ display: 'none' }} />;
     }
 
     const bannerContent = (
@@ -117,7 +140,7 @@ export default function RHFCompanyField({
     );
   }
 
-  // 4. CREATE MODE RENDERING (RHFDropdown with type="company")
+  // 5. CREATE MODE RENDERING (RHFDropdown with type="company")
   const dropdownElement = (
     <RHFDropdown
       name={name}
@@ -133,6 +156,18 @@ export default function RHFCompanyField({
       {...rest}
     />
   );
+
+  // If single company and autoHideIfSingle is active, do not render a layout column
+  const isHiddenSingle =
+    autoHideIfSingle && !hasMultipleCompanies && Boolean(!propCompanies || propCompanies.length <= 1);
+
+  if (isHiddenSingle) {
+    return (
+      <div ref={hiddenContainerRef} style={{ display: 'none' }}>
+        {dropdownElement}
+      </div>
+    );
+  }
 
   if (!wrapCol) {
     return dropdownElement;

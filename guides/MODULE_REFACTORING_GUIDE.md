@@ -343,8 +343,8 @@ Single boolean checkbox or multi-item option list.
 
 #### 13. `RHFCompanyField`
 Universal component that encapsulates company selection in Create mode and immutable banner display in Edit mode:
-* **Create Mode (`isEdit=false`):** Renders company dropdown via `GlobalDropdown` with automatic single-company auto-selection and auto-collapse.
-* **Edit Mode (`isEdit=true`):** Renders the clean immutable company banner (`Company cannot be changed after creation`) **only if the user has multiple companies**. For single-company users, it automatically hides itself to maximize modal space.
+* **Create Mode (`isEdit=false`):** Renders company dropdown via `GlobalDropdown` with automatic single-company auto-selection and zero-gap auto-collapse (internally eliminates the column container and row gutter margin so no empty space is left in the modal).
+* **Edit Mode (`isEdit=true`):** Renders the clean immutable company banner (`Company cannot be changed after creation`) **only if the user has multiple companies**. For single-company users, it automatically collapses without leaving layout gaps.
 ```jsx
 // Create Mode:
 <RHFCompanyField
