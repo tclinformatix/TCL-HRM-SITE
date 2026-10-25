@@ -23,6 +23,7 @@ import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner'
 import useCrossPageSelection from '@/hooks/useCrossPageSelection'
 import useServerList from '@/hooks/useServerList'
 import useTabState from '@/hooks/useTabState'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import { useModal } from '@/hooks/useModalView'
 import usePayrollDisbursementPermissions, {
   DISBURSEMENT_FEATURES,
@@ -33,7 +34,7 @@ import { formatCurrency } from '@/utils/numberFormatter'
 import { showToast } from '@/utils/toast'
 import GenerateBankAdviceModal from '../../payroll-run-management/modals/GenerateBankAdviceModal'
 import HoldsTable from '../components/HoldsTable'
-import RecordStateFilter from '../components/RecordStateFilter'
+import RecordStateFilter, { LocationFilter } from '../components/RecordStateFilter'
 import SelectionBanner from '../components/SelectionBanner'
 import RunLocationsChip from '../components/RunLocationsChip'
 import { usePaymentColumns, useRecordColumns } from '../hooks/useDisbursementColumns'
@@ -74,15 +75,8 @@ const PaidFilter = ({ value, onChange, locations = [] }) => {
       <Form.Control type="date" size="sm" style={{ width: 150 }}
         value={value.endDate} min={value.startDate || undefined}
         onChange={set('endDate')} aria-label="Paid to" title="Paid to" />
-      {locations.length > 0 && (
-        <Form.Select size="sm" style={{ width: 200 }} value={value.locationId}
-          onChange={set('locationId')} aria-label="Location">
-          <option value="">All locations</option>
-          {locations.map((location) => (
-            <option key={location.id} value={location.id}>{location.name}</option>
-          ))}
-        </Form.Select>
-      )}
+      <LocationFilter locations={locations} value={value.locationId}
+        onChange={(locationId) => onChange({ ...value, locationId })} />
       {active && (
         <AppButton variant="soft-secondary" size="sm" icon="solar:close-circle-broken"
           onClick={() => onChange(NO_PAID_FILTER)}>
@@ -111,8 +105,19 @@ const PayrollDisbursementRunPage = () => {
   const [modalPreset, setModalPreset] = useState({})
   const [releaseIds, setReleaseIds] = useState([])
   const [payFilter, setPayFilter] = useState('payable')
-  const [locationId, setLocationId] = useState('')
-  const [paidFilter, setPaidFilter] = useState(NO_PAID_FILTER)
+  // Filters live in the URL, so a filtered list survives a reload and can be shared.
+  const patchUrl = useUrlFilter()
+  const [locationId, setLocationId] = useState(() => searchParams.get('location') || '')
+  const changeLocation = useCallback((value) => patchUrl('location', value, setLocationId), [patchUrl])
+  const [paidFilter, setPaidFilter] = useState(() => ({
+    startDate: searchParams.get('paid_from') || '',
+    endDate: searchParams.get('paid_to') || '',
+    locationId: searchParams.get('paid_location') || '',
+  }))
+  const changePaidFilter = useCallback((next) => {
+    setPaidFilter(next)
+    patchUrl({ paid_from: next.startDate, paid_to: next.endDate, paid_location: next.locationId })
+  }, [patchUrl])
   // The whole run, for the disbursement window — fetched when the window opens.
   const [roster, setRoster] = useState([])
   const [rosterLoading, setRosterLoading] = useState(false)
@@ -438,7 +443,7 @@ const PayrollDisbursementRunPage = () => {
                   counts={counts}
                   locations={run.locations || []}
                   locationId={locationId}
-                  onLocationChange={setLocationId}
+                  onLocationChange={changeLocation}
                 />
               )}
               searchActions={(canPay || can.hold) ? (
@@ -520,7 +525,7 @@ const PayrollDisbursementRunPage = () => {
               headerActions={(
                 <PaidFilter
                   value={paidFilter}
-                  onChange={setPaidFilter}
+                  onChange={changePaidFilter}
                   locations={run.locations || []}
                 />
               )}
