@@ -9,13 +9,9 @@ import {
   RHFDropdown,
   RHFPercentInput,
   RHFNumberInput,
-  RHFMultiSelectDropdown,
 } from '@/components/form/rhf';
 import { editSalaryAppraisalSettingsSchema } from '../schemas/salaryAppraisalSettingsSchema';
-import {
-  companySalaryAppraisalSettingsApi,
-  MONTH_OPTIONS,
-} from '../utils/companySalaryAppraisalSettingsApi';
+import { MONTH_OPTIONS } from '../utils/companySalaryAppraisalSettingsApi';
 
 export default function EditSalaryAppraisalSettingsModal({
   show,
@@ -31,7 +27,6 @@ export default function EditSalaryAppraisalSettingsModal({
       policy: '',
       month: 7,
       date: 1,
-      skip_employees: [],
     },
   });
 
@@ -49,16 +44,6 @@ export default function EditSalaryAppraisalSettingsModal({
     );
   }, [record, companyId]);
 
-  const initialSelectedEmployees = useMemo(() => {
-    if (!record?.skip_employees_details) return [];
-    return record.skip_employees_details.map((emp) => ({
-      id: emp.employee_id,
-      employee_id: emp.employee_id,
-      employee_full_name: emp.employee_full_name,
-      name: `${emp.employee_full_name} (${emp.employee_id})`,
-    }));
-  }, [record?.skip_employees_details]);
-
   useEffect(() => {
     if (show && record) {
       reset({
@@ -66,9 +51,6 @@ export default function EditSalaryAppraisalSettingsModal({
         policy: record.policy !== undefined && record.policy !== null ? String(record.policy) : '',
         month: record.month ? Number(record.month) : 7,
         date: record.date ? Number(record.date) : 1,
-        skip_employees: Array.isArray(record.skip_employees)
-          ? record.skip_employees.map(String)
-          : [],
       });
     }
   }, [show, record, companyId, reset]);
@@ -78,7 +60,6 @@ export default function EditSalaryAppraisalSettingsModal({
       policy: String(parseFloat(data.policy).toFixed(2)),
       month: Number(data.month),
       date: Number(data.date),
-      skip_employees: Array.isArray(data.skip_employees) ? data.skip_employees : [],
     };
     onSubmit?.(record?.id, payload);
   };
@@ -141,20 +122,6 @@ export default function EditSalaryAppraisalSettingsModal({
             min={1}
             max={31}
             required
-          />
-        </Col>
-
-        {/* 5. Exempt Employees */}
-        <Col md={12}>
-          <RHFMultiSelectDropdown
-            name="skip_employees"
-            type="employee"
-            utilsApi={companySalaryAppraisalSettingsApi.getUtils}
-            companyId={companyId}
-            initialSelectedItems={initialSelectedEmployees}
-            label="Exempted Employees (Optional)"
-            placeholder="Search employees by name or ID..."
-            helperText="Selected employees will be skipped during automatic appraisal runs for this company."
           />
         </Col>
       </Row>
