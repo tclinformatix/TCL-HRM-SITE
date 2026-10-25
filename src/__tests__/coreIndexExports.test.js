@@ -8,6 +8,7 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.CrudHeaderActions).toBeDefined();
     expect(CoreExports.CrudFilterPanel).toBeDefined();
     expect(CoreExports.CrudListPage).toBeDefined();
+    expect(CoreExports.CrudRedirectOverlay).toBeDefined();
     expect(CoreExports.SmartTableSection).toBeDefined();
     expect(CoreExports.ModuleGuard).toBeDefined();
     expect(CoreExports.ModuleActionModals).toBeDefined();

@@ -126,7 +126,7 @@ All refactored code must import core elements exclusively from `@/core`:
 
 | Category | Primary Exports from `@/core` |
 |---|---|
-| **CRUD Engines** | `useCrudList`, `CrudListPage`, `CrudDetailsPage`, `CrudModal`, `CrudFormModal`, `CrudFormCard`, `FormFieldRenderer` |
+| **CRUD Engines** | `useCrudList`, `CrudListPage`, `CrudDetailsPage`, `CrudModal`, `CrudFormModal`, `CrudFormCard`, `CrudRedirectOverlay`, `FormFieldRenderer` |
 | **Sub-Tables & Tabs** | `CrudSubTable`, `useSubTableState`, `CrudTabs`, `useTabNavigation` |
 | **Form Inputs (RHF)** | `RHFTextInput`, `RHFNumberInput`, `RHFCurrencyInput`, `RHFPercentInput`, `RHFDatePicker`, `RHFTimePicker`, `RHFDropdown`, `RHFMultiSelectDropdown`, `RHFSearchableDropdown`, `RHFCompanyField`, `RHFSwitch`, `RHFCheckbox`, `RHFCheckboxGroup`, `RHFRadioGroup`, `RHFTextarea`, `RHFFileInput` |
 | **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter` |
@@ -800,6 +800,7 @@ Create `__tests__/<name>.test.js` using the standardized test kit (refer to Sect
 * **Filter Bar:** Declaring `filterKeys: ['company', 'status', 'employee']` in `module.config.js` automatically renders the responsive filter panel.
 * **Empty State:** Resolves declaratively from `config.emptyText` with automatic fallback to `"No <modelName> found."`, eliminating ad-hoc string props in `page.jsx`.
 * **Automatic Config Inheritance:** `CrudListPage` automatically inherits `config` from `crud.config`, eliminating redundant `config={CONFIG}` props in `page.jsx`.
+* **Creation Redirection Feedback (`CrudRedirectOverlay`):** Upon record creation, `CrudListPage` automatically triggers `NProgress.start()` and renders `CrudRedirectOverlay` with visual loading indicators and informative status while Next.js routes to the details page, preventing UI lockup and user confusion.
 
 ### 8.2 Universal Details Engine (`CrudDetailsPage` & `useCrudDetails`)
 * **Features:** Automatic permission checks, status resolution, summary stat cards, auto-wired edit and workflow action modals (`submit`, `cancel`, `reverse`, `delete`), and record history logs.

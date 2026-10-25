@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Row, Col } from 'react-bootstrap';
+import NProgress from 'nprogress';
 import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import CrudHeaderActions from './CrudHeaderActions';
 import CrudFilterPanel from './CrudFilterPanel';
+import CrudRedirectOverlay from './CrudRedirectOverlay';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useModal, useFeaturePermissions, ModuleActionModals } from '../../hooks';
 import { showToast } from '../../utils';
@@ -77,6 +79,19 @@ export default function CrudListPage({
   const editModal = useModal();
   const [submitting, setSubmitting] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
+  const [isRedirecting, setIsRedirecting] = useState(false);
+
+  // Safety fallback: dismiss overlay and finish NProgress if navigation times out
+  useEffect(() => {
+    if (!isRedirecting) return;
+    const timer = setTimeout(() => {
+      setIsRedirecting(false);
+      try {
+        NProgress?.done?.();
+      } catch (_) {}
+    }, 15000);
+    return () => clearTimeout(timer);
+  }, [isRedirecting]);
 
   const hasModelHistory = config.headerActions
     ? Boolean(
@@ -106,7 +121,12 @@ export default function CrudListPage({
   // Standard Create Handler
   const handleCreate = async (payload) => {
     if (typeof onCreateSubmit === 'function') {
-      return onCreateSubmit(payload, { createModal, crud });
+      return onCreateSubmit(payload, {
+        createModal,
+        crud,
+        setIsRedirecting,
+        setSubmitting,
+      });
     }
 
     setSubmitting(true);
@@ -119,13 +139,17 @@ export default function CrudListPage({
       createModal.hide();
       const newId = res?.id || res?.data?.id || res?.pk;
       if (newId && config.basePath) {
+        setIsRedirecting(true);
+        try {
+          NProgress?.start?.();
+        } catch (_) {}
         router.push(`${config.basePath}/${newId}`);
       } else {
         crud.refetch();
+        setSubmitting(false);
       }
     } catch (err) {
       showToast(err.message || 'Failed to create record.', 'danger');
-    } finally {
       setSubmitting(false);
     }
   };
@@ -325,6 +349,12 @@ export default function CrudListPage({
 
       {/* Global Record History & Model History Modals */}
       <ModuleActionModals recordActions={crud.recordActions} />
+
+      {/* Global Creation-to-Details Redirecting Overlay */}
+      <CrudRedirectOverlay
+        show={isRedirecting}
+        modelName={config.modelName}
+      />
     </ModuleGuard>
   );
 }

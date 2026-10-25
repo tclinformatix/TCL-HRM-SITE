@@ -2,6 +2,7 @@
 
 import React, { useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import NProgress from 'nprogress'
 import { useModal } from './useModalView'
 import { showToast } from '../utils/toast'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -123,6 +124,9 @@ export function useRecordActions(options = {}) {
     const companyQuery = selectedCompany
       ? `?${urlCompanyKey}=${selectedCompany}`
       : ''
+    try {
+      NProgress?.start?.();
+    } catch (_) {}
     router.push(`${basePath}/${rowId}${companyQuery}`)
   }, [router, basePath, selectedCompany, urlCompanyKey])
 
