@@ -1,0 +1,144 @@
+'use client';
+
+import React, { useMemo } from 'react';
+import { Col } from 'react-bootstrap';
+import { useFormContext } from 'react-hook-form';
+import RHFDropdown from './RHFDropdown';
+import { useCompanySolver } from '../../hooks/useCompanySolver';
+
+/**
+ * Universal RHF Company Field
+ *
+ * Encapsulates company selection in Create mode and immutable banner display in Edit mode.
+ * Automatically resolves single-company vs multi-company context:
+ * - In Create mode: Renders RHFDropdown with autoHideIfSingle and autoSelectSingle.
+ * - In Edit mode: Renders the immutable banner only if the user has multiple companies.
+ *   If the user has only 1 company, it automatically hides itself to save modal space.
+ *
+ * @param {object} props
+ * @param {string} [props.name='company'] - Field name in React Hook Form
+ * @param {boolean} [props.isEdit=false] - Whether in Edit mode
+ * @param {object} [props.record] - Active record object for Edit mode
+ * @param {string} [props.companyName] - Optional override for display company name
+ * @param {Function} [props.utilsApi] - Function returning /utils/ (used by company solver)
+ * @param {Array} [props.companies] - Pre-supplied companies list
+ * @param {string} [props.label='Company'] - Label for banner / input
+ * @param {string} [props.message='Company cannot be changed after creation'] - Subtext in edit mode
+ * @param {boolean} [props.wrapCol=true] - Whether to wrap in Bootstrap <Col>
+ * @param {number|object} [props.col=12] - Col span
+ * @param {string} [props.colClassName] - Col class names
+ * @param {boolean} [props.required=true] - Required indicator in create mode
+ */
+export default function RHFCompanyField({
+  name = 'company',
+  isEdit = false,
+  record = null,
+  companyName: propCompanyName,
+  utilsApi,
+  companies: propCompanies,
+  label = 'Company',
+  message = 'Company cannot be changed after creation',
+  wrapCol = true,
+  col = 12,
+  colClassName = '',
+  required = true,
+  autoHideIfSingle = true,
+  autoSelectSingle = true,
+  onValueChange,
+  resetFieldsOnChange,
+  ...rest
+}) {
+  const form = useFormContext();
+
+  // 1. Solve companies list to detect single vs multi-company context
+  const { companies } = useCompanySolver({
+    utilsApi,
+    companies: propCompanies,
+    enabled: true,
+  });
+
+  const hasMultipleCompanies = Boolean(companies && companies.length > 1);
+
+  // 2. Resolve display company name in Edit mode
+  const resolvedCompanyName = useMemo(() => {
+    if (propCompanyName) return propCompanyName;
+    if (record) {
+      return (
+        record?.company_details?.name ||
+        record?.company_name ||
+        (record?.company ? `Company #${record.company}` : '')
+      );
+    }
+    const formVal = form?.getValues?.(name);
+    if (formVal && Array.isArray(companies)) {
+      const match = companies.find((c) => String(c.id) === String(formVal));
+      if (match) return match.name || match.company_name;
+    }
+    return '';
+  }, [propCompanyName, record, form, name, companies]);
+
+  // 3. EDIT MODE RENDERING
+  if (isEdit) {
+    // If user has only 1 company, hide the banner completely
+    if (!hasMultipleCompanies) {
+      return null;
+    }
+
+    const bannerContent = (
+      <div className="p-3 border rounded bg-light-subtle d-flex align-items-center justify-content-between">
+        <div>
+          <span className="text-muted fs-11 text-uppercase fw-semibold d-block">
+            {label}
+          </span>
+          <span className="fw-bold text-dark fs-14">
+            {resolvedCompanyName || `Company #${record?.company || ''}`}
+          </span>
+        </div>
+        {message && (
+          <span className="text-muted fs-12 fst-italic">
+            {message}
+          </span>
+        )}
+      </div>
+    );
+
+    if (!wrapCol) {
+      return bannerContent;
+    }
+
+    const colProps = typeof col === 'object' && col !== null ? col : { md: col };
+    return (
+      <Col {...colProps} className={colClassName}>
+        {bannerContent}
+      </Col>
+    );
+  }
+
+  // 4. CREATE MODE RENDERING (RHFDropdown with type="company")
+  const dropdownElement = (
+    <RHFDropdown
+      name={name}
+      type="company"
+      label={label}
+      required={required}
+      utilsApi={utilsApi}
+      options={propCompanies}
+      autoHideIfSingle={autoHideIfSingle}
+      autoSelectSingle={autoSelectSingle}
+      onValueChange={onValueChange}
+      resetFieldsOnChange={resetFieldsOnChange}
+      {...rest}
+    />
+  );
+
+  if (!wrapCol) {
+    return dropdownElement;
+  }
+
+  const colProps = typeof col === 'object' && col !== null ? col : { md: col };
+  return (
+    <Col {...colProps} className={colClassName}>
+      {dropdownElement}
+    </Col>
+  );
+}

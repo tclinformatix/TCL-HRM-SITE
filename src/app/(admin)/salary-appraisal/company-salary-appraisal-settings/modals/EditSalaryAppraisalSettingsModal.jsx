@@ -8,8 +8,8 @@ import {
   RHFDropdown,
   RHFPercentInput,
   RHFNumberInput,
+  RHFCompanyField,
   zodResolver,
-  useCompanySolver,
 } from '@/core';
 import { editSalaryAppraisalSettingsSchema } from '../schemas/salaryAppraisalSettingsSchema';
 import {
@@ -40,14 +40,6 @@ export default function EditSalaryAppraisalSettingsModal({
     return record?.company || record?.company_details?.id || record?.company_id || '';
   }, [record]);
 
-  const companyName = useMemo(() => {
-    return (
-      record?.company_details?.name ||
-      record?.company_name ||
-      `Company #${companyId}`
-    );
-  }, [record, companyId]);
-
   useEffect(() => {
     if (show && record) {
       reset({
@@ -68,13 +60,6 @@ export default function EditSalaryAppraisalSettingsModal({
     onSubmit?.(record?.id, payload);
   };
 
-  const { companies } = useCompanySolver({
-    utilsApi: companySalaryAppraisalSettingsApi.getUtils,
-    enabled: show,
-  });
-
-  const hasMultipleCompanies = Boolean(companies && companies.length > 1);
-
   return (
     <CrudModal
       show={show}
@@ -87,22 +72,13 @@ export default function EditSalaryAppraisalSettingsModal({
       submitLabel="Save Changes"
     >
       <Row className="g-3">
-        {/* 1. Immutable Company Banner (Only shown if user has multiple companies) */}
-        {hasMultipleCompanies && (
-          <Col md={12}>
-            <div className="p-3 border rounded bg-light-subtle d-flex align-items-center justify-content-between">
-              <div>
-                <span className="text-muted fs-11 text-uppercase fw-semibold d-block">
-                  Company
-                </span>
-                <span className="fw-bold text-dark fs-14">{companyName}</span>
-              </div>
-              <span className="text-muted fs-12 fst-italic">
-                Company cannot be changed after creation
-              </span>
-            </div>
-          </Col>
-        )}
+        {/* 1. Universal Company Field (Handles Edit banner & multi-company auto-hide) */}
+        <RHFCompanyField
+          name="company"
+          record={record}
+          isEdit={true}
+          utilsApi={companySalaryAppraisalSettingsApi.getUtils}
+        />
 
         {/* 2. Appraisal Policy Percentage */}
         <Col md={12}>

@@ -18,6 +18,7 @@ import RHFRadioGroup from './RHFRadioGroup';
 import RHFFileInput from './RHFFileInput';
 import RHFDropdown from './RHFDropdown';
 import RHFMultiSelectDropdown from './RHFMultiSelectDropdown';
+import RHFCompanyField from './RHFCompanyField';
 
 /**
  * Universal Form Field Renderer
@@ -100,12 +101,26 @@ export default function FormFieldRenderer({
   const renderInput = () => {
     switch (field.type) {
       case 'company':
+        return (
+          <RHFCompanyField
+            {...commonProps}
+            record={record}
+            isEdit={isEdit}
+            utilsApi={resolvedUtilsApi}
+            onValueChange={field.onChange || field.onValueChange}
+            resetFieldsOnChange={field.resetOnChange || field.resetFieldsOnChange}
+            autoSelectSingle={field.autoSelectSingle}
+            autoHideIfSingle={field.autoHideIfSingle}
+            wrapCol={false}
+          />
+        );
+
       case 'dropdown':
       case 'select':
         return (
           <RHFDropdown
             {...commonProps}
-            type={field.type === 'company' ? 'company' : (field.registryType || field.lookupType)}
+            type={field.registryType || field.lookupType}
             options={field.options}
             utilsApi={resolvedUtilsApi}
             companyId={companyId}

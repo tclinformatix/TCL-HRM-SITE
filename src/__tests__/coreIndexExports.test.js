@@ -18,6 +18,7 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.RHFMultiSelectDropdown).toBeDefined();
     expect(CoreExports.RHFTextInput).toBeDefined();
     expect(CoreExports.RHFNumberInput).toBeDefined();
+    expect(CoreExports.RHFCompanyField).toBeDefined();
   });
 
   it('exports all Core Hooks', () => {

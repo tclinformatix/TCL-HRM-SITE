@@ -9,6 +9,7 @@ import {
   RHFPercentInput,
   RHFNumberInput,
   RHFMultiSelectDropdown,
+  RHFCompanyField,
   zodResolver,
 } from '@/core';
 import { salaryAppraisalSettingsSchema } from '../schemas/salaryAppraisalSettingsSchema';
@@ -64,19 +65,16 @@ export default function CreateSalaryAppraisalSettingsModal({
       submitLabel="Create Setting"
     >
       <Row className="g-3">
-        {/* 1. Company Selection */}
-        <Col md={12}>
-          <RHFDropdown
-            name="company"
-            type="company"
-            utilsApi={companySalaryAppraisalSettingsApi.getUtils}
-            label="Company"
-            placeholder="Select Company..."
-            onValueChange={handleCompanyChange}
-            autoSelectSingle
-            required
-          />
-        </Col>
+        {/* 1. Universal Company Field */}
+        <RHFCompanyField
+          name="company"
+          utilsApi={companySalaryAppraisalSettingsApi.getUtils}
+          label="Company"
+          placeholder="Select Company..."
+          onValueChange={handleCompanyChange}
+          autoSelectSingle
+          required
+        />
 
         {/* 2. Appraisal Policy Percentage */}
         <Col md={12}>

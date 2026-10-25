@@ -22,5 +22,6 @@ export { default as RHFCompanyFilter } from '@/components/form/rhf/RHFCompanyFil
 export { default as GlobalDropdown } from '@/components/form/GlobalDropdown';
 export { default as UniversalMultiSelectDropdown } from '@/components/form/UniversalMultiSelectDropdown';
 export { default as UniversalDatePicker } from '@/components/form/UniversalDatePicker';
+export { default as RHFCompanyField } from './RHFCompanyField';
 
 

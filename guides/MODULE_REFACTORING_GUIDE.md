@@ -130,7 +130,7 @@ All refactored code must import core elements exclusively from `@/core`:
 |---|---|
 | **CRUD Engines** | `useCrudList`, `CrudListPage`, `CrudDetailsPage`, `CrudModal`, `CrudFormModal`, `CrudFormCard`, `FormFieldRenderer` |
 | **Sub-Tables & Tabs** | `CrudSubTable`, `useSubTableState`, `CrudTabs`, `useTabNavigation` |
-| **Form Inputs (RHF)** | `RHFTextInput`, `RHFNumberInput`, `RHFCurrencyInput`, `RHFPercentInput`, `RHFDatePicker`, `RHFTimePicker`, `RHFDropdown`, `RHFMultiSelectDropdown`, `RHFSearchableDropdown`, `RHFSwitch`, `RHFCheckbox`, `RHFCheckboxGroup`, `RHFRadioGroup`, `RHFTextarea`, `RHFFileInput` |
+| **Form Inputs (RHF)** | `RHFTextInput`, `RHFNumberInput`, `RHFCurrencyInput`, `RHFPercentInput`, `RHFDatePicker`, `RHFTimePicker`, `RHFDropdown`, `RHFMultiSelectDropdown`, `RHFSearchableDropdown`, `RHFCompanyField`, `RHFSwitch`, `RHFCheckbox`, `RHFCheckboxGroup`, `RHFRadioGroup`, `RHFTextarea`, `RHFFileInput` |
 | **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter` |
 | **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `IconifyIcon`, `PaginationBar` |
 | **Utilities & Toast** | `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver` |
@@ -340,6 +340,28 @@ Single boolean checkbox or multi-item option list.
 ```jsx
 <RHFCheckbox name="agree_terms" label="I confirm the accuracy of this data" required />
 <RHFCheckboxGroup name="applicable_grades" label="Applicable Grades" options={gradeOptions} />
+```
+
+#### 13. `RHFCompanyField`
+Universal component that encapsulates company selection in Create mode and immutable banner display in Edit mode:
+* **Create Mode (`isEdit=false`):** Renders company dropdown via `GlobalDropdown` with automatic single-company auto-selection and auto-collapse.
+* **Edit Mode (`isEdit=true`):** Renders the clean immutable company banner (`Company cannot be changed after creation`) **only if the user has multiple companies**. For single-company users, it automatically hides itself to maximize modal space.
+```jsx
+// Create Mode:
+<RHFCompanyField
+  name="company"
+  utilsApi={myModuleApi.getUtils}
+  onValueChange={handleCompanyChange}
+  required
+/>
+
+// Edit Mode:
+<RHFCompanyField
+  name="company"
+  record={record}
+  isEdit={true}
+  utilsApi={myModuleApi.getUtils}
+/>
 ```
 
 ---
