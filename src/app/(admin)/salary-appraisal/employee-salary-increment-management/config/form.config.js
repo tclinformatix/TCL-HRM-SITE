@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
 /**
- * Zod validation schema for creating a Salary Increment record
+ * Zod validation schema for creating an Employee Salary Increment record
+ * Mode B (Lean Schema): Used by CreateSalaryIncrementModal
  */
 export const createSalaryIncrementSchema = z.object({
+  company: z.union([z.string(), z.number()]).optional(),
   employee: z
     .union([z.string().min(1, 'Employee is required.'), z.number()])
     .pipe(z.coerce.string().min(1, 'Employee is required.')),
@@ -38,9 +40,12 @@ export const createSalaryIncrementSchema = z.object({
 
 /**
  * Zod validation schema for editing an existing Salary Increment record
+ * Mode B (Lean Schema): Used by EditSalaryIncrementModal
  */
-export const editSalaryIncrementSchema = createSalaryIncrementSchema.omit({ employee: true }).extend({
-  employee: z.union([z.string(), z.number()]).optional(),
-});
+export const editSalaryIncrementSchema = createSalaryIncrementSchema
+  .omit({ employee: true })
+  .extend({
+    employee: z.union([z.string(), z.number()]).optional(),
+  });
 
 export default createSalaryIncrementSchema;

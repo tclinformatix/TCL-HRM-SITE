@@ -54,6 +54,9 @@ export default function RHFCompanyField({
   const { companies } = useCompanySolver({
     utilsApi,
     companies: propCompanies,
+    setValue: form?.setValue,
+    name,
+    autoSelectSingle,
     enabled: true,
   });
 

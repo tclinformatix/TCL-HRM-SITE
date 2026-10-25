@@ -1,8 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { Card, Col, Table } from 'react-bootstrap';
-import { AppBadge } from '@/core';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { AppBadge, IconifyIcon } from '@/core';
 
 /**
  * AssignmentComparisonCard
@@ -16,9 +15,8 @@ export default function AssignmentComparisonCard({ details = {}, colProps = { xl
   // Designation
   const currentDesignation =
     details?.current_designation_details?.title ||
-    employee?.employee_designation_name ||
-    '—';
-  const proposedDesignation = details?.final_designation_details?.title || '—';
+    employee?.employee_designation_name;
+  const proposedDesignation = details?.final_designation_details?.title;
   const isDesignationChanged = Boolean(
     details?.final_designation &&
       details?.current_designation_details?.id &&
@@ -27,9 +25,9 @@ export default function AssignmentComparisonCard({ details = {}, colProps = { xl
 
   // Structure
   const currentStructure =
-    details?.current_salary_structure_details?.structure_name || '—';
+    details?.current_salary_structure_details?.structure_name;
   const proposedStructure =
-    details?.final_salary_structure_details?.structure_name || '—';
+    details?.final_salary_structure_details?.structure_name;
   const isStructureChanged = Boolean(
     details?.final_salary_structure &&
       details?.current_salary_structure_details?.id &&
@@ -38,8 +36,8 @@ export default function AssignmentComparisonCard({ details = {}, colProps = { xl
 
   // Location
   const currentLocation =
-    details?.current_working_location_details?.name || '—';
-  const proposedLocation = details?.final_working_location_details?.name || '—';
+    details?.current_working_location_details?.name;
+  const proposedLocation = details?.final_working_location_details?.name;
   const isLocationChanged = Boolean(
     details?.final_working_location &&
       details?.current_working_location_details?.id &&
@@ -49,9 +47,8 @@ export default function AssignmentComparisonCard({ details = {}, colProps = { xl
   // Department
   const currentDepartment =
     details?.current_department_details?.name ||
-    employee?.employee_department_name ||
-    '—';
-  const proposedDepartment = details?.final_department_details?.name || '—';
+    employee?.employee_department_name;
+  const proposedDepartment = details?.final_department_details?.name;
   const isDepartmentChanged = Boolean(
     details?.final_department &&
       details?.current_department_details?.id &&

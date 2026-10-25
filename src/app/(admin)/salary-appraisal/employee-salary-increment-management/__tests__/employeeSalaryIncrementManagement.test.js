@@ -4,13 +4,18 @@ import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 import { http } from '@/utils/httpClient';
 
-import { EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG } from '../config/module.config';
+import {
+  EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG,
+} from '../config/module.config';
+import {
+  EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAIL_CONFIG,
+  buildSalaryIncrementDetailsSections,
+} from '../config/detail.config';
 import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
 import {
   createSalaryIncrementSchema,
   editSalaryIncrementSchema,
-} from '../schemas/salaryIncrementSchema';
-import { buildSalaryIncrementDetailsSections } from '../hooks/useSalaryIncrementDetailsConfig';
+} from '../config/form.config';
 
 describe('Employee Salary Increment Management Module (Refactored)', () => {
   beforeEach(() => {
@@ -253,6 +258,31 @@ describe('Employee Salary Increment Management Module (Refactored)', () => {
       expect(appraisalSec.fields.find((f) => f.label === 'Current Base Salary')?.value).toContain('50,000');
       expect(appraisalSec.fields.find((f) => f.label === 'Increment Rate')?.value).toBe('+10.00%');
       expect(appraisalSec.fields.find((f) => f.label === 'Final Proposed Salary')?.value).toContain('55,000');
+    });
+
+    it('correctly resolves title, subtitle, and stats cards from detail config', () => {
+      const mockRecord = {
+        id: 15,
+        current_salary: '50000.00',
+        final_salary: '55000.00',
+        increment_percentage: '10.00',
+        status: 'approved',
+        status_display: 'Approved by Director',
+        employee_details: {
+          employee_full_name: 'John Smith',
+          employee_id: 'EMP-500',
+        },
+      };
+
+      expect(EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAIL_CONFIG.title(mockRecord)).toBe('John Smith (EMP-500)');
+      expect(EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAIL_CONFIG.subtitle(mockRecord)).toContain('Current:');
+      expect(EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAIL_CONFIG.stats).toBeDefined();
+      expect(EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAIL_CONFIG.stats).toHaveLength(4);
+
+      const [baseStat, rateStat, finalStat] = EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAIL_CONFIG.stats;
+      expect(baseStat.value(mockRecord)).toContain('50,000');
+      expect(rateStat.value(mockRecord)).toBe('+10.00%');
+      expect(finalStat.value(mockRecord)).toContain('55,000');
     });
   });
 });

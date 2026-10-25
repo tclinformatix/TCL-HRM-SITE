@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo } from 'react';
-import { Row, Col, Badge } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
   CrudModal,
   zodResolver,
+  AppBadge,
   StatusBadge,
   IconifyIcon,
   RHFDropdown,
@@ -16,7 +17,7 @@ import {
   formatCurrency,
 } from '@/core';
 import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
-import { editSalaryIncrementSchema } from '../schemas/salaryIncrementSchema';
+import { editSalaryIncrementSchema } from '../config/form.config';
 
 export default function EditSalaryIncrementModal({
   show,
@@ -26,7 +27,7 @@ export default function EditSalaryIncrementModal({
   companyId = '',
   submitting = false,
 }) {
-  const effectiveCompanyId = companyId || record?.company_id || record?.company || '1';
+  const effectiveCompanyId = companyId || record?.company_id || record?.company || undefined;
   const baseSalary = useMemo(() => {
     return parseFloat(record?.current_salary || 0);
   }, [record?.current_salary]);
@@ -175,16 +176,18 @@ export default function EditSalaryIncrementModal({
                 <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-22" />
                 <div>
                   <span className="fw-semibold text-dark fs-14 d-block">
-                    {emp.employee_full_name || emp.name || 'Employee'}
+                    {emp.employee_full_name || 'Employee'}
                   </span>
-                  <span className="text-muted fs-11 font-monospace">
-                    ID: {emp.employee_id || '—'}
-                  </span>
+                  {emp.employee_id && (
+                    <span className="text-muted fs-11 font-monospace">
+                      ID: {emp.employee_id}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="d-flex align-items-center gap-2">
-                <StatusBadge value={emp.employee_status || 'Active'} />
-                <StatusBadge value={record?.status_display || record?.status || 'Draft'} />
+                {emp.employee_status && <StatusBadge value={emp.employee_status} />}
+                <StatusBadge value={record?.status_display || record?.status} />
               </div>
             </div>
 
@@ -198,9 +201,9 @@ export default function EditSalaryIncrementModal({
               </div>
               <div className="text-center">
                 <span className="text-muted fs-11 d-block">Increment Percentage</span>
-                <Badge bg="primary" className="badge-soft-primary fs-12 fw-semibold px-2">
+                <AppBadge variant="primary" size="sm" className="px-2">
                   {watchedIncrementPct ? `+${watchedIncrementPct}%` : '0.00%'}
-                </Badge>
+                </AppBadge>
               </div>
               <div className="text-center">
                 <span className="text-muted fs-11 d-block">Increment Amount</span>

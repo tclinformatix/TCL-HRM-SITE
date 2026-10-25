@@ -25,16 +25,9 @@ export default function EmployeeSalaryIncrementManagementPage() {
 
   return (
     <CrudListPage
-      config={EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG}
       crud={crud}
       columns={columns}
-      CreateModal={(modalProps) => (
-        <CreateSalaryIncrementModal
-          {...modalProps}
-          companyId={crud.company}
-        />
-      )}
-      emptyText="No salary increment requests found."
+      CreateModal={CreateSalaryIncrementModal}
     />
   );
 }

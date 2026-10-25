@@ -20,10 +20,9 @@ export const EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG = defineModuleConfig(
       placeholder: 'Search by employee name or ID...',
     },
     recordLabel: (row) =>
-      row?.employee_details?.employee_full_name ||
-      row?.employee_details?.employee_id ||
-      'Salary Increment Request',
+      row?.employee_details?.employee_full_name || 'Salary Increment Request',
     createLabel: 'New Increment',
+    emptyText: 'No salary increment requests found.',
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
     detailsActions: [EDIT, SUBMIT, CANCEL, DETAIL_HISTORY],

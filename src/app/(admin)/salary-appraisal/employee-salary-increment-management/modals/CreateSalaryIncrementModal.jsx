@@ -1,23 +1,25 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Spinner, Badge } from 'react-bootstrap';
+import { Row, Col, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
   CrudModal,
   zodResolver,
+  RHFCompanyField,
   RHFDropdown,
   RHFPercentInput,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFTextarea,
+  AppBadge,
   StatusBadge,
   IconifyIcon,
   formatCurrency,
   showToast,
 } from '@/core';
 import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
-import { createSalaryIncrementSchema } from '../schemas/salaryIncrementSchema';
+import { createSalaryIncrementSchema } from '../config/form.config';
 
 export default function CreateSalaryIncrementModal({
   show,
@@ -26,19 +28,13 @@ export default function CreateSalaryIncrementModal({
   companyId = '',
   submitting = false,
 }) {
-  const [selectedCompany, setSelectedCompany] = useState(companyId);
   const [currentSalaryData, setCurrentSalaryData] = useState(null);
   const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
-
-  useEffect(() => {
-    if (companyId) {
-      setSelectedCompany(companyId);
-    }
-  }, [companyId]);
 
   const form = useForm({
     resolver: zodResolver(createSalaryIncrementSchema),
     defaultValues: {
+      company: companyId ? String(companyId) : '',
       employee: '',
       increment_percentage: '',
       final_amount: '',
@@ -53,6 +49,7 @@ export default function CreateSalaryIncrementModal({
   });
 
   const { reset, setValue, watch } = form;
+  const watchedCompany = watch('company');
   const watchedEmployee = watch('employee');
   const watchedFinalAmount = watch('final_amount');
   const watchedIncrementPct = watch('increment_percentage');
@@ -71,7 +68,6 @@ export default function CreateSalaryIncrementModal({
   // Synchronize company state on modal open
   useEffect(() => {
     if (show) {
-      setSelectedCompany(companyId || '');
       setCurrentSalaryData(null);
       reset({
         company: companyId ? String(companyId) : '',
@@ -89,6 +85,20 @@ export default function CreateSalaryIncrementModal({
     }
   }, [show, companyId, reset]);
 
+  const handleCompanyChange = () => {
+    setCurrentSalaryData(null);
+    setValue('employee', '', { shouldValidate: false });
+    setValue('final_amount', '', { shouldValidate: false });
+    setValue('increment_percentage', '', { shouldValidate: false });
+    setValue('final_designation', '', { shouldValidate: false });
+    setValue('final_salary_structure', '', { shouldValidate: false });
+    setValue('final_working_location', '', { shouldValidate: false });
+    setValue('final_department', '', { shouldValidate: false });
+    setValue('effective_from', '', { shouldValidate: false });
+    setValue('effective_to', '', { shouldValidate: false });
+    setValue('remarks', '', { shouldValidate: false });
+  };
+
   // Fetch current salary details when an employee is selected
   const handleEmployeeChange = (empVal) => {
     setValue('employee', empVal ? String(empVal) : '', { shouldValidate: true });
@@ -101,7 +111,7 @@ export default function CreateSalaryIncrementModal({
       .getCurrentSalary({
         employee_id: empVal,
         employee: empVal,
-        company_id: selectedCompany,
+        company_id: watchedCompany,
       })
       .then((data) => {
         setCurrentSalaryData(data);
@@ -121,7 +131,7 @@ export default function CreateSalaryIncrementModal({
         }
       })
       .catch((err) => {
-        showToast(err.message || 'Failed to fetch employee salary details', 'warning');
+        showToast(err?.detail || err?.message || 'Failed to fetch employee salary details', 'warning');
         setCurrentSalaryData(null);
       })
       .finally(() => {
@@ -202,33 +212,16 @@ export default function CreateSalaryIncrementModal({
       submitLabel="Submit Request"
     >
       <Row className="g-3">
-        {/* 1. Global Company Selector */}
-        <Col md={12}>
-          <RHFDropdown
-            name="company"
-            type="company"
-            label="Company"
-            placeholder="Select Company"
-            value={selectedCompany}
-            onValueChange={(comp) => {
-              setSelectedCompany(comp);
-              setCurrentSalaryData(null);
-              reset({
-                employee: '',
-                increment_percentage: '',
-                final_amount: '',
-                final_designation: '',
-                final_salary_structure: '',
-                final_working_location: '',
-                final_department: '',
-                effective_from: '',
-                effective_to: '',
-                remarks: '',
-              });
-            }}
-            required
-          />
-        </Col>
+        {/* 1. Universal Company Selector via RHFCompanyField */}
+        <RHFCompanyField
+          name="company"
+          utilsApi={salaryIncrementManagementApi.getUtils}
+          label="Company"
+          placeholder="Select Company..."
+          onValueChange={handleCompanyChange}
+          autoSelectSingle
+          required
+        />
 
         {/* 2. Employee Selector (Abstracted via Dropdown Registry) */}
         <Col md={12}>
@@ -236,11 +229,11 @@ export default function CreateSalaryIncrementModal({
             name="employee"
             type="employee"
             utilsApi={salaryIncrementManagementApi.getUtils}
-            companyId={selectedCompany}
+            companyId={watchedCompany}
             onValueChange={handleEmployeeChange}
             label="Employee"
-            placeholder={selectedCompany ? 'Select Employee...' : 'Select Company first'}
-            disabled={!selectedCompany}
+            placeholder={watchedCompany ? 'Select Employee...' : 'Select Company first'}
+            disabled={!watchedCompany}
             required
           />
         </Col>
@@ -263,7 +256,6 @@ export default function CreateSalaryIncrementModal({
                         <span className="fw-semibold text-dark fs-14 d-block">
                           {currentSalaryData?.employee?.full_name ||
                             currentSalaryData?.employee_full_name ||
-                            currentSalaryData?.employee_name ||
                             'Selected Employee'}
                         </span>
                         <span className="text-muted fs-11 font-monospace">
@@ -317,9 +309,9 @@ export default function CreateSalaryIncrementModal({
                     </div>
                     <div className="text-center">
                       <span className="text-muted fs-11 d-block">Increment Percentage</span>
-                      <Badge bg="primary" className="badge-soft-primary fs-12 fw-semibold px-2">
+                      <AppBadge variant="primary" size="sm" className="px-2">
                         {watchedIncrementPct ? `+${watchedIncrementPct}%` : '0.00%'}
-                      </Badge>
+                      </AppBadge>
                     </div>
                     <div className="text-center">
                       <span className="text-muted fs-11 d-block">Increment Amount</span>
@@ -372,10 +364,10 @@ export default function CreateSalaryIncrementModal({
             name="final_designation"
             type="designation"
             utilsApi={salaryIncrementManagementApi.getUtils}
-            companyId={selectedCompany}
+            companyId={watchedCompany}
             label="Proposed Designation"
-            placeholder={selectedCompany ? 'Select Designation...' : 'Select Company first'}
-            disabled={!selectedCompany}
+            placeholder={watchedCompany ? 'Select Designation...' : 'Select Company first'}
+            disabled={!watchedCompany}
             required
           />
         </Col>
@@ -385,10 +377,10 @@ export default function CreateSalaryIncrementModal({
             name="final_salary_structure"
             type="salary_structure"
             utilsApi={salaryIncrementManagementApi.getUtils}
-            companyId={selectedCompany}
+            companyId={watchedCompany}
             label="Proposed Salary Structure"
-            placeholder={selectedCompany ? 'Select Salary Structure...' : 'Select Company first'}
-            disabled={!selectedCompany}
+            placeholder={watchedCompany ? 'Select Salary Structure...' : 'Select Company first'}
+            disabled={!watchedCompany}
             required
           />
         </Col>
@@ -398,11 +390,11 @@ export default function CreateSalaryIncrementModal({
             name="final_working_location"
             type="location"
             utilsApi={salaryIncrementManagementApi.getUtils}
-            companyId={selectedCompany}
+            companyId={watchedCompany}
             resetFieldsOnChange={['final_department']}
             label="Proposed Working Location"
-            placeholder={selectedCompany ? 'Select Location...' : 'Select Company first'}
-            disabled={!selectedCompany}
+            placeholder={watchedCompany ? 'Select Location...' : 'Select Company first'}
+            disabled={!watchedCompany}
             required
           />
         </Col>
@@ -412,10 +404,10 @@ export default function CreateSalaryIncrementModal({
             name="final_department"
             type="department"
             utilsApi={salaryIncrementManagementApi.getUtils}
-            companyId={selectedCompany}
+            companyId={watchedCompany}
             dependencies={{ locationId: selectedLocation }}
-            disabled={!selectedCompany || !selectedLocation}
-            disabledPlaceholder={!selectedCompany ? 'Select Company first...' : 'Select Location first...'}
+            disabled={!watchedCompany || !selectedLocation}
+            disabledPlaceholder={!watchedCompany ? 'Select Company first...' : 'Select Location first...'}
             label="Proposed Department"
             placeholder="Select Department..."
             required

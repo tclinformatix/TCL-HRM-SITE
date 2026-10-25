@@ -1,6 +1,9 @@
-import { DETAILS_ACTIONS } from '@/core';
-import { formatCurrency } from '@/utils/numberFormatter';
-import formatDateText from '@/utils/formatDateText';
+import {
+  DETAILS_ACTIONS,
+  formatCurrency,
+  formatDateText,
+  StatusBadge,
+} from '@/core';
 
 const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
 
@@ -13,10 +16,16 @@ const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
  */
 export const buildSalaryIncrementDetailsSections = (details = {}) => {
   const emp = details?.employee_details || {};
-  const currentBaseSalary = details?.current_salary ? parseFloat(details.current_salary) : 0;
-  const incrementPct = details?.increment_percentage ? parseFloat(details.increment_percentage) : 0;
-  const incrementAmt = details?.final_increment ? parseFloat(details.final_increment) : 0;
-  const finalSalary = details?.final_salary ? parseFloat(details.final_salary) : 0;
+  const currentBaseSalary =
+    details?.current_salary != null ? Number(details.current_salary) : null;
+  const incrementPct =
+    details?.increment_percentage != null
+      ? Number(details.increment_percentage)
+      : null;
+  const incrementAmt =
+    details?.final_increment != null ? Number(details.final_increment) : null;
+  const finalSalary =
+    details?.final_salary != null ? Number(details.final_salary) : null;
 
   return [
     {
@@ -28,25 +37,25 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
       fields: [
         {
           label: 'Full Name',
-          value: emp.employee_full_name || '—',
+          value: emp.employee_full_name,
           fwSemibold: true,
         },
         {
           label: 'Employee ID',
-          value: emp.employee_id || '—',
+          value: emp.employee_id,
           fontMonospace: true,
         },
         {
           label: 'Department',
-          value: emp.employee_department_name || details?.current_department_details?.name || '—',
+          value: emp.employee_department_name || details?.current_department_details?.name,
         },
         {
           label: 'Designation',
-          value: emp.employee_designation_name || details?.current_designation_details?.title || '—',
+          value: emp.employee_designation_name || details?.current_designation_details?.title,
         },
         {
           label: 'Employee Status',
-          value: emp.employee_status || 'Active',
+          value: emp.employee_status,
           type: 'status',
         },
       ],
@@ -79,7 +88,7 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
         },
         {
           label: 'Effective From',
-          value: details?.effective_from ? formatDateText(details.effective_from) : '—',
+          value: details?.effective_from ? formatDateText(details.effective_from) : null,
           type: 'date',
         },
         {
@@ -111,25 +120,25 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
       fields: [
         {
           label: 'Current Base Salary',
-          value: formatCurrency(currentBaseSalary),
+          value: currentBaseSalary != null ? formatCurrency(currentBaseSalary) : null,
           type: 'code',
           xl: 3,
         },
         {
           label: 'Increment Rate',
-          value: `+${incrementPct.toFixed(2)}%`,
+          value: incrementPct != null ? `+${incrementPct.toFixed(2)}%` : null,
           type: 'badge',
           badgeBg: 'primary',
           xl: 3,
         },
         {
           label: 'Increment Amount',
-          value: `+${formatCurrency(incrementAmt)}`,
+          value: incrementAmt != null ? `+${formatCurrency(incrementAmt)}` : null,
           xl: 3,
         },
         {
           label: 'Final Proposed Salary',
-          value: formatCurrency(finalSalary),
+          value: finalSalary != null ? formatCurrency(finalSalary) : null,
           type: 'code',
           xl: 3,
         },
@@ -141,7 +150,7 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
 /**
  * Detail Page Configuration: Employee Salary Increment Management
  *
- * Single source of truth for details page actions, title, subtitle, status, and sections.
+ * Single source of truth for details page actions, title, subtitle, status, stats, and sections.
  * Clean, direct field access based strictly on the API response contract.
  */
 export const EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAIL_CONFIG = {
@@ -156,8 +165,8 @@ export const EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAIL_CONFIG = {
   // Direct Title resolver
   title: (record) => {
     const emp = record?.employee_details;
-    return emp
-      ? `${emp.employee_full_name || 'Salary Increment'} (${emp.employee_id || '—'})`
+    return emp?.employee_full_name
+      ? `${emp.employee_full_name} (${emp.employee_id})`
       : 'Salary Increment Details';
   },
 
@@ -172,6 +181,36 @@ export const EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAIL_CONFIG = {
 
   // Direct Status resolver
   status: (record) => record?.status_display || record?.status,
+
+  // Summary Stat Cards
+  stats: [
+    {
+      label: 'Current Base Salary',
+      icon: 'solar:wallet-money-broken',
+      value: (record) => formatCurrency(record?.current_salary),
+      variant: 'secondary',
+    },
+    {
+      label: 'Increment Rate',
+      icon: 'solar:graph-up-broken',
+      value: (record) =>
+        record?.increment_percentage != null
+          ? `+${Number(record.increment_percentage).toFixed(2)}%`
+          : null,
+      variant: 'primary',
+    },
+    {
+      label: 'Final Proposed Salary',
+      icon: 'solar:dollar-minimalistic-broken',
+      value: (record) => formatCurrency(record?.final_salary),
+      variant: 'success',
+    },
+    {
+      label: 'Status',
+      icon: 'solar:check-circle-broken',
+      render: (record) => <StatusBadge value={record?.status_display || record?.status} />,
+    },
+  ],
 
   // Declarative Details Sections Schema
   sections: (record) => buildSalaryIncrementDetailsSections(record),
