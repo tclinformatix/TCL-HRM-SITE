@@ -1,6 +1,8 @@
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
-import { DETAILS_ACTIONS } from '@/core';
+import { HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS } from '@/core';
 
+const { CREATE, MODEL_HISTORY } = HEADER_ACTIONS;
+const { VIEW, HISTORY: LIST_HISTORY } = LIST_ACTIONS;
 const { EDIT, SUBMIT, CANCEL, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
 
 /**
@@ -21,8 +23,8 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG = defineModuleConfig(
     recordLabel: (row) =>
       row?.employee_details?.employee_full_name || 'Salary Increment Request',
     createLabel: 'New Increment Request',
-    headerActions: ['create', 'modelHistory'],
-    listActions: ['view', 'history'],
+    headerActions: [CREATE, MODEL_HISTORY],
+    listActions: [VIEW, LIST_HISTORY],
     detailsActions: [EDIT, SUBMIT, CANCEL, DETAIL_HISTORY],
   }
 );
