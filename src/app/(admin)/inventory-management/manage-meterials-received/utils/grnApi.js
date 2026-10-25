@@ -137,6 +137,20 @@ export const grnApi = {
     return handleApiError(response)
   },
 
+  /**
+   * The transport exchange rate a GRN gets for `currencyId` on `receiveDate` — derived on
+   * the server from Accounting → FX Rates. Display only: saving derives it again.
+   */
+  getTransportRate: async (companyId, currencyId, receiveDate) => {
+    const params = new URLSearchParams({ company_id: companyId, currency_id: currencyId })
+    if (receiveDate) params.set('receive_date', receiveDate)
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/receiving/grn/transport-rate/?${params.toString()}`,
+      { headers: getHeaders() }
+    )
+    return handleApiError(response)
+  },
+
   list: async (companyId, pageSize = 20, page = 1, filters = {}) => {
     const params = new URLSearchParams({
       company_id: companyId,

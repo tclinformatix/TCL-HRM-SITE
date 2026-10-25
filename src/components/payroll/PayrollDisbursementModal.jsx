@@ -123,6 +123,14 @@ const PayrollDisbursementModal = ({
   lockAdvice = false,
   /** Offer the Amounts step. Off pays everyone their whole outstanding balance. */
   allowPartial = true,
+  /**
+   * The batch is fixed by the caller — an emergency record paying one employee. The
+   * Employees step is skipped; Amounts, Payment, Exceptions and Review are as ever.
+   */
+  lockSelection = false,
+  /** `{ [employeeId]: '12500.00' }` to open the Amounts step on, e.g. the record's amount. */
+  initialAmounts = null,
+  title = 'Disburse Payroll',
 }) => {
   const [stepIndex, setStepIndex] = useState(0)
   const [selectedIds, setSelectedIds] = useState(() => new Set())
@@ -213,12 +221,13 @@ const PayrollDisbursementModal = ({
   // than not offering it.
   const steps = useMemo(
     () => STEPS.filter((step) => {
+      if (step.key === 'employees') return !lockSelection
       if (step.key === 'exceptions') return allowOverride
       // A payment against an advice pays exactly what the letter says.
       if (step.key === 'amounts') return allowPartial && sourceMode !== 'ADVICE'
       return true
     }),
-    [allowOverride, allowPartial, sourceMode],
+    [allowOverride, allowPartial, sourceMode, lockSelection],
   )
   const step = steps[stepIndex] || steps[0]
 
@@ -230,7 +239,7 @@ const PayrollDisbursementModal = ({
     setOverrides({})
     setExceptionCheque(EMPTY_EXCEPTION_CHEQUE)
     setAdviceRef('')
-    setAmounts({})
+    setAmounts(initialAmounts ? { ...initialAmounts } : {})
     setBulkPercent('')
     setBulkFixed('')
     setListView(initialSelection?.length ? 'selected' : 'all')
@@ -591,7 +600,7 @@ const PayrollDisbursementModal = ({
     <AppModal
       show={show}
       onHide={onHide}
-      title="Disburse Payroll"
+      title={title}
       size="lg"
       onSubmit={handleSubmit}
       submitLabel={submitLabel}

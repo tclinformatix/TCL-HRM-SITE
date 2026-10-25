@@ -43,8 +43,11 @@ const BreakdownList = ({ title, rows, total, totalLabel, variant }) => (
 
 /** One employee's pay, laid out the way the record sheet groups it. */
 const RecordBreakdown = ({ record }) => {
+    const earned = record.salary_basis === 'EARNED';
     const earnings = [
-        ['Base Salary', record.base_salary],
+        // Earned pay: the salary the attendance earned, which is what Gross is built from.
+        [earned ? 'Base Salary (earned)' : 'Base Salary',
+            earned ? record.earned_base_salary : record.base_salary],
         ...blobRows(record.allowances),
         ...blobRows(record.overtime),
         ...blobRows(record.bonuses),
@@ -59,6 +62,8 @@ const RecordBreakdown = ({ record }) => {
         ...blobRows(record.outstanding_deductions),
     ];
     const carried = blobRows(carriedToNextPeriod(record));
+    // Not paid, so not deducted - shown so the gap between salary and earnings is explained.
+    const unpaid = blobRows(record.unpaid_attendance);
     const attendance = [
         ['Working Days', record.total_working_days],
         ['Present', record.days_present],
@@ -85,6 +90,9 @@ const RecordBreakdown = ({ record }) => {
             </Col>
             <Col md={4}>
                 <BreakdownList title="Carried to Next Period" variant="warning" rows={carried} />
+                {unpaid.length > 0 && (
+                    <BreakdownList title="Unpaid Days (not deducted)" variant="secondary" rows={unpaid} />
+                )}
                 <div className="fw-semibold fs-12 text-uppercase text-info mb-1" style={{ letterSpacing: '0.05em' }}>
                     Attendance
                 </div>

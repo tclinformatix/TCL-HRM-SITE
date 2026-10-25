@@ -21,6 +21,7 @@ import { showToast } from '@/utils/toast';
 import { formatCurrency } from '@/utils/numberFormatter';
 import formatDate from '@/utils/formatDate';
 import { openPdfPreview } from '@/utils/openPdfPreview';
+import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
 
 // Module Config, API & Hooks
 import { MY_ADVANCES_CONFIG } from '../config/module.config';
@@ -211,7 +212,7 @@ export default function MyAdvanceDetailsPage() {
             value={formatCurrency(details?.advance_amount)}
             icon="solar:card-send-broken"
             variant="primary"
-            sub={`${details?.recovery_installments || 1} installments`}
+            sub={isSinglePeriod(details) ? 'repaid from one salary' : `${details?.recovery_installments || 1} installments`}
           />
         </Col>
         <Col xs={6} lg={3}>
@@ -234,7 +235,7 @@ export default function MyAdvanceDetailsPage() {
         </Col>
         <Col xs={6} lg={3}>
           <KpiTile
-            label="Per Period"
+            label={isSinglePeriod(details) ? 'Repaid From' : 'Per Period'}
             value={formatCurrency(details?.installment_amount)}
             icon="solar:calendar-mark-broken"
             variant="info"

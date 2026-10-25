@@ -54,11 +54,17 @@ const sumByKey = (records, field, keys) => {
 const sumField = (records, field) =>
     records.reduce((sum, record) => sum + Math.max(0, toNumber(record?.[field])), 0);
 
+// The salary a record's gross was built from: an earned-pay record pays rate x paid days
+// (`earned_base_salary`), so its earnings must start there for them to add up to Gross Pay.
+const salaryEarned = (record) => Math.max(0, toNumber(
+    record?.salary_basis === 'EARNED' ? record?.earned_base_salary : record?.base_salary,
+));
+
 export const buildSummaryBreakdown = (records = []) => {
     const order = mergeDeductionOrder(records);
 
     const earnings = [
-        { label: 'Base Salary', amount: sumField(records, 'base_salary') },
+        { label: 'Base Salary', amount: records.reduce((sum, record) => sum + salaryEarned(record), 0) },
         ...sumByKey(records, 'allowances'),
         ...sumByKey(records, 'overtime'),
         ...sumByKey(records, 'bonuses'),
@@ -79,6 +85,10 @@ export const buildSummaryBreakdown = (records = []) => {
     // the record, so arrears brought in and only part-paid are counted too.
     const carriedForward = sumByKey(records, carriedToNextPeriod);
 
+    // Earned pay's unpaid days (Absent Deduction, ...): reported, never deducted - the
+    // Base Salary above already excludes them.
+    const unpaidDays = sumByKey(records, 'unpaid_attendance');
+
     return {
         earnings,
         earningsTotal: earnings.reduce((sum, row) => sum + row.amount, 0),
@@ -94,6 +104,8 @@ export const buildSummaryBreakdown = (records = []) => {
         afterIncomeTotal: sumField(records, 'total'),
         carriedForward,
         carriedForwardTotal: carriedForward.reduce((sum, row) => sum + row.amount, 0),
+        unpaidDays,
+        unpaidDaysTotal: unpaidDays.reduce((sum, row) => sum + row.amount, 0),
         grossPay: sumField(records, 'gross_salary'),
         totalIncome: sumField(records, 'total_income'),
         netWages: sumField(records, 'net_salary'),

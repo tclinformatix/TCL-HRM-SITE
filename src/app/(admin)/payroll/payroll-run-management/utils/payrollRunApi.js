@@ -1,5 +1,11 @@
 import BaseURL from '@/components/utils/BaseURL';
+import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+
+// Bulk update of one run's records through the bulk_operations engine. Every call is
+// scoped to the run by passing `{ payroll_run_id }` as params (templateParams on the
+// modal) - the template's columns are that run's own.
+export const payrollRecordBulkApi = createBulkApi('/api/service_payroll/payroll-records/bulk', BaseURL);
 
 const API_BASE_URL = BaseURL;
 
@@ -232,6 +238,13 @@ export const payrollRunApi = {
      * Also reports a failed posting. The accrual runs in a background task, so without this
      * a run could sit approved-but-unposted with nothing on screen to say so.
      */
+    /** Which of this run's employees (leavers included) ERP cannot charge to a cost centre. */
+    getCostCenterCoverage: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/cost-center-coverage/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
     getErpVouchers: async (id) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/erp-vouchers/`;
         const response = await fetch(url, { headers: getHeaders() });
@@ -290,7 +303,7 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
-    fetchEmployeesDueLoan: async (companyId) => {
+    fetchEmployeesDueLoan: async (companyId, payrollRunId) => {
         if (!companyId) {
             throw new Error('company_id is required');
         }
@@ -340,46 +353,6 @@ export const payrollRunApi = {
 
         const url = `${API_BASE_URL}${endpoint}?${queryParams.toString()}`;
         return fetch(url, { headers: getHeaders() });
-    },
-
-    downloadTemplate: async (payrollRunId, companyId) => {
-        const queryParams = new URLSearchParams({
-            type: 'excel',
-            company: companyId?.toString() || '',
-            payroll_run: payrollRunId?.toString() || ''
-        });
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-records/export-template/?${queryParams.toString()}`;
-        const response = await fetch(url, { headers: getHeaders() });
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({ error: 'Failed to download template' }));
-            throw new Error(error.error || error.detail || error.message || 'Failed to download template');
-        }
-        const blob = await response.blob();
-
-        // Try to get filename from response headers, fallback to generated name
-        const contentDisposition = response.headers.get('content-disposition');
-        let filename = `payroll_template_${payrollRunId}.xlsx`;
-        if (contentDisposition) {
-            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-            if (filenameMatch && filenameMatch[1]) {
-                filename = filenameMatch[1].replace(/['"]/g, '');
-            }
-        }
-
-        return { blob, filename };
-    },
-
-    bulkUpdate: async (formData) => {
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-records/bulk-update/`;
-        const token = secureTokenManager.getToken('access_token');
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },
-            body: formData,
-        });
-        return handleApiError(response);
     },
 
     deleteRecord: async (id) => {

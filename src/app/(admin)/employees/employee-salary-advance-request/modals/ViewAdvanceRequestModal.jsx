@@ -5,6 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
+import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
 
 const ViewAdvanceRequestModal = ({
     show,
@@ -117,11 +118,11 @@ const ViewAdvanceRequestModal = ({
                                         <td>{record.recovery_period_name || '—'}</td>
                                     </tr>
                                     <tr>
-                                        <td className="fw-medium bg-light">Installments</td>
-                                        <td>{record.recovery_installments} Month(s)</td>
+                                        <td className="fw-medium bg-light">Recovery Plan</td>
+                                        <td>{isSinglePeriod(record) ? 'Repaid in full from one salary' : recoveryPlanLabel(record)}</td>
                                     </tr>
                                     <tr>
-                                        <td className="fw-medium bg-light">Installment Amt</td>
+                                        <td className="fw-medium bg-light">{isSinglePeriod(record) ? 'Deducted' : 'Installment Amt'}</td>
                                         <td className="text-danger fw-medium font-monospace">{formatCurrency(record.installment_amount)}</td>
                                     </tr>
                                 </tbody>

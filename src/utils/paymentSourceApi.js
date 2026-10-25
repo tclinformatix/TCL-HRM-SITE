@@ -159,5 +159,11 @@ export const PAYMENT_METHODS = [
   { value: 'CHEQUE', label: 'Cheque', icon: 'solar:bill-check-broken' },
 ]
 
+// Not a way to pay, so not in PAYMENT_METHODS: a salary whose net was zero (all of it went
+// to TDS, mess, a loan or an advance recovery) is closed by HRM with no cash and no voucher.
+export const SETTLED_METHOD = 'SETTLED'
+
 export const methodLabel = (value) =>
-  (PAYMENT_METHODS.find((m) => m.value === value) || {}).label || value || '—'
+  value === SETTLED_METHOD
+    ? 'Settled by deduction'
+    : (PAYMENT_METHODS.find((m) => m.value === value) || {}).label || value || '—'

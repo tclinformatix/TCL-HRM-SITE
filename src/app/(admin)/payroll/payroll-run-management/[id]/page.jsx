@@ -30,10 +30,13 @@ import CardTabs from '@/components/ui/CardTabs';
 import useTabState from '@/hooks/useTabState';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
+import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner';
 import RunLifecycleStepper from '../components/RunLifecycleStepper';
 import { DisbursementCard, PayFlowCard, StatCard } from '../components/RunSummaryCards';
 import MoneyInsightsCard from '../components/MoneyInsightsCard';
 import RunProfileCard from '../components/RunProfileCard';
+import CostCenterAssignmentAlert from '../components/CostCenterAssignmentAlert';
+import AssignCostCentersModal from '../modals/AssignCostCentersModal';
 import bankAdviceApi from '@/utils/bankAdviceApi';
 import { payrollPaymentSources } from '@/utils/paymentSourceApi';
 import { EditPayrollRunModal } from '../modals/EditPayrollRunModal';
@@ -112,6 +115,12 @@ const PayrollRunDetailsPage = () => {
     // ERP's answer to "can this company pay anyone". Null until read, and null again if the
     // read fails — which is deliberately different from "not ready".
     const [erpReadiness, setErpReadiness] = useState(null);
+    // This run's own cost-centre check: its employees (leavers included) at the location
+    // frozen on each record - what the accrual will be posted with. Finalizing is refused
+    // while anyone is listed, so the list is shown before the button is pressed.
+    const [coverage, setCoverage] = useState(null);
+    const [coverageLoading, setCoverageLoading] = useState(false);
+    const assignCostCentersModal = useModal();
     const { triggerConfirm, confirmModalProps } = useActionConfirm();
 
     const isCalculating = details?.status?.toUpperCase() === 'PROCESSING';
@@ -244,6 +253,22 @@ const PayrollRunDetailsPage = () => {
         }
     }, [requestId]);
 
+    const runStatus = details?.status?.toUpperCase();
+    const needsCoverage = runStatus === 'CALCULATED' || runStatus === 'FINALIZED';
+    const loadCoverage = useCallback(async () => {
+        if (!requestId || !needsCoverage) { setCoverage(null); return; }
+        setCoverageLoading(true);
+        try {
+            setCoverage(await payrollRunApi.getCostCenterCoverage(requestId));
+        } catch {
+            setCoverage(null);
+        } finally {
+            setCoverageLoading(false);
+        }
+    }, [requestId, needsCoverage]);
+    useEffect(() => { loadCoverage(); }, [loadCoverage]);
+    const unassignedForRun = useMemo(() => coverage?.unassigned_employees || [], [coverage]);
+
     useEffect(() => {
         loadDetails();
         loadVouchers();
@@ -354,7 +379,7 @@ const PayrollRunDetailsPage = () => {
                     showToast('Payroll run finalized successfully.', 'success');
                     await loadDetails();
                 } catch (err) {
-                    showToast(err.message || 'Failed to finalize payroll run.', 'danger');
+                    showToast(err.message || 'Failed to finalize payroll run.', 'danger'); loadCoverage();
                 } finally {
                     setFinalizeLoading(false);
                 }
@@ -596,6 +621,24 @@ const PayrollRunDetailsPage = () => {
                     }}
                 />
 
+                {needsCoverage && (
+                    <CostCenterAssignmentAlert
+                        scope="run"
+                        loading={coverageLoading && !coverage}
+                        unassignedCount={unassignedForRun.length}
+                        employees={unassignedForRun}
+                        onAssignClick={assignCostCentersModal.show}
+                        canAssign={unassignedForRun.some((emp) => emp.reason !== 'EMPLOYEE_NOT_SYNCED')}
+                    />
+                )}
+                <AssignCostCentersModal
+                    show={assignCostCentersModal.open}
+                    onHide={assignCostCentersModal.hide}
+                    companyReferenceId={companyId}
+                    extraEmployees={unassignedForRun}
+                    onAssigned={loadCoverage}
+                />
+
                 {/* Why the Disburse button is greyed out. Shown only when this run is
                     otherwise ready to pay — on a draft or an already-paid run the company's
                     bank configuration is not yet anybody's problem, and saying so there would
@@ -677,6 +720,10 @@ const PayrollRunDetailsPage = () => {
                     runStatus={details?.status}
                     canRecalculate={Boolean(details?.can_recalculate)}
                     onRecalculated={() => loadDetails(true)}
+                    refreshKey={`${details?.status}-${details?.updated_at}`}
+                />
+                <EmergencyRecordsBanner
+                    payrollRunId={details?.id}
                     refreshKey={`${details?.status}-${details?.updated_at}`}
                 />
 

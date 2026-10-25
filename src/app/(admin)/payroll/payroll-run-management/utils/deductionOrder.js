@@ -14,8 +14,8 @@
  *     { attendance_deductions: [...], regular_deductions: [...], tax_deductions: [...],
  *       loan_deductions: [...], advance_deductions: [...], outstanding_deductions: [...] }
  *
- * Family order is a business rule (attendance → regular → tax → loan → advance →
- * outstanding recovery) and is already hard-coded in the column builder; what these helpers
+ * Family order is a business rule (attendance → tax → regular → loan → advance, each
+ * family's arrears collected just before it under deduction policy v2) and is already hard-coded in the column builder; what these helpers
  * fix is the order *within* each family.
  *
  * Mirrors `service_payroll/utils/utils_payroll/deductions/ordering.py`.
@@ -24,8 +24,8 @@
 /** The families, in the order the waterfall applies them. Matches DEDUCTION_FAMILY_ORDER. */
 export const DEDUCTION_FAMILY_ORDER = [
     'attendance_deductions',
-    'regular_deductions',
     'tax_deductions',
+    'regular_deductions',
     'loan_deductions',
     'advance_deductions',
     'outstanding_deductions',

@@ -7,6 +7,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import TableLink from '@/components/table/TableLink';
 import { formatCurrency } from '@/utils/numberFormatter';
 import formatDate from '@/utils/formatDate';
+import { isSinglePeriod } from '@/components/payroll/advance/recoveryPlan';
 
 export const resolveAdvanceUrlHelper = (advance, { companyId, getRowUrl } = {}) => {
   if (typeof getRowUrl === 'function') {
@@ -27,9 +28,11 @@ export const buildEmployeeAdvanceHistoryColumns = ({
     underlineOnHover: true,
     render: (_, advance) => {
       const advanceUrl = resolveAdvanceUrl(advance);
-      const installmentsText = advance?.recovery_installments && advance?.installment_amount
-        ? `${advance.recovery_installments} × ${formatCurrency(advance.installment_amount)}`
-        : undefined;
+      const installmentsText = isSinglePeriod(advance)
+        ? 'Single period'
+        : advance?.recovery_installments && advance?.installment_amount
+          ? `${advance.recovery_installments} × ${formatCurrency(advance.installment_amount)}`
+          : undefined;
 
       return (
         <TableLink

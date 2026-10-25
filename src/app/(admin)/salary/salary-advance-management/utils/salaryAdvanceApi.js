@@ -32,6 +32,21 @@ export const salaryAdvanceApi = {
     return http.get(`${BASE}/importable-emergency-records/`, { params });
   },
 
+  /**
+   * The basic-salary / projected-net-pay caps for `employeeId` against a period.
+   * `loanAdjustments` (`[{loan, amount}]`) prices the salary with HR's skipped or reduced
+   * loan installments; omitted, the excluded advance's saved ones apply.
+   */
+  getAdvanceHeadroom: ({ employeeId, recoveryStartPeriod, excludeAdvance, loanAdjustments } = {}) => {
+    const params = {
+      ...(employeeId ? { employee: employeeId } : {}),
+      ...(recoveryStartPeriod ? { recovery_start_period: recoveryStartPeriod } : {}),
+      ...(excludeAdvance ? { exclude_advance: excludeAdvance } : {}),
+      ...(loanAdjustments ? { loan_adjustments: typeof loanAdjustments === 'string' ? loanAdjustments : JSON.stringify(loanAdjustments) } : {}),
+    };
+    return http.get(`${BASE}/advance-headroom/`, { params });
+  },
+
   get: ({
     companyId,
     company_id,

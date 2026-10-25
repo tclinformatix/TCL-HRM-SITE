@@ -88,7 +88,10 @@ const STATUS_VARIANTS = {
   not_migrated: 'warning',
   migrated: 'info',
   disbursed: 'success',
+  // Emergency Advance & Early Payouts (resolved is 'dark' elsewhere; those pages pass a variant)
+  unresolved: 'warning',
   not_calculated: 'secondary',
+  no_run: 'secondary',
   active: 'success',
   frozen: 'success',
   processed: 'success',

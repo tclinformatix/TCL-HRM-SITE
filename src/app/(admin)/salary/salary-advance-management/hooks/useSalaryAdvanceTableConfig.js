@@ -4,6 +4,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import TableLink from '@/components/table/TableLink';
 import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
+import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
 import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
 
 export const useSalaryAdvanceTableConfig = ({
@@ -53,20 +54,22 @@ export const useSalaryAdvanceTableConfig = ({
           return (
             <div>
               <div className="fw-medium text-dark">{periodName}</div>
-              {row?.installment_amount && (
-                <small className="text-muted">
-                  {formatCurrency(row.installment_amount)} / installment
-                </small>
-              )}
+              <small className="text-muted">
+                {isSinglePeriod(row)
+                  ? 'Repaid in full from this salary'
+                  : row?.installment_amount
+                    ? `${formatCurrency(row.installment_amount)} per installment`
+                    : null}
+              </small>
             </div>
           );
         },
       },
       {
         key: 'recovery_installments',
-        label: 'Installments',
+        label: 'Recovery',
         align: 'center',
-        render: (val) => val || '1',
+        render: (val, row) => recoveryPlanLabel(row) || val || '1',
       },
       {
         key: 'recovery_status',
@@ -104,7 +107,7 @@ export const useSalaryAdvanceTableConfig = ({
         ),
       },
     ],
-    []
+    [basePath, getRowUrl]
   );
 
   const actions = SALARY_ADVANCE_MANAGEMENT_CONFIG.listActions;

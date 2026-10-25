@@ -582,7 +582,7 @@ const RequisitionDetailsPage = () => {
                         )}
                       </span>
                     </a>
-                  ) : '—'}
+                  ) : <span className="text-muted">Vendor purchase (no store)</span>}
                 </DetailsField>
 
                 <DetailsField label="To Store">

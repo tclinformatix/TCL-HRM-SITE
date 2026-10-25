@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
 
 /**
  * Pure function to build salary advance details section configurations from record data.
@@ -70,12 +71,12 @@ export const buildSalaryAdvanceDetailsSections = (details = {}) => {
           value: details?.recovery_start_period_name || details?.recovery_start_period || '—',
         },
         {
-          label: 'Installments',
-          value: details?.recovery_installments ? `${details.recovery_installments} Month(s)` : '—',
+          label: 'Recovery Plan',
+          value: details ? recoveryPlanLabel(details) : '—',
           type: 'code',
         },
         {
-          label: 'Installment Amount',
+          label: isSinglePeriod(details) ? 'Deducted From Salary' : 'Installment Amount',
           value: details?.installment_amount,
           type: 'currency',
         },

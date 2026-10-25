@@ -24,6 +24,8 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
   const [lineVatPercent, setLineVatPercent] = useState('')
   const [lineAitPercent, setLineAitPercent] = useState('')
   const [lineDiscount, setLineDiscount] = useState('')
+  // Shop bill the line was bought under — employee-settled purchases only.
+  const [lineChallanId, setLineChallanId] = useState('')
 
   const [itemOptions, setItemOptions] = useState([])
   const [uomOptions, setUomOptions] = useState([])
@@ -58,6 +60,9 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
       })
   }, [companyId])
 
+  const isEmployeeSettled = record?.settlement_mode === 'EMPLOYEE'
+  const shopBills = record?.shop_bills || []
+
   // Line Item actions
   const handleStartAddLineItem = useCallback(() => {
     setLineItemModalMode('add')
@@ -71,6 +76,11 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
     setLineVatPercent(record?.default_value_added_tax_percentage || '0.000')
     setLineAitPercent(record?.default_advance_income_tax_percentage || '0.000')
     setLineDiscount('0.000')
+    // Items off one bill are usually typed together: default to the last line's bill,
+    // or the only bill there is.
+    const bills = record?.shop_bills || []
+    const lastLine = (record?.line_items || []).at(-1)
+    setLineChallanId(String(lastLine?.challan || (bills.length === 1 ? bills[0].id : '') || ''))
     setActionError('')
     lineItemModal.show()
   }, [record, lineItemModal])
@@ -86,6 +96,7 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
     setLineVatPercent(item.value_added_tax_percentage || '0.000')
     setLineAitPercent(item.advance_income_tax_percentage || '0.000')
     setLineDiscount(item.discount_amount || '0.000')
+    setLineChallanId(String(item.challan || ''))
     setActionError('')
 
     lineItemModal.show()
@@ -97,6 +108,7 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
     // The row's Save action calls this directly rather than submitting the form, so the
     // browser's `required` checks never run — validate here instead.
     const validationError = (() => {
+      if (isEmployeeSettled && !lineChallanId) return 'Choose the shop bill this item was bought on.'
       if (!lineItemIdVal) return 'Select an item.'
       if (!lineUnitIdVal) return 'Select a unit of measure.'
       if (!(Number(lineQty) > 0)) return 'Ordered quantity must be greater than zero.'
@@ -129,6 +141,7 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
         advance_income_tax_percentage: ceilTo3Decimals(lineAitPercent || 0),
         discount_amount: ceilTo3Decimals(lineDiscount || 0),
         discount: ceilTo3Decimals(lineDiscount || 0),
+        ...(isEmployeeSettled ? { challan_id: lineChallanId } : {}),
       }
 
       if (lineItemModalMode === 'add') {
@@ -159,6 +172,8 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
     lineVatPercent,
     lineAitPercent,
     lineDiscount,
+    lineChallanId,
+    isEmployeeSettled,
     lineItemModal,
     fetchDetails,
   ])
@@ -247,6 +262,9 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
     setLineAitPercent,
     lineDiscount,
     setLineDiscount,
+    lineChallanId,
+    setLineChallanId,
+    shopBills,
     itemOptions,
     setItemOptions,
     uomOptions,

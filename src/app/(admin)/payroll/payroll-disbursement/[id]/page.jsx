@@ -19,6 +19,7 @@ import PayrollVouchersCard from '@/components/accounting/PayrollVouchersCard'
 import PayrollDocumentTrace from '@/components/accounting/PayrollDocumentTrace'
 import DisbursementProgress from '@/components/payroll/DisbursementProgress'
 import PayrollDisbursementModal from '@/components/payroll/PayrollDisbursementModal'
+import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner'
 import useCrossPageSelection from '@/hooks/useCrossPageSelection'
 import useServerList from '@/hooks/useServerList'
 import useTabState from '@/hooks/useTabState'
@@ -232,7 +233,8 @@ const PayrollDisbursementRunPage = () => {
     }
   }, [runId, disburseModal, selection, reload])
 
-  const columns = useRecordColumns()
+  const [emergencyByEmployee, setEmergencyByEmployee] = useState({})
+  const columns = useRecordColumns({ emergency: emergencyByEmployee })
   const paidColumns = useRecordColumns({ withOutstanding: false })
   const paymentColumns = usePaymentColumns(companyId)
 
@@ -335,6 +337,12 @@ const PayrollDisbursementRunPage = () => {
           shown below.
         </Alert>
       )}
+
+      <EmergencyRecordsBanner
+        payrollRunId={runId}
+        onLoaded={setEmergencyByEmployee}
+        refreshKey={`${run.paid_total}-${run.status}`}
+      />
 
       <Row className="g-3 mb-3">
         <Col xs={6} lg>

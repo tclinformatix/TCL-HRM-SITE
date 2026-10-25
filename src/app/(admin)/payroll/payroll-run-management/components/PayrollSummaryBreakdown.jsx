@@ -20,6 +20,7 @@ export const PayrollSummaryBreakdown = ({ breakdown, formatCurrency, scopeLabel 
     const {
         earnings, earningsTotal, deductionGroups, deductionsTotal, afterIncomeTotal,
         carriedForward, carriedForwardTotal, totalIncome, netWages, employeeCount,
+        unpaidDays = [], unpaidDaysTotal = 0,
     } = breakdown;
 
     // The per-family subtotals must add up to the record's own total_deductions. If they
@@ -93,6 +94,17 @@ export const PayrollSummaryBreakdown = ({ breakdown, formatCurrency, scopeLabel 
                         variant="success"
                     />
 
+                    {/* Information only: these days were not paid, so they are not
+                        deducted - Earnings already starts from the earned salary. */}
+                    <Section
+                        title="Unpaid Days (not deducted)"
+                        icon="solar:info-circle-broken"
+                        rows={unpaidDays}
+                        total={unpaidDaysTotal}
+                        totalLabel="Total Not Paid"
+                        variant="secondary"
+                    />
+
                     {deductionGroups.map((group) => (
                         <Section
                             key={group.family}
@@ -117,7 +129,7 @@ export const PayrollSummaryBreakdown = ({ breakdown, formatCurrency, scopeLabel 
 
                 <div className="d-flex flex-wrap gap-4 border-top pt-3 mt-1">
                     <div>
-                        <div className="text-muted fs-11">Total Income</div>
+                        <div className="text-muted fs-11">Gross Salary</div>
                         <div className="fw-bold font-monospace fs-13">{formatCurrency(totalIncome)}</div>
                     </div>
                     <div>
@@ -131,7 +143,7 @@ export const PayrollSummaryBreakdown = ({ breakdown, formatCurrency, scopeLabel 
                         </div>
                     </div>
                     <div>
-                        <div className="text-muted fs-11">Net Wages</div>
+                        <div className="text-muted fs-11">Net Payable</div>
                         <div className="fw-bold font-monospace fs-13 text-success">
                             {formatCurrency(netWages)}
                         </div>

@@ -39,6 +39,7 @@ import { useSalaryAdvanceDetailsConfig } from '../hooks/useSalaryAdvanceDetailsC
 import EditSalaryAdvanceModal from '../modals/EditSalaryAdvanceModal';
 import RecoveryScheduleTab from '../components/RecoveryScheduleTab';
 import EmployeeAdvanceHistoryTab from '../components/EmployeeAdvanceHistoryTab';
+import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
 
 const SUB_TABS = [
   {
@@ -294,7 +295,7 @@ export default function SalaryAdvanceDetailsPage() {
             value={`${recoveryProgress}%`}
             icon="solar:chart-2-broken"
             variant={parseFloat(recoveryProgress) >= 100 ? 'success' : 'info'}
-            sub={`${details?.recovery_installments || 1} installments total`}
+            sub={isSinglePeriod(details) ? 'Repaid from one salary' : `${details?.recovery_installments || 1} installments total`}
           />
         </Col>
       </Row>

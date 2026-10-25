@@ -132,7 +132,7 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
     const payload = {
       priority: form.priority || undefined,
       cost_center: form.cost_center || null,
-      from_store: form.from_store || undefined,
+      from_store: form.from_store || null,
       to_store: form.to_store || undefined,
       description: form.description,
       remarks: form.remarks,
@@ -211,13 +211,12 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
             <div className="col-md-6">
               <CreatableSearchSelect
                 label="From Store"
-                required
                 name="from_store"
                 value={form.from_store}
                 onChange={(e) => set('from_store', e.target.value)}
                 options={fromWarehouses}
                 loading={loadingOptions}
-                placeholder="Select store…"
+                placeholder="Vendor purchase (no store)"
                 disabled={submitting || loadingOptions}
                 canCreate={whPerms.create && !!projectIdRef.current}
                 createTitle="New Warehouse"

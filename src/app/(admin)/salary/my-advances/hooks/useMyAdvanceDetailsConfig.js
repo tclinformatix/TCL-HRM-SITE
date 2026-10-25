@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
 
 /**
  * Pure function to build My Advance details section configurations for DetailsGrid.
@@ -30,11 +31,11 @@ export const buildMyAdvanceDetailsSections = (details = {}, portfolioEntry = nul
           type: 'date',
         },
         {
-          label: 'Recovery Installments',
-          value: details?.recovery_installments || advance?.recovery_installments || 1,
+          label: 'Recovery Plan',
+          value: recoveryPlanLabel(advance),
         },
         {
-          label: 'Installment Amount',
+          label: isSinglePeriod(advance) ? 'Deducted From Salary' : 'Installment Amount',
           value: details?.installment_amount || advance?.installment_amount,
           type: 'currency',
         },

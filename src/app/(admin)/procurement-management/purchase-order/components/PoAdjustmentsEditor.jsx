@@ -276,7 +276,7 @@ const PoAdjustmentsEditor = ({ rows, onChange, linesTotal = null, currency = '',
           {added > 0 && <span className="text-success font-monospace">+ {formatAmount(added)}</span>}
           {deducted > 0 && <span className="text-danger font-monospace">− {formatAmount(deducted)}</span>}
           <IconifyIcon icon="solar:arrow-right-broken" className="text-muted" />
-          <span className="text-muted">Grand total</span>
+          <span className="text-muted">Net payable</span>
           <span className={`fw-bold font-monospace ${grand < 0 ? 'text-danger' : 'text-primary'}`}>
             {currency ? `${currency} ` : ''}{formatAmount(grand)}
           </span>

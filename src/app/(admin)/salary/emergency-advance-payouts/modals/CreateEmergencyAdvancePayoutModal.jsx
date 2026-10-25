@@ -1,20 +1,22 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Col, Form, InputGroup, Row, Spinner } from 'react-bootstrap';
+import { Alert, Col, Form, Row } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
-import DateInput from '@/components/ui/DateInput';
 import InfoAlert from '@/components/ui/InfoAlert';
 import StatusBadge from '@/components/ui/StatusBadge';
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import AdvanceFormLayout, { AdvanceLimitAside } from '@/components/payroll/advance/AdvanceFormLayout';
+import AdvanceHeadroomPanel from '@/components/payroll/advance/AdvanceHeadroomPanel';
+import AdvanceAmountField from '@/components/payroll/advance/AdvanceAmountField';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 
 import EmployeeContextPanels from '../components/EmployeeContextPanels';
+import PayrollPayableCard from '../components/PayrollPayableCard';
 import { emergencyAdvancePayoutApi, errorText } from '../utils/emergencyAdvancePayoutApi';
-
-const today = () => new Date().toISOString().split('T')[0];
+import { ROUTE_META, runStatusLabel } from '../utils/emergencyMeta';
 
 const toEmployeeOption = (emp) => ({
     value: String(emp.employee_id),
@@ -23,26 +25,25 @@ const toEmployeeOption = (emp) => ({
         .join(' ')}`,
 });
 
-const RUN_STATUS_LABEL = {
-    APPROVED: 'Payroll approved',
-    CALCULATED: 'Payroll calculated',
-    FINALIZED: 'Payroll finalized',
-    DRAFT: 'Payroll draft',
-    PAID: 'Paid',
-};
+const toPeriodOption = (period) => ({
+    value: String(period.id),
+    label: `${period.period_name} — ${runStatusLabel(period.payroll_run_status)}`,
+});
 
-const toPeriodOption = (period) => {
-    const status = period.payroll_run_status;
-    const suffix = status ? RUN_STATUS_LABEL[status] || status : 'Not calculated';
-    return { value: String(period.id), label: `${period.period_name} — ${suffix}` };
-};
-
+/**
+ * Record that an employee needs money before payday. Nothing is paid here.
+ *
+ * Employee → their last salary and advance → pay period. The period decides the route,
+ * and the aside shows what that route can pay: the outstanding net salary when payroll is
+ * approved, otherwise the advance limit (basic-salary and projected-net-pay caps) with the
+ * projected payslip — the same panel the salary advance form uses. The amount is held to
+ * that figure here and again on the server.
+ */
 const CreateEmergencyAdvancePayoutModal = ({
     show,
     onHide,
     companies = [],
     preselectedCompany = '',
-    canDisburse = false,
     onSaved,
 }) => {
     const [companyId, setCompanyId] = useState('');
@@ -56,11 +57,11 @@ const CreateEmergencyAdvancePayoutModal = ({
     const [periodId, setPeriodId] = useState('');
     const [state, setState] = useState(null);
     const [stateLoading, setStateLoading] = useState(false);
+    const [stateError, setStateError] = useState('');
+    const [stateNonce, setStateNonce] = useState(0);
     const [amount, setAmount] = useState('');
-    const [paymentDate, setPaymentDate] = useState(today());
     const [reason, setReason] = useState('');
     const [remarks, setRemarks] = useState('');
-    const [confirming, setConfirming] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
 
@@ -72,18 +73,15 @@ const CreateEmergencyAdvancePayoutModal = ({
         setContext(null);
         setState(null);
         setAmount('');
-        setPaymentDate(today());
         setReason('');
         setRemarks('');
         setError('');
-        setConfirming(false);
     }, [show, preselectedCompany, companies]);
 
-    // Employees for the company.
     useEffect(() => {
         if (!show || !companyId) {
             setEmployees([]);
-            return;
+            return undefined;
         }
         let alive = true;
         emergencyAdvancePayoutApi
@@ -99,6 +97,7 @@ const CreateEmergencyAdvancePayoutModal = ({
         };
     }, [show, companyId]);
 
+    // Searched on the server: a company's employees are never all loaded.
     const fetchEmployeeOptions = useCallback(
         async (search, page) => {
             if (!companyId) return { results: [], next: null };
@@ -116,13 +115,12 @@ const CreateEmergencyAdvancePayoutModal = ({
         [companyId]
     );
 
-    // The employee's last salary and last advance, and the periods with their payroll status.
     useEffect(() => {
         setContext(null);
         setPeriods([]);
         setPeriodId('');
         setState(null);
-        if (!show || !companyId || !employeeId) return;
+        if (!show || !companyId || !employeeId) return undefined;
         let alive = true;
         setContextLoading(true);
         emergencyAdvancePayoutApi
@@ -162,279 +160,248 @@ const CreateEmergencyAdvancePayoutModal = ({
         [companyId, employeeId]
     );
 
-    // What can be done for this period, and the amount that goes with it.
+    // The route and what it can pay. Re-read only when the period changes, never while typing.
     useEffect(() => {
         setState(null);
+        setStateError('');
         setAmount('');
-        if (!show || !companyId || !employeeId || !periodId) return;
+        if (!show || !companyId || !employeeId || !periodId) return undefined;
         let alive = true;
         setStateLoading(true);
-        setError('');
         emergencyAdvancePayoutApi
-            .getPeriodState(companyId, employeeId, periodId)
+            .getCreationState(companyId, employeeId, periodId)
             .then((res) => {
                 if (!alive) return;
                 setState(res);
-                setAmount(res?.amount != null ? String(res.amount) : '');
+                setAmount(res?.suggested_amount != null ? String(res.suggested_amount) : '');
             })
-            .catch((err) => alive && setError(errorText(err, 'Could not read the payroll for this period.')))
+            .catch((err) => alive && setStateError(errorText(err, 'Could not read the payroll for this period.')))
             .finally(() => alive && setStateLoading(false));
         return () => {
             alive = false;
         };
-    }, [show, companyId, employeeId, periodId]);
+    }, [show, companyId, employeeId, periodId, stateNonce]);
 
-    const mode = state?.mode;
-    const isDisburse = mode === 'DISBURSE';
-    const isNotMigrated = mode === 'NOT_MIGRATED';
-    const amountValid = Number(amount) > 0;
-    const canSubmit =
-        Boolean(companyId && employeeId && periodId && reason.trim()) &&
-        !stateLoading &&
-        ((isDisburse && canDisburse && paymentDate) || (isNotMigrated && amountValid));
+    const route = state?.route;
+    const blocked = Boolean(state?.blocked_reason);
+    const max = state?.max_amount != null ? Number(state.max_amount) : null;
+    const amountNumber = Number(amount || 0);
+    const amountValid = amountNumber > 0 && (max === null || amountNumber <= max);
+    const canSubmit = Boolean(companyId && employeeId && periodId && route && !blocked && reason.trim())
+        && amountValid && !stateLoading;
+    const periodName = state?.pay_period?.period_name;
 
-    const payload = () => ({
-        company_id: companyId,
-        employee: employeeId,
-        pay_period: periodId,
-        reason: reason.trim(),
-        remarks: remarks.trim(),
-        ...(isDisburse ? { payment_date: paymentDate } : { amount }),
-    });
-
-    const save = async () => {
+    const handleSubmit = async (e) => {
+        if (e?.preventDefault) e.preventDefault();
+        if (!canSubmit) return;
         setSubmitting(true);
         setError('');
         try {
-            const res = isDisburse
-                ? await emergencyAdvancePayoutApi.disburse(payload())
-                : await emergencyAdvancePayoutApi.create(payload());
-            setConfirming(false);
-            onSaved?.(res, isDisburse);
+            const res = await emergencyAdvancePayoutApi.create({
+                company_id: companyId,
+                employee: employeeId,
+                pay_period: periodId,
+                amount,
+                reason: reason.trim(),
+                remarks: remarks.trim(),
+            });
+            onSaved?.(res);
         } catch (err) {
-            setConfirming(false);
-            setError(errorText(err, isDisburse ? 'Disbursement failed.' : 'Could not save the record.'));
+            setError(errorText(err, 'Could not record the request.'));
         } finally {
             setSubmitting(false);
         }
     };
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        if (!canSubmit) return;
-        if (isDisburse) setConfirming(true);
-        else save();
+    const headroomState = {
+        data: state?.headroom_evaluation || null,
+        loading: stateLoading,
+        error: stateError || null,
+        reload: () => setStateNonce((n) => n + 1),
     };
 
-    const employeeName = employees.find((o) => o.value === employeeId)?.label || employeeId;
+    let aside;
+    if (!periodId || (stateLoading && !state)) {
+        aside = (
+            <AdvanceLimitAside
+                ready={false}
+                headroomState={headroomState}
+                prompt={stateLoading ? 'Reading payroll…' : 'Pick an employee and a pay period to see what can be paid.'}
+            />
+        );
+    } else if (blocked) {
+        aside = (
+            <div className="rounded-3 border p-3 bg-danger-subtle border-danger-subtle">
+                <div className="d-flex gap-2 align-items-start">
+                    <IconifyIcon icon="solar:forbidden-circle-bold-duotone" className="fs-22 text-danger flex-shrink-0" />
+                    <div>
+                        <div className="fw-semibold text-body-emphasis fs-14">Nothing can be recorded for this period</div>
+                        <div className="fs-12 text-muted mt-1">{state.blocked_reason}</div>
+                    </div>
+                </div>
+            </div>
+        );
+    } else if (route === 'PAYROLL') {
+        aside = (
+            <PayrollPayableCard payroll={state.payroll} periodName={periodName} amount={amount} warnings={state.warnings} />
+        );
+    } else {
+        aside = <AdvanceHeadroomPanel state={headroomState} amount={amount} periodName={periodName} subject="The employee is" />;
+    }
+
+    const routeMeta = ROUTE_META[route];
 
     return (
-        <>
-            <AppModal
-                show={show && !confirming}
-                onHide={onHide}
-                title="Emergency Advance / Early Payout"
-                size="xl"
-                onSubmit={handleSubmit}
-                submitLabel={isDisburse ? 'Disburse' : 'Save as Not Migrated'}
-                submitVariant={isDisburse ? 'success' : 'primary'}
-                submitIcon={isDisburse ? 'solar:card-send-broken' : 'solar:diskette-broken'}
-                submitting={submitting}
-                submitDisabled={!canSubmit}
-            >
-                <Row className="g-3">
-                    {companies.length > 1 && (
-                        <Col md={6}>
-                            <CompanyFilter
-                                options={companies}
-                                value={companyId}
-                                onChange={(e) => {
-                                    setCompanyId(e.target.value);
-                                    setEmployeeId('');
-                                }}
-                                valueKey="id"
-                                labelKey="name"
-                            />
-                        </Col>
-                    )}
-                    <Col md={companies.length > 1 ? 6 : 12}>
-                        <UniversalSearchableDropdown
-                            label={<span>Employee <span className="text-danger">*</span></span>}
-                            options={employees}
-                            fetchOptions={fetchEmployeeOptions}
-                            hasMore={Boolean(employeesNext)}
-                            nextUrl={employeesNext}
-                            value={employeeId}
-                            onChange={(e) => setEmployeeId(e.target.value || '')}
-                            placeholder={companyId ? 'Select Employee' : 'Select a company first'}
-                            disabled={!companyId}
-                            showIcon={false}
+        <AppModal
+            show={show}
+            onHide={onHide}
+            title="Record Emergency Request"
+            size="xl"
+            onSubmit={handleSubmit}
+            submitLabel="Record Request"
+            submitIcon="solar:diskette-broken"
+            submitting={submitting}
+            submitDisabled={!canSubmit}
+        >
+            <Row className="g-3 mb-3">
+                {companies.length > 1 && (
+                    <Col md={5}>
+                        <CompanyFilter
+                            options={companies}
+                            value={companyId}
+                            onChange={(e) => {
+                                setCompanyId(e.target.value);
+                                setEmployeeId('');
+                            }}
+                            valueKey="id"
+                            labelKey="name"
                         />
                     </Col>
+                )}
+                <Col md={companies.length > 1 ? 7 : 12}>
+                    <UniversalSearchableDropdown
+                        label={<span>Employee <span className="text-danger">*</span></span>}
+                        options={employees}
+                        fetchOptions={fetchEmployeeOptions}
+                        serverSearch
+                        hasMore={Boolean(employeesNext)}
+                        nextUrl={employeesNext}
+                        value={employeeId}
+                        onChange={(e) => setEmployeeId(e.target.value || '')}
+                        placeholder={companyId ? 'Search by name or ID' : 'Select a company first'}
+                        disabled={!companyId}
+                        showIcon={false}
+                    />
+                </Col>
+                {employeeId && (
+                    <Col xs={12}>
+                        <EmployeeContextPanels context={context} loading={contextLoading} />
+                    </Col>
+                )}
+            </Row>
 
-                    {employeeId && (
-                        <Col md={12}>
-                            <EmployeeContextPanels context={context} loading={contextLoading} />
-                        </Col>
-                    )}
-
-                    {employeeId && (
-                        <Col md={6}>
+            {employeeId && (
+                <AdvanceFormLayout aside={aside}>
+                    <Row className="g-3">
+                        <Col xs={12}>
                             <UniversalSearchableDropdown
                                 label={<span>Pay Period <span className="text-danger">*</span></span>}
                                 options={periods}
                                 fetchOptions={fetchPeriodOptions}
+                                serverSearch
                                 hasMore={Boolean(periodsNext)}
                                 nextUrl={periodsNext}
                                 value={periodId}
                                 onChange={(e) => setPeriodId(e.target.value || '')}
-                                placeholder="Select Pay Period"
+                                placeholder="Select the salary this is against"
                                 showIcon={false}
                             />
-                        </Col>
-                    )}
-
-                    {periodId && (
-                        <Col md={6}>
-                            <Form.Label>Amount {isNotMigrated && <span className="text-danger">*</span>}</Form.Label>
-                            {stateLoading ? (
-                                <div className="d-flex align-items-center gap-2 text-muted" style={{ height: 42 }}>
-                                    <Spinner size="sm" /> Reading payroll...
-                                </div>
-                            ) : (
-                                <>
-                                    <InputGroup>
-                                        <InputGroup.Text>৳</InputGroup.Text>
-                                        <Form.Control
-                                            type="number"
-                                            min="0"
-                                            step="0.01"
-                                            value={amount}
-                                            onChange={(e) => setAmount(e.target.value)}
-                                            readOnly={!state?.amount_editable}
-                                            disabled={!state || mode === 'BLOCKED'}
-                                            isInvalid={isNotMigrated && amount !== '' && !amountValid}
-                                        />
-                                    </InputGroup>
-                                    {state && (
-                                        <div className="d-flex align-items-center flex-wrap gap-2 mt-1 fs-12 text-muted">
-                                            <StatusBadge
-                                                value={state.payroll_status === 'NO_RUN' ? 'not_calculated' : state.payroll_status}
-                                                status_display={state.payroll_status === 'NO_RUN' ? 'Not Calculated' : state.payroll_run?.status_display}
-                                            />
-                                            {isDisburse && (
-                                                <span>
-                                                    Net salary {formatCurrency(state.net_salary)}
-                                                    {Number(state.amount_paid) > 0 && `, ${formatCurrency(state.amount_paid)} already paid`}
-                                                    {' '}— from {state.payroll_run?.run_name}
-                                                </span>
-                                            )}
-                                            {isNotMigrated && state.default_amount != null && (
-                                                <span>
-                                                    Salary structure default {formatCurrency(state.default_amount)}
-                                                    {state.net_salary != null && ` · calculated net ${formatCurrency(state.net_salary)}`}
-                                                </span>
-                                            )}
-                                            {isNotMigrated && state.default_amount == null && (
-                                                <span>No salary structure covers this period; enter the amount.</span>
-                                            )}
-                                        </div>
+                            {state && (
+                                <div className="d-flex align-items-center flex-wrap gap-2 mt-2 fs-12">
+                                    <StatusBadge
+                                        value={state.payroll.status === 'NO_RUN' ? 'not_calculated' : state.payroll.status}
+                                        status_display={runStatusLabel(state.payroll.status)}
+                                    />
+                                    {routeMeta && (
+                                        <span className={`badge bg-${routeMeta.variant}-subtle text-${routeMeta.variant} border border-${routeMeta.variant}-subtle d-inline-flex align-items-center gap-1`}>
+                                            <IconifyIcon icon={routeMeta.icon} />
+                                            Resolves through {routeMeta.label.toLowerCase()}
+                                        </span>
                                     )}
-                                </>
+                                </div>
                             )}
                         </Col>
-                    )}
 
-                    {state && mode === 'BLOCKED' && (
-                        <Col md={12}>
-                            <InfoAlert variant="danger" icon="solar:forbidden-circle-broken" className="mb-0">
-                                {state.blocked_reason}
-                            </InfoAlert>
-                        </Col>
-                    )}
-                    {isDisburse && (
-                        <Col md={12}>
-                            <InfoAlert variant="success" icon="solar:card-send-broken" className="mb-0">
-                                Payroll for {state.pay_period?.period_name} is approved. Disbursing pays the
-                                outstanding net salary now, posts the payment voucher, and records it here as
-                                an early payout.
-                                {!canDisburse && ' You do not have permission to disburse.'}
-                            </InfoAlert>
-                        </Col>
-                    )}
-                    {isNotMigrated && (
-                        <Col md={12}>
-                            <InfoAlert
-                                variant={state.warning ? 'warning' : 'info'}
-                                icon={state.warning ? 'solar:danger-triangle-broken' : 'solar:info-circle-broken'}
-                                className="mb-0"
-                                alignStart
-                            >
-                                {state.warning ? <div className="mb-1">{state.warning}</div> : null}
-                                Nothing is paid now. The record is saved as <strong>Not Migrated</strong> and can be
-                                imported as a salary advance from Salary Advance Management.
-                            </InfoAlert>
-                        </Col>
-                    )}
-
-                    {isDisburse && (
-                        <Col md={6}>
-                            <DateInput
-                                label="Payment Date"
-                                value={paymentDate}
-                                onChange={setPaymentDate}
-                            />
-                        </Col>
-                    )}
-
-                    {(isDisburse || isNotMigrated) && (
-                        <>
-                            <Col md={12}>
-                                <Form.Group>
-                                    <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        as="textarea"
-                                        rows={2}
-                                        placeholder="Why does the employee need the money now?"
-                                        value={reason}
-                                        onChange={(e) => setReason(e.target.value)}
-                                    />
-                                </Form.Group>
+                        {route && !blocked && (
+                            <Col xs={12}>
+                                <AdvanceAmountField
+                                    label="Amount Needed"
+                                    name="amount"
+                                    value={amount}
+                                    onChange={(e) => setAmount(e.target.value)}
+                                    maxRequestable={max}
+                                    bindingConstraint={state?.headroom_evaluation?.headroom?.binding_constraint}
+                                    capMessage={route === 'PAYROLL'
+                                        ? `Up to ${formatCurrency(max)} — what is left of the approved salary.`
+                                        : undefined}
+                                />
                             </Col>
-                            <Col md={12}>
-                                <Form.Group>
-                                    <Form.Label>Remarks (Optional)</Form.Label>
-                                    <Form.Control
-                                        as="textarea"
-                                        rows={2}
-                                        value={remarks}
-                                        onChange={(e) => setRemarks(e.target.value)}
-                                    />
-                                </Form.Group>
+                        )}
+
+                        {route === 'ADVANCE' && !blocked && state.warnings?.map((text) => (
+                            <Col xs={12} key={text}>
+                                <InfoAlert variant="warning" icon="solar:danger-triangle-broken" className="mb-0" alignStart>
+                                    {text}
+                                </InfoAlert>
                             </Col>
-                        </>
-                    )}
+                        ))}
 
-                    {error && (
-                        <Col md={12}>
-                            <Alert variant="danger" className="mb-0 fs-13">{error}</Alert>
-                        </Col>
-                    )}
-                </Row>
-            </AppModal>
+                        {route && !blocked && (
+                            <>
+                                <Col xs={12}>
+                                    <Form.Group>
+                                        <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            as="textarea"
+                                            rows={2}
+                                            placeholder="Why does the employee need the money now?"
+                                            value={reason}
+                                            onChange={(e) => setReason(e.target.value)}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col xs={12}>
+                                    <Form.Group>
+                                        <Form.Label>Remarks (Optional)</Form.Label>
+                                        <Form.Control
+                                            as="textarea"
+                                            rows={2}
+                                            value={remarks}
+                                            onChange={(e) => setRemarks(e.target.value)}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col xs={12}>
+                                    <div className="d-flex gap-2 align-items-start fs-12 text-muted">
+                                        <IconifyIcon icon="solar:shield-check-broken" className="fs-16 text-success flex-shrink-0" />
+                                        <span>
+                                            Recording moves no money and posts nothing to accounting. The request stays
+                                            <strong> Unresolved</strong> until it is paid from payroll or by a salary advance.
+                                        </span>
+                                    </div>
+                                </Col>
+                            </>
+                        )}
 
-            <ActionConfirmModal
-                show={confirming}
-                onHide={() => setConfirming(false)}
-                onConfirm={save}
-                actionName="Disburse"
-                actionTimeName="Disbursing..."
-                variant="success"
-                icon="solar:card-send-broken"
-                submitting={submitting}
-                message={`Pay ${formatCurrency(amount)} to ${employeeName} for ${state?.pay_period?.period_name || 'this period'} now? The payroll record is marked paid and the payment voucher is posted to accounting.`}
-            />
-        </>
+                        {error && (
+                            <Col xs={12}>
+                                <Alert variant="danger" className="mb-0 fs-13">{error}</Alert>
+                            </Col>
+                        )}
+                    </Row>
+                </AdvanceFormLayout>
+            )}
+        </AppModal>
     );
 };
 
