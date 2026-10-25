@@ -3,8 +3,7 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import { Badge, Card, Col, Collapse, Table } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { IconifyIcon, formatCurrency } from '@/core';
 
 /**
  * AutomatedAppraisalTransitionCard
@@ -25,8 +24,8 @@ export default function AutomatedAppraisalTransitionCard({
   const isDecrement = details?.appraisal_type === 'decrement';
 
   // Designation
-  const currentDesig = details?.current_designation_details?.title || '—';
-  const proposedDesig = details?.final_designation_details?.title || '—';
+  const currentDesig = details?.current_designation_details?.title;
+  const proposedDesig = details?.final_designation_details?.title;
   const isDesigChanged = Boolean(
     details?.current_designation_details?.id &&
       details?.final_designation_details?.id &&
@@ -34,8 +33,8 @@ export default function AutomatedAppraisalTransitionCard({
   );
 
   // Salary Structure
-  const currentStructure = details?.current_salary_structure_details?.structure_name || '—';
-  const proposedStructure = details?.final_salary_structure_details?.structure_name || '—';
+  const currentStructure = details?.current_salary_structure_details?.structure_name;
+  const proposedStructure = details?.final_salary_structure_details?.structure_name;
   const isStructureChanged = Boolean(
     details?.current_salary_structure_details?.id &&
       details?.final_salary_structure_details?.id &&
@@ -43,8 +42,8 @@ export default function AutomatedAppraisalTransitionCard({
   );
 
   // Location
-  const currentLocation = details?.current_working_location_details?.name || '—';
-  const proposedLocation = details?.final_working_location_details?.name || '—';
+  const currentLocation = details?.current_working_location_details?.name;
+  const proposedLocation = details?.final_working_location_details?.name;
   const isLocationChanged = Boolean(
     details?.current_working_location_details?.id &&
       details?.final_working_location_details?.id &&
@@ -52,8 +51,8 @@ export default function AutomatedAppraisalTransitionCard({
   );
 
   // Department
-  const currentDept = details?.current_department_details?.name || '—';
-  const proposedDept = details?.final_department_details?.name || '—';
+  const currentDept = details?.current_department_details?.name;
+  const proposedDept = details?.final_department_details?.name;
   const isDeptChanged = Boolean(
     details?.current_department_details?.id &&
       details?.final_department_details?.id &&
@@ -185,7 +184,7 @@ export default function AutomatedAppraisalTransitionCard({
                         className={`${isIncrement ? 'text-success' : 'text-danger'} fs-11 font-monospace`}
                       >
                         {isIncrement ? '+' : isDecrement ? '-' : ''}
-                        {parseFloat(details?.change_by || 0).toFixed(2)}%
+                        {Number(details?.change_by ?? 0).toFixed(2)}%
                       </Badge>
                     </td>
                   </tr>

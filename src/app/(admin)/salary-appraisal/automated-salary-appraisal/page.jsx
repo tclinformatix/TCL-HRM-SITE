@@ -25,11 +25,8 @@ export default function AutomatedSalaryAppraisalPage() {
 
   return (
     <CrudListPage
-      config={AUTOMATED_SALARY_APPRAISAL_CONFIG}
       crud={crud}
       columns={columns}
-      canCreate={false}
-      emptyText="No automated appraisal records found."
     />
   );
 }

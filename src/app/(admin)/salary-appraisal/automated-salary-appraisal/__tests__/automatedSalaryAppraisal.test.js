@@ -7,7 +7,7 @@ import { http } from '@/utils/httpClient';
 import { AUTOMATED_SALARY_APPRAISAL_CONFIG } from '../config/module.config';
 import { AUTOMATED_SALARY_APPRAISAL_DETAIL_CONFIG } from '../config/detail.config';
 import { automatedSalaryAppraisalApi } from '../utils/automatedSalaryAppraisalApi';
-import { approveSalaryAppraisalSchema } from '../schemas/automatedSalaryAppraisalSchema';
+import { approveSalaryAppraisalSchema } from '../config/form.config';
 import {
   buildAutomatedSalaryAppraisalTableConfig,
   useAutomatedSalaryAppraisalTableConfig,
@@ -297,17 +297,17 @@ describe('Automated Salary Appraisals Module (Refactored)', () => {
       );
     });
 
-    it('calls getUtils with company and static options', async () => {
+    it('calls getUtils with company and static options and normalizes companyId', async () => {
       const getSpy = vi.spyOn(http, 'get').mockResolvedValueOnce({ appraisal_types: {} });
       await automatedSalaryAppraisalApi.getUtils({
-        company_id: 1,
+        companyId: 2,
         static: 'true',
       });
       expect(getSpy).toHaveBeenCalledWith(
         '/api/salary_appraisal/company-salary-appraisal/utils/',
         {
           params: {
-            company_id: 1,
+            company_id: 2,
             static: 'true',
           },
         }

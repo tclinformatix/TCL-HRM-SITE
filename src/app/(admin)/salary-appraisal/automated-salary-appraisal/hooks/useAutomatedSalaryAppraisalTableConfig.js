@@ -64,7 +64,7 @@ export const buildAutomatedSalaryAppraisalTableConfig = () => {
           ? 'Increment'
           : isDecrement
           ? 'Decrement'
-          : smartHumanizeLabel(row.appraisal_type_display || row.appraisal_type || '—');
+          : smartHumanizeLabel(row.appraisal_type_display || row.appraisal_type);
 
         return (
           <AppBadge
@@ -106,7 +106,7 @@ export const buildAutomatedSalaryAppraisalTableConfig = () => {
         const isIncrement = type === 'increment';
         const isDecrement = type === 'decrement';
         const prefix = isIncrement ? '+' : isDecrement ? '-' : '';
-        const num = parseFloat(value);
+        const num = Number(value ?? 0);
 
         return (
           <AppBadge

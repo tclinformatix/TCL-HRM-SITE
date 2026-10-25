@@ -3,17 +3,17 @@
 import React, { useEffect, useMemo } from 'react';
 import { Row, Col, Badge } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { CrudModal } from '@/components/crud/CrudModal';
-import { zodResolver } from '@/core';
-import StatusBadge from '@/components/ui/StatusBadge';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
+  CrudModal,
+  StatusBadge,
+  IconifyIcon,
   RHFDropdown,
   RHFPercentInput,
-} from '@/components/form/rhf';
+  formatCurrency,
+  zodResolver,
+} from '@/core';
 import { automatedSalaryAppraisalApi } from '../utils/automatedSalaryAppraisalApi';
-import { approveSalaryAppraisalSchema } from '../schemas/automatedSalaryAppraisalSchema';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { approveSalaryAppraisalSchema } from '../config/form.config';
 
 export default function ApproveSalaryAppraisalModal({
   show,
@@ -26,7 +26,7 @@ export default function ApproveSalaryAppraisalModal({
     record?.company_details?.id ? String(record.company_details.id) : '';
 
   const baseSalary = useMemo(() => {
-    return parseFloat(record?.current_salary || 0);
+    return record?.current_salary ? Number(record.current_salary) : 0;
   }, [record?.current_salary]);
 
   const isIncrement = (record?.appraisal_type || '').toLowerCase() === 'increment';

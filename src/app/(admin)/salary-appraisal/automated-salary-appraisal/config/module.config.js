@@ -22,6 +22,7 @@ export const AUTOMATED_SALARY_APPRAISAL_CONFIG = defineModuleConfig(
     headerActions: [MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
     detailsActions: [APPROVE, REJECT, DELETE, DETAIL_HISTORY],
+    emptyText: 'No automated appraisal records found.',
     search: {
       param: 'search',
       placeholder: 'Search by employee name or ID...',

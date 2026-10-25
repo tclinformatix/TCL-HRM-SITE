@@ -1,53 +1,62 @@
 import { http } from '@/utils/httpClient';
+import { AUTOMATED_SALARY_APPRAISAL_CONFIG } from '../config/module.config';
+
+const BASE = AUTOMATED_SALARY_APPRAISAL_CONFIG.apiBasePath;
 
 export const automatedSalaryAppraisalApi = {
   /**
    * Fetch utility datasets for cascading dropdowns & filters.
    * GET /api/salary_appraisal/company-salary-appraisal/utils/
    */
-  getUtils: (params = {}) =>
-    http.get('/api/salary_appraisal/company-salary-appraisal/utils/', { params }),
+  getUtils: (params = {}) => {
+    const resolvedParams = { ...params };
+    if (params.companyId) {
+      resolvedParams.company_id = params.companyId;
+      delete resolvedParams.companyId;
+    }
+    return http.get(`${BASE}/utils/`, { params: resolvedParams });
+  },
 
   /**
    * Fetch paginated list of automated salary appraisal records.
    * GET /api/salary_appraisal/company-salary-appraisal/fetch/
    */
   get: (params = {}) =>
-    http.get('/api/salary_appraisal/company-salary-appraisal/fetch/', { params }),
+    http.get(`${BASE}/fetch/`, { params }),
 
   /**
    * Fetch details of a single automated appraisal record.
    * GET /api/salary_appraisal/company-salary-appraisal/{id}/details/
    */
   getById: (id, options = {}) =>
-    http.get(`/api/salary_appraisal/company-salary-appraisal/${id}/details/`, options),
+    http.get(`${BASE}/${id}/details/`, options),
 
   /**
    * Alias for getById
    */
   getDetails: (id, options = {}) =>
-    http.get(`/api/salary_appraisal/company-salary-appraisal/${id}/details/`, options),
+    http.get(`${BASE}/${id}/details/`, options),
 
   /**
    * Approve automated salary appraisal with custom transition payload.
    * PATCH /api/salary_appraisal/company-salary-appraisal/{id}/approve/
    */
   approve: (id, data = {}) =>
-    http.patch(`/api/salary_appraisal/company-salary-appraisal/${id}/approve/`, data),
+    http.patch(`${BASE}/${id}/approve/`, data),
 
   /**
    * Reject automated salary appraisal.
    * PATCH /api/salary_appraisal/company-salary-appraisal/{id}/reject/
    */
   reject: (id, data = {}) =>
-    http.patch(`/api/salary_appraisal/company-salary-appraisal/${id}/reject/`, data),
+    http.patch(`${BASE}/${id}/reject/`, data),
 
   /**
    * Delete an automated salary appraisal record.
    * DELETE /api/salary_appraisal/company-salary-appraisal/{id}/delete/
    */
   delete: (id) =>
-    http.delete(`/api/salary_appraisal/company-salary-appraisal/${id}/delete/`),
+    http.delete(`${BASE}/${id}/delete/`),
 
   /**
    * Fetch audit history for a record. Falls back to model-history when id is omitted.
@@ -55,8 +64,8 @@ export const automatedSalaryAppraisalApi = {
    */
   getHistory: (id) => {
     const url = id
-      ? `/api/salary_appraisal/company-salary-appraisal/${id}/history/`
-      : '/api/salary_appraisal/company-salary-appraisal/model-history/';
+      ? `${BASE}/${id}/history/`
+      : `${BASE}/model-history/`;
     return http.get(url);
   },
 
@@ -65,7 +74,7 @@ export const automatedSalaryAppraisalApi = {
    * GET /api/salary_appraisal/company-salary-appraisal/model-history/
    */
   getModelHistory: (params = {}) =>
-    http.get('/api/salary_appraisal/company-salary-appraisal/model-history/', { params }),
+    http.get(`${BASE}/model-history/`, { params }),
 };
 
 export default automatedSalaryAppraisalApi;

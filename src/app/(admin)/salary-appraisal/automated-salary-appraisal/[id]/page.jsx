@@ -25,12 +25,23 @@ export default function AutomatedSalaryAppraisalDetailsPage() {
   const handleApprove = async (recordId, formData, reload) => {
     setSubmittingApprove(true);
     try {
-      await automatedSalaryAppraisalApi.approve(recordId, formData);
-      showToast('Automated salary appraisal approved successfully.', 'success');
+      const res = await automatedSalaryAppraisalApi.approve(recordId, formData);
+      const successMsg =
+        res?.detail ||
+        res?.message ||
+        res?.msg ||
+        'Automated salary appraisal approved successfully.';
+      showToast(successMsg, 'success');
       approveModal.hide();
       await reload();
     } catch (err) {
-      showToast(err.message || 'Failed to approve automated salary appraisal.', 'danger');
+      const errorMsg =
+        err.response?.data?.detail ||
+        err.response?.data?.message ||
+        err.response?.data?.msg ||
+        err.message ||
+        'Failed to approve automated salary appraisal.';
+      showToast(errorMsg, 'danger');
     } finally {
       setSubmittingApprove(false);
     }

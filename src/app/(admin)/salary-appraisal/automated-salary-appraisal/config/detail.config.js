@@ -1,6 +1,4 @@
-import { DETAILS_ACTIONS } from '@/core';
-import { formatCurrency } from '@/utils/numberFormatter';
-import formatDateText from '@/utils/formatDateText';
+import { DETAILS_ACTIONS, formatCurrency, formatDateText } from '@/core';
 
 const { APPROVE, REJECT, DELETE, HISTORY } = DETAILS_ACTIONS;
 
@@ -144,11 +142,11 @@ export const AUTOMATED_SALARY_APPRAISAL_DETAIL_CONFIG = {
           },
           {
             label: 'Effective From',
-            value: record.effective_from ? formatDateText(record.effective_from) : '—',
+            value: formatDateText(record.effective_from),
           },
           {
             label: 'Effective To',
-            value: record.effective_to ? formatDateText(record.effective_to) : '—',
+            value: formatDateText(record.effective_to),
           },
           {
             label: 'Policy Excluded',
@@ -158,11 +156,11 @@ export const AUTOMATED_SALARY_APPRAISAL_DETAIL_CONFIG = {
           },
           {
             label: 'Created At',
-            value: record.created_at ? formatDateText(record.created_at) : '—',
+            value: formatDateText(record.created_at),
           },
           {
             label: 'Applied At',
-            value: record.applied_at ? formatDateText(record.applied_at) : '—',
+            value: formatDateText(record.applied_at),
           },
         ],
       },
