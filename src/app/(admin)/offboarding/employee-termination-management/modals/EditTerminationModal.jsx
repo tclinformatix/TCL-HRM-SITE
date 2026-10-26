@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useMemo, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -18,12 +17,14 @@ import {
   RHFDatePicker,
   RHFCheckbox,
   RHFFileInput,
+  useLastWorkingDay,
   showToast,
+  zodResolver,
+  applyServerErrors,
 } from '@/core';
 import { terminationApi } from '../utils/terminationApi';
-import { editTerminationSchema } from '../schemas/terminationSchema';
+import { editTerminationSchema } from '../config/form.config';
 import { TERMINATION_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
 
 const MUTUAL_TYPES = ['mutual_agreement', 'early_retirement', 'voluntary_redundancy'];
 
@@ -99,44 +100,7 @@ export default function EditTerminationModal({
     MUTUAL_TYPES.includes(watchedType) || String(watchedType || '').toLowerCase().includes('mutual');
 
   // Calculated Last Working Day
-  const calculatedLastWorkingDay = useMemo(() => {
-    if (!watchedStartDate) return null;
-    const days = Number(watchedDays) || 0;
-
-    let y, m, d;
-    if (typeof watchedStartDate === 'string') {
-      const trimmed = watchedStartDate.trim();
-      const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-      if (isoMatch) {
-        y = Number(isoMatch[1]);
-        m = Number(isoMatch[2]) - 1;
-        d = Number(isoMatch[3]);
-      } else {
-        const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
-        if (ddmmyyyyMatch) {
-          d = Number(ddmmyyyyMatch[1]);
-          m = Number(ddmmyyyyMatch[2]) - 1;
-          y = Number(ddmmyyyyMatch[3]);
-        }
-      }
-    } else if (watchedStartDate instanceof Date && !isNaN(watchedStartDate.getTime())) {
-      y = watchedStartDate.getFullYear();
-      m = watchedStartDate.getMonth();
-      d = watchedStartDate.getDate();
-    }
-
-    if (y === undefined) {
-      const parsed = new Date(watchedStartDate);
-      if (isNaN(parsed.getTime())) return null;
-      y = parsed.getFullYear();
-      m = parsed.getMonth();
-      d = parsed.getDate();
-    }
-
-    const result = new Date(y, m, d + days);
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${result.getFullYear()}-${pad(result.getMonth() + 1)}-${pad(result.getDate())}`;
-  }, [watchedStartDate, watchedDays]);
+  const calculatedLastWorkingDay = useLastWorkingDay(watchedStartDate, watchedDays);
 
   // Mutation
   const mutation = useMutation({
@@ -151,7 +115,13 @@ export default function EditTerminationModal({
     onError: (err) => {
       const fieldErrorsApplied = applyServerErrors(err, setError);
       if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to update termination record.', 'danger');
+        const errorMsg =
+          err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          err?.response?.data?.msg ||
+          err?.message ||
+          'Failed to update termination record.';
+        showToast(errorMsg, 'danger');
       }
     },
   });
@@ -200,7 +170,13 @@ export default function EditTerminationModal({
       } catch (err) {
         const fieldErrorsApplied = applyServerErrors(err, setError);
         if (!fieldErrorsApplied) {
-          showToast(err.message || 'Failed to update termination record.', 'danger');
+          const errorMsg =
+            err?.response?.data?.detail ||
+            err?.response?.data?.message ||
+            err?.response?.data?.msg ||
+            err?.message ||
+            'Failed to update termination record.';
+          showToast(errorMsg, 'danger');
         }
       }
     } else {
@@ -213,8 +189,8 @@ export default function EditTerminationModal({
   if (!record) return null;
 
   const emp = record.employee_details || {};
-  const fullName = emp.employee_full_name || emp.name || 'Employee';
-  const employeeId = emp.employee_id || '';
+  const fullName = emp.employee_full_name;
+  const employeeId = emp.employee_id;
 
   return (
     <CrudModal
@@ -239,8 +215,8 @@ export default function EditTerminationModal({
               )}
             </div>
             <StatusBadge
-              value={record?.status || 'draft'}
-              status_display={record?.status_display || 'Draft'}
+              value={record?.status}
+              status_display={record?.status_display}
             />
           </div>
         </Col>

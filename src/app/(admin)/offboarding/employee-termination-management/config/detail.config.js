@@ -11,8 +11,8 @@ const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
  */
 export const buildTerminationDetailsSections = (details = {}) => {
   const employee = details?.employee_details || {};
-  const fullName = employee?.employee_full_name || employee?.name || '—';
-  const employeeId = employee?.employee_id || '';
+  const fullName = employee?.employee_full_name;
+  const employeeId = employee?.employee_id;
 
   return [
     // 1. Employee Profile Summary Card
@@ -26,17 +26,16 @@ export const buildTerminationDetailsSections = (details = {}) => {
         { label: 'Employee ID', value: employeeId, type: 'code' },
         {
           label: 'Department',
-          value: employee?.employee_department_name || employee?.department || '—',
+          value: employee?.employee_department_name,
         },
         {
           label: 'Designation',
-          value: employee?.employee_designation_name || employee?.designation || '—',
+          value: employee?.employee_designation_name,
         },
         {
           label: 'Employee Status',
-          value: employee?.employee_status || 'Active',
-          type: 'badge',
-          badgeBg: 'info',
+          value: employee?.employee_status,
+          type: 'status',
         },
       ],
     },
@@ -55,19 +54,19 @@ export const buildTerminationDetailsSections = (details = {}) => {
         },
         {
           label: 'Termination Type',
-          value: details?.termination_type_display || details?.termination_type || '—',
+          value: details?.termination_type_display,
         },
         {
           label: 'Termination Reason',
-          value: details?.termination_reason_display || details?.termination_reason || '—',
+          value: details?.termination_reason_display,
         },
         {
           label: 'Initiated By',
-          value: details?.initiated_by_display || details?.initiated_by || '—',
+          value: details?.initiated_by_display,
         },
         {
           label: 'Initiated By User',
-          value: details?.initiated_by_user || '—',
+          value: details?.initiated_by_user,
           type: 'code',
         },
         {
@@ -77,7 +76,7 @@ export const buildTerminationDetailsSections = (details = {}) => {
         },
         {
           label: 'Notice Period Policy',
-          value: details?.notice_period_type_display || 'Standard',
+          value: details?.notice_period_type_display,
         },
         {
           label: 'Standard Notice Period',
@@ -211,16 +210,16 @@ export const TERMINATION_DETAIL_CONFIG = {
   // Direct Title resolver
   title: (record) => {
     const emp = record?.employee_details;
-    const fullName = emp?.employee_full_name || emp?.name || 'Employee';
+    const fullName = emp?.employee_full_name;
     return `${fullName} - Termination`;
   },
 
   // Direct Subtitle resolver
   subtitle: (record) => {
     const emp = record?.employee_details;
-    const id = emp?.employee_id || emp?.code;
-    const dept = emp?.employee_department_name || emp?.department;
-    const desig = emp?.employee_designation_name || emp?.designation;
+    const id = emp?.employee_id;
+    const dept = emp?.employee_department_name;
+    const desig = emp?.employee_designation_name;
     const roleInfo = [dept, desig].filter(Boolean).join(' • ');
     if (id) {
       return roleInfo ? `Termination • ID: ${id} • ${roleInfo}` : `Termination • ID: ${id}`;
@@ -237,3 +236,4 @@ export const TERMINATION_DETAIL_CONFIG = {
 
 export const detailConfig = TERMINATION_DETAIL_CONFIG;
 export default TERMINATION_DETAIL_CONFIG;
+

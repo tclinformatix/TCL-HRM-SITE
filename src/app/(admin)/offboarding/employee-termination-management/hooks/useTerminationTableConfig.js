@@ -4,8 +4,9 @@ import { TERMINATION_CONFIG } from '../config/module.config';
 
 /**
  * Pure builder function for Employee Termination Management list table configuration.
+ * Direct access to provided list API response contract without fallbacks.
  */
-export const buildTerminationTableConfig = () => {
+export const buildTerminationTableConfig = ({ basePath = TERMINATION_CONFIG.basePath } = {}) => {
   const columns = [
     {
       key: 'employee',
@@ -15,14 +16,14 @@ export const buildTerminationTableConfig = () => {
       className: 'text-start',
       render: (_, row) => {
         const emp = row?.employee_details || {};
-        const fullName = emp?.employee_full_name || emp?.name || emp?.employee_name || '—';
-        const employeeId = emp?.employee_id || emp?.code || '';
-        const department = emp?.employee_department_name || emp?.department || '';
-        const designation = emp?.employee_designation_name || emp?.designation || '';
+        const fullName = emp?.employee_full_name;
+        const employeeId = emp?.employee_id;
+        const department = emp?.employee_department_name;
+        const designation = emp?.employee_designation_name;
 
         return (
           <TableLink
-            basePath={TERMINATION_CONFIG.basePath}
+            basePath={basePath}
             id={row?.id}
             variant="dark"
             className="fs-13"
@@ -45,9 +46,9 @@ export const buildTerminationTableConfig = () => {
       label: 'Termination Type',
       headerClassName: 'text-start',
       className: 'text-start',
-      render: (val, row) => (
+      render: (_, row) => (
         <AppBadge variant="secondary" size="sm" className="text-capitalize">
-          {row?.termination_type_display || (val ? String(val).replace(/_/g, ' ') : '—')}
+          {row?.termination_type_display}
         </AppBadge>
       ),
     },
@@ -56,9 +57,9 @@ export const buildTerminationTableConfig = () => {
       label: 'Reason',
       headerClassName: 'text-start',
       className: 'text-start',
-      render: (val, row) => (
+      render: (_, row) => (
         <span className="text-dark fs-13">
-          {row?.termination_reason_display || (val ? String(val).replace(/_/g, ' ') : '—')}
+          {row?.termination_reason_display}
         </span>
       ),
     },
@@ -67,9 +68,9 @@ export const buildTerminationTableConfig = () => {
       label: 'Initiated By',
       headerClassName: 'text-start',
       className: 'text-start',
-      render: (val, row) => (
+      render: (_, row) => (
         <span className="text-muted fs-12 text-capitalize">
-          {row?.initiated_by_display || (val ? String(val).replace(/_/g, ' ') : '—')}
+          {row?.initiated_by_display}
         </span>
       ),
     },
@@ -80,7 +81,7 @@ export const buildTerminationTableConfig = () => {
       className: 'text-center',
       render: (val) => (
         <span className="text-muted fs-12 font-monospace">
-          {val ? formatDateText(val) : '—'}
+          {formatDateText(val)}
         </span>
       ),
     },
@@ -89,9 +90,9 @@ export const buildTerminationTableConfig = () => {
       label: 'Notice Type',
       headerClassName: 'text-center',
       className: 'text-center',
-      render: (val, row) => (
+      render: (_, row) => (
         <span className="text-muted fs-12 font-monospace">
-          {row?.notice_period_type_display || (val ? String(val) : '—')}
+          {row?.notice_period_type_display}
         </span>
       ),
     },
@@ -102,7 +103,7 @@ export const buildTerminationTableConfig = () => {
       className: 'text-center',
       render: (val) => (
         <span className="text-muted fs-12 font-monospace fw-medium">
-          {val ? formatDateText(val) : '—'}
+          {formatDateText(val)}
         </span>
       ),
     },
@@ -113,7 +114,7 @@ export const buildTerminationTableConfig = () => {
       headerClassName: 'text-center',
       className: 'text-center',
       render: (val, row) => (
-        <StatusBadge value={val || 'draft'} status_display={row?.status_display} />
+        <StatusBadge value={val} status_display={row?.status_display} />
       ),
     },
   ];
@@ -126,8 +127,9 @@ export const buildTerminationTableConfig = () => {
 /**
  * Table configuration hook for Employee Termination Management list view.
  */
-export const useTerminationTableConfig = () => {
-  return useMemo(() => buildTerminationTableConfig(), []);
+export const useTerminationTableConfig = ({ basePath } = {}) => {
+  return useMemo(() => buildTerminationTableConfig({ basePath }), [basePath]);
 };
 
 export default useTerminationTableConfig;
+

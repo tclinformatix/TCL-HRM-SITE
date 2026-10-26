@@ -5,7 +5,7 @@ import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 
 import { TERMINATION_CONFIG } from '../config/module.config';
 import { terminationApi } from '../utils/terminationApi';
-import { terminationSchema, editTerminationSchema } from '../schemas/terminationSchema';
+import { terminationSchema, editTerminationSchema } from '../config/form.config';
 
 vi.mock('@/utils/toast', () => ({
   showToast: vi.fn(),

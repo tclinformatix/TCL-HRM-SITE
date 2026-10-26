@@ -65,6 +65,7 @@ const refineTermination = (data, ctx) => {
  */
 export const terminationSchema = z
   .object({
+    company: z.coerce.string().optional().or(z.literal('')),
     employee: z.coerce.string().min(1, 'Employee selection is required.'),
     ...baseTerminationFields,
   })

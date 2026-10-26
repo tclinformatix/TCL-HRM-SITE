@@ -1,14 +1,12 @@
 'use client';
 
-import React, { useMemo, useEffect, useState } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-
 import {
   CrudModal,
   DateBadge,
+  RHFCompanyField,
   RHFDropdown,
   RHFTextInput,
   RHFNumberInput,
@@ -17,40 +15,25 @@ import {
   RHFDatePicker,
   RHFCheckbox,
   RHFFileInput,
+  useLastWorkingDay,
   showToast,
+  zodResolver,
+  applyServerErrors,
 } from '@/core';
 import { terminationApi } from '../utils/terminationApi';
-import { terminationSchema } from '../schemas/terminationSchema';
-import { TERMINATION_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
+import { terminationSchema } from '../config/form.config';
 
 const MUTUAL_TYPES = ['mutual_agreement', 'early_retirement', 'voluntary_redundancy'];
 
 export default function CreateTerminationModal({
   show,
   onHide,
-  onSubmit: parentOnSubmit,
-  companyId = '',
-  submitting: parentSubmitting = false,
-  onSuccess,
+  onSubmit,
+  submitting = false,
 }) {
-  const queryClient = useQueryClient();
-  const [activeCompany, setActiveCompany] = useState(companyId || '');
-
-  useEffect(() => {
-    if (companyId) {
-      setActiveCompany(companyId);
-    }
-  }, [companyId]);
-
-  useEffect(() => {
-    if (companyId || preselectedCompany) {
-      setActiveCompany(companyId || preselectedCompany);
-    }
-  }, [companyId, preselectedCompany]);
-
   const defaultValues = useMemo(
     () => ({
+      company: '',
       employee: '',
       termination_type: 'termination_by_company',
       termination_reason: 'performance_issues',
@@ -75,6 +58,7 @@ export default function CreateTerminationModal({
   });
 
   const { watch, reset, setError } = form;
+  const watchedCompany = watch('company');
   const watchedType = watch('termination_type');
   const watchedReason = watch('termination_reason');
   const watchedStartDate = watch('notice_period_start_date');
@@ -93,64 +77,13 @@ export default function CreateTerminationModal({
     MUTUAL_TYPES.includes(watchedType) || String(watchedType || '').toLowerCase().includes('mutual');
 
   // Calculated Last Working Day
-  const calculatedLastWorkingDay = useMemo(() => {
-    if (!watchedStartDate) return null;
-    const days = Number(watchedDays) || 0;
-
-    let y, m, d;
-    if (typeof watchedStartDate === 'string') {
-      const trimmed = watchedStartDate.trim();
-      const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-      if (isoMatch) {
-        y = Number(isoMatch[1]);
-        m = Number(isoMatch[2]) - 1;
-        d = Number(isoMatch[3]);
-      } else {
-        const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
-        if (ddmmyyyyMatch) {
-          d = Number(ddmmyyyyMatch[1]);
-          m = Number(ddmmyyyyMatch[2]) - 1;
-          y = Number(ddmmyyyyMatch[3]);
-        }
-      }
-    } else if (watchedStartDate instanceof Date && !isNaN(watchedStartDate.getTime())) {
-      y = watchedStartDate.getFullYear();
-      m = watchedStartDate.getMonth();
-      d = watchedStartDate.getDate();
-    }
-
-    if (y === undefined) {
-      const parsed = new Date(watchedStartDate);
-      if (isNaN(parsed.getTime())) return null;
-      y = parsed.getFullYear();
-      m = parsed.getMonth();
-      d = parsed.getDate();
-    }
-
-    const result = new Date(y, m, d + days);
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${result.getFullYear()}-${pad(result.getMonth() + 1)}-${pad(result.getDate())}`;
-  }, [watchedStartDate, watchedDays]);
-
-  // Mutation
-  const mutation = useMutation({
-    mutationFn: (formData) => terminationApi.create(formData),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [TERMINATION_CONFIG.queryKey] });
-      showToast('Termination record created successfully.', 'success');
-      onHide();
-      onSuccess?.(data);
-    },
-    onError: (err) => {
-      const fieldErrorsApplied = applyServerErrors(err, setError);
-      if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to create termination record.', 'danger');
-      }
-    },
-  });
+  const calculatedLastWorkingDay = useLastWorkingDay(watchedStartDate, watchedDays);
 
   const handleSubmit = async (values) => {
     const data = new FormData();
+    if (values.company) {
+      data.append('company', values.company);
+    }
     data.append('employee', values.employee);
     data.append('termination_type', values.termination_type);
     data.append('termination_reason', values.termination_reason);
@@ -188,21 +121,23 @@ export default function CreateTerminationModal({
       data.append('supporting_documents', values.supporting_documents);
     }
 
-    if (typeof parentOnSubmit === 'function') {
+    if (typeof onSubmit === 'function') {
       try {
-        await parentOnSubmit(data);
+        await onSubmit(data);
       } catch (err) {
         const fieldErrorsApplied = applyServerErrors(err, setError);
         if (!fieldErrorsApplied) {
-          showToast(err.message || 'Failed to create termination record.', 'danger');
+          const errorMsg =
+            err?.response?.data?.detail ||
+            err?.response?.data?.message ||
+            err?.response?.data?.msg ||
+            err?.message ||
+            'Failed to create termination record.';
+          showToast(errorMsg, 'danger');
         }
       }
-    } else {
-      mutation.mutate(data);
     }
   };
-
-  const isSubmitting = mutation.isPending || parentSubmitting;
 
   return (
     <CrudModal
@@ -212,30 +147,25 @@ export default function CreateTerminationModal({
       size="lg"
       form={form}
       onSubmit={handleSubmit}
-      submitting={isSubmitting}
+      submitting={submitting}
       submitLabel="Create Record"
       submitIcon="solar:add-circle-broken"
     >
       <Row className="g-3">
-        {/* Company Selector */}
-        <Col md={12}>
-          <RHFDropdown
-            name="company"
-            type="company"
-            label="Company"
-            placeholder="Select Company"
-            value={activeCompany}
-            onValueChange={(val) => setActiveCompany(val)}
-            required
-          />
-        </Col>
+        {/* Universal Company Selector via RHFCompanyField */}
+        <RHFCompanyField
+          name="company"
+          utilsApi={terminationApi.getUtils}
+          resetFieldsOnChange={['employee', 'notice_period_type']}
+          required
+        />
 
         {/* Employee */}
         <Col md={6}>
           <RHFDropdown
             name="employee"
             type="employee"
-            companyId={activeCompany}
+            companyId={watchedCompany}
             utilsApi={terminationApi.getUtils}
             required
             autoFetch
@@ -247,7 +177,7 @@ export default function CreateTerminationModal({
           <RHFDropdown
             name="notice_period_type"
             type="termination_policy"
-            companyId={activeCompany}
+            companyId={watchedCompany}
             utilsApi={terminationApi.getUtils}
             required
             autoFetch

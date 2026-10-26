@@ -17,26 +17,14 @@ import CreateTerminationModal from './modals/CreateTerminationModal';
  * - Integrated CreateModal
  */
 export default function EmployeeTerminationManagementPage() {
-  const crud = useCrudList(TERMINATION_CONFIG, terminationApi, {
-    recordLabel: (row) =>
-      row?.employee_details?.employee_full_name || row?.employee_details?.name || 'Termination Record',
-  });
-
-  const { columns } = useTerminationTableConfig();
+  const crud = useCrudList(TERMINATION_CONFIG, terminationApi);
+  const { columns } = useTerminationTableConfig({ basePath: TERMINATION_CONFIG.basePath });
 
   return (
     <CrudListPage
-      config={TERMINATION_CONFIG}
       crud={crud}
       columns={columns}
-      CreateModal={(modalProps) => (
-        <CreateTerminationModal
-          {...modalProps}
-          companyId={crud.company}
-          onSuccess={crud.refetch}
-        />
-      )}
-      emptyText="No termination records found."
+      CreateModal={CreateTerminationModal}
     />
   );
 }
