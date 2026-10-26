@@ -14,7 +14,7 @@ import {
 
 import { SALARY_STRUCTURE_CONFIG } from '../config/module.config';
 import { SALARY_STRUCTURE_DETAILS_CONFIG } from '../config/detail.config';
-import { buildAssignedEmployeesTableConfig } from '../config/table.config';
+import { buildAssignedEmployeesTableConfig } from '../hooks/useAssignedEmployeesTableConfig';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 import EditSalaryStructureModal from '../modals/EditSalaryStructureModal';
@@ -54,7 +54,6 @@ export default function SalaryStructureDetailsPage() {
   const manageDeductionsModal = useModal();
   const confirmRemoveModal = useModal();
 
-  const [cloneSubmitting, setCloneSubmitting] = useState(false);
   const [componentLookup, setComponentLookup] = useState({ allowances: [], deductions: [] });
   const [peerStructures, setPeerStructures] = useState([]);
   const [componentToRemove, setComponentToRemove] = useState(null);
@@ -83,7 +82,7 @@ export default function SalaryStructureDetailsPage() {
       const list = res?.results || res?.data?.results || (Array.isArray(res) ? res : []);
       const normalized = (Array.isArray(list) ? list : []).map((emp, idx) => ({
         ...emp,
-        id: emp.id ?? emp.employee_code ?? emp.employee ?? emp.employee_id ?? `emp-${idx}`,
+        id: emp.id ?? emp.employee_code ?? emp.employee_id ?? `emp-${idx}`,
       }));
       setAssignedEmployees(normalized);
     } catch (e) {
@@ -203,25 +202,6 @@ export default function SalaryStructureDetailsPage() {
     }
   };
 
-  // Clone Structure Submission
-  const handleConfirmClone = async (struct, clonePayload) => {
-    setCloneSubmitting(true);
-    try {
-      const res = await salaryStructureApi.clone(struct.id, clonePayload);
-      showToast('Salary structure cloned successfully.', 'success');
-      cloneModal.hide();
-      const newId = res?.id || res?.data?.id || res?.pk;
-      if (newId) {
-        router.push(`/salary/salary-structures/${newId}`);
-      } else {
-        router.push(SALARY_STRUCTURE_CONFIG.basePath);
-      }
-    } catch (err) {
-      showToast(err.message || 'Failed to clone salary structure.', 'danger');
-    } finally {
-      setCloneSubmitting(false);
-    }
-  };
 
   return (
     <CrudDetailsPage
@@ -246,9 +226,7 @@ export default function SalaryStructureDetailsPage() {
             <CloneSalaryStructureModal
               show={cloneModal.open}
               onHide={cloneModal.hide}
-              onConfirm={handleConfirmClone}
               record={record}
-              submitting={cloneSubmitting}
             />
 
             {/* Salary Breakdown & Simulation Modal Dialog */}
@@ -295,7 +273,7 @@ export default function SalaryStructureDetailsPage() {
               salaryType={record?.salary_type}
               defaultRate={isHourly ? record?.hourly_rate : record?.base_salary}
               alreadyAssignedEmployeeIds={assignedEmployees.map((e) =>
-                String(e.employee_code || e.employee || e.employee_id || e.id)
+                String(e.employee_code || e.employee_id || e.id)
               )}
               onSuccess={() => {
                 reload();

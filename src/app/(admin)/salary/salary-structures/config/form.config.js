@@ -81,4 +81,12 @@ export const editSalaryStructureSchema = z
     }
   });
 
+/**
+ * Lean Form Configuration (Mode B: Custom Modals)
+ */
+export const salaryStructureFormConfig = {
+  schema: salaryStructureSchema,
+  editSchema: editSalaryStructureSchema,
+};
+
 export default salaryStructureSchema;

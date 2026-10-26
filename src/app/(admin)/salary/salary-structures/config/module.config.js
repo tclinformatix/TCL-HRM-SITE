@@ -17,6 +17,8 @@ export const SALARY_STRUCTURE_CONFIG = defineModuleConfig(FEATURE_KEYS.SALARY_ST
   headerActions: [CREATE, MODEL_HISTORY],
   listActions: [VIEW, CLONE, HISTORY, DELETE],
   filterKeys: ['salary_grade', 'salary_type', 'is_active'],
+  recordLabel: 'structure_name',
+  emptyText: 'No salary structures found.',
   defaultCollapsedFilters: true,
   search: null,
 });

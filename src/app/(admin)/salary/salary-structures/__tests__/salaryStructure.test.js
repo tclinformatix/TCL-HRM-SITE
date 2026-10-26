@@ -9,13 +9,22 @@ import { salaryStructureApi } from '../utils/salaryStructureApi';
 import {
   salaryStructureSchema,
   editSalaryStructureSchema,
-} from '../schemas/salaryStructureSchema';
+  salaryStructureFormConfig,
+} from '../config/form.config';
 import {
   SALARY_STRUCTURE_DETAILS_CONFIG,
   buildSalaryStructureDetailsSections,
 } from '../config/detail.config';
+import {
+  useSalaryStructureTableConfig,
+  buildSalaryStructureTableColumns,
+} from '../hooks/useSalaryStructureTableConfig';
+import {
+  buildAssignedEmployeesTableConfig,
+  useAssignedEmployeesTableConfig,
+  ASSIGNED_EMPLOYEES_SEARCH_KEYS,
+} from '../hooks/useAssignedEmployeesTableConfig';
 import SalaryStructureComponentsCard from '../components/SalaryStructureComponentsCard';
-import SalaryStructureAssignedEmployeesCard from '../components/SalaryStructureAssignedEmployeesCard';
 
 describe('Salary Structure Module (Refactored)', () => {
   beforeEach(() => {
@@ -108,8 +117,14 @@ describe('Salary Structure Module (Refactored)', () => {
     ],
   });
 
-  // 4. Edit Schema Isolation
-  describe('Edit Schema Isolation', () => {
+  // 4. Form Config & Edit Schema Isolation
+  describe('Form Config & Edit Schema Isolation', () => {
+    it('exports a valid salaryStructureFormConfig definition', () => {
+      expect(salaryStructureFormConfig).toBeDefined();
+      expect(salaryStructureFormConfig.schema).toBe(salaryStructureSchema);
+      expect(salaryStructureFormConfig.editSchema).toBe(editSalaryStructureSchema);
+    });
+
     it('allows edit schema without re-specifying company', () => {
       const validEditPayload = {
         structure_name: 'Updated Structure Name',
@@ -272,13 +287,6 @@ describe('Salary Structure Module (Refactored)', () => {
     });
   });
 
-  describe('SalaryStructureAssignedEmployeesCard Component', () => {
-    it('is properly exported as a functional React component', () => {
-      expect(SalaryStructureAssignedEmployeesCard).toBeDefined();
-      expect(typeof SalaryStructureAssignedEmployeesCard).toBe('function');
-    });
-  });
-
   describe('Salary Structure Detail Configuration Contract', () => {
     it('defines standard title, subtitle, status, and actions resolvers', () => {
       expect(SALARY_STRUCTURE_DETAILS_CONFIG.actions).toBeDefined();
@@ -303,12 +311,27 @@ describe('Salary Structure Module (Refactored)', () => {
     });
   });
 
-  describe('Assigned Employees Table Configuration (table.config.js)', () => {
-    it('builds table configuration with expected columns, search keys, and row actions', async () => {
-      const { buildAssignedEmployeesTableConfig, ASSIGNED_EMPLOYEES_SEARCH_KEYS } = await import(
-        '../config/table.config'
-      );
+  describe('Salary Structure Table Configuration Hook', () => {
+    it('builds table columns with expected keys and list actions', () => {
+      const columns = buildSalaryStructureTableColumns();
+      expect(Array.isArray(columns)).toBe(true);
+      expect(columns.length).toBeGreaterThanOrEqual(7);
 
+      const colKeys = columns.map((c) => c.key);
+      expect(colKeys).toContain('structure_name');
+      expect(colKeys).toContain('salary_grade_name');
+      expect(colKeys).toContain('salary_type');
+      expect(colKeys).toContain('rate_or_base');
+      expect(colKeys).toContain('components');
+      expect(colKeys).toContain('employees_count');
+      expect(colKeys).toContain('is_active');
+
+      expect(SALARY_STRUCTURE_CONFIG.listActions).toBeDefined();
+    });
+  });
+
+  describe('Assigned Employees Table Configuration (useAssignedEmployeesTableConfig)', () => {
+    it('builds table configuration with expected columns, search keys, and row actions', () => {
       const removeHandler = vi.fn();
       const config = buildAssignedEmployeesTableConfig({
         details: { structure_name: 'Senior Dev Structure', base_salary: '95000' },
@@ -340,4 +363,3 @@ describe('Salary Structure Module (Refactored)', () => {
     });
   });
 });
-

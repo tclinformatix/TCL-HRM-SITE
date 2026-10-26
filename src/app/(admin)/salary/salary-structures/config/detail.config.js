@@ -7,15 +7,23 @@ import { formatCurrency } from '@/core';
  * @returns {Array} List of section configurations
  */
 export const buildSalaryStructureDetailsSections = (details = {}) => {
-  const company = details?.company_details || {};
-  const grade = details?.salary_grade_details || {};
+  const company = details?.company_details;
+  const grade = details?.salary_grade_details;
   const isHourly = details?.salary_type === 'HOURLY';
   const amount = isHourly ? details?.hourly_rate : details?.base_salary;
   const num = Number(amount);
   const formattedAmount =
     amount !== null && amount !== undefined && !isNaN(num)
       ? `${formatCurrency(num)}${isHourly ? ' / hr' : ''}`
-      : '—';
+      : null;
+
+  const companyDisplay = company?.name
+    ? `${company.name}${company.short_name ? ` (${company.short_name})` : ''}`
+    : null;
+
+  const gradeDisplay = grade?.grade_name
+    ? `${grade.grade_name}${grade.grade_code ? ` [${grade.grade_code}]` : ''}`
+    : null;
 
   return [
     {
@@ -27,25 +35,21 @@ export const buildSalaryStructureDetailsSections = (details = {}) => {
       fields: [
         {
           label: 'Structure Name',
-          value: details?.structure_name || '—',
+          value: details?.structure_name,
           xl: 4,
           lg: 6,
           md: 12,
         },
         {
           label: 'Company',
-          value: company.name
-            ? `${company.name}${company.short_name ? ` (${company.short_name})` : ''}`
-            : '—',
+          value: companyDisplay,
           xl: 4,
           lg: 6,
           md: 12,
         },
         {
           label: 'Salary Grade',
-          value: grade.grade_name
-            ? `${grade.grade_name}${grade.grade_code ? ` [${grade.grade_code}]` : ''}`
-            : '—',
+          value: gradeDisplay,
           xl: 4,
           lg: 6,
           md: 12,
@@ -82,7 +86,7 @@ export const buildSalaryStructureDetailsSections = (details = {}) => {
         },
         {
           label: 'Description',
-          value: details?.description || '—',
+          value: details?.description,
           xl: 8,
           lg: 12,
           md: 12,
@@ -159,9 +163,15 @@ export const SALARY_STRUCTURE_DETAILS_ACTIONS = [
  * Universal Details Page Configuration for Salary Structures
  */
 export const SALARY_STRUCTURE_DETAILS_CONFIG = {
-  title: (record) => record?.structure_name || 'Salary Structure',
-  subtitle: (record) =>
-    `Grade: ${record?.salary_grade_details?.grade_name || '—'} • Company: ${record?.company_details?.name || '—'}`,
+  title: (record) => record?.structure_name,
+  subtitle: (record) => {
+    const grade = record?.salary_grade_details?.grade_name;
+    const company = record?.company_details?.name;
+    const parts = [];
+    if (grade) parts.push(`Grade: ${grade}`);
+    if (company) parts.push(`Company: ${company}`);
+    return parts.join(' • ');
+  },
   status: (record) => (record?.is_active ? 'ACTIVE' : 'INACTIVE'),
   status_display: (record) => (record?.is_active ? 'Active' : 'Inactive'),
   actions: SALARY_STRUCTURE_DETAILS_ACTIONS,

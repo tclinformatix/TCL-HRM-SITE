@@ -17,7 +17,7 @@ import {
   zodResolver,
 } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
-import { editSalaryStructureSchema } from '../schemas/salaryStructureSchema';
+import { editSalaryStructureSchema } from '../config/form.config';
 
 const SALARY_TYPE_OPTIONS = [
   { value: 'BASE_SALARY', label: 'Base Salary (Monthly)' },

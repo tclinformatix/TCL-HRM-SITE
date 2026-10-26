@@ -13,13 +13,14 @@ import {
   RHFSwitch,
   RHFTextarea,
   RHFMultiSelectDropdown,
+  RHFCompanyField,
   IconifyIcon,
   formatCurrency,
   showToast,
   zodResolver,
 } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
-import { salaryStructureSchema } from '../schemas/salaryStructureSchema';
+import { salaryStructureSchema } from '../config/form.config';
 
 const SALARY_TYPE_OPTIONS = [
   { value: 'BASE_SALARY', label: 'Base Salary (Monthly)' },
@@ -187,8 +188,6 @@ export default function CreateSalaryStructureModal({
     onSubmit(payload);
   };
 
-  const isCompanyFilterVisible = Boolean(companies && companies.length > 1);
-
   return (
     <CrudModal
       show={show}
@@ -202,22 +201,19 @@ export default function CreateSalaryStructureModal({
       submitLabel="Create Structure"
     >
       <Row className="g-3">
-        {/* 1. Company Selection */}
-        <Col md={6}>
-          <RHFDropdown
-            name="company"
-            type="company"
-            label="Company"
-            placeholder="Select Company"
-            onValueChange={(val) => {
-              setValue('salary_grade', '');
-              setValue('allowances', []);
-              setValue('deductions', []);
-              if (val) loadCompanyUtils(val);
-            }}
-            required
-          />
-        </Col>
+        {/* 1. Company Selection via RHFCompanyField */}
+        <RHFCompanyField
+          name="company"
+          utilsApi={salaryStructureApi.getUtils}
+          onValueChange={(val) => {
+            setValue('salary_grade', '');
+            setValue('allowances', []);
+            setValue('deductions', []);
+            if (val) loadCompanyUtils(val);
+          }}
+          col={6}
+          required
+        />
 
         {/* 2. Structure Name */}
         <Col md={6}>

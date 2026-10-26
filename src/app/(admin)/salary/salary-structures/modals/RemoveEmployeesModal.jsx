@@ -34,16 +34,9 @@ const RemoveEmployeesModal = ({
                 if (typeof emp === 'string') {
                     return { employee_id: emp, full_name: emp };
                 }
-                const id = emp.employee_code || emp.employee || emp.employee_id || emp.id || '';
-                const name =
-                    emp.employee_full_name ||
-                    emp.full_name ||
-                    emp.name ||
-                    [emp.employee_first_name || emp.first_name, emp.employee_last_name || emp.last_name]
-                        .filter(Boolean)
-                        .join(' ') ||
-                    id;
-                return { employee_id: id, full_name: name, designation: emp.designation_name || emp.designation?.title };
+                const id = emp.employee_code || emp.employee_id || emp.id || '';
+                const name = emp.employee_full_name || emp.full_name || id;
+                return { employee_id: id, full_name: name, designation: emp.designation_name };
             });
             setSelectedEmployees(normalized);
             setEffectiveFrom(getTodayDateString());

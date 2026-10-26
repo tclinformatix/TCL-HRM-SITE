@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import { useCrudList, CrudListPage, useModal, AppButton, showToast } from '@/core';
+import { useCrudList, CrudListPage, useModal, AppButton } from '@/core';
 import SmoothCollapse from '@/components/ui/SmoothCollapse';
 import AnalyticsButton from '@/components/ui/AnalyticsButton';
 
@@ -28,8 +27,6 @@ import CompareSalaryStructuresModal from './modals/CompareSalaryStructuresModal'
  * - Integrated CreateModal, CloneModal, BreakdownModal, ValidateModal, and CompareModal
  */
 export default function SalaryStructuresPage() {
-  const router = useRouter();
-
   // Financial Analytics & Summary Statistics state
   const [showSummary, setShowSummary] = useState(false);
   const [summaryData, setSummaryData] = useState(null);
@@ -53,11 +50,11 @@ export default function SalaryStructuresPage() {
 
   // Standardized CRUD List Hook
   const crud = useCrudList(SALARY_STRUCTURE_CONFIG, salaryStructureApi, {
-    recordLabel: (row) => row?.structure_name || 'Salary Structure',
+    recordLabel: (row) => row?.structure_name,
     onDeleteSuccess: () => reloadSummary(crud.company),
   });
 
-  const { company, records, refetch } = crud;
+  const { company, records } = crud;
 
   // Eagerly prefetch analytics summary data when active company changes
   useEffect(() => {
@@ -74,7 +71,6 @@ export default function SalaryStructuresPage() {
   const validateModal = useModal();
   const compareModal = useModal();
 
-  const [submitting, setSubmitting] = useState(false);
   const [selectedStructureToClone, setSelectedStructureToClone] = useState(null);
   const [selectedStructureForBreakdown, setSelectedStructureForBreakdown] = useState(null);
   const [selectedStructureForValidation, setSelectedStructureForValidation] = useState(null);
@@ -106,49 +102,7 @@ export default function SalaryStructuresPage() {
   };
 
   // Table Configuration Hook
-  const { columns, actions } = useSalaryStructureTableConfig();
-
-  // Create Salary Structure Submission Handler
-  const handleCreate = async (formData) => {
-    setSubmitting(true);
-    try {
-      const res = await salaryStructureApi.create(formData);
-      showToast('Salary structure created successfully.', 'success');
-      reloadSummary(company);
-      const newId = res?.id || res?.data?.id || res?.pk;
-      if (newId) {
-        router.push(`/salary/salary-structures/${newId}`);
-      } else {
-        refetch();
-      }
-    } catch (err) {
-      showToast(err.message || 'Failed to create salary structure.', 'danger');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  // Clone Salary Structure Submission Handler
-  const handleConfirmClone = async (struct, clonePayload) => {
-    setSubmitting(true);
-    try {
-      const res = await salaryStructureApi.clone(struct.id, clonePayload);
-      showToast('Salary structure cloned successfully.', 'success');
-      cloneModal.hide();
-      setSelectedStructureToClone(null);
-      reloadSummary(company);
-      const newId = res?.id || res?.data?.id || res?.pk;
-      if (newId) {
-        router.push(`/salary/salary-structures/${newId}`);
-      } else {
-        refetch();
-      }
-    } catch (err) {
-      showToast(err.message || 'Failed to clone salary structure.', 'danger');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const { columns, actions } = useSalaryStructureTableConfig({ basePath: SALARY_STRUCTURE_CONFIG.basePath });
 
   return (
     <CrudListPage
@@ -193,26 +147,18 @@ export default function SalaryStructuresPage() {
       tableProps={{
         onSearchChange: undefined,
       }}
-      CreateModal={(modalProps) => (
-        <CreateSalaryStructureModal
-          {...modalProps}
-          companyId={company}
-          onSubmit={handleCreate}
-          submitting={submitting}
-        />
-      )}
+      CreateModal={CreateSalaryStructureModal}
       emptyText="No salary structures found."
     >
-      {/* Clone Confirmation Modal */}
+      {/* Self-contained Clone Confirmation Modal */}
       <CloneSalaryStructureModal
         show={cloneModal.open}
         onHide={() => {
           cloneModal.hide();
           setSelectedStructureToClone(null);
         }}
-        onConfirm={handleConfirmClone}
         record={selectedStructureToClone}
-        submitting={submitting}
+        onSuccess={() => reloadSummary(company)}
       />
 
       {/* Salary Breakdown & Simulation Modal Dialog */}
