@@ -5,7 +5,7 @@ import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 
 import { RESIGNATION_POLICY_CONFIG } from '../config/module.config';
 import { resignationPolicyApi } from '../utils/resignationPolicyApi';
-import { resignationPolicySchema, editResignationPolicySchema } from '../schemas/resignationPolicySchema';
+import { resignationPolicySchema, editResignationPolicySchema } from '../config/form.config';
 
 describe('Resignation Policy Module (Refactored)', () => {
   // 1. Generalized Config Contract Test
@@ -73,7 +73,7 @@ describe('Resignation Policy Module (Refactored)', () => {
   describe('Resignation Policy Details Sections Config', () => {
     it('returns the 2 standard policy details sections', async () => {
       const { buildResignationPolicyDetailsSections } = await import(
-        '../hooks/useResignationPolicyDetailsConfig'
+        '../config/detail.config'
       );
 
       const mockDetails = {
@@ -243,7 +243,7 @@ describe('Resignation Policy Module (Refactored)', () => {
       );
       const { columns, actions } = buildResignationPolicyTableConfig();
 
-      expect(actions).toEqual(['view', 'edit', 'history', 'delete']);
+      expect(actions).toEqual(['view', 'history']);
 
       const columnKeys = columns.map((c) => c.key);
       expect(columnKeys).toContain('notice_period_name');

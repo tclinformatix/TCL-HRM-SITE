@@ -5,7 +5,6 @@ import { RESIGNATION_POLICY_CONFIG } from './config/module.config';
 import { resignationPolicyApi } from './utils/resignationPolicyApi';
 import { useResignationPolicyTableConfig } from './hooks/useResignationPolicyTableConfig';
 import CreateResignationPolicyModal from './modals/CreateResignationPolicyModal';
-import EditResignationPolicyModal from './modals/EditResignationPolicyModal';
 
 /**
  * Resignation Policy List Page
@@ -15,34 +14,17 @@ import EditResignationPolicyModal from './modals/EditResignationPolicyModal';
  * - Decoupled action toolbar with Create & Model History
  * - Dedicated collapsible CrudFilterPanel with company dropdown and filters
  * - SmartTableSection with listActions from module.config.js
- * - Integrated CreateModal and EditModal
+ * - Integrated CreateModal (EditModal handled on dedicated [id] details page)
  */
 export default function ResignationPolicyPage() {
-  const crud = useCrudList(RESIGNATION_POLICY_CONFIG, resignationPolicyApi, {
-    recordLabel: (row) => row?.notice_period_name || 'Resignation Policy',
-  });
-
-  const { columns } = useResignationPolicyTableConfig();
+  const crud = useCrudList(RESIGNATION_POLICY_CONFIG, resignationPolicyApi);
+  const { columns } = useResignationPolicyTableConfig({ basePath: RESIGNATION_POLICY_CONFIG.basePath });
 
   return (
     <CrudListPage
-      config={RESIGNATION_POLICY_CONFIG}
       crud={crud}
       columns={columns}
-      CreateModal={(modalProps) => (
-        <CreateResignationPolicyModal
-          {...modalProps}
-          companyId={crud.company}
-          onSuccess={crud.refetch}
-        />
-      )}
-      EditModal={(modalProps) => (
-        <EditResignationPolicyModal
-          {...modalProps}
-          onSuccess={crud.refetch}
-        />
-      )}
-      emptyText="No resignation policies found for the selected company."
+      CreateModal={CreateResignationPolicyModal}
     />
   );
 }

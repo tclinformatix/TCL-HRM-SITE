@@ -9,14 +9,14 @@ import {
   CrudModal,
   zodResolver,
   applyServerErrors,
-  RHFDropdown,
+  RHFCompanyField,
   RHFTextInput,
   RHFNumberInput,
   RHFTextarea,
   showToast,
 } from '@/core';
 import { resignationPolicyApi } from '../utils/resignationPolicyApi';
-import { resignationPolicySchema } from '../schemas/resignationPolicySchema';
+import { resignationPolicySchema } from '../config/form.config';
 import { RESIGNATION_POLICY_CONFIG } from '../config/module.config';
 
 export default function CreateResignationPolicyModal({
@@ -64,7 +64,13 @@ export default function CreateResignationPolicyModal({
     onError: (err) => {
       const fieldErrorsApplied = applyServerErrors(err, setError);
       if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to create resignation policy.', 'danger');
+        const errorMsg =
+          err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          err?.response?.data?.msg ||
+          err?.message ||
+          'Failed to create resignation policy.';
+        showToast(errorMsg, 'danger');
       }
     },
   });
@@ -83,7 +89,13 @@ export default function CreateResignationPolicyModal({
       } catch (err) {
         const fieldErrorsApplied = applyServerErrors(err, setError);
         if (!fieldErrorsApplied) {
-          showToast(err.message || 'Failed to create resignation policy.', 'danger');
+          const errorMsg =
+            err?.response?.data?.detail ||
+            err?.response?.data?.message ||
+            err?.response?.data?.msg ||
+            err?.message ||
+            'Failed to create resignation policy.';
+          showToast(errorMsg, 'danger');
         }
       }
     } else {
@@ -107,15 +119,10 @@ export default function CreateResignationPolicyModal({
     >
       <Row className="g-3">
         {/* Company Selector */}
-        <Col xs={12}>
-          <RHFDropdown
-            name="company"
-            type="company"
-            label="Company"
-            placeholder="Select Company"
-            required
-          />
-        </Col>
+        <RHFCompanyField
+          name="company"
+          required
+        />
 
         {/* Notice Period Name */}
         <Col xs={12}>

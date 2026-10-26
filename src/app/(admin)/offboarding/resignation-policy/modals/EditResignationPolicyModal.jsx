@@ -9,14 +9,14 @@ import {
   CrudModal,
   zodResolver,
   applyServerErrors,
-  RHFDropdown,
+  RHFCompanyField,
   RHFTextInput,
   RHFNumberInput,
   RHFTextarea,
   showToast,
 } from '@/core';
 import { resignationPolicyApi } from '../utils/resignationPolicyApi';
-import { editResignationPolicySchema } from '../schemas/resignationPolicySchema';
+import { editResignationPolicySchema } from '../config/form.config';
 import { RESIGNATION_POLICY_CONFIG } from '../config/module.config';
 
 export default function EditResignationPolicyModal({
@@ -69,7 +69,13 @@ export default function EditResignationPolicyModal({
     onError: (err) => {
       const fieldErrorsApplied = applyServerErrors(err, setError);
       if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to update resignation policy.', 'danger');
+        const errorMsg =
+          err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          err?.response?.data?.msg ||
+          err?.message ||
+          'Failed to update resignation policy.';
+        showToast(errorMsg, 'danger');
       }
     },
   });
@@ -88,7 +94,13 @@ export default function EditResignationPolicyModal({
       } catch (err) {
         const fieldErrorsApplied = applyServerErrors(err, setError);
         if (!fieldErrorsApplied) {
-          showToast(err.message || 'Failed to update resignation policy.', 'danger');
+          const errorMsg =
+            err?.response?.data?.detail ||
+            err?.response?.data?.message ||
+            err?.response?.data?.msg ||
+            err?.message ||
+            'Failed to update resignation policy.';
+          showToast(errorMsg, 'danger');
         }
       }
     } else {
@@ -114,15 +126,11 @@ export default function EditResignationPolicyModal({
     >
       <Row className="g-3">
         {/* Company Selector */}
-        <Col xs={12}>
-          <RHFDropdown
-            name="company"
-            type="company"
-            label="Company"
-            disabled
-            required
-          />
-        </Col>
+        <RHFCompanyField
+          name="company"
+          isEdit={true}
+          record={record}
+        />
 
         {/* Notice Period Name */}
         <Col xs={12}>
