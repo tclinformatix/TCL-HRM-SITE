@@ -345,6 +345,7 @@ Single boolean checkbox or multi-item option list.
 Universal component that encapsulates company selection in Create mode and immutable banner display in Edit mode:
 * **Create Mode (`isEdit=false`):** Renders company dropdown via `GlobalDropdown` with automatic single-company auto-selection and zero-gap auto-collapse (internally eliminates the column container and row gutter margin so no empty space is left in the modal).
 * **Edit Mode (`isEdit=true`):** Renders the clean immutable company banner (`Company cannot be changed after creation`) **only if the user has multiple companies**. For single-company users, it automatically collapses without leaving layout gaps.
+
 ```jsx
 // Create Mode:
 <RHFCompanyField
@@ -362,6 +363,14 @@ Universal component that encapsulates company selection in Create mode and immut
   utilsApi={myModuleApi.getUtils}
 />
 ```
+
+> [!CAUTION]
+> **MANDATORY AUTONOMOUS COMPANY PROTOCOL:**
+> - **NEVER pass `companyId={crud.company}` as a prop from listing pages (`page.jsx`) into modals!**
+> - The listing page filter (`crud.company`) represents the active filter state for browsing records, **NOT** the creation context for new records.
+> - Modals must always use `<RHFCompanyField name="company" utilsApi={myModuleApi.getUtils} required />`.
+> - `RHFCompanyField` autonomously detects single vs. multi-company tenants via `useCompanySolver`. For single-company users, it automatically selects the company into the form state and completely hides the input container without leaving empty layout space. For multi-company users, it displays the company selection dropdown. In Edit mode (`isEdit=true`), it renders the immutable context banner only when multiple companies exist.
+> - Modals must NEVER declare `companyId` props or manually synchronize with `crud.company`.
 
 ---
 
@@ -399,58 +408,84 @@ export const salaryGradeFormConfig = {
 ```
 
 #### Mode B: Dedicated Modals via `<CrudModal />` + `@/core` Inputs
-Used when a module requires custom layouts, multi-step wizards, or live calculations (e.g. loan amortization schedules, headroom calculators).
+Used when a module requires custom layouts, multi-step wizards, or dynamic field calculations (e.g. loan amortization schedules, headroom calculators, or percentage vs. fixed toggles).
 
 ```jsx
 // modals/CreateSalaryGradeModal.jsx
 'use client';
 
-import React from 'react';
-import { useForm, FormProvider } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import React, { useEffect } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
 import {
   CrudModal,
+  RHFCompanyField,
   RHFTextInput,
   RHFCurrencyInput,
   RHFSwitch,
+  zodResolver,
 } from '@/core';
+import { salaryGradeApi } from '../utils/salaryGradeApi';
 import { salaryGradeSchema } from '../config/form.config';
 
-export default function CreateSalaryGradeModal({ isOpen, onClose, onSubmit, isSubmitting }) {
-  const methods = useForm({
+export default function CreateSalaryGradeModal({ show, onHide, onSubmit, submitting = false }) {
+  const form = useForm({
     resolver: zodResolver(salaryGradeSchema),
-    defaultValues: { name: '', min_salary: '', max_salary: '', is_active: true },
+    defaultValues: { company: '', name: '', min_salary: '', max_salary: '', is_active: true },
   });
+
+  const { reset } = form;
+
+  useEffect(() => {
+    if (show) {
+      reset({ company: '', name: '', min_salary: '', max_salary: '', is_active: true });
+    }
+  }, [show, reset]);
+
+  const handleSubmit = (values) => {
+    onSubmit(values); // Delegate execution to CrudListPage handler
+  };
 
   return (
     <CrudModal
-      isOpen={isOpen}
-      onClose={onClose}
+      show={show}
+      onHide={onHide}
       title="Create Salary Grade"
-      onSubmit={methods.handleSubmit(onSubmit)}
-      isSubmitting={isSubmitting}
       size="md"
+      form={form}
+      onSubmit={handleSubmit}
+      submitting={submitting}
+      submitLabel="Create Salary Grade"
     >
-      <FormProvider {...methods}>
-        <div className="row g-3">
-          <div className="col-12">
-            <RHFTextInput name="name" label="Grade Name" required />
-          </div>
-          <div className="col-md-6">
-            <RHFCurrencyInput name="min_salary" label="Minimum Salary" required />
-          </div>
-          <div className="col-md-6">
-            <RHFCurrencyInput name="max_salary" label="Maximum Salary" required />
-          </div>
-          <div className="col-12">
-            <RHFSwitch name="is_active" label="Is Active" />
-          </div>
-        </div>
-      </FormProvider>
+      <Row className="g-3">
+        {/* Company Field (autonomously handled via RHFCompanyField) */}
+        <RHFCompanyField
+          name="company"
+          label="Company"
+          utilsApi={salaryGradeApi.getUtils}
+          required
+        />
+        <Col md={12}>
+          <RHFTextInput name="name" label="Grade Name" required />
+        </Col>
+        <Col md={6}>
+          <RHFCurrencyInput name="min_salary" label="Minimum Salary" required />
+        </Col>
+        <Col md={6}>
+          <RHFCurrencyInput name="max_salary" label="Maximum Salary" required />
+        </Col>
+        <Col md={12}>
+          <RHFSwitch name="is_active" label="Is Active" />
+        </Col>
+      </Row>
     </CrudModal>
   );
 }
 ```
+
+> [!IMPORTANT]
+> **Modal Submission & Lifecycle Delegation:**
+> Custom modals must NOT create internal `useMutation` or call `queryClient.invalidateQueries` / `showToast`. Modals simply receive `show`, `onHide`, `onSubmit`, and `submitting` from `CrudListPage`, and call `onSubmit(values)` on valid form submission. `CrudListPage` automatically manages the API lifecycle, loading spinner, server error handling, toasts, closing, and cache refetching.
 
 > [!IMPORTANT]
 > **Lean `form.config.js` Rule for Mode B Modules:**
@@ -742,6 +777,8 @@ Create `config/detail.config.js` (refer to Section 6.2).
 ### Step 7: Page Containers Assembly
 
 #### Listing Page (`page.jsx`)
+
+##### Mode A: Declarative Listing Page (Standard Modules)
 ```jsx
 'use client';
 
@@ -765,6 +802,75 @@ export default function MyModuleListPage() {
 }
 ```
 *(Note: `config` is automatically derived from `crud.config`, eliminating the need to pass it twice.)*
+
+##### Mode B: Listing Page with Dedicated Modals (Custom Modals / In-Modal Master Data)
+```jsx
+'use client';
+
+import React, { useState } from 'react';
+import { useCrudList, CrudListPage, useModal } from '@/core';
+import { MY_MODULE_CONFIG } from './config/module.config';
+import { myModuleApi } from './utils/myModuleApi';
+import { useMyModuleTableConfig } from './hooks/useMyModuleTableConfig';
+import CreateMyModuleModal from './modals/CreateMyModuleModal';
+import EditMyModuleModal from './modals/EditMyModuleModal';
+import MyModuleDetailsModal from './modals/MyModuleDetailsModal';
+
+export default function MyModuleListPage() {
+  const crud = useCrudList(MY_MODULE_CONFIG, myModuleApi);
+  const detailsModal = useModal();
+  const [selectedRecord, setSelectedRecord] = useState(null);
+
+  const handleOpenDetails = (row) => {
+    setSelectedRecord(row);
+    detailsModal.show();
+  };
+
+  const { columns, actions } = useMyModuleTableConfig();
+
+  return (
+    <CrudListPage
+      crud={crud}
+      columns={columns}
+      actions={actions}
+      isNavigation={false}
+      onView={handleOpenDetails}
+      onRowClick={handleOpenDetails}
+      CreateModal={CreateMyModuleModal}
+      EditModal={EditMyModuleModal}
+    >
+      <MyModuleDetailsModal
+        show={detailsModal.open}
+        onHide={() => {
+          detailsModal.hide();
+          setSelectedRecord(null);
+        }}
+        record={selectedRecord}
+      />
+    </CrudListPage>
+  );
+}
+```
+
+> [!CAUTION]
+> **NEVER Wrap Modals in Inline Closures or Inject `crud.company`:**
+> ```jsx
+> // ❌ FORBIDDEN ANTI-PATTERN (DO NOT DO THIS):
+> CreateModal={(modalProps) => (
+>   <CreateMyModuleModal
+>     {...modalProps}
+>     companyId={crud.company}
+>     onSuccess={crud.refetch}
+>   />
+> )}
+>
+> // ✅ CORRECT DECLARATIVE ARCHITECTURE:
+> CreateModal={CreateMyModuleModal}
+> EditModal={EditMyModuleModal}
+> ```
+> 1. **Do not inject `companyId={crud.company}`:** `crud.company` is the browse filter bar value, NOT the creation context. `RHFCompanyField` inside the modal autonomously handles company solving via `useCompanySolver`.
+> 2. **Do not pass `onSuccess={crud.refetch}`:** `CrudListPage`'s internal `handleCreate` / `handleEdit` already handles API dispatch, loading states, toasts, modal closing, and query invalidation automatically.
+> 3. **Pass component references directly:** Pass `CreateModal={CreateMyModuleModal}` and `EditModal={EditMyModuleModal}` as direct component identifiers.
 
 #### Dedicated Details Page (`[id]/page.jsx` - Archetype A)
 ```jsx
@@ -845,6 +951,7 @@ Every refactored module must strictly adhere to the following zero-compromise ru
 | **5. Dynamic Backend Toasts** | `showToast('Failed to save', 'danger')` | `showToast(data?.detail \|\| data?.message \|\| data?.msg, 'danger')` |
 | **6. No Raw Form Controllers**| Manual `<Controller render={...} />` in pages | Use `@/core` RHF inputs (`RHFTextInput`, `RHFDropdown`, etc.) |
 | **7. Sub-Table Namespacing** | Plain `page=1` query param for child table | Namespaced `${tableKey}_page` via `useSubTableState` |
+| **8. Autonomous Company & Direct Modal References** | `CreateModal={(props) => <Modal {...props} companyId={crud.company} onSuccess={crud.refetch} />}` | `CreateModal={MyModal}` (Direct component reference; modal autonomously uses `<RHFCompanyField utilsApi={api.getUtils} />`) |
 
 ---
 
@@ -896,6 +1003,7 @@ Before considering any module refactor complete, verify every item in this check
 - [ ] **Master Imports:** 100% of core components, hooks, formatters, and RHF inputs imported from `@/core`.
 - [ ] **The 3 Configs:** `config/module.config.js`, `config/detail.config.js`, and `config/form.config.js` properly configured.
 - [ ] **Form Inputs:** No manual `<Controller>` boilerplate; standard forms powered by `form.config.js` or `<CrudModal />` + `@/core` RHF inputs.
+- [ ] **Modal Component References & Autonomous Company:** `CreateModal` and `EditModal` passed directly as component references to `CrudListPage` (zero inline closures). No manual `companyId={crud.company}` or `onSuccess` props passed; company selection is handled autonomously inside modals via `RHFCompanyField`.
 - [ ] **Dropdown Integration:** Dropdowns hook into `DROPDOWN_REGISTRY` and properly handle company filtering and cascading resets.
 - [ ] **Sub-Table Protocol:** Any child tables use `useSubTableState` and `CrudSubTable` with URL namespacing.
 - [ ] **Tab Protocol:** Any tabbed layouts use `CrudTabs` with RBAC fallback and non-destructive URL preservation.
@@ -904,3 +1012,4 @@ Before considering any module refactor complete, verify every item in this check
 - [ ] **Dynamic Toasts:** Toasts display real backend error/success messages.
 - [ ] **Green Tests:** Vitest contract test suite in `__tests__/` passes completely.
 - [ ] **Global Setup Synchronization:** If any global file (`@/core`, `featuresRegistry`, `dropdownRegistry`, `httpClient`, etc.) was modified, **this guide has been updated in the same commit**.
+

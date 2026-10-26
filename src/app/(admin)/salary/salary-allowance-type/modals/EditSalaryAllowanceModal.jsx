@@ -3,23 +3,20 @@
 import React, { useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDropdown,
   RHFTextInput,
   RHFCurrencyInput,
   RHFPercentInput,
   RHFTextarea,
   RHFSwitch,
-  showToast,
-  applyServerErrors,
   zodResolver,
 } from '@/core';
 import { salaryAllowanceApi } from '../utils/salaryAllowanceApi';
-import { editSalaryAllowanceSchema } from '../schemas/salaryAllowanceSchema';
-import { SALARY_ALLOWANCE_CONFIG } from '../config/module.config';
+import { editSalaryAllowanceSchema } from '../config/form.config';
 
 const CALCULATION_TYPES = [
   { value: 'FIXED', label: 'Fixed Amount' },
@@ -30,12 +27,9 @@ export default function EditSalaryAllowanceModal({
   show,
   onHide,
   record = null,
-  onSubmit: parentOnSubmit,
-  submitting: parentSubmitting = false,
-  onSuccess,
+  onSubmit,
+  submitting = false,
 }) {
-  const queryClient = useQueryClient();
-
   const form = useForm({
     resolver: zodResolver(editSalaryAllowanceSchema),
     defaultValues: {
@@ -49,7 +43,7 @@ export default function EditSalaryAllowanceModal({
     },
   });
 
-  const { reset, setError, watch } = form;
+  const { reset, watch } = form;
   const watchedCalcType = watch('calculation_type');
 
   useEffect(() => {
@@ -57,7 +51,10 @@ export default function EditSalaryAllowanceModal({
       reset({
         allowance_name: record.allowance_name || '',
         calculation_type: record.calculation_type || 'FIXED',
-        default_amount: record.default_amount !== undefined && record.default_amount !== null ? Number(record.default_amount) : '',
+        default_amount:
+          record.default_amount !== undefined && record.default_amount !== null
+            ? Number(record.default_amount)
+            : '',
         is_taxable: record.is_taxable !== undefined ? Boolean(record.is_taxable) : true,
         is_mandatory: record.is_mandatory !== undefined ? Boolean(record.is_mandatory) : false,
         is_active: record.is_active !== undefined ? Boolean(record.is_active) : true,
@@ -65,23 +62,6 @@ export default function EditSalaryAllowanceModal({
       });
     }
   }, [show, record, reset]);
-
-  const mutation = useMutation({
-    mutationFn: (values) => salaryAllowanceApi.update(record?.id, values),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [SALARY_ALLOWANCE_CONFIG.queryKey] });
-      const toastMsg = data?.detail || data?.message || data?.msg || 'Salary allowance updated successfully.';
-      showToast(toastMsg, 'success');
-      onHide();
-      onSuccess?.(data);
-    },
-    onError: (err) => {
-      const fieldErrorsApplied = applyServerErrors(err, setError);
-      if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to update salary allowance.', 'danger');
-      }
-    },
-  });
 
   const handleSubmit = (values) => {
     if (!record?.id) return;
@@ -96,36 +76,37 @@ export default function EditSalaryAllowanceModal({
       description: values.description || '',
     };
 
-    if (typeof parentOnSubmit === 'function') {
-      parentOnSubmit(payload);
-    } else {
-      mutation.mutate(payload);
-    }
+    onSubmit(payload);
   };
 
-  const isSubmitting = mutation.isPending || parentSubmitting;
   const isPercentage = watchedCalcType === 'PERCENTAGE';
 
   return (
     <CrudModal
       show={show}
       onHide={onHide}
-      title={record ? `Edit Allowance: ${record.allowance_name}` : 'Edit Salary Allowance'}
-      titleIcon="solar:wallet-money-broken"
+      title={record?.allowance_name ? `Edit Allowance: ${record.allowance_name}` : 'Edit Salary Allowance'}
       size="lg"
       form={form}
       onSubmit={handleSubmit}
-      submitting={isSubmitting}
+      submitting={submitting}
       submitLabel="Save Changes"
     >
       <Row className="g-3">
-        {record?.company_details?.name && (
+        {/* Read-only Company Context Banner */}
+        <RHFCompanyField
+          name="company"
+          record={record}
+          isEdit={true}
+          utilsApi={salaryAllowanceApi.getUtils}
+        />
+
+        {/* Read-only Allowance Code Info Banner */}
+        {record?.allowance_code && (
           <Col md={12}>
-            <div className="bg-light p-2 px-3 rounded border fs-12 text-muted">
-              Company:{' '}
-              <span className="fw-semibold text-dark">
-                {record.company_details.name}
-              </span>
+            <div className="p-2 px-3 rounded bg-light border d-flex align-items-center justify-content-between">
+              <span className="text-muted fs-12">System Allowance Code</span>
+              <span className="font-monospace fw-semibold fs-13 text-dark">{record.allowance_code}</span>
             </div>
           </Col>
         )}

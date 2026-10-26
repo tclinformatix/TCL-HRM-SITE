@@ -13,17 +13,15 @@ import SalaryAllowanceDetailsModal from './modals/SalaryAllowanceDetailsModal';
 /**
  * Salary Allowance Types List Page
  *
- * Implemented with universal CrudListPage:
+ * Implemented with universal CrudListPage (Archetype B: In-Modal Master Data):
  * - Declarative RBAC permission guard & TanStack Query lifecycle
  * - Decoupled action toolbar with Create & Model History
  * - Dedicated collapsible CrudFilterPanel with calculation type, taxable, mandatory, and status filters
  * - SmartTableSection with in-modal details preview
- * - Integrated CreateModal, EditModal, and DetailsModal
+ * - Autonomous CreateModal & EditModal integrated via component references
  */
 export default function SalaryAllowancesPage() {
-  const crud = useCrudList(SALARY_ALLOWANCE_CONFIG, salaryAllowanceApi, {
-    recordLabel: (row) => row?.allowance_name || 'Salary Allowance Type',
-  });
+  const crud = useCrudList(SALARY_ALLOWANCE_CONFIG, salaryAllowanceApi);
 
   const detailsModal = useModal();
   const [selectedRecord, setSelectedRecord] = useState(null);
@@ -37,28 +35,14 @@ export default function SalaryAllowancesPage() {
 
   return (
     <CrudListPage
-      config={SALARY_ALLOWANCE_CONFIG}
       crud={crud}
       columns={columns}
       actions={actions}
       isNavigation={false}
       onView={handleOpenDetails}
       onRowClick={handleOpenDetails}
-      titleIcon="solar:wallet-money-broken"
-      emptyText="No salary allowance types found."
-      CreateModal={(modalProps) => (
-        <CreateSalaryAllowanceModal
-          {...modalProps}
-          companyId={crud.company}
-          onSuccess={crud.refetch}
-        />
-      )}
-      EditModal={(modalProps) => (
-        <EditSalaryAllowanceModal
-          {...modalProps}
-          onSuccess={crud.refetch}
-        />
-      )}
+      CreateModal={CreateSalaryAllowanceModal}
+      EditModal={EditSalaryAllowanceModal}
     >
       {/* Declarative Quick-View Details Modal */}
       <SalaryAllowanceDetailsModal

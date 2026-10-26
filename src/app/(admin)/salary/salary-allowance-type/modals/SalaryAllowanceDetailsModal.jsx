@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { AppModal, StatusBadge, DetailsGrid } from '@/core';
-import { buildSalaryAllowanceDetailsSections } from '../hooks/useSalaryAllowanceDetailsConfig';
+import { buildSalaryAllowanceDetailsSections } from '../config/detail.config';
 
 export default function SalaryAllowanceDetailsModal({
   show,
@@ -19,7 +19,11 @@ export default function SalaryAllowanceDetailsModal({
       onHide={onHide}
       title={
         <div className="d-flex align-items-center gap-2">
-          <span>{`Salary Allowance: ${record.allowance_name || 'Details'}`}</span>
+          <span>
+            {record?.allowance_name
+              ? `Salary Allowance: ${record.allowance_name}`
+              : 'Salary Allowance Details'}
+          </span>
           <StatusBadge value={record.is_active ? 'active' : 'inactive'} />
         </div>
       }

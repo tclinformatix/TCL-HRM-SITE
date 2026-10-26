@@ -11,25 +11,23 @@ export function useSalaryAllowanceTableConfig() {
         copyable: true,
         headerClassName: 'text-center',
         className: 'text-center',
-        render: (value, row) => {
-          const code = value || row?.allowance_code;
-          return code ? (
+        render: (value) =>
+          value ? (
             <span className="badge bg-light text-dark border font-monospace fs-12 px-2 py-1">
-              {code}
+              {value}
             </span>
           ) : (
             <span className="text-muted fs-12 font-monospace">—</span>
-          );
-        },
+          ),
       },
       {
         key: 'allowance_name',
         label: 'Allowance Name',
         headerClassName: 'text-start',
         className: 'text-start',
-        render: (value, row) => (
+        render: (value) => (
           <span className="fw-semibold text-dark fs-13">
-            {value || row?.allowance_name || '—'}
+            {value}
           </span>
         ),
       },
@@ -39,13 +37,10 @@ export function useSalaryAllowanceTableConfig() {
         headerClassName: 'text-start',
         className: 'text-start',
         render: (value, row) => {
-          const type = value || row?.calculation_type;
+          const isPercentage = value === 'PERCENTAGE';
           const display =
             row?.calculation_type_display ||
-            (type === 'PERCENTAGE'
-              ? 'Percentage of Base Salary'
-              : 'Fixed Amount');
-          const isPercentage = type === 'PERCENTAGE';
+            (isPercentage ? 'Percentage of Base Salary' : 'Fixed Amount');
           return (
             <span
               className={`badge ${
@@ -74,19 +69,11 @@ export function useSalaryAllowanceTableConfig() {
         headerClassName: 'text-end',
         className: 'text-end',
         render: (value, row) => {
-          const amt = value !== undefined && value !== null ? value : row?.default_amount;
-          if (amt === undefined || amt === null || amt === '') return '—';
+          if (value === undefined || value === null || value === '') return null;
           const isPercentage = row?.calculation_type === 'PERCENTAGE';
-          if (isPercentage) {
-            return (
-              <span className="fw-semibold text-dark fs-13 font-monospace">
-                {amt}%
-              </span>
-            );
-          }
           return (
             <span className="fw-semibold text-dark fs-13 font-monospace">
-              {formatCurrency(amt)}
+              {isPercentage ? `${value}%` : formatCurrency(value)}
             </span>
           );
         },
@@ -97,9 +84,8 @@ export function useSalaryAllowanceTableConfig() {
         align: 'center',
         headerClassName: 'text-center',
         className: 'text-center',
-        render: (value, row) => {
-          const isTaxable =
-            value !== undefined ? Boolean(value) : Boolean(row?.is_taxable);
+        render: (value) => {
+          const isTaxable = Boolean(value);
           return (
             <span
               className={`badge ${
@@ -119,9 +105,8 @@ export function useSalaryAllowanceTableConfig() {
         align: 'center',
         headerClassName: 'text-center',
         className: 'text-center',
-        render: (value, row) => {
-          const isMandatory =
-            value !== undefined ? Boolean(value) : Boolean(row?.is_mandatory);
+        render: (value) => {
+          const isMandatory = Boolean(value);
           return (
             <span
               className={`badge ${
@@ -141,11 +126,7 @@ export function useSalaryAllowanceTableConfig() {
         align: 'center',
         headerClassName: 'text-center',
         className: 'text-center',
-        render: (value, row) => {
-          const active =
-            value !== undefined ? Boolean(value) : Boolean(row?.is_active);
-          return <StatusBadge value={active ? 'ACTIVE' : 'INACTIVE'} />;
-        },
+        render: (value) => <StatusBadge value={value ? 'ACTIVE' : 'INACTIVE'} />,
       },
     ],
     []

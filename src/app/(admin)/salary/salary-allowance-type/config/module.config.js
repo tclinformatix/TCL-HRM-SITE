@@ -14,6 +14,7 @@ export const SALARY_ALLOWANCE_CONFIG = defineModuleConfig(
     modelName: 'Salary Allowance Type',
     apiBasePath: '/api/service_payroll/allowance-types',
     hasDetailsPage: false,
+    recordLabel: 'allowance_name',
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, EDIT, HISTORY, DELETE],
     filterKeys: ['calculation_type', 'is_taxable', 'is_mandatory', 'is_active'],
@@ -22,6 +23,7 @@ export const SALARY_ALLOWANCE_CONFIG = defineModuleConfig(
       param: 'search',
       placeholder: 'Search by allowance name or code...',
     },
+    emptyText: 'No salary allowance types found.',
   }
 );
 

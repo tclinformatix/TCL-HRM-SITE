@@ -6,8 +6,8 @@ import { http } from '@/utils/httpClient';
 
 import { SALARY_ALLOWANCE_CONFIG } from '../config/module.config';
 import { salaryAllowanceApi } from '../utils/salaryAllowanceApi';
-import { salaryAllowanceSchema, editSalaryAllowanceSchema } from '../schemas/salaryAllowanceSchema';
-import { buildSalaryAllowanceDetailsSections } from '../hooks/useSalaryAllowanceDetailsConfig';
+import { salaryAllowanceSchema, editSalaryAllowanceSchema } from '../config/form.config';
+import { buildSalaryAllowanceDetailsSections, salaryAllowanceDetailConfig } from '../config/detail.config';
 
 describe('Salary Allowance Type Module (Core Architecture)', () => {
   beforeEach(() => {
@@ -225,6 +225,21 @@ describe('Salary Allowance Type Module (Core Architecture)', () => {
 
     it('returns empty array when details is null', () => {
       expect(buildSalaryAllowanceDetailsSections(null)).toEqual([]);
+    });
+
+    it('declares valid salaryAllowanceDetailConfig getters', () => {
+      const mockRecord = {
+        allowance_name: 'Medical Allowance',
+        allowance_code: 'ALW-MED-01',
+        calculation_type: 'FIXED',
+        calculation_type_display: 'Fixed Amount',
+        default_amount: 5000,
+        is_active: true,
+      };
+      expect(salaryAllowanceDetailConfig.title(mockRecord)).toBe('Medical Allowance');
+      expect(salaryAllowanceDetailConfig.subtitle(mockRecord)).toBe('Code: ALW-MED-01');
+      expect(salaryAllowanceDetailConfig.status(mockRecord)).toBe('active');
+      expect(salaryAllowanceDetailConfig.stats).toHaveLength(3);
     });
   });
 });
