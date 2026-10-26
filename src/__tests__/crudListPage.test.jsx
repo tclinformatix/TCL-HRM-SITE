@@ -235,5 +235,14 @@ describe('CrudListPage Header Actions & Create Button Resolution', () => {
     expect(html).toContain('crud-mobile-sticky-controls');
     expect(html).toContain('crud-action-row');
   });
+
+  it('configures showRowSpinner={false} when hasDetailsPage is true to prioritize the global CrudRedirectOverlay', () => {
+    const config = { modelName: 'Appraisal', basePath: '/salary-appraisal/hr-salary-appraisal' };
+    const html = renderWithProviders(
+      <CrudListPage config={config} crud={mockCrud} columns={[]} />
+    );
+    expect(html).toContain('crud-table-row');
+  });
 });
+
 

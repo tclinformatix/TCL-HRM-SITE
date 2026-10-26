@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Row, Col } from 'react-bootstrap';
 import NProgress from 'nprogress';
@@ -80,12 +80,14 @@ export default function CrudListPage({
   const [submitting, setSubmitting] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const [redirectMeta, setRedirectMeta] = useState(null);
 
   // Safety fallback: dismiss overlay and finish NProgress if navigation times out
   useEffect(() => {
     if (!isRedirecting) return;
     const timer = setTimeout(() => {
       setIsRedirecting(false);
+      setRedirectMeta(null);
       try {
         NProgress?.done?.();
       } catch (_) {}
@@ -139,6 +141,10 @@ export default function CrudListPage({
       createModal.hide();
       const newId = res?.id || res?.data?.id || res?.pk;
       if (newId && config.basePath) {
+        setRedirectMeta({
+          title: `Opening ${config.modelName || 'Record'} Details`,
+          message: 'Record created successfully. Loading details view...',
+        });
         setIsRedirecting(true);
         try {
           NProgress?.start?.();
@@ -192,9 +198,67 @@ export default function CrudListPage({
   const effectiveOnCreateClick = propOnCreateClick || (hasCreateModal ? createModal.show : undefined);
   const effectiveCreateLabel = propCreateLabel || config.createLabel;
 
+  const hasDetailsPage =
+    config?.hasDetailsPage !== false &&
+    config?.isNavigation !== false &&
+    propIsNavigation !== false &&
+    Boolean(config?.basePath);
+
+  // Details navigation handler with redirect overlay feedback
+  const handleViewNavigation = useCallback(
+    (row, e) => {
+      const rowId = row?.id || row?.pk;
+      if (hasDetailsPage && rowId) {
+        setRedirectMeta({
+          title: `Opening ${config.modelName || 'Record'} Details`,
+          message: 'Loading details view...',
+        });
+        setIsRedirecting(true);
+        try {
+          NProgress?.start?.();
+        } catch (_) {}
+      }
+
+      if (typeof propOnRowClick === 'function') {
+        return propOnRowClick(row, e);
+      }
+      if (typeof crud.handleView === 'function') {
+        return crud.handleView(row);
+      }
+    },
+    [hasDetailsPage, config.modelName, propOnRowClick, crud]
+  );
+
+  const handleViewAction = useCallback(
+    (row) => {
+      const rowId = row?.id || row?.pk;
+      if (hasDetailsPage && rowId) {
+        setRedirectMeta({
+          title: `Opening ${config.modelName || 'Record'} Details`,
+          message: 'Loading details view...',
+        });
+        setIsRedirecting(true);
+        try {
+          NProgress?.start?.();
+        } catch (_) {}
+      }
+
+      if (typeof propOnView === 'function') {
+        return propOnView(row);
+      }
+      if (typeof crud.tableProps?.onView === 'function') {
+        return crud.tableProps.onView(row);
+      }
+      if (typeof crud.handleView === 'function') {
+        return crud.handleView(row);
+      }
+    },
+    [hasDetailsPage, config.modelName, propOnView, crud]
+  );
+
   const tableProps = {
     ...crud.tableProps,
-    ...(propOnView ? { onView: propOnView } : {}),
+    ...(hasDetailsPage || propOnView ? { onView: handleViewAction } : {}),
     ...(propOnClone ? { onClone: propOnClone } : {}),
     ...(propOnDelete ? { onDelete: propOnDelete } : {}),
     ...(propOnHistory ? { onHistory: propOnHistory } : {}),
@@ -266,9 +330,10 @@ export default function CrudListPage({
 
         {/* 4. Data Table Section (Title defaults to 'All Records' to prevent repeating the page title) */}
         {(() => {
-          const hasDetailsPage = config?.hasDetailsPage !== false && config?.isNavigation !== false && propIsNavigation !== false;
           const effectiveIsNavigation = propIsNavigation !== undefined ? propIsNavigation : hasDetailsPage;
-          const effectiveOnRowClick = propOnRowClick !== undefined ? propOnRowClick : (hasDetailsPage ? crud.handleView : null);
+          const effectiveOnRowClick = hasDetailsPage
+            ? handleViewNavigation
+            : (propOnRowClick !== undefined ? propOnRowClick : null);
 
           return (
             <Row className="g-0 crud-table-row">
@@ -281,6 +346,7 @@ export default function CrudListPage({
                   can={can}
                   isNavigation={effectiveIsNavigation}
                   onRowClick={effectiveOnRowClick}
+                  showRowSpinner={!hasDetailsPage}
                   rowClassName={hasDetailsPage ? 'entity-list-row cursor-pointer' : 'entity-list-row'}
                   emptyText={emptyText || config?.emptyText || `No ${config.title?.toLowerCase() || 'records'} found.`}
                   viewportLocked={isViewportLocked}
@@ -350,9 +416,11 @@ export default function CrudListPage({
       {/* Global Record History & Model History Modals */}
       <ModuleActionModals recordActions={crud.recordActions} />
 
-      {/* Global Creation-to-Details Redirecting Overlay */}
+      {/* Global Details Navigation & Creation Redirecting Overlay */}
       <CrudRedirectOverlay
         show={isRedirecting}
+        title={redirectMeta?.title}
+        message={redirectMeta?.message}
         modelName={config.modelName}
       />
     </ModuleGuard>

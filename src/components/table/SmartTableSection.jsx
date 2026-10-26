@@ -101,6 +101,7 @@ const SmartTableSection = ({
   className = '',
   guideId, // page-guide anchors: <guideId>, .search, .pagination (src/guidance/anchor.js)
   viewportLocked = false,
+  showRowSpinner = true,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
   const pathname = usePathname()
@@ -281,6 +282,7 @@ const SmartTableSection = ({
           rowClassName={rowClassName}
           srStartsFrom={pagination ? (Number(pagination.currentPage ?? pagination.current_page ?? 1) - 1) * Number(pageSize || 0) : 0}
           showSerial={showSerial}
+          showRowSpinner={showRowSpinner}
           striped={striped}
           bordered={bordered}
           footerCells={footerCells}

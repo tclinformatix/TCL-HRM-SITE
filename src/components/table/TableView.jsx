@@ -992,6 +992,7 @@ const TableView = ({
   asDropdown = true, // ← unified dropdown mode (default: true)
   actionsDropdownIcon = 'solar:menu-dots-bold',
   actionsDropdownVariant = 'light',
+  showRowSpinner = true,
 }) => {
   const router = useRouter()
   const resolvedGetRowUrl =
@@ -1085,7 +1086,9 @@ const TableView = ({
     }
 
     const rowId = record.id ?? idx
-    setClickedRowId(rowId)
+    if (showRowSpinner) {
+      setClickedRowId(rowId)
+    }
 
     // Safety timeout: clear loading spinner after 4 seconds in case there is no page unmount/navigation
     const timeoutId = setTimeout(() => {
@@ -1304,7 +1307,12 @@ const TableView = ({
                     href={currentRowUrl}
                     className="row-hover-underline text-decoration-none text-reset d-inline-block"
                     onClick={(e) => {
-                      e.stopPropagation()
+                      if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && onRowClick) {
+                        e.preventDefault()
+                        handleRowClick(record, idx, e)
+                      } else {
+                        e.stopPropagation()
+                      }
                     }}
                   >
                     {cellContent}
