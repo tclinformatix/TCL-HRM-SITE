@@ -19,7 +19,11 @@ export default function BonusTypeDetailsModal({
       onHide={onHide}
       title={
         <div className="d-flex align-items-center gap-2">
-          <span>{`Bonus Type: ${record.bonus_name || 'Details'}`}</span>
+          <span>
+            {record?.bonus_name
+              ? `Bonus Type: ${record.bonus_name}`
+              : 'Bonus Type Details'}
+          </span>
           <StatusBadge value={record.is_active ? 'active' : 'inactive'} />
         </div>
       }

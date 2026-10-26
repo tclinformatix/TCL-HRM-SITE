@@ -10,25 +10,23 @@ export function useBonusTypesTableConfig() {
         copyable: true,
         headerClassName: 'text-center',
         className: 'text-center',
-        render: (value, row) => {
-          const code = value || row?.bonus_code;
-          return code ? (
+        render: (value) =>
+          value ? (
             <span className="badge bg-light text-dark border font-monospace fs-12 px-2 py-1">
-              {code}
+              {value}
             </span>
           ) : (
             <span className="text-muted fs-12 font-monospace">—</span>
-          );
-        },
+          ),
       },
       {
         key: 'bonus_name',
         label: 'Bonus Name',
         headerClassName: 'text-start',
         className: 'text-start',
-        render: (value, row) => (
+        render: (value) => (
           <span className="fw-semibold text-dark fs-13">
-            {value || row?.bonus_name || '—'}
+            {value}
           </span>
         ),
       },
@@ -38,7 +36,7 @@ export function useBonusTypesTableConfig() {
         headerClassName: 'text-start',
         className: 'text-start',
         render: (value, row) => {
-          const type = value || row?.calculation_type;
+          const type = value;
           const display =
             row?.calculation_type_display ||
             (type === 'FIXED'
@@ -47,7 +45,7 @@ export function useBonusTypesTableConfig() {
               ? 'Percentage of Salary'
               : type === 'PERFORMANCE'
               ? 'Performance Based'
-              : type || '—');
+              : type);
 
           let badgeClass = 'bg-primary-subtle text-primary border-primary-subtle';
           let iconName = 'solar:calculator-minimalistic-broken';
@@ -82,7 +80,7 @@ export function useBonusTypesTableConfig() {
 
           if (type === 'FIXED') {
             const amt = row?.default_amount;
-            if (amt === undefined || amt === null || amt === '') return '—';
+            if (amt === undefined || amt === null || amt === '') return null;
             const num = Number(amt);
             return (
               <span className="fw-semibold text-dark font-monospace fs-13">
@@ -100,7 +98,7 @@ export function useBonusTypesTableConfig() {
                 </span>
               );
             }
-            return <span className="text-muted">—</span>;
+            return null;
           }
 
           if (type === 'PERFORMANCE') {
@@ -115,7 +113,7 @@ export function useBonusTypesTableConfig() {
             return <span className="text-muted fst-italic fs-12">Performance Based</span>;
           }
 
-          return <span className="text-muted">—</span>;
+          return null;
         },
       },
       {
@@ -124,8 +122,8 @@ export function useBonusTypesTableConfig() {
         align: 'center',
         headerClassName: 'text-center',
         className: 'text-center',
-        render: (value, row) => {
-          const isTaxable = value !== undefined ? Boolean(value) : Boolean(row?.is_taxable);
+        render: (value) => {
+          const isTaxable = Boolean(value);
           return (
             <span
               className={`badge ${
@@ -145,8 +143,8 @@ export function useBonusTypesTableConfig() {
         align: 'center',
         headerClassName: 'text-center',
         className: 'text-center',
-        render: (value, row) => {
-          const isRecurring = value !== undefined ? Boolean(value) : Boolean(row?.is_recurring);
+        render: (value) => {
+          const isRecurring = Boolean(value);
           return (
             <span
               className={`badge ${
@@ -166,10 +164,7 @@ export function useBonusTypesTableConfig() {
         align: 'center',
         headerClassName: 'text-center',
         className: 'text-center',
-        render: (value, row) => {
-          const active = value !== undefined ? Boolean(value) : Boolean(row?.is_active);
-          return <StatusBadge value={active ? 'ACTIVE' : 'INACTIVE'} />;
-        },
+        render: (value) => <StatusBadge value={value ? 'ACTIVE' : 'INACTIVE'} />,
       },
     ],
     []
@@ -179,3 +174,4 @@ export function useBonusTypesTableConfig() {
 }
 
 export default useBonusTypesTableConfig;
+

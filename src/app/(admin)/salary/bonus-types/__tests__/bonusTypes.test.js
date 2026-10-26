@@ -291,6 +291,7 @@ describe('Bonus Types Module (Refactored Core Architecture)', () => {
       expect(bonusTypeDetailConfig.subtitle(mockRecord)).toBe('Code: BON-001');
       expect(bonusTypeDetailConfig.status(mockRecord)).toBe('active');
       expect(bonusTypeDetailConfig.stats).toHaveLength(3);
+      expect(bonusTypeDetailConfig.buildSections).toBe(buildBonusTypeDetailsSections);
     });
   });
 });

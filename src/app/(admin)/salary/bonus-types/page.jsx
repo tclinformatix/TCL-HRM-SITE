@@ -11,19 +11,17 @@ import EditBonusTypeModal from './modals/EditBonusTypeModal';
 import BonusTypeDetailsModal from './modals/BonusTypeDetailsModal';
 
 /**
- * Bonus Types List Page
+ * Bonus Types List Page (Archetype B: Master Data / Config)
  *
  * Implemented with universal CrudListPage:
  * - Declarative RBAC permission guard & TanStack Query lifecycle
  * - Decoupled action toolbar with Create & Model History
- * - Dedicated collapsible CrudFilterPanel with calculation_type, is_taxable, is_recurring, is_active
- * - SmartTableSection with in-modal details preview (isNavigation={false})
- * - Integrated CreateModal, EditModal, and BonusTypeDetailsModal
+ * - Dedicated collapsible CrudFilterPanel driven by filterKeys in module.config
+ * - Modal-only quick-view via isNavigation={false}
+ * - Autonomous CreateModal, EditModal, and DetailsModal
  */
 export default function BonusTypesPage() {
-  const crud = useCrudList(BONUS_TYPES_CONFIG, bonusTypesApi, {
-    recordLabel: (row) => row?.bonus_name || 'Bonus Type',
-  });
+  const crud = useCrudList(BONUS_TYPES_CONFIG, bonusTypesApi);
 
   const detailsModal = useModal();
   const [selectedRecord, setSelectedRecord] = useState(null);
@@ -37,14 +35,11 @@ export default function BonusTypesPage() {
 
   return (
     <CrudListPage
-      config={BONUS_TYPES_CONFIG}
       crud={crud}
       columns={columns}
       isNavigation={false}
       onView={handleOpenDetails}
       onRowClick={handleOpenDetails}
-      titleIcon="solar:gift-broken"
-      emptyText="No bonus types found."
       CreateModal={CreateBonusTypeModal}
       EditModal={EditBonusTypeModal}
     >

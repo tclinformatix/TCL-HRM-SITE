@@ -1,18 +1,16 @@
-import { formatCurrency } from '@/core';
+import { formatCurrency, StatusBadge } from '@/core';
 
+/**
+ * Builds canonical details grid for Bonus Type modal previews.
+ * Clean, contract-bound fields with zero defensive guessing ladders.
+ */
 export function buildBonusTypeDetailsSections(details) {
   if (!details) return [];
 
-  const company =
-    details?.company_details ||
-    (typeof details?.company === 'object' && details?.company !== null ? details.company : {});
-  const companyName =
-    company?.name ||
-    details?.company_name ||
-    (typeof details?.company === 'string' && isNaN(Number(details?.company)) ? details.company : null);
+  const company = details?.company_details;
+  const companyName = company?.name || details?.company_name;
   const shortName = company?.short_name ? ` (${company.short_name})` : '';
-  const hasCompany = Boolean(companyName && companyName !== '—');
-  const formattedCompany = hasCompany ? `${companyName}${shortName}` : null;
+  const formattedCompany = companyName ? `${companyName}${shortName}` : null;
 
   const isFixed = details?.calculation_type === 'FIXED';
   const isPercentage = details?.calculation_type === 'PERCENTAGE';
@@ -26,16 +24,16 @@ export function buildBonusTypeDetailsSections(details) {
       ? 'Percentage of Salary'
       : isPerformance
       ? 'Performance Based'
-      : details?.calculation_type || '—');
+      : details?.calculation_type);
 
-  let benefitValueDisplay = '—';
+  let benefitValueDisplay = null;
   if (isFixed) {
     const num = Number(details?.default_amount);
     benefitValueDisplay = details?.amount_display
       ? `৳${details.amount_display}`
-      : !isNaN(num)
+      : !isNaN(num) && details?.default_amount !== null && details?.default_amount !== ''
       ? formatCurrency(num)
-      : details?.default_amount || '—';
+      : details?.default_amount;
   } else if (isPercentage) {
     benefitValueDisplay = `${details?.percentage}% of Base Salary`;
   } else if (isPerformance) {
@@ -58,7 +56,7 @@ export function buildBonusTypeDetailsSections(details) {
       fields: [
         {
           label: 'Bonus Name',
-          value: details.bonus_name || '—',
+          value: details.bonus_name,
           className: 'fw-semibold text-dark',
         },
         {
@@ -79,7 +77,7 @@ export function buildBonusTypeDetailsSections(details) {
         {
           label: 'Associated Company',
           value: formattedCompany,
-          hidden: !hasCompany,
+          hidden: !formattedCompany,
         },
         {
           label: 'Tax Treatment',
@@ -117,29 +115,49 @@ export function buildBonusTypeDetailsSections(details) {
   return sections;
 }
 
+/**
+ * Declarative Detail Configuration for Bonus Type Quick View
+ */
 export const bonusTypeDetailConfig = {
-  title: (record) => record?.bonus_name || 'Bonus Type',
-  subtitle: (record) => (record?.bonus_code ? `Code: ${record.bonus_code}` : ''),
+  title: (record) => record?.bonus_name,
+  subtitle: (record) => (record?.bonus_code ? `Code: ${record.bonus_code}` : null),
   status: (record) => (record?.is_active ? 'active' : 'inactive'),
   stats: [
     {
       label: 'Calculation Type',
-      value: (record) => record?.calculation_type_display || record?.calculation_type || '—',
+      icon: 'solar:calculator-broken',
+      value: (record) =>
+        record?.calculation_type_display ||
+        (record?.calculation_type === 'FIXED'
+          ? 'Fixed Amount'
+          : record?.calculation_type === 'PERCENTAGE'
+          ? 'Percentage of Salary'
+          : record?.calculation_type === 'PERFORMANCE'
+          ? 'Performance Based'
+          : record?.calculation_type),
+      variant: 'info',
     },
     {
       label: 'Benefit Value',
+      icon: 'solar:dollar-broken',
       value: (record) => {
-        if (!record) return '—';
+        if (!record) return null;
         if (record.calculation_type === 'PERCENTAGE') return `${record.percentage}% of Salary`;
         if (record.default_amount) return formatCurrency(record.default_amount);
         return 'Performance Based';
       },
+      variant: 'primary',
     },
     {
-      label: 'Taxable',
-      value: (record) => (record?.is_taxable ? 'Yes' : 'No'),
+      label: 'Status',
+      icon: 'solar:check-circle-broken',
+      render: (record) => (
+        <StatusBadge value={record?.is_active ? 'active' : 'inactive'} />
+      ),
     },
   ],
+  buildSections: buildBonusTypeDetailsSections,
 };
 
-export default buildBonusTypeDetailsSections;
+export default bonusTypeDetailConfig;
+
