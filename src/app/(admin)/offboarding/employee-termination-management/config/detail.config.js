@@ -1,6 +1,6 @@
-import { DETAILS_ACTIONS } from '@/core';
+import { TERMINATION_CONFIG } from './module.config';
 
-const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
+export const TERMINATION_DETAILS_ACTIONS = TERMINATION_CONFIG.detailsActions;
 
 /**
  * Pure function to build termination details section specifications from record data.
@@ -204,8 +204,8 @@ export const buildTerminationDetailsSections = (details = {}) => {
  * Universal Details Page Configuration for Employee Termination Management
  */
 export const TERMINATION_DETAIL_CONFIG = {
-  // Declarative actions enabled for the details header
-  actions: [EDIT, SUBMIT, CANCEL, HISTORY],
+  // Declarative actions enabled for the details header (Single Source of Truth)
+  actions: TERMINATION_DETAILS_ACTIONS,
 
   // Direct Title resolver
   title: (record) => {

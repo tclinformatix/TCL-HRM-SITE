@@ -1,6 +1,8 @@
-import { DETAILS_ACTIONS, formatCurrency, formatDateText } from '@/core';
+import { formatCurrency, formatDateText } from '@/core';
+import { EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG } from './module.config';
 
-const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
+export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAILS_ACTIONS =
+  EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.detailsActions;
 
 /**
  * Detail Page Configuration: My Salary Increment Requests
@@ -9,13 +11,8 @@ const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
  * Clean, direct field access based strictly on the API response contract with zero fallbacks.
  */
 export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG = {
-  // Actions covered by the details page
-  actions: [
-    EDIT,
-    SUBMIT,
-    CANCEL,
-    HISTORY,
-  ],
+  // Actions covered by the details page (Single Source of Truth)
+  actions: EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAILS_ACTIONS,
 
   // Direct Title resolver
   title: (record) =>

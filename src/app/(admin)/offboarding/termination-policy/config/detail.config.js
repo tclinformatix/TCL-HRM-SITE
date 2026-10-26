@@ -1,6 +1,6 @@
-import { DETAILS_ACTIONS } from '@/core';
+import { TERMINATION_POLICY_CONFIG } from './module.config';
 
-const { EDIT, DELETE, HISTORY } = DETAILS_ACTIONS;
+export const TERMINATION_POLICY_DETAILS_ACTIONS = TERMINATION_POLICY_CONFIG.detailsActions;
 
 /**
  * Pure function to build termination policy details sections
@@ -81,8 +81,8 @@ export const buildTerminationPolicyDetailsSections = (details = {}) => {
  * Universal Details Page Configuration for Termination Policy
  */
 export const TERMINATION_POLICY_DETAIL_CONFIG = {
-  // Declarative actions enabled for details view
-  actions: [EDIT, DELETE, HISTORY],
+  // Declarative actions enabled for details view (Single Source of Truth)
+  actions: TERMINATION_POLICY_DETAILS_ACTIONS,
 
   // Direct Title resolver
   title: (record) => record?.notice_period_name,

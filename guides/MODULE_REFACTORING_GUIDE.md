@@ -531,15 +531,20 @@ export default SALARY_GRADE_CONFIG;
 ```
 
 ### 6.2 `config/detail.config.js`
-Governs the header badges, stats cards, and field display grid for details views:
+Governs the header badges, stats cards, details actions, and field display grid for details views:
 
 ```javascript
 import { formatDateText, formatCurrency, StatusBadge } from '@/core';
+import { SALARY_GRADE_CONFIG } from './module.config';
+
+// ─── Single Source of Truth for Details Actions ───
+export const SALARY_GRADE_DETAILS_ACTIONS = SALARY_GRADE_CONFIG.detailsActions;
 
 export const salaryGradeDetailConfig = {
   title: (record) => record?.name,
   subtitle: (record) => `Grade Code: ${record?.code}`,
   status: (record) => record?.status_display,
+  actions: SALARY_GRADE_DETAILS_ACTIONS,
 
   stats: [
     {
@@ -578,6 +583,13 @@ export const salaryGradeDetailConfig = {
 
 export default salaryGradeDetailConfig;
 ```
+
+> [!IMPORTANT]
+> **DETAILS ACTIONS SINGLE SOURCE OF TRUTH PROTOCOL:**
+> - Details actions must be defined **once** in `config/module.config.js` under `detailsActions: [...]`.
+> - `config/detail.config.js` **must not** declare an independent duplicate array of actions. Instead, it imports `<MODULE>_CONFIG` from `./module.config` and references `actions: <MODULE>_CONFIG.detailsActions`.
+> - Re-export `export const <MODULE>_DETAILS_ACTIONS = <MODULE>_CONFIG.detailsActions;` for backward compatibility, modular imports, and testing.
+> - This guarantees that header actions (`headerActions`), table row actions (`listActions`), and details header actions (`detailsActions`) remain synchronized across the entire lifecycle from a single declarative source of truth.
 
 ### 6.3 `config/form.config.js`
 Specifies the Zod validation schemas and (for Mode A) the form layout configuration.
@@ -960,6 +972,7 @@ Every refactored module must strictly adhere to the following zero-compromise ru
 | **7. Sub-Table Namespacing** | Plain `page=1` query param for child table | Namespaced `${tableKey}_page` via `useSubTableState` |
 | **8. Autonomous Company & Direct Modal References** | `CreateModal={(props) => <Modal {...props} companyId={crud.company} onSuccess={crud.refetch} />}` | `CreateModal={MyModal}` (Direct component reference; modal autonomously uses `<RHFCompanyField utilsApi={api.getUtils} />`) |
 | **9. Actions Single Source of Truth** | `useTableConfig` returning `{ columns, actions }` + `CrudListPage actions={actions}` | `useTableConfig` returns `{ columns }`; `CrudListPage` automatically derives `listActions` from `crud.config` |
+| **10. Details Actions Single Source of Truth** | Independent duplicate action arrays declared across both `module.config.js` and `detail.config.js` | `module.config.js` defines `detailsActions`; `detail.config.js` references `<MODULE>_CONFIG.detailsActions` |
 
 ---
 
@@ -1010,6 +1023,7 @@ Before considering any module refactor complete, verify every item in this check
 - [ ] **Feature Registration:** Feature key and permissions registered in `src/config/featuresRegistry.js`.
 - [ ] **Master Imports:** 100% of core components, hooks, formatters, and RHF inputs imported from `@/core`.
 - [ ] **The 3 Configs:** `config/module.config.js`, `config/detail.config.js`, and `config/form.config.js` properly configured.
+- [ ] **Details Actions Single Source of Truth:** `detailsActions` declared once in `module.config.js`; `detail.config.js` references `<MODULE>_CONFIG.detailsActions` (zero duplicate action arrays).
 - [ ] **Table Config Hook Simplicity:** `use<Name>TableConfig` returns only `{ columns }`. Does not re-export `actions` or import `module.config.js`. `CrudListPage` automatically inherits `listActions` from `crud.config`.
 - [ ] **Form Inputs:** No manual `<Controller>` boilerplate; standard forms powered by `form.config.js` or `<CrudModal />` + `@/core` RHF inputs.
 - [ ] **Modal Component References & Autonomous Company:** `CreateModal` and `EditModal` passed directly as component references to `CrudListPage` (zero inline closures). No manual `companyId={crud.company}` or `onSuccess` props passed; company selection is handled autonomously inside modals via `RHFCompanyField`.

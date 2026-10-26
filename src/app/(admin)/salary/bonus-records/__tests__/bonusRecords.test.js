@@ -7,7 +7,7 @@ import { http } from '@/utils/httpClient';
 import { BONUS_RECORD_CONFIG } from '../config/module.config';
 import { bonusRecordsApi } from '../utils/bonusRecordsApi';
 import { bonusRecordSchema, editBonusRecordSchema } from '../config/form.config';
-import { buildBonusRecordDetailsSections } from '../config/detail.config';
+import { buildBonusRecordDetailsSections, BONUS_RECORD_DETAIL_CONFIG } from '../config/detail.config';
 
 describe('Bonus Records Module (Refactored Core Architecture)', () => {
   beforeEach(() => {
@@ -18,11 +18,15 @@ describe('Bonus Records Module (Refactored Core Architecture)', () => {
   testModuleConfig(BONUS_RECORD_CONFIG);
 
   describe('Module Configuration Spec', () => {
-    it('declares proper headerActions and listActions', () => {
+    it('declares proper headerActions, listActions, and detailsActions', () => {
       expect(BONUS_RECORD_CONFIG.headerActions).toContain('create');
       expect(BONUS_RECORD_CONFIG.headerActions).toContain('modelHistory');
       expect(BONUS_RECORD_CONFIG.listActions).toContain('view');
       expect(BONUS_RECORD_CONFIG.listActions).toContain('history');
+      expect(BONUS_RECORD_CONFIG.detailsActions).toContain('approve');
+      expect(BONUS_RECORD_CONFIG.detailsActions).toContain('reject');
+      expect(BONUS_RECORD_CONFIG.detailsActions).toContain('edit');
+      expect(BONUS_RECORD_CONFIG.detailsActions).toContain('delete');
     });
 
     it('declares hasDetailsPage as true for dedicated details view', () => {
@@ -290,4 +294,56 @@ describe('Bonus Records Module (Refactored Core Architecture)', () => {
       expect(buildBonusRecordDetailsSections(null)).toEqual([]);
     });
   });
+
+  // 6. BONUS_RECORD_DETAIL_CONFIG Contract
+  describe('BONUS_RECORD_DETAIL_CONFIG Contract', () => {
+    const mockRecord = {
+      id: 6,
+      employee_details: {
+        employee_id: 'TCL10105',
+        employee_full_name: 'Md. Sakib Sami',
+        company_name: 'Tanvir Constructions Limited',
+      },
+      bonus_type_details: {
+        bonus_name: 'Eid Bonus',
+      },
+      pay_period_details: {
+        period_name: 'August 2026',
+      },
+      bonus_amount: '6000.00',
+      calculated_amount: 5000.0,
+      bonus_date: '2026-10-07',
+      status: 'PENDING',
+      status_display: 'Pending Approval',
+    };
+
+    it('contains all required actions', () => {
+      expect(BONUS_RECORD_DETAIL_CONFIG.actions).toContain('approve');
+      expect(BONUS_RECORD_DETAIL_CONFIG.actions).toContain('reject');
+      expect(BONUS_RECORD_DETAIL_CONFIG.actions).toContain('mark_as_paid');
+      expect(BONUS_RECORD_DETAIL_CONFIG.actions).toContain('edit');
+      expect(BONUS_RECORD_DETAIL_CONFIG.actions).toContain('delete');
+      expect(BONUS_RECORD_DETAIL_CONFIG.actions).toContain('history');
+    });
+
+    it('formats title and subtitle cleanly without guessing ladders', () => {
+      expect(BONUS_RECORD_DETAIL_CONFIG.title(mockRecord)).toBe('Md. Sakib Sami - Eid Bonus');
+      expect(BONUS_RECORD_DETAIL_CONFIG.subtitle(mockRecord)).toContain('TCL10105');
+      expect(BONUS_RECORD_DETAIL_CONFIG.subtitle(mockRecord)).toContain('August 2026');
+      expect(BONUS_RECORD_DETAIL_CONFIG.subtitle(mockRecord)).toContain('Tanvir Constructions Limited');
+    });
+
+    it('resolves status and stats correctly', () => {
+      expect(BONUS_RECORD_DETAIL_CONFIG.status(mockRecord)).toBe('PENDING');
+      expect(BONUS_RECORD_DETAIL_CONFIG.status_display(mockRecord)).toBe('Pending Approval');
+      expect(BONUS_RECORD_DETAIL_CONFIG.stats).toHaveLength(4);
+    });
+
+    it('resolves sections schema via details config', () => {
+      const sections = BONUS_RECORD_DETAIL_CONFIG.sections(mockRecord);
+      expect(sections).toHaveLength(4);
+      expect(sections[0].title).toBe('Employee Profile');
+    });
+  });
 });
+

@@ -27,18 +27,10 @@ import BulkBonusActionModal from './modals/BulkBonusActionModal';
  * - Integrated BulkUploadModal, BulkJobHistoryModal, and BulkBonusActionModal
  */
 export default function BonusRecordsPage() {
-  const crud = useCrudList(BONUS_RECORD_CONFIG, bonusRecordsApi, {
-    extraFilterKeys: ['bonus_date_from', 'bonus_date_to'],
-    recordLabel: (row) =>
-      row?.employee_details?.employee_full_name ||
-      row?.employee_full_name ||
-      row?.employee ||
-      'Bonus Record',
-  });
+  const crud = useCrudList(BONUS_RECORD_CONFIG, bonusRecordsApi);
 
   const {
     company,
-    companies,
     records,
     refetch,
     filterValues,
@@ -53,7 +45,7 @@ export default function BonusRecordsPage() {
   const [bulkActionType, setBulkActionType] = useState('approve'); // 'approve' | 'reject'
 
   // Table Columns & Row Actions
-  const { columns } = useBonusRecordsTableConfig();
+  const { columns } = useBonusRecordsTableConfig({ basePath: BONUS_RECORD_CONFIG.basePath });
 
   // Multi-Select for Pending Records (Bulk Approve / Reject)
   const canBulkDecide = Boolean(can.approve || can.reject);
@@ -82,11 +74,8 @@ export default function BonusRecordsPage() {
 
   return (
     <CrudListPage
-      config={BONUS_RECORD_CONFIG}
       crud={crud}
       columns={selectionColumns}
-      titleIcon="solar:gift-broken"
-      emptyText="No bonus records found."
       extraFilters={
         <>
           <Col xs={12} xl={3} lg={3} md={6}>

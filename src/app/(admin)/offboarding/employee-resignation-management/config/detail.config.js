@@ -1,6 +1,7 @@
-import { DETAILS_ACTIONS, StatusBadge, formatDateText } from '@/core';
+import { StatusBadge, formatDateText } from '@/core';
+import { RESIGNATION_CONFIG } from './module.config';
 
-const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
+export const RESIGNATION_DETAILS_ACTIONS = RESIGNATION_CONFIG.detailsActions;
 
 /**
  * Pure function to build resignation details section specifications from record data.
@@ -150,8 +151,8 @@ export const buildResignationDetailsSections = (details = {}) => {
  * Universal Details Page Configuration for Employee Resignation Management
  */
 export const RESIGNATION_DETAIL_CONFIG = {
-  // Declarative actions enabled for the details header
-  actions: [EDIT, SUBMIT, CANCEL, HISTORY],
+  // Declarative actions enabled for the details header (Single Source of Truth)
+  actions: RESIGNATION_DETAILS_ACTIONS,
 
   // Direct Title resolver
   title: (record) => {

@@ -1,6 +1,6 @@
-import { DETAILS_ACTIONS } from '@/core';
+import { RESIGNATION_POLICY_CONFIG } from './module.config';
 
-const { EDIT, DELETE, HISTORY } = DETAILS_ACTIONS;
+export const RESIGNATION_POLICY_DETAILS_ACTIONS = RESIGNATION_POLICY_CONFIG.detailsActions;
 
 /**
  * Pure function to build resignation policy details sections
@@ -81,8 +81,8 @@ export const buildResignationPolicyDetailsSections = (details = {}) => {
  * Universal Details Page Configuration for Resignation Policy
  */
 export const RESIGNATION_POLICY_DETAIL_CONFIG = {
-  // Declarative actions enabled for details view
-  actions: [EDIT, DELETE, HISTORY],
+  // Declarative actions enabled for details view (Single Source of Truth)
+  actions: RESIGNATION_POLICY_DETAILS_ACTIONS,
 
   // Direct Title resolver
   title: (record) => record?.notice_period_name,

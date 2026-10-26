@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Card, CardBody } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
@@ -12,34 +11,28 @@ import {
   RHFDatePicker,
   RHFTextarea,
   IconifyIcon,
-  showToast,
-  applyServerErrors,
   zodResolver,
 } from '@/core';
 import { bonusRecordsApi } from '../utils/bonusRecordsApi';
 import { editBonusRecordSchema } from '../config/form.config';
-import { BONUS_RECORD_CONFIG } from '../config/module.config';
 import BonusBreakdownCard from '../components/BonusBreakdownCard';
 
 export default function EditBonusRecordModal({
   show,
   onHide,
   record = null,
-  companyId,
-  onSubmit: parentOnSubmit,
-  submitting: parentSubmitting = false,
-  onSuccess,
+  onSubmit,
+  submitting = false,
 }) {
-  const queryClient = useQueryClient();
   const [breakdown, setBreakdown] = useState(null);
   const [calculatingAmount, setCalculatingAmount] = useState(false);
 
-  // Directly extract company_id from response or prop (no fallback)
-  const resolvedCompanyId = companyId || record?.company_id;
+  // Directly extract company_id from record
+  const resolvedCompanyId = record?.company_id;
 
   const employee = record?.employee_details || {};
-  const employeeId = employee.employee_id || record?.employee || '';
-  const employeeName = employee.employee_full_name || record?.employee_full_name || 'Employee';
+  const employeeId = employee.employee_id || record?.employee;
+  const employeeName = employee.employee_full_name || record?.employee_full_name;
 
   const defaultValues = useMemo(
     () => ({
@@ -57,7 +50,7 @@ export default function EditBonusRecordModal({
     defaultValues,
   });
 
-  const { reset, setError, setValue, watch } = form;
+  const { reset, setValue, watch } = form;
   const watchedBonusType = watch('bonus_type');
   const watchedBonusAmount = watch('bonus_amount');
 
@@ -115,43 +108,16 @@ export default function EditBonusRecordModal({
     };
   }, [watchedBonusType, employeeId, record, setValue, breakdown]);
 
-  // Mutation for updating record
-  const mutation = useMutation({
-    mutationFn: (values) => {
-      const payload = {
-        bonus_type: Number(values.bonus_type),
-        pay_period: Number(values.pay_period),
-        bonus_amount: String(values.bonus_amount).trim(),
-        bonus_date: values.bonus_date,
-        remarks: values.remarks !== undefined ? String(values.remarks).trim() : '',
-      };
-      return bonusRecordsApi.update(record?.id, payload);
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [BONUS_RECORD_CONFIG.queryKey] });
-      const toastMsg =
-        data?.detail || data?.message || data?.msg || 'Bonus record updated successfully.';
-      showToast(toastMsg, 'success');
-      onHide();
-      onSuccess?.(data);
-    },
-    onError: (err) => {
-      const fieldErrorsApplied = applyServerErrors(err, setError);
-      if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to update bonus record.', 'danger');
-      }
-    },
-  });
-
   const handleSubmit = (values) => {
-    if (parentOnSubmit) {
-      parentOnSubmit(record?.id, values);
-    } else {
-      mutation.mutate(values);
-    }
+    const payload = {
+      bonus_type: Number(values.bonus_type),
+      pay_period: Number(values.pay_period),
+      bonus_amount: String(values.bonus_amount).trim(),
+      bonus_date: values.bonus_date,
+      remarks: values.remarks ? String(values.remarks).trim() : '',
+    };
+    onSubmit?.(payload);
   };
-
-  const isSubmitting = parentSubmitting || mutation.isPending;
 
   return (
     <CrudModal
@@ -162,7 +128,7 @@ export default function EditBonusRecordModal({
       size="lg"
       form={form}
       onSubmit={handleSubmit}
-      submitting={isSubmitting}
+      submitting={submitting}
       submitLabel="Update Record"
     >
       <Row className="g-3">
@@ -177,7 +143,7 @@ export default function EditBonusRecordModal({
                 <div>
                   <h6 className="mb-0 text-dark fw-bold fs-13">{employeeName}</h6>
                   <span className="text-muted fs-11 font-monospace">
-                    ID: {employeeId || '—'}
+                    {employeeId && `ID: ${employeeId}`}
                     {employee.department || employee.designation
                       ? ` • ${[employee.department, employee.designation].filter(Boolean).join(' - ')}`
                       : ''}

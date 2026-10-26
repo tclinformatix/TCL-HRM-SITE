@@ -1,6 +1,10 @@
-import { DETAILS_ACTIONS, formatCurrency, formatDateText } from '@/core';
+import { formatCurrency, formatDateText } from '@/core';
+import { AUTOMATED_SALARY_APPRAISAL_CONFIG } from './module.config';
 
-const { APPROVE, REJECT, DELETE, HISTORY } = DETAILS_ACTIONS;
+export const AUTOMATED_SALARY_APPRAISAL_DETAILS_ACTIONS =
+  AUTOMATED_SALARY_APPRAISAL_CONFIG.detailsActions.map((act) =>
+    act === 'approve' ? { key: act, confirm: false } : act
+  );
 
 /**
  * Detail Page Configuration: Automated Salary Appraisal
@@ -9,13 +13,8 @@ const { APPROVE, REJECT, DELETE, HISTORY } = DETAILS_ACTIONS;
  * Clean, direct field access based strictly on the API response contract with zero fallbacks.
  */
 export const AUTOMATED_SALARY_APPRAISAL_DETAIL_CONFIG = {
-  // Actions covered by the details page
-  actions: [
-    { key: APPROVE, confirm: false },
-    REJECT,
-    DELETE,
-    HISTORY,
-  ],
+  // Actions covered by the details page (Single Source of Truth from module.config.js)
+  actions: AUTOMATED_SALARY_APPRAISAL_DETAILS_ACTIONS,
 
   // Direct Title resolver
   title: (record) =>

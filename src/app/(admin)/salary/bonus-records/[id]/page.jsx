@@ -1,15 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CrudDetailsPage, useModal, formatCurrency, showToast } from '@/core';
+import { CrudDetailsPage, formatCurrency, showToast } from '@/core';
 import { ApproveModal, RejectModal } from '@/components/modals';
 
 import { BONUS_RECORD_CONFIG } from '../config/module.config';
 import { bonusRecordsApi } from '../utils/bonusRecordsApi';
-import {
-  buildBonusRecordDetailsSections,
-  BONUS_RECORD_DETAILS_ACTIONS,
-} from '../config/detail.config';
+import { BONUS_RECORD_DETAIL_CONFIG } from '../config/detail.config';
 import BonusRecordKpiCards from '../components/BonusRecordKpiCards';
 import EditBonusRecordModal from '../modals/EditBonusRecordModal';
 
@@ -18,8 +15,9 @@ import EditBonusRecordModal from '../modals/EditBonusRecordModal';
  *
  * Implemented with universal CrudDetailsPage:
  * - Declarative RBAC permission guard & TanStack Query lifecycle
- * - Config-driven dynamic title, subtitle, status, and details grid
+ * - Config-driven dynamic title, subtitle, status, and details grid from detail.config.js
  * - Top KPI metrics cards rendered in beforeSections slot
+ * - Direct EditModal component reference adhering to Autonomous Company Protocol
  * - Integrated workflow actions (Approve, Reject, Mark as Paid, Edit, Delete, History)
  */
 export default function BonusRecordDetailsPage() {
@@ -31,12 +29,12 @@ export default function BonusRecordDetailsPage() {
   const handleConfirmApprove = async (recordId, remarks = '', reload) => {
     setActionSubmitting(true);
     try {
-      await bonusRecordsApi.approve(recordId, remarks);
-      showToast('Bonus record approved successfully.', 'success');
+      const res = await bonusRecordsApi.approve(recordId, remarks);
+      showToast(res?.detail || res?.message || 'Bonus record approved successfully.', 'success');
       setShowApproveModal(false);
       await reload();
     } catch (err) {
-      showToast(err.message || 'Failed to approve bonus record.', 'danger');
+      showToast(err?.detail || err?.message || 'Failed to approve bonus record.', 'danger');
     } finally {
       setActionSubmitting(false);
     }
@@ -49,12 +47,12 @@ export default function BonusRecordDetailsPage() {
     }
     setActionSubmitting(true);
     try {
-      await bonusRecordsApi.reject(recordId, remarks.trim());
-      showToast('Bonus record rejected successfully.', 'success');
+      const res = await bonusRecordsApi.reject(recordId, remarks.trim());
+      showToast(res?.detail || res?.message || 'Bonus record rejected successfully.', 'success');
       setShowRejectModal(false);
       await reload();
     } catch (err) {
-      showToast(err.message || 'Failed to reject bonus record.', 'danger');
+      showToast(err?.detail || err?.message || 'Failed to reject bonus record.', 'danger');
     } finally {
       setActionSubmitting(false);
     }
@@ -63,12 +61,12 @@ export default function BonusRecordDetailsPage() {
   const handleConfirmMarkAsPaid = async (recordId, reload) => {
     setActionSubmitting(true);
     try {
-      await bonusRecordsApi.markAsPaid(recordId);
-      showToast('Bonus record marked as paid successfully.', 'success');
+      const res = await bonusRecordsApi.markAsPaid(recordId);
+      showToast(res?.detail || res?.message || 'Bonus record marked as paid successfully.', 'success');
       setShowMarkAsPaidModal(false);
       await reload();
     } catch (err) {
-      showToast(err.message || 'Failed to mark bonus record as paid.', 'danger');
+      showToast(err?.detail || err?.message || 'Failed to mark bonus record as paid.', 'danger');
     } finally {
       setActionSubmitting(false);
     }
@@ -77,38 +75,15 @@ export default function BonusRecordDetailsPage() {
   return (
     <CrudDetailsPage
       config={BONUS_RECORD_CONFIG}
+      detailConfig={BONUS_RECORD_DETAIL_CONFIG}
       api={bonusRecordsApi}
-      actions={BONUS_RECORD_DETAILS_ACTIONS}
-      title={(record) => {
-        const employeeName = record?.employee_details?.employee_full_name || record?.employee_full_name || 'Employee';
-        const bonusName = record?.bonus_type_details?.bonus_name || 'Bonus';
-        return `${employeeName} - ${bonusName}`;
-      }}
-      subtitle={(record) => {
-        const employee = record?.employee_details || {};
-        const payPeriod = record?.pay_period_details || {};
-        const employeeId = employee.employee_id || record?.employee || '—';
-        const periodName = payPeriod.period_name || '—';
-        const companyName = employee.company_name || '—';
-        return `${BONUS_RECORD_CONFIG.title} • ID: ${employeeId} • Period: ${periodName} • Company: ${companyName}`;
-      }}
-      status={(record) => record?.status}
-      status_display={(record) => record?.status_display}
-      sections={(record) => buildBonusRecordDetailsSections(record)}
+      EditModal={EditBonusRecordModal}
+      beforeSections={({ record }) => <BonusRecordKpiCards details={record} />}
       customHandlers={{
         approve: () => setShowApproveModal(true),
         reject: () => setShowRejectModal(true),
         mark_as_paid: () => setShowMarkAsPaidModal(true),
       }}
-      beforeSections={({ record }) => <BonusRecordKpiCards details={record} />}
-      EditModal={(modalProps) => (
-        <EditBonusRecordModal
-          {...modalProps}
-          record={modalProps.record}
-          companyId={modalProps.record?.company_id}
-          onSuccess={modalProps.onSuccess}
-        />
-      )}
       extraModals={({ record, reload }) => {
         const employeeName = record?.employee_details?.employee_full_name || record?.employee_full_name || 'Employee';
         return (

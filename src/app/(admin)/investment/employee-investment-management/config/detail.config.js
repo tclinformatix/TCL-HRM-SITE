@@ -1,11 +1,11 @@
 import {
-  DETAILS_ACTIONS,
   formatCurrency,
   formatDateText,
   StatusBadge,
 } from '@/core';
+import { EMPLOYEE_INVESTMENT_CONFIG } from './module.config';
 
-const { EDIT, SUBMIT, CANCEL, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
+export const EMPLOYEE_INVESTMENT_DETAILS_ACTIONS = EMPLOYEE_INVESTMENT_CONFIG.detailsActions;
 
 /**
  * Pure function to build employee investment details section configurations from record data.
@@ -153,8 +153,8 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
  * Universal Details Page Configuration for Employee Investment Management
  */
 export const EMPLOYEE_INVESTMENT_DETAIL_CONFIG = {
-  // Declarative actions enabled for details view
-  actions: [EDIT, SUBMIT, CANCEL, DETAIL_HISTORY],
+  // Declarative actions enabled for details view (Single Source of Truth)
+  actions: EMPLOYEE_INVESTMENT_DETAILS_ACTIONS,
 
   // Direct Title resolver
   title: (record) => {

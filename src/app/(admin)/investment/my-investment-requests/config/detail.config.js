@@ -3,10 +3,10 @@ import {
   formatDateText,
   formatCurrency,
   StatusBadge,
-  DETAILS_ACTIONS,
 } from '@/core';
+import { MY_INVESTMENT_CONFIG } from './module.config';
 
-const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
+export const MY_INVESTMENT_DETAILS_ACTIONS = MY_INVESTMENT_CONFIG.detailsActions;
 
 /**
  * Pure function to build investment request details section configurations.
@@ -153,8 +153,8 @@ export const buildMyInvestmentRequestDetailsSections = (details = {}) => {
  * Universal Details Page Configuration for My Investment Requests
  */
 export const MY_INVESTMENT_DETAIL_CONFIG = {
-  // Declarative actions enabled for details view
-  actions: [EDIT, SUBMIT, CANCEL, HISTORY],
+  // Declarative actions enabled for details view (Single Source of Truth)
+  actions: MY_INVESTMENT_DETAILS_ACTIONS,
 
   // Direct Title resolver
   title: (record) => `My Investment Request - ${record?.investment_type_display || 'Investment Request'}`,

@@ -213,6 +213,19 @@ describe('Salary Structure Module (Refactored)', () => {
       );
       expect(fields.find((f) => f.label === 'Record Status')?.value).toBe('INACTIVE');
     });
+
+    it('inherits detailsActions directly from SALARY_STRUCTURE_CONFIG as Single Source of Truth', () => {
+      expect(SALARY_STRUCTURE_DETAILS_CONFIG.actions).toBe(SALARY_STRUCTURE_CONFIG.detailsActions);
+      expect(SALARY_STRUCTURE_DETAILS_CONFIG.actions.map((a) => a.key)).toEqual([
+        'breakdown',
+        'edit',
+        'validate',
+        'compare',
+        'clone',
+        'delete',
+        'history',
+      ]);
+    });
   });
 
   // 6. Specialized Lifecycle API Methods

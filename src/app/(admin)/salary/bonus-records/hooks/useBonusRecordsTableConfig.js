@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { TableLink, StatusBadge, formatDateText, formatCurrency } from '@/core';
 
-export const useBonusRecordsTableConfig = () => {
+export function useBonusRecordsTableConfig({ basePath = '/salary/bonus-records' } = {}) {
   // 1. Column Definitions: { key, label, render, headerClassName, className, align, underlineOnHover }
   const columns = useMemo(
     () => [
@@ -13,14 +13,14 @@ export const useBonusRecordsTableConfig = () => {
         className: 'text-start',
         render: (_, row) => {
           const emp = row?.employee_details || {};
-          const fullName = row?.employee_full_name || emp?.employee_full_name || row?.employee || '—';
-          const employeeId = emp?.employee_id || row?.employee || '';
-          const desig = emp?.designation || '';
-          const dept = emp?.department || '';
+          const fullName = emp?.employee_full_name || row?.employee_full_name;
+          const employeeId = emp?.employee_id || row?.employee;
+          const desig = emp?.designation;
+          const dept = emp?.department;
 
           return (
             <TableLink
-              basePath="/salary/bonus-records"
+              basePath={basePath}
               id={row?.id}
               variant="dark"
               className="fs-13"
@@ -45,8 +45,8 @@ export const useBonusRecordsTableConfig = () => {
         className: 'text-start',
         render: (_, row) => {
           const bt = row?.bonus_type_details || {};
-          const bonusName = row?.bonus_type_name || bt?.bonus_name || '—';
-          const bonusCode = row?.bonus_type_code || bt?.bonus_code || '';
+          const bonusName = row?.bonus_type_name || bt?.bonus_name;
+          const bonusCode = row?.bonus_type_code || bt?.bonus_code;
           return (
             <div className="d-flex flex-column">
               <span className="fw-medium text-dark fs-13">{bonusName}</span>
@@ -64,7 +64,7 @@ export const useBonusRecordsTableConfig = () => {
         className: 'text-start',
         render: (_, row) => {
           const pp = row?.pay_period_details || {};
-          const periodName = row?.pay_period_name || pp?.period_name || '—';
+          const periodName = row?.pay_period_name || pp?.period_name;
           return <span className="text-dark fs-13">{periodName}</span>;
         },
       },
@@ -102,7 +102,7 @@ export const useBonusRecordsTableConfig = () => {
           const date = value ?? row?.bonus_date;
           return (
             <span className="text-muted fs-12 font-monospace">
-              {date ? formatDateText(date) : '—'}
+              {date ? formatDateText(date) : null}
             </span>
           );
         },
@@ -121,10 +121,10 @@ export const useBonusRecordsTableConfig = () => {
         ),
       },
     ],
-    []
+    [basePath]
   );
 
   return { columns };
-};
+}
 
 export default useBonusRecordsTableConfig;

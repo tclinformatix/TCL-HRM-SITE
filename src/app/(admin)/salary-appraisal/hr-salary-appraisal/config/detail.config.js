@@ -1,6 +1,7 @@
-import { DETAILS_ACTIONS, formatCurrency, formatDateText } from '@/core';
+import { formatCurrency, formatDateText } from '@/core';
+import { HR_SALARY_APPRAISAL_CONFIG } from './module.config';
 
-const { EDIT, DELETE, APPROVE, REJECT, HISTORY } = DETAILS_ACTIONS;
+export const HR_SALARY_APPRAISAL_DETAILS_ACTIONS = HR_SALARY_APPRAISAL_CONFIG.detailsActions;
 
 /**
  * Pure function to build salary appraisal details sections schema.
@@ -144,14 +145,8 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
  * Single source of truth for details page actions, title, subtitle, status, and sections schema.
  */
 export const HR_SALARY_APPRAISAL_DETAIL_CONFIG = {
-  // Actions covered by the details page
-  actions: [
-    EDIT,
-    DELETE,
-    APPROVE,
-    REJECT,
-    HISTORY,
-  ],
+  // Actions covered by the details page (Single Source of Truth)
+  actions: HR_SALARY_APPRAISAL_DETAILS_ACTIONS,
 
   // Direct Title resolver
   title: (record) => {

@@ -1,4 +1,5 @@
 import { formatCurrency } from '@/core';
+import { SALARY_STRUCTURE_CONFIG } from './module.config';
 
 /**
  * Pure function to build salary structure details section specifications from record data.
@@ -98,66 +99,9 @@ export const buildSalaryStructureDetailsSections = (details = {}) => {
 
 /**
  * Standard details page actions for Salary Structures.
+ * Inherits single source of truth from SALARY_STRUCTURE_CONFIG.detailsActions.
  */
-export const SALARY_STRUCTURE_DETAILS_ACTIONS = [
-  {
-    key: 'breakdown',
-    label: 'Salary Breakdown',
-    icon: 'solar:calculator-minimalistic-broken',
-    variant: 'outline-primary',
-    placement: 'primary',
-    permission: 'view',
-  },
-  {
-    key: 'edit',
-    label: 'Edit Structure',
-    icon: 'solar:pen-2-broken',
-    variant: 'warning',
-    placement: 'dropdown',
-    permission: 'update',
-  },
-  {
-    key: 'validate',
-    label: 'Validate Structure',
-    icon: 'solar:shield-check-broken',
-    variant: 'info',
-    placement: 'dropdown',
-    permission: 'view',
-  },
-  {
-    key: 'compare',
-    label: 'Compare Structure',
-    icon: 'solar:scale-broken',
-    variant: 'primary',
-    placement: 'dropdown',
-    permission: 'view',
-  },
-  {
-    key: 'clone',
-    label: 'Clone Structure',
-    icon: 'solar:copy-broken',
-    variant: 'warning',
-    placement: 'dropdown',
-    permission: 'create',
-  },
-  {
-    key: 'delete',
-    label: 'Delete Structure',
-    icon: 'solar:trash-bin-trash-broken',
-    variant: 'danger',
-    placement: 'dropdown',
-    permission: 'delete',
-    statusFallback: () => true,
-  },
-  {
-    key: 'history',
-    label: 'Record Audit History',
-    icon: 'solar:history-broken',
-    variant: 'secondary',
-    placement: 'dropdown',
-    permission: 'audit-view',
-  },
-];
+export const SALARY_STRUCTURE_DETAILS_ACTIONS = SALARY_STRUCTURE_CONFIG.detailsActions;
 
 /**
  * Universal Details Page Configuration for Salary Structures

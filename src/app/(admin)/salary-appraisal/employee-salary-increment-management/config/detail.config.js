@@ -1,11 +1,12 @@
 import {
-  DETAILS_ACTIONS,
   formatCurrency,
   formatDateText,
   StatusBadge,
 } from '@/core';
+import { EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG } from './module.config';
 
-const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
+export const EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAILS_ACTIONS =
+  EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG.detailsActions;
 
 /**
  * Pure function to build salary increment details sections schema.
@@ -154,13 +155,8 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
  * Clean, direct field access based strictly on the API response contract.
  */
 export const EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAIL_CONFIG = {
-  // Actions covered by the details page
-  actions: [
-    EDIT,
-    SUBMIT,
-    CANCEL,
-    HISTORY,
-  ],
+  // Actions covered by the details page (Single Source of Truth)
+  actions: EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAILS_ACTIONS,
 
   // Direct Title resolver
   title: (record) => {

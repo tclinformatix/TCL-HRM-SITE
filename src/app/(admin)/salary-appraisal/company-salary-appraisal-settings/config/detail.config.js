@@ -1,7 +1,8 @@
-import { DETAILS_ACTIONS } from '@/core';
 import { getMonthName } from '../utils/companySalaryAppraisalSettingsApi';
+import { COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG } from './module.config';
 
-const { EDIT, DELETE, HISTORY } = DETAILS_ACTIONS;
+export const COMPANY_SALARY_APPRAISAL_SETTINGS_DETAILS_ACTIONS =
+  COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.detailsActions;
 
 /**
  * Detail Page Configuration: Company Salary Appraisal Settings
@@ -10,8 +11,8 @@ const { EDIT, DELETE, HISTORY } = DETAILS_ACTIONS;
  * Clean, direct field access without defensive fallback ladders.
  */
 export const COMPANY_SALARY_APPRAISAL_SETTINGS_DETAIL_CONFIG = {
-  // Actions covered by the details page
-  actions: [EDIT, DELETE, HISTORY],
+  // Actions covered by the details page (Single Source of Truth)
+  actions: COMPANY_SALARY_APPRAISAL_SETTINGS_DETAILS_ACTIONS,
 
   // Direct Title resolver
   title: (record) => record?.company_details?.name,
