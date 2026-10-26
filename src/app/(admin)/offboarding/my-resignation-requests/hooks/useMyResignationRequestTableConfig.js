@@ -4,8 +4,12 @@ import { MY_RESIGNATION_CONFIG } from '../config/module.config';
 
 /**
  * Pure builder function for My Resignation Requests list table configuration.
+ *
+ * @param {object} params
+ * @param {string} [params.basePath] - Base path for navigation links
+ * @returns {object} { columns, actions }
  */
-export const buildMyResignationRequestTableConfig = () => {
+export const buildMyResignationRequestTableConfig = ({ basePath = MY_RESIGNATION_CONFIG.basePath } = {}) => {
   const columns = [
     {
       key: 'resignation_reason',
@@ -15,14 +19,14 @@ export const buildMyResignationRequestTableConfig = () => {
       className: 'text-start',
       render: (val, row) => (
         <TableLink
-          basePath={MY_RESIGNATION_CONFIG.basePath}
+          basePath={basePath}
           id={row?.id}
           variant="dark"
           className="fs-13"
           subText={row?.reason_details}
           subTextTruncate={240}
         >
-          {row?.resignation_reason_display || (val ? String(val).replace(/_/g, ' ') : '—')}
+          {row?.resignation_reason_display || val}
         </TableLink>
       ),
     },
@@ -33,7 +37,7 @@ export const buildMyResignationRequestTableConfig = () => {
       className: 'text-start',
       render: (val, row) => (
         <AppBadge variant="secondary" size="sm" className="text-capitalize">
-          {row?.notice_period_type_display || (val ? String(val).replace(/_/g, ' ') : 'Standard')}
+          {row?.notice_period_type_display || val}
         </AppBadge>
       ),
     },
@@ -44,7 +48,7 @@ export const buildMyResignationRequestTableConfig = () => {
       className: 'text-center',
       render: (val) => (
         <span className="text-muted fs-12 font-monospace">
-          {val ? formatDateText(val) : '—'}
+          {formatDateText(val)}
         </span>
       ),
     },
@@ -55,7 +59,7 @@ export const buildMyResignationRequestTableConfig = () => {
       className: 'text-center',
       render: (val) => (
         <span className="text-muted fs-12 font-monospace fw-medium">
-          {val ? formatDateText(val) : '—'}
+          {formatDateText(val)}
         </span>
       ),
     },
@@ -66,7 +70,7 @@ export const buildMyResignationRequestTableConfig = () => {
       headerClassName: 'text-center',
       className: 'text-center',
       render: (val, row) => (
-        <StatusBadge value={val || 'draft'} status_display={row?.status_display} />
+        <StatusBadge value={row?.status_display || val} />
       ),
     },
   ];
@@ -79,8 +83,11 @@ export const buildMyResignationRequestTableConfig = () => {
 /**
  * Table configuration hook for My Resignation Requests list view.
  */
-export const useMyResignationRequestTableConfig = () => {
-  return useMemo(() => buildMyResignationRequestTableConfig(), []);
+export const useMyResignationRequestTableConfig = ({ basePath } = {}) => {
+  return useMemo(
+    () => buildMyResignationRequestTableConfig({ basePath }),
+    [basePath]
+  );
 };
 
 export default useMyResignationRequestTableConfig;

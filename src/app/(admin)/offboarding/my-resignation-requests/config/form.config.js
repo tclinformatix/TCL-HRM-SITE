@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Zod validation schema for My Resignation Request
+ * Zod validation schema for My Resignation Request (Creation)
  */
 export const myResignationRequestSchema = z
   .object({
@@ -47,5 +47,13 @@ export const myResignationRequestSchema = z
  * Zod validation schema for Editing an Existing Resignation Request
  */
 export const editMyResignationRequestSchema = myResignationRequestSchema;
+
+/**
+ * Lean Form Configuration for Mode B (Custom Modals)
+ */
+export const myResignationFormConfig = {
+  schema: myResignationRequestSchema,
+  editSchema: editMyResignationRequestSchema,
+};
 
 export default myResignationRequestSchema;

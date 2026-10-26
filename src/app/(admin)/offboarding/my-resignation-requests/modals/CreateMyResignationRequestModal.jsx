@@ -3,7 +3,6 @@
 import React, { useMemo, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -15,12 +14,15 @@ import {
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
+  RHFFileInput,
+  useLastWorkingDay,
   showToast,
+  zodResolver,
+  applyServerErrors,
 } from '@/core';
 import { myResignationRequestApi } from '../utils/myResignationRequestApi';
-import { myResignationRequestSchema } from '../schemas/myResignationRequestSchema';
+import { myResignationRequestSchema } from '../config/form.config';
 import { MY_RESIGNATION_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 
 export default function CreateMyResignationRequestModal({
@@ -73,45 +75,15 @@ export default function CreateMyResignationRequestModal({
   const isOtherReason = String(watchedReason || '').toLowerCase() === 'other';
   const isPaymentInLieu = String(watchedNoticeType || '').toLowerCase().includes('lieu');
 
-  // Calculated Last Working Day
-  const calculatedLastWorkingDay = useMemo(() => {
-    if (!watchedStartDate) return null;
-    const days = Number(watchedDays) || 0;
+  // Calculated Last Working Day via @/core hook
+  const calculatedLastWorkingDay = useLastWorkingDay(watchedStartDate, watchedDays);
 
-    let y, m, d;
-    if (typeof watchedStartDate === 'string') {
-      const trimmed = watchedStartDate.trim();
-      const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-      if (isoMatch) {
-        y = Number(isoMatch[1]);
-        m = Number(isoMatch[2]) - 1;
-        d = Number(isoMatch[3]);
-      } else {
-        const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
-        if (ddmmyyyyMatch) {
-          d = Number(ddmmyyyyMatch[1]);
-          m = Number(ddmmyyyyMatch[2]) - 1;
-          y = Number(ddmmyyyyMatch[3]);
-        }
-      }
-    } else if (watchedStartDate instanceof Date && !isNaN(watchedStartDate.getTime())) {
-      y = watchedStartDate.getFullYear();
-      m = watchedStartDate.getMonth();
-      d = watchedStartDate.getDate();
-    }
-
-    if (y === undefined) {
-      const parsed = new Date(watchedStartDate);
-      if (isNaN(parsed.getTime())) return null;
-      y = parsed.getFullYear();
-      m = parsed.getMonth();
-      d = parsed.getDate();
-    }
-
-    const result = new Date(y, m, d + days);
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${result.getFullYear()}-${pad(result.getMonth() + 1)}-${pad(result.getDate())}`;
-  }, [watchedStartDate, watchedDays]);
+  const extractErrorMessage = (err) =>
+    err?.response?.data?.detail ||
+    err?.response?.data?.message ||
+    err?.response?.data?.msg ||
+    err?.message ||
+    'Failed to create resignation request.';
 
   // Mutation
   const mutation = useMutation({
@@ -125,7 +97,7 @@ export default function CreateMyResignationRequestModal({
     onError: (err) => {
       const fieldErrorsApplied = applyServerErrors(err, setError);
       if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to create resignation request.', 'danger');
+        showToast(extractErrorMessage(err), 'danger');
       }
     },
   });
@@ -164,7 +136,7 @@ export default function CreateMyResignationRequestModal({
       } catch (err) {
         const fieldErrorsApplied = applyServerErrors(err, setError);
         if (!fieldErrorsApplied) {
-          showToast(err.message || 'Failed to create resignation request.', 'danger');
+          showToast(extractErrorMessage(err), 'danger');
         }
       }
     } else {
@@ -275,17 +247,11 @@ export default function CreateMyResignationRequestModal({
 
         {/* Resignation Letter Upload */}
         <Col md={12}>
-          <label className="form-label fs-13 fw-semibold">
-            Resignation Letter (Optional)
-          </label>
-          <input
-            type="file"
-            className="form-control"
+          <RHFFileInput
+            name="resignation_letter"
+            label="Resignation Letter (Optional)"
             accept=".pdf,.doc,.docx,.png,.jpg"
-            onChange={(e) => {
-              const file = e.target.files?.[0] || null;
-              setValue('resignation_letter', file);
-            }}
+            maxSizeMB={5}
           />
         </Col>
 

@@ -3,6 +3,7 @@
 import { CrudDetailsPage } from '@/core';
 import { MY_RESIGNATION_CONFIG } from '../config/module.config';
 import { MY_RESIGNATION_DETAIL_CONFIG } from '../config/detail.config';
+import { myResignationFormConfig } from '../config/form.config';
 import { myResignationRequestApi } from '../utils/myResignationRequestApi';
 import EditMyResignationRequestModal from '../modals/EditMyResignationRequestModal';
 
@@ -20,6 +21,7 @@ export default function MyResignationDetailsPage() {
     <CrudDetailsPage
       config={MY_RESIGNATION_CONFIG}
       detailConfig={MY_RESIGNATION_DETAIL_CONFIG}
+      formConfig={myResignationFormConfig}
       api={myResignationRequestApi}
       EditModal={EditMyResignationRequestModal}
     />

@@ -5,7 +5,7 @@ import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 
 import { MY_RESIGNATION_CONFIG } from '../config/module.config';
 import { myResignationRequestApi } from '../utils/myResignationRequestApi';
-import { myResignationRequestSchema, editMyResignationRequestSchema } from '../schemas/myResignationRequestSchema';
+import { myResignationRequestSchema, editMyResignationRequestSchema } from '../config/form.config';
 
 describe('My Resignation Requests Module (Refactored)', () => {
   // 1. Generalized Config Test
@@ -79,7 +79,7 @@ describe('My Resignation Requests Module (Refactored)', () => {
   describe('My Resignation Details Sections Config', () => {
     it('returns the standard details sections', async () => {
       const { buildMyResignationDetailsSections } = await import(
-        '../hooks/useMyResignationDetailsConfig'
+        '../config/detail.config'
       );
 
       const mockDetails = {
@@ -101,7 +101,7 @@ describe('My Resignation Requests Module (Refactored)', () => {
 
     it('unhides payment in lieu amount when notice_period_type is payment_in_lieu', async () => {
       const { buildMyResignationDetailsSections } = await import(
-        '../hooks/useMyResignationDetailsConfig'
+        '../config/detail.config'
       );
 
       const mockDetails = {
@@ -118,7 +118,7 @@ describe('My Resignation Requests Module (Refactored)', () => {
 
     it('includes Employee Profile card if employee_details is present', async () => {
       const { buildMyResignationDetailsSections } = await import(
-        '../hooks/useMyResignationDetailsConfig'
+        '../config/detail.config'
       );
 
       const mockDetails = {
@@ -288,7 +288,7 @@ describe('My Resignation Requests Module (Refactored)', () => {
 
     it('maps all details sections strictly from backend response without fallbacks', async () => {
       const { buildMyResignationDetailsSections } = await import(
-        '../hooks/useMyResignationDetailsConfig'
+        '../config/detail.config'
       );
 
       const sections = buildMyResignationDetailsSections(realPayload);

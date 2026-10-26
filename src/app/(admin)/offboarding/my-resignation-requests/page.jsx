@@ -1,7 +1,6 @@
 'use client';
 
 import { useCrudList, CrudListPage } from '@/core';
-import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 import { MY_RESIGNATION_CONFIG } from './config/module.config';
 import { myResignationRequestApi } from './utils/myResignationRequestApi';
 import { useMyResignationRequestTableConfig } from './hooks/useMyResignationRequestTableConfig';
@@ -17,28 +16,19 @@ import CreateMyResignationRequestModal from './modals/CreateMyResignationRequest
  * - Self-service module without mandatory company filter enforcement
  */
 export default function MyResignationRequestsPage() {
-  const { companyId } = useCurrentEmployee();
-
   const crud = useCrudList(MY_RESIGNATION_CONFIG, myResignationRequestApi, {
     requireCompany: false,
-    recordLabel: (row) =>
-      row?.resignation_reason_display || 'Resignation Request',
   });
 
-  const { columns } = useMyResignationRequestTableConfig();
+  const { columns } = useMyResignationRequestTableConfig({
+    basePath: MY_RESIGNATION_CONFIG.basePath,
+  });
 
   return (
     <CrudListPage
-      config={MY_RESIGNATION_CONFIG}
       crud={crud}
       columns={columns}
-      CreateModal={(modalProps) => (
-        <CreateMyResignationRequestModal
-          {...modalProps}
-          companyId={companyId}
-        />
-      )}
-      emptyText="No resignation requests found."
+      CreateModal={CreateMyResignationRequestModal}
     />
   );
 }

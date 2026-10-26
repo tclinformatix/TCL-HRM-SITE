@@ -253,6 +253,62 @@ describe('CrudDetailsPage Component', () => {
     expect(typeof capturedHeaderProps.handlers?.onSuccess).toBe('function');
     expect(typeof capturedHeaderProps.reload).toBe('function');
   });
+
+  it('automatically hides sections whose fields are all hidden, while rendering populated ones', () => {
+    const detailConfigWithEmptySection = {
+      sections: () => [
+        {
+          title: 'Visible Section',
+          fields: [{ label: 'Visible Field', value: 'Hello World', hidden: false }],
+        },
+        {
+          title: 'Statement, Comments & Documents',
+          fields: [
+            { label: 'Reason Details', value: null, hidden: true },
+            { label: 'Employee Comments', value: null, hidden: true },
+            { label: 'Termination Letter', value: null, hidden: true },
+          ],
+        },
+      ],
+    };
+
+    const html = renderWithProviders(
+      <CrudDetailsPage
+        config={mockConfig}
+        detailConfig={detailConfigWithEmptySection}
+        api={mockApi}
+        recordId="123"
+      />
+    );
+
+    expect(html).toContain('Visible Section');
+    expect(html).toContain('Visible Field');
+    // The section with all hidden fields must NOT be rendered in the DOM
+    expect(html).not.toContain('Statement, Comments & Documents');
+  });
+
+  it('preserves section if hideIfEmpty is explicitly false', () => {
+    const detailConfigWithExplicitShow = {
+      sections: () => [
+        {
+          title: 'Empty But Forced Visible',
+          hideIfEmpty: false,
+          fields: [{ label: 'Hidden Field', value: null, hidden: true }],
+        },
+      ],
+    };
+
+    const html = renderWithProviders(
+      <CrudDetailsPage
+        config={mockConfig}
+        detailConfig={detailConfigWithExplicitShow}
+        api={mockApi}
+        recordId="123"
+      />
+    );
+
+    expect(html).toContain('Empty But Forced Visible');
+  });
 });
 
 

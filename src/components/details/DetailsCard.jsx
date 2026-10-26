@@ -133,6 +133,25 @@ export const DetailsFormField = ({
 };
 
 /**
+ * Helper to determine if a section definition has visible content.
+ * Returns false if:
+ * - section.hidden is true (or evaluates to true if function)
+ * - section uses declarative fields, but all fields are hidden (unless hideIfEmpty is explicitly false)
+ * - section has no fields, children, or editContent (unless hideIfEmpty is false)
+ */
+export const isSectionVisible = (section) => {
+  if (!section) return false;
+  const isHidden = typeof section.hidden === 'function' ? section.hidden() : section.hidden;
+  if (isHidden) return false;
+  if (section.children || section.editContent) return true;
+  if (section.hideIfEmpty === false) return true;
+  if (Array.isArray(section.fields)) {
+    return section.fields.some((f) => f && !f.hidden);
+  }
+  return true;
+};
+
+/**
  * DetailsCard Component (also aliased as DetailsSection)
  * Wraps details page spec sections with consistent card styling, icons, and layout.
  * Supports declarative `fields` config array or standard JSX `children`.
@@ -150,9 +169,19 @@ export const DetailsCard = ({
   style,
   collapsible = true,
   defaultCollapsed = false,
+  hidden = false,
+  hideIfEmpty = true,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false);
   const effectiveCollapsed = collapsible && !isEditing ? isCollapsed : false;
+
+  const isHidden = typeof hidden === 'function' ? hidden() : hidden;
+  const visibleFields = Array.isArray(fields) ? fields.filter((f) => !f?.hidden) : [];
+  const hasContent = Boolean(children || editContent || visibleFields.length > 0);
+
+  if (isHidden || (!hasContent && hideIfEmpty !== false && Array.isArray(fields))) {
+    return null;
+  }
 
   const hasHeightClass = className.split(' ').some((c) => c.startsWith('h-'));
   const cardClass = [
@@ -177,31 +206,29 @@ export const DetailsCard = ({
   ) : (
     <Row className="gy-3 gx-3">
       {Array.isArray(fields)
-        ? fields
-            .filter((f) => !f?.hidden)
-            .map((f, idx) => (
-              <DetailsField
-                key={f.key || f.label || idx}
-                label={f.label}
-                value={f.value}
-                type={f.type}
-                xl={f.xl}
-                lg={f.lg}
-                md={f.md}
-                sm={f.sm}
-                xs={f.xs}
-                fontMonospace={f.fontMonospace}
-                fwSemibold={f.fwSemibold}
-                className={f.className}
-                badgeBg={f.badgeBg}
-                badgeClass={f.badgeClass}
-                fileName={f.fileName}
-                buttonLabel={f.buttonLabel}
-                placeholder={f.placeholder}
-              >
-                {f.render ? f.render(f.value, f) : f.children}
-              </DetailsField>
-            ))
+        ? visibleFields.map((f, idx) => (
+            <DetailsField
+              key={f.key || f.label || idx}
+              label={f.label}
+              value={f.value}
+              type={f.type}
+              xl={f.xl}
+              lg={f.lg}
+              md={f.md}
+              sm={f.sm}
+              xs={f.xs}
+              fontMonospace={f.fontMonospace}
+              fwSemibold={f.fwSemibold}
+              className={f.className}
+              badgeBg={f.badgeBg}
+              badgeClass={f.badgeClass}
+              fileName={f.fileName}
+              buttonLabel={f.buttonLabel}
+              placeholder={f.placeholder}
+            >
+              {f.render ? f.render(f.value, f) : f.children}
+            </DetailsField>
+          ))
         : children}
     </Row>
   );
@@ -254,9 +281,11 @@ export const DetailsSection = DetailsCard;
  * Automatically wraps each section in a responsive Col (defaulting to xl={12} full width).
  */
 export const DetailsGrid = ({ sections = [], className = 'g-3', children }) => {
+  const visibleSections = sections.filter(isSectionVisible);
+
   return (
     <Row className={className}>
-      {sections.map((section, idx) => (
+      {visibleSections.map((section, idx) => (
         <Col
           key={section.key || section.title || idx}
           xl={section.xl ?? 12}

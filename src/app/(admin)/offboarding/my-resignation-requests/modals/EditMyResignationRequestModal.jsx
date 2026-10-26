@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useMemo, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -17,12 +16,15 @@ import {
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
+  RHFFileInput,
+  useLastWorkingDay,
   showToast,
+  zodResolver,
+  applyServerErrors,
 } from '@/core';
 import { myResignationRequestApi } from '../utils/myResignationRequestApi';
-import { editMyResignationRequestSchema } from '../schemas/myResignationRequestSchema';
+import { editMyResignationRequestSchema } from '../config/form.config';
 import { MY_RESIGNATION_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
 
 export default function EditMyResignationRequestModal({
@@ -92,44 +94,15 @@ export default function EditMyResignationRequestModal({
   const isOtherReason = String(watchedReason || '').toLowerCase() === 'other';
   const isPaymentInLieu = String(watchedNoticeType || '').toLowerCase().includes('lieu');
 
-  const calculatedLastWorkingDay = useMemo(() => {
-    if (!watchedStartDate) return null;
-    const days = Number(watchedDays) || 0;
+  // Calculated Last Working Day via @/core hook
+  const calculatedLastWorkingDay = useLastWorkingDay(watchedStartDate, watchedDays);
 
-    let y, m, d;
-    if (typeof watchedStartDate === 'string') {
-      const trimmed = watchedStartDate.trim();
-      const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-      if (isoMatch) {
-        y = Number(isoMatch[1]);
-        m = Number(isoMatch[2]) - 1;
-        d = Number(isoMatch[3]);
-      } else {
-        const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
-        if (ddmmyyyyMatch) {
-          d = Number(ddmmyyyyMatch[1]);
-          m = Number(ddmmyyyyMatch[2]) - 1;
-          y = Number(ddmmyyyyMatch[3]);
-        }
-      }
-    } else if (watchedStartDate instanceof Date && !isNaN(watchedStartDate.getTime())) {
-      y = watchedStartDate.getFullYear();
-      m = watchedStartDate.getMonth();
-      d = watchedStartDate.getDate();
-    }
-
-    if (y === undefined) {
-      const parsed = new Date(watchedStartDate);
-      if (isNaN(parsed.getTime())) return null;
-      y = parsed.getFullYear();
-      m = parsed.getMonth();
-      d = parsed.getDate();
-    }
-
-    const result = new Date(y, m, d + days);
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${result.getFullYear()}-${pad(result.getMonth() + 1)}-${pad(result.getDate())}`;
-  }, [watchedStartDate, watchedDays]);
+  const extractErrorMessage = (err) =>
+    err?.response?.data?.detail ||
+    err?.response?.data?.message ||
+    err?.response?.data?.msg ||
+    err?.message ||
+    'Failed to update resignation request.';
 
   const mutation = useMutation({
     mutationFn: (formData) => myResignationRequestApi.update(record.id, formData),
@@ -143,7 +116,7 @@ export default function EditMyResignationRequestModal({
     onError: (err) => {
       const fieldErrorsApplied = applyServerErrors(err, setError);
       if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to update resignation request.', 'danger');
+        showToast(extractErrorMessage(err), 'danger');
       }
     },
   });
@@ -182,7 +155,7 @@ export default function EditMyResignationRequestModal({
       } catch (err) {
         const fieldErrorsApplied = applyServerErrors(err, setError);
         if (!fieldErrorsApplied) {
-          showToast(err.message || 'Failed to update resignation request.', 'danger');
+          showToast(extractErrorMessage(err), 'danger');
         }
       }
     } else {
@@ -215,7 +188,7 @@ export default function EditMyResignationRequestModal({
                     {record.employee_details.employee_full_name}
                   </div>
                   <div className="text-muted fs-11 font-monospace">
-                    ID: {record.employee_details.employee_id || '—'}
+                    ID: {record.employee_details.employee_id}
                     {record.employee_details.employee_designation_name
                       ? ` • ${record.employee_details.employee_designation_name}`
                       : ''}
@@ -317,17 +290,11 @@ export default function EditMyResignationRequestModal({
 
         {/* Resignation Letter Upload */}
         <Col md={12}>
-          <label className="form-label fs-13 fw-semibold">
-            Update Resignation Letter (Optional)
-          </label>
-          <input
-            type="file"
-            className="form-control"
+          <RHFFileInput
+            name="resignation_letter"
+            label="Update Resignation Letter (Optional)"
             accept=".pdf,.doc,.docx,.png,.jpg"
-            onChange={(e) => {
-              const file = e.target.files?.[0] || null;
-              setValue('resignation_letter', file);
-            }}
+            maxSizeMB={5}
           />
         </Col>
 
