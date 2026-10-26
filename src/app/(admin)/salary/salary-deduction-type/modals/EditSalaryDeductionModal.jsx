@@ -99,7 +99,7 @@ export default function EditSalaryDeductionModal({
     <CrudModal
       show={show}
       onHide={onHide}
-      title={record ? `Edit Deduction: ${record.deduction_name}` : 'Edit Salary Deduction'}
+      title={record?.deduction_name ? `Edit Deduction: ${record.deduction_name}` : 'Edit Salary Deduction'}
       titleIcon="solar:card-recive-broken"
       size="lg"
       form={form}

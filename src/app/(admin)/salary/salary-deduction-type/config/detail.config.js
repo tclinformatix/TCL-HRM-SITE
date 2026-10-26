@@ -1,18 +1,16 @@
-import { formatCurrency } from '@/core';
+import { formatCurrency, StatusBadge } from '@/core';
 
+/**
+ * Builds canonical details grid for Salary Deduction Type modal previews.
+ * Clean, contract-bound fields with zero defensive guessing ladders.
+ */
 export function buildSalaryDeductionDetailsSections(details) {
   if (!details) return [];
 
-  const company =
-    details?.company_details ||
-    (typeof details?.company === 'object' && details?.company !== null ? details.company : {});
-  const companyName =
-    company?.name ||
-    details?.company_name ||
-    (typeof details?.company === 'string' && isNaN(Number(details?.company)) ? details.company : null);
+  const company = details?.company_details;
+  const companyName = company?.name || details?.company_name;
   const shortName = company?.short_name ? ` (${company.short_name})` : '';
-  const hasCompany = Boolean(companyName && companyName !== '—');
-  const formattedCompany = hasCompany ? `${companyName}${shortName}` : null;
+  const formattedCompany = companyName ? `${companyName}${shortName}` : null;
 
   const isPercentage = details?.calculation_type === 'PERCENTAGE';
   const numAmount = Number(details?.default_amount);
@@ -20,7 +18,7 @@ export function buildSalaryDeductionDetailsSections(details) {
     ? `${details?.default_amount}%`
     : !isNaN(numAmount)
     ? formatCurrency(numAmount)
-    : details?.default_amount || '—';
+    : details?.default_amount;
 
   const maxAmountNum = Number(details?.max_deduction_amount);
   const formattedMaxAmount =
@@ -35,7 +33,7 @@ export function buildSalaryDeductionDetailsSections(details) {
       fields: [
         {
           label: 'Deduction Name',
-          value: details.deduction_name || '—',
+          value: details.deduction_name,
           className: 'fw-semibold text-dark',
         },
         {
@@ -46,11 +44,13 @@ export function buildSalaryDeductionDetailsSections(details) {
         },
         {
           label: 'Category',
-          value: details.category_display || details.category || '—',
+          value: details.category_display || details.category,
         },
         {
           label: 'Calculation Type',
-          value: details.calculation_type_display || (isPercentage ? 'Percentage of Gross Salary' : 'Fixed Amount'),
+          value:
+            details.calculation_type_display ||
+            (isPercentage ? 'Percentage of Gross Salary' : 'Fixed Amount'),
         },
         {
           label: 'Default Deduction',
@@ -66,7 +66,7 @@ export function buildSalaryDeductionDetailsSections(details) {
         {
           label: 'Associated Company',
           value: formattedCompany,
-          hidden: !hasCompany,
+          hidden: !formattedCompany,
         },
         {
           label: 'Mandatory Status',
@@ -99,28 +99,44 @@ export function buildSalaryDeductionDetailsSections(details) {
   return sections;
 }
 
+/**
+ * Declarative Detail Configuration for Salary Deduction Type Quick View
+ */
 export const salaryDeductionDetailConfig = {
-  title: (record) => record?.deduction_name || 'Salary Deduction',
-  subtitle: (record) => (record?.deduction_code ? `Code: ${record.deduction_code}` : ''),
+  title: (record) => record?.deduction_name,
+  subtitle: (record) => (record?.deduction_code ? `Code: ${record.deduction_code}` : null),
   status: (record) => (record?.is_active ? 'active' : 'inactive'),
   stats: [
     {
       label: 'Calculation Type',
-      value: (record) => record?.calculation_type_display || record?.calculation_type || '—',
+      icon: 'solar:calculator-broken',
+      value: (record) =>
+        record?.calculation_type_display ||
+        (record?.calculation_type === 'PERCENTAGE'
+          ? 'Percentage of Gross Salary'
+          : 'Fixed Amount'),
+      variant: 'info',
     },
     {
       label: 'Default Deduction',
+      icon: 'solar:dollar-broken',
       value: (record) => {
-        if (!record) return '—';
-        if (record.calculation_type === 'PERCENTAGE') return `${record.default_amount}%`;
-        return formatCurrency(record.default_amount);
+        if (record?.default_amount === null || record?.default_amount === undefined) return null;
+        return record?.calculation_type === 'PERCENTAGE'
+          ? `${record.default_amount}%`
+          : formatCurrency(record.default_amount);
       },
+      variant: 'danger',
     },
     {
-      label: 'Mandatory',
-      value: (record) => (record?.is_mandatory ? 'Yes' : 'No'),
+      label: 'Status',
+      icon: 'solar:check-circle-broken',
+      render: (record) => (
+        <StatusBadge value={record?.is_active ? 'active' : 'inactive'} />
+      ),
     },
   ],
+  buildSections: buildSalaryDeductionDetailsSections,
 };
 
-export default buildSalaryDeductionDetailsSections;
+export default salaryDeductionDetailConfig;

@@ -19,7 +19,11 @@ export default function SalaryDeductionDetailsModal({
       onHide={onHide}
       title={
         <div className="d-flex align-items-center gap-2">
-          <span>{`Salary Deduction: ${record.deduction_name || 'Details'}`}</span>
+          <span>
+            {record?.deduction_name
+              ? `Salary Deduction: ${record.deduction_name}`
+              : 'Salary Deduction Details'}
+          </span>
           <StatusBadge value={record.is_active ? 'active' : 'inactive'} />
         </div>
       }

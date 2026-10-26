@@ -261,8 +261,15 @@ describe('Salary Deduction Type Module (Core Architecture)', () => {
       };
       expect(salaryDeductionDetailConfig.title(mockRecord)).toBe('Provident Fund');
       expect(salaryDeductionDetailConfig.subtitle(mockRecord)).toBe('Code: PF-001');
+      expect(salaryDeductionDetailConfig.subtitle({})).toBeNull();
       expect(salaryDeductionDetailConfig.status(mockRecord)).toBe('active');
       expect(salaryDeductionDetailConfig.stats).toHaveLength(3);
+      expect(salaryDeductionDetailConfig.stats[0].icon).toBe('solar:calculator-broken');
+      expect(salaryDeductionDetailConfig.stats[0].variant).toBe('info');
+      expect(salaryDeductionDetailConfig.stats[1].icon).toBe('solar:dollar-broken');
+      expect(salaryDeductionDetailConfig.stats[1].variant).toBe('danger');
+      expect(salaryDeductionDetailConfig.stats[2].icon).toBe('solar:check-circle-broken');
+      expect(typeof salaryDeductionDetailConfig.buildSections).toBe('function');
     });
   });
 });
