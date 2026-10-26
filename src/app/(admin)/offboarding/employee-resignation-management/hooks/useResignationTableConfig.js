@@ -6,7 +6,7 @@ import { RESIGNATION_CONFIG } from '../config/module.config';
  * Pure builder function for Employee Resignation Management list table configuration.
  * Direct access to provided list API response contract without fallbacks.
  */
-export const buildResignationTableConfig = () => {
+export const buildResignationTableConfig = ({ basePath = RESIGNATION_CONFIG.basePath } = {}) => {
   const columns = [
     {
       key: 'employee',
@@ -16,14 +16,14 @@ export const buildResignationTableConfig = () => {
       className: 'text-start',
       render: (_, row) => {
         const emp = row?.employee_details || {};
-        const fullName = emp?.employee_full_name || '—';
-        const employeeId = emp?.employee_id || '';
-        const department = emp?.employee_department_name || '';
-        const designation = emp?.employee_designation_name || '';
+        const fullName = emp?.employee_full_name;
+        const employeeId = emp?.employee_id;
+        const department = emp?.employee_department_name;
+        const designation = emp?.employee_designation_name;
 
         return (
           <TableLink
-            basePath={RESIGNATION_CONFIG.basePath}
+            basePath={basePath}
             id={row?.id}
             variant="dark"
             className="fs-13"
@@ -48,7 +48,7 @@ export const buildResignationTableConfig = () => {
       className: 'text-start',
       render: (_, row) => (
         <span className="text-dark fs-13">
-          {row?.resignation_reason_display || '—'}
+          {row?.resignation_reason_display}
         </span>
       ),
     },
@@ -59,7 +59,7 @@ export const buildResignationTableConfig = () => {
       className: 'text-start',
       render: (_, row) => (
         <AppBadge variant="secondary" size="sm" className="text-capitalize">
-          {row?.notice_period_type_display || '—'}
+          {row?.notice_period_type_display}
         </AppBadge>
       ),
     },
@@ -70,7 +70,7 @@ export const buildResignationTableConfig = () => {
       className: 'text-center',
       render: (val) => (
         <span className="text-muted fs-12 font-monospace">
-          {val ? formatDateText(val) : '—'}
+          {formatDateText(val)}
         </span>
       ),
     },
@@ -81,7 +81,7 @@ export const buildResignationTableConfig = () => {
       className: 'text-center',
       render: (val) => (
         <span className="text-muted fs-12 font-monospace fw-medium">
-          {val ? formatDateText(val) : '—'}
+          {formatDateText(val)}
         </span>
       ),
     },
@@ -105,8 +105,8 @@ export const buildResignationTableConfig = () => {
 /**
  * Table configuration hook for Employee Resignation Management list view.
  */
-export const useResignationTableConfig = () => {
-  return useMemo(() => buildResignationTableConfig(), []);
+export const useResignationTableConfig = ({ basePath } = {}) => {
+  return useMemo(() => buildResignationTableConfig({ basePath }), [basePath]);
 };
 
 export default useResignationTableConfig;

@@ -129,9 +129,9 @@ All refactored code must import core elements exclusively from `@/core`:
 | **CRUD Engines** | `useCrudList`, `CrudListPage`, `CrudDetailsPage`, `CrudModal`, `CrudFormModal`, `CrudFormCard`, `CrudRedirectOverlay`, `FormFieldRenderer` |
 | **Sub-Tables & Tabs** | `CrudSubTable`, `useSubTableState`, `CrudTabs`, `useTabNavigation` |
 | **Form Inputs (RHF)** | `RHFTextInput`, `RHFNumberInput`, `RHFCurrencyInput`, `RHFPercentInput`, `RHFDatePicker`, `RHFTimePicker`, `RHFDropdown`, `RHFMultiSelectDropdown`, `RHFSearchableDropdown`, `RHFCompanyField`, `RHFSwitch`, `RHFCheckbox`, `RHFCheckboxGroup`, `RHFRadioGroup`, `RHFTextarea`, `RHFFileInput` |
-| **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter` |
+| **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter`, `useLastWorkingDay` |
 | **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `IconifyIcon`, `PaginationBar`, `DocumentDownloadButton` |
-| **Utilities & Toast** | `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver` |
+| **Utilities & Toast** | `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver`, `calculateLastWorkingDay` |
 | **Registry & Constants**| `DROPDOWN_REGISTRY`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS` |
 
 ### 3.3 Global Dropdown Registry (`src/core/config/dropdownRegistry.js`)

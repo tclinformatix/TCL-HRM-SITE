@@ -3,40 +3,36 @@
 import React, { useMemo, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-
 import {
   CrudModal,
   DateBadge,
+  RHFCompanyField,
   RHFDropdown,
   RHFTextInput,
   RHFNumberInput,
   RHFCurrencyInput,
   RHFTextarea,
   RHFDatePicker,
+  RHFFileInput,
+  useLastWorkingDay,
   showToast,
+  zodResolver,
+  applyServerErrors,
 } from '@/core';
 import { resignationApi } from '../utils/resignationApi';
-import { resignationSchema } from '../schemas/resignationSchema';
-import { RESIGNATION_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
+import { resignationSchema } from '../config/form.config';
 
 export default function CreateResignationModal({
   show,
   onHide,
-  onSubmit: parentOnSubmit,
-  companyId,
+  onSubmit,
   reasonOptions,
   noticePeriodOptions,
-  submitting: parentSubmitting = false,
-  onSuccess,
+  submitting = false,
 }) {
-  const queryClient = useQueryClient();
-  const activeCompany = companyId;
-
   const defaultValues = useMemo(
     () => ({
+      company: '',
       employee: '',
       resignation_reason: '',
       reason_details: '',
@@ -56,6 +52,7 @@ export default function CreateResignationModal({
   });
 
   const { watch, setValue, reset, setError } = form;
+  const watchedCompany = watch('company');
   const watchedReason = watch('resignation_reason');
   const watchedNoticeType = watch('notice_period_type');
   const watchedStartDate = watch('notice_period_start_date');
@@ -73,64 +70,13 @@ export default function CreateResignationModal({
   const isPaymentInLieu = String(watchedNoticeType || '').toLowerCase().includes('lieu');
 
   // Calculated Last Working Day
-  const calculatedLastWorkingDay = useMemo(() => {
-    if (!watchedStartDate) return null;
-    const days = Number(watchedDays) || 0;
-
-    let y, m, d;
-    if (typeof watchedStartDate === 'string') {
-      const trimmed = watchedStartDate.trim();
-      const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-      if (isoMatch) {
-        y = Number(isoMatch[1]);
-        m = Number(isoMatch[2]) - 1;
-        d = Number(isoMatch[3]);
-      } else {
-        const ddmmyyyyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
-        if (ddmmyyyyMatch) {
-          d = Number(ddmmyyyyMatch[1]);
-          m = Number(ddmmyyyyMatch[2]) - 1;
-          y = Number(ddmmyyyyMatch[3]);
-        }
-      }
-    } else if (watchedStartDate instanceof Date && !isNaN(watchedStartDate.getTime())) {
-      y = watchedStartDate.getFullYear();
-      m = watchedStartDate.getMonth();
-      d = watchedStartDate.getDate();
-    }
-
-    if (y === undefined) {
-      const parsed = new Date(watchedStartDate);
-      if (isNaN(parsed.getTime())) return null;
-      y = parsed.getFullYear();
-      m = parsed.getMonth();
-      d = parsed.getDate();
-    }
-
-    const result = new Date(y, m, d + days);
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${result.getFullYear()}-${pad(result.getMonth() + 1)}-${pad(result.getDate())}`;
-  }, [watchedStartDate, watchedDays]);
-
-  // Mutation
-  const mutation = useMutation({
-    mutationFn: (formData) => resignationApi.create(formData),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [RESIGNATION_CONFIG.queryKey] });
-      showToast('Resignation request created successfully.', 'success');
-      onHide();
-      onSuccess?.(data);
-    },
-    onError: (err) => {
-      const fieldErrorsApplied = applyServerErrors(err, setError);
-      if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to create resignation request.', 'danger');
-      }
-    },
-  });
+  const calculatedLastWorkingDay = useLastWorkingDay(watchedStartDate, watchedDays);
 
   const handleSubmit = async (values) => {
     const data = new FormData();
+    if (values.company) {
+      data.append('company', values.company);
+    }
     data.append('employee', values.employee);
     data.append('resignation_reason', values.resignation_reason);
     if (values.reason_details?.trim()) {
@@ -158,21 +104,23 @@ export default function CreateResignationModal({
       data.append('resignation_letter', values.resignation_letter);
     }
 
-    if (typeof parentOnSubmit === 'function') {
+    if (typeof onSubmit === 'function') {
       try {
-        await parentOnSubmit(data);
+        await onSubmit(data);
       } catch (err) {
         const fieldErrorsApplied = applyServerErrors(err, setError);
         if (!fieldErrorsApplied) {
-          showToast(err.message || 'Failed to create resignation request.', 'danger');
+          const errorMsg =
+            err?.response?.data?.detail ||
+            err?.response?.data?.message ||
+            err?.response?.data?.msg ||
+            err?.message ||
+            'Failed to create resignation request.';
+          showToast(errorMsg, 'danger');
         }
       }
-    } else {
-      mutation.mutate(data);
     }
   };
-
-  const isSubmitting = mutation.isPending || parentSubmitting;
 
   return (
     <CrudModal
@@ -182,29 +130,25 @@ export default function CreateResignationModal({
       size="lg"
       form={form}
       onSubmit={handleSubmit}
-      submitting={isSubmitting}
+      submitting={submitting}
       submitLabel="Create Resignation"
     >
       <Row className="g-3">
-        {/* 1. Global Company Selector */}
-        <Col md={12}>
-          <RHFDropdown
-            name="company"
-            type="company"
-            label="Company"
-            placeholder="Select Company"
-            disabled={Boolean(activeCompany)}
-            required
-          />
-        </Col>
+        {/* 1. Universal Company Selector via RHFCompanyField */}
+        <RHFCompanyField
+          name="company"
+          utilsApi={resignationApi.getUtils}
+          resetFieldsOnChange={['employee', 'notice_period_type']}
+          required
+        />
 
-        {/* Employee Dropdown */}
+        {/* Employee Dropdown - dynamically filtered by watched company */}
         <Col md={12}>
           <RHFDropdown
             name="employee"
             type="employee"
             utilsApi={resignationApi.getUtils}
-            companyId={activeCompany}
+            companyId={watchedCompany}
             placeholder="Search & Select Employee by Name or ID..."
             required
           />
@@ -221,14 +165,14 @@ export default function CreateResignationModal({
           />
         </Col>
 
-        {/* Notice Period Policy */}
+        {/* Notice Period Policy - dynamically filtered by watched company */}
         <Col md={6}>
           <RHFDropdown
             name="notice_period_type"
             type="resignation_policy"
             options={noticePeriodOptions}
             utilsApi={resignationApi.getUtils}
-            companyId={activeCompany}
+            companyId={watchedCompany}
             isClearable={false}
             required
             onValueChange={(val, opt) => {
@@ -298,17 +242,11 @@ export default function CreateResignationModal({
 
         {/* Resignation Letter Upload */}
         <Col md={12}>
-          <label className="form-label fs-13 fw-semibold">
-            Resignation Letter (Optional)
-          </label>
-          <input
-            type="file"
-            className="form-control"
+          <RHFFileInput
+            name="resignation_letter"
+            label="Resignation Letter (Optional)"
             accept=".pdf,.doc,.docx,.png,.jpg"
-            onChange={(e) => {
-              const file = e.target.files?.[0] || null;
-              setValue('resignation_letter', file);
-            }}
+            maxSizeMB={5}
           />
         </Col>
 

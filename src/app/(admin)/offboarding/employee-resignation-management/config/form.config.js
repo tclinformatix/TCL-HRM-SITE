@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
 /**
- * Zod validation schema for Employee Resignation Request
+ * Zod validation schema for Employee Resignation Request (Creation)
  */
 export const resignationSchema = z
   .object({
+    company: z.coerce.string().optional().or(z.literal('')),
     employee: z.coerce.string().min(1, 'Employee selection is required.'),
     resignation_reason: z.string().min(1, 'Resignation reason is required.'),
     reason_details: z.string().optional().or(z.literal('')),
@@ -89,5 +90,12 @@ export const editResignationSchema = z
     }
   });
 
-export default resignationSchema;
+/**
+ * Lean Form Configuration for Mode B (Custom Modals)
+ */
+export const resignationFormConfig = {
+  schema: resignationSchema,
+  editSchema: editResignationSchema,
+};
 
+export default resignationSchema;

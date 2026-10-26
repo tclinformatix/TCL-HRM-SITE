@@ -16,3 +16,8 @@ export { default as formatDate } from '@/utils/formatDate';
 export { default as formatDateText } from '@/utils/formatDateText';
 export { default as formatTime } from '@/utils/formatTime';
 export { default as downloadBlob } from '@/utils/downloadBlob';
+export {
+  calculateLastWorkingDay,
+  useLastWorkingDay,
+  default as defaultCalculateLastWorkingDay,
+} from './calculateLastWorkingDay';

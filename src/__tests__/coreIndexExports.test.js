@@ -86,6 +86,8 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.applyServerErrors).toBeDefined();
     expect(CoreExports.showToast).toBeDefined();
     expect(CoreExports.zodResolver).toBeDefined();
+    expect(CoreExports.calculateLastWorkingDay).toBeDefined();
+    expect(CoreExports.useLastWorkingDay).toBeDefined();
   });
 
   it('exports Shared UI Primitives and Feature Permissions Hook', () => {

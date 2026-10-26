@@ -16,25 +16,14 @@ import CreateResignationModal from './modals/CreateResignationModal';
  * - SmartTableSection with listActions from module.config.js
  */
 export default function ResignationManagementPage() {
-  const crud = useCrudList(RESIGNATION_CONFIG, resignationApi, {
-    recordLabel: (row) =>
-      row?.employee_details?.employee_full_name || row?.employee_details?.name || 'Resignation Request',
-  });
-
-  const { columns } = useResignationTableConfig();
+  const crud = useCrudList(RESIGNATION_CONFIG, resignationApi);
+  const { columns } = useResignationTableConfig({ basePath: RESIGNATION_CONFIG.basePath });
 
   return (
     <CrudListPage
-      config={RESIGNATION_CONFIG}
       crud={crud}
       columns={columns}
-      CreateModal={(modalProps) => (
-        <CreateResignationModal
-          {...modalProps}
-          companyId={crud.company}
-        />
-      )}
-      emptyText="No resignation requests found."
+      CreateModal={CreateResignationModal}
     />
   );
 }

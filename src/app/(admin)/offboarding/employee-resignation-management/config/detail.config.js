@@ -1,5 +1,4 @@
-import { DETAILS_ACTIONS } from '@/core';
-import formatDateText from '@/utils/formatDateText';
+import { DETAILS_ACTIONS, StatusBadge, formatDateText } from '@/core';
 
 const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
 
@@ -12,8 +11,8 @@ const { EDIT, SUBMIT, CANCEL, HISTORY } = DETAILS_ACTIONS;
  */
 export const buildResignationDetailsSections = (details = {}) => {
   const employee = details?.employee_details || {};
-  const fullName = employee?.employee_full_name || '—';
-  const employeeId = employee?.employee_id || '';
+  const fullName = employee?.employee_full_name;
+  const employeeId = employee?.employee_id;
 
   return [
     // 1. Employee Profile Summary Card
@@ -27,15 +26,15 @@ export const buildResignationDetailsSections = (details = {}) => {
         { label: 'Employee ID', value: employeeId, type: 'code' },
         {
           label: 'Department',
-          value: employee?.employee_department_name || '—',
+          value: employee?.employee_department_name,
         },
         {
           label: 'Designation',
-          value: employee?.employee_designation_name || '—',
+          value: employee?.employee_designation_name,
         },
         {
           label: 'Employee Status',
-          value: employee?.employee_status || '—',
+          value: employee?.employee_status,
           type: 'status',
         },
       ],
@@ -55,11 +54,11 @@ export const buildResignationDetailsSections = (details = {}) => {
         },
         {
           label: 'Resignation Reason',
-          value: details?.resignation_reason_display || '—',
+          value: details?.resignation_reason_display,
         },
         {
           label: 'Notice Period Type',
-          value: details?.notice_period_type_display || '—',
+          value: details?.notice_period_type_display,
         },
         {
           label: 'Submission Date',
@@ -164,15 +163,44 @@ export const RESIGNATION_DETAIL_CONFIG = {
   // Direct Subtitle resolver
   subtitle: (record) => {
     const emp = record?.employee_details;
-    const id = emp?.employee_id || '—';
+    const id = emp?.employee_id;
     const dept = emp?.employee_department_name;
     const desig = emp?.employee_designation_name;
     const roleInfo = [dept, desig].filter(Boolean).join(' • ');
-    return roleInfo ? `Employee Resignation • ID: ${id} • ${roleInfo}` : `Employee Resignation • ID: ${id}`;
+    const idLabel = id ? `ID: ${id}` : '';
+    const parts = ['Employee Resignation', idLabel, roleInfo].filter(Boolean);
+    return parts.join(' • ');
   },
 
   // Direct Status resolver
   status: (record) => record?.status_display || record?.status,
+
+  // Summary Stat Cards
+  stats: [
+    {
+      label: 'Resignation Reason',
+      icon: 'solar:document-text-broken',
+      value: (record) => record?.resignation_reason_display || record?.resignation_reason,
+      variant: 'primary',
+    },
+    {
+      label: 'Notice Policy',
+      icon: 'solar:clock-circle-broken',
+      value: (record) => record?.notice_period_type_display,
+      variant: 'info',
+    },
+    {
+      label: 'Last Working Day',
+      icon: 'solar:calendar-broken',
+      value: (record) => formatDateText(record?.last_working_day),
+      variant: 'warning',
+    },
+    {
+      label: 'Status',
+      icon: 'solar:check-circle-broken',
+      render: (record) => <StatusBadge value={record?.status_display || record?.status} />,
+    },
+  ],
 
   // Declarative Details Sections Schema
   sections: (record) => buildResignationDetailsSections(record),

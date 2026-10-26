@@ -5,7 +5,7 @@ import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 
 import { RESIGNATION_CONFIG } from '../config/module.config';
 import { resignationApi } from '../utils/resignationApi';
-import { resignationSchema } from '../schemas/resignationSchema';
+import { resignationSchema } from '../config/form.config';
 
 describe('Employee Resignation Management Module (Refactored Pilot)', () => {
   // 1. Generalized Config Test
@@ -96,7 +96,7 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
   describe('Resignation Details Sections Config', () => {
     it('returns the 3 standard full-width details sections', async () => {
       const { buildResignationDetailsSections } = await import(
-        '../hooks/useResignationDetailsConfig'
+        '../config/detail.config'
       );
 
       const mockDetails = {
@@ -119,7 +119,7 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
 
     it('unhides payment in lieu amount when notice_period_type is payment_in_lieu', async () => {
       const { buildResignationDetailsSections } = await import(
-        '../hooks/useResignationDetailsConfig'
+        '../config/detail.config'
       );
 
       const mockDetails = {
@@ -378,7 +378,7 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
 
     it('maps all details sections strictly from backend response without fallbacks', async () => {
       const { buildResignationDetailsSections } = await import(
-        '../hooks/useResignationDetailsConfig'
+        '../config/detail.config'
       );
 
       const sections = buildResignationDetailsSections(realPayload);
@@ -435,7 +435,7 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
     });
 
     it('editResignationSchema permits updating without employee ID requirement', async () => {
-      const { editResignationSchema } = await import('../schemas/resignationSchema');
+      const { editResignationSchema } = await import('../config/form.config');
       const validEditPayload = {
         resignation_reason: 'family_reasons',
         notice_period_type: '3',
@@ -448,7 +448,7 @@ describe('Employee Resignation Management Module (Refactored Pilot)', () => {
 
     it('universal zodResolver gracefully returns nested errors for Zod v4 without throwing', async () => {
       const { zodResolver } = await import('@/utils/zodResolver');
-      const { resignationSchema } = await import('../schemas/resignationSchema');
+      const { resignationSchema } = await import('../config/form.config');
 
       const resolver = zodResolver(resignationSchema);
       const res = await resolver({ employee: '' });
