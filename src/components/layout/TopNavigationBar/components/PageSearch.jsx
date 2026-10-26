@@ -2563,7 +2563,7 @@ const PageSearch = () => {
             </span>
           </div>
           <div className="search-count text-muted fs-12">
-            {query.trim() ? `${searchResults.length} page${searchResults.length === 1 ? '' : 's'}` : `${searchablePages.length} pages indexed`}
+            {query.trim() ? `${searchResults.length} ${searchResults.length === 1 ? 'result' : 'results'}` : null}
           </div>
         </div>
       </Modal>

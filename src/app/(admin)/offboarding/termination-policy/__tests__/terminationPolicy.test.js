@@ -5,7 +5,7 @@ import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 
 import { TERMINATION_POLICY_CONFIG } from '../config/module.config';
 import { terminationPolicyApi } from '../utils/terminationPolicyApi';
-import { terminationPolicySchema, editTerminationPolicySchema } from '../schemas/terminationPolicySchema';
+import { terminationPolicySchema, editTerminationPolicySchema } from '../config/form.config';
 
 describe('Termination Policy Module (Refactored)', () => {
   // 1. Generalized Config Contract Test
@@ -73,7 +73,7 @@ describe('Termination Policy Module (Refactored)', () => {
   describe('Termination Policy Details Sections Config', () => {
     it('returns the 2 standard policy details sections', async () => {
       const { buildTerminationPolicyDetailsSections } = await import(
-        '../hooks/useTerminationPolicyDetailsConfig'
+        '../config/detail.config'
       );
 
       const mockDetails = {
@@ -247,7 +247,7 @@ describe('Termination Policy Module (Refactored)', () => {
       );
       const { columns, actions } = buildTerminationPolicyTableConfig();
 
-      expect(actions).toEqual(['view', 'edit', 'history', 'delete']);
+      expect(actions).toEqual(['view', 'history']);
 
       const columnKeys = columns.map((c) => c.key);
       expect(columnKeys).toContain('notice_period_name');

@@ -5,7 +5,6 @@ import { TERMINATION_POLICY_CONFIG } from './config/module.config';
 import { terminationPolicyApi } from './utils/terminationPolicyApi';
 import { useTerminationPolicyTableConfig } from './hooks/useTerminationPolicyTableConfig';
 import CreateTerminationPolicyModal from './modals/CreateTerminationPolicyModal';
-import EditTerminationPolicyModal from './modals/EditTerminationPolicyModal';
 
 /**
  * Termination Policy List Page
@@ -15,34 +14,18 @@ import EditTerminationPolicyModal from './modals/EditTerminationPolicyModal';
  * - Decoupled action toolbar with Create & Model History
  * - Dedicated collapsible CrudFilterPanel with company dropdown and filters
  * - SmartTableSection with listActions from module.config.js
- * - Integrated CreateModal and EditModal
+ * - Integrated CreateModal (EditModal handled on dedicated [id] details page)
  */
 export default function TerminationPolicyPage() {
-  const crud = useCrudList(TERMINATION_POLICY_CONFIG, terminationPolicyApi, {
-    recordLabel: (row) => row?.notice_period_name || 'Termination Policy',
-  });
-
-  const { columns } = useTerminationPolicyTableConfig();
+  const crud = useCrudList(TERMINATION_POLICY_CONFIG, terminationPolicyApi);
+  const { columns } = useTerminationPolicyTableConfig({ basePath: TERMINATION_POLICY_CONFIG.basePath });
 
   return (
     <CrudListPage
-      config={TERMINATION_POLICY_CONFIG}
       crud={crud}
       columns={columns}
-      CreateModal={(modalProps) => (
-        <CreateTerminationPolicyModal
-          {...modalProps}
-          companyId={crud.company}
-          onSuccess={crud.refetch}
-        />
-      )}
-      EditModal={(modalProps) => (
-        <EditTerminationPolicyModal
-          {...modalProps}
-          onSuccess={crud.refetch}
-        />
-      )}
-      emptyText="No termination policies found for the selected company."
+      CreateModal={CreateTerminationPolicyModal}
     />
   );
 }
+

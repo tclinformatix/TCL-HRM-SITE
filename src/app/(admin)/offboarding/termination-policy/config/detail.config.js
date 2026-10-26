@@ -9,7 +9,7 @@ const { EDIT, DELETE, HISTORY } = DETAILS_ACTIONS;
  * @returns {Array} List of section configurations
  */
 export const buildTerminationPolicyDetailsSections = (details = {}) => {
-  const count = Number(details?.termination_count) || 0;
+  const count = details?.termination_count;
 
   return [
     // 1. Policy Specifications
@@ -21,26 +21,26 @@ export const buildTerminationPolicyDetailsSections = (details = {}) => {
       fields: [
         {
           label: 'Policy Name',
-          value: details?.notice_period_name || '—',
+          value: details?.notice_period_name,
         },
         {
           label: 'Notice Duration',
           value:
             details?.notice_period_days !== undefined && details?.notice_period_days !== null
               ? `${details.notice_period_days} Calendar Days`
-              : '—',
+              : null,
           type: 'code',
         },
         {
           label: 'Associated Company',
-          value: details?.company_name || '—',
+          value: details?.company_name,
         },
         {
           label: 'Usage in Offboarding',
           value:
-            count > 0
+            count !== undefined && count !== null
               ? `Applied to ${count} termination ${count === 1 ? 'record' : 'records'}`
-              : 'Not currently assigned to any termination record',
+              : null,
           type: 'badge',
           badgeBg: count > 0 ? 'info' : 'secondary',
         },
@@ -85,7 +85,7 @@ export const TERMINATION_POLICY_DETAIL_CONFIG = {
   actions: [EDIT, DELETE, HISTORY],
 
   // Direct Title resolver
-  title: (record) => record?.notice_period_name || 'Termination Policy',
+  title: (record) => record?.notice_period_name,
 
   // Direct Subtitle resolver
   subtitle: (record) => {
@@ -104,3 +104,4 @@ export const TERMINATION_POLICY_DETAIL_CONFIG = {
 
 export const detailConfig = TERMINATION_POLICY_DETAIL_CONFIG;
 export default TERMINATION_POLICY_DETAIL_CONFIG;
+

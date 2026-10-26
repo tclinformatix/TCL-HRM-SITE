@@ -5,7 +5,7 @@ import { TERMINATION_POLICY_CONFIG } from '../config/module.config';
 /**
  * Pure builder function for Termination Policy list table configuration.
  */
-export const buildTerminationPolicyTableConfig = () => {
+export const buildTerminationPolicyTableConfig = ({ basePath = TERMINATION_POLICY_CONFIG.basePath } = {}) => {
   const columns = [
     {
       key: 'notice_period_name',
@@ -15,12 +15,12 @@ export const buildTerminationPolicyTableConfig = () => {
       className: 'text-start',
       render: (val, row) => (
         <TableLink
-          basePath={TERMINATION_POLICY_CONFIG.basePath}
+          basePath={basePath}
           id={row?.id}
           variant="dark"
           className="fs-13 fw-semibold"
         >
-          {val || row?.name || '—'}
+          {val}
         </TableLink>
       ),
     },
@@ -29,12 +29,13 @@ export const buildTerminationPolicyTableConfig = () => {
       label: 'Notice Period',
       headerClassName: 'text-center',
       className: 'text-center',
-      render: (val) => (
-        <span className="badge bg-light text-primary border font-monospace fs-12 px-2 py-1">
-          <IconifyIcon icon="solar:clock-circle-bold-duotone" className="me-1 fs-13 align-middle" />
-          {val !== null && val !== undefined ? `${val} Days` : '—'}
-        </span>
-      ),
+      render: (val) =>
+        val != null ? (
+          <AppBadge variant="light" size="sm" className="border text-primary font-monospace px-2 py-1 fs-12">
+            <IconifyIcon icon="solar:clock-circle-bold-duotone" className="me-1 fs-13 align-middle" />
+            {val} Days
+          </AppBadge>
+        ) : null,
     },
     {
       key: 'termination_count',
@@ -42,7 +43,8 @@ export const buildTerminationPolicyTableConfig = () => {
       headerClassName: 'text-center',
       className: 'text-center',
       render: (val) => {
-        const count = Number(val) || 0;
+        if (val == null) return null;
+        const count = Number(val);
         return (
           <AppBadge
             variant={count > 0 ? 'info' : 'secondary'}
@@ -63,15 +65,16 @@ export const buildTerminationPolicyTableConfig = () => {
       label: 'Description',
       headerClassName: 'text-start',
       className: 'text-start',
-      render: (val) => (
-        <span
-          className="text-muted fs-12 text-truncate d-inline-block"
-          style={{ maxWidth: '280px' }}
-          title={val || ''}
-        >
-          {val || '—'}
-        </span>
-      ),
+      render: (val) =>
+        val ? (
+          <span
+            className="text-muted fs-12 text-truncate d-inline-block"
+            style={{ maxWidth: '280px' }}
+            title={val}
+          >
+            {val}
+          </span>
+        ) : null,
     },
   ];
 
@@ -83,8 +86,9 @@ export const buildTerminationPolicyTableConfig = () => {
 /**
  * Table configuration hook for Termination Policy list view.
  */
-export const useTerminationPolicyTableConfig = () => {
-  return useMemo(() => buildTerminationPolicyTableConfig(), []);
+export const useTerminationPolicyTableConfig = ({ basePath = TERMINATION_POLICY_CONFIG.basePath } = {}) => {
+  return useMemo(() => buildTerminationPolicyTableConfig({ basePath }), [basePath]);
 };
 
 export default useTerminationPolicyTableConfig;
+

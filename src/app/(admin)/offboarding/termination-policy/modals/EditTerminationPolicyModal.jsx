@@ -9,14 +9,14 @@ import {
   CrudModal,
   zodResolver,
   applyServerErrors,
-  RHFDropdown,
+  RHFCompanyField,
   RHFTextInput,
   RHFNumberInput,
   RHFTextarea,
   showToast,
 } from '@/core';
 import { terminationPolicyApi } from '../utils/terminationPolicyApi';
-import { editTerminationPolicySchema } from '../schemas/terminationPolicySchema';
+import { editTerminationPolicySchema } from '../config/form.config';
 import { TERMINATION_POLICY_CONFIG } from '../config/module.config';
 
 export default function EditTerminationPolicyModal({
@@ -69,7 +69,13 @@ export default function EditTerminationPolicyModal({
     onError: (err) => {
       const fieldErrorsApplied = applyServerErrors(err, setError);
       if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to update termination policy.', 'danger');
+        const errorMsg =
+          err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          err?.response?.data?.msg ||
+          err?.message ||
+          'Failed to update termination policy.';
+        showToast(errorMsg, 'danger');
       }
     },
   });
@@ -88,7 +94,13 @@ export default function EditTerminationPolicyModal({
       } catch (err) {
         const fieldErrorsApplied = applyServerErrors(err, setError);
         if (!fieldErrorsApplied) {
-          showToast(err.message || 'Failed to update termination policy.', 'danger');
+          const errorMsg =
+            err?.response?.data?.detail ||
+            err?.response?.data?.message ||
+            err?.response?.data?.msg ||
+            err?.message ||
+            'Failed to update termination policy.';
+          showToast(errorMsg, 'danger');
         }
       }
     } else {
@@ -114,15 +126,11 @@ export default function EditTerminationPolicyModal({
     >
       <Row className="g-3">
         {/* Company Selector */}
-        <Col xs={12}>
-          <RHFDropdown
-            name="company"
-            type="company"
-            label="Company"
-            disabled
-            required
-          />
-        </Col>
+        <RHFCompanyField
+          name="company"
+          isEdit={true}
+          record={record}
+        />
 
         {/* Notice Period Name */}
         <Col xs={12}>
@@ -159,3 +167,4 @@ export default function EditTerminationPolicyModal({
     </CrudModal>
   );
 }
+

@@ -4,6 +4,7 @@ import { CrudDetailsPage } from '@/core';
 import { TERMINATION_POLICY_CONFIG } from '../config/module.config';
 import { terminationPolicyApi } from '../utils/terminationPolicyApi';
 import { TERMINATION_POLICY_DETAIL_CONFIG } from '../config/detail.config';
+import { terminationPolicyFormConfig } from '../config/form.config';
 import EditTerminationPolicyModal from '../modals/EditTerminationPolicyModal';
 
 /**
@@ -22,7 +23,9 @@ export default function TerminationPolicyDetailsPage() {
       config={TERMINATION_POLICY_CONFIG}
       api={terminationPolicyApi}
       detailConfig={TERMINATION_POLICY_DETAIL_CONFIG}
+      formConfig={terminationPolicyFormConfig}
       EditModal={EditTerminationPolicyModal}
     />
   );
 }
+
