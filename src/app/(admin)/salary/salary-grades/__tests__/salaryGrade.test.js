@@ -6,8 +6,8 @@ import { http } from '@/utils/httpClient';
 
 import { SALARY_GRADE_CONFIG } from '../config/module.config';
 import { salaryGradeApi } from '../utils/salaryGradeApi';
-import { salaryGradeSchema, editSalaryGradeSchema } from '../schemas/salaryGradeSchema';
-import { buildSalaryGradeDetailsSections } from '../hooks/useSalaryGradeDetailsConfig';
+import { salaryGradeSchema, editSalaryGradeSchema } from '../config/form.config';
+import { buildSalaryGradeDetailsSections, salaryGradeDetailConfig } from '../config/detail.config';
 
 describe('Salary Grade Module (Core Architecture)', () => {
   beforeEach(() => {
@@ -178,6 +178,20 @@ describe('Salary Grade Module (Core Architecture)', () => {
 
     it('returns empty array when details is null', () => {
       expect(buildSalaryGradeDetailsSections(null)).toEqual([]);
+    });
+
+    it('declares valid salaryGradeDetailConfig getters', () => {
+      const mockRecord = {
+        grade_name: 'Grade B',
+        grade_code: 'GRD-002',
+        is_active: true,
+        min_salary: 30000,
+        max_salary: 50000,
+      };
+      expect(salaryGradeDetailConfig.title(mockRecord)).toBe('Grade B');
+      expect(salaryGradeDetailConfig.subtitle(mockRecord)).toBe('Grade Code: GRD-002');
+      expect(salaryGradeDetailConfig.status(mockRecord)).toBe('active');
+      expect(salaryGradeDetailConfig.stats).toHaveLength(3);
     });
   });
 });

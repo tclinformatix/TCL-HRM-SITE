@@ -13,7 +13,7 @@ export function useSalaryGradeTableConfig() {
         copyable: true,
         render: (val, row) => (
           <span className="text-muted fs-12 font-monospace fw-medium">
-            {val || row?.grade_code || '—'}
+            {row?.grade_code}
           </span>
         ),
       },
@@ -22,9 +22,9 @@ export function useSalaryGradeTableConfig() {
         label: 'Grade Name',
         headerClassName: 'text-start',
         className: 'text-start',
-        render: (_, row) => (
+        render: (val, row) => (
           <span className="fw-semibold text-dark fs-13">
-            {row?.grade_name || '—'}
+            {row?.grade_name}
           </span>
         ),
       },
@@ -34,16 +34,13 @@ export function useSalaryGradeTableConfig() {
         align: 'end',
         headerClassName: 'text-end',
         className: 'text-end',
-        render: (val, row) => {
-          const amount = val ?? row?.min_salary;
-          return (
-            <span className="text-dark fs-13 font-monospace fw-medium">
-              {amount !== null && amount !== undefined && amount !== ''
-                ? formatCurrency(amount)
-                : '—'}
-            </span>
-          );
-        },
+        render: (val, row) => (
+          <span className="text-dark fs-13 font-monospace fw-medium">
+            {row?.min_salary !== null && row?.min_salary !== undefined
+              ? formatCurrency(row.min_salary)
+              : null}
+          </span>
+        ),
       },
       {
         key: 'max_salary',
@@ -51,16 +48,13 @@ export function useSalaryGradeTableConfig() {
         align: 'end',
         headerClassName: 'text-end',
         className: 'text-end',
-        render: (val, row) => {
-          const amount = val ?? row?.max_salary;
-          return (
-            <span className="text-dark fs-13 font-monospace fw-medium">
-              {amount !== null && amount !== undefined && amount !== ''
-                ? formatCurrency(amount)
-                : '—'}
-            </span>
-          );
-        },
+        render: (val, row) => (
+          <span className="text-dark fs-13 font-monospace fw-medium">
+            {row?.max_salary !== null && row?.max_salary !== undefined
+              ? formatCurrency(row.max_salary)
+              : null}
+          </span>
+        ),
       },
       {
         key: 'is_active',
@@ -68,10 +62,9 @@ export function useSalaryGradeTableConfig() {
         align: 'center',
         headerClassName: 'text-center',
         className: 'text-center',
-        render: (val, row) => {
-          const isActive = val !== undefined ? val : row?.is_active;
-          return <StatusBadge value={isActive ? 'active' : 'inactive'} />;
-        },
+        render: (val, row) => (
+          <StatusBadge value={row?.is_active ? 'active' : 'inactive'} />
+        ),
       },
     ],
     []

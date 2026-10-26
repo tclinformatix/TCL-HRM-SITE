@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { AppModal, StatusBadge, DetailsGrid } from '@/core';
-import { buildSalaryGradeDetailsSections } from '../hooks/useSalaryGradeDetailsConfig';
+import { buildSalaryGradeDetailsSections } from '../config/detail.config';
 
 export default function SalaryGradeDetailsModal({
   show,
@@ -19,7 +19,7 @@ export default function SalaryGradeDetailsModal({
       onHide={onHide}
       title={
         <div className="d-flex align-items-center gap-2">
-          <span>{`Salary Grade: ${record.grade_name || 'Details'}`}</span>
+          <span>{record?.grade_name ? `Salary Grade: ${record.grade_name}` : 'Salary Grade Details'}</span>
           <StatusBadge value={record.is_active ? 'active' : 'inactive'} />
         </div>
       }

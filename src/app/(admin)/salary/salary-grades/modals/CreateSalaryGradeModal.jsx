@@ -3,22 +3,22 @@
 import React, { useMemo, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
-  RHFDropdown,
+  RHFCompanyField,
   RHFTextInput,
   RHFCurrencyInput,
   RHFTextarea,
   RHFSwitch,
   showToast,
+  zodResolver,
+  applyServerErrors,
 } from '@/core';
 import { salaryGradeApi } from '../utils/salaryGradeApi';
-import { salaryGradeSchema } from '../schemas/salaryGradeSchema';
+import { salaryGradeSchema } from '../config/form.config';
 import { SALARY_GRADE_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
 
 export default function CreateSalaryGradeModal({
   show,
@@ -47,8 +47,7 @@ export default function CreateSalaryGradeModal({
     defaultValues,
   });
 
-  const { reset, setError, setValue, watch } = form;
-  const currentCompany = watch('company');
+  const { reset, setError } = form;
 
   useEffect(() => {
     if (show) {
@@ -68,7 +67,13 @@ export default function CreateSalaryGradeModal({
     onError: (err) => {
       const fieldErrorsApplied = applyServerErrors(err, setError);
       if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to create salary grade.', 'danger');
+        const errorMsg =
+          err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          err?.response?.data?.msg ||
+          err?.message ||
+          'Failed to create salary grade.';
+        showToast(errorMsg, 'danger');
       }
     },
   });
@@ -103,16 +108,13 @@ export default function CreateSalaryGradeModal({
       submitLabel="Create Salary Grade"
     >
       <Row className="g-3">
-        {/* Company Dropdown (autonomously loaded via registry) */}
-        <Col md={12}>
-          <RHFDropdown
-            name="company"
-            type="company"
-            label="Company"
-            placeholder="Select Company"
-            required
-          />
-        </Col>
+        {/* Company Field (autonomously handled via RHFCompanyField) */}
+        <RHFCompanyField
+          name="company"
+          label="Company"
+          utilsApi={salaryGradeApi.getUtils}
+          required
+        />
 
         {/* Grade Name */}
         <Col md={12}>

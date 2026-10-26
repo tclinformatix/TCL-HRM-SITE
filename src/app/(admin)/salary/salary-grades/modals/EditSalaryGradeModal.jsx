@@ -3,21 +3,22 @@
 import React, { useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
+  RHFCompanyField,
   RHFTextInput,
   RHFCurrencyInput,
   RHFTextarea,
   RHFSwitch,
   showToast,
+  zodResolver,
+  applyServerErrors,
 } from '@/core';
 import { salaryGradeApi } from '../utils/salaryGradeApi';
-import { editSalaryGradeSchema } from '../schemas/salaryGradeSchema';
+import { editSalaryGradeSchema } from '../config/form.config';
 import { SALARY_GRADE_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
 
 export default function EditSalaryGradeModal({
   show,
@@ -66,7 +67,13 @@ export default function EditSalaryGradeModal({
     onError: (err) => {
       const fieldErrorsApplied = applyServerErrors(err, setError);
       if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to update salary grade.', 'danger');
+        const errorMsg =
+          err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          err?.response?.data?.msg ||
+          err?.message ||
+          'Failed to update salary grade.';
+        showToast(errorMsg, 'danger');
       }
     },
   });
@@ -95,7 +102,7 @@ export default function EditSalaryGradeModal({
     <CrudModal
       show={show}
       onHide={onHide}
-      title={record ? `Edit Salary Grade: ${record.grade_name}` : 'Edit Salary Grade'}
+      title={record?.grade_name ? `Edit Salary Grade: ${record.grade_name}` : 'Edit Salary Grade'}
       size="lg"
       form={form}
       onSubmit={handleSubmit}
@@ -103,6 +110,14 @@ export default function EditSalaryGradeModal({
       submitLabel="Save Changes"
     >
       <Row className="g-3">
+        {/* Read-only Company Context Banner */}
+        <RHFCompanyField
+          name="company"
+          record={record}
+          isEdit={true}
+          utilsApi={salaryGradeApi.getUtils}
+        />
+
         {/* Read-only Grade Code Info Banner */}
         {record?.grade_code && (
           <Col md={12}>

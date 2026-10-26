@@ -14,6 +14,7 @@ export const SALARY_GRADE_CONFIG = defineModuleConfig(
     modelName: 'Salary Grade',
     apiBasePath: '/api/service_payroll/salary-grades',
     hasDetailsPage: false,
+    recordLabel: 'grade_name',
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, EDIT, CLONE, HISTORY, DELETE],
     filterKeys: ['is_active'],
@@ -22,6 +23,7 @@ export const SALARY_GRADE_CONFIG = defineModuleConfig(
       param: 'search',
       placeholder: 'Search by grade name or grade code...',
     },
+    emptyText: 'No salary grades found.',
   }
 );
 

@@ -25,13 +25,21 @@ export default function CloneSalaryGradeModal({
         data?.detail ||
         data?.message ||
         data?.msg ||
-        `Salary grade "${record?.grade_name || ''}" cloned successfully.`;
+        (record?.grade_name
+          ? `Salary grade "${record.grade_name}" cloned successfully.`
+          : 'Salary grade cloned successfully.');
       showToast(toastMsg, 'success');
       onHide();
       onSuccess?.(data);
     },
     onError: (err) => {
-      showToast(err.message || 'Failed to clone salary grade.', 'danger');
+      const errorMsg =
+        err?.response?.data?.detail ||
+        err?.response?.data?.message ||
+        err?.response?.data?.msg ||
+        err?.message ||
+        'Failed to clone salary grade.';
+      showToast(errorMsg, 'danger');
     },
   });
 
@@ -85,22 +93,25 @@ export default function CloneSalaryGradeModal({
               Grade Name:
             </Col>
             <Col xs={8} className="fw-semibold text-dark">
-              {record.grade_name || '—'}
+              {record.grade_name}
             </Col>
 
-            <Col xs={4} className="text-muted">
-              Grade Code:
-            </Col>
-            <Col xs={8} className="font-monospace fw-medium text-dark">
-              {record.grade_code || '—'}
-            </Col>
+            {record.grade_code && (
+              <>
+                <Col xs={4} className="text-muted">
+                  Grade Code:
+                </Col>
+                <Col xs={8} className="font-monospace fw-medium text-dark">
+                  {record.grade_code}
+                </Col>
+              </>
+            )}
 
             <Col xs={4} className="text-muted">
               Salary Range:
             </Col>
             <Col xs={8} className="font-monospace text-dark">
-              {record.min_salary ? formatCurrency(record.min_salary) : '0'} –{' '}
-              {record.max_salary ? formatCurrency(record.max_salary) : '0'}
+              {formatCurrency(record.min_salary)} – {formatCurrency(record.max_salary)}
             </Col>
           </Row>
         </div>
