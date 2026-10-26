@@ -14,6 +14,7 @@ export const SALARY_DEDUCTION_CONFIG = defineModuleConfig(
     modelName: 'Salary Deduction Type',
     apiBasePath: '/api/service_payroll/deduction-types',
     hasDetailsPage: false,
+    recordLabel: 'deduction_name',
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, EDIT, HISTORY, DELETE],
     filterKeys: ['category', 'calculation_type', 'is_mandatory', 'is_active'],
@@ -22,6 +23,7 @@ export const SALARY_DEDUCTION_CONFIG = defineModuleConfig(
       param: 'search',
       placeholder: 'Search by deduction name or code...',
     },
+    emptyText: 'No salary deduction types found.',
   }
 );
 

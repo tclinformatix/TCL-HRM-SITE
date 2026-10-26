@@ -33,32 +33,20 @@ export default function SalaryDeductionTypesPage() {
     detailsModal.show();
   };
 
-  const { columns, actions } = useSalaryDeductionTableConfig();
+  const { columns } = useSalaryDeductionTableConfig();
 
   return (
     <CrudListPage
       config={SALARY_DEDUCTION_CONFIG}
       crud={crud}
       columns={columns}
-      actions={actions}
       isNavigation={false}
       onView={handleOpenDetails}
       onRowClick={handleOpenDetails}
       titleIcon="solar:card-recive-broken"
       emptyText="No salary deduction types found."
-      CreateModal={(modalProps) => (
-        <CreateSalaryDeductionModal
-          {...modalProps}
-          companyId={crud.company}
-          onSuccess={crud.refetch}
-        />
-      )}
-      EditModal={(modalProps) => (
-        <EditSalaryDeductionModal
-          {...modalProps}
-          onSuccess={crud.refetch}
-        />
-      )}
+      CreateModal={CreateSalaryDeductionModal}
+      EditModal={EditSalaryDeductionModal}
     >
       {/* Declarative Quick-View Details Modal */}
       <SalaryDeductionDetailsModal

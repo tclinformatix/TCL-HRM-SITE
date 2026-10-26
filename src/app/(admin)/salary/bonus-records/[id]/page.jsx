@@ -9,7 +9,7 @@ import { bonusRecordsApi } from '../utils/bonusRecordsApi';
 import {
   buildBonusRecordDetailsSections,
   BONUS_RECORD_DETAILS_ACTIONS,
-} from '../hooks/useBonusRecordDetailsConfig';
+} from '../config/detail.config';
 import BonusRecordKpiCards from '../components/BonusRecordKpiCards';
 import EditBonusRecordModal from '../modals/EditBonusRecordModal';
 

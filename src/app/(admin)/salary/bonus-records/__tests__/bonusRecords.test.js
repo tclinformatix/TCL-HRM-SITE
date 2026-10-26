@@ -6,8 +6,8 @@ import { http } from '@/utils/httpClient';
 
 import { BONUS_RECORD_CONFIG } from '../config/module.config';
 import { bonusRecordsApi } from '../utils/bonusRecordsApi';
-import { bonusRecordSchema, editBonusRecordSchema } from '../schemas/bonusRecordSchema';
-import { buildBonusRecordDetailsSections } from '../hooks/useBonusRecordDetailsConfig';
+import { bonusRecordSchema, editBonusRecordSchema } from '../config/form.config';
+import { buildBonusRecordDetailsSections } from '../config/detail.config';
 
 describe('Bonus Records Module (Refactored Core Architecture)', () => {
   beforeEach(() => {

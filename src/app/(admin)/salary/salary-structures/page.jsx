@@ -102,14 +102,13 @@ export default function SalaryStructuresPage() {
   };
 
   // Table Configuration Hook
-  const { columns, actions } = useSalaryStructureTableConfig({ basePath: SALARY_STRUCTURE_CONFIG.basePath });
+  const { columns } = useSalaryStructureTableConfig({ basePath: SALARY_STRUCTURE_CONFIG.basePath });
 
   return (
     <CrudListPage
       config={SALARY_STRUCTURE_CONFIG}
       crud={crud}
       columns={columns}
-      actions={actions}
       onClone={handleCloneClick}
       preActions={
         <AnalyticsButton

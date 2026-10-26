@@ -124,9 +124,8 @@ export const buildSalaryStructureTableColumns = ({ basePath = SALARY_STRUCTURE_C
  */
 export const useSalaryStructureTableConfig = ({ basePath = SALARY_STRUCTURE_CONFIG.basePath } = {}) => {
   const columns = useMemo(() => buildSalaryStructureTableColumns({ basePath }), [basePath]);
-  const actions = SALARY_STRUCTURE_CONFIG.listActions;
 
-  return { columns, actions };
+  return { columns };
 };
 
 export default useSalaryStructureTableConfig;

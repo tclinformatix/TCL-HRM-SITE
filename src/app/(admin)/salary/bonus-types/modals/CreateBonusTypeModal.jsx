@@ -3,43 +3,30 @@
 import React, { useMemo, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDropdown,
   RHFTextInput,
   RHFCurrencyInput,
   RHFPercentInput,
   RHFTextarea,
   RHFSwitch,
-  showToast,
-  applyServerErrors,
   zodResolver,
 } from '@/core';
 import { bonusTypesApi } from '../utils/bonusTypesApi';
-import { bonusTypeSchema } from '../schemas/bonusTypeSchema';
-import { BONUS_TYPES_CONFIG } from '../config/module.config';
-
-const CALCULATION_TYPES = [
-  { value: 'FIXED', label: 'Fixed Amount' },
-  { value: 'PERCENTAGE', label: 'Percentage of Salary' },
-  { value: 'PERFORMANCE', label: 'Performance Based' },
-];
+import { bonusTypeSchema, CALCULATION_TYPES } from '../config/form.config';
 
 export default function CreateBonusTypeModal({
   show,
   onHide,
-  companyId,
-  onSubmit: parentOnSubmit,
-  submitting: parentSubmitting = false,
-  onSuccess,
+  onSubmit,
+  submitting = false,
 }) {
-  const queryClient = useQueryClient();
-
   const defaultValues = useMemo(
     () => ({
-      company: companyId ? String(companyId) : '',
+      company: '',
       bonus_name: '',
       calculation_type: 'FIXED',
       default_amount: '',
@@ -49,7 +36,7 @@ export default function CreateBonusTypeModal({
       is_active: true,
       description: '',
     }),
-    [companyId]
+    []
   );
 
   const form = useForm({
@@ -57,7 +44,7 @@ export default function CreateBonusTypeModal({
     defaultValues,
   });
 
-  const { reset, setError, watch } = form;
+  const { reset, watch } = form;
   const watchedCalcType = watch('calculation_type');
 
   useEffect(() => {
@@ -65,23 +52,6 @@ export default function CreateBonusTypeModal({
       reset(defaultValues);
     }
   }, [show, reset, defaultValues]);
-
-  const mutation = useMutation({
-    mutationFn: (values) => bonusTypesApi.create(values),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [BONUS_TYPES_CONFIG.queryKey] });
-      const toastMsg = data?.detail || data?.message || data?.msg || 'Bonus type created successfully.';
-      showToast(toastMsg, 'success');
-      onHide();
-      onSuccess?.(data);
-    },
-    onError: (err) => {
-      const fieldErrorsApplied = applyServerErrors(err, setError);
-      if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to create bonus type.', 'danger');
-      }
-    },
-  });
 
   const handleSubmit = (values) => {
     const calcType = values.calculation_type || 'FIXED';
@@ -110,14 +80,9 @@ export default function CreateBonusTypeModal({
       description: values.description ? values.description.trim() : '',
     };
 
-    if (typeof parentOnSubmit === 'function') {
-      parentOnSubmit(payload);
-    } else {
-      mutation.mutate(payload);
-    }
+    onSubmit?.(payload);
   };
 
-  const isSubmitting = mutation.isPending || parentSubmitting;
   const isFixed = watchedCalcType === 'FIXED';
   const isPercentage = watchedCalcType === 'PERCENTAGE';
   const isPerformance = watchedCalcType === 'PERFORMANCE';
@@ -131,20 +96,17 @@ export default function CreateBonusTypeModal({
       size="lg"
       form={form}
       onSubmit={handleSubmit}
-      submitting={isSubmitting}
+      submitting={submitting}
       submitLabel="Create Bonus Type"
     >
       <Row className="g-3">
-        {/* Company Dropdown (autonomously loaded via registry) */}
-        <Col md={12}>
-          <RHFDropdown
-            name="company"
-            type="company"
-            label="Company"
-            placeholder="Select Company"
-            required
-          />
-        </Col>
+        {/* Company Dropdown (autonomously loaded via RHFCompanyField) */}
+        <RHFCompanyField
+          name="company"
+          label="Company"
+          utilsApi={bonusTypesApi.getUtils}
+          required
+        />
 
         <Col md={12}>
           <RHFTextInput

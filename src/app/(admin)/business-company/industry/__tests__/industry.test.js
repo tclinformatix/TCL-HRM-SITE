@@ -6,8 +6,8 @@ import { http } from '@/utils/httpClient';
 
 import { INDUSTRY_CONFIG } from '../config/module.config';
 import { industryApi } from '../utils/industryApi';
-import { industrySchema, editIndustrySchema } from '../schemas/industrySchema';
-import { buildIndustryDetailsSections } from '../hooks/useIndustryDetailsConfig';
+import { industrySchema, editIndustrySchema } from '../config/form.config';
+import { buildIndustryDetailsSections, industryDetailConfig } from '../config/detail.config';
 
 describe('Industry Module (Refactored Core Architecture)', () => {
   beforeEach(() => {
@@ -206,6 +206,17 @@ describe('Industry Module (Refactored Core Architecture)', () => {
 
     it('returns empty array when details is null', () => {
       expect(buildIndustryDetailsSections(null)).toEqual([]);
+    });
+
+    it('declares valid industryDetailConfig getters', () => {
+      const mockRecord = {
+        name: 'Construction',
+        industry_type: 'CIVIL',
+        industry_type_display: 'Civil Engineering',
+      };
+      expect(industryDetailConfig.title(mockRecord)).toBe('Construction');
+      expect(industryDetailConfig.subtitle(mockRecord)).toBe('Civil Engineering');
+      expect(industryDetailConfig.stats).toHaveLength(1);
     });
   });
 });

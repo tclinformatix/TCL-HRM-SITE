@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { MESS_FOODING_CONFIG } from '../config/module.config';
 
 /**
  * Builds table configuration for Mess Fooding Config list view.
@@ -36,10 +35,7 @@ export const buildMessFoodingTableConfig = () => {
     },
   ];
 
-  // Sourced directly from module.config.js single source of truth
-  const actions = MESS_FOODING_CONFIG.listActions;
-
-  return { columns, actions };
+  return { columns };
 };
 
 /**

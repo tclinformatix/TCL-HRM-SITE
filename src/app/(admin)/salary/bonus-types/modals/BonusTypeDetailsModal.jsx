@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { AppModal, StatusBadge, DetailsGrid } from '@/core';
-import { buildBonusTypeDetailsSections } from '../hooks/useBonusTypeDetailsConfig';
+import { buildBonusTypeDetailsSections } from '../config/detail.config';
 
 export default function BonusTypeDetailsModal({
   show,

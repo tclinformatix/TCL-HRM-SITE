@@ -22,28 +22,16 @@ export default function MessFoodingConfigPage() {
     recordLabel: (row) => row?.location_name || 'Mess Fooding Configuration',
   });
 
-  const { columns, actions } = useMessFoodingTableConfig();
+  const { columns } = useMessFoodingTableConfig();
 
   return (
     <CrudListPage
       config={MESS_FOODING_CONFIG}
       crud={crud}
       columns={columns}
-      actions={actions}
       titleIcon="solar:tuning-square-2-broken"
-      CreateModal={(modalProps) => (
-        <CreateMessFoodingModal
-          {...modalProps}
-          companyId={crud.company}
-          onSuccess={crud.refetch}
-        />
-      )}
-      EditModal={(modalProps) => (
-        <EditMessFoodingModal
-          {...modalProps}
-          onSuccess={crud.refetch}
-        />
-      )}
+      CreateModal={CreateMessFoodingModal}
+      EditModal={EditMessFoodingModal}
       emptyText="No mess fooding records found for the selected company."
     />
   );

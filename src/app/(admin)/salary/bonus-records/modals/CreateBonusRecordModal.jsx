@@ -3,38 +3,31 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDropdown,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFTextarea,
-  showToast,
-  applyServerErrors,
   zodResolver,
 } from '@/core';
-import { bonusRecordsApi } from '../utils/bonusRecordsApi';
-import { bonusRecordSchema } from '../schemas/bonusRecordSchema';
-import { BONUS_RECORD_CONFIG } from '../config/module.config';
+import { bonusRecordSchema } from '../config/form.config';
 import BonusBreakdownCard from '../components/BonusBreakdownCard';
 
 export default function CreateBonusRecordModal({
   show,
   onHide,
-  companyId,
-  onSubmit: parentOnSubmit,
-  submitting: parentSubmitting = false,
-  onSuccess,
+  onSubmit,
+  submitting = false,
 }) {
-  const queryClient = useQueryClient();
   const [breakdown, setBreakdown] = useState(null);
   const [calculatingAmount, setCalculatingAmount] = useState(false);
 
   const defaultValues = useMemo(
     () => ({
-      company: companyId ? String(companyId) : '',
+      company: '',
       employee: '',
       bonus_type: '',
       pay_period: '',
@@ -42,7 +35,7 @@ export default function CreateBonusRecordModal({
       bonus_date: new Date().toISOString().split('T')[0],
       remarks: '',
     }),
-    [companyId]
+    []
   );
 
   const form = useForm({
@@ -50,7 +43,7 @@ export default function CreateBonusRecordModal({
     defaultValues,
   });
 
-  const { reset, setError, setValue, watch } = form;
+  const { reset, setValue, watch } = form;
   const watchedCompany = watch('company');
   const watchedEmployee = watch('employee');
   const watchedBonusType = watch('bonus_type');
@@ -59,14 +52,11 @@ export default function CreateBonusRecordModal({
   // Reset form when modal opens
   useEffect(() => {
     if (show) {
-      reset({
-        ...defaultValues,
-        company: activeCompany || '',
-      });
+      reset(defaultValues);
       setBreakdown(null);
       setCalculatingAmount(false);
     }
-  }, [show, reset, defaultValues, activeCompany]);
+  }, [show, reset, defaultValues]);
 
   // Auto-calculate bonus amount when employee and bonus_type are selected
   useEffect(() => {
@@ -104,44 +94,17 @@ export default function CreateBonusRecordModal({
     };
   }, [watchedEmployee, watchedBonusType, setValue]);
 
-  // Mutation for creating record
-  const mutation = useMutation({
-    mutationFn: (values) => {
-      const payload = {
-        employee: String(values.employee || '').trim(),
-        bonus_type: Number(values.bonus_type),
-        pay_period: Number(values.pay_period),
-        bonus_amount: String(values.bonus_amount).trim(),
-        bonus_date: values.bonus_date,
-        remarks: values.remarks ? String(values.remarks).trim() : '',
-      };
-      return bonusRecordsApi.create(payload);
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [BONUS_RECORD_CONFIG.queryKey] });
-      const toastMsg =
-        data?.detail || data?.message || data?.msg || 'Bonus record created successfully.';
-      showToast(toastMsg, 'success');
-      onHide();
-      onSuccess?.(data);
-    },
-    onError: (err) => {
-      const fieldErrorsApplied = applyServerErrors(err, setError);
-      if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to create bonus record.', 'danger');
-      }
-    },
-  });
-
   const handleSubmit = (values) => {
-    if (parentOnSubmit) {
-      parentOnSubmit(values);
-    } else {
-      mutation.mutate(values);
-    }
+    const payload = {
+      employee: String(values.employee || '').trim(),
+      bonus_type: Number(values.bonus_type),
+      pay_period: Number(values.pay_period),
+      bonus_amount: String(values.bonus_amount).trim(),
+      bonus_date: values.bonus_date,
+      remarks: values.remarks ? String(values.remarks).trim() : '',
+    };
+    onSubmit?.(payload);
   };
-
-  const isSubmitting = parentSubmitting || mutation.isPending;
 
   return (
     <CrudModal
@@ -152,22 +115,19 @@ export default function CreateBonusRecordModal({
       size="lg"
       form={form}
       onSubmit={handleSubmit}
-      submitting={isSubmitting}
+      submitting={submitting}
       submitLabel="Create Record"
     >
       <Row className="g-3">
-        {/* 1. Company Selection (autonomously loaded via registry) */}
-        <Col xs={12}>
-          <RHFDropdown
-            name="company"
-            type="company"
-            label="Company"
-            placeholder="Select Company"
-            required
-            resetFieldsOnChange={['employee', 'bonus_type', 'pay_period', 'bonus_amount']}
-            onValueChange={() => setBreakdown(null)}
-          />
-        </Col>
+        {/* 1. Company Selection (autonomously loaded via RHFCompanyField) */}
+        <RHFCompanyField
+          name="company"
+          label="Company"
+          utilsApi={bonusRecordsApi.getUtils}
+          required
+          resetFieldsOnChange={['employee', 'bonus_type', 'pay_period', 'bonus_amount']}
+          onValueChange={() => setBreakdown(null)}
+        />
 
         {/* 2. Employee Dropdown */}
         <Col xs={12} md={6}>

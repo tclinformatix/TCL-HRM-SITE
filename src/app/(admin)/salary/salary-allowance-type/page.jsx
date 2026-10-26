@@ -31,13 +31,12 @@ export default function SalaryAllowancesPage() {
     detailsModal.show();
   };
 
-  const { columns, actions } = useSalaryAllowanceTableConfig();
+  const { columns } = useSalaryAllowanceTableConfig();
 
   return (
     <CrudListPage
       crud={crud}
       columns={columns}
-      actions={actions}
       isNavigation={false}
       onView={handleOpenDetails}
       onRowClick={handleOpenDetails}

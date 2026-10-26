@@ -3,31 +3,24 @@
 import React, { useMemo, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
   RHFDropdown,
   RHFTextInput,
   RHFTextarea,
-  showToast,
-  applyServerErrors,
   zodResolver,
 } from '@/core';
 import { guideAnchor } from '@/guidance/anchor';
 import { industryApi } from '../utils/industryApi';
-import { industrySchema } from '../schemas/industrySchema';
-import { INDUSTRY_CONFIG } from '../config/module.config';
+import { industrySchema } from '../config/form.config';
 
 export default function CreateIndustryModal({
   show,
   onHide,
-  onSubmit: parentOnSubmit,
-  submitting: parentSubmitting = false,
-  onSuccess,
+  onSubmit,
+  submitting = false,
 }) {
-  const queryClient = useQueryClient();
-
   const defaultValues = useMemo(
     () => ({
       name: '',
@@ -42,30 +35,13 @@ export default function CreateIndustryModal({
     defaultValues,
   });
 
-  const { reset, setError } = form;
+  const { reset } = form;
 
   useEffect(() => {
     if (show) {
       reset(defaultValues);
     }
   }, [show, reset, defaultValues]);
-
-  const mutation = useMutation({
-    mutationFn: (values) => industryApi.create(values),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [INDUSTRY_CONFIG.queryKey] });
-      const toastMsg = data?.detail || data?.message || data?.msg || 'Industry created successfully.';
-      showToast(toastMsg, 'success');
-      onHide();
-      onSuccess?.(data);
-    },
-    onError: (err) => {
-      const fieldErrorsApplied = applyServerErrors(err, setError);
-      if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to create industry.', 'danger');
-      }
-    },
-  });
 
   const handleSubmit = (values) => {
     const payload = {
@@ -74,14 +50,8 @@ export default function CreateIndustryModal({
       description: values.description ? values.description.trim() : '',
     };
 
-    if (typeof parentOnSubmit === 'function') {
-      parentOnSubmit(payload);
-    } else {
-      mutation.mutate(payload);
-    }
+    onSubmit?.(payload);
   };
-
-  const isSubmitting = mutation.isPending || parentSubmitting;
 
   return (
     <CrudModal
@@ -93,7 +63,7 @@ export default function CreateIndustryModal({
       size="md"
       form={form}
       onSubmit={handleSubmit}
-      submitting={isSubmitting}
+      submitting={submitting}
       submitLabel="Create Industry"
     >
       <Row className="g-3">

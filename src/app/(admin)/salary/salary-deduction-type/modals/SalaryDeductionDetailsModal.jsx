@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { AppModal, StatusBadge, DetailsGrid } from '@/core';
-import { buildSalaryDeductionDetailsSections } from '../hooks/useSalaryDeductionDetailsConfig';
+import { buildSalaryDeductionDetailsSections } from '../config/detail.config';
 
 export default function SalaryDeductionDetailsModal({
   show,

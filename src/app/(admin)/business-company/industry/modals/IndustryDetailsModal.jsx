@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { AppModal, DetailsGrid } from '@/core';
-import { buildIndustryDetailsSections } from '../hooks/useIndustryDetailsConfig';
+import { buildIndustryDetailsSections } from '../config/detail.config';
 
 export default function IndustryDetailsModal({
   show,

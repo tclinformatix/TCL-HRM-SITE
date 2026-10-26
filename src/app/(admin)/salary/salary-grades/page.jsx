@@ -42,13 +42,12 @@ export default function SalaryGradesPage() {
     cloneModal.show();
   };
 
-  const { columns, actions } = useSalaryGradeTableConfig();
+  const { columns } = useSalaryGradeTableConfig();
 
   return (
     <CrudListPage
       crud={crud}
       columns={columns}
-      actions={actions}
       isNavigation={false}
       onView={handleOpenDetails}
       onClone={handleOpenClone}
@@ -59,19 +58,8 @@ export default function SalaryGradesPage() {
           onFilterChange={crud.handleFilterChange}
         />
       }
-      CreateModal={(modalProps) => (
-        <CreateSalaryGradeModal
-          {...modalProps}
-          companyId={crud.company}
-          onSuccess={crud.refetch}
-        />
-      )}
-      EditModal={(modalProps) => (
-        <EditSalaryGradeModal
-          {...modalProps}
-          onSuccess={crud.refetch}
-        />
-      )}
+      CreateModal={CreateSalaryGradeModal}
+      EditModal={EditSalaryGradeModal}
     >
       {/* Clone Confirmation Modal */}
       <CloneSalaryGradeModal

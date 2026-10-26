@@ -3,7 +3,6 @@
 import React, { useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
@@ -12,24 +11,18 @@ import {
   RHFCurrencyInput,
   RHFTextarea,
   RHFSwitch,
-  showToast,
   zodResolver,
-  applyServerErrors,
 } from '@/core';
 import { salaryGradeApi } from '../utils/salaryGradeApi';
 import { editSalaryGradeSchema } from '../config/form.config';
-import { SALARY_GRADE_CONFIG } from '../config/module.config';
 
 export default function EditSalaryGradeModal({
   show,
   onHide,
   record = null,
-  onSubmit: parentOnSubmit,
-  submitting: parentSubmitting = false,
-  onSuccess,
+  onSubmit,
+  submitting = false,
 }) {
-  const queryClient = useQueryClient();
-
   const form = useForm({
     resolver: zodResolver(editSalaryGradeSchema),
     defaultValues: {
@@ -41,7 +34,7 @@ export default function EditSalaryGradeModal({
     },
   });
 
-  const { reset, setError } = form;
+  const { reset } = form;
 
   useEffect(() => {
     if (show && record) {
@@ -55,29 +48,6 @@ export default function EditSalaryGradeModal({
     }
   }, [show, record, reset]);
 
-  const mutation = useMutation({
-    mutationFn: (values) => salaryGradeApi.update(record?.id, values),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [SALARY_GRADE_CONFIG.queryKey] });
-      const toastMsg = data?.detail || data?.message || data?.msg || 'Salary grade updated successfully.';
-      showToast(toastMsg, 'success');
-      onHide();
-      onSuccess?.(data);
-    },
-    onError: (err) => {
-      const fieldErrorsApplied = applyServerErrors(err, setError);
-      if (!fieldErrorsApplied) {
-        const errorMsg =
-          err?.response?.data?.detail ||
-          err?.response?.data?.message ||
-          err?.response?.data?.msg ||
-          err?.message ||
-          'Failed to update salary grade.';
-        showToast(errorMsg, 'danger');
-      }
-    },
-  });
-
   const handleSubmit = (values) => {
     if (!record?.id) return;
 
@@ -89,14 +59,8 @@ export default function EditSalaryGradeModal({
       is_active: Boolean(values.is_active),
     };
 
-    if (typeof parentOnSubmit === 'function') {
-      parentOnSubmit(payload);
-    } else {
-      mutation.mutate(payload);
-    }
+    onSubmit?.(payload);
   };
-
-  const isSubmitting = mutation.isPending || parentSubmitting;
 
   return (
     <CrudModal
@@ -106,7 +70,7 @@ export default function EditSalaryGradeModal({
       size="lg"
       form={form}
       onSubmit={handleSubmit}
-      submitting={isSubmitting}
+      submitting={submitting}
       submitLabel="Save Changes"
     >
       <Row className="g-3">

@@ -31,7 +31,6 @@ export default function CreateSalaryStructureModal({
   show,
   onHide,
   onSubmit,
-  companyId = '',
   submitting = false,
 }) {
   const [utilsLoading, setUtilsLoading] = useState(false);
@@ -41,7 +40,7 @@ export default function CreateSalaryStructureModal({
 
   const defaultValues = useMemo(
     () => ({
-      company: companyId ? String(companyId) : '',
+      company: '',
       structure_name: '',
       salary_grade: '',
       salary_type: 'BASE_SALARY',
@@ -52,7 +51,7 @@ export default function CreateSalaryStructureModal({
       is_active: true,
       description: '',
     }),
-    [companyId]
+    []
   );
 
   const form = useForm({

@@ -53,7 +53,7 @@ export default function BonusRecordsPage() {
   const [bulkActionType, setBulkActionType] = useState('approve'); // 'approve' | 'reject'
 
   // Table Columns & Row Actions
-  const { columns, actions } = useBonusRecordsTableConfig();
+  const { columns } = useBonusRecordsTableConfig();
 
   // Multi-Select for Pending Records (Bulk Approve / Reject)
   const canBulkDecide = Boolean(can.approve || can.reject);
@@ -85,7 +85,6 @@ export default function BonusRecordsPage() {
       config={BONUS_RECORD_CONFIG}
       crud={crud}
       columns={selectionColumns}
-      actions={actions}
       titleIcon="solar:gift-broken"
       emptyText="No bonus records found."
       extraFilters={
@@ -163,13 +162,7 @@ export default function BonusRecordsPage() {
             </div>
           ) : null,
       }}
-      CreateModal={(modalProps) => (
-        <CreateBonusRecordModal
-          {...modalProps}
-          companyId={company}
-          onSuccess={refetch}
-        />
-      )}
+      CreateModal={CreateBonusRecordModal}
     >
       {/* Bulk Upload Modal */}
       <BulkUploadModal

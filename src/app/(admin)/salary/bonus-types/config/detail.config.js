@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { formatCurrency } from '@/core';
 
 export function buildBonusTypeDetailsSections(details) {
@@ -118,9 +117,29 @@ export function buildBonusTypeDetailsSections(details) {
   return sections;
 }
 
-export function useBonusTypeDetailsConfig({ details } = {}) {
-  const sections = useMemo(() => buildBonusTypeDetailsSections(details), [details]);
-  return { sections };
-}
+export const bonusTypeDetailConfig = {
+  title: (record) => record?.bonus_name || 'Bonus Type',
+  subtitle: (record) => (record?.bonus_code ? `Code: ${record.bonus_code}` : ''),
+  status: (record) => (record?.is_active ? 'active' : 'inactive'),
+  stats: [
+    {
+      label: 'Calculation Type',
+      value: (record) => record?.calculation_type_display || record?.calculation_type || '—',
+    },
+    {
+      label: 'Benefit Value',
+      value: (record) => {
+        if (!record) return '—';
+        if (record.calculation_type === 'PERCENTAGE') return `${record.percentage}% of Salary`;
+        if (record.default_amount) return formatCurrency(record.default_amount);
+        return 'Performance Based';
+      },
+    },
+    {
+      label: 'Taxable',
+      value: (record) => (record?.is_taxable ? 'Yes' : 'No'),
+    },
+  ],
+};
 
-export default useBonusTypeDetailsConfig;
+export default buildBonusTypeDetailsSections;

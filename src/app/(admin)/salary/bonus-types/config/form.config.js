@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-const CALCULATION_TYPES = ['FIXED', 'PERCENTAGE', 'PERFORMANCE'];
+export const CALCULATION_TYPES = [
+  { value: 'FIXED', label: 'Fixed Amount' },
+  { value: 'PERCENTAGE', label: 'Percentage of Salary' },
+  { value: 'PERFORMANCE', label: 'Performance Based' },
+];
+
+export const CALCULATION_TYPE_KEYS = ['FIXED', 'PERCENTAGE', 'PERFORMANCE'];
 
 export const bonusTypeSchema = z
   .object({
@@ -14,7 +20,7 @@ export const bonusTypeSchema = z
       .trim()
       .min(1, 'Bonus name is required.')
       .max(100, 'Bonus name cannot exceed 100 characters.'),
-    calculation_type: z.enum(CALCULATION_TYPES, {
+    calculation_type: z.enum(CALCULATION_TYPE_KEYS, {
       message: 'Please select a valid calculation type.',
     }).default('FIXED'),
     default_amount: z.preprocess(
@@ -73,7 +79,7 @@ export const editBonusTypeSchema = z
       .trim()
       .min(1, 'Bonus name is required.')
       .max(100, 'Bonus name cannot exceed 100 characters.'),
-    calculation_type: z.enum(CALCULATION_TYPES, {
+    calculation_type: z.enum(CALCULATION_TYPE_KEYS, {
       message: 'Please select a valid calculation type.',
     }).default('FIXED'),
     default_amount: z.preprocess(

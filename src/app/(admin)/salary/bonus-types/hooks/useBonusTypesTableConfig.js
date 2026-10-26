@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { StatusBadge, IconifyIcon, formatCurrency } from '@/core';
-import { BONUS_TYPES_CONFIG } from '../config/module.config';
 
 export function useBonusTypesTableConfig() {
   const columns = useMemo(
@@ -176,9 +175,7 @@ export function useBonusTypesTableConfig() {
     []
   );
 
-  const actions = BONUS_TYPES_CONFIG.listActions;
-
-  return { columns, actions };
+  return { columns };
 }
 
 export default useBonusTypesTableConfig;

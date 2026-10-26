@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const DEDUCTION_CATEGORIES = [
+export const DEDUCTION_CATEGORIES = [
   'STATUTORY',
   'TAX',
   'INSURANCE',
@@ -8,6 +8,21 @@ const DEDUCTION_CATEGORIES = [
   'ADVANCE',
   'VOLUNTARY',
   'OTHER',
+];
+
+export const CATEGORY_OPTIONS = [
+  { value: 'STATUTORY', label: 'Statutory Deduction' },
+  { value: 'TAX', label: 'Tax' },
+  { value: 'INSURANCE', label: 'Insurance' },
+  { value: 'LOAN', label: 'Loan Repayment' },
+  { value: 'ADVANCE', label: 'Salary Advance' },
+  { value: 'VOLUNTARY', label: 'Voluntary Deduction' },
+  { value: 'OTHER', label: 'Other' },
+];
+
+export const CALCULATION_TYPES = [
+  { value: 'FIXED', label: 'Fixed Amount' },
+  { value: 'PERCENTAGE', label: 'Percentage of Gross Salary' },
 ];
 
 export const salaryDeductionSchema = z

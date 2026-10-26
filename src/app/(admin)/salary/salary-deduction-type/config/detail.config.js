@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { formatCurrency } from '@/core';
 
 export function buildSalaryDeductionDetailsSections(details) {
@@ -100,9 +99,28 @@ export function buildSalaryDeductionDetailsSections(details) {
   return sections;
 }
 
-export function useSalaryDeductionDetailsConfig({ details } = {}) {
-  const sections = useMemo(() => buildSalaryDeductionDetailsSections(details), [details]);
-  return { sections };
-}
+export const salaryDeductionDetailConfig = {
+  title: (record) => record?.deduction_name || 'Salary Deduction',
+  subtitle: (record) => (record?.deduction_code ? `Code: ${record.deduction_code}` : ''),
+  status: (record) => (record?.is_active ? 'active' : 'inactive'),
+  stats: [
+    {
+      label: 'Calculation Type',
+      value: (record) => record?.calculation_type_display || record?.calculation_type || '—',
+    },
+    {
+      label: 'Default Deduction',
+      value: (record) => {
+        if (!record) return '—';
+        if (record.calculation_type === 'PERCENTAGE') return `${record.default_amount}%`;
+        return formatCurrency(record.default_amount);
+      },
+    },
+    {
+      label: 'Mandatory',
+      value: (record) => (record?.is_mandatory ? 'Yes' : 'No'),
+    },
+  ],
+};
 
-export default useSalaryDeductionDetailsConfig;
+export default buildSalaryDeductionDetailsSections;

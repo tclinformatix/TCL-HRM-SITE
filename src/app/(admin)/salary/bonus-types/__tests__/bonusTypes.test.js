@@ -6,8 +6,8 @@ import { http } from '@/utils/httpClient';
 
 import { BONUS_TYPES_CONFIG } from '../config/module.config';
 import { bonusTypesApi } from '../utils/bonusTypesApi';
-import { bonusTypeSchema, editBonusTypeSchema } from '../schemas/bonusTypeSchema';
-import { buildBonusTypeDetailsSections } from '../hooks/useBonusTypeDetailsConfig';
+import { bonusTypeSchema, editBonusTypeSchema } from '../config/form.config';
+import { buildBonusTypeDetailsSections, bonusTypeDetailConfig } from '../config/detail.config';
 
 describe('Bonus Types Module (Refactored Core Architecture)', () => {
   beforeEach(() => {
@@ -275,6 +275,22 @@ describe('Bonus Types Module (Refactored Core Architecture)', () => {
 
     it('returns empty array when details is null', () => {
       expect(buildBonusTypeDetailsSections(null)).toEqual([]);
+    });
+
+    it('declares valid bonusTypeDetailConfig getters', () => {
+      const mockRecord = {
+        bonus_name: 'Festival Bonus',
+        bonus_code: 'BON-001',
+        is_active: true,
+        calculation_type: 'PERCENTAGE',
+        calculation_type_display: 'Percentage of Salary',
+        percentage: 50,
+        is_taxable: true,
+      };
+      expect(bonusTypeDetailConfig.title(mockRecord)).toBe('Festival Bonus');
+      expect(bonusTypeDetailConfig.subtitle(mockRecord)).toBe('Code: BON-001');
+      expect(bonusTypeDetailConfig.status(mockRecord)).toBe('active');
+      expect(bonusTypeDetailConfig.stats).toHaveLength(3);
     });
   });
 });

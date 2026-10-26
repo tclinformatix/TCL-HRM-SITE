@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { TableLink, StatusBadge, formatDateText, formatCurrency } from '@/core';
-import { BONUS_RECORD_CONFIG } from '../config/module.config';
 
 export const useBonusRecordsTableConfig = () => {
   // 1. Column Definitions: { key, label, render, headerClassName, className, align, underlineOnHover }
@@ -125,9 +124,7 @@ export const useBonusRecordsTableConfig = () => {
     []
   );
 
-  const actions = BONUS_RECORD_CONFIG.listActions;
-
-  return { columns, actions };
+  return { columns };
 };
 
 export default useBonusRecordsTableConfig;

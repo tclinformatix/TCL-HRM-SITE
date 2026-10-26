@@ -21,7 +21,7 @@ import {
   getCountryOptions,
   getCityOptions,
 } from '../utils/companyGroupApi';
-import { editCompanyGroupSchema } from '../schemas/companyGroupSchema';
+import { editCompanyGroupSchema } from '../config/form.config';
 import { COMPANY_GROUP_CONFIG } from '../config/module.config';
 import BrandAssetUploadGrid from '../components/BrandAssetUploadGrid';
 

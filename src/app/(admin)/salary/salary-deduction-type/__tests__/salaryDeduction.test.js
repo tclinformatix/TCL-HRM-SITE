@@ -6,8 +6,8 @@ import { http } from '@/utils/httpClient';
 
 import { SALARY_DEDUCTION_CONFIG } from '../config/module.config';
 import { salaryDeductionApi } from '../utils/salaryDeductionApi';
-import { salaryDeductionSchema, editSalaryDeductionSchema } from '../schemas/salaryDeductionSchema';
-import { buildSalaryDeductionDetailsSections } from '../hooks/useSalaryDeductionDetailsConfig';
+import { salaryDeductionSchema, editSalaryDeductionSchema } from '../config/form.config';
+import { buildSalaryDeductionDetailsSections, salaryDeductionDetailConfig } from '../config/detail.config';
 
 describe('Salary Deduction Type Module (Core Architecture)', () => {
   beforeEach(() => {
@@ -247,6 +247,22 @@ describe('Salary Deduction Type Module (Core Architecture)', () => {
 
     it('returns empty array when details is null', () => {
       expect(buildSalaryDeductionDetailsSections(null)).toEqual([]);
+    });
+
+    it('declares valid salaryDeductionDetailConfig getters', () => {
+      const mockRecord = {
+        deduction_name: 'Provident Fund',
+        deduction_code: 'PF-001',
+        is_active: true,
+        calculation_type: 'PERCENTAGE',
+        calculation_type_display: 'Percentage of Gross Salary',
+        default_amount: 10,
+        is_mandatory: true,
+      };
+      expect(salaryDeductionDetailConfig.title(mockRecord)).toBe('Provident Fund');
+      expect(salaryDeductionDetailConfig.subtitle(mockRecord)).toBe('Code: PF-001');
+      expect(salaryDeductionDetailConfig.status(mockRecord)).toBe('active');
+      expect(salaryDeductionDetailConfig.stats).toHaveLength(3);
     });
   });
 });

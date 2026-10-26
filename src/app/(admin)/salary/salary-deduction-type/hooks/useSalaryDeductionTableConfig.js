@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { StatusBadge, IconifyIcon, formatCurrency } from '@/core';
-import { SALARY_DEDUCTION_CONFIG } from '../config/module.config';
 
 export function useSalaryDeductionTableConfig() {
   const columns = useMemo(
@@ -160,9 +159,7 @@ export function useSalaryDeductionTableConfig() {
     []
   );
 
-  const actions = SALARY_DEDUCTION_CONFIG.listActions;
-
-  return { columns, actions };
+  return { columns };
 }
 
 export default useSalaryDeductionTableConfig;

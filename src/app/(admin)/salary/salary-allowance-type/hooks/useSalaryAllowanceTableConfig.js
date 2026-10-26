@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { StatusBadge, IconifyIcon, formatCurrency } from '@/core';
-import { SALARY_ALLOWANCE_CONFIG } from '../config/module.config';
 
 export function useSalaryAllowanceTableConfig() {
   const columns = useMemo(
@@ -132,9 +131,7 @@ export function useSalaryAllowanceTableConfig() {
     []
   );
 
-  const actions = SALARY_ALLOWANCE_CONFIG.listActions;
-
-  return { columns, actions };
+  return { columns };
 }
 
 export default useSalaryAllowanceTableConfig;

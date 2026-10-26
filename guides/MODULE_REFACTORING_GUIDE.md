@@ -768,6 +768,14 @@ export function useMyModuleTableConfig({ basePath } = {}) {
 export default useMyModuleTableConfig;
 ```
 
+> [!IMPORTANT]
+> **ACTIONS INHERITANCE PROTOCOL:**
+> - The table configuration hook (`use<Name>TableConfig.js`) is responsible **solely** for column definitions, cell formatters, badges, and renderers.
+> - It must **return only `{ columns }`**.
+> - **NEVER re-export `actions` from `useTableConfig`** (e.g. `const actions = MY_CONFIG.listActions; return { columns, actions };`).
+> - Table actions belong exclusively in `config/module.config.js` under `listActions: [...]`.
+> - `CrudListPage` automatically inherits `listActions` from `crud.config.listActions`. Passing `actions={actions}` in `page.jsx` is redundant boilerplate.
+
 ### Step 5: Form Configuration & Zod Validation
 Create `config/form.config.js` (refer to Section 5.2 / Section 6.3).
 
@@ -801,7 +809,7 @@ export default function MyModuleListPage() {
   );
 }
 ```
-*(Note: `config` is automatically derived from `crud.config`, eliminating the need to pass it twice.)*
+*(Note: `config` and `actions` are automatically derived from `crud.config`, eliminating the need to pass them twice.)*
 
 ##### Mode B: Listing Page with Dedicated Modals (Custom Modals / In-Modal Master Data)
 ```jsx
@@ -826,13 +834,12 @@ export default function MyModuleListPage() {
     detailsModal.show();
   };
 
-  const { columns, actions } = useMyModuleTableConfig();
+  const { columns } = useMyModuleTableConfig();
 
   return (
     <CrudListPage
       crud={crud}
       columns={columns}
-      actions={actions}
       isNavigation={false}
       onView={handleOpenDetails}
       onRowClick={handleOpenDetails}
@@ -952,6 +959,7 @@ Every refactored module must strictly adhere to the following zero-compromise ru
 | **6. No Raw Form Controllers**| Manual `<Controller render={...} />` in pages | Use `@/core` RHF inputs (`RHFTextInput`, `RHFDropdown`, etc.) |
 | **7. Sub-Table Namespacing** | Plain `page=1` query param for child table | Namespaced `${tableKey}_page` via `useSubTableState` |
 | **8. Autonomous Company & Direct Modal References** | `CreateModal={(props) => <Modal {...props} companyId={crud.company} onSuccess={crud.refetch} />}` | `CreateModal={MyModal}` (Direct component reference; modal autonomously uses `<RHFCompanyField utilsApi={api.getUtils} />`) |
+| **9. Actions Single Source of Truth** | `useTableConfig` returning `{ columns, actions }` + `CrudListPage actions={actions}` | `useTableConfig` returns `{ columns }`; `CrudListPage` automatically derives `listActions` from `crud.config` |
 
 ---
 
@@ -1002,6 +1010,7 @@ Before considering any module refactor complete, verify every item in this check
 - [ ] **Feature Registration:** Feature key and permissions registered in `src/config/featuresRegistry.js`.
 - [ ] **Master Imports:** 100% of core components, hooks, formatters, and RHF inputs imported from `@/core`.
 - [ ] **The 3 Configs:** `config/module.config.js`, `config/detail.config.js`, and `config/form.config.js` properly configured.
+- [ ] **Table Config Hook Simplicity:** `use<Name>TableConfig` returns only `{ columns }`. Does not re-export `actions` or import `module.config.js`. `CrudListPage` automatically inherits `listActions` from `crud.config`.
 - [ ] **Form Inputs:** No manual `<Controller>` boilerplate; standard forms powered by `form.config.js` or `<CrudModal />` + `@/core` RHF inputs.
 - [ ] **Modal Component References & Autonomous Company:** `CreateModal` and `EditModal` passed directly as component references to `CrudListPage` (zero inline closures). No manual `companyId={crud.company}` or `onSuccess` props passed; company selection is handled autonomously inside modals via `RHFCompanyField`.
 - [ ] **Dropdown Integration:** Dropdowns hook into `DROPDOWN_REGISTRY` and properly handle company filtering and cascading resets.

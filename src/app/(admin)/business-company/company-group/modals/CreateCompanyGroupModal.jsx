@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   CrudModal,
@@ -11,8 +10,6 @@ import {
   RHFTextInput,
   RHFDatePicker,
   RHFTextarea,
-  showToast,
-  applyServerErrors,
   zodResolver,
 } from '@/core';
 import { guideAnchor } from '@/guidance/anchor';
@@ -21,8 +18,7 @@ import {
   getCountryOptions,
   getCityOptions,
 } from '../utils/companyGroupApi';
-import { companyGroupSchema } from '../schemas/companyGroupSchema';
-import { COMPANY_GROUP_CONFIG } from '../config/module.config';
+import { companyGroupSchema } from '../config/form.config';
 import BrandAssetUploadGrid from '../components/BrandAssetUploadGrid';
 
 const COUNTRY_OPTIONS = getCountryOptions();
@@ -30,12 +26,9 @@ const COUNTRY_OPTIONS = getCountryOptions();
 export default function CreateCompanyGroupModal({
   show,
   onHide,
-  onSubmit: parentOnSubmit,
-  submitting: parentSubmitting = false,
-  onSuccess,
+  onSubmit,
+  submitting = false,
 }) {
-  const queryClient = useQueryClient();
-
   const [previews, setPreviews] = useState({
     logo: '',
     big_logo: '',
@@ -64,7 +57,7 @@ export default function CreateCompanyGroupModal({
     defaultValues,
   });
 
-  const { reset, setError, watch, setValue } = form;
+  const { reset, watch, setValue } = form;
   const watchedCountry = watch('headquarters_country');
   const watchedCity = watch('headquarters_city');
 
@@ -110,33 +103,9 @@ export default function CreateCompanyGroupModal({
     setPreviews((prev) => ({ ...prev, [key]: '' }));
   };
 
-  const mutation = useMutation({
-    mutationFn: (values) => companyGroupApi.create(values),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [COMPANY_GROUP_CONFIG.queryKey] });
-      const toastMsg =
-        data?.detail || data?.message || data?.msg || 'Company group created successfully.';
-      showToast(toastMsg, 'success');
-      onHide();
-      onSuccess?.(data);
-    },
-    onError: (err) => {
-      const fieldErrorsApplied = applyServerErrors(err, setError);
-      if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to create company group.', 'danger');
-      }
-    },
-  });
-
   const handleSubmit = (values) => {
-    if (typeof parentOnSubmit === 'function') {
-      parentOnSubmit(values);
-    } else {
-      mutation.mutate(values);
-    }
+    onSubmit?.(values);
   };
-
-  const isSubmitting = mutation.isPending || parentSubmitting;
 
   return (
     <CrudModal
@@ -148,7 +117,7 @@ export default function CreateCompanyGroupModal({
       size="lg"
       form={form}
       onSubmit={handleSubmit}
-      submitting={isSubmitting}
+      submitting={submitting}
       submitLabel="Create Company Group"
     >
       <Row className="g-3">
@@ -164,8 +133,8 @@ export default function CreateCompanyGroupModal({
         <Col md={6} {...guideAnchor('company-group.create.field.website')}>
           <RHFTextInput
             name="website"
-            label="Website"
-            placeholder="e.g. https://example.com"
+            label="Official Website"
+            placeholder="e.g. https://apexholdings.com"
           />
         </Col>
 
@@ -173,26 +142,25 @@ export default function CreateCompanyGroupModal({
           <RHFDatePicker
             name="founded_date"
             label="Founded Date"
-            placeholder="YYYY-MM-DD"
           />
         </Col>
 
-        <Col md={6} {...guideAnchor('company-group.create.field.headquarters_country')}>
+        <Col md={6} {...guideAnchor('company-group.create.field.country')}>
           <RHFDropdown
             name="headquarters_country"
             label="Headquarters Country"
-            options={COUNTRY_OPTIONS}
             placeholder="Select Country"
+            options={COUNTRY_OPTIONS}
             onValueChange={handleCountryChange}
           />
         </Col>
 
-        <Col md={6} {...guideAnchor('company-group.create.field.headquarters_city')}>
+        <Col md={6} {...guideAnchor('company-group.create.field.city')}>
           <RHFDropdown
             name="headquarters_city"
             label="Headquarters City"
+            placeholder={watchedCountry ? 'Select City' : 'Select country first'}
             options={cityOptions}
-            placeholder={watchedCountry ? 'Select or type City' : 'Select Country first'}
             disabled={!watchedCountry}
           />
         </Col>
@@ -200,21 +168,20 @@ export default function CreateCompanyGroupModal({
         <Col md={12} {...guideAnchor('company-group.create.field.description')}>
           <RHFTextarea
             name="description"
-            label="Description"
+            label="Group Description"
             rows={3}
-            placeholder="A short overview of the group..."
+            placeholder="Enter group vision, overview, or context..."
           />
         </Col>
 
-        <Col md={12} {...guideAnchor('company-group.create.field.brand_assets')}>
-          <div className="border rounded p-3 bg-light bg-opacity-25">
-            <h6 className="fs-13 fw-semibold text-dark mb-2">Brand & Logo Assets</h6>
-            <BrandAssetUploadGrid
-              previews={previews}
-              onFileChange={handleAssetFileChange}
-              onRemoveFile={handleAssetRemoveFile}
-            />
-          </div>
+        {/* Brand Assets Upload Grid */}
+        <Col md={12}>
+          <BrandAssetUploadGrid
+            guidePrefix="company-group.create"
+            previews={previews}
+            onFileChange={handleAssetFileChange}
+            onRemoveFile={handleAssetRemoveFile}
+          />
         </Col>
       </Row>
     </CrudModal>

@@ -3,28 +3,25 @@
 import React, { useMemo, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import {
   CrudModal,
+  RHFCompanyField,
   RHFDropdown,
-  showToast,
+  zodResolver,
 } from '@/core';
 import { messFoodingApi } from '../utils/messFoodingApi';
-import { editMessFoodingSchema } from '../schemas/messFoodingSchema';
+import { editMessFoodingSchema } from '../config/form.config';
 import { MESS_FOODING_CONFIG } from '../config/module.config';
-import { applyServerErrors } from '@/utils/applyServerErrors';
 
 export default function EditMessFoodingModal({
   show,
   onHide,
-  record,
-  onSubmit: parentOnSubmit,
-  submitting: parentSubmitting = false,
-  onSuccess,
+  record = null,
+  onSubmit,
+  submitting = false,
 }) {
-  const queryClient = useQueryClient();
   const recordId = record?.pk || record?.id;
 
   // Fetch full details if row does not contain company/location foreign keys
@@ -40,11 +37,9 @@ export default function EditMessFoodingModal({
       detailData?.company ||
       record?.company_information?.id ||
       record?.company ||
-      companyId ||
-      preselectedCompany ||
       ''
     );
-  }, [detailData, record, companyId, preselectedCompany]);
+  }, [detailData, record]);
 
   const activeLocation = useMemo(() => {
     return (
@@ -75,8 +70,6 @@ export default function EditMessFoodingModal({
     return null;
   }, [detailData, record, activeLocation]);
 
-
-
   const form = useForm({
     resolver: zodResolver(editMessFoodingSchema),
     defaultValues: {
@@ -85,7 +78,7 @@ export default function EditMessFoodingModal({
     },
   });
 
-  const { reset, setError } = form;
+  const { reset } = form;
 
   // Sync form when record/detail changes or modal opens
   useEffect(() => {
@@ -97,39 +90,14 @@ export default function EditMessFoodingModal({
     }
   }, [show, record, detailData, activeCompany, activeLocation, reset]);
 
-  // Mutation
-  const mutation = useMutation({
-    mutationFn: (payload) => messFoodingApi.update(recordId, payload),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [MESS_FOODING_CONFIG.queryKey] });
-      queryClient.invalidateQueries({
-        queryKey: [MESS_FOODING_CONFIG.queryKey, 'details', recordId],
-      });
-      showToast('Mess fooding configuration updated successfully.', 'success');
-      onHide();
-      onSuccess?.(data);
-    },
-    onError: (err) => {
-      const fieldErrorsApplied = applyServerErrors(err, setError);
-      if (!fieldErrorsApplied) {
-        showToast(err.message || 'Failed to update mess fooding record.', 'danger');
-      }
-    },
-  });
-
-  const handleSubmit = async (values) => {
+  const handleSubmit = (values) => {
     const payload = {
       company: Number(activeCompany || values.company),
       location: Number(values.location),
     };
 
-    if (typeof parentOnSubmit === 'function') {
-      return parentOnSubmit(recordId, payload);
-    }
-    await mutation.mutateAsync(payload);
+    onSubmit?.(payload);
   };
-
-  const isSubmitting = parentSubmitting || mutation.isPending;
 
   return (
     <CrudModal
@@ -139,7 +107,7 @@ export default function EditMessFoodingModal({
       icon="solar:pen-2-broken"
       form={form}
       onSubmit={handleSubmit}
-      submitting={isSubmitting}
+      submitting={submitting}
       loading={loadingDetail}
       loadingMessage="Loading configuration..."
       submitDisabled={loadingDetail || !activeCompany}
@@ -147,17 +115,13 @@ export default function EditMessFoodingModal({
       submitIcon="solar:check-circle-broken"
     >
       <Row className="g-3">
-        {/* Company Context (Disabled in edit) */}
-        <Col md={12}>
-          <RHFDropdown
-            name="company"
-            type="company"
-            label="Company"
-            value={activeCompany}
-            disabled
-            required
-          />
-        </Col>
+        {/* Company Context (handled via RHFCompanyField in edit mode) */}
+        <RHFCompanyField
+          name="company"
+          record={detailData || record}
+          isEdit={true}
+          utilsApi={messFoodingApi.getUtils}
+        />
 
         {/* Location Dropdown */}
         <Col md={12}>

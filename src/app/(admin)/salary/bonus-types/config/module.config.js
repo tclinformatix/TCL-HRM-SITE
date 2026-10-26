@@ -14,6 +14,7 @@ export const BONUS_TYPES_CONFIG = defineModuleConfig(
     modelName: 'Bonus Type',
     apiBasePath: '/api/service_payroll/bonus-types',
     hasDetailsPage: false,
+    recordLabel: 'bonus_name',
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, EDIT, HISTORY, DELETE],
     filterKeys: ['calculation_type', 'is_taxable', 'is_recurring', 'is_active'],
@@ -22,6 +23,7 @@ export const BONUS_TYPES_CONFIG = defineModuleConfig(
       param: 'search',
       placeholder: 'Search by bonus name or code...',
     },
+    emptyText: 'No bonus types found.',
   }
 );
 

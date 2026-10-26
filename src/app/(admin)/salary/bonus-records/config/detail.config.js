@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { DETAILS_ACTIONS } from '@/core';
 
 const { APPROVE, REJECT, MARK_AS_PAID, EDIT, DELETE, HISTORY } = DETAILS_ACTIONS;
@@ -222,14 +221,6 @@ export const buildBonusRecordDetailsSections = (details = {}) => {
 };
 
 /**
- * Declarative Details Sections Hook for Bonus Records.
- */
-export const useBonusRecordDetailsConfig = ({ details } = {}) => {
-  const sections = useMemo(() => buildBonusRecordDetailsSections(details), [details]);
-  return { sections };
-};
-
-/**
  * Standard details actions supported by the Bonus Records module.
  * Evaluated automatically against RBAC permissions and record flags.
  */
@@ -241,5 +232,3 @@ export const BONUS_RECORD_DETAILS_ACTIONS = [
   DELETE,
   HISTORY,
 ];
-
-export default useBonusRecordDetailsConfig;

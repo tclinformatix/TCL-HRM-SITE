@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { useRouter } from 'next/navigation';
 import { useCrudList, CrudListPage } from '@/core';
 
 import { COMPANY_GROUP_CONFIG } from './config/module.config';
@@ -19,35 +18,23 @@ import CreateCompanyGroupModal from './modals/CreateCompanyGroupModal';
  * - Integrated CreateModal
  */
 export default function CompanyGroupManagementPage() {
-  const router = useRouter();
   const crud = useCrudList(COMPANY_GROUP_CONFIG, companyGroupApi, {
     recordLabel: (row) => row?.name || 'Company Group',
   });
 
-  const { columns, actions } = useCompanyGroupTableConfig();
+  const { columns } = useCompanyGroupTableConfig();
 
   return (
     <CrudListPage
       config={COMPANY_GROUP_CONFIG}
       crud={crud}
       columns={columns}
-      actions={actions}
       titleIcon="solar:buildings-3-broken"
       emptyText="No company groups found."
       guideId="company-group.list"
       tableProps={{ guideId: 'company-group.list' }}
       beforeTable={<span guideId="company-group.filters" className="d-none" />}
-      CreateModal={(modalProps) => (
-        <CreateCompanyGroupModal
-          {...modalProps}
-          onSuccess={(data) => {
-            crud.refetch();
-            if (data?.id) {
-              router.push(`/business-company/company-group/${data.id}`);
-            }
-          }}
-        />
-      )}
+      CreateModal={CreateCompanyGroupModal}
     />
   );
 }

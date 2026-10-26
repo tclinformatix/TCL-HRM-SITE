@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { formatDateText } from '@/core';
 
 export function buildIndustryDetailsSections(details) {
@@ -56,9 +55,15 @@ export function buildIndustryDetailsSections(details) {
   return sections;
 }
 
-export function useIndustryDetailsConfig({ details } = {}) {
-  const sections = useMemo(() => buildIndustryDetailsSections(details), [details]);
-  return { sections };
-}
+export const industryDetailConfig = {
+  title: (record) => record?.name || 'Industry',
+  subtitle: (record) => record?.industry_type_display || record?.industry_type || '',
+  stats: [
+    {
+      label: 'Industry Type',
+      value: (record) => record?.industry_type_display || record?.industry_type || '—',
+    },
+  ],
+};
 
-export default useIndustryDetailsConfig;
+export default buildIndustryDetailsSections;

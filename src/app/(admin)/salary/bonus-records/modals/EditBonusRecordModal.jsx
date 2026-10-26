@@ -17,7 +17,7 @@ import {
   zodResolver,
 } from '@/core';
 import { bonusRecordsApi } from '../utils/bonusRecordsApi';
-import { editBonusRecordSchema } from '../schemas/bonusRecordSchema';
+import { editBonusRecordSchema } from '../config/form.config';
 import { BONUS_RECORD_CONFIG } from '../config/module.config';
 import BonusBreakdownCard from '../components/BonusBreakdownCard';
 

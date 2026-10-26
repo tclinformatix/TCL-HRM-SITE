@@ -33,14 +33,13 @@ export default function IndustryManagementPage() {
     detailsModal.show();
   };
 
-  const { columns, actions } = useIndustryTableConfig();
+  const { columns } = useIndustryTableConfig();
 
   return (
     <CrudListPage
       config={INDUSTRY_CONFIG}
       crud={crud}
       columns={columns}
-      actions={actions}
       isNavigation={false}
       onView={handleOpenDetails}
       onRowClick={handleOpenDetails}
@@ -48,18 +47,8 @@ export default function IndustryManagementPage() {
       emptyText="No industries found."
       guideId="industry.list"
       tableProps={{ guideId: 'industry.list' }}
-      CreateModal={(modalProps) => (
-        <CreateIndustryModal
-          {...modalProps}
-          onSuccess={crud.refetch}
-        />
-      )}
-      EditModal={(modalProps) => (
-        <EditIndustryModal
-          {...modalProps}
-          onSuccess={crud.refetch}
-        />
-      )}
+      CreateModal={CreateIndustryModal}
+      EditModal={EditIndustryModal}
     >
       {/* Declarative Quick-View Details Modal */}
       <IndustryDetailsModal

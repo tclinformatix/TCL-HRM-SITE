@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { IconifyIcon, formatDateText } from '@/core';
 import { safeHref } from '@/utils/safeNavigation';
 import { getCountryName } from '../utils/companyGroupApi';
-import { COMPANY_GROUP_CONFIG } from '../config/module.config';
 
 export function useCompanyGroupTableConfig() {
   const columns = useMemo(
@@ -75,9 +74,7 @@ export function useCompanyGroupTableConfig() {
     []
   );
 
-  const actions = COMPANY_GROUP_CONFIG.listActions;
-
-  return { columns, actions };
+  return { columns };
 }
 
 export default useCompanyGroupTableConfig;

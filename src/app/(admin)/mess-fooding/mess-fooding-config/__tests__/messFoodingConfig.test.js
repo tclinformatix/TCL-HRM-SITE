@@ -5,7 +5,7 @@ import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 
 import { MESS_FOODING_CONFIG } from '../config/module.config';
 import { messFoodingApi } from '../utils/messFoodingApi';
-import { messFoodingSchema, editMessFoodingSchema } from '../schemas/messFoodingSchema';
+import { messFoodingSchema, editMessFoodingSchema } from '../config/form.config';
 
 vi.mock('@/utils/toast', () => ({
   showToast: vi.fn(),
@@ -85,9 +85,7 @@ describe('Mess Fooding Config Module (Refactored)', () => {
       const { buildMessFoodingTableConfig } = await import(
         '../hooks/useMessFoodingTableConfig'
       );
-      const { columns, actions } = buildMessFoodingTableConfig();
-
-      expect(actions).toEqual(['edit', 'history', 'delete']);
+      const { columns } = buildMessFoodingTableConfig();
 
       const columnKeys = columns.map((c) => c.key);
       expect(columnKeys).toEqual(['company_name', 'location_name']);

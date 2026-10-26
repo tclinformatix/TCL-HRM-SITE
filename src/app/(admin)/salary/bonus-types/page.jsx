@@ -33,32 +33,20 @@ export default function BonusTypesPage() {
     detailsModal.show();
   };
 
-  const { columns, actions } = useBonusTypesTableConfig();
+  const { columns } = useBonusTypesTableConfig();
 
   return (
     <CrudListPage
       config={BONUS_TYPES_CONFIG}
       crud={crud}
       columns={columns}
-      actions={actions}
       isNavigation={false}
       onView={handleOpenDetails}
       onRowClick={handleOpenDetails}
       titleIcon="solar:gift-broken"
       emptyText="No bonus types found."
-      CreateModal={(modalProps) => (
-        <CreateBonusTypeModal
-          {...modalProps}
-          companyId={crud.company}
-          onSuccess={crud.refetch}
-        />
-      )}
-      EditModal={(modalProps) => (
-        <EditBonusTypeModal
-          {...modalProps}
-          onSuccess={crud.refetch}
-        />
-      )}
+      CreateModal={CreateBonusTypeModal}
+      EditModal={EditBonusTypeModal}
     >
       {/* Declarative Quick-View Details Modal */}
       <BonusTypeDetailsModal

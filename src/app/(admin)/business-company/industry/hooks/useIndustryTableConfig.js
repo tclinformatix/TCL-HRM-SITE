@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
 import { IconifyIcon, useDropdownSource } from '@/core';
-import { INDUSTRY_CONFIG } from '../config/module.config';
 import { industryApi } from '../utils/industryApi';
 
 export function useIndustryTableConfig() {
@@ -72,9 +71,7 @@ export function useIndustryTableConfig() {
     [industryTypeMap]
   );
 
-  const actions = INDUSTRY_CONFIG.listActions;
-
-  return { columns, actions };
+  return { columns };
 }
 
 export default useIndustryTableConfig;

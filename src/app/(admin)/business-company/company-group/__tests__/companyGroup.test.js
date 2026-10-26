@@ -6,7 +6,7 @@ import { http } from '@/utils/httpClient';
 
 import { COMPANY_GROUP_CONFIG } from '../config/module.config';
 import { companyGroupApi, toFormData } from '../utils/companyGroupApi';
-import { companyGroupSchema, editCompanyGroupSchema } from '../schemas/companyGroupSchema';
+import { companyGroupSchema, editCompanyGroupSchema } from '../config/form.config';
 
 describe('Company Group Module (Refactored Core Architecture)', () => {
   beforeEach(() => {
