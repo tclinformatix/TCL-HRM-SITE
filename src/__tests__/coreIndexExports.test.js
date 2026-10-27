@@ -83,6 +83,7 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.formatDateText).toBeDefined();
     expect(CoreExports.formatTime).toBeDefined();
     expect(CoreExports.downloadBlob).toBeDefined();
+    expect(CoreExports.openPdfPreview).toBeDefined();
     expect(CoreExports.applyServerErrors).toBeDefined();
     expect(CoreExports.showToast).toBeDefined();
     expect(CoreExports.zodResolver).toBeDefined();

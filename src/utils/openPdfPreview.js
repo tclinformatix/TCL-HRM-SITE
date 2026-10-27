@@ -48,3 +48,5 @@ export const openPdfPreview = ({ source, id, path, query }) => {
     throw error
   }
 }
+
+export default openPdfPreview
