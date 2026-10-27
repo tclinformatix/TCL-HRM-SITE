@@ -1523,6 +1523,50 @@ export const MENU_ITEMS = [
     ],
   },
   {
+    key: 'sales-management',
+    label: 'Sales Management',
+    icon: 'solar:cart-large-2-broken',
+    children: [
+      {
+        key: 'sales-configuration',
+        label: 'Sales Configuration',
+        url: '/sales-management/sales-configuration',
+        parentKey: 'sales-management',
+      },
+      {
+        key: 'customer-groups',
+        label: 'Customer Groups',
+        url: '/sales-management/customer-groups',
+        parentKey: 'sales-management',
+      },
+      {
+        key: 'payment-terms',
+        label: 'Payment Terms',
+        url: '/sales-management/payment-terms',
+        parentKey: 'sales-management',
+      },
+      {
+        key: 'customers',
+        label: 'Customers',
+        url: '/sales-management/customers',
+        parentKey: 'sales-management',
+      },
+    ],
+  },
+  {
+    key: 'production-management',
+    label: 'Production Management',
+    icon: 'solar:buildings-3-broken',
+    children: [
+      {
+        key: 'production-configuration',
+        label: 'Production Configuration',
+        url: '/production-management/production-configuration',
+        parentKey: 'production-management',
+      },
+    ],
+  },
+  {
     key: 'vendor-management',
     label: 'Vendor Management',
     icon: 'solar:shop-2-broken',

@@ -132,6 +132,7 @@ const ProjectInfoSection = ({
                     : (typeof data.manager === 'string' ? data.manager : null)} 
             />
             <DetailsField label="Project Value" xl={3} lg={4} sm={6} value={data.project_value ? formatAmount(data.project_value) : null} />
+            <DetailsField label="Client" xl={3} lg={4} sm={6} value={data.customer_name || 'Internal project'} />
             <DetailsField label="Created" xl={3} lg={4} sm={6} value={formatDateText(data.created_at)} />
             <DetailsField label="Last Updated" xl={3} lg={4} sm={6} value={formatDateText(data.updated_at)} />
         </DetailsCard>
