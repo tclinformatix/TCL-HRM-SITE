@@ -43,12 +43,7 @@ export default function CreateMessFoodingModal({
   }, [show, reset, defaultValues]);
 
   const handleSubmit = (values) => {
-    const payload = {
-      company: Number(values.company),
-      location: Number(values.location),
-    };
-
-    onSubmit?.(payload);
+    onSubmit?.(values);
   };
 
   return (

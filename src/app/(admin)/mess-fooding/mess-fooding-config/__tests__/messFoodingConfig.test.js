@@ -21,6 +21,8 @@ describe('Mess Fooding Config Module (Refactored)', () => {
       expect(MESS_FOODING_CONFIG.hasDetailsPage).toBe(false);
       expect(MESS_FOODING_CONFIG.isNavigation).toBe(false);
       expect(MESS_FOODING_CONFIG.listActions).toEqual(['edit', 'history', 'delete']);
+      expect(MESS_FOODING_CONFIG.recordLabel).toBe('location_name');
+      expect(typeof MESS_FOODING_CONFIG.emptyText).toBe('string');
     });
   });
 
@@ -104,6 +106,20 @@ describe('Mess Fooding Config Module (Refactored)', () => {
 
       expect(typeof CreateMessFoodingModal).toBe('function');
       expect(typeof EditMessFoodingModal).toBe('function');
+    });
+  });
+
+  // 9. Details Configuration Contract (3-Config Standard)
+  describe('Details Configuration Contract', () => {
+    it('exports messFoodingDetailConfig conforming to 3-config specification', async () => {
+      const { default: detailConfig, MESS_FOODING_DETAILS_ACTIONS } = await import(
+        '../config/detail.config'
+      );
+
+      expect(detailConfig).toBeDefined();
+      expect(typeof detailConfig.title).toBe('function');
+      expect(Array.isArray(detailConfig.sections)).toBe(true);
+      expect(Array.isArray(MESS_FOODING_DETAILS_ACTIONS)).toBe(true);
     });
   });
 });

@@ -18,21 +18,16 @@ import EditMessFoodingModal from './modals/EditMessFoodingModal';
  * - Integrated CreateModal and EditModal
  */
 export default function MessFoodingConfigPage() {
-  const crud = useCrudList(MESS_FOODING_CONFIG, messFoodingApi, {
-    recordLabel: (row) => row?.location_name || 'Mess Fooding Configuration',
-  });
-
+  const crud = useCrudList(MESS_FOODING_CONFIG, messFoodingApi);
   const { columns } = useMessFoodingTableConfig();
 
   return (
     <CrudListPage
-      config={MESS_FOODING_CONFIG}
       crud={crud}
       columns={columns}
       titleIcon="solar:tuning-square-2-broken"
       CreateModal={CreateMessFoodingModal}
       EditModal={EditMessFoodingModal}
-      emptyText="No mess fooding records found for the selected company."
     />
   );
 }

@@ -18,7 +18,7 @@ export const buildMessFoodingTableConfig = () => {
       className: 'text-start',
       render: (val) => (
         <span className="fw-semibold text-body fs-13">
-          {val || '—'}
+          {val}
         </span>
       ),
     },
@@ -29,7 +29,7 @@ export const buildMessFoodingTableConfig = () => {
       className: 'text-start',
       render: (val) => (
         <span className="fw-medium text-body fs-13">
-          {val || '—'}
+          {val}
         </span>
       ),
     },

@@ -12,6 +12,7 @@ export const MESS_FOODING_CONFIG = defineModuleConfig(
   FEATURE_KEYS.MESS_FOODING_CONFIG,
   {
     modelName: 'Mess Fooding Configuration',
+    recordLabel: 'location_name',
     apiBasePath: '/api/mess-fooding/mess-fooding',
     hasDetailsPage: false,
     isNavigation: false,
@@ -22,6 +23,7 @@ export const MESS_FOODING_CONFIG = defineModuleConfig(
       param: 'search',
       placeholder: 'Search by location name...',
     },
+    emptyText: 'No mess fooding records found for the selected company.',
   }
 );
 

@@ -22,7 +22,7 @@ export default function EditMessFoodingModal({
   onSubmit,
   submitting = false,
 }) {
-  const recordId = record?.pk || record?.id;
+  const recordId = record?.pk ?? record?.id;
 
   // Fetch full details if row does not contain company/location foreign keys
   const { data: detailData, isLoading: loadingDetail } = useQuery({
@@ -33,26 +33,26 @@ export default function EditMessFoodingModal({
 
   const activeCompany = useMemo(() => {
     return (
-      detailData?.company_information?.id ||
-      detailData?.company ||
-      record?.company_information?.id ||
-      record?.company ||
+      detailData?.company_information?.id ??
+      detailData?.company ??
+      record?.company_information?.id ??
+      record?.company ??
       ''
     );
   }, [detailData, record]);
 
   const activeLocation = useMemo(() => {
     return (
-      detailData?.location_information?.id ||
-      detailData?.location ||
-      record?.location_information?.id ||
-      record?.location ||
+      detailData?.location_information?.id ??
+      detailData?.location ??
+      record?.location_information?.id ??
+      record?.location ??
       ''
     );
   }, [detailData, record]);
 
   const initialLocationOption = useMemo(() => {
-    const locInfo = detailData?.location_information || record?.location_information;
+    const locInfo = detailData?.location_information ?? record?.location_information;
     if (locInfo) {
       return {
         value: String(locInfo.id),
@@ -92,8 +92,9 @@ export default function EditMessFoodingModal({
 
   const handleSubmit = (values) => {
     const payload = {
-      company: Number(activeCompany || values.company),
-      location: Number(values.location),
+      ...values,
+      id: recordId,
+      company: values.company ?? (activeCompany ? Number(activeCompany) : undefined),
     };
 
     onSubmit?.(payload);
