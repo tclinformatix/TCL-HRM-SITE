@@ -76,12 +76,13 @@ export default function LoanDetailsPage() {
     data: details,
     isLoading: pageLoading,
     error: fetchError,
-    refetch: loadRequest,
+    refetch: loadDetails,
   } = useQuery({
     queryKey: [LOAN_MANAGEMENT_CONFIG.queryKey, 'details', requestId],
     queryFn: () => loanApi.getById(requestId),
     enabled: Boolean(requestId && can?.view !== false),
   });
+  const loadRequest = loadDetails;
 
   // 3. Employee Statistics Query (Repayment schedule + loan history)
   const {
@@ -158,7 +159,7 @@ export default function LoanDetailsPage() {
       await loanApi.update(requestId, formData);
       showToast('Loan updated successfully.', 'success');
       editModal.hide();
-      await Promise.all([loadRequest(), loadStats(), loadAmortization()]);
+      await Promise.all([loadDetails(), loadStats(), loadAmortization()]);
     } catch (err) {
       showToast(err.message || 'Failed to update loan.', 'danger');
       try {
@@ -184,7 +185,7 @@ export default function LoanDetailsPage() {
         'success'
       );
       disburseModal.hide();
-      await Promise.all([loadRequest(), loadDisbursements(), loadStats(), loadAmortization()]);
+      await Promise.all([loadDetails(), loadDisbursements(), loadStats(), loadAmortization()]);
     } catch (err) {
       showToast(err.message || 'Failed to disburse the loan.', 'danger');
     } finally {
@@ -198,13 +199,18 @@ export default function LoanDetailsPage() {
     try {
       const res = await loanApi.voidDisbursement(disbursementId, payload);
       showToast(voidOutcomeMessage(res), 'success');
-      await Promise.all([loadRequest(), loadDisbursements(), loadStats(), loadAmortization()]);
+      await Promise.all([loadDetails(), loadDisbursements(), loadStats(), loadAmortization()]);
     } catch (err) {
       showToast(err.message || 'Failed to void the disbursement.', 'danger');
     } finally {
       setVoiding(false);
     }
   };
+
+  // 10. Signatory Action Handler
+  const handleSignatorySuccess = useCallback(async () => {
+    await Promise.all([loadDetails(), loadStats(), loadDisbursements(), loadAmortization()]);
+  }, [loadDetails, loadStats, loadDisbursements, loadAmortization]);
 
   // 10. Statement Download Handler
   const handleDownloadStatement = useCallback(() => {
@@ -274,7 +280,7 @@ export default function LoanDetailsPage() {
         config={LOAN_MANAGEMENT_CONFIG}
         api={loanApi}
         isHrm={true}
-        onSignatorySuccess={loadDetails}
+        onSignatorySuccess={handleSignatorySuccess}
       >
         {/* Loan-Specific Action Strip Extensions */}
         {canDisburse && (
