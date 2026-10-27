@@ -26,8 +26,22 @@ vi.mock('@/context/PermissionsStore', () => ({
       update: true,
       delete: true,
       auditViewModel: Boolean(config?.canAuditViewModel),
+      bulkUploadExcel: Boolean(config?.canBulkUploadExcel),
+      bulkUploadCsv: Boolean(config?.canBulkUploadCsv),
+      bulkUploadJson: Boolean(config?.canBulkUploadJson),
     },
   })),
+}));
+
+// Mock Bulk Modals to avoid portal issues in static markup
+vi.mock('@/components/bulk/BulkUploadModal', () => ({
+  default: () => null,
+}));
+vi.mock('@/components/bulk/BulkJobHistoryModal', () => ({
+  default: () => null,
+}));
+vi.mock('@/components/ui/RichActionDropdown', () => ({
+  default: ({ id, ...props }) => <div data-testid={id || 'rich-action-dropdown'}>Bulk Dropdown</div>,
 }));
 
 // Mock ModuleActionModals
@@ -242,6 +256,90 @@ describe('CrudListPage Header Actions & Create Button Resolution', () => {
       <CrudListPage config={config} crud={mockCrud} columns={[]} />
     );
     expect(html).toContain('crud-table-row');
+  });
+
+  it('automatically renders BulkActionsDropdown when bulk format permission exists and api supports bulk', () => {
+    const config = { modelName: 'Bonus Record', canBulkUploadExcel: true };
+    const crudWithBulk = {
+      ...mockCrud,
+      api: {
+        ...mockCrud.api,
+        bulk: { options: vi.fn(), upload: vi.fn() },
+      },
+    };
+
+    const html = renderWithProviders(
+      <CrudListPage config={config} crud={crudWithBulk} columns={[]} />
+    );
+
+    expect(html).toContain('Bulk');
+  });
+
+  it('automatically renders BulkActionsDropdown when only CSV format permission is held', () => {
+    const config = { modelName: 'Bonus Record', canBulkUploadExcel: false, canBulkUploadCsv: true };
+    const crudWithBulk = {
+      ...mockCrud,
+      api: {
+        ...mockCrud.api,
+        bulk: { options: vi.fn(), upload: vi.fn() },
+      },
+    };
+
+    const html = renderWithProviders(
+      <CrudListPage config={config} crud={crudWithBulk} columns={[]} />
+    );
+
+    expect(html).toContain('Bulk');
+  });
+
+  it('automatically renders BulkActionsDropdown when only JSON format permission is held', () => {
+    const config = { modelName: 'Bonus Record', canBulkUploadExcel: false, canBulkUploadCsv: false, canBulkUploadJson: true };
+    const crudWithBulk = {
+      ...mockCrud,
+      api: {
+        ...mockCrud.api,
+        bulk: { options: vi.fn(), upload: vi.fn() },
+      },
+    };
+
+    const html = renderWithProviders(
+      <CrudListPage config={config} crud={crudWithBulk} columns={[]} />
+    );
+
+    expect(html).toContain('Bulk');
+  });
+
+  it('automatically resolves bulk API from api.basePath when api.bulk is not pre-attached', () => {
+    const config = { modelName: 'Bonus Record', canBulkUploadExcel: true };
+    const crudWithBasePath = {
+      ...mockCrud,
+      api: {
+        basePath: '/api/service_payroll/bonus-records',
+      },
+    };
+
+    const html = renderWithProviders(
+      <CrudListPage config={config} crud={crudWithBasePath} columns={[]} />
+    );
+
+    expect(html).toContain('Bulk');
+  });
+
+  it('hides BulkActionsDropdown when no bulk format permissions are held', () => {
+    const config = { modelName: 'Bonus Record', canBulkUploadExcel: false, canBulkUploadCsv: false, canBulkUploadJson: false };
+    const crudWithBulk = {
+      ...mockCrud,
+      api: {
+        ...mockCrud.api,
+        bulk: { options: vi.fn(), upload: vi.fn() },
+      },
+    };
+
+    const html = renderWithProviders(
+      <CrudListPage config={config} crud={crudWithBulk} columns={[]} />
+    );
+
+    expect(html).not.toContain('Bulk');
   });
 });
 

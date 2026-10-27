@@ -15,7 +15,7 @@
  * missing. Hiding produced the worst possible report — "the Bulk button does nothing" —
  * because the menu still opened, on nothing the user could act on.
  */
-import { useMemo } from 'react'
+import React, { useMemo } from 'react'
 import RichActionDropdown from '@/components/ui/RichActionDropdown'
 
 const BulkActionsDropdown = ({
@@ -33,8 +33,13 @@ const BulkActionsDropdown = ({
   className,
 }) => {
   const canUpload = Boolean(
-    can.bulkUploadExcel || can.bulkUploadCsv || can.bulkUploadJson,
-  )
+    can?.bulkUploadExcel ||
+    can?.bulkUploadCsv ||
+    can?.bulkUploadJson ||
+    can?.bulk_upload_excel ||
+    can?.bulk_upload_csv ||
+    can?.bulk_upload_json
+  );
 
   const items = useMemo(() => [
     {
@@ -71,7 +76,7 @@ const BulkActionsDropdown = ({
       icon: 'solar:clock-circle-broken',
       iconVariant: 'secondary',
       onClick: onHistory,
-      // Reading past jobs is a read of this module, so it follows `view` (fail-closed deny-by-default)
+      // Reading past jobs follows view permission
       visible: Boolean(onHistory && can?.view),
       disabled,
       disabledReason: 'Select a company first',

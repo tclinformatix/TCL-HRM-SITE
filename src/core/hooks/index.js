@@ -7,5 +7,6 @@ export { useCompanySolver } from './useCompanySolver';
 export { default as useUrlFilter } from './useUrlFilter';
 export { useSubTableState, default as defaultUseSubTableState } from './useSubTableState';
 export { useTabNavigation, checkTabPermission, default as defaultUseTabNavigation } from './useTabNavigation';
+export { useCrudTab, default as defaultUseCrudTab } from './useCrudTab';
 export { useFeaturePermissions } from '@/context/PermissionsStore';
 

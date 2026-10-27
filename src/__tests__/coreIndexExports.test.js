@@ -48,10 +48,12 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.PERMISSIONS.CREATE).toBe('create');
     expect(CoreExports.PERMISSIONS.UPDATE).toBe('update');
     expect(CoreExports.PERMISSIONS.DELETE).toBe('delete');
+    expect(CoreExports.PERMISSIONS.BULK_UPLOAD).toBe('bulk_upload');
 
     expect(CoreExports.HEADER_ACTIONS).toBeDefined();
     expect(CoreExports.HEADER_ACTIONS.CREATE).toBe('create');
     expect(CoreExports.HEADER_ACTIONS.MODEL_HISTORY).toBe('modelHistory');
+    expect(CoreExports.HEADER_ACTIONS.BULK_UPLOAD).toBe('bulk_upload');
 
     expect(CoreExports.LIST_ACTIONS).toBeDefined();
     expect(CoreExports.LIST_ACTIONS.VIEW).toBe('view');
@@ -68,8 +70,11 @@ describe('@/core Master Barrel Exports', () => {
 
   it('exports Tabs Architecture primitives', () => {
     expect(CoreExports.CrudTabs).toBeDefined();
+    expect(CoreExports.CrudTabTable).toBeDefined();
     expect(CoreExports.useTabNavigation).toBeDefined();
+    expect(CoreExports.useCrudTab).toBeDefined();
     expect(CoreExports.checkTabPermission).toBeDefined();
+    expect(CoreExports.defineTabConfig).toBeDefined();
   });
 
   it('exports Core Presentation Formatters and Download Helpers', () => {
@@ -102,6 +107,21 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.ActionConfirmModal).toBeDefined();
     expect(CoreExports.IconifyIcon).toBeDefined();
     expect(CoreExports.DocumentDownloadButton).toBeDefined();
+  });
+
+  it('exports Enterprise Bulk Operations primitives (Excel, CSV, JSON)', () => {
+    expect(CoreExports.BulkUploadModal).toBeDefined();
+    expect(CoreExports.BulkJobHistoryModal).toBeDefined();
+    expect(CoreExports.BulkSubmitModal).toBeDefined();
+    expect(CoreExports.BulkActionsDropdown).toBeDefined();
+    expect(CoreExports.createBulkApi).toBeDefined();
+    expect(CoreExports.BULK_FORMATS).toBeDefined();
+    expect(CoreExports.BULK_FORMATS.xlsx).toBeDefined();
+    expect(CoreExports.BULK_FORMATS.csv).toBeDefined();
+    expect(CoreExports.BULK_FORMATS.json).toBeDefined();
+    expect(CoreExports.resolveBulkBaseUrl).toBeDefined();
+    expect(CoreExports.isErpPath).toBeDefined();
+    expect(CoreExports.ERP_PATH_PREFIXES).toBeDefined();
   });
 });
 

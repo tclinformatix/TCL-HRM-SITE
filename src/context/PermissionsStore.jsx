@@ -33,12 +33,32 @@ export function PermissionsProvider({ children }) {
 
     const getModuleCan = (featureKey) => {
       const feature = FEATURES_REGISTRY[featureKey];
-      const actions = feature?.actions || ['view', 'create', 'update', 'delete'];
+      const rawActions = feature?.actions || ['view', 'create', 'update', 'delete', 'export'];
+      const actions = Array.from(new Set([
+        ...rawActions,
+        'bulk-upload-excel',
+        'bulk-upload-csv',
+        'bulk-upload-json',
+      ]));
       const result = {};
       actions.forEach((act) => {
+        const allowed = can(featureKey, act);
         const camel = act.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-        result[camel] = can(featureKey, act);
+        const snake = act.replace(/-/g, '_');
+        result[act] = allowed;
+        result[camel] = allowed;
+        result[snake] = allowed;
       });
+      const hasBulk = Boolean(
+        result.bulkUploadExcel ||
+        result.bulkUploadCsv ||
+        result.bulkUploadJson ||
+        result['bulk-upload'] ||
+        result.bulkUpload
+      );
+      result.bulkUpload = hasBulk;
+      result.bulk_upload = hasBulk;
+      result['bulk-upload'] = hasBulk;
       return result;
     };
 
@@ -67,7 +87,43 @@ export function usePermissionStore() {
     return {
       can: () => true,
       canAccess: () => true,
-      getModuleCan: () => ({ view: true, create: true, update: true, delete: true }),
+      getModuleCan: (featureKey) => {
+        const feature = FEATURES_REGISTRY[featureKey];
+        const rawActions = feature?.actions || ['view', 'create', 'update', 'delete', 'export'];
+        const actions = Array.from(new Set([
+          ...rawActions,
+          'bulk-upload-excel',
+          'bulk-upload-csv',
+          'bulk-upload-json',
+        ]));
+        const res = {
+          view: true,
+          create: true,
+          update: true,
+          delete: true,
+          bulkUploadExcel: true,
+          bulkUploadCsv: true,
+          bulkUploadJson: true,
+          bulk_upload_excel: true,
+          bulk_upload_csv: true,
+          bulk_upload_json: true,
+          'bulk-upload-excel': true,
+          'bulk-upload-csv': true,
+          'bulk-upload-json': true,
+          bulkUpload: true,
+          bulk_upload: true,
+          'bulk-upload': true,
+          export: true,
+          auditView: true,
+          auditViewModel: true,
+        };
+        actions.forEach((a) => {
+          res[a] = true;
+          res[a.replace(/-([a-z])/g, (_, l) => l.toUpperCase())] = true;
+          res[a.replace(/-/g, '_')] = true;
+        });
+        return res;
+      },
       isLoading: false,
     };
   }
@@ -83,9 +139,9 @@ export function usePermissionStore() {
 export function useFeaturePermissions(configOrFeatureName) {
   const featureName = typeof configOrFeatureName === 'string'
     ? configOrFeatureName
-    : configOrFeatureName?.featureName;
+    : (configOrFeatureName?.featureName || configOrFeatureName?.feature || configOrFeatureName?.key);
   const actions = typeof configOrFeatureName === 'object'
-    ? configOrFeatureName?.actions
+    ? (configOrFeatureName?.listPermissions || configOrFeatureName?.actions)
     : undefined;
 
   return useModulePermissions(featureName, actions);

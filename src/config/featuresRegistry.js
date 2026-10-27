@@ -51,9 +51,11 @@ export const FEATURE_KEYS = {
   INDUSTRY: 'industry',
   COMPANY_GROUP: 'company-group',
 
-  // ─── Mess Fooding Group (ERP) ────────────────────────────────────────────────
+  // ─── Mess Fooding Group (HRM) ────────────────────────────────────────────────
   MESS_FOODING_CONFIG: 'mess-fooding-config',
   MESS_FOODING_MANAGEMENT: 'mess-fooding-management',
+  MESS_FOODING_COLLECTION: 'mess-fooding-collection',
+  MESS_FOODING_DISBURSEMENT: 'mess-fooding-disbursement',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -351,10 +353,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     keywords: ['company group', 'holding', 'parent company', 'business group'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
-});
 
-// ─── ERP Modules Group (isHrm = false) ─────────────────────────────────────────
-export const ERP_FEATURES = defineFeatureGroup(false, {
   // ─── Mess Fooding Group ─────────────────────────────────────────────────────
   [FEATURE_KEYS.MESS_FOODING_CONFIG]: {
     key: FEATURE_KEYS.MESS_FOODING_CONFIG,
@@ -374,9 +373,43 @@ export const ERP_FEATURES = defineFeatureGroup(false, {
     parentKey: 'mess-fooding',
     icon: 'solar:clipboard-list-broken',
     keywords: ['mess', 'fooding', 'management', 'meal'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'finalize', 'export'],
+  },
+  [FEATURE_KEYS.MESS_FOODING_COLLECTION]: {
+    key: FEATURE_KEYS.MESS_FOODING_COLLECTION,
+    label: 'Mess Fooding Collection Records',
+    url: '/mess-fooding/mess-fooding-management',
+    category: 'Mess Fooding',
+    parentKey: 'mess-fooding-management',
+    icon: 'solar:users-group-two-rounded-broken',
+    keywords: ['mess', 'collection', 'debited', 'records'],
+    actions: [
+      'view',
+      'create',
+      'update',
+      'delete',
+      'audit-view',
+      'audit-view-model',
+      'bulk-upload-excel',
+      'bulk-upload-csv',
+      'bulk-upload-json',
+      'export',
+    ],
+  },
+  [FEATURE_KEYS.MESS_FOODING_DISBURSEMENT]: {
+    key: FEATURE_KEYS.MESS_FOODING_DISBURSEMENT,
+    label: 'Mess Fooding Disbursements',
+    url: '/mess-fooding/mess-fooding-management',
+    category: 'Mess Fooding',
+    parentKey: 'mess-fooding-management',
+    icon: 'solar:wallet-money-broken',
+    keywords: ['mess', 'disbursements', 'credited'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
 });
+
+// ─── ERP Modules Group (isHrm = false) ─────────────────────────────────────────
+export const ERP_FEATURES = defineFeatureGroup(false, {});
 
 // ─── Master Unified Registry ──────────────────────────────────────────────────
 export const FEATURES_REGISTRY = {
@@ -453,6 +486,10 @@ function deriveListPermissions(overrides, rawActions) {
   if (Array.isArray(overrides.headerActions)) overrides.headerActions.forEach(addAction);
   if (Array.isArray(overrides.listActions)) overrides.listActions.forEach(addAction);
 
+  // Automatically derive bulk upload format permissions (Excel, CSV, JSON)
+  const BULK_FORMAT_ACTIONS = ['bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'];
+  BULK_FORMAT_ACTIONS.forEach((act) => permissions.add(act));
+
   if (!overrides.headerActions && !overrides.listActions) {
     if (Array.isArray(rawActions)) {
       rawActions.filter((a) => !WORKFLOW_ACTIONS.has(a)).forEach((a) => permissions.add(a));
@@ -463,7 +500,9 @@ function deriveListPermissions(overrides, rawActions) {
 
   if (Array.isArray(rawActions)) {
     const allowed = new Set(rawActions);
-    return Array.from(permissions).filter((p) => allowed.has(p) || p === 'view');
+    return Array.from(permissions).filter(
+      (p) => allowed.has(p) || p === 'view' || BULK_FORMAT_ACTIONS.includes(p)
+    );
   }
 
   return Array.from(permissions);
@@ -542,4 +581,60 @@ export function defineModuleConfig(featureKeyOrObject, overrides = {}) {
   };
 }
 
+/**
+ * Helper to construct a standardized, DRY tab config descriptor
+ * for sub-modules, child collections, and embedded detail tabs.
+ *
+ * @param {string|object} featureKeyOrObject - FEATURE_KEYS constant or config descriptor object
+ * @param {object} [overrides={}] - Tab-specific overrides (key, parentKey, headerActions, listActions, etc.)
+ * @returns {object}
+ */
+export function defineTabConfig(featureKeyOrObject, overrides = {}) {
+  const isKeyFirst = typeof featureKeyOrObject === 'string';
+  const featureKey = isKeyFirst
+    ? featureKeyOrObject
+    : (featureKeyOrObject?.featureName || featureKeyOrObject?.feature || featureKeyOrObject?.key);
+
+  const baseOverrides = isKeyFirst ? overrides : (featureKeyOrObject || {});
+  const feature = featureKey ? getFeature(featureKey) : null;
+
+  const key = baseOverrides.key || baseOverrides.tabKey || featureKey;
+  if (!key) {
+    throw new Error('[defineTabConfig] Tab key or valid featureKey is required.');
+  }
+
+  const modelName = baseOverrides.modelName || feature?.label || 'Record';
+  const isHrm = baseOverrides.isHrm ?? (feature?.isHrm !== undefined ? feature.isHrm : true);
+  const rawActions = baseOverrides.actions || feature?.actions || ['view', 'create', 'update', 'delete'];
+  const listPermissions = deriveListPermissions(baseOverrides, rawActions);
+
+  return {
+    key,
+    tabKey: key,
+    label: baseOverrides.label || feature?.label || modelName,
+    icon: baseOverrides.icon || feature?.icon || 'solar:documents-broken',
+    featureName: featureKey,
+    feature: featureKey,
+    isHrm,
+    modelName,
+    recordLabel: baseOverrides.recordLabel || 'name',
+    parentKey: baseOverrides.parentKey || 'header_id',
+    headerActions: baseOverrides.headerActions || ['create'],
+    listActions: baseOverrides.listActions || ['edit', 'delete', 'history'],
+    actions: rawActions,
+    listPermissions,
+    filterKeys: baseOverrides.filterKeys || [],
+    requiresParentEdit: baseOverrides.requiresParentEdit ?? true,
+    searchable: baseOverrides.searchable ?? true,
+    searchPlaceholder: baseOverrides.searchPlaceholder || `Search ${modelName.toLowerCase()}...`,
+    searchKeys: baseOverrides.searchKeys || [],
+    defaultPageSize: baseOverrides.defaultPageSize || 20,
+    pageSizeOptions: baseOverrides.pageSizeOptions || [10, 20, 50, 100],
+    emptyText: baseOverrides.emptyText || `No ${modelName.toLowerCase()} found.`,
+    rowKey: baseOverrides.rowKey || 'id',
+    ...baseOverrides,
+  };
+}
+
 export default FEATURES_REGISTRY;
+

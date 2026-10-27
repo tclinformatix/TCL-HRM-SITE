@@ -19,7 +19,7 @@
  * * **the rows expand in place.** A row of counts is not enough to confirm an
  *   import on; see `BulkJobRowsPanel`.
  */
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import React, { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Modal, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import StatusBadge from '@/components/ui/StatusBadge'

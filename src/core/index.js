@@ -56,6 +56,7 @@ export * from './utils';
 
 // 7. Master Actions & Permissions Constants
 export * from './constants';
+export { defineTabConfig } from '@/config/featuresRegistry';
 
 // 8. Shared UI Primitives
 export { default as AppButton } from '@/components/ui/AppButton';
@@ -74,4 +75,17 @@ export { default as SmoothCollapse } from '@/components/ui/SmoothCollapse';
 export { default as AnalyticsButton } from '@/components/ui/AnalyticsButton';
 export { default as useRowSelection } from '@/hooks/useRowSelection';
 export { makeSelectionColumn } from '@/components/table/SelectionColumn';
+
+// 9. Enterprise Bulk Operations Architecture (Excel, CSV, JSON)
+export { default as BulkUploadModal } from '@/components/bulk/BulkUploadModal';
+export { default as BulkJobHistoryModal } from '@/components/bulk/BulkJobHistoryModal';
+export { default as BulkSubmitModal } from '@/components/bulk/BulkSubmitModal';
+export { default as BulkActionsDropdown } from '@/components/bulk/BulkActionsDropdown';
+export {
+  createBulkApi,
+  BULK_FORMATS,
+  resolveBulkBaseUrl,
+  isErpPath,
+  ERP_PATH_PREFIXES,
+} from '@/components/bulk/bulkUploadApi';
 

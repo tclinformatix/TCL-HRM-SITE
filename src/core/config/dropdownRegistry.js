@@ -278,6 +278,19 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Working Location...',
   },
 
+  mess_fooding: {
+    apiKey: 'mess_fooding',
+    responseKey: 'mess_fooding',
+    queryParamKey: 'mess_fooding_id',
+    searchParam: 'mess_fooding_search',
+    pageParam: 'mess_fooding_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (item) => item.location__name || item.location_name || item.name || `Setup #${item.id || item.pk}`,
+    label: 'Mess Fooding Location',
+    placeholder: 'Select Mess Fooding Location...',
+  },
+
   department: {
     apiKey: 'department',
     responseKey: 'departments',

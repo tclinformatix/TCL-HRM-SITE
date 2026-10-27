@@ -369,6 +369,15 @@ export function useCrudList(config, api, options = {}) {
     // Permissions
     can,
     permissionsLoading,
+    canBulkUpload: Boolean(
+      can?.bulkUploadExcel ||
+      can?.bulkUploadCsv ||
+      can?.bulkUploadJson ||
+      can?.bulk_upload_excel ||
+      can?.bulk_upload_csv ||
+      can?.bulk_upload_json ||
+      can?.bulkUpload
+    ),
 
     // Export Engine
     exportFormat,

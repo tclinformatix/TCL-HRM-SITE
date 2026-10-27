@@ -90,13 +90,16 @@ const BulkUploadModal = ({
     const entry = activeSpec?.formats?.find((item) => item.value === fmtKey)
     if (entry) return entry
 
-    // Fallback: check UI permissions object
-    const permKey = fmtKey === 'xlsx' ? 'bulkUploadExcel' : fmtKey === 'csv' ? 'bulkUploadCsv' : 'bulkUploadJson'
-    if (can && can[permKey] !== undefined) {
+    // Fallback: check UI permissions object (supporting camelCase, snake_case, and kebab-case)
+    const camelKey = fmtKey === 'xlsx' ? 'bulkUploadExcel' : fmtKey === 'csv' ? 'bulkUploadCsv' : 'bulkUploadJson';
+    const snakeKey = fmtKey === 'xlsx' ? 'bulk_upload_excel' : fmtKey === 'csv' ? 'bulk_upload_csv' : 'bulk_upload_json';
+    const kebabKey = fmtKey === 'xlsx' ? 'bulk-upload-excel' : fmtKey === 'csv' ? 'bulk-upload-csv' : 'bulk-upload-json';
+    const permVal = can?.[camelKey] ?? can?.[snakeKey] ?? can?.[kebabKey];
+    if (permVal !== undefined) {
       return {
-        allowed: Boolean(can[permKey]),
-        reason: can[permKey] ? '' : 'You do not have permission for this format',
-      }
+        allowed: Boolean(permVal),
+        reason: permVal ? '' : 'You do not have permission for this format',
+      };
     }
 
     return { allowed: true, reason: '' }
@@ -116,8 +119,21 @@ const BulkUploadModal = ({
       return formats.map((entry) => entry.action).filter(Boolean)
     }
 
-    // Check with can
-    if (can && (can.bulkUploadExcel || can.bulkUploadCsv || can.bulkUploadJson)) {
+    // Check with can across formats
+    if (
+      can &&
+      (can.bulkUploadExcel ||
+        can.bulkUploadCsv ||
+        can.bulkUploadJson ||
+        can.bulk_upload_excel ||
+        can.bulk_upload_csv ||
+        can.bulk_upload_json ||
+        can['bulk-upload-excel'] ||
+        can['bulk-upload-csv'] ||
+        can['bulk-upload-json'] ||
+        can.bulkUpload ||
+        can.bulk_upload)
+    ) {
       return null
     }
     return ['bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json']

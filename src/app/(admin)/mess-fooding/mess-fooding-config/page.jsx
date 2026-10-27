@@ -25,7 +25,6 @@ export default function MessFoodingConfigPage() {
     <CrudListPage
       crud={crud}
       columns={columns}
-      titleIcon="solar:tuning-square-2-broken"
       CreateModal={CreateMessFoodingModal}
       EditModal={EditMessFoodingModal}
     />

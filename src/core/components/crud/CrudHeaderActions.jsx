@@ -6,6 +6,7 @@ import ResetButton from '@/components/ui/buttons/ResetButton';
 import SlideActionDrawer from '@/components/ui/SlideActionDrawer';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import ExportDropdown from '@/components/ui/ExportDropdown';
+import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 
 /**
  * CrudHeaderActions
@@ -47,6 +48,13 @@ export default function CrudHeaderActions({
   onExport,
   exportFormat = null,
   exportCan = null,
+  canBulkUpload = false,
+  onBulkUpload = null,
+  onBulkHistory = null,
+  onBulkSubmit = null,
+  bulkCan = null,
+  bulkDisabled = false,
+  selectedCount = 0,
   preActions = null,
   extraActions = null,
   secondaryActions = null,
@@ -58,6 +66,7 @@ export default function CrudHeaderActions({
   const isResetDisabled = activeFilterCount === 0;
   const effectiveCreateLabel = createLabel || `Create ${config.modelName || 'Record'}`;
   const showExport = Boolean(canExport && onExport);
+  const showBulk = Boolean(canBulkUpload && onBulkUpload);
 
   // Secondary actions inside "More Actions" drawer (e.g. Model History, Export)
   const hasSecondaryActions = Boolean(canAuditViewModel || showExport || secondaryActions || extraActions || children);
@@ -66,6 +75,7 @@ export default function CrudHeaderActions({
     preActions ||
     (hasFilters && Boolean(onResetFilters)) ||
     hasSecondaryActions ||
+    showBulk ||
     (canCreate && Boolean(onCreateClick))
   );
 
@@ -117,7 +127,19 @@ export default function CrudHeaderActions({
         />
       )}
 
-      {/* 4. Primary Essential Action: Create Button (Rightmost, Primary Pill) */}
+      {/* 4. Global Bulk Operations Dropdown (Excel, CSV, JSON) */}
+      {showBulk && (
+        <BulkActionsDropdown
+          can={bulkCan || exportCan || {}}
+          onUpload={onBulkUpload}
+          onHistory={onBulkHistory}
+          onSubmit={onBulkSubmit}
+          disabled={bulkDisabled}
+          selectedCount={selectedCount}
+        />
+      )}
+
+      {/* 5. Primary Essential Action: Create Button (Rightmost, Primary Pill) */}
       {canCreate && Boolean(onCreateClick) && (
         <AppButton
           pill

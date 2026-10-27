@@ -14,7 +14,7 @@
 5. [The `@/core` React Hook Form (RHF) Input Suite](#5-the-core-react-hook-form-rhf-input-suite)
 6. [The 3-Config Standard Specification](#6-the-3-config-standard-specification)
 7. [The 8-Step Refactoring Implementation Playbook](#7-the-8-step-refactoring-implementation-playbook)
-8. [Universal Engines (Listing, Details, Sub-Tables, Tabs)](#8-universal-engines-listing-details-sub-tables-tabs)
+8. [Universal Engines (Listing, Details, Sub-Tables, Tabs, Tab Sub-Modules, Enterprise Bulk Upload)](#8-universal-engines-listing-details-sub-tables-tabs)
 9. [Strict Safety & Contract Integrity Rules](#9-strict-safety--contract-integrity-rules)
 10. [Automated Contract Testing Suite (`__tests__/`)](#10-automated-contract-testing-suite-__tests__)
 11. [Pre-Commit Sign-Off Checklist](#11-pre-commit-sign-off-checklist)
@@ -79,11 +79,12 @@ src/app/(admin)/<category>/<module-name>/
 │   ├── use<Name>TableConfig.js          # Listing table columns, badges, row action dropdown
 │   └── use<SubTable>TableConfig.js      # (Optional) Sub-table columns for child grids
 ├── tabs/                                # (Optional) Self-contained multi-tab folder convention
-│   ├── [tabKey1]/                       # Isolated tab unit
+│   ├── [tabKey1]/                       # Symmetrical sub-module unit
 │   │   ├── config/
-│   │   │   └── table.config.js          # Dedicated table/sub-table columns & row actions for this tab
-│   │   ├── modals/                      # Dedicated modals for this tab
-│   │   └── [TabKey1]Tab.jsx             # Self-contained view component
+│   │   │   ├── tab.config.js            # Declarative tab descriptor (defineTabConfig)
+│   │   │   └── table.config.js          # Dedicated table columns returning { columns } only
+│   │   ├── modals/                      # Dedicated modals for this tab (if Mode B)
+│   │   └── [TabKey1]Tab.jsx             # Symmetrical view container (~25 lines via CrudTabTable)
 │   └── [tabKey2]/
 │       └── [TabKey2]Tab.jsx
 ├── page.jsx                             # Listing page container (~25 lines via CrudListPage)
@@ -129,27 +130,29 @@ All refactored code must import core elements exclusively from `@/core`:
 | Category | Primary Exports from `@/core` |
 |---|---|
 | **CRUD Engines** | `useCrudList`, `CrudListPage`, `CrudDetailsPage`, `CrudModal`, `CrudFormModal`, `CrudFormCard`, `CrudRedirectOverlay`, `FormFieldRenderer` |
-| **Sub-Tables & Tabs** | `CrudSubTable`, `useSubTableState`, `CrudTabs`, `useTabNavigation` |
+| **Sub-Tables & Tabs** | `CrudSubTable`, `useSubTableState`, `CrudTabs`, `useTabNavigation`, `CrudTabTable`, `useCrudTab`, `defineTabConfig` |
+| **Bulk Operations** | `BulkUploadModal`, `BulkJobHistoryModal`, `BulkSubmitModal`, `BulkActionsDropdown`, `createBulkApi`, `BULK_FORMATS` |
 | **Form Inputs (RHF)** | `RHFTextInput`, `RHFNumberInput`, `RHFCurrencyInput`, `RHFPercentInput`, `RHFDatePicker`, `RHFTimePicker`, `RHFDropdown`, `RHFMultiSelectDropdown`, `RHFSearchableDropdown`, `RHFCompanyField`, `RHFSwitch`, `RHFCheckbox`, `RHFCheckboxGroup`, `RHFRadioGroup`, `RHFTextarea`, `RHFFileInput` |
 | **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter`, `useLastWorkingDay` |
 | **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `IconifyIcon`, `PaginationBar`, `DocumentDownloadButton` |
 | **Utilities & Toast** | `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver`, `calculateLastWorkingDay` |
-| **Registry & Constants**| `DROPDOWN_REGISTRY`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS` |
+| **Registry & Constants**| `DROPDOWN_REGISTRY`, `PERMISSIONS`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS` |
 
 ### 3.3 Global Dropdown Registry (`src/core/config/dropdownRegistry.js`)
 Configures all standard dropdown lookups across the ERP:
 * **Static lookups:** `status`, `industry_type`, `resignation_reason`, `termination_type`, etc.
-* **Dynamic endpoints:** `company` (`/api/company/`), `employee` (`/api/employee/`), `department`, `designation`.
+* **Dynamic endpoints:** `company` (`/api/company/`), `employee` (`/api/employee/`), `department`, `designation`, `mess_fooding`.
 * **Utility helpers:** `parseDropdownOptions(data)`, `smartHumanizeLabel(str)`, `getDropdownConfig(type)`.
 
 ### 3.4 HTTP Client & Token Manager (`src/utils/httpClient.js`)
 * `http.get(url, { params })`, `http.post(url, data)`, `http.put(url, data)`, `http.patch(url, data)`, `http.delete(url)`.
 * Automatic silent JWT refresh and centralized error bubbling.
 
-### 3.5 Action Constants (`src/core/constants/index.js`)
-* `HEADER_ACTIONS`: `CREATE`, `EXPORT`, `IMPORT`, `MODEL_HISTORY`.
-* `LIST_ACTIONS`: `VIEW`, `EDIT`, `DELETE`, `HISTORY`.
-* `DETAILS_ACTIONS`: `EDIT`, `DELETE`, `SUBMIT`, `CANCEL`, `APPROVE`, `REJECT`, `REVERSE`, `HISTORY`.
+### 3.5 Action & Permission Constants (`src/core/constants/index.js`)
+* `PERMISSIONS`: `VIEW`, `CREATE`, `UPDATE`, `DELETE`, `AUDIT_VIEW`, `AUDIT_VIEW_MODEL`, `SUBMIT`, `APPROVE`, `REJECT`, `CANCEL`, `REVERSE`, `EXPORT`, `EXCEL_EXPORT`, `DISBURSE`, `PUBLISH`, `MARK_AS_PAID`, `FINALIZE`, `BULK_UPLOAD`, `BULK_UPLOAD_EXCEL`, `BULK_UPLOAD_CSV`, `BULK_UPLOAD_JSON`, `BULK_SUBMIT`.
+* `HEADER_ACTIONS`: `CREATE`, `BULK_UPLOAD`, `BULK_SUBMIT`, `EXPORT`, `EXCEL_EXPORT`, `MODEL_HISTORY`.
+* `LIST_ACTIONS`: `VIEW`, `EDIT`, `DELETE`, `HISTORY`, `CLONE`.
+* `DETAILS_ACTIONS`: `EDIT`, `DELETE`, `SUBMIT`, `FINALIZE`, `CANCEL`, `APPROVE`, `REJECT`, `REVERSE`, `HISTORY`.
 
 ---
 
@@ -940,13 +943,14 @@ Create `__tests__/<name>.test.js` using the standardized test kit (refer to Sect
 
 ---
 
-## 8. Universal Engines (Listing, Details, Sub-Tables, Tabs)
+## 8. Universal Engines (Listing, Details, Sub-Tables, Tabs, Tab Sub-Modules, Enterprise Bulk Upload)
 
 ### 8.1 Universal Listing Engine (`CrudListPage` & `useCrudList`)
 * **Features:** Automatic TanStack Query integration, caching, pagination, debounced search, cascading filters driven by `filterKeys`, modal management, and RBAC action permissions.
 * **Filter Bar:** Declaring `filterKeys: ['company', 'status', 'employee']` in `module.config.js` automatically renders the responsive filter panel.
 * **Empty State:** Resolves declaratively from `config.emptyText` with automatic fallback to `"No <modelName> found."`, eliminating ad-hoc string props in `page.jsx`.
 * **Automatic Config Inheritance:** `CrudListPage` automatically inherits `config` from `crud.config`, eliminating redundant `config={CONFIG}` props in `page.jsx`.
+* **Automatic Icon Resolution:** `CrudListPage` automatically resolves the table header icon from `config.icon || config.titleIcon`, eliminating redundant `titleIcon="..."` props in `page.jsx`.
 * **Creation Redirection Feedback (`CrudRedirectOverlay`):** Upon record creation, `CrudListPage` automatically triggers `NProgress.start()` and renders `CrudRedirectOverlay` with visual loading indicators and informative status while Next.js routes to the details page, preventing UI lockup and user confusion.
 
 ### 8.2 Universal Details Engine (`CrudDetailsPage` & `useCrudDetails`)
@@ -996,6 +1000,168 @@ Tab actions must never assume parent permissions. Every action must evaluate aga
 * Complex tab contents belong in `tabs/[tabKey]/` with dedicated view components (`[TabKey]Tab.jsx`).
 * Sub-tables embedded in tabs must have their own `config/table.config.js` and use namespaced `CrudSubTable`.
 
+### 8.5 Universal Tab Sub-Module Engine (`CrudTabTable`, `useCrudTab`, and `defineTabConfig`)
+Used for child collections, nested sub-modules, and embedded detail tabs (e.g. *Collection Records, Disbursements, Assigned Employees, Recovery Schedules*).
+Brings full architectural symmetry with `CrudListPage` to tab-level views, eliminating 400+ lines of imperative boilerplate per tab down to ~25 lines.
+
+#### 1. Symmetrical Sub-Module Directory Convention
+```text
+tabs/
+└── [tabKey]/
+    ├── config/
+    │   ├── tab.config.js       # Declarative tab descriptor (defineTabConfig)
+    │   └── table.config.js     # Columns only (useTableConfig returning { columns })
+    ├── modals/                 # (Optional) Modals if Mode B custom layout needed
+    │   ├── Create[Tab]Modal.jsx
+    │   └── Edit[Tab]Modal.jsx
+    └── [TabKey]Tab.jsx         # Symmetrical view container (~25 lines via CrudTabTable)
+```
+
+#### 2. Declarative Tab Descriptor (`config/tab.config.js`)
+```javascript
+import { defineTabConfig, HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
+import { FEATURE_KEYS } from '@/config/featuresRegistry';
+
+export const MY_TAB_CONFIG = defineTabConfig({
+  key: 'my-tab-key',
+  featureName: FEATURE_KEYS.MY_TAB_FEATURE, // Scoped RBAC key
+  modelName: 'Tab Item',
+  recordLabel: 'name',
+  parentKey: 'header_id',                   // Foreign key automatically passed to queries & payloads
+
+  headerActions: [HEADER_ACTIONS.CREATE, HEADER_ACTIONS.BULK_UPLOAD, HEADER_ACTIONS.EXPORT],
+  listActions: [LIST_ACTIONS.EDIT, LIST_ACTIONS.DELETE, LIST_ACTIONS.HISTORY],
+
+  requiresParentEdit: true,                 // Dual-gating: mutations auto-disabled if parentRecord.can_edit === false
+  searchable: true,
+  searchPlaceholder: 'Search items...',
+  defaultPageSize: 20,
+  emptyText: 'No items recorded.',
+});
+
+export default MY_TAB_CONFIG;
+```
+
+#### 3. Declarative Tab Component (`[TabKey]Tab.jsx`)
+```jsx
+'use client';
+
+import React from 'react';
+import { CrudTabTable } from '@/core';
+import { MY_TAB_CONFIG } from './config/tab.config';
+import { useMyTabTableConfig } from './config/table.config';
+import { myTabApi, myTabBulkApi } from '../../utils/myTabApi';
+import CreateMyTabModal from './modals/CreateMyTabModal';
+import EditMyTabModal from './modals/EditMyTabModal';
+
+export default function MyTab({ record, reload }) {
+  const { columns } = useMyTabTableConfig();
+
+  return (
+    <CrudTabTable
+      config={MY_TAB_CONFIG}
+      api={myTabApi}
+      parentRecord={record}
+      columns={columns}
+      CreateModal={CreateMyTabModal}
+      EditModal={EditMyTabModal}
+      bulkUpload={myTabBulkApi} // Standard Bulk API covering Excel, CSV, JSON
+      onMutationSuccess={reload}
+    />
+  );
+}
+```
+
+#### 4. Automatic Action & Permission Handling:
+- **`CREATE`**: Auto-hidden if `!tabCan.create || (requiresParentEdit && !parentRecord.can_edit)`. Injects `{ [parentKey]: parentRecord.id }` into creation payload.
+- **`EDIT`**: Evaluates `tabCan.update && (!requiresParentEdit || parentRecord.can_edit) && (row.can_edit !== false)`. Wires `editModal.show()` with selected row.
+- **`DELETE`**: Evaluates `tabCan.delete && (!requiresParentEdit || parentRecord.can_edit) && (row.can_delete !== false)`. Triggers `ActionConfirmModal` -> calls `api.delete(row.id)` -> shows toast -> reloads.
+- **`HISTORY`**: Auto-hidden if `!tabCan['audit-view']`. Triggers `RecordHistoryModal` for `row.id`.
+- **`BULK_UPLOAD`**: Evaluates format permissions (`tabCan.bulkUploadExcel || tabCan.bulkUploadCsv || tabCan.bulkUploadJson`) and parent edit state (`!requiresParentEdit || parentRecord.can_edit`). Automatically renders the standard global `<BulkActionsDropdown>` and connects to the global multi-format `BulkUploadModal` covering **Excel (.xlsx)**, **CSV (.csv / .zip)**, and **JSON (.json)** with background validation and two-phase review.
+
+### 8.6 Enterprise Multi-Format Bulk Upload Engine (`BulkUploadModal`, `BulkJobHistoryModal`, `BulkActionsDropdown`, `createBulkApi`, & `BULK_FORMATS`)
+The ERP architecture standardizes all bulk uploads on a single, enterprise-grade multi-format engine located in `@/components/bulk` and exposed via `@/core`.
+Ad-hoc, single-format file uploaders or raw string tokens (such as `'bulk-upload'`) are strictly prohibited.
+
+#### 1. The 3 Supported Enterprise Formats (`BULK_FORMATS`)
+Bulk operations natively support three formats declared via `BULK_FORMATS`:
+1. **Excel (`.xlsx` / `BULK_FORMATS.xlsx`)**: Standard spreadsheet with embedded validation and dynamic dropdown lists generated from company metadata.
+2. **CSV (`.csv` or `.zip` / `BULK_FORMATS.csv`)**: Packaged as a `.zip` archive containing the template `.csv` alongside reference lookup files for relational IDs.
+3. **JSON (`.json` / `BULK_FORMATS.json`)**: Intended for automated or programmatic imports with embedded schema definitions and reference datasets.
+
+#### 2. The 4-Stage Asynchronous Job Workflow (`useBulkUploadJob`)
+The bulk upload lifecycle is driven entirely by backend job status polling to eliminate UI desynchronization:
+1. **`choose`**: Format selection (`xlsx`, `csv`, `json`), spec selector (if the feature defines multiple schemas), live sample template download (`downloadTemplate`), and optional strict mode configuration.
+2. **`working`**: Upload dispatch returning HTTP 202 Accepted. The background worker parses, validates, and stages records while the client displays animated progress.
+3. **`review` (Two-Phase Safety Guarantee)**: **No records are written to the database until explicit user confirmation.** The modal renders an interactive review table detailing valid rows vs. rejected rows with inline column error explanations. The user can import valid rows, abort, or fix rejected rows.
+4. **`done`**: Displays final success counts, error reports, and triggers automatic table refresh (`onCompleted` / `onMutationSuccess`).
+
+#### 3. The API Factory (`createBulkApi`) & Dual-Backend Routing
+Every module or sub-module with bulk upload capabilities defines its client using `createBulkApi(basePath, baseUrlOrOptions)`:
+```javascript
+import { createBulkApi } from '@/core';
+
+// Automatically routes to HRM BaseURL (port 8000) based on domain/path
+export const messFoodingBulkApi = createBulkApi('/api/mess-fooding/mess-fooding-debited/bulk');
+
+// Automatically routes to ERP_BASE_URL (port 4000) based on ERP prefix
+export const uomBulkApi = createBulkApi('/api/inventory-management/uom/bulk');
+```
+
+> [!IMPORTANT]
+> **Dual-Backend Microservice Routing Protocol (HRM vs ERP):**
+> * **HRM Backend (`BaseURL` - Port 8000):** Hosts workforce modules including `mess-fooding`, `employee`, `service_payroll`, `salary`, `attendance`, `loan`, `investment`, `offboarding`, and `business_company`.
+> * **ERP Backend (`ERP_BASE_URL` - Port 4000):** Hosts supply chain & project modules including `inventory-management`, `procurement`, `requisition-management`, `project-management`, `accounting`, `vendor-management`, etc.
+> * **Automatic Domain Resolution (`resolveBulkBaseUrl`):** `createBulkApi` does NOT blindly hardcode port 4000. It dynamically inspects `basePath` against `ERP_PATH_PREFIXES`. Non-ERP routes default to `BaseURL` (port 8000).
+> * **Declarative Tab Propagation:** `defineTabConfig` automatically attaches `isHrm` based on the module's domain in `FEATURES_REGISTRY`. `CrudTabTable` uses `config.isHrm` to pass the correct `defaultBaseUrl` (`isHrm ? BaseURL : ERP_BASE_URL`) to all bulk operations.
+
+This factory standardizes all bulk endpoints (`/options/`, `/template/{format}/`, `/upload/{format}/`, `/{jobId}/status/`, `/{jobId}/rows/`, `/{jobId}/commit/`, `/{jobId}/cancel/`, `/{jobId}/errors/`, `/history/`).
+
+#### 4. Automatic Format-Level Permission Gating
+Bulk upload integrates with the central RBAC system using format-level tokens from `PERMISSIONS`:
+- **`PERMISSIONS.BULK_UPLOAD_EXCEL`** (`audit:bulk_upload_excel`): Format-level gate for Excel.
+- **`PERMISSIONS.BULK_UPLOAD_CSV`** (`audit:bulk_upload_csv`): Format-level gate for CSV.
+- **`PERMISSIONS.BULK_UPLOAD_JSON`** (`audit:bulk_upload_json`): Format-level gate for JSON.
+
+> [!TIP]
+> **Automatic Rendering Standard:**
+> You do **NOT** need to manually declare `HEADER_ACTIONS.BULK_UPLOAD` in configs!
+> Both `CrudListPage` and `CrudTabTable` evaluate format permissions:
+> ```javascript
+> const canBulkUpload = Boolean(can.bulkUploadExcel || can.bulkUploadCsv || can.bulkUploadJson);
+> ```
+> Whenever the user holds **ANY** of the format permissions, `<BulkActionsDropdown>`, `<BulkUploadModal>`, and `<BulkJobHistoryModal>` are **AUTOMATICALLY RENDERED**!
+> Set `bulkUpload: false` in config only if you wish to explicitly disable bulk upload for that entity.
+
+#### 5. Declarative Wiring in `CrudListPage` and `CrudTabTable`
+Both listing pages and tab sub-modules auto-resolve the bulk API and manage all modal lifecycles with zero boilerplate:
+
+**In Listing Pages (`CrudListPage`):**
+```jsx
+// src/app/(admin)/my-module/page.jsx
+<CrudListPage
+  config={MY_MODULE_CONFIG}
+  crud={crud}
+  columns={columns}
+  // Auto-resolves bulk client from crud.api.bulk, crud.api.basePath, or config.apiBasePath
+  // Auto-renders BulkActionsDropdown, BulkUploadModal, and BulkJobHistoryModal if permitted
+/>
+```
+
+**In Tabs (`CrudTabTable`):**
+```jsx
+// src/app/(admin)/my-module/tabs/my-tab/MyTab.jsx
+<CrudTabTable
+  config={MY_TAB_CONFIG}
+  api={myTabApi}
+  parentRecord={record}
+  columns={columns}
+  // Auto-resolves bulk client from api.bulk, api.basePath, or bulkUpload prop
+  // Auto-renders BulkActionsDropdown, BulkUploadModal, and BulkJobHistoryModal if permitted
+  onMutationSuccess={reload}
+/>
+```
+
 ---
 
 ## 9. Strict Safety & Contract Integrity Rules
@@ -1015,6 +1181,8 @@ Every refactored module must strictly adhere to the following zero-compromise ru
 | **9. Actions Single Source of Truth** | `useTableConfig` returning `{ columns, actions }` + `CrudListPage actions={actions}` | `useTableConfig` returns `{ columns }`; `CrudListPage` automatically derives `listActions` from `crud.config` |
 | **10. Details Actions Single Source of Truth** | Independent duplicate action arrays declared across both `module.config.js` and `detail.config.js` | `module.config.js` defines `detailsActions`; `detail.config.js` references `<MODULE>_CONFIG.detailsActions` |
 | **11. Tab Permission & Action Scoping** | Action or tab assuming parent permissions blindly | Declare `feature` for independent domains; tab actions evaluate against scoped `tabCan` |
+| **12. Tab Sub-Module Architecture** | 400+ lines of ad-hoc `useState`, manual modals, and raw `api.delete` in tab components | Use `defineTabConfig` + `CrudTabTable`; declare actions in `tab.config.js` (~25 lines per tab) |
+| **13. Enterprise Bulk Upload Protocol** | Raw `'bulk-upload'` string literals, single-format ad-hoc modals, or raw `<input type="file">` | Use `HEADER_ACTIONS.BULK_UPLOAD`, `createBulkApi(basePath)`, and the global `BulkUploadModal` supporting Excel, CSV, and JSON |
 
 ---
 
@@ -1076,6 +1244,7 @@ Before considering any module refactor complete, verify every item in this check
 - [ ] **Zero Arbitrary Fallbacks:** No `|| '—'`, `|| 0`, or `|| 1` defensive guessing ladders.
 - [ ] **Backend Permission Flags:** Workflow actions strictly conditioned on backend flags (`can_edit`, `can_submit`, `can_cancel`).
 - [ ] **Dynamic Toasts:** Toasts display real backend error/success messages.
+- [ ] **Enterprise Bulk Upload Protocol:** If bulk upload is supported, use `HEADER_ACTIONS.BULK_UPLOAD`, `createBulkApi(basePath)`, and the global multi-format `BulkUploadModal` supporting Excel, CSV, and JSON (no raw string literals or ad-hoc file uploaders).
 - [ ] **Green Tests:** Vitest contract test suite in `__tests__/` passes completely.
 - [ ] **Global Setup Synchronization:** If any global file (`@/core`, `featuresRegistry`, `dropdownRegistry`, `httpClient`, etc.) was modified, **this guide has been updated in the same commit**.
 

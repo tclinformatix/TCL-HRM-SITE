@@ -24,6 +24,12 @@ export const PERMISSIONS = Object.freeze({
   DISBURSE: 'disburse',
   PUBLISH: 'publish',
   MARK_AS_PAID: 'mark-as-paid',
+  FINALIZE: 'finalize',
+  BULK_UPLOAD: 'bulk_upload',
+  BULK_UPLOAD_EXCEL: 'bulkUploadExcel',
+  BULK_UPLOAD_CSV: 'bulkUploadCsv',
+  BULK_UPLOAD_JSON: 'bulkUploadJson',
+  BULK_SUBMIT: 'bulkSubmit',
 });
 
 // ─── 2. Crud Header Actions (Top-Level Page Toolbar) ─────────────────────────
@@ -32,6 +38,8 @@ export const HEADER_ACTIONS = Object.freeze({
   MODEL_HISTORY: 'modelHistory',
   EXPORT: 'export',
   EXCEL_EXPORT: 'excel_export',
+  BULK_UPLOAD: 'bulk_upload',
+  BULK_SUBMIT: 'bulk_submit',
 });
 
 // ─── 3. List Row Actions (SmartTableSection Table Rows) ───────────────────────
@@ -57,6 +65,7 @@ export const DETAILS_ACTIONS = Object.freeze({
   MARK_AS_PAID: 'mark_as_paid',
   DISBURSE: 'disburse',
   PUBLISH: 'publish',
+  FINALIZE: 'finalize',
 
   // Secondary Workflow
   CANCEL: 'cancel',

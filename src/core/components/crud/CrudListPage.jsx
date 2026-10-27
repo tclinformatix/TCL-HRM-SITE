@@ -10,6 +10,11 @@ import CrudHeaderActions from './CrudHeaderActions';
 import CrudFilterPanel from './CrudFilterPanel';
 import CrudRedirectOverlay from './CrudRedirectOverlay';
 import SmartTableSection from '@/components/table/SmartTableSection';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
+import { createBulkApi } from '@/components/bulk/bulkUploadApi';
+import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL';
+import { FEATURES_REGISTRY } from '@/config/featuresRegistry';
 import { useModal, useFeaturePermissions, ModuleActionModals } from '../../hooks';
 import { showToast } from '../../utils';
 import CrudFormModal from '../form/CrudFormModal';
@@ -22,6 +27,7 @@ import CrudFormModal from '../form/CrudFormModal';
  * - PageTitle with decoupled CrudHeaderActions in its native actions slot
  * - CrudFilterPanel (renders only when filter controls exist, otherwise returns null)
  * - SmartTableSection (columns, actions, pagination, row click)
+ * - Automatic Enterprise Bulk Upload (Excel, CSV, JSON) based on format permissions
  * - CreateModal & EditModal auto-generated via declarative formConfig or explicit components
  * - ModuleActionModals (Delete confirmation modal, Record history, Model history)
  */
@@ -46,11 +52,12 @@ export default function CrudListPage({
   createLabel: propCreateLabel,
   onCreateClick: propOnCreateClick,
   canExport: propCanExport,
+  bulkUpload,
   onCreateSubmit,
   onEditSubmit,
   title,
   tableTitle,
-  titleIcon = 'solar:settings-minimalistic-broken',
+  titleIcon,
   emptyText,
   preActions = null,
   extraActions = null,
@@ -78,6 +85,56 @@ export default function CrudListPage({
 
   const createModal = useModal();
   const editModal = useModal();
+  const bulkUploadModal = useModal();
+  const bulkHistoryModal = useModal();
+
+  // Resolve HRM vs ERP service base URL for bulk operations
+  const defaultBaseUrl = useMemo(() => {
+    if (typeof config?.isHrm === 'boolean') {
+      return config.isHrm ? BaseURL : ERP_BASE_URL;
+    }
+    const featureKey = config?.featureName || config?.feature;
+    if (featureKey && FEATURES_REGISTRY[featureKey]) {
+      return FEATURES_REGISTRY[featureKey].isHrm !== false ? BaseURL : ERP_BASE_URL;
+    }
+    return BaseURL;
+  }, [config]);
+
+  // Resolve Standard Enterprise Bulk API (Excel, CSV, JSON)
+  const resolvedBulkApi = useMemo(() => {
+    if (bulkUpload?.options && bulkUpload?.upload) return bulkUpload;
+    if (bulkUpload?.api) return bulkUpload.api;
+    if (crud?.api?.bulk) return crud.api.bulk;
+    if (bulkUpload?.basePath) return createBulkApi(bulkUpload.basePath, defaultBaseUrl);
+    if (crud?.api?.basePath) return createBulkApi(`${crud.api.basePath}/bulk`, defaultBaseUrl);
+    if (config?.apiBasePath) return createBulkApi(`${config.apiBasePath}/bulk`, defaultBaseUrl);
+    if (config?.basePath && typeof config.basePath === 'string' && config.basePath.startsWith('/api')) {
+      return createBulkApi(`${config.basePath}/bulk`, defaultBaseUrl);
+    }
+    return null;
+  }, [bulkUpload, crud?.api, config, defaultBaseUrl]);
+
+  // Automatic Bulk Upload format-level permission check: Excel, CSV, JSON
+  const canBulkUpload = Boolean(
+    can?.bulkUploadExcel ||
+    can?.bulkUploadCsv ||
+    can?.bulkUploadJson ||
+    can?.bulk_upload_excel ||
+    can?.bulk_upload_csv ||
+    can?.bulk_upload_json ||
+    can?.['bulk-upload-excel'] ||
+    can?.['bulk-upload-csv'] ||
+    can?.['bulk-upload-json'] ||
+    can?.bulkUpload ||
+    crud?.canBulkUpload
+  );
+
+  const effectiveCanBulkUpload = Boolean(
+    canBulkUpload &&
+    resolvedBulkApi &&
+    config?.bulkUpload !== false
+  );
+
   const [submitting, setSubmitting] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
   const [isRedirecting, setIsRedirecting] = useState(false);
@@ -318,6 +375,11 @@ export default function CrudListPage({
                 onExport={crud.handleExport}
                 exportFormat={crud.exportFormat}
                 exportCan={can}
+                canBulkUpload={effectiveCanBulkUpload}
+                onBulkUpload={bulkUploadModal.show}
+                onBulkHistory={bulkHistoryModal.show}
+                bulkCan={can}
+                bulkDisabled={!crud.company}
                 preActions={preActions}
                 extraActions={extraActions}
                 secondaryActions={secondaryActions}
@@ -342,7 +404,7 @@ export default function CrudListPage({
               <Col xl={12}>
                 <SmartTableSection
                   title={tableTitle !== undefined ? tableTitle : 'All Records'}
-                  titleIcon={titleIcon}
+                  titleIcon={titleIcon || config?.icon || config?.titleIcon || 'solar:settings-minimalistic-broken'}
                   columns={columns}
                   actions={actions}
                   can={can}
@@ -417,6 +479,36 @@ export default function CrudListPage({
 
       {/* Global Record History & Model History Modals */}
       <ModuleActionModals recordActions={crud.recordActions} />
+
+      {/* Global Enterprise Bulk Upload Modal (Excel, CSV, JSON) */}
+      {resolvedBulkApi && canBulkUpload && (
+        <BulkUploadModal
+          show={bulkUploadModal.open}
+          onHide={bulkUploadModal.hide}
+          api={resolvedBulkApi}
+          company={crud.company}
+          can={can}
+          title={bulkUpload?.title || `Bulk Upload ${config?.modelName || 'Record'}s`}
+          templateParams={bulkUpload?.templateParams}
+          onCompleted={() => {
+            crud.refetch();
+          }}
+        />
+      )}
+
+      {/* Global Bulk Upload Job History Modal */}
+      {resolvedBulkApi && (
+        <BulkJobHistoryModal
+          show={bulkHistoryModal.open}
+          onHide={bulkHistoryModal.hide}
+          api={resolvedBulkApi}
+          company={crud.company}
+          title={bulkUpload?.historyTitle || `${config?.modelName || 'Record'} Bulk Upload History`}
+          onCompleted={() => {
+            crud.refetch();
+          }}
+        />
+      )}
 
       {/* Global Details Navigation & Creation Redirecting Overlay */}
       <CrudRedirectOverlay

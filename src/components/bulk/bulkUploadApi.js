@@ -60,9 +60,56 @@ export const BULK_FORMATS = {
   json: { segment: 'json', label: 'JSON', extension: '.json', accept: '.json' },
 }
 
-export const createBulkApi = (basePath, baseUrl = ERP_BASE_URL) => {
-  const url = (suffix) => `${baseUrl}${basePath}${suffix}`
-  const segment = (format) => (BULK_FORMATS[format] || BULK_FORMATS.xlsx).segment
+/**
+ * Known ERP path prefixes. Requests to any of these routes are directed
+ * to ERP_BASE_URL (port 4000 / NEXT_PUBLIC_BACKEND_ERP_API_URL).
+ * All other routes (e.g. mess-fooding, employees, payroll, salary, attendance,
+ * loan, investment, offboarding, business_company) live on the HRM service
+ * and must be directed to BaseURL (port 8000 / NEXT_PUBLIC_BACKEND_API_URL).
+ */
+export const ERP_PATH_PREFIXES = [
+  '/api/inventory-management',
+  '/api/procurement',
+  '/api/requisition-management',
+  '/api/project-management',
+  '/api/accounting',
+  '/api/vendor-management',
+  '/api/planning-forecasting',
+  '/api/pos',
+  '/api/budget',
+  '/api/fixed-asset',
+  '/api/crm',
+];
+
+export const isErpPath = (path) => {
+  if (!path || typeof path !== 'string') return false;
+  const normalized = path.toLowerCase();
+  return ERP_PATH_PREFIXES.some((prefix) => normalized.startsWith(prefix.toLowerCase()));
+};
+
+export const resolveBulkBaseUrl = (basePath, baseUrlOrOptions) => {
+  // If an explicit string URL was provided, honor it directly
+  if (typeof baseUrlOrOptions === 'string' && baseUrlOrOptions.trim()) {
+    return baseUrlOrOptions;
+  }
+
+  // If an options object was passed, check for explicit baseUrl or isHrm flag
+  if (baseUrlOrOptions && typeof baseUrlOrOptions === 'object') {
+    if (baseUrlOrOptions.baseUrl) return baseUrlOrOptions.baseUrl;
+    if (baseUrlOrOptions.isHrm !== undefined) {
+      return baseUrlOrOptions.isHrm ? BaseURL : ERP_BASE_URL;
+    }
+  }
+
+  // Otherwise, inspect the basePath prefix:
+  // ERP routes go to ERP_BASE_URL; HRM routes go to BaseURL
+  return isErpPath(basePath) ? ERP_BASE_URL : BaseURL;
+};
+
+export const createBulkApi = (basePath, baseUrlOrOptions) => {
+  const baseUrl = resolveBulkBaseUrl(basePath, baseUrlOrOptions);
+  const url = (suffix) => `${baseUrl}${basePath}${suffix}`;
+  const segment = (format) => (BULK_FORMATS[format] || BULK_FORMATS.xlsx).segment;
 
   return {
     basePath,
