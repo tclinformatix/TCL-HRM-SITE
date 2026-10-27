@@ -131,6 +131,26 @@ export const messFoodingHeaderApi = {
     return handleApiError(response)
   },
 
+  // Bulk actions report per header: `{ results: [{ id, location, pay_period, success, message }],
+  // success_count, failed_count, message }`. One header failing never stops the others.
+  bulkSubmit: async ({ companyId, ids }) => {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-header/bulk-submit/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ company_id: companyId, ids }),
+    })
+    return handleApiError(response)
+  },
+
+  bulkFinalize: async ({ companyId, ids }) => {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-header/bulk-finalize/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ company_id: companyId, ids }),
+    })
+    return handleApiError(response)
+  },
+
   getHistory: async (pk) => {
     const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-header/${pk}/history/`, {
       headers: getHeaders(),

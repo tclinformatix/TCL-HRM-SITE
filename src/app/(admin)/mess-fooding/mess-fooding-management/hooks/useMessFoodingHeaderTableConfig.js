@@ -3,6 +3,24 @@
 import { useMemo } from 'react'
 import StatusBadge from '@/components/ui/StatusBadge'
 
+const formatMoney = (value) =>
+  Number(value || 0).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+
+const Money = ({ value, className = 'text-body' }) => (
+  <span className={`fw-semibold ${className}`}>{formatMoney(value)}</span>
+)
+
+// Short column names for a dense table; hovering shows the full name the header's own
+// summary cards use, so the two pages read as the same four numbers.
+const MoneyHeader = ({ label, title }) => (
+  <span title={title} style={{ cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }}>
+    {label}
+  </span>
+)
+
 export const useMessFoodingHeaderTableConfig = ({
   can = {},
   onView,
@@ -34,30 +52,45 @@ export const useMessFoodingHeaderTableConfig = ({
         render: (val) => <StatusBadge value={val} />,
       },
       {
-        key: 'payroll_collections',
-        label: 'Collected by Payroll',
-        render: (collections) => {
-          const rows = collections || []
-          if (!rows.length) return <span className="text-muted">—</span>
+        key: 'total_disbursed',
+        label: <MoneyHeader label="Disbursed" title="Total Disbursed" />,
+        align: 'end',
+        render: (val) => <Money value={val} />,
+      },
+      {
+        key: 'total_collectable',
+        label: <MoneyHeader label="Payroll Due" title="Total Collectable From Payroll Deduction" />,
+        align: 'end',
+        render: (val) => <Money value={val} />,
+      },
+      {
+        key: 'total_collected',
+        label: <MoneyHeader label="Payroll Collected" title="Actually Collected By Payroll" />,
+        align: 'end',
+        render: (val, row) => {
+          const vouchers = row?.payroll_collections || []
+          if (!vouchers.length) return <span className="text-muted">—</span>
 
-          const total = rows.reduce((sum, c) => sum + Number(c.amount || 0), 0)
-          const unposted = rows.filter((c) => c.voucher_status !== 'POSTED').length
+          const unposted = vouchers.filter((c) => c.voucher_status !== 'POSTED').length
+          // Warning while payroll took less than was due — the gap is money still owed.
+          const short = Number(val || 0) < Number(row?.total_collectable || 0)
           return (
             <div>
-              <div className="fw-semibold text-body">
-                {total.toLocaleString(undefined, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </div>
-              <small className={unposted ? 'text-warning' : 'text-success'}>
+              <Money value={val} className={short ? 'text-warning' : 'text-body'} />
+              <small className={`d-block ${unposted ? 'text-warning' : 'text-success'}`}>
                 {unposted
-                  ? `${unposted} of ${rows.length} voucher(s) not posted`
-                  : `${rows.length} voucher(s) posted`}
+                  ? `${unposted} of ${vouchers.length} voucher(s) not posted`
+                  : `${vouchers.length} voucher(s) posted`}
               </small>
             </div>
           )
         },
+      },
+      {
+        key: 'net_balance',
+        label: <MoneyHeader label="Net Balance" title="Net Balance = Disbursed − Payroll Due" />,
+        align: 'end',
+        render: (val) => <Money value={val} className="text-primary" />,
       },
     ],
     [],

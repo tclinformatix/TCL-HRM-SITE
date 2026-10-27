@@ -1,8 +1,12 @@
 import BaseURL from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 import { downloadBlobResponse } from '@/utils/downloadBlob'
+import { createBulkApi } from '@/components/bulk/bulkUploadApi'
 
 const API_BASE_URL = BaseURL
+
+// Bulk upload of collection records (shared bulk engine: Excel / CSV / JSON).
+export const messFoodingDebitedBulkApi = createBulkApi('/api/mess-fooding/mess-fooding-debited/bulk', BaseURL)
 
 const getHeaders = () => {
   const token = secureTokenManager.getToken('access_token')
@@ -188,32 +192,6 @@ export const messFoodingDebitedApi = {
     return handleApiError(response)
   },
 
-  bulkUpload: async (formData) => {
-    const token = secureTokenManager.getToken('access_token')
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/bulk-upload/`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      body: formData,
-    })
-    return handleApiError(response)
-  },
-
-  bulkDownloadTemplate: async (params = {}) => {
-    const query = new URLSearchParams()
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        query.set(key, String(value))
-      }
-    })
-    const response = await fetch(
-      `${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/bulk-download-template/?${query.toString()}`,
-      { headers: getHeaders() }
-    )
-    return downloadBlobResponse(response)
-  },
-
   exportPdf: async (params = {}) => {
     const query = new URLSearchParams()
     Object.entries(params).forEach(([key, value]) => {
@@ -235,17 +213,10 @@ export const messFoodingDebitedApi = {
         query.set(key, String(value))
       }
     })
-    let response = await fetch(
+    const response = await fetch(
       `${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/export-excel/?${query.toString()}`,
       { headers: getHeaders() }
     )
-
-    if (response.status === 404) {
-      response = await fetch(
-        `${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/bulk-download-template/?${query.toString()}`,
-        { headers: getHeaders() }
-      )
-    }
     return downloadBlobResponse(response)
   },
 
