@@ -3,43 +3,36 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Row, Col, Card, Alert } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
-
-import CrudModal from '@/components/crud/CrudModal';
 import {
-  RHFCompanyFilter,
+  CrudModal,
+  RHFCompanyField,
   RHFDropdown,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFNumberInput,
   RHFPercentInput,
   RHFTextarea,
-} from '@/components/form/rhf';
-import { loanSchema } from '../schemas/loanSchema';
+  formatCurrency,
+  applyServerErrors,
+  zodResolver,
+} from '@/core';
+import { loanSchema } from '../config/form.config';
 import { loanApi } from '../utils/loanApi';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { applyServerErrors } from '@/utils/applyServerErrors';
 
 export default function CreateLoanModal({
   show,
   onHide,
   onSubmit,
-  companies = [],
-  companyId,
-  preselectedCompany = '',
   submitting = false,
   formErrors = {},
   initialValues = null,
 }) {
-  const [selectedCompany, setSelectedCompany] = useState(
-    companyId || preselectedCompany || ''
-  );
-  const activeCompany = selectedCompany || companyId || preselectedCompany;
-
+  const [selectedCompany, setSelectedCompany] = useState('');
   const [selectedLoanTypeInfo, setSelectedLoanTypeInfo] = useState(null);
 
   const defaultValues = useMemo(
     () => ({
+      company: '',
       employee: '',
       loan_type: '',
       loan_amount: '',
@@ -67,18 +60,21 @@ export default function CreateLoanModal({
     formState: { errors },
   } = form;
 
+  const watchedCompany = useWatch({ control, name: 'company' });
   const watchedEmployee = useWatch({ control, name: 'employee' });
   const watchedLoanType = useWatch({ control, name: 'loan_type' });
   const watchedLoanAmount = useWatch({ control, name: 'loan_amount' });
   const watchedInstallments = useWatch({ control, name: 'total_installments' });
   const watchedInterestRate = useWatch({ control, name: 'interest_rate' });
 
+  const activeCompany = watchedCompany || selectedCompany;
+
   // Reset form on open
   useEffect(() => {
     if (show) {
-      setSelectedCompany(companyId || preselectedCompany || '');
       setSelectedLoanTypeInfo(null);
       reset({
+        company: '',
         employee: '',
         loan_type: '',
         loan_amount: '',
@@ -90,7 +86,7 @@ export default function CreateLoanModal({
         ...(initialValues || {}),
       });
     }
-  }, [show, companyId, preselectedCompany, reset, initialValues]);
+  }, [show, reset, initialValues]);
 
   // Apply server errors from prop
   useEffect(() => {
@@ -181,6 +177,7 @@ export default function CreateLoanModal({
     }
 
     const payload = {
+      ...(values.company ? { company: Number(values.company) } : {}),
       employee: values.employee,
       loan_type: Number(values.loan_type),
       loan_amount: String(values.loan_amount),
@@ -208,20 +205,17 @@ export default function CreateLoanModal({
     >
       <Row className="g-3">
         {/* Company Selector */}
-        <Col md={12}>
-          <RHFCompanyFilter
-            options={companies}
-            value={activeCompany}
-            onChange={(c) => {
-              const next = typeof c === 'object' ? c?.target?.value : c;
-              setSelectedCompany(next);
-              setValue('employee', '');
-              setValue('loan_type', '');
-              setSelectedLoanTypeInfo(null);
-            }}
-            disabled={Boolean(companyId || preselectedCompany)}
-          />
-        </Col>
+        <RHFCompanyField
+          name="company"
+          utilsApi={loanApi.getUtils}
+          required
+          onValueChange={(comp) => {
+            setSelectedCompany(comp);
+            setValue('employee', '');
+            setValue('loan_type', '');
+            setSelectedLoanTypeInfo(null);
+          }}
+        />
 
         {/* Employee Dropdown */}
         <Col md={12}>
@@ -252,34 +246,30 @@ export default function CreateLoanModal({
           />
         </Col>
 
-        {/* Loan Type Parameter Reference Card */}
+        {/* Loan Type Details Preview Card */}
         {selectedLoanTypeInfo && (
           <Col md={12}>
-            <Card className="border border-info bg-light bg-opacity-25 mb-1">
-              <Card.Body className="py-2 px-3">
-                <h6 className="text-info fw-bold mb-1 fs-12 text-uppercase">
-                  Loan Type Reference Parameters:
-                </h6>
-                <Row className="g-2 text-dark fs-12">
-                  <Col md={3}>
-                    <strong>Max Loan Amount:</strong>
-                    <br />
-                    {formatCurrency(selectedLoanTypeInfo.max_loan_amount)}
+            <Card className="border bg-light shadow-none mb-0">
+              <Card.Body className="p-3">
+                <h6 className="fw-semibold text-primary mb-2">Loan Type Policy Limits</h6>
+                <Row className="g-2 fs-13">
+                  <Col md={4}>
+                    <span className="text-muted">Max Amount:</span>{' '}
+                    <strong className="text-dark">
+                      {formatCurrency(selectedLoanTypeInfo.max_loan_amount)}
+                    </strong>
                   </Col>
-                  <Col md={3}>
-                    <strong>Max Period:</strong>
-                    <br />
-                    {selectedLoanTypeInfo.max_repayment_period_months} months
+                  <Col md={4}>
+                    <span className="text-muted">Default Interest:</span>{' '}
+                    <strong className="text-dark">
+                      {selectedLoanTypeInfo.interest_rate !== undefined ? `${selectedLoanTypeInfo.interest_rate}%` : '0%'}
+                    </strong>
                   </Col>
-                  <Col md={3}>
-                    <strong>Interest Rate:</strong>
-                    <br />
-                    {selectedLoanTypeInfo.interest_rate}%
-                  </Col>
-                  <Col md={3}>
-                    <strong>Repayment Type:</strong>
-                    <br />
-                    {selectedLoanTypeInfo.repayment_type || 'Monthly'}
+                  <Col md={4}>
+                    <span className="text-muted">Max Repayment:</span>{' '}
+                    <strong className="text-dark">
+                      {selectedLoanTypeInfo.max_repayment_period_months} months
+                    </strong>
                   </Col>
                 </Row>
               </Card.Body>
@@ -287,19 +277,21 @@ export default function CreateLoanModal({
           </Col>
         )}
 
-        {/* Loan Amount */}
+        {/* Loan Amount Input */}
         <Col md={6}>
           <RHFCurrencyInput
             name="loan_amount"
             label="Loan Amount"
-            currency="৳"
-            placeholder="0.00"
+            placeholder="Enter requested amount..."
             required
-            helperText={ceilingErrors.loan_amount}
+            currencySymbol="৳"
           />
+          {ceilingErrors.loan_amount && (
+            <div className="text-danger fs-12 mt-1">{ceilingErrors.loan_amount}</div>
+          )}
         </Col>
 
-        {/* Loan Date */}
+        {/* Loan Date Picker */}
         <Col md={6}>
           <RHFDatePicker
             name="loan_date"
@@ -317,15 +309,39 @@ export default function CreateLoanModal({
             min={1}
             max={360}
             required
-            helperText={
-              ceilingErrors.total_installments ||
-              (estimatedInstallment ? `Estimated Installment: ৳${estimatedInstallment} / month` : undefined)
-            }
+          />
+          {ceilingErrors.total_installments && (
+            <div className="text-danger fs-12 mt-1">{ceilingErrors.total_installments}</div>
+          )}
+        </Col>
+
+        {/* Interest Rate */}
+        <Col md={6}>
+          <RHFPercentInput
+            name="interest_rate"
+            label="Interest Rate (%)"
+            min={0}
+            max={100}
+            step={0.1}
           />
         </Col>
 
+        {/* Estimated Monthly Installment Display */}
+        {estimatedInstallment && (
+          <Col md={12}>
+            <Alert variant="info" className="py-2 px-3 mb-0 fs-13">
+              <div className="d-flex justify-content-between align-items-center">
+                <span>Estimated Monthly Installment (Principal + Interest):</span>
+                <span className="fw-bold font-monospace fs-14">
+                  {formatCurrency(estimatedInstallment)} / month
+                </span>
+              </div>
+            </Alert>
+          </Col>
+        )}
+
         {/* Repayment Start Date */}
-        <Col md={6}>
+        <Col md={12}>
           <RHFDatePicker
             name="repayment_start_date"
             label="Repayment Start Date"
@@ -333,23 +349,14 @@ export default function CreateLoanModal({
           />
         </Col>
 
-        {/* Interest Rate */}
-        <Col md={6}>
-          <RHFPercentInput
-            name="interest_rate"
-            label="Interest Rate"
-            disabled
-            helperText="Pre-configured by selected loan type"
-          />
-        </Col>
-
-        {/* Remarks */}
+        {/* Remarks / Justification */}
         <Col md={12}>
           <RHFTextarea
             name="remarks"
-            label="Remarks / Purpose"
+            label="Remarks / Justification"
+            placeholder="Provide any additional comments or reason for the loan request..."
             rows={3}
-            placeholder="Add notes or specify the purpose..."
+            maxLength={500}
           />
         </Col>
       </Row>

@@ -3,6 +3,9 @@
 import React from 'react';
 import { Card, CardBody, Nav } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AppButton from '@/components/ui/AppButton';
+import AppBadge from '@/components/ui/AppBadge';
+import { usePermissionStore } from '@/context/PermissionsStore';
 import { useTabNavigation } from '../../hooks/useTabNavigation';
 
 /**
@@ -13,11 +16,11 @@ import { useTabNavigation } from '../../hooks/useTabNavigation';
  * - Declarative RBAC permission evaluation per tab (auto-hides unauthorized tabs).
  * - Automatic redirect fallback if URL deep-links to an unauthorized or invalid tab.
  * - Dynamic badge count support (e.g. badge: (record) => record.items.length).
- * - Per-tab header action slots (buttons next to tabs).
+ * - Per-tab header action slots (buttons next to tabs) with automatic RBAC scoping.
  * - Lazy tab content mounting.
  *
  * @param {object} props
- * @param {Array<object>} props.tabs - Tab descriptors ({ key, label, icon, badge, permission, component, headerActions })
+ * @param {Array<object>} props.tabs - Tab descriptors ({ key, label, icon, badge, permission, component, headerActions, actions })
  * @param {string} [props.tabKey='tab'] - Query parameter name in URL (e.g. ?tab=schedule)
  * @param {string} [props.defaultTab] - Optional explicit default tab
  * @param {object} [props.can={}] - User permissions object from useFeaturePermissions
@@ -53,10 +56,19 @@ export default function CrudTabs({
     onTabChange,
   });
 
+  const permissionStore = usePermissionStore();
+
   // If no tabs are accessible to this user, render nothing or empty state
   if (!permittedTabs || permittedTabs.length === 0) {
     return null;
   }
+
+  // Resolve scoped permission map for active tab (uses separate feature if declared, else inherits parent can)
+  const activeFeatureKey = activeTabConfig?.feature || activeTabConfig?.config?.featureName;
+  const activeTabCan =
+    activeFeatureKey && permissionStore
+      ? permissionStore.getModuleCan(activeFeatureKey)
+      : can;
 
   // Evaluate dynamic tab badge
   const resolveBadge = (tab) => {
@@ -65,18 +77,63 @@ export default function CrudTabs({
     return tab.badge;
   };
 
-  // Resolve Header Actions Slot (combines tab-specific actions and global header actions)
+  // Resolve dynamic tab badge variant (theme-aware)
+  const resolveBadgeVariant = (tab, isActive) => {
+    if (tab.badgeVariant) {
+      if (typeof tab.badgeVariant === 'function') return tab.badgeVariant(record, isActive);
+      return tab.badgeVariant;
+    }
+    return isActive ? 'primary' : 'secondary';
+  };
+
+  // Resolve Declarative Tab Actions (tab.actions)
+  const tabDeclarativeActions =
+    Array.isArray(activeTabConfig?.actions) && activeTabConfig.actions.length > 0
+      ? activeTabConfig.actions
+          .filter((action) => {
+            if (!action) return false;
+            if (action.permission && activeTabCan[action.permission] === false) return false;
+            if (typeof action.visibleWhen === 'function' && !action.visibleWhen(record)) return false;
+            if (typeof action.visible === 'function' && !action.visible({ record, can: activeTabCan })) return false;
+            if (action.visible === false) return false;
+            if (action.recordKey && record?.[action.recordKey] === false) return false;
+            return true;
+          })
+          .map((action, idx) => {
+            if (React.isValidElement(action)) return action;
+            const key = typeof action === 'string' ? action : action.key || idx;
+            const label = typeof action === 'string' ? action : action.label || action.key;
+            const variant = action.variant || 'primary';
+            const icon = action.icon;
+            const onClick = () => action.onClick?.({ record, can: activeTabCan, reload, activeTab });
+
+            return (
+              <AppButton
+                key={key}
+                variant={variant}
+                size={action.size || 'sm'}
+                icon={icon}
+                onClick={onClick}
+                disabled={action.disabled}
+              >
+                {label}
+              </AppButton>
+            );
+          })
+      : null;
+
+  // Resolve Header Actions Slot (combines tab-specific actions, declarative actions, and global header actions)
   const tabSpecificActions =
     typeof activeTabConfig?.headerActions === 'function'
-      ? activeTabConfig.headerActions({ record, can, reload, activeTab })
+      ? activeTabConfig.headerActions({ record, can: activeTabCan, tabCan: activeTabCan, parentCan: can, reload, activeTab })
       : activeTabConfig?.headerActions;
 
   const globalActions =
     typeof headerActions === 'function'
-      ? headerActions({ record, can, reload, activeTab })
+      ? headerActions({ record, can: activeTabCan, tabCan: activeTabCan, parentCan: can, reload, activeTab })
       : headerActions;
 
-  const resolvedHeaderActions = tabSpecificActions || globalActions;
+  const resolvedHeaderActions = tabSpecificActions || tabDeclarativeActions || globalActions;
 
   // Tab Navigation Bar
   const tabBar = (
@@ -107,16 +164,19 @@ export default function CrudTabs({
                   />
                 )}
                 <span>{tab.label}</span>
-                {badgeValue !== null && (
-                  <span
-                    className={`badge rounded-pill ms-1 fs-11 ${
-                      isActive
-                        ? 'bg-primary text-white'
-                        : 'bg-secondary-subtle text-secondary border'
-                    }`}
-                  >
-                    {badgeValue}
-                  </span>
+                {badgeValue !== null && badgeValue !== undefined && badgeValue !== '' && (
+                  React.isValidElement(badgeValue) ? (
+                    badgeValue
+                  ) : (
+                    <AppBadge
+                      variant={resolveBadgeVariant(tab, isActive)}
+                      size="sm"
+                      pill
+                      className="ms-1 font-monospace"
+                    >
+                      {badgeValue}
+                    </AppBadge>
+                  )
                 )}
               </Nav.Link>
             </Nav.Item>
@@ -160,7 +220,9 @@ export default function CrudTabs({
       return (
         <ActiveComponent
           record={record}
-          can={can}
+          can={activeTabCan}
+          tabCan={activeTabCan}
+          parentCan={can}
           reload={reload}
           activeTab={activeTab}
           setActiveTab={setActiveTab}

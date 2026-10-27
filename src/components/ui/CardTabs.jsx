@@ -1,8 +1,9 @@
 'use client'
 
 import React from 'react'
-import { Nav, Badge } from 'react-bootstrap'
+import { Nav } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import AppBadge from '@/components/ui/AppBadge'
 import { guideAnchor } from '@/guidance/anchor'
 
 /**
@@ -55,14 +56,19 @@ const CardTabs = ({
                   />
                 )}
                 <span>{tab.label}</span>
-                {tab.badge !== undefined && tab.badge !== null && (
-                  <span
-                    className={`tab-badge ms-1 ${
-                      isActive ? 'tab-badge-active' : 'tab-badge-inactive'
-                    }`}
-                  >
-                    {tab.badge}
-                  </span>
+                {tab.badge !== undefined && tab.badge !== null && tab.badge !== '' && (
+                  React.isValidElement(tab.badge) ? (
+                    tab.badge
+                  ) : (
+                    <AppBadge
+                      variant={tab.badgeVariant || (isActive ? 'primary' : 'secondary')}
+                      size="sm"
+                      pill
+                      className="ms-1 font-monospace"
+                    >
+                      {tab.badge}
+                    </AppBadge>
+                  )
                 )}
               </Nav.Link>
             </Nav.Item>
@@ -106,30 +112,6 @@ const CardTabs = ({
           box-shadow: none !important;
         }
 
-        /* Badge styles - Light Mode */
-        :global(.tab-badge) {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          min-width: 20px;
-          height: 18px;
-          padding: 0 6px;
-          font-size: 11px;
-          font-weight: 600;
-          line-height: 1;
-          border-radius: 10px;
-        }
-
-        :global(.tab-badge-active) {
-          background-color: var(--bs-primary, #4f46e5);
-          color: #ffffff;
-        }
-
-        :global(.tab-badge-inactive) {
-          background-color: rgba(100, 116, 139, 0.12);
-          color: #64748b;
-        }
-
         /* Dark Mode overrides */
         :global([data-bs-theme='dark'] .custom-card-tabs) {
           border-bottom: 1px solid var(--bs-border-color, #334155) !important;
@@ -157,18 +139,6 @@ const CardTabs = ({
 
         :global([data-bs-theme='dark'] .custom-tab-link.active-tab .text-primary) {
           color: #60a5fa !important;
-        }
-
-        :global([data-bs-theme='dark'] .tab-badge-active) {
-          background-color: rgba(59, 130, 246, 0.25);
-          color: #93c5fd;
-          border: 1px solid rgba(59, 130, 246, 0.4);
-        }
-
-        :global([data-bs-theme='dark'] .tab-badge-inactive) {
-          background-color: rgba(255, 255, 255, 0.08);
-          color: #94a3b8;
-          border: 1px solid rgba(255, 255, 255, 0.05);
         }
       `}</style>
     </>

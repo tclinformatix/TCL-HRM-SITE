@@ -50,6 +50,7 @@ export default function CrudHeaderActions({
   preActions = null,
   extraActions = null,
   secondaryActions = null,
+  alwaysDrawer = false,
   children = null,
   className = '',
   style = {},
@@ -112,6 +113,7 @@ export default function CrudHeaderActions({
         <SlideActionDrawer
           actions={secondaryActionsContent}
           label="More Actions"
+          alwaysDrawer={alwaysDrawer || Boolean(config?.alwaysDrawer || config?.alwaysShowMoreActionsDrawer)}
         />
       )}
 

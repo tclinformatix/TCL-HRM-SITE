@@ -18,6 +18,7 @@ const SlideActionDrawer = ({
   label = 'More Actions',
   closeLabel = 'Close',
   className = '',
+  alwaysDrawer = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false)
   const [trackWidth, setTrackWidth] = useState(0)
@@ -121,8 +122,8 @@ const SlideActionDrawer = ({
     return null
   }
 
-  // If there is only 1 action, show it directly without the "More Actions" drawer
-  if (effectiveCount === 1) {
+  // If there is only 1 action and alwaysDrawer is false, show it directly without the "More Actions" drawer
+  if (effectiveCount === 1 && !alwaysDrawer) {
     return (
       <div className={`d-inline-flex align-items-center ${className}`}>
         {actions}

@@ -16,6 +16,7 @@ export { default as formatDate } from '@/utils/formatDate';
 export { default as formatDateText } from '@/utils/formatDateText';
 export { default as formatTime } from '@/utils/formatTime';
 export { default as downloadBlob } from '@/utils/downloadBlob';
+export { default as openPdfPreview, openPdfPreview as namedOpenPdfPreview } from '@/utils/openPdfPreview';
 export {
   calculateLastWorkingDay,
   useLastWorkingDay,

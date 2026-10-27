@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import ChartCard from './ChartCard'
-import { useChartTheme, CHART_ANIMATION, CHART_FONT_FAMILY, fmtAmount } from './dashboardHelpers'
+import { useChartTheme, CHART_ANIMATION, CHART_FONT_FAMILY, fmtAmount, fmtCompact } from './dashboardHelpers'
 
 /**
  * StatusDonut — a value split across labelled buckets, with the total in the
@@ -53,16 +53,14 @@ const StatusDonut = ({
         labels: rows.map((row) => row.label),
         colors: rows.map((row) => row.color || '#6366f1'),
         theme: { mode: isDark ? 'dark' : 'light' },
-        stroke: { show: true, width: 3, colors: [cardBg] },
+        stroke: { show: true, width: 2.5, colors: [cardBg] },
         legend: {
           position: 'bottom',
           labels: { colors: labelColor },
           fontFamily: CHART_FONT_FAMILY,
-          fontSize: '13px',
-          markers: { radius: 12 },
-          itemMargin: { horizontal: 8, vertical: 2 },
-          // Putting the value in the legend is what lets a caller turn the in-arc
-          // labels off without losing the numbers.
+          fontSize: '11.5px',
+          markers: { width: 8, height: 8, radius: 8, offsetX: -2 },
+          itemMargin: { horizontal: 6, vertical: 3 },
           ...(legendShowsValues
             ? {
                 formatter: (label, opts) => {
@@ -74,38 +72,72 @@ const StatusDonut = ({
               }
             : {}),
         },
-        // A one-percent slice has no room for a label inside it: ApexCharts pushes
-        // it past the arc and the card clips it. Callers with thin slices turn
-        // these off and read the numbers from the legend instead.
         dataLabels: {
           enabled: showDataLabels,
-          formatter: (val) => `${Number(val).toFixed(1)}%`,
-          style: { fontFamily: CHART_FONT_FAMILY, fontWeight: 'bold' },
-          dropShadow: { enabled: false },
+          formatter: (val) => (val >= 5 ? `${Math.round(val)}%` : ''),
+          style: {
+            fontSize: '11px',
+            fontFamily: CHART_FONT_FAMILY,
+            fontWeight: '700',
+            colors: ['#ffffff'],
+          },
+          dropShadow: {
+            enabled: true,
+            top: 1,
+            left: 1,
+            blur: 2,
+            color: '#000000',
+            opacity: 0.75,
+          },
         },
-        tooltip: { y: { formatter: (val) => valueFormatter(val) } },
+        tooltip: {
+          theme: isDark ? 'dark' : 'light',
+          y: {
+            formatter: (val) => {
+              const pct = total ? ((val / total) * 100).toFixed(1) : 0
+              return `${valueFormatter(val)} (${pct}%)`
+            },
+          },
+        },
         plotOptions: {
           pie: {
             donut: {
-              size: '72%',
+              size: '66%',
               labels: {
                 show: true,
                 value: {
                   show: true,
-                  fontSize: '18px',
+                  fontSize: '16px',
                   fontFamily: CHART_FONT_FAMILY,
-                  fontWeight: 'bold',
+                  fontWeight: '700',
                   color: textColor,
-                  formatter: (val) => valueFormatter(val),
+                  offsetY: 2,
+                  formatter: (val) => {
+                    if (typeof totalFormatter === 'function') return totalFormatter(val)
+                    const formatted = valueFormatter(val)
+                    if (formatted && formatted.length > 9) {
+                      return `৳${fmtCompact(val)}`
+                    }
+                    return formatted
+                  },
                 },
                 total: {
                   show: true,
+                  showAlways: true,
                   label: totalLabel,
                   color: labelColor,
                   fontFamily: CHART_FONT_FAMILY,
-                  fontSize: '12px',
+                  fontSize: '11px',
                   fontWeight: 600,
-                  formatter: () => (totalFormatter || valueFormatter)(total),
+                  offsetY: -4,
+                  formatter: () => {
+                    if (typeof totalFormatter === 'function') return totalFormatter(total)
+                    const formatted = valueFormatter(total)
+                    if (formatted && formatted.length > 9) {
+                      return `৳${fmtCompact(total)}`
+                    }
+                    return formatted
+                  },
                 },
               },
             },

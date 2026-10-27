@@ -2,6 +2,7 @@
 
 import { useCallback, useState, useEffect, useMemo, startTransition } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePermissionStore } from '@/context/PermissionsStore';
 
 /**
  * Evaluates whether a tab descriptor is permitted based on RBAC permissions and visibility.
@@ -9,9 +10,10 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
  * @param {object} tab - Tab descriptor object
  * @param {object} can - User permissions object
  * @param {object} [record] - Optional entity record
+ * @param {object} [permissionStore] - Optional global permission store
  * @returns {boolean}
  */
-export const checkTabPermission = (tab, can = {}, record = null) => {
+export const checkTabPermission = (tab, can = {}, record = null, permissionStore = null) => {
   if (!tab) return false;
 
   // 1. Check explicit visibility guard
@@ -21,7 +23,18 @@ export const checkTabPermission = (tab, can = {}, record = null) => {
     if (!isVisible) return false;
   }
 
-  // 2. Check RBAC permission rule
+  // 2. Separate Feature Permission (Independent RBAC via permissionStore)
+  const featureKey = tab.feature || tab.config?.featureName;
+  if (featureKey && permissionStore) {
+    const action = tab.permission || 'view';
+    if (typeof action === 'function') {
+      const featureCan = permissionStore.getModuleCan(featureKey);
+      return Boolean(action(featureCan));
+    }
+    return Boolean(permissionStore.can(featureKey, action));
+  }
+
+  // 3. Inherited RBAC permission rule
   if (tab.permission !== undefined) {
     if (typeof tab.permission === 'function') {
       return Boolean(tab.permission(can));
@@ -71,11 +84,17 @@ export function useTabNavigation({
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const permissionStore = usePermissionStore();
+
+  // Normalize tabs to ensure both 'key' and legacy 'eventKey' work seamlessly
+  const normalizedTabs = useMemo(() => {
+    return tabs.map((t) => (t.key ? t : { ...t, key: t.eventKey }));
+  }, [tabs]);
 
   // 1. Compute Permitted Tabs
   const permittedTabs = useMemo(() => {
-    return tabs.filter((tab) => checkTabPermission(tab, can, record));
-  }, [tabs, can, record]);
+    return normalizedTabs.filter((tab) => checkTabPermission(tab, can, record, permissionStore));
+  }, [normalizedTabs, can, record, permissionStore]);
 
   const permittedKeys = useMemo(() => {
     return permittedTabs.map((t) => t.key);

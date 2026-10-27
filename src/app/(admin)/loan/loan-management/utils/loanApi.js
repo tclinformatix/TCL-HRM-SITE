@@ -1,7 +1,4 @@
-import BaseURL from '@/components/utils/BaseURL';
-import { http, serializeParams } from '@/utils/httpClient';
-import { authenticatedFetch } from '@/utils/secureTokenManager';
-import downloadBlobResponse from '@/utils/downloadBlob';
+import { http } from '@/utils/httpClient';
 import { LOAN_MANAGEMENT_CONFIG } from '../config/module.config';
 
 const BASE = LOAN_MANAGEMENT_CONFIG.apiBasePath;
@@ -108,101 +105,6 @@ export const loanApi = {
     http.get(`${BASE}/erp-bank-accounts/`, { params: { company_id: companyId } }),
 
   statementPdfPath: (id) => `${BASE}/reports/${id}/loan-detail/`,
-
-  exportReports: async (format, params = {}) => {
-    const resolvedParams = {};
-    Object.entries(params).forEach(([key, value]) => {
-      let pKey = key;
-      if (key === 'companyId') pKey = 'company_id';
-      if (key === 'employeeId') pKey = 'employee_id';
-      if (key === 'status') pKey = 'status_filter';
-      if (value !== undefined && value !== null && value !== '') {
-        resolvedParams[pKey] = String(value);
-      }
-    });
-
-    if (!resolvedParams.company_id) {
-      console.warn('[loanApi.exportReports] Ignored call: company_id is required.');
-      throw new Error('Company ID is required');
-    }
-
-    const endpoint = format === 'excel'
-      ? `${BASE}/export-excel/`
-      : `${BASE}/export-pdf/`;
-
-    const fullUrl = `${BaseURL}${endpoint}${serializeParams(resolvedParams)}`;
-    const response = await authenticatedFetch(fullUrl);
-    const fallbackFilename = format === 'excel' ? 'loan_reports.xlsx' : 'loan_reports.pdf';
-    return downloadBlobResponse(response, fallbackFilename);
-  },
-
-  exportPeriodicBreakdown: async (format, params = {}) => {
-    const resolvedParams = { export_type: format };
-    Object.entries(params).forEach(([key, value]) => {
-      let pKey = key;
-      if (key === 'companyId') pKey = 'company_id';
-      if (key === 'employeeId') pKey = 'employee_id';
-      if (key === 'status') pKey = 'status_filter';
-      if (value !== undefined && value !== null && value !== '') {
-        resolvedParams[pKey] = String(value);
-      }
-    });
-
-    if (!resolvedParams.company_id) {
-      console.warn('[loanApi.exportPeriodicBreakdown] Ignored call: company_id is required.');
-      throw new Error('Company ID is required');
-    }
-
-    const fullUrl = `${BaseURL}${BASE}/export-employee-loan-breakdown/${serializeParams(resolvedParams)}`;
-    const response = await authenticatedFetch(fullUrl);
-    const fallbackFilename = format === 'excel' ? 'loan_periodic_breakdown.xlsx' : 'loan_periodic_breakdown.pdf';
-    return downloadBlobResponse(response, fallbackFilename);
-  },
-
-  exportCompanyReport: async (format, params = {}) => {
-    const resolvedParams = {};
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        const apiKey = key === 'companyId' ? 'company_id' : key;
-        resolvedParams[apiKey] = value;
-      }
-    });
-    const pathSuffix = format === 'excel' ? 'company/excel/' : 'company/';
-    const fullUrl = `${BaseURL}${BASE}/reports/${pathSuffix}${serializeParams(resolvedParams)}`;
-    const response = await authenticatedFetch(fullUrl);
-    const fallbackFilename = format === 'excel' ? 'company_wise_loan_report.xlsx' : 'company_wise_loan_report.pdf';
-    return downloadBlobResponse(response, fallbackFilename);
-  },
-
-  exportPayPeriodReport: async (format, params = {}) => {
-    const resolvedParams = {};
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        const apiKey = key === 'companyId' ? 'company_id' : (key === 'payPeriodId' || key === 'pay_period_id' ? 'pay_period_id' : key);
-        resolvedParams[apiKey] = value;
-      }
-    });
-    const pathSuffix = format === 'excel' ? 'pay-period/excel/' : 'pay-period/';
-    const fullUrl = `${BaseURL}${BASE}/reports/${pathSuffix}${serializeParams(resolvedParams)}`;
-    const response = await authenticatedFetch(fullUrl);
-    const fallbackFilename = format === 'excel' ? 'pay_period_wise_loan_report.xlsx' : 'pay_period_wise_loan_report.pdf';
-    return downloadBlobResponse(response, fallbackFilename);
-  },
-
-  exportEmployeeReport: async (format, params = {}) => {
-    const resolvedParams = {};
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        const apiKey = key === 'companyId' ? 'company_id' : (key === 'employeeId' || key === 'employee_id' ? 'employee_id' : key);
-        resolvedParams[apiKey] = value;
-      }
-    });
-    const pathSuffix = format === 'excel' ? 'employee/excel/' : 'employee/';
-    const fullUrl = `${BaseURL}${BASE}/reports/${pathSuffix}${serializeParams(resolvedParams)}`;
-    const response = await authenticatedFetch(fullUrl);
-    const fallbackFilename = format === 'excel' ? 'employee_wise_loan_report.xlsx' : 'employee_wise_loan_report.pdf';
-    return downloadBlobResponse(response, fallbackFilename);
-  },
 };
 
 export default loanApi;

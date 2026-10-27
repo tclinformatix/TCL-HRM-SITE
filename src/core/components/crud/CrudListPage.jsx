@@ -58,6 +58,7 @@ export default function CrudListPage({
   defaultCollapsedFilters,
   beforeTable = null,
   viewportLocked = true,
+  alwaysDrawer,
   children,
 }) {
   const config = propConfig || crud?.config || {};
@@ -320,6 +321,7 @@ export default function CrudListPage({
                 preActions={preActions}
                 extraActions={extraActions}
                 secondaryActions={secondaryActions}
+                alwaysDrawer={alwaysDrawer}
               />
             </Col>
           </Row>

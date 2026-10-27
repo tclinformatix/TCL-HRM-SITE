@@ -3,21 +3,20 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Card } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
-
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
   RHFDropdown,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFNumberInput,
   RHFPercentInput,
   RHFTextarea,
-} from '@/components/form/rhf';
-import { editLoanSchema } from '../schemas/loanSchema';
+  formatCurrency,
+  applyServerErrors,
+  zodResolver,
+} from '@/core';
+import { editLoanSchema } from '../config/form.config';
 import { loanApi } from '../utils/loanApi';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { applyServerErrors } from '@/utils/applyServerErrors';
 
 export default function EditLoanModal({
   show,

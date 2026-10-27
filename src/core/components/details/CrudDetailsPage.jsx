@@ -9,15 +9,18 @@ import { useCrudDetails } from '../../hooks/useCrudDetails';
 import { ModuleActionModals } from '../../hooks/useRecordActions';
 import { showToast } from '../../utils';
 import CrudFormModal from '../form/CrudFormModal';
+import KpiTile from '@/components/ui/KpiTile';
+import CrudTabs from '../tabs/CrudTabs';
 
 /**
  * Universal CrudDetailsPage Component
-
  *
  * Encapsulates the complete details page architecture:
  * - DetailsStateGuard with declarative RBAC permissions and loading/error states
  * - DetailsHeader with decoupled, auto-partitioned primary and dropdown actions
+ * - Declarative Summary Stats / KPI Tiles strip
  * - Declarative DetailsGrid rendering config-driven sections schema
+ * - Declarative Tabs Hub powered by CrudTabs
  * - Fully managed EditModal lifecycle (open state, submission spinner, toast, refetch)
  * - ModuleActionModals for Delete confirmation, Record history, and Model history
  * - Rich extensibility slots (children, beforeSections, afterSections, extraModals)
@@ -28,6 +31,10 @@ import CrudFormModal from '../form/CrudFormModal';
  * @param {string|number} [props.recordId] - Explicit record ID
  * @param {Array|Function} [props.sections] - Sections schema array or builder function
  * @param {Array<string|object>} [props.actions] - Override declarative actions list
+ * @param {Array<object>|Function} [props.stats] - Declarative KPI stats tiles
+ * @param {Array<object>|Function} [props.tabs] - Declarative tabs descriptor array
+ * @param {string} [props.tabKey='tab'] - Query parameter key for tabs
+ * @param {string} [props.defaultTab] - Explicit fallback tab key
  * @param {string|Function} [props.title] - Override title or formatter function
  * @param {string|Function} [props.subtitle] - Override subtitle or formatter function
  * @param {string} [props.status] - Status override for StatusBadge
@@ -52,6 +59,10 @@ export default function CrudDetailsPage({
   recordId,
   sections,
   actions: propActions,
+  stats: propStats,
+  tabs: propTabs,
+  tabKey: propTabKey,
+  defaultTab: propDefaultTab,
   title: propTitle,
   subtitle: propSubtitle,
   status: propStatus,
@@ -67,6 +78,8 @@ export default function CrudDetailsPage({
   beforeSections,
   afterSections,
   extraModals,
+  headerExtra,
+  headerChildren,
   renderHeader,
   queryOptions,
   children,
@@ -161,6 +174,32 @@ export default function CrudDetailsPage({
     return propActions || dConfig.actions || config?.detailsActions || ['edit', 'delete', 'history'];
   }, [propActions, dConfig.actions, config?.detailsActions]);
 
+  // Resolve Declarative Stats / KPI Tiles
+  const resolvedStats = useMemo(() => {
+    const statSource = propStats || dConfig.stats || config?.detailsStats;
+    if (typeof statSource === 'function') {
+      if (!record) return [];
+      return statSource(record, { can, config }) || [];
+    }
+    if (Array.isArray(statSource)) {
+      return statSource;
+    }
+    return [];
+  }, [propStats, dConfig.stats, config?.detailsStats, record, can, config]);
+
+  // Resolve Declarative Tabs
+  const resolvedTabs = useMemo(() => {
+    const tabSource = propTabs || dConfig.tabs || config?.detailsTabs;
+    if (typeof tabSource === 'function') {
+      if (!record) return [];
+      return tabSource(record, { can, config }) || [];
+    }
+    if (Array.isArray(tabSource)) {
+      return tabSource;
+    }
+    return [];
+  }, [propTabs, dConfig.tabs, config?.detailsTabs, record, can, config]);
+
 
   return (
     <DetailsStateGuard
@@ -204,7 +243,40 @@ export default function CrudDetailsPage({
           api={api}
           isHrm={config?.isHrm}
           onSignatorySuccess={handleSignatorySuccess}
-        />
+        >
+          {typeof (headerExtra || headerChildren) === 'function'
+            ? (headerExtra || headerChildren)({ record, can, reload, isBusy: submitting })
+            : (headerExtra || headerChildren)}
+        </DetailsHeader>
+      )}
+
+      {/* Declarative Summary KPI Tiles / Stats Strip */}
+      {resolvedStats.length > 0 && (
+        <Row className="g-2 mb-3">
+          {resolvedStats.map((stat, idx) => {
+            const val = typeof stat.value === 'function' ? stat.value(record) : stat.value;
+            const sub = typeof stat.sub === 'function' ? stat.sub(record) : stat.sub;
+            const variant = typeof stat.variant === 'function' ? stat.variant(record) : stat.variant || 'primary';
+            return (
+              <Col
+                key={stat.label || idx}
+                xs={6}
+                sm={6}
+                md={Math.max(3, Math.floor(12 / resolvedStats.length))}
+                lg={Math.max(3, Math.floor(12 / resolvedStats.length))}
+              >
+                <KpiTile
+                  label={stat.label}
+                  value={val}
+                  sub={sub}
+                  icon={stat.icon}
+                  variant={variant}
+                  onClick={stat.onClick ? () => stat.onClick(record) : undefined}
+                />
+              </Col>
+            );
+          })}
+        </Row>
       )}
 
       {/* Slot: Before Sections */}
@@ -225,6 +297,22 @@ export default function CrudDetailsPage({
       {typeof afterSections === 'function'
         ? afterSections({ record, can, reload, isBusy: submitting })
         : afterSections}
+
+      {/* Declarative Tabs Hub Engine */}
+      {resolvedTabs.length > 0 && (
+        <Row className="g-3 mb-3">
+          <Col xl={12}>
+            <CrudTabs
+              tabs={resolvedTabs}
+              tabKey={propTabKey || dConfig.tabKey || 'tab'}
+              defaultTab={propDefaultTab || dConfig.defaultTab}
+              can={can}
+              record={record}
+              reload={reload}
+            />
+          </Col>
+        </Row>
+      )}
 
       {/* Slot: Children (e.g. Domain-Specific Custom Cards or Nested Tables) */}
       {typeof children === 'function'

@@ -68,4 +68,10 @@ export { default as PaginationBar } from '@/components/table/PaginationBar';
 export { default as ActionConfirmModal } from '@/components/modals/ActionConfirmModal';
 export { default as IconifyIcon } from '@/components/wrappers/IconifyIcon';
 export { default as DocumentDownloadButton } from '@/components/ui/DocumentDownloadButton';
+export { default as KpiTile } from '@/components/ui/KpiTile';
+export { default as UniversalDatePicker } from '@/components/form/UniversalDatePicker';
+export { default as SmoothCollapse } from '@/components/ui/SmoothCollapse';
+export { default as AnalyticsButton } from '@/components/ui/AnalyticsButton';
+export { default as useRowSelection } from '@/hooks/useRowSelection';
+export { makeSelectionColumn } from '@/components/table/SelectionColumn';
 

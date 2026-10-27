@@ -119,6 +119,17 @@ describe('Loan Management Module (Refactored)', () => {
         `${LOAN_MANAGEMENT_CONFIG.apiBasePath}/reports/88/loan-detail/`
       );
     });
+
+    it('does not declare export actions since loan management has no export', () => {
+      expect(LOAN_MANAGEMENT_CONFIG.headerActions).not.toContain('export');
+      expect(LOAN_MANAGEMENT_CONFIG.headerActions).not.toContain('excel_export');
+      expect(loanApi.exportPdf).toBeUndefined();
+      expect(loanApi.exportExcel).toBeUndefined();
+    });
+
+    it('declares MODEL_HISTORY in headerActions', () => {
+      expect(LOAN_MANAGEMENT_CONFIG.headerActions).toContain('modelHistory');
+    });
   });
 
   // 4. Generalized Zod Schema Validation Tests

@@ -78,12 +78,14 @@ src/app/(admin)/<category>/<module-name>/
 ├── hooks/
 │   ├── use<Name>TableConfig.js          # Listing table columns, badges, row action dropdown
 │   └── use<SubTable>TableConfig.js      # (Optional) Sub-table columns for child grids
-├── tabs/                                # (Optional) Multi-tab folder convention
-│   ├── [tabKey1]/
-│   │   ├── use[TabKey1]Data.js          # Tab-specific queries/mutations
-│   │   └── [TabKey1]View.jsx            # Tab view component
+├── tabs/                                # (Optional) Self-contained multi-tab folder convention
+│   ├── [tabKey1]/                       # Isolated tab unit
+│   │   ├── config/
+│   │   │   └── table.config.js          # Dedicated table/sub-table columns & row actions for this tab
+│   │   ├── modals/                      # Dedicated modals for this tab
+│   │   └── [TabKey1]Tab.jsx             # Self-contained view component
 │   └── [tabKey2]/
-│       └── [TabKey2]View.jsx
+│       └── [TabKey2]Tab.jsx
 ├── page.jsx                             # Listing page container (~25 lines via CrudListPage)
 ├── [id]/page.jsx                        # Details page container (~30 lines via CrudDetailsPage)
 └── __tests__/
@@ -579,17 +581,37 @@ export const salaryGradeDetailConfig = {
       ],
     },
   ],
+
+  // ─── Declarative Tabs Registry (Optional Multi-Tab Layout) ───
+  tabKey: 'tab', // Default URL query param: ?tab=employees
+  tabs: [
+    {
+      key: 'employees',
+      label: 'Assigned Employees',
+      icon: 'solar:users-group-two-rounded-broken',
+      badge: (record) => record?.assigned_count,
+      // Inherits parent permission by default
+      component: AssignedEmployeesTab,
+    },
+    {
+      key: 'documents',
+      label: 'Documents',
+      icon: 'solar:document-text-broken',
+      // Separate Feature Permission (Independent RBAC via permissionStore)
+      feature: FEATURE_KEYS.EMPLOYEE_DOCUMENTS,
+      permission: 'view',
+      component: EmployeeDocumentsTab,
+    },
+  ],
 };
 
 export default salaryGradeDetailConfig;
 ```
 
 > [!IMPORTANT]
-> **DETAILS ACTIONS SINGLE SOURCE OF TRUTH PROTOCOL:**
-> - Details actions must be defined **once** in `config/module.config.js` under `detailsActions: [...]`.
-> - `config/detail.config.js` **must not** declare an independent duplicate array of actions. Instead, it imports `<MODULE>_CONFIG` from `./module.config` and references `actions: <MODULE>_CONFIG.detailsActions`.
-> - Re-export `export const <MODULE>_DETAILS_ACTIONS = <MODULE>_CONFIG.detailsActions;` for backward compatibility, modular imports, and testing.
-> - This guarantees that header actions (`headerActions`), table row actions (`listActions`), and details header actions (`detailsActions`) remain synchronized across the entire lifecycle from a single declarative source of truth.
+> **DETAILS ACTIONS & TABS SINGLE SOURCE OF TRUTH PROTOCOL:**
+> - **Actions Single Source:** Details actions must be defined **once** in `config/module.config.js` under `detailsActions: [...]`. `config/detail.config.js` references `actions: <MODULE>_CONFIG.detailsActions`. Re-export `export const <MODULE>_DETAILS_ACTIONS = <MODULE>_CONFIG.detailsActions;`.
+> - **Declarative Tabs Registry:** Declare `tabs: [...]` directly in `detail.config.js`. `CrudDetailsPage` automatically mounts `CrudTabs` below sections (or as primary panes) and injects `{ record, can, tabCan, reload }` into each tab component. Zero custom tab plumbing in `[id]/page.jsx`.
 
 ### 6.3 `config/form.config.js`
 Specifies the Zod validation schemas and (for Mode A) the form layout configuration.
@@ -950,10 +972,29 @@ const subTableState = useSubTableState('exempt_employees', { data: record?.exemp
 ```
 
 ### 8.4 Universal Tab Engine (`CrudTabs` & `useTabNavigation`)
-Used for tabbed screens in details or management views.
-* **Non-Destructive URL Preservation:** Switching tabs retains parent search, filters, and sub-table page numbers.
-* **Autonomous RBAC Validation:** Validates `permission` on each tab. If a user deep-links to an unauthorized tab, it automatically redirects them to the first authorized tab.
-* **Folder Convention:** Put complex tab contents in `tabs/[tabKey]/` with dedicated view components (`[TabKey]View.jsx`).
+Used for tabbed screens in details views, management hubs, and multi-CRUD listings.
+
+#### 1. Non-Destructive URL Preservation
+* Switching tabs strictly retains all parent search queries, company filters (`company_id`), and sub-table page numbers (`${tableKey}_page`).
+* Supports hierarchical nested tabs: primary tabs (`?tab=details`) and secondary child tabs (`?sub_tab=history`) without collision.
+
+#### 2. Autonomous RBAC Validation & Security Fallback
+* Every tab evaluates permissions before rendering. If a user deep-links into an unauthorized tab (e.g. `?tab=sensitive`) or an invalid tab name, `useTabNavigation` automatically replaces the URL with the first permitted tab instead of rendering a blank view.
+
+#### 3. The 2 Permission Scopes (Inherited vs. Separate Feature)
+* **Inherited Permission (Default):** If no `feature` is declared on the tab descriptor, it automatically inherits the parent module's `can`. If the parent page is accessible, the tab is accessible.
+* **Separate Feature Permission (Independent RBAC):** If a tab accesses a restricted domain (e.g., *Compensation* inside Employee Details, or *Company Holidays* vs *Employee Holidays* in a Hub), declare `feature: FEATURE_KEYS.XYZ`. The tab engine automatically verifies rights via `permissionStore.canAccess(tab.feature)` and passes that feature's scoped `tabCan` directly to the tab component.
+
+#### 4. Tab Actions & Permission Gating Protocol
+Tab actions must never assume parent permissions. Every action must evaluate against that specific tab’s scoped permission context (`tabCan`):
+* **Dual Permission Check:** An action is rendered only if: `RBAC_allowed (tabCan[action.permission]) && record_constraint_allowed (record[action.recordKey] !== false)`.
+* **Declarative Actions (`tab.actions = [...]`):** Tabs can declare their own action list. Buttons render on the tab bar header with auto-wired permissions and confirmation modals.
+* **Functional Action Slot (`tab.headerActions`):** For custom controls, provide a function receiving `{ record, can, tabCan, parentCan, reload }`.
+* **Separation of Concerns:** Main lifecycle actions (Approve, Reject, Delete record) stay in `DetailsHeader`; tab-specific domain actions (Upload Document, Assign Employees, Export Schedule) stay on the tab bar.
+
+#### 5. Strict Folder Convention for Tabs
+* Complex tab contents belong in `tabs/[tabKey]/` with dedicated view components (`[TabKey]Tab.jsx`).
+* Sub-tables embedded in tabs must have their own `config/table.config.js` and use namespaced `CrudSubTable`.
 
 ---
 
@@ -973,6 +1014,7 @@ Every refactored module must strictly adhere to the following zero-compromise ru
 | **8. Autonomous Company & Direct Modal References** | `CreateModal={(props) => <Modal {...props} companyId={crud.company} onSuccess={crud.refetch} />}` | `CreateModal={MyModal}` (Direct component reference; modal autonomously uses `<RHFCompanyField utilsApi={api.getUtils} />`) |
 | **9. Actions Single Source of Truth** | `useTableConfig` returning `{ columns, actions }` + `CrudListPage actions={actions}` | `useTableConfig` returns `{ columns }`; `CrudListPage` automatically derives `listActions` from `crud.config` |
 | **10. Details Actions Single Source of Truth** | Independent duplicate action arrays declared across both `module.config.js` and `detail.config.js` | `module.config.js` defines `detailsActions`; `detail.config.js` references `<MODULE>_CONFIG.detailsActions` |
+| **11. Tab Permission & Action Scoping** | Action or tab assuming parent permissions blindly | Declare `feature` for independent domains; tab actions evaluate against scoped `tabCan` |
 
 ---
 
@@ -1029,7 +1071,8 @@ Before considering any module refactor complete, verify every item in this check
 - [ ] **Modal Component References & Autonomous Company:** `CreateModal` and `EditModal` passed directly as component references to `CrudListPage` (zero inline closures). No manual `companyId={crud.company}` or `onSuccess` props passed; company selection is handled autonomously inside modals via `RHFCompanyField`.
 - [ ] **Dropdown Integration:** Dropdowns hook into `DROPDOWN_REGISTRY` and properly handle company filtering and cascading resets.
 - [ ] **Sub-Table Protocol:** Any child tables use `useSubTableState` and `CrudSubTable` with URL namespacing.
-- [ ] **Tab Protocol:** Any tabbed layouts use `CrudTabs` with RBAC fallback and non-destructive URL preservation.
+- [ ] **Tab Protocol & Namespacing:** Any tabbed layouts use `CrudTabs` with RBAC fallback and non-destructive URL preservation. Any child tables inside tabs use `useSubTableState` and `CrudSubTable` with namespaced URL query parameters.
+- [ ] **Tab Registry & Permission Scoping:** Tabs declared in `detailConfig.tabs` or hub config; independent domains declare `feature: FEATURE_KEYS.XYZ`; tab actions evaluate against scoped `tabCan` rather than raw parent permissions.
 - [ ] **Zero Arbitrary Fallbacks:** No `|| '—'`, `|| 0`, or `|| 1` defensive guessing ladders.
 - [ ] **Backend Permission Flags:** Workflow actions strictly conditioned on backend flags (`can_edit`, `can_submit`, `can_cancel`).
 - [ ] **Dynamic Toasts:** Toasts display real backend error/success messages.
