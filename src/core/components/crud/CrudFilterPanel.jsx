@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { Card, CardHeader, CardBody, Row, Col, Collapse, Modal } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppBadge from '@/components/ui/AppBadge';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import GlobalDropdown from '@/components/form/GlobalDropdown';
-import { getDropdownConfig } from '@/config/dropdownRegistry';
+import { getDropdownConfig, smartHumanizeLabel } from '@/config/dropdownRegistry';
 import { getFilterPlaceholder } from '@/utils/filter';
 
 /**
@@ -51,6 +51,36 @@ export default function CrudFilterPanel({
 
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [showMobileModal, setShowMobileModal] = useState(false);
+  const [filterLabels, setFilterLabels] = useState({});
+
+  const handleOptionResolved = useCallback((key, opt) => {
+    if (!opt || !opt.label) return;
+    setFilterLabels((prev) => {
+      if (prev[key] === opt.label) return prev;
+      return { ...prev, [key]: opt.label };
+    });
+  }, []);
+
+  const handleRemoveFilter = useCallback((key) => {
+    setFilterLabels((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      const itemCfg = getDropdownConfig(key);
+      if (itemCfg?.queryParamKey) delete next[itemCfg.queryParamKey];
+      return next;
+    });
+    onFilterChange?.(key, '');
+  }, [onFilterChange]);
+
+  // Clean up resolved labels when all filterValues are empty
+  useEffect(() => {
+    const hasActiveValues = Object.values(filterValues).some(
+      (v) => v !== undefined && v !== null && v !== ''
+    );
+    if (!hasActiveValues) {
+      setFilterLabels({});
+    }
+  }, [filterValues]);
 
   // Determine company filter visibility (auto-hides when single or 0 company)
   const isCompanyFilterVisible = companyOptions && companyOptions.length > 1;
@@ -80,21 +110,28 @@ export default function CrudFilterPanel({
     return null;
   }
 
-  // Active filters list for display badges
+  // Active filters list for display badges with resolved human-readable labels
   const appliedFilters = useMemo(() => {
     const list = [];
     Object.entries(filterValues).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') {
         const itemConfig = getDropdownConfig(k);
+        const staticOption = itemConfig?.options?.find((o) => String(o.value) === String(v));
+        const resolvedLabel =
+          filterLabels[k] ||
+          (itemConfig?.queryParamKey && filterLabels[itemConfig.queryParamKey]) ||
+          staticOption?.label ||
+          (itemConfig?.isStatic ? smartHumanizeLabel(String(v)) : null);
+
         list.push({
           key: k,
-          label: itemConfig?.label || k,
-          value: String(v),
+          label: itemConfig?.label || smartHumanizeLabel(k),
+          value: resolvedLabel || String(v),
         });
       }
     });
     return list;
-  }, [filterValues]);
+  }, [filterValues, filterLabels]);
 
   const isFiveFilterLayout = effectiveTotalCount === 5;
 
@@ -127,7 +164,17 @@ export default function CrudFilterPanel({
               utilsApi={utilsApi}
               companyId={company}
               value={currentValue}
-              onChange={(newVal) => onFilterChange?.(queryKey, newVal)}
+              onChange={(newVal, opt) => {
+                if (opt?.label) {
+                  handleOptionResolved(queryKey, opt);
+                  handleOptionResolved(typeKey, opt);
+                }
+                onFilterChange?.(queryKey, newVal);
+              }}
+              onOptionResolved={(opt) => {
+                handleOptionResolved(queryKey, opt);
+                handleOptionResolved(typeKey, opt);
+              }}
               label={itemConfig.label}
               placeholder={getFilterPlaceholder(itemConfig, typeKey)}
               isClearable
@@ -193,7 +240,7 @@ export default function CrudFilterPanel({
                       <IconifyIcon
                         icon="solar:close-circle-bold"
                         className="fs-14 text-secondary cursor-pointer"
-                        onClick={() => onFilterChange?.(f.key, '')}
+                        onClick={() => handleRemoveFilter(f.key)}
                       />
                     </AppBadge>
                   ))}
@@ -254,7 +301,7 @@ export default function CrudFilterPanel({
                     icon="solar:close-circle-bold"
                     className="text-secondary cursor-pointer"
                     style={{ fontSize: '10px' }}
-                    onClick={() => onFilterChange?.(f.key, '')}
+                    onClick={() => handleRemoveFilter(f.key)}
                   />
                 </AppBadge>
               ))}
@@ -295,6 +342,7 @@ export default function CrudFilterPanel({
                   type="button"
                   className="btn btn-sm btn-link text-danger p-0 text-decoration-none"
                   onClick={() => {
+                    setFilterLabels({});
                     filterKeys.forEach((typeKey) => {
                       const itemConfig = getDropdownConfig(typeKey) || {};
                       const queryKey = itemConfig.queryParamKey || typeKey;

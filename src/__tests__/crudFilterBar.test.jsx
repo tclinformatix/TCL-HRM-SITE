@@ -231,4 +231,28 @@ describe('CrudFilterBar Grid Layout & 5-in-1 / 6-as-4-2 Adaptivity', () => {
     );
     expect(htmlWith).toContain('Feature Audit History');
   });
+
+  it('renders human-readable labels for applied filter preview badges', () => {
+    const config = {
+      modelName: 'Leave Request',
+      filterKeys: ['status', 'is_active'],
+    };
+
+    const filterValues = {
+      status: 'PENDING',
+      is_active: 'true',
+    };
+
+    const html = renderWithProviders(
+      <CrudFilterBar
+        config={config}
+        filterValues={filterValues}
+        companyOptions={[]}
+      />
+    );
+
+    // Applied filter badges should show human-readable values, not raw machine codes
+    expect(html).toContain('Pending');
+    expect(html).toContain('Active');
+  });
 });

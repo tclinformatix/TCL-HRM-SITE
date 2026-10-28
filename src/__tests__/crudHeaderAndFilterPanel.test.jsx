@@ -132,4 +132,20 @@ describe('CrudFilterPanel (Decoupled Filter Card)', () => {
     expect(html).toContain('class="collapse"');
     expect(html).not.toContain('class="collapse show"');
   });
+
+  it('renders human-readable labels for applied filter badges when collapsed', () => {
+    const html = renderWithProviders(
+      <CrudFilterPanel
+        config={{ filterKeys: ['status'] }}
+        companyOptions={[]}
+        totalFilterCount={1}
+        filterValues={{ status: 'ACTIVE' }}
+        defaultCollapsed={true}
+      />
+    );
+
+    expect(html).toContain('Status: Active');
+    expect(html).toContain('1 active');
+  });
 });
+

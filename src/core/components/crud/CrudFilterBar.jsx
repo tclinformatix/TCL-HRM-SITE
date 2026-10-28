@@ -1,12 +1,10 @@
-'use client';
-
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import GlobalDropdown from '@/components/form/GlobalDropdown';
-import { getDropdownConfig } from '@/config/dropdownRegistry';
+import { getDropdownConfig, smartHumanizeLabel } from '@/config/dropdownRegistry';
 
 import { getFilterPlaceholder } from '@/utils/filter';
 
@@ -98,6 +96,21 @@ export default function CrudFilterBar({
     });
   }, [extraFilterNodes]);
 
+  const [filterLabels, setFilterLabels] = useState({});
+
+  const handleOptionResolved = useCallback((key, opt) => {
+    if (!opt || !opt.label) return;
+    setFilterLabels((prev) => {
+      if (prev[key] === opt.label) return prev;
+      return { ...prev, [key]: opt.label };
+    });
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setFilterLabels({});
+    onResetFilters?.();
+  }, [onResetFilters]);
+
   // Calculate active filters count
   const activeFilterCount = useMemo(() => {
     let count = 0;
@@ -111,28 +124,35 @@ export default function CrudFilterBar({
 
   const isResetDisabled = resetDisabled !== undefined ? resetDisabled : activeFilterCount === 0;
 
-  // Compute applied filter badge items for FilterContainer
+  // Compute applied filter badge items for FilterContainer with resolved human-readable labels
   const appliedFilters = useMemo(() => {
     const list = [];
     Object.entries(filterValues).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') {
         const itemConfig = getDropdownConfig(k);
+        const staticOption = itemConfig?.options?.find((o) => String(o.value) === String(v));
+        const resolvedLabel =
+          filterLabels[k] ||
+          (itemConfig?.queryParamKey && filterLabels[itemConfig.queryParamKey]) ||
+          staticOption?.label ||
+          (itemConfig?.isStatic ? smartHumanizeLabel(String(v)) : null);
+
         list.push({
           key: k,
-          label: itemConfig?.label || k,
-          value: String(v),
+          label: itemConfig?.label || smartHumanizeLabel(k),
+          value: resolvedLabel || String(v),
         });
       }
     });
     return list;
-  }, [filterValues]);
+  }, [filterValues, filterLabels]);
 
   return (
     <FilterContainer
       activeFilterCount={activeFilterCount}
       appliedFilters={appliedFilters}
       onRemoveFilter={(key) => onFilterChange?.(key, '')}
-      onClearFilters={onResetFilters}
+      onClearFilters={handleResetFilters}
       defaultCollapsed={defaultCollapsed}
     >
       <Row className={`align-items-end g-2 ${isFiveFilterLayout ? 'crud-filter-row-5' : ''}`}>
@@ -169,7 +189,17 @@ export default function CrudFilterBar({
                 utilsApi={utilsApi}
                 companyId={company}
                 value={currentValue}
-                onChange={(newVal) => onFilterChange?.(queryKey, newVal)}
+                onChange={(newVal, opt) => {
+                  if (opt?.label) {
+                    handleOptionResolved(queryKey, opt);
+                    handleOptionResolved(typeKey, opt);
+                  }
+                  onFilterChange?.(queryKey, newVal);
+                }}
+                onOptionResolved={(opt) => {
+                  handleOptionResolved(queryKey, opt);
+                  handleOptionResolved(typeKey, opt);
+                }}
                 label={itemConfig.label}
                 placeholder={getFilterPlaceholder(itemConfig, typeKey)}
                 isClearable
@@ -187,7 +217,7 @@ export default function CrudFilterBar({
       <FilterActionButtons
         preActions={preActions}
         showReset={totalFilterCount > 0 && showReset && Boolean(onResetFilters)}
-        onReset={onResetFilters}
+        onReset={handleResetFilters}
         resetDisabled={isResetDisabled}
         showCreate={canCreate}
         onCreate={onCreateClick}

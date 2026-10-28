@@ -49,6 +49,7 @@ export default function GlobalDropdown({
   isMulti = false,
   name,
   className = '',
+  onOptionResolved,
   ...rest
 }) {
   const registryConfig = useMemo(() => getDropdownConfig(type) || {}, [type]);
@@ -95,7 +96,20 @@ export default function GlobalDropdown({
     if (!onChange) return;
     const resolvedValue = e && e.target ? e.target.value : e;
     onChange(resolvedValue, opt);
+    if (typeof onOptionResolved === 'function' && opt) {
+      onOptionResolved(opt);
+    }
   };
+
+  // Notify parent of resolved option label whenever value matches an option
+  useEffect(() => {
+    if (value !== undefined && value !== null && value !== '' && Array.isArray(fetchedOptions) && fetchedOptions.length > 0) {
+      const matched = fetchedOptions.find((o) => String(o.value) === String(value));
+      if (matched && typeof onOptionResolved === 'function') {
+        onOptionResolved(matched);
+      }
+    }
+  }, [value, fetchedOptions, onOptionResolved]);
 
   const isCompany =
     type === 'company' ||
