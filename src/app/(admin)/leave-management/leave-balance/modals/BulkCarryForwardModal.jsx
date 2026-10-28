@@ -1,164 +1,89 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Form, Alert, Spinner } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import React, { useEffect } from 'react';
+import { Row, Col, Alert } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFDropdown,
+  IconifyIcon,
+  zodResolver,
+} from '@/core';
 import { leaveBalanceApi } from '../utils/leaveBalanceApi';
-import { guideAnchor } from '@/guidance/anchor';
+import { bulkCarryForwardSchema } from '../config/form.config';
 
-const BulkCarryForwardModal = ({
-    show,
-    onHide,
-    onSubmit,
-    companies: initialCompanies = [],
-    preselectedCompany = '',
-    preselectedYear = '',
-    submitting = false,
-}) => {
-    const currentYear = new Date().getFullYear();
-    const [companies, setCompanies] = useState(initialCompanies || []);
-    const [loadingCompanies, setLoadingCompanies] = useState(false);
-    const [selectedCompany, setSelectedCompany] = useState(preselectedCompany || '');
-    const [selectedYear, setSelectedYear] = useState(preselectedYear || String(currentYear));
-    const [errors, setErrors] = useState({});
+const currentYear = new Date().getFullYear();
 
-    // Fetch companies from utils static=true
-    useEffect(() => {
-        if (show) {
-            const loadCompanies = async () => {
-                if (initialCompanies && initialCompanies.length > 0) {
-                    setCompanies(initialCompanies);
-                    const comp = preselectedCompany || (initialCompanies[0]?.id ? String(initialCompanies[0].id) : '');
-                    setSelectedCompany(comp);
-                } else {
-                    setLoadingCompanies(true);
-                    try {
-                        const res = await leaveBalanceApi.getUtils({ static: 'true' });
-                        const list = res?.companies || [];
-                        setCompanies(list);
-                        const comp = preselectedCompany || (list[0]?.id ? String(list[0].id) : '');
-                        setSelectedCompany(comp);
-                    } catch (err) {
-                        console.error('Failed to load static companies for bulk carry forward:', err);
-                    } finally {
-                        setLoadingCompanies(false);
-                    }
-                }
-            };
+export default function BulkCarryForwardModal({
+  show,
+  onHide,
+  onSubmit,
+  submitting = false,
+}) {
+  const form = useForm({
+    resolver: zodResolver(bulkCarryForwardSchema),
+    defaultValues: {
+      company_id: '',
+      year: currentYear,
+    },
+  });
 
-            loadCompanies();
-            setSelectedYear(preselectedYear || String(currentYear));
-            setErrors({});
-        }
-    }, [show, initialCompanies, preselectedCompany, preselectedYear, currentYear]);
+  const { reset } = form;
 
-    const yearOptions = useMemo(() => {
-        const years = [];
-        for (let y = currentYear + 1; y >= currentYear - 4; y--) {
-            years.push({ value: String(y), label: String(y) });
-        }
-        return years;
-    }, [currentYear]);
+  useEffect(() => {
+    if (show) {
+      reset({
+        company_id: '',
+        year: currentYear,
+      });
+    }
+  }, [show, reset]);
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
+  const handleSubmit = (values) => {
+    onSubmit?.({
+      company_id: Number(values.company_id),
+      year: Number(values.year),
+    });
+  };
 
-        const newErrors = {};
-        if (!selectedCompany) newErrors.company = 'Company is required';
-        if (!selectedYear) newErrors.year = 'Year is required';
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Bulk Carry Forward Leave Balances"
+      size="md"
+      form={form}
+      onSubmit={handleSubmit}
+      submitting={submitting}
+      submitLabel="Execute Carry Forward"
+      submitVariant="warning"
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <Alert variant="warning" className="border-warning border-opacity-25 fs-12 mb-0 d-flex gap-2">
+            <IconifyIcon icon="solar:info-circle-broken" className="fs-18 flex-shrink-0 mt-0.5" />
+            <div>
+              This operation automatically calculates unused balances for all employees in the selected company and year, and rolls them forward into the next year according to each policy&apos;s carry forward rules.
+            </div>
+          </Alert>
+        </Col>
 
-        if (Object.keys(newErrors).length > 0) {
-            setErrors(newErrors);
-            return;
-        }
+        <RHFCompanyField
+          name="company_id"
+          utilsApi={leaveBalanceApi.getUtils}
+          required
+        />
 
-        const payload = {
-            company_id: Number(selectedCompany),
-            year: Number(selectedYear),
-        };
-
-        onSubmit(payload);
-    };
-
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Bulk Carry Forward Leave Balances"
-            guideId="leave-balance.carry"
-            size="md"
-            onSubmit={handleSubmit}
-            submitLabel="Execute Carry Forward"
-            submitVariant="warning"
-            submitting={submitting}
-            submitDisabled={!selectedCompany || !selectedYear || submitting || loadingCompanies}
-        >
-            <Row className="g-3">
-                <Col md={12}>
-                    <Alert variant="warning" className="d-flex align-items-start gap-2 mb-0 py-2 fs-12">
-                        <IconifyIcon icon="solar:info-circle-bold" className="fs-18 flex-shrink-0 mt-0.5" />
-                        <div>
-                            This will calculate and apply unused leave balances from the selected year to the subsequent year for all eligible employees in the company. Unused days of the chosen year move into the following year, up to the Max Carry Forward of each leave type.
-                        </div>
-                    </Alert>
-                </Col>
-
-                {/* Company */}
-                <Col {...guideAnchor('leave-balance.carry.field.company')} md={12}>
-                    {loadingCompanies ? (
-                        <div className="text-center py-2">
-                            <Spinner animation="border" size="sm" variant="primary" />
-                            <span className="ms-2 fs-12 text-muted">Loading companies...</span>
-                        </div>
-                    ) : (
-                        <CompanyFilter
-                            options={companies}
-                            value={selectedCompany}
-                            onChange={(e) => {
-                                setSelectedCompany(e.target.value);
-                                if (errors.company) {
-                                    setErrors((prev) => ({ ...prev, company: null }));
-                                }
-                            }}
-                            valueKey="id"
-                            labelKey="name"
-                            required
-                            disabled={submitting}
-                        />
-                    )}
-                    {errors.company && (
-                        <div className="text-danger fs-12 mt-1">{errors.company}</div>
-                    )}
-                </Col>
-
-                {/* Year */}
-                <Col {...guideAnchor('leave-balance.carry.field.year')} md={12}>
-                    <Form.Group>
-                        <UniversalSearchableDropdown
-                            label="Carry Forward From Year"
-                            options={yearOptions}
-                            value={selectedYear}
-                            onChange={(e) => {
-                                setSelectedYear(e.target.value);
-                                if (errors.year) {
-                                    setErrors((prev) => ({ ...prev, year: null }));
-                                }
-                            }}
-                            placeholder="Select Year"
-                            required
-                            disabled={submitting}
-                        />
-                        {errors.year && (
-                            <div className="text-danger fs-12 mt-1">{errors.year}</div>
-                        )}
-                    </Form.Group>
-                </Col>
-            </Row>
-        </AppModal>
-    );
-};
-
-export default BulkCarryForwardModal;
+        <Col md={12}>
+          <RHFDropdown
+            name="year"
+            type="year"
+            label="From Year"
+            required
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
+}

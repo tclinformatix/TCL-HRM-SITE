@@ -60,6 +60,7 @@ export const FEATURE_KEYS = {
   // ─── Leave Management Group (HRM) ───────────────────────────────────────────
   LEAVE_POLICY: 'leave-policy',
   EMPLOYEE_LEAVE_MANAGEMENT: 'employee-leave-management',
+  LEAVE_BALANCE: 'leave-balance',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -442,6 +443,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:diploma-verified-broken',
     keywords: ['leave', 'leave policy', 'vacation', 'earned leave', 'policy settings'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.LEAVE_BALANCE]: {
+    key: FEATURE_KEYS.LEAVE_BALANCE,
+    label: 'Leave Balances',
+    url: '/leave-management/leave-balance',
+    category: 'Leave Management',
+    parentKey: 'leave-management',
+    icon: 'solar:wallet-money-broken',
+    keywords: ['leave', 'leave balance', 'quota', 'entitlement', 'carry forward'],
+    actions: ['view', 'create', 'update', 'audit-view', 'audit-view-model'],
   },
 });
 

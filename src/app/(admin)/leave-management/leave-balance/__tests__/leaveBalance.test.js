@@ -1,0 +1,147 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
+import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
+import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
+import { http } from '@/utils/httpClient';
+
+import { LEAVE_BALANCE_CONFIG } from '../config/module.config';
+import { leaveBalanceApi } from '../utils/leaveBalanceApi';
+import {
+  leaveBalanceSchema,
+  editLeaveBalanceSchema,
+  bulkCarryForwardSchema,
+} from '../config/form.config';
+import { buildLeaveBalanceColumns } from '../hooks/useLeaveBalanceTableConfig';
+import {
+  leaveBalanceDetailConfig,
+  LEAVE_BALANCE_DETAILS_ACTIONS,
+} from '../config/detail.config';
+
+describe('Leave Balance Module Contracts', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // 1. Validate Module Config
+  testModuleConfig(LEAVE_BALANCE_CONFIG);
+
+  // 2. Validate API Contract
+  testCrudApi(leaveBalanceApi, {
+    basePath: LEAVE_BALANCE_CONFIG.apiBasePath,
+    methods: ['get', 'getById', 'create', 'update'],
+  });
+
+  // 3. Validate Zod Schema
+  testZodSchema(leaveBalanceSchema, {
+    validPayload: {
+      company: 1,
+      employee: 'EMP001',
+      leave_policy: 2,
+      year: 2026,
+      total_used_days: 3,
+      carry_forward_balance: 5,
+    },
+    invalidCases: [
+      {
+        description: 'missing company',
+        payload: {
+          company: '',
+          employee: 'EMP001',
+          leave_policy: 2,
+          year: 2026,
+        },
+        expectedPath: 'company',
+      },
+      {
+        description: 'missing employee',
+        payload: {
+          company: 1,
+          employee: '',
+          leave_policy: 2,
+          year: 2026,
+        },
+        expectedPath: 'employee',
+      },
+      {
+        description: 'missing leave_policy',
+        payload: {
+          company: 1,
+          employee: 'EMP001',
+          leave_policy: '',
+          year: 2026,
+        },
+        expectedPath: 'leave_policy',
+      },
+    ],
+  });
+
+  // 4. Custom Unit Tests: Edit Schema
+  it('validates edit schema with valid fields', () => {
+    const res = editLeaveBalanceSchema.safeParse({
+      total_used_days: 4.5,
+      carry_forward_balance: 6,
+    });
+    expect(res.success).toBe(true);
+  });
+
+  // 5. Custom Unit Tests: Bulk Carry Forward Schema
+  it('validates bulk carry forward schema', () => {
+    const validRes = bulkCarryForwardSchema.safeParse({
+      company_id: 1,
+      year: 2026,
+    });
+    expect(validRes.success).toBe(true);
+
+    const invalidRes = bulkCarryForwardSchema.safeParse({
+      company_id: '',
+      year: 2026,
+    });
+    expect(invalidRes.success).toBe(false);
+  });
+
+  // 6. Actions Single Source of Truth
+  it('strictly derives detailsActions from module.config.js', () => {
+    expect(leaveBalanceDetailConfig.actions).toBe(LEAVE_BALANCE_CONFIG.detailsActions);
+    expect(LEAVE_BALANCE_DETAILS_ACTIONS).toBe(LEAVE_BALANCE_CONFIG.detailsActions);
+  });
+
+  // 7. Table Hook Actions Inheritance Protocol
+  it('builds columns cleanly and without leaking actions', () => {
+    const columns = buildLeaveBalanceColumns({ basePath: '/leave-management/leave-balance' });
+    expect(columns).toBeDefined();
+    expect(Array.isArray(columns)).toBe(true);
+    const columnKeys = columns.map((c) => c.key);
+    expect(columnKeys).toContain('employee');
+    expect(columnKeys).toContain('leave_policy');
+    expect(columnKeys).toContain('year');
+    expect(columnKeys).toContain('leave_balance');
+    expect(columnKeys).toContain('available_balance');
+  });
+
+  // 8. Custom Domain API Endpoints
+  it('calls individual carry forward endpoint correctly', async () => {
+    const postSpy = vi.spyOn(http, 'post').mockResolvedValueOnce({ success: true });
+    await leaveBalanceApi.carryForward(99);
+    expect(postSpy).toHaveBeenCalledWith(
+      expect.stringContaining('/99/carry-forward/')
+    );
+  });
+
+  it('calls bulk carry forward endpoint correctly', async () => {
+    const postSpy = vi.spyOn(http, 'post').mockResolvedValueOnce({ success: true });
+    const payload = { company_id: 1, year: 2026 };
+    await leaveBalanceApi.bulkCarryForward(payload);
+    expect(postSpy).toHaveBeenCalledWith(
+      expect.stringContaining('/bulk-carry-forward/'),
+      payload
+    );
+  });
+
+  it('calls history endpoint correctly', async () => {
+    const getSpy = vi.spyOn(http, 'get').mockResolvedValueOnce({ history: [] });
+    await leaveBalanceApi.getHistory(55);
+    expect(getSpy).toHaveBeenCalledWith(
+      expect.stringContaining('/55/history/')
+    );
+  });
+});

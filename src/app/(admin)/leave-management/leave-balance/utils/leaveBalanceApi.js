@@ -1,154 +1,85 @@
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
-import { handleApiError } from '@/utils/api';
+import { http } from '@/utils/httpClient';
+import { LEAVE_BALANCE_CONFIG } from '../config/module.config';
 
-const API_BASE_URL = BaseURL;
+const BASE = LEAVE_BALANCE_CONFIG.apiBasePath;
 
-const getHeaders = (isFormData = false) => {
-    const token = secureTokenManager.getToken('access_token');
-    const headers = {
-        Authorization: `Bearer ${token}`,
-    };
-    if (!isFormData) {
-        headers['Content-Type'] = 'application/json';
-    }
-    return headers;
-};
-
+/**
+ * REST API client for Leave Balance module.
+ * Fully standardized on centralized http client with automatic JWT refresh and error bubbling.
+ */
 export const leaveBalanceApi = {
-    /**
-     * Fetch utility dropdown options (companies, leave policies, employees)
-     */
-    getUtils: async (params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                const apiKey = key === 'companyId' ? 'company_id' : key;
-                queryParams.append(apiKey, val);
-            }
-        });
+  /**
+   * Fetch utility dropdown options (companies, leave policies, employees)
+   */
+  getUtils: (params = {}) => {
+    const resolvedParams = { ...params };
+    if (resolvedParams.companyId) {
+      resolvedParams.company_id = resolvedParams.companyId;
+      delete resolvedParams.companyId;
+    }
+    return http.get(`${BASE}/utils/`, { params: resolvedParams });
+  },
 
-        const url = `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''
-            }`;
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
-    },
+  /**
+   * Fetch paginated list of employee leave balances
+   */
+  get: (companyIdOrParams = {}, page = 1, pageSize = 20, search = '', filters = {}) => {
+    let paramsObj = {};
+    if (typeof companyIdOrParams === 'object' && companyIdOrParams !== null) {
+      paramsObj = { ...companyIdOrParams };
+    } else {
+      paramsObj = {
+        company_id: companyIdOrParams,
+        page,
+        page_size: pageSize,
+        search,
+        ...filters,
+      };
+    }
 
-    /**
-     * Fetch paginated list of employee leave balances
-     */
-    get: async (companyId, page = 1, pageSize = 20, search = '', filters = {}) => {
-        let paramsObj = {};
-        if (typeof companyId === 'object' && companyId !== null) {
-            paramsObj = companyId;
-        } else {
-            paramsObj = {
-                company_id: companyId,
-                page,
-                page_size: pageSize,
-                search,
-                ...filters,
-            };
-        }
+    const resolvedParams = { ...paramsObj };
+    if (resolvedParams.companyId) {
+      resolvedParams.company_id = resolvedParams.companyId;
+      delete resolvedParams.companyId;
+    }
+    if (resolvedParams.pageSize) {
+      resolvedParams.page_size = resolvedParams.pageSize;
+      delete resolvedParams.pageSize;
+    }
 
-        const queryParams = new URLSearchParams();
-        Object.entries(paramsObj).forEach(([key, value]) => {
-            if (value !== undefined && value !== null && value !== '') {
-                const k =
-                    key === 'companyId'
-                        ? 'company_id'
-                        : key === 'pageSize'
-                            ? 'page_size'
-                            : key;
-                queryParams.append(k, value);
-            }
-        });
+    return http.get(`${BASE}/fetch/`, { params: resolvedParams });
+  },
 
-        const url = `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/fetch/?${queryParams.toString()}`;
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
-    },
+  /**
+   * Fetch single leave balance detail
+   */
+  getById: (id, options = {}) => http.get(`${BASE}/${id}/detail/`, options),
 
-    /**
-     * Fetch single leave balance detail
-     */
-    getById: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/${id}/detail/`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  /**
+   * Create a new employee leave balance
+   */
+  create: (data) => http.post(`${BASE}/create/`, data),
 
-    /**
-     * Create a new employee leave balance
-     */
-    create: async (data) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/create/`,
-            {
-                method: 'POST',
-                headers: getHeaders(),
-                body: JSON.stringify(data),
-            }
-        );
-        return handleApiError(response);
-    },
+  /**
+   * Update an existing leave balance
+   */
+  update: (id, data) => http.patch(`${BASE}/${id}/update/`, data),
 
-    /**
-     * Update an existing leave balance
-     */
-    update: async (id, data) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/${id}/update/`,
-            {
-                method: 'PATCH',
-                headers: getHeaders(),
-                body: JSON.stringify(data),
-            }
-        );
-        return handleApiError(response);
-    },
+  /**
+   * Carry forward an individual employee leave balance
+   */
+  carryForward: (id) => http.post(`${BASE}/${id}/carry-forward/`),
 
-    /**
-     * Carry forward an individual employee leave balance
-     */
-    carryForward: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/${id}/carry-forward/`,
-            {
-                method: 'POST',
-                headers: getHeaders(),
-            }
-        );
-        return handleApiError(response);
-    },
+  /**
+   * Bulk carry forward employee leave balances
+   */
+  bulkCarryForward: (data) => http.post(`${BASE}/bulk-carry-forward/`, data),
 
-    /**
-     * Bulk carry forward employee leave balances
-     */
-    bulkCarryForward: async (data) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/bulk-carry-forward/`,
-            {
-                method: 'POST',
-                headers: getHeaders(),
-                body: JSON.stringify(data),
-            }
-        );
-        return handleApiError(response);
-    },
-
-    /**
-     * Record History & Model History audit logs
-     */
-    getHistory: async (id = null) => {
-        const url = id
-            ? `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/${id}/history/`
-            : `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/model-history/`;
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
-    },
+  /**
+   * Record History & Model History audit logs
+   */
+  getHistory: (id = null) =>
+    http.get(id ? `${BASE}/${id}/history/` : `${BASE}/model-history/`),
 };
 
 export default leaveBalanceApi;

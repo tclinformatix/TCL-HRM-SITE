@@ -97,6 +97,16 @@ export const DROPDOWN_REGISTRY = {
       return { value: year, label: year };
     }),
   },
+  year: {
+    isStatic: true,
+    label: 'Year',
+    placeholder: 'All Years',
+    queryParamKey: 'year',
+    options: Array.from({ length: 7 }, (_, i) => {
+      const year = String(new Date().getFullYear() + 1 - i);
+      return { value: year, label: year };
+    }),
+  },
   investment_type: {
     isStatic: true,
     responseKey: 'investment_type',
