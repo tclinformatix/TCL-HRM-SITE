@@ -1551,6 +1551,24 @@ export const MENU_ITEMS = [
         url: '/sales-management/customers',
         parentKey: 'sales-management',
       },
+      {
+        key: 'price-lists',
+        label: 'Price Lists',
+        url: '/sales-management/price-lists',
+        parentKey: 'sales-management',
+      },
+      {
+        key: 'quotations',
+        label: 'Quotations',
+        url: '/sales-management/quotations',
+        parentKey: 'sales-management',
+      },
+      {
+        key: 'sales-orders',
+        label: 'Sales Orders',
+        url: '/sales-management/sales-orders',
+        parentKey: 'sales-management',
+      },
     ],
   },
   {

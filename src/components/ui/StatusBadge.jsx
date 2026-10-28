@@ -65,6 +65,7 @@ const STATUS_VARIANTS = {
   rework: 'warning',
   waived: 'warning',
   on_hold: 'warning',
+  credit_hold: 'warning',
   maintenance: 'warning',
   repair: 'warning',
   modification_requested: 'warning',
@@ -92,6 +93,8 @@ const STATUS_VARIANTS = {
   signed: 'success',
   done: 'success',
   completed: 'success',
+  converted: 'success',
+  delivered: 'success',
   finalized: 'info',
   pass: 'success',
   implemented: 'success',
@@ -120,6 +123,8 @@ const STATUS_VARIANTS = {
   acknowledged: 'info',
   partially_received: 'info',
   partially_billed: 'info',
+  partially_converted: 'info',
+  partially_delivered: 'info',
   rfq: 'info',
   viewed: 'info',
   pending_inspection: 'info',
@@ -138,6 +143,7 @@ const STATUS_VARIANTS = {
 
   // Terminal / archived
   closed: 'danger',
+  lost: 'danger',
   stopped: 'dark',
   superseded: 'dark',
   released: 'dark',
