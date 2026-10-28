@@ -78,7 +78,7 @@ export default function LoanManagementPage() {
   }, [showStats, hasPayPeriod, fetchStatistics]);
 
   // 3. Table Configuration Hook
-  const { columns, actions } = useLoanTableConfig();
+  const { columns } = useLoanTableConfig();
 
   // 4. Bulk Disburse Row Selection
   const isDisbursable = useCallback((row) => {
@@ -116,10 +116,8 @@ export default function LoanManagementPage() {
 
   return (
     <CrudListPage
-      config={LOAN_MANAGEMENT_CONFIG}
       crud={crud}
       columns={selectionColumns}
-      actions={actions}
       tableTitle="Loan Requests"
       titleIcon="solar:hand-stars-broken"
       CreateModal={CreateLoanModal}
