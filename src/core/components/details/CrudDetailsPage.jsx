@@ -4,7 +4,7 @@ import React, { useMemo } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
 import DetailsHeader from './DetailsHeader';
-import { DetailsGrid } from './DetailsCard';
+import { DetailsGrid, resolvePropertyPath } from './DetailsCard';
 import { useCrudDetails } from '../../hooks/useCrudDetails';
 import { ModuleActionModals } from '../../hooks/useRecordActions';
 import { showToast } from '../../utils';
@@ -159,14 +159,38 @@ export default function CrudDetailsPage({
   // Resolve Declarative Sections Schema
   const resolvedSections = useMemo(() => {
     const sectionSource = sections || dConfig.sections || config?.detailsSections;
+    let rawSections = [];
     if (typeof sectionSource === 'function') {
       if (!record) return [];
-      return sectionSource(record, { can, config }) || [];
+      rawSections = sectionSource(record, { can, config }) || [];
+    } else if (Array.isArray(sectionSource)) {
+      rawSections = sectionSource;
     }
-    if (Array.isArray(sectionSource)) {
-      return sectionSource;
+
+    if (!Array.isArray(rawSections) || !record) {
+      return rawSections || [];
     }
-    return [];
+
+    // Automatically resolve field values and function getters from record
+    return rawSections.map((section) => {
+      if (!section || !Array.isArray(section.fields)) return section;
+      return {
+        ...section,
+        fields: section.fields.map((field) => {
+          if (!field) return field;
+          let val = field.value;
+          if (val === undefined && field.key) {
+            val = resolvePropertyPath(record, field.key);
+          } else if (typeof val === 'function') {
+            val = val(record);
+          }
+          return {
+            ...field,
+            value: val,
+          };
+        }),
+      };
+    });
   }, [sections, dConfig.sections, config, record, can]);
 
   // Resolve Declarative Actions List
@@ -254,7 +278,9 @@ export default function CrudDetailsPage({
       {resolvedStats.length > 0 && (
         <Row className="g-2 mb-3">
           {resolvedStats.map((stat, idx) => {
-            const val = typeof stat.value === 'function' ? stat.value(record) : stat.value;
+            const val = typeof stat.render === 'function'
+              ? stat.render(record)
+              : (typeof stat.value === 'function' ? stat.value(record) : stat.value);
             const sub = typeof stat.sub === 'function' ? stat.sub(record) : stat.sub;
             const variant = typeof stat.variant === 'function' ? stat.variant(record) : stat.variant || 'primary';
             return (
@@ -288,7 +314,7 @@ export default function CrudDetailsPage({
       {resolvedSections.length > 0 && (
         <Row className="g-3 mb-3">
           <Col xl={12}>
-            <DetailsGrid sections={resolvedSections} />
+            <DetailsGrid sections={resolvedSections} record={record} />
           </Col>
         </Row>
       )}

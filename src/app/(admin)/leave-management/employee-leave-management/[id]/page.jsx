@@ -7,8 +7,8 @@ import {
   useModal,
   AppButton,
   IconifyIcon,
-  guideAnchor,
 } from '@/core';
+import { guideAnchor } from '@/guidance/anchor';
 
 import { EMPLOYEE_LEAVE_MANAGEMENT_CONFIG } from '../config/module.config';
 import { leaveManagementDetailConfig } from '../config/detail.config';
@@ -64,11 +64,12 @@ export default function LeaveManagementDetailsPage() {
   const [previewDoc, setPreviewDoc] = useState(null);
 
   return (
-    <CrudDetailsPage
-      config={EMPLOYEE_LEAVE_MANAGEMENT_CONFIG}
-      detailConfig={leaveManagementDetailConfig}
-      api={leaveManagementApi}
-      EditModal={EditLeaveModal}
+    <div {...guideAnchor('employee-leave-management/detail.header')}>
+      <CrudDetailsPage
+        config={EMPLOYEE_LEAVE_MANAGEMENT_CONFIG}
+        detailConfig={leaveManagementDetailConfig}
+        api={leaveManagementApi}
+        EditModal={EditLeaveModal}
       headerExtra={({ record }) =>
         record?.approvals?.length > 0 ? (
           <AppButton
@@ -178,5 +179,6 @@ export default function LeaveManagementDetailsPage() {
         );
       }}
     </CrudDetailsPage>
+    </div>
   );
 }

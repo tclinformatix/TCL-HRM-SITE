@@ -10,8 +10,8 @@ import {
   UniversalDatePicker,
   IconifyIcon,
   zodResolver,
-  guideAnchor,
 } from '@/core';
+import { guideAnchor } from '@/guidance/anchor';
 import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
 import LeaveBalanceBreakdown from '@/components/leave/LeaveBalanceBreakdown';
 import LeaveRequestPreview from '@/components/leave/LeaveRequestPreview';

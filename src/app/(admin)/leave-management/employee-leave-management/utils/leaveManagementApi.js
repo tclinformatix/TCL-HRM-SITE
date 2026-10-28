@@ -210,7 +210,12 @@ export const leaveManagementApi = {
     };
   },
 
-  export: (id) => leaveManagementApi.exportPdf(id),
+  export: (idOrParams) => {
+    if (typeof idOrParams === 'number' || (typeof idOrParams === 'string' && !isNaN(Number(idOrParams)))) {
+      return leaveManagementApi.exportPdf(idOrParams);
+    }
+    return leaveManagementApi.downloadLeaveRequestSummary(idOrParams);
+  },
 
   /**
    * Download leave request summary PDF report

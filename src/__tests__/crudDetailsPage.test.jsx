@@ -82,7 +82,8 @@ const renderWithProviders = (ui, queryData = mockRecord) => {
     defaultOptions: { queries: { retry: false } },
   });
   if (queryData) {
-    queryClient.setQueryData(['test-module', 'details', '123'], queryData);
+    const idKey = String(queryData?.id || '123');
+    queryClient.setQueryData(['test-module', 'details', idKey], queryData);
   }
 
   return renderToStaticMarkup(
@@ -309,6 +310,71 @@ describe('CrudDetailsPage Component', () => {
 
     expect(html).toContain('Empty But Forced Visible');
   });
+
+  it('automatically resolves nested dot-path keys from record and passes resolved value to render formatters', () => {
+    const nestedRecord = {
+      id: '2252',
+      employee: {
+        employee_id: 'TCL99999',
+        employee_full_name: 'TCL Informatix Ltd Admin',
+        employee_designation: 'test-1',
+      },
+      leave_policy: {
+        leave_type: 'Casual Leave',
+      },
+      leave_days: 1,
+      status: 'Pending',
+    };
+
+    const staticDetailConfig = {
+      actions: ['edit', 'delete'],
+      stats: [
+        {
+          label: 'Status',
+          render: (r) => `[Badge:${r?.status}]`,
+        },
+      ],
+      sections: [
+        {
+          title: 'Employee Details',
+          fields: [
+            { label: 'Employee ID', key: 'employee.employee_id' },
+            { label: 'Name', key: 'employee.employee_full_name' },
+            { label: 'Designation', key: 'employee.employee_designation' },
+          ],
+        },
+        {
+          title: 'Leave Details',
+          fields: [
+            { label: 'Leave Type', key: 'leave_policy.leave_type' },
+            {
+              label: 'Total Days',
+              key: 'leave_days',
+              render: (val) => `${val ?? 0} ${val === 1 ? 'Day' : 'Days'}`,
+            },
+          ],
+        },
+      ],
+    };
+
+    const html = renderWithProviders(
+      <CrudDetailsPage
+        config={mockConfig}
+        detailConfig={staticDetailConfig}
+        api={mockApi}
+        recordId="2252"
+      />,
+      nestedRecord
+    );
+
+    expect(html).toContain('TCL99999');
+    expect(html).toContain('TCL Informatix Ltd Admin');
+    expect(html).toContain('test-1');
+    expect(html).toContain('Casual Leave');
+    expect(html).toContain('1 Day');
+    expect(html).toContain('[Badge:Pending]');
+  });
 });
+
 
 

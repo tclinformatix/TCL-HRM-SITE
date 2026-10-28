@@ -428,7 +428,6 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
       'approve',
       'reject',
       'export',
-      'bulk',
       'audit-view',
       'audit-view-model',
     ],
@@ -473,6 +472,8 @@ const UI_ACTION_TO_PERMISSION = {
   // Header Actions
   modelHistory: 'audit-view-model',
   model_history: 'audit-view-model',
+  export_summary: 'export',
+  exportSummary: 'export',
 
   // List Row Actions
   edit: 'update',
@@ -504,7 +505,7 @@ function deriveListPermissions(overrides, rawActions) {
   const permissions = new Set(['view']);
   const addAction = (act) => {
     if (!act) return;
-    const key = typeof act === 'string' ? act : act?.key || act?.permission;
+    const key = typeof act === 'string' ? act : act?.permission || act?.key;
     if (!key) return;
     const permission = UI_ACTION_TO_PERMISSION[key] || key;
     permissions.add(permission);
@@ -512,6 +513,7 @@ function deriveListPermissions(overrides, rawActions) {
 
   if (Array.isArray(overrides.headerActions)) overrides.headerActions.forEach(addAction);
   if (Array.isArray(overrides.listActions)) overrides.listActions.forEach(addAction);
+  if (Array.isArray(overrides.extraPermissions)) overrides.extraPermissions.forEach(addAction);
 
   // Automatically derive bulk upload format permissions (Excel, CSV, JSON)
   const BULK_FORMAT_ACTIONS = ['bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'];

@@ -1,7 +1,7 @@
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
-import { HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS } from '@/core';
+import { PERMISSIONS, HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS } from '@/core';
 
-const { CREATE, EXPORT, MODEL_HISTORY } = HEADER_ACTIONS;
+const { CREATE, MODEL_HISTORY } = HEADER_ACTIONS;
 const { VIEW, HISTORY: LIST_HISTORY } = LIST_ACTIONS;
 const { EDIT, CANCEL, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
 
@@ -15,9 +15,10 @@ export const EMPLOYEE_LEAVE_MANAGEMENT_CONFIG = defineModuleConfig(
         : `#${row?.id}`,
     apiBasePath: '/api/service_leave_management/leave-management',
     filterKeys: ['location', 'employee', 'leave_policy', 'status'],
-    headerActions: [CREATE, EXPORT, MODEL_HISTORY],
+    headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
     detailsActions: [EDIT, CANCEL, DETAIL_HISTORY],
+    extraPermissions: [PERMISSIONS.EXPORT, PERMISSIONS.APPROVE, PERMISSIONS.REJECT],
     search: {
       param: 'search',
       placeholder: 'Search by name / employee ID / location / department / designation...',

@@ -138,20 +138,34 @@ export const DetailsFormField = ({
 
 /**
 /**
+ * Safely resolves a nested dot-delimited property path from an object.
+ * e.g. resolvePropertyPath({ employee: { employee_id: '123' } }, 'employee.employee_id') => '123'
+ */
+export const resolvePropertyPath = (obj, path) => {
+  if (!obj || !path) return undefined;
+  if (typeof path !== 'string') return undefined;
+  return path.split('.').reduce((acc, part) => (acc != null ? acc[part] : undefined), obj);
+};
+
+/**
  * Helper to determine if a section definition has visible content.
  * Returns false if:
  * - section.hidden is true (or evaluates to true if function)
  * - section uses declarative fields, but all fields are hidden (unless hideIfEmpty is explicitly false)
  * - section has no fields, children, or editContent (unless hideIfEmpty is false)
  */
-export const isSectionVisible = (section) => {
+export const isSectionVisible = (section, record) => {
   if (!section) return false;
-  const isHidden = typeof section.hidden === 'function' ? section.hidden() : section.hidden;
+  const isHidden = typeof section.hidden === 'function' ? section.hidden(record) : section.hidden;
   if (isHidden) return false;
   if (section.children || section.editContent) return true;
   if (section.hideIfEmpty === false) return true;
   if (Array.isArray(section.fields)) {
-    return section.fields.some((f) => f && !f.hidden);
+    return section.fields.some((f) => {
+      if (!f) return false;
+      const fHidden = typeof f.hidden === 'function' ? f.hidden(record) : f.hidden;
+      return !fHidden;
+    });
   }
   return true;
 };
@@ -164,6 +178,7 @@ export const isSectionVisible = (section) => {
 export const DetailsCard = ({
   title,
   titleIcon,
+  icon,
   titleTrailing,
   isEditing,
   fields,
@@ -176,12 +191,19 @@ export const DetailsCard = ({
   defaultCollapsed = false,
   hidden = false,
   hideIfEmpty = true,
+  record,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false);
   const effectiveCollapsed = collapsible && !isEditing ? isCollapsed : false;
 
-  const isHidden = typeof hidden === 'function' ? hidden() : hidden;
-  const visibleFields = Array.isArray(fields) ? fields.filter((f) => !f?.hidden) : [];
+  const isHidden = typeof hidden === 'function' ? hidden(record) : hidden;
+  const visibleFields = Array.isArray(fields)
+    ? fields.filter((f) => {
+        if (!f) return false;
+        const fHidden = typeof f.hidden === 'function' ? f.hidden(record) : f.hidden;
+        return !fHidden;
+      })
+    : [];
   const hasContent = Boolean(children || editContent || visibleFields.length > 0);
 
   if (isHidden || (!hasContent && hideIfEmpty !== false && Array.isArray(fields))) {
@@ -205,37 +227,46 @@ export const DetailsCard = ({
   };
 
   const headerBorderClass = effectiveCollapsed ? '' : 'border-bottom';
+  const resolvedIcon = titleIcon || icon;
 
   const cardBodyContent = isEditing ? (
     editContent
   ) : (
     <Row className="gy-3 gx-3">
       {Array.isArray(fields)
-        ? visibleFields.map((f, idx) => (
-            <DetailsField
-              key={f.key || f.label || idx}
-              label={f.label}
-              value={f.value}
-              type={f.type}
-              status_display={f.status_display || f.statusDisplay}
-              variant={f.variant || f.statusVariant}
-              xl={f.xl}
-              lg={f.lg}
-              md={f.md}
-              sm={f.sm}
-              xs={f.xs}
-              fontMonospace={f.fontMonospace}
-              fwSemibold={f.fwSemibold}
-              className={f.className}
-              badgeBg={f.badgeBg}
-              badgeClass={f.badgeClass}
-              fileName={f.fileName}
-              buttonLabel={f.buttonLabel}
-              placeholder={f.placeholder}
-            >
-              {f.render ? f.render(f.value, f) : f.children}
-            </DetailsField>
-          ))
+        ? visibleFields.map((f, idx) => {
+            let val = f.value;
+            if (val === undefined && f.key && record) {
+              val = resolvePropertyPath(record, f.key);
+            } else if (typeof val === 'function') {
+              val = val(record);
+            }
+            return (
+              <DetailsField
+                key={f.key || f.label || idx}
+                label={f.label}
+                value={val}
+                type={f.type}
+                status_display={f.status_display || f.statusDisplay}
+                variant={f.variant || f.statusVariant}
+                xl={f.xl ?? f.col}
+                lg={f.lg ?? f.col}
+                md={f.md ?? f.col}
+                sm={f.sm ?? f.col}
+                xs={f.xs ?? f.col}
+                fontMonospace={f.fontMonospace}
+                fwSemibold={f.fwSemibold}
+                className={f.className}
+                badgeBg={f.badgeBg}
+                badgeClass={f.badgeClass}
+                fileName={f.fileName}
+                buttonLabel={f.buttonLabel}
+                placeholder={f.placeholder}
+              >
+                {f.render ? f.render(val, f) : f.children}
+              </DetailsField>
+            );
+          })
         : children}
     </Row>
   );
@@ -250,7 +281,7 @@ export const DetailsCard = ({
         aria-expanded={collapsible ? !effectiveCollapsed : undefined}
       >
         <div className="d-flex align-items-center gap-2">
-          {titleIcon && <IconifyIcon icon={titleIcon} className="text-primary fs-18" />}
+          {resolvedIcon && <IconifyIcon icon={resolvedIcon} className="text-primary fs-18" />}
           <h6 className="mb-0 fw-bold text-dark">{title}</h6>
         </div>
         <div className="d-flex align-items-center gap-2">
@@ -287,8 +318,8 @@ export const DetailsSection = DetailsCard;
  * Standard grid renderer for an array of section definitions.
  * Automatically wraps each section in a responsive Col (defaulting to xl={12} full width).
  */
-export const DetailsGrid = ({ sections = [], className = 'g-3', children }) => {
-  const visibleSections = sections.filter(isSectionVisible);
+export const DetailsGrid = ({ sections = [], className = 'g-3', record, children }) => {
+  const visibleSections = sections.filter((s) => isSectionVisible(s, record));
 
   return (
     <Row className={className}>
@@ -302,7 +333,7 @@ export const DetailsGrid = ({ sections = [], className = 'g-3', children }) => {
           xs={section.xs}
           className={section.colClassName}
         >
-          <DetailsCard {...section} />
+          <DetailsCard record={record} {...section} />
         </Col>
       ))}
       {children}

@@ -8,6 +8,7 @@ export {
   DetailsFormField,
   DetailsSection,
   isSectionVisible,
+  resolvePropertyPath,
 } from './DetailsCard';
 export { resolveAction, partitionActions } from './resolveAction';
 export { CANONICAL_ACTIONS } from './canonicalActions';

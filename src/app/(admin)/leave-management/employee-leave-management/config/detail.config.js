@@ -36,6 +36,7 @@ export const leaveManagementDetailConfig = {
     {
       label: 'Status',
       icon: 'solar:check-circle-broken',
+      value: (record) => <StatusBadge value={record?.status} />,
       render: (record) => <StatusBadge value={record?.status} />,
     },
   ],
@@ -43,7 +44,9 @@ export const leaveManagementDetailConfig = {
   sections: [
     {
       title: 'Employee Details',
+      titleIcon: 'solar:user-id-broken',
       icon: 'solar:user-id-broken',
+      guideAnchor: 'employee-leave-management/detail.employee',
       fields: [
         { label: 'Employee ID', key: 'employee.employee_id', fontMonospace: true },
         { label: 'Name', key: 'employee.employee_full_name' },
@@ -54,7 +57,9 @@ export const leaveManagementDetailConfig = {
     },
     {
       title: 'Leave Details',
+      titleIcon: 'solar:calendar-broken',
       icon: 'solar:calendar-broken',
+      guideAnchor: 'employee-leave-management/detail.leave',
       fields: [
         { label: 'Leave Type', key: 'leave_policy.leave_type' },
         {
@@ -64,7 +69,8 @@ export const leaveManagementDetailConfig = {
         },
         { label: 'Leave From', key: 'leave_start_date', render: (val) => formatDateText(val) },
         { label: 'Leave To', key: 'leave_end_date', render: (val) => formatDateText(val) },
-        { label: 'Reason', key: 'leave_reason', col: 12 },
+        { label: 'Applied On', key: 'created_at', render: (val) => formatDateText(val) },
+        { label: 'Reason', key: 'leave_reason', xl: 12, lg: 12, md: 12, sm: 12, col: 12 },
       ],
     },
   ],

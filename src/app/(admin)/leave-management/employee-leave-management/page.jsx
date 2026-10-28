@@ -11,8 +11,8 @@ import {
   UniversalDatePicker,
   AppButton,
   showToast,
-  guideAnchor,
 } from '@/core';
+import { guideAnchor } from '@/guidance/anchor';
 
 import { EMPLOYEE_LEAVE_MANAGEMENT_CONFIG } from './config/module.config';
 import { leaveManagementApi } from './utils/leaveManagementApi';
@@ -46,9 +46,14 @@ export default function LeaveManagementPage() {
   const exportSummaryModal = useModal();
   const [bulkActionType, setBulkActionType] = useState('approve');
 
+  const canApprove = crud.can?.approve !== false;
+  const canReject = crud.can?.reject !== false;
+  const canBulkAction = canApprove || canReject;
+
   const handleOpenBulkAction = (action) => {
-    if (!crud.can?.bulk) {
-      showToast('You do not have permission to perform bulk actions.', 'warning');
+    const isAllowed = action === 'approve' ? canApprove : canReject;
+    if (!isAllowed) {
+      showToast(`You do not have permission to ${action} leave requests.`, 'warning');
       return;
     }
     if (!selection.validIds.length) {
@@ -78,13 +83,17 @@ export default function LeaveManagementPage() {
       titleIcon="solar:calendar-date-broken"
       CreateModal={CreateLeaveModal}
       EditModal={EditLeaveModal}
+      canExport={false}
       extraActions={
-        crud.can?.export ? (
+        crud.can?.export !== false ? (
           <AppButton
-            variant="outline-primary"
-            icon="solar:document-text-broken"
-            onClick={exportSummaryModal.show}
+            {...guideAnchor('employee-leave-management.filters.export_summary')}
+            pill
+            variant="soft-success"
             size="sm"
+            onClick={exportSummaryModal.show}
+            icon="solar:download-minimalistic-broken"
+            disabled={!crud.company}
           >
             Export Summary
           </AppButton>
@@ -113,7 +122,7 @@ export default function LeaveManagementPage() {
       }
       tableProps={{
         searchActions:
-          crud.company && crud.can?.bulk ? (
+          crud.company && canBulkAction ? (
             <AppButton
               {...guideAnchor('employee-leave-management.multi_select')}
               variant={selection.active ? 'danger' : 'outline-primary'}
@@ -128,32 +137,36 @@ export default function LeaveManagementPage() {
             </AppButton>
           ) : null,
         bulkActionsSection:
-          selection.active && crud.can?.bulk ? (
+          selection.active && canBulkAction ? (
             <div className="d-flex align-items-center gap-2 flex-wrap">
               <span className="fs-13 text-muted">
                 {selection.validIds.length} request
                 {selection.validIds.length === 1 ? '' : 's'} selected
               </span>
-              <AppButton
-                {...guideAnchor('employee-leave-management.bulk_approve')}
-                variant="success"
-                size="sm"
-                icon="solar:check-circle-broken"
-                onClick={() => handleOpenBulkAction('approve')}
-                disabled={!selection.validIds.length}
-              >
-                Bulk Approve
-              </AppButton>
-              <AppButton
-                {...guideAnchor('employee-leave-management.bulk_reject')}
-                variant="danger"
-                size="sm"
-                icon="solar:close-circle-broken"
-                onClick={() => handleOpenBulkAction('reject')}
-                disabled={!selection.validIds.length}
-              >
-                Bulk Reject
-              </AppButton>
+              {canApprove && (
+                <AppButton
+                  {...guideAnchor('employee-leave-management.bulk_approve')}
+                  variant="success"
+                  size="sm"
+                  icon="solar:check-circle-broken"
+                  onClick={() => handleOpenBulkAction('approve')}
+                  disabled={!selection.validIds.length}
+                >
+                  Bulk Approve
+                </AppButton>
+              )}
+              {canReject && (
+                <AppButton
+                  {...guideAnchor('employee-leave-management.bulk_reject')}
+                  variant="danger"
+                  size="sm"
+                  icon="solar:close-circle-broken"
+                  onClick={() => handleOpenBulkAction('reject')}
+                  disabled={!selection.validIds.length}
+                >
+                  Bulk Reject
+                </AppButton>
+              )}
             </div>
           ) : null,
       }}
@@ -161,6 +174,7 @@ export default function LeaveManagementPage() {
       <ExportLeaveSummaryModal
         show={exportSummaryModal.open}
         onHide={exportSummaryModal.hide}
+        companies={crud.companies}
         selectedCompany={crud.company}
       />
 

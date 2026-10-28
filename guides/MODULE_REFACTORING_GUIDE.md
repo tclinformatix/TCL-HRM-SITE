@@ -134,8 +134,8 @@ All refactored code must import core elements exclusively from `@/core`:
 | **Bulk Operations** | `BulkUploadModal`, `BulkJobHistoryModal`, `BulkSubmitModal`, `BulkActionsDropdown`, `createBulkApi`, `BULK_FORMATS` |
 | **Form Inputs (RHF)** | `RHFTextInput`, `RHFNumberInput`, `RHFCurrencyInput`, `RHFPercentInput`, `RHFDatePicker`, `RHFTimePicker`, `RHFDropdown`, `RHFMultiSelectDropdown`, `RHFSearchableDropdown`, `RHFCompanyField`, `RHFSwitch`, `RHFCheckbox`, `RHFCheckboxGroup`, `RHFRadioGroup`, `RHFTextarea`, `RHFFileInput` |
 | **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter`, `useLastWorkingDay` |
-| **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `IconifyIcon`, `PaginationBar`, `DocumentDownloadButton` |
-| **Utilities & Toast** | `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver`, `calculateLastWorkingDay` |
+| **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `IconifyIcon`, `PaginationBar`, `DocumentDownloadButton`, `UniversalSearchableDropdown`, `guideAnchor` |
+| **Utilities & Toast** | `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver`, `calculateLastWorkingDay`, `resolvePropertyPath` |
 | **Registry & Constants**| `DROPDOWN_REGISTRY`, `PERMISSIONS`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS` |
 
 ### 3.3 Global Dropdown Registry (`src/core/config/dropdownRegistry.js`)
@@ -534,6 +534,16 @@ export const SALARY_GRADE_CONFIG = defineModuleConfig(
 
 export default SALARY_GRADE_CONFIG;
 ```
+
+> **Permission Derivation & Action Overrides:**
+> - `listPermissions` is **automatically derived** by `defineModuleConfig` from `headerActions` + `listActions`.
+> - If a module requires additional permissions not tied to standard header/list actions (e.g. `export` for a custom modal, or `bulk` for row selection), use `extraPermissions: [PERMISSIONS.EXPORT, 'bulk']`.
+> - Custom actions can also be declared directly in `headerActions` as objects: `{ key: 'export_summary', permission: PERMISSIONS.EXPORT }`.
+> - To override or customize default header button rendering in the UI:
+>   - Suppress default export dropdown: `canExport={false}` on `<CrudListPage>`.
+>   - Slot in direct custom action buttons: `preActions={<AppButton ... />}`.
+>   - Place secondary drawer actions: `extraActions={<AppButton ... />}` or `secondaryActions={<AppButton ... />}`.
+
 
 ### 6.2 `config/detail.config.js`
 Governs the header badges, stats cards, details actions, and field display grid for details views:

@@ -127,5 +127,30 @@ describe('Module Config RBAC Scoping (listPermissions & detailsPermissions)', ()
       expect(exportConfig.listPermissions).not.toContain('exportPdf');
       expect(exportConfig.listPermissions).not.toContain('exportExcel');
     });
+
+    it('supports extraPermissions array to declaratively include additional required permissions', () => {
+      const configWithExtra = defineModuleConfig(FEATURE_KEYS.EMPLOYEE_LEAVE_MANAGEMENT, {
+        headerActions: ['create', 'modelHistory'],
+        listActions: ['view', 'history'],
+        extraPermissions: ['export', 'approve', 'reject'],
+      });
+
+      expect(configWithExtra.listPermissions).toContain('view');
+      expect(configWithExtra.listPermissions).toContain('create');
+      expect(configWithExtra.listPermissions).toContain('audit-view-model');
+      expect(configWithExtra.listPermissions).toContain('audit-view');
+      expect(configWithExtra.listPermissions).toContain('export');
+      expect(configWithExtra.listPermissions).toContain('approve');
+      expect(configWithExtra.listPermissions).toContain('reject');
+    });
+
+    it('maps export_summary and action objects to export permission token', () => {
+      const configWithSummary = defineModuleConfig(FEATURE_KEYS.EMPLOYEE_LEAVE_MANAGEMENT, {
+        headerActions: ['create', 'export_summary', 'modelHistory'],
+      });
+
+      expect(configWithSummary.listPermissions).toContain('export');
+    });
   });
 });
+
