@@ -1,520 +1,409 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Row, Col, Form, Card, Spinner } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { showToast } from '@/utils/toast';
+import React, { useEffect, useState } from 'react';
+import { Row, Col, Card } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFTextInput,
+  RHFNumberInput,
+  RHFSwitch,
+  RHFTextarea,
+  IconifyIcon,
+  zodResolver,
+} from '@/core';
 import { leavePolicyApi } from '../utils/leavePolicyApi';
+import { editLeavePolicySchema } from '../config/form.config';
 import ApprovalWorkflowConfig from '../components/ApprovalWorkflowConfig';
 
-const INITIAL_FORM_STATE = {
-    leave_type: '',
-    leave_days_per_year: 0,
-    max_carry_forward_days: 0,
-    is_paid: true,
-    terms_and_conditions: '',
-    include_holidays: false,
-    is_department_lead_first_signatory: false,
-    is_line_manager_first_signatory: false,
-    skip_line_manager_if_in_signatory: false,
-    skip_department_lead_if_in_signatory: false,
+const INITIAL_FORM_VALUES = {
+  company: '',
+  leave_type: '',
+  leave_days_per_year: 0,
+  max_carry_forward_days: 0,
+  is_paid: true,
+  is_active: true,
+  include_holidays: false,
+  allow_document_upload: false,
+  allow_previous_date: false,
+  terms_and_conditions: '',
 
-    include_earned_leave: false,
-    employee_eligibilty: '',
-    encashment_requests_per_year: 2,
-    number_of_days: '',
-    leave_earned_for_number_of_days: '',
-    encashment_policy: '10.00',
-    max_earned_leave_balance: '',
+  is_special_leave: false,
+  include_earned_leave: false,
 
-    is_special_leave: false,
-    allow_document_upload: false,
-    allow_previous_date: false,
-    is_active: true,
+  employee_eligibilty: '',
+  encashment_requests_per_year: 2,
+  number_of_days: '',
+  leave_earned_for_number_of_days: '',
+  encashment_policy: '10.00',
+  max_earned_leave_balance: '',
+
+  is_line_manager_first_signatory: false,
+  skip_line_manager_if_in_signatory: false,
+  is_department_lead_first_signatory: false,
+  skip_department_lead_if_in_signatory: false,
 };
 
-const EditLeavePolicyModal = ({
-    show,
-    onHide,
-    onSubmit,
-    record,
-    submitting = false,
-    formErrors = {},
-}) => {
-    const [formData, setFormData] = useState(INITIAL_FORM_STATE);
-    const [loadingDetail, setLoadingDetail] = useState(false);
-    const [validated, setValidated] = useState(false);
+export default function EditLeavePolicyModal({
+  show,
+  onHide,
+  record,
+  onSubmit,
+  submitting = false,
+}) {
+  const [loadingDetail, setLoadingDetail] = useState(false);
 
-    const recordId = record?.id || record?.pk;
+  const form = useForm({
+    resolver: zodResolver(editLeavePolicySchema),
+    defaultValues: INITIAL_FORM_VALUES,
+  });
 
-    useEffect(() => {
-        const populateData = (data) => {
-            const isEarned = Boolean(data.include_earned_leave);
-            const isSpecial = Boolean(data.is_special_leave);
+  const { reset, watch, setValue } = form;
+  const isSpecialLeave = watch('is_special_leave');
+  const includeEarnedLeave = watch('include_earned_leave');
 
-            setFormData({
-                leave_type: data.leave_type || '',
-                leave_days_per_year: isEarned ? 0 : (data.leave_days_per_year ?? 0),
-                max_carry_forward_days: (isEarned || isSpecial) ? 0 : (data.max_carry_forward_days ?? 0),
-                is_paid: Boolean(data.is_paid),
-                terms_and_conditions: data.terms_and_conditions || '',
-                include_holidays: Boolean(data.include_holidays),
-                is_department_lead_first_signatory: Boolean(data.is_department_lead_first_signatory),
-                is_line_manager_first_signatory: Boolean(data.is_line_manager_first_signatory),
-                skip_line_manager_if_in_signatory: Boolean(data.skip_line_manager_if_in_signatory),
-                skip_department_lead_if_in_signatory: Boolean(data.skip_department_lead_if_in_signatory),
+  const populateData = (data) => {
+    const isEarned = Boolean(data.include_earned_leave);
+    const isSpecial = Boolean(data.is_special_leave);
 
-                include_earned_leave: isEarned,
-                employee_eligibilty: data.employee_eligibilty ?? '',
-                encashment_requests_per_year: data.encashment_requests_per_year ?? 2,
-                number_of_days: data.number_of_days ?? '',
-                leave_earned_for_number_of_days: data.leave_earned_for_number_of_days ?? '',
-                encashment_policy: data.encashment_policy ?? '10.00',
-                max_earned_leave_balance: data.max_earned_leave_balance ?? '',
+    reset({
+      company: data.company || '',
+      leave_type: data.leave_type || '',
+      leave_days_per_year: isEarned ? 0 : data.leave_days_per_year ?? 0,
+      max_carry_forward_days: isEarned || isSpecial ? 0 : data.max_carry_forward_days ?? 0,
+      is_paid: Boolean(data.is_paid),
+      is_active: data.is_active !== undefined ? Boolean(data.is_active) : true,
+      include_holidays: Boolean(data.include_holidays),
+      allow_document_upload: Boolean(data.allow_document_upload),
+      allow_previous_date: Boolean(data.allow_previous_date),
+      terms_and_conditions: data.terms_and_conditions || '',
 
-                is_special_leave: isSpecial,
-                allow_document_upload: Boolean(data.allow_document_upload),
-                allow_previous_date: Boolean(data.allow_previous_date),
-                is_active: data.is_active !== undefined ? Boolean(data.is_active) : true,
-            });
-        };
+      is_special_leave: isSpecial,
+      include_earned_leave: isEarned,
 
-        if (show && recordId) {
-            setValidated(false);
-            if (record.is_department_lead_first_signatory !== undefined) {
-                populateData(record);
-            } else {
-                setLoadingDetail(true);
-                leavePolicyApi
-                    .getById(recordId)
-                    .then((data) => {
-                        populateData(data);
-                    })
-                    .catch((err) => {
-                        console.error('Failed to fetch policy details for editing:', err);
-                        populateData(record);
-                    })
-                    .finally(() => {
-                        setLoadingDetail(false);
-                    });
-            }
-        }
-    }, [show, recordId, record]);
+      employee_eligibilty: data.employee_eligibilty ?? '',
+      encashment_requests_per_year: data.encashment_requests_per_year ?? 2,
+      number_of_days: data.number_of_days ?? '',
+      leave_earned_for_number_of_days: data.leave_earned_for_number_of_days ?? '',
+      encashment_policy: data.encashment_policy ? String(data.encashment_policy) : '10.00',
+      max_earned_leave_balance: data.max_earned_leave_balance ?? '',
 
-    const handleChange = (e) => {
-        const { name, value, type, checked } = e.target;
-        const finalValue = type === 'checkbox' ? checked : value;
+      is_line_manager_first_signatory: Boolean(data.is_line_manager_first_signatory),
+      skip_line_manager_if_in_signatory: Boolean(data.skip_line_manager_if_in_signatory),
+      is_department_lead_first_signatory: Boolean(data.is_department_lead_first_signatory),
+      skip_department_lead_if_in_signatory: Boolean(data.skip_department_lead_if_in_signatory),
+    });
+  };
 
-        setFormData((prev) => {
-            const next = {
-                ...prev,
-                [name]: finalValue,
-            };
+  useEffect(() => {
+    if (show && record) {
+      const recordId = record.id || record.pk;
+      if (record.is_department_lead_first_signatory !== undefined) {
+        populateData(record);
+      } else if (recordId) {
+        setLoadingDetail(true);
+        leavePolicyApi
+          .getById(recordId)
+          .then((data) => {
+            populateData(data);
+          })
+          .catch(() => {
+            populateData(record);
+          })
+          .finally(() => {
+            setLoadingDetail(false);
+          });
+      } else {
+        populateData(record);
+      }
+    }
+  }, [show, record]);
 
-            // Rule 1: Enabling Earned Leave disables & zeros out Days Per Year and Max Carry Forward, and disables Special Leave
-            if (name === 'include_earned_leave') {
-                next.include_earned_leave = checked;
-                if (checked) {
-                    next.leave_days_per_year = 0;
-                    next.max_carry_forward_days = 0;
-                    next.is_special_leave = false;
-                } else {
-                    next.employee_eligibilty = '';
-                    next.encashment_requests_per_year = 2;
-                    next.number_of_days = '';
-                    next.leave_earned_for_number_of_days = '';
-                    next.encashment_policy = '10.00';
-                    next.max_earned_leave_balance = '';
-                }
-            } else if (name === 'is_special_leave') {
-                // Rule 2: Enabling Special Leave disables & zeros out Max Carry Forward, and disables Earned Leave
-                next.is_special_leave = checked;
-                if (checked) {
-                    next.max_carry_forward_days = 0;
-                    next.include_earned_leave = false;
-                    next.employee_eligibilty = '';
-                    next.encashment_requests_per_year = 2;
-                    next.number_of_days = '';
-                    next.leave_earned_for_number_of_days = '';
-                    next.encashment_policy = '10.00';
-                    next.max_earned_leave_balance = '';
-                }
-            }
+  const handleEarnedLeaveToggle = (e) => {
+    const checked = e.target.checked;
+    setValue('include_earned_leave', checked, { shouldValidate: true });
+    if (checked) {
+      setValue('leave_days_per_year', 0);
+      setValue('max_carry_forward_days', 0);
+      setValue('is_special_leave', false);
+    } else {
+      setValue('employee_eligibilty', '');
+      setValue('encashment_requests_per_year', 2);
+      setValue('number_of_days', '');
+      setValue('leave_earned_for_number_of_days', '');
+      setValue('encashment_policy', '10.00');
+      setValue('max_earned_leave_balance', '');
+    }
+  };
 
-            return next;
-        });
+  const handleSpecialLeaveToggle = (e) => {
+    const checked = e.target.checked;
+    setValue('is_special_leave', checked, { shouldValidate: true });
+    if (checked) {
+      setValue('max_carry_forward_days', 0);
+      setValue('include_earned_leave', false);
+      setValue('employee_eligibilty', '');
+      setValue('encashment_requests_per_year', 2);
+      setValue('number_of_days', '');
+      setValue('leave_earned_for_number_of_days', '');
+      setValue('encashment_policy', '10.00');
+      setValue('max_earned_leave_balance', '');
+    }
+  };
+
+  const handleFormSubmit = (data) => {
+    const payload = {
+      leave_type: data.leave_type.trim(),
+      leave_days_per_year: data.include_earned_leave ? 0 : Number(data.leave_days_per_year || 0),
+      max_carry_forward_days:
+        data.include_earned_leave || data.is_special_leave ? 0 : Number(data.max_carry_forward_days || 0),
+      is_paid: Boolean(data.is_paid),
+      is_active: Boolean(data.is_active),
+      include_holidays: Boolean(data.include_holidays),
+      allow_document_upload: Boolean(data.allow_document_upload),
+      allow_previous_date: Boolean(data.allow_previous_date),
+      terms_and_conditions: data.terms_and_conditions || '',
+      is_special_leave: Boolean(data.is_special_leave),
+      include_earned_leave: Boolean(data.include_earned_leave),
+      is_line_manager_first_signatory: Boolean(data.is_line_manager_first_signatory),
+      skip_line_manager_if_in_signatory: Boolean(data.skip_line_manager_if_in_signatory),
+      is_department_lead_first_signatory: Boolean(data.is_department_lead_first_signatory),
+      skip_department_lead_if_in_signatory: Boolean(data.skip_department_lead_if_in_signatory),
     };
 
-    const handleSubmit = (e) => {
-        if (e && e.preventDefault) e.preventDefault();
-        setValidated(true);
+    if (data.include_earned_leave) {
+      if (data.employee_eligibilty !== '' && data.employee_eligibilty !== null && data.employee_eligibilty !== undefined) {
+        payload.employee_eligibilty = Number(data.employee_eligibilty);
+      }
+      if (
+        data.encashment_requests_per_year !== '' &&
+        data.encashment_requests_per_year !== null &&
+        data.encashment_requests_per_year !== undefined
+      ) {
+        payload.encashment_requests_per_year = Number(data.encashment_requests_per_year);
+      }
+      if (data.number_of_days !== '' && data.number_of_days !== null && data.number_of_days !== undefined) {
+        payload.number_of_days = Number(data.number_of_days);
+      }
+      if (
+        data.leave_earned_for_number_of_days !== '' &&
+        data.leave_earned_for_number_of_days !== null &&
+        data.leave_earned_for_number_of_days !== undefined
+      ) {
+        payload.leave_earned_for_number_of_days = Number(data.leave_earned_for_number_of_days);
+      }
+      if (data.encashment_policy) {
+        payload.encashment_policy = String(data.encashment_policy);
+      }
+      if (
+        data.max_earned_leave_balance !== '' &&
+        data.max_earned_leave_balance !== null &&
+        data.max_earned_leave_balance !== undefined
+      ) {
+        payload.max_earned_leave_balance = Number(data.max_earned_leave_balance);
+      }
+    }
 
-        if (!formData.leave_type.trim()) {
-            return;
-        }
+    onSubmit?.(payload);
+  };
 
-        if (formData.include_earned_leave && formData.is_special_leave) {
-            showToast('Cannot set both earned leave and special leave together.', 'danger');
-            return;
-        }
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Edit Leave Policy"
+      size="lg"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting || loadingDetail}
+      submitLabel="Save Changes"
+    >
+      <div className="d-flex flex-column gap-3">
+        {/* 1. Basic Information */}
+        <Card className="border shadow-none mb-0">
+          <Card.Header className="py-2 px-3 bg-light border-bottom">
+            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary me-1" />
+              Basic Information
+            </span>
+          </Card.Header>
+          <Card.Body className="p-3">
+            <Row className="g-3">
+              <RHFCompanyField
+                name="company"
+                record={record}
+                isEdit={true}
+                utilsApi={leavePolicyApi.getUtils}
+              />
+              <Col md={12}>
+                <RHFTextInput
+                  name="leave_type"
+                  label="Leave Type Name"
+                  placeholder="e.g. Annual Leave, Sick Leave..."
+                  required
+                />
+              </Col>
+              <Col md={6}>
+                <RHFNumberInput
+                  name="leave_days_per_year"
+                  label="Leave Days Per Year"
+                  min={0}
+                  disabled={includeEarnedLeave}
+                  helperText={includeEarnedLeave ? 'Earned leave policies calculate days dynamically.' : undefined}
+                />
+              </Col>
+              <Col md={6}>
+                <RHFNumberInput
+                  name="max_carry_forward_days"
+                  label="Max Carry Forward Days"
+                  min={0}
+                  disabled={includeEarnedLeave || isSpecialLeave}
+                  helperText={
+                    includeEarnedLeave || isSpecialLeave
+                      ? 'Carry forward is disabled for this policy type.'
+                      : undefined
+                  }
+                />
+              </Col>
+              <Col md={6}>
+                <RHFSwitch name="is_paid" label="Is Paid Leave?" />
+              </Col>
+              <Col md={6}>
+                <RHFSwitch name="is_active" label="Active Policy Status" />
+              </Col>
+            </Row>
+          </Card.Body>
+        </Card>
 
-        // Validate max_earned_leave_balance if specified
-        if (formData.include_earned_leave && formData.max_earned_leave_balance !== '' && Number(formData.max_earned_leave_balance) === 0) {
-            showToast('Max earned leave balance cannot be 0. Leave empty for no limit or enter a positive number.', 'danger');
-            return;
-        }
+        {/* 2. Policy Settings */}
+        <Card className="border shadow-none mb-0">
+          <Card.Header className="py-2 px-3 bg-light border-bottom">
+            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:settings-minimalistic-broken" className="fs-16 text-primary me-1" />
+              Policy Settings
+            </span>
+          </Card.Header>
+          <Card.Body className="p-3">
+            <Row className="g-3">
+              <Col md={6}>
+                <RHFSwitch name="include_holidays" label="Include Holidays & Weekends" />
+              </Col>
+              <Col md={6}>
+                <RHFSwitch name="allow_document_upload" label="Allow Document Upload" />
+              </Col>
+              <Col md={6}>
+                <RHFSwitch name="allow_previous_date" label="Allow Backdated Date" />
+              </Col>
+              <Col md={6}>
+                <RHFSwitch
+                  name="is_special_leave"
+                  label="Is Special Leave?"
+                  disabled={includeEarnedLeave}
+                  onChange={handleSpecialLeaveToggle}
+                />
+              </Col>
+              <Col md={12}>
+                <RHFSwitch
+                  name="include_earned_leave"
+                  label="Include Earned Leave?"
+                  disabled={isSpecialLeave}
+                  onChange={handleEarnedLeaveToggle}
+                />
+              </Col>
+            </Row>
+          </Card.Body>
+        </Card>
 
-        const payload = {
-            leave_type: formData.leave_type.trim(),
-            leave_days_per_year: formData.include_earned_leave ? 0 : (Number(formData.leave_days_per_year) || 0),
-            max_carry_forward_days: (formData.include_earned_leave || formData.is_special_leave) ? 0 : (Number(formData.max_carry_forward_days) || 0),
-            is_paid: Boolean(formData.is_paid),
-            terms_and_conditions: formData.terms_and_conditions || '',
-            include_holidays: Boolean(formData.include_holidays),
-            is_department_lead_first_signatory: Boolean(formData.is_department_lead_first_signatory),
-            is_line_manager_first_signatory: Boolean(formData.is_line_manager_first_signatory),
-            skip_line_manager_if_in_signatory: Boolean(formData.skip_line_manager_if_in_signatory),
-            skip_department_lead_if_in_signatory: Boolean(formData.skip_department_lead_if_in_signatory),
-            include_earned_leave: Boolean(formData.include_earned_leave),
-            is_special_leave: Boolean(formData.is_special_leave),
-            allow_document_upload: Boolean(formData.allow_document_upload),
-            allow_previous_date: Boolean(formData.allow_previous_date),
-            is_active: Boolean(formData.is_active),
-        };
+        {/* 3. Earned Leave Configuration (Conditional) */}
+        {includeEarnedLeave && (
+          <Card className="border shadow-none mb-0 bg-info bg-opacity-10 border-info border-opacity-25">
+            <Card.Header className="py-2 px-3 bg-transparent border-bottom border-info border-opacity-25">
+              <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:star-broken" className="fs-16 text-info me-1" />
+                Earned Leave & Encashment Settings
+              </span>
+            </Card.Header>
+            <Card.Body className="p-3">
+              <Row className="g-3">
+                <Col md={6}>
+                  <RHFNumberInput
+                    name="employee_eligibilty"
+                    label="Employee Eligibility (Months)"
+                    min={0}
+                    placeholder="e.g. 12"
+                  />
+                </Col>
+                <Col md={6}>
+                  <RHFNumberInput
+                    name="encashment_requests_per_year"
+                    label="Max Encashment Requests / Year"
+                    min={0}
+                  />
+                </Col>
+                <Col md={6}>
+                  <RHFNumberInput
+                    name="number_of_days"
+                    label="Working Days for Accrual"
+                    min={1}
+                    placeholder="e.g. 18"
+                  />
+                </Col>
+                <Col md={6}>
+                  <RHFNumberInput
+                    name="leave_earned_for_number_of_days"
+                    label="Leave Earned Days"
+                    min={1}
+                    placeholder="e.g. 1"
+                  />
+                </Col>
+                <Col md={6}>
+                  <RHFTextInput
+                    name="encashment_policy"
+                    label="Encashment Policy (%)"
+                    placeholder="10.00"
+                  />
+                </Col>
+                <Col md={6}>
+                  <RHFNumberInput
+                    name="max_earned_leave_balance"
+                    label="Max Balance Limit (Days)"
+                    min={1}
+                    placeholder="Leave empty for no limit"
+                  />
+                </Col>
+              </Row>
+            </Card.Body>
+          </Card>
+        )}
 
-        if (formData.include_earned_leave) {
-            if (formData.employee_eligibilty !== '') {
-                payload.employee_eligibilty = Number(formData.employee_eligibilty);
-            }
-            if (formData.encashment_requests_per_year !== '') {
-                payload.encashment_requests_per_year = Number(formData.encashment_requests_per_year);
-            }
-            if (formData.number_of_days !== '') {
-                payload.number_of_days = Number(formData.number_of_days);
-            }
-            if (formData.leave_earned_for_number_of_days !== '') {
-                payload.leave_earned_for_number_of_days = Number(formData.leave_earned_for_number_of_days);
-            }
-            if (formData.encashment_policy) {
-                payload.encashment_policy = String(formData.encashment_policy);
-            }
-            if (formData.max_earned_leave_balance !== '') {
-                payload.max_earned_leave_balance = Number(formData.max_earned_leave_balance);
-            }
-        }
+        {/* 4. Terms and Conditions */}
+        <Card className="border shadow-none mb-0">
+          <Card.Header className="py-2 px-3 bg-light border-bottom">
+            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:notes-broken" className="fs-16 text-primary me-1" />
+              Terms and Conditions
+            </span>
+          </Card.Header>
+          <Card.Body className="p-3">
+            <RHFTextarea
+              name="terms_and_conditions"
+              label="Policy Terms & Notes"
+              rows={3}
+              placeholder="Enter optional terms, rules, or guidelines..."
+            />
+          </Card.Body>
+        </Card>
 
-        onSubmit(payload);
-    };
-
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Edit Leave Policy"
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Update Policy"
-            submitting={submitting}
-            submitDisabled={!formData.leave_type.trim()}
-        >
-            {loadingDetail ? (
-                <div className="text-center py-5">
-                    <Spinner animation="border" variant="primary" />
-                    <p className="mt-2 text-muted fs-13">Loading policy details...</p>
-                </div>
-            ) : (
-                <div className="d-flex flex-column gap-3">
-                    {/* 1. Basic Information Card */}
-                    <Card className="border shadow-none mb-0">
-                        <Card.Header className="py-2 px-3 bg-light border-bottom">
-                            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
-                                <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary me-1" />
-                                Basic Information
-                            </span>
-                        </Card.Header>
-                        <Card.Body className="p-3">
-                            <Row className="g-3">
-                                <Col md={6}>
-                                    <Form.Group>
-                                        <Form.Label className="fs-13 fw-semibold">
-                                            Leave Type Name <span className="text-danger">*</span>
-                                        </Form.Label>
-                                        <Form.Control
-                                            type="text"
-                                            name="leave_type"
-                                            value={formData.leave_type}
-                                            onChange={handleChange}
-                                            placeholder="e.g. Annual Leave, Casual Leave"
-                                            required
-                                            isInvalid={validated && !formData.leave_type.trim()}
-                                        />
-                                        <Form.Control.Feedback type="invalid">
-                                            Leave type is required.
-                                        </Form.Control.Feedback>
-                                        {formErrors.leave_type && (
-                                            <div className="text-danger mt-1 small">
-                                                {Array.isArray(formErrors.leave_type) ? formErrors.leave_type[0] : formErrors.leave_type}
-                                            </div>
-                                        )}
-                                    </Form.Group>
-                                </Col>
-
-                                <Col md={3}>
-                                    <Form.Group>
-                                        <Form.Label className="fs-13 fw-semibold">Days Per Year</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            min="0"
-                                            name="leave_days_per_year"
-                                            value={formData.leave_days_per_year}
-                                            onChange={handleChange}
-                                            disabled={Boolean(formData.include_earned_leave)}
-                                        />
-                                    </Form.Group>
-                                </Col>
-
-                                <Col md={3}>
-                                    <Form.Group>
-                                        <Form.Label className="fs-13 fw-semibold">Max Carry Forward</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            min="0"
-                                            name="max_carry_forward_days"
-                                            value={formData.max_carry_forward_days}
-                                            onChange={handleChange}
-                                            disabled={Boolean(formData.include_earned_leave || formData.is_special_leave)}
-                                        />
-                                    </Form.Group>
-                                </Col>
-
-                                <Col sm={6} md={3}>
-                                    <Form.Check
-                                        type="switch"
-                                        id="edit-is-paid"
-                                        name="is_paid"
-                                        label="Paid Leave"
-                                        checked={formData.is_paid}
-                                        onChange={handleChange}
-                                        className="fs-13 fw-medium pt-1"
-                                    />
-                                </Col>
-
-                                <Col sm={6} md={3}>
-                                    <Form.Check
-                                        type="switch"
-                                        id="edit-is-active"
-                                        name="is_active"
-                                        label="Active Policy"
-                                        checked={formData.is_active}
-                                        onChange={handleChange}
-                                        className="fs-13 fw-medium pt-1"
-                                    />
-                                </Col>
-
-                                <Col sm={6} md={3}>
-                                    <Form.Check
-                                        type="switch"
-                                        id="edit-is-special-leave"
-                                        name="is_special_leave"
-                                        label="Special Leave"
-                                        checked={formData.is_special_leave}
-                                        onChange={handleChange}
-                                        disabled={Boolean(formData.include_earned_leave)}
-                                        className="fs-13 fw-medium pt-1"
-                                    />
-                                </Col>
-                            </Row>
-                        </Card.Body>
-                    </Card>
-
-                    {/* 2. Application Rules Card */}
-                    <Card className="border shadow-none mb-0">
-                        <Card.Header className="py-2 px-3 bg-light border-bottom">
-                            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
-                                <IconifyIcon icon="solar:settings-minimalistic-broken" className="fs-16 text-primary me-1" />
-                                Application Rules
-                            </span>
-                        </Card.Header>
-                        <Card.Body className="p-3">
-                            <Row className="g-3">
-                                <Col sm={6} md={4}>
-                                    <Form.Check
-                                        type="switch"
-                                        id="edit-include-holidays"
-                                        name="include_holidays"
-                                        label="Include Holidays & Weekends"
-                                        checked={formData.include_holidays}
-                                        onChange={handleChange}
-                                        className="fs-13 fw-medium"
-                                    />
-                                </Col>
-
-                                <Col sm={6} md={4}>
-                                    <Form.Check
-                                        type="switch"
-                                        id="edit-allow-document-upload"
-                                        name="allow_document_upload"
-                                        label="Allow Document Upload"
-                                        checked={formData.allow_document_upload}
-                                        onChange={handleChange}
-                                        className="fs-13 fw-medium"
-                                    />
-                                </Col>
-
-                                <Col sm={6} md={4}>
-                                    <Form.Check
-                                        type="switch"
-                                        id="edit-allow-previous-date"
-                                        name="allow_previous_date"
-                                        label="Allow Backdated Requests"
-                                        checked={formData.allow_previous_date}
-                                        onChange={handleChange}
-                                        className="fs-13 fw-medium"
-                                    />
-                                </Col>
-                            </Row>
-                        </Card.Body>
-                    </Card>
-
-                    {/* 3. Terms and Conditions */}
-                    <Card className="border shadow-none mb-0">
-                        <Card.Header className="py-2 px-3 bg-light border-bottom">
-                            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
-                                <IconifyIcon icon="solar:notes-broken" className="fs-16 text-primary me-1" />
-                                Terms & Conditions
-                            </span>
-                        </Card.Header>
-                        <Card.Body className="p-3">
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                name="terms_and_conditions"
-                                value={formData.terms_and_conditions}
-                                onChange={handleChange}
-                                placeholder="Enter any policy terms, conditions, or special instructions..."
-                            />
-                        </Card.Body>
-                    </Card>
-
-                    {/* 4. Earned Leave & Encashment Settings Card */}
-                    <Card className="border shadow-none mb-0">
-                        <Card.Header className="py-2 px-3 bg-light border-bottom d-flex align-items-center justify-content-between">
-                            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
-                                <IconifyIcon icon="solar:money-bag-broken" className="fs-16 text-success me-1" />
-                                Earned Leave & Encashment Settings
-                            </span>
-                            <Form.Check
-                                type="switch"
-                                id="edit-include-earned-leave"
-                                name="include_earned_leave"
-                                label="Enable Earned Leave"
-                                checked={formData.include_earned_leave}
-                                onChange={handleChange}
-                                disabled={Boolean(formData.is_special_leave)}
-                                className="fs-13 fw-semibold mb-0"
-                            />
-                        </Card.Header>
-                        {formData.include_earned_leave && (
-                            <Card.Body className="p-3 bg-light bg-opacity-25">
-                                <Row className="g-3">
-                                    <Col sm={6} md={3}>
-                                        <Form.Group>
-                                            <Form.Label className="fs-13 fw-semibold">Eligibility (Months)</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                min="0"
-                                                name="employee_eligibilty"
-                                                value={formData.employee_eligibilty}
-                                                onChange={handleChange}
-                                                placeholder="e.g. 6"
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col sm={6} md={3}>
-                                        <Form.Group>
-                                            <Form.Label className="fs-13 fw-semibold">Max Balance (Days)</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                min="0"
-                                                name="max_earned_leave_balance"
-                                                value={formData.max_earned_leave_balance}
-                                                onChange={handleChange}
-                                                placeholder="e.g. 40"
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col sm={6} md={3}>
-                                        <Form.Group>
-                                            <Form.Label className="fs-13 fw-semibold">Encashments / Year</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                min="0"
-                                                name="encashment_requests_per_year"
-                                                value={formData.encashment_requests_per_year}
-                                                onChange={handleChange}
-                                                placeholder="e.g. 2"
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col sm={6} md={3}>
-                                        <Form.Group>
-                                            <Form.Label className="fs-13 fw-semibold">Encashment Policy (%)</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                step="0.01"
-                                                min="0"
-                                                max="100"
-                                                name="encashment_policy"
-                                                value={formData.encashment_policy}
-                                                onChange={handleChange}
-                                                placeholder="e.g. 10.00"
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col sm={6} md={6}>
-                                        <Form.Group>
-                                            <Form.Label className="fs-13 fw-semibold">Work Days Required</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                min="0"
-                                                name="number_of_days"
-                                                value={formData.number_of_days}
-                                                onChange={handleChange}
-                                                placeholder="e.g. 18"
-                                            />
-                                            <Form.Text className="text-muted fs-11">
-                                                Days of active work required to earn leave days
-                                            </Form.Text>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col sm={6} md={6}>
-                                        <Form.Group>
-                                            <Form.Label className="fs-13 fw-semibold">Leave Days Earned</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                min="0"
-                                                name="leave_earned_for_number_of_days"
-                                                value={formData.leave_earned_for_number_of_days}
-                                                onChange={handleChange}
-                                                placeholder="e.g. 1"
-                                            />
-                                            <Form.Text className="text-muted fs-11">
-                                                Leave days granted per work days cycle completed
-                                            </Form.Text>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-                            </Card.Body>
-                        )}
-                    </Card>
-
-                    {/* 5. Approval Workflow Configuration */}
-                    <ApprovalWorkflowConfig formData={formData} onChange={handleChange} />
-                </div>
-            )}
-        </AppModal>
-    );
-};
-
-export default EditLeavePolicyModal;
+        {/* 5. Approval Workflow Signatories */}
+        <ApprovalWorkflowConfig
+          formData={form.watch()}
+          onChange={(e) => {
+            form.setValue(e.target.name, e.target.checked, { shouldValidate: true, shouldDirty: true });
+          }}
+          guideId="leave-policy.edit"
+        />
+      </div>
+    </CrudModal>
+  );
+}

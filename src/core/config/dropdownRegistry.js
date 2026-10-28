@@ -416,6 +416,18 @@ export const DROPDOWN_REGISTRY = {
       { value: 'HOURLY', label: 'Hourly Rate' },
     ],
   },
+
+  is_active: {
+    isStatic: true,
+    queryParamKey: 'is_active',
+    label: 'Status',
+    placeholder: 'All Statuses',
+    filterPlaceholder: 'All Statuses',
+    options: [
+      { value: 'true', label: 'Active' },
+      { value: 'false', label: 'Inactive' },
+    ],
+  },
 };
 
 export function getDropdownConfig(type) {

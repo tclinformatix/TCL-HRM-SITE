@@ -2,7 +2,7 @@
 
 import React, { useState, useRef } from 'react';
 import { Card, Collapse } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { IconifyIcon } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import { subAnchor } from '@/guidance/anchor';
 

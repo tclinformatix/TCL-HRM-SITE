@@ -58,6 +58,7 @@ export const FEATURE_KEYS = {
   MESS_FOODING_DISBURSEMENT: 'mess-fooding-disbursement',
 
   // ─── Leave Management Group (HRM) ───────────────────────────────────────────
+  LEAVE_POLICY: 'leave-policy',
   EMPLOYEE_LEAVE_MANAGEMENT: 'employee-leave-management',
 };
 
@@ -431,6 +432,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
       'audit-view',
       'audit-view-model',
     ],
+  },
+  [FEATURE_KEYS.LEAVE_POLICY]: {
+    key: FEATURE_KEYS.LEAVE_POLICY,
+    label: 'Leave Policies',
+    url: '/leave-management/leave-policy',
+    category: 'Leave Management',
+    parentKey: 'leave-management',
+    icon: 'solar:diploma-verified-broken',
+    keywords: ['leave', 'leave policy', 'vacation', 'earned leave', 'policy settings'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
 });
 
