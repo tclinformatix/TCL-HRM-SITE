@@ -56,6 +56,9 @@ export const FEATURE_KEYS = {
   MESS_FOODING_MANAGEMENT: 'mess-fooding-management',
   MESS_FOODING_COLLECTION: 'mess-fooding-collection',
   MESS_FOODING_DISBURSEMENT: 'mess-fooding-disbursement',
+
+  // ─── Leave Management Group (HRM) ───────────────────────────────────────────
+  EMPLOYEE_LEAVE_MANAGEMENT: 'employee-leave-management',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -405,6 +408,30 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:wallet-money-broken',
     keywords: ['mess', 'disbursements', 'credited'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+
+  // ─── Leave Management Group
+  [FEATURE_KEYS.EMPLOYEE_LEAVE_MANAGEMENT]: {
+    key: FEATURE_KEYS.EMPLOYEE_LEAVE_MANAGEMENT,
+    label: 'Employee Leave Management',
+    url: '/leave-management/employee-leave-management',
+    category: 'Leave Management',
+    parentKey: 'leave-management',
+    icon: 'solar:calendar-date-broken',
+    keywords: ['leave', 'leave request', 'employee leave', 'time off', 'vacation', 'absence'],
+    actions: [
+      'view',
+      'create',
+      'update',
+      'delete',
+      'cancel',
+      'approve',
+      'reject',
+      'export',
+      'bulk',
+      'audit-view',
+      'audit-view-model',
+    ],
   },
 });
 

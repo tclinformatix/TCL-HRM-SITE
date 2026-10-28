@@ -392,6 +392,19 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Salary Grade...',
   },
 
+  leave_policy: {
+    apiKey: 'leave',
+    responseKey: 'leave',
+    queryParamKey: 'leave_policy_id',
+    searchParam: 'leave_search',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (item) => item.leave_type || item.name || 'Leave Policy',
+    label: 'Leave Policy',
+    placeholder: 'Select Leave Policy...',
+    filterPlaceholder: 'All Leave Policies',
+  },
+
   salary_type: {
     isStatic: true,
     responseKey: 'salary_type',

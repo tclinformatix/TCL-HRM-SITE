@@ -1,0 +1,29 @@
+import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
+import { HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS } from '@/core';
+
+const { CREATE, EXPORT, MODEL_HISTORY } = HEADER_ACTIONS;
+const { VIEW, HISTORY: LIST_HISTORY } = LIST_ACTIONS;
+const { EDIT, CANCEL, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
+
+export const EMPLOYEE_LEAVE_MANAGEMENT_CONFIG = defineModuleConfig(
+  FEATURE_KEYS.EMPLOYEE_LEAVE_MANAGEMENT,
+  {
+    modelName: 'Leave Request',
+    recordLabel: (row) =>
+      row?.employee?.employee_full_name
+        ? `${row.employee.employee_full_name} (${row.employee.employee_id}) - ${row.leave_policy?.leave_type || 'Leave'}`
+        : `#${row?.id}`,
+    apiBasePath: '/api/service_leave_management/leave-management',
+    filterKeys: ['location', 'employee', 'leave_policy', 'status'],
+    headerActions: [CREATE, EXPORT, MODEL_HISTORY],
+    listActions: [VIEW, LIST_HISTORY],
+    detailsActions: [EDIT, CANCEL, DETAIL_HISTORY],
+    search: {
+      param: 'search',
+      placeholder: 'Search by name / employee ID / location / department / designation...',
+    },
+    emptyText: 'No leave requests found.',
+  }
+);
+
+export default EMPLOYEE_LEAVE_MANAGEMENT_CONFIG;

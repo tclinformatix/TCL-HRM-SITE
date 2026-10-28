@@ -141,7 +141,7 @@ All refactored code must import core elements exclusively from `@/core`:
 ### 3.3 Global Dropdown Registry (`src/core/config/dropdownRegistry.js`)
 Configures all standard dropdown lookups across the ERP:
 * **Static lookups:** `status`, `industry_type`, `resignation_reason`, `termination_type`, etc.
-* **Dynamic endpoints:** `company` (`/api/company/`), `employee` (`/api/employee/`), `department`, `designation`, `mess_fooding`.
+* **Dynamic endpoints:** `company` (`/api/company/`), `employee` (`/api/employee/`), `department`, `designation`, `mess_fooding`, `leave_policy`.
 * **Utility helpers:** `parseDropdownOptions(data)`, `smartHumanizeLabel(str)`, `getDropdownConfig(type)`.
 
 ### 3.4 HTTP Client & Token Manager (`src/utils/httpClient.js`)
