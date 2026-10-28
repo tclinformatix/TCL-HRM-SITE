@@ -48,6 +48,10 @@ export const FEATURE_KEYS = {
 
   // ─── Attendance Group (HRM) ─────────────────────────────────────────────────
   ATTENDANCE_SETTINGS: 'attendance-settings',
+  ATTENDANCE_REPORTS: 'attendance-reports',
+
+  // ─── Employee Management Group (HRM) ────────────────────────────────────────
+  EMPLOYEE_REPORTS: 'employee-reports',
 
   // ─── Business & Company Group (HRM) ──────────────────────────────────────────
   INDUSTRY: 'industry',
@@ -362,6 +366,26 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:settings-minimalistic-broken',
     keywords: ['attendance', 'shift', 'settings', 'working days', 'lock day', 'overtime'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.ATTENDANCE_REPORTS]: {
+    key: FEATURE_KEYS.ATTENDANCE_REPORTS,
+    label: 'Attendance Reports',
+    url: '/attendance/attendance-reports',
+    category: 'Attendance',
+    parentKey: 'attendance',
+    icon: 'solar:chart-square-broken',
+    keywords: ['attendance reports', 'attendance register', 'monthly attendance', 'shift report'],
+    actions: ['view', 'export'],
+  },
+  [FEATURE_KEYS.EMPLOYEE_REPORTS]: {
+    key: FEATURE_KEYS.EMPLOYEE_REPORTS,
+    label: 'Employee Reports',
+    url: '/employees/employee-reports',
+    category: 'Employees',
+    parentKey: 'employees',
+    icon: 'solar:chart-square-broken',
+    keywords: ['employee reports', 'headcount', 'demographics', 'profile completeness'],
+    actions: ['view', 'export'],
   },
 
   // ─── Business & Company Group

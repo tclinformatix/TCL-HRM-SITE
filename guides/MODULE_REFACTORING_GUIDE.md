@@ -55,6 +55,8 @@ Dedicated `[id]` Page                    Modal-Based Quick View                 
 • employee-leave-management              • leave-policy                          • leave-reports
 • employee-encashment                    • salary-grades                         • loan-reports
 • salary-advance-management              • bonus-types                           • salary-advance-reports
+                                                                                 • attendance-reports
+                                                                                 • employee-reports
 ```
 
 ### Archetype A: Full Workflow / Lifecycle Module (with Dedicated Details Page)
