@@ -78,8 +78,10 @@ export default function LeaveManagementDetailsPage() {
             size="sm"
             icon="solar:users-group-two-rounded-broken"
             onClick={signatoryModal.show}
+            title="Signatory Approvals"
+            className="d-inline-flex align-items-center text-nowrap gap-1"
           >
-            Signatory Approvals
+            <span>Signatory Approvals</span>
           </AppButton>
         ) : null
       }

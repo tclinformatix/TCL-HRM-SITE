@@ -14,7 +14,7 @@ export const EMPLOYEE_LEAVE_MANAGEMENT_CONFIG = defineModuleConfig(
         ? `${row.employee.employee_full_name} (${row.employee.employee_id}) - ${row.leave_policy?.leave_type || 'Leave'}`
         : `#${row?.id}`,
     apiBasePath: '/api/service_leave_management/leave-management',
-    filterKeys: ['location', 'employee', 'leave_policy', 'status'],
+    filterKeys: ['location', 'employee', 'leave_policy', 'status', 'start_date', 'end_date'],
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
     detailsActions: [EDIT, CANCEL, DETAIL_HISTORY],

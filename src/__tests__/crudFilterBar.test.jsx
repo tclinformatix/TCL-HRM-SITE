@@ -255,4 +255,32 @@ describe('CrudFilterBar Grid Layout & 5-in-1 / 6-as-4-2 Adaptivity', () => {
     expect(html).toContain('Pending');
     expect(html).toContain('Active');
   });
+
+  it('renders UniversalDatePicker for globalized date filters (start_date, end_date) in filterKeys', () => {
+    const config = {
+      modelName: 'Leave Request',
+      filterKeys: ['leave_policy', 'start_date', 'end_date'],
+    };
+
+    const filterValues = {
+      start_date: '2026-10-01',
+      end_date: '2026-10-05',
+    };
+
+    const html = renderWithProviders(
+      <CrudFilterBar
+        config={config}
+        filterValues={filterValues}
+        company="42"
+        companyOptions={[{ id: '42', name: 'Test Corp' }]}
+      />
+    );
+
+    // Should render date picker labels and values
+    expect(html).toContain('Start Date');
+    expect(html).toContain('End Date');
+    expect(html).toContain('2026-10-01');
+    expect(html).toContain('2026-10-05');
+  });
 });
+

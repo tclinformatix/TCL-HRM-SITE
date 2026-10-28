@@ -147,5 +147,22 @@ describe('CrudFilterPanel (Decoupled Filter Card)', () => {
     expect(html).toContain('Status: Active');
     expect(html).toContain('1 active');
   });
+
+  it('renders UniversalDatePicker and active badges for date filterKeys (start_date, end_date)', () => {
+    const html = renderWithProviders(
+      <CrudFilterPanel
+        config={{ filterKeys: ['start_date', 'end_date'] }}
+        companyOptions={[]}
+        totalFilterCount={2}
+        filterValues={{ start_date: '2026-10-01', end_date: '2026-10-15' }}
+        defaultCollapsed={false}
+      />
+    );
+
+    expect(html).toContain('Start Date');
+    expect(html).toContain('End Date');
+    expect(html).toContain('2026-10-01');
+    expect(html).toContain('2026-10-15');
+  });
 });
 

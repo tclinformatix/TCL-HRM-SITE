@@ -20,8 +20,7 @@ export const SALARY_ADVANCE_MANAGEMENT_CONFIG = defineModuleConfig(
       },
       HISTORY,
     ],
-    filterKeys: ['employee', 'status', 'pay_period'],
-    extraFilterKeys: ['start_date', 'end_date'],
+    filterKeys: ['employee', 'status', 'pay_period', 'start_date', 'end_date'],
     search: {
       param: 'search',
       placeholder: 'Search by employee id, employee name',

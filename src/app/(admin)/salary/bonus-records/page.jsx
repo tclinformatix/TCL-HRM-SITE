@@ -1,9 +1,7 @@
 'use client';
 
 import React, { useCallback, useMemo, useState } from 'react';
-import { Col } from 'react-bootstrap';
 import { useCrudList, CrudListPage, useModal, AppButton, showToast } from '@/core';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 import BulkUploadModal from '@/components/bulk/BulkUploadModal';
 import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
@@ -76,26 +74,6 @@ export default function BonusRecordsPage() {
     <CrudListPage
       crud={crud}
       columns={selectionColumns}
-      extraFilters={
-        <>
-          <Col xs={12} xl={3} lg={3} md={6}>
-            <UniversalDatePicker
-              label="Bonus Date From"
-              value={filterValues.bonus_date_from || ''}
-              onChange={(e) => handleFilterChange('bonus_date_from', e.target.value)}
-              disabled={!company}
-            />
-          </Col>
-          <Col xs={12} xl={3} lg={3} md={6}>
-            <UniversalDatePicker
-              label="Bonus Date To"
-              value={filterValues.bonus_date_to || ''}
-              onChange={(e) => handleFilterChange('bonus_date_to', e.target.value)}
-              disabled={!company}
-            />
-          </Col>
-        </>
-      }
       extraActions={
         <BulkActionsDropdown
           can={can}

@@ -60,6 +60,7 @@ export const FEATURE_KEYS = {
   // ─── Leave Management Group (HRM) ───────────────────────────────────────────
   LEAVE_POLICY: 'leave-policy',
   EMPLOYEE_LEAVE_MANAGEMENT: 'employee-leave-management',
+  MY_LEAVE_REQUESTS: 'my-leave-requests',
   LEAVE_BALANCE: 'leave-balance',
   LEAVE_SIGNATORY_LAYERS: 'leave-signatory-layers',
 };
@@ -434,6 +435,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
       'audit-view',
       'audit-view-model',
     ],
+  },
+  [FEATURE_KEYS.MY_LEAVE_REQUESTS]: {
+    key: FEATURE_KEYS.MY_LEAVE_REQUESTS,
+    label: 'My Leave Requests',
+    url: '/leave-management/my-leave-requests',
+    category: 'Leave Management',
+    parentKey: 'leave-management',
+    icon: 'solar:calendar-date-broken',
+    keywords: ['my leave', 'leave request', 'apply leave', 'time off', 'balance', 'vacation'],
+    actions: ['view', 'create', 'update', 'cancel', 'export', 'audit-view', 'audit-view-model'],
   },
   [FEATURE_KEYS.LEAVE_POLICY]: {
     key: FEATURE_KEYS.LEAVE_POLICY,

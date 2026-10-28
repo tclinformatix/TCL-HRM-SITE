@@ -32,7 +32,7 @@ export const LOAN_MANAGEMENT_CONFIG = defineModuleConfig(
       },
       DETAIL_HISTORY,
     ],
-    filterKeys: ['employee', 'status', 'loan_type', 'pay_period'],
+    filterKeys: ['employee', 'status', 'loan_type', 'pay_period', 'start_date', 'end_date'],
     search: {
       param: 'search',
       placeholder: 'Search by employee name, loan type name, loan type code, employee id',

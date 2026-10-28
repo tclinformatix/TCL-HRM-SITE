@@ -120,7 +120,7 @@ This section indexes all foundational assets in the codebase. **Always check her
 
 ### 3.1 Features Registry (`src/config/featuresRegistry.js`)
 The central registry defining RBAC feature keys, routes, titles, and HRM/ERP domain groupings:
-* `FEATURE_KEYS`: Master dictionary of module identifiers (e.g. `FEATURE_KEYS.COMPANY_SALARY_APPRAISAL_SETTINGS`).
+* `FEATURE_KEYS`: Master dictionary of module identifiers (e.g. `FEATURE_KEYS.COMPANY_SALARY_APPRAISAL_SETTINGS`, `FEATURE_KEYS.MY_LEAVE_REQUESTS`).
 * `defineModuleConfig(featureKey, overrides)`: Factory generating the unified configuration with inherited feature metadata.
 * `HRM_FEATURES` / `ERP_FEATURES`: Group definitions automatically tagging modules with `isHrm: true` or `isHrm: false`.
 
@@ -138,10 +138,11 @@ All refactored code must import core elements exclusively from `@/core`:
 | **Utilities & Toast** | `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver`, `calculateLastWorkingDay`, `resolvePropertyPath` |
 | **Registry & Constants**| `DROPDOWN_REGISTRY`, `PERMISSIONS`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS` |
 
-### 3.3 Global Dropdown Registry (`src/core/config/dropdownRegistry.js`)
-Configures all standard dropdown lookups across the ERP:
+### 3.3 Global Filter & Dropdown Registry (`src/core/config/dropdownRegistry.js`)
+Configures all standard filter controls (dropdowns and date pickers) across the ERP:
 * **Static lookups:** `status`, `year`, `fiscal_year`, `is_active`, `industry_type`, `resignation_reason`, `termination_type`, etc.
 * **Dynamic endpoints:** `company` (`/api/company/`), `employee` (`/api/employee/`), `department`, `designation`, `mess_fooding`, `leave_policy`.
+* **Standard Date Filters (Globalized):** `start_date`, `end_date`, `date_from`, `date_to`, `from_date`, `to_date`, `bonus_date_from`, `bonus_date_to`. Declaratively adding these keys into `filterKeys` automatically renders `UniversalDatePicker` in `CrudFilterPanel` with cross-date constraints (`min`/`max`), company gating, and active filter badges without requiring manual `extraFilters` in `page.jsx`.
 * **Utility helpers:** `parseDropdownOptions(data)`, `smartHumanizeLabel(str)`, `getDropdownConfig(type)`.
 
 ### 3.4 HTTP Client & Token Manager (`src/utils/httpClient.js`)

@@ -1,16 +1,12 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { Col } from 'react-bootstrap';
-import { useRouter } from 'next/navigation';
-
 import {
   CrudListPage,
   useCrudList,
   useModal,
   useRowSelection,
   makeSelectionColumn,
-  UniversalDatePicker,
   AnalyticsButton,
   SmoothCollapse,
   AppButton,
@@ -40,7 +36,6 @@ export default function LoanManagementPage() {
   // 2. Standardized Crud List Engine
   const crud = useCrudList(LOAN_MANAGEMENT_CONFIG, loanApi, {
     defaultPageSize: 10,
-    extraFilterKeys: ['start_date', 'end_date'],
     recordLabel: (row) =>
       row?.employee_details?.employee_full_name || 'Loan Request',
     onDeleteSuccess: () => {
@@ -121,29 +116,6 @@ export default function LoanManagementPage() {
       tableTitle="Loan Requests"
       titleIcon="solar:hand-stars-broken"
       CreateModal={CreateLoanModal}
-      extraFilters={
-        <>
-          <Col xs={12} xl={3} lg={3} md={6}>
-            <UniversalDatePicker
-              label="Start Date"
-              value={crud.filterValues?.start_date || ''}
-              onChange={(e) => crud.handleFilterChange('start_date', e.target.value)}
-              max={crud.filterValues?.end_date || today}
-              disabled={!company}
-            />
-          </Col>
-          <Col xs={12} xl={3} lg={3} md={6}>
-            <UniversalDatePicker
-              label="End Date"
-              value={crud.filterValues?.end_date || ''}
-              onChange={(e) => crud.handleFilterChange('end_date', e.target.value)}
-              min={crud.filterValues?.start_date || ''}
-              max={today}
-              disabled={!company}
-            />
-          </Col>
-        </>
-      }
       canExport={false}
       preActions={
         <>

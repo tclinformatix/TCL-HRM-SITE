@@ -40,8 +40,9 @@ describe('Bonus Records Module (Refactored Core Architecture)', () => {
         'bonus_type',
         'pay_period',
         'status',
+        'bonus_date_from',
+        'bonus_date_to',
       ]);
-      expect(BONUS_RECORD_CONFIG.extraFilterKeys).toEqual(['bonus_date_from', 'bonus_date_to']);
       expect(BONUS_RECORD_CONFIG.search.placeholder).toBe('Search by employee name or ID...');
     });
   });

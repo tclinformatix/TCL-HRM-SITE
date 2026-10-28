@@ -8,7 +8,6 @@ import ModuleGuard from '@/components/guards/ModuleGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import CrudFilterBar from '@/components/crud/CrudFilterBar';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import AnalyticsButton from '@/components/ui/AnalyticsButton';
 import SmoothCollapse from '@/components/ui/SmoothCollapse';
 import AppButton from '@/components/ui/AppButton';
@@ -51,7 +50,6 @@ export default function SalaryAdvanceManagementPage() {
   // 3. Standardized Crud List Engine (handles company, URL filters, pagination, TanStack Query, record actions)
   const crud = useCrudList(SALARY_ADVANCE_MANAGEMENT_CONFIG, salaryAdvanceApi, {
     defaultPageSize: 10,
-    extraFilterKeys: ['start_date', 'end_date'],
     recordLabel: (row) =>
       row?.employee_details?.employee_full_name ||
       row?.employee_name ||
@@ -165,40 +163,6 @@ export default function SalaryAdvanceManagementPage() {
     [selection.validRows]
   );
 
-  // Extra filter controls: Date Range Pickers
-  const extraFilters = useMemo(
-    () => (
-      <>
-        <Col xs={12} xl={3} lg={3} md={6}>
-          <UniversalDatePicker
-            label="Start Date"
-            value={crud.filterValues?.start_date || ''}
-            onChange={(e) =>
-              crud.handleFilterChange(
-                'start_date',
-                e?.target?.value !== undefined ? e.target.value : e
-              )
-            }
-            max={crud.filterValues?.end_date || undefined}
-          />
-        </Col>
-        <Col xs={12} xl={3} lg={3} md={6}>
-          <UniversalDatePicker
-            label="End Date"
-            value={crud.filterValues?.end_date || ''}
-            onChange={(e) =>
-              crud.handleFilterChange(
-                'end_date',
-                e?.target?.value !== undefined ? e.target.value : e
-              )
-            }
-            min={crud.filterValues?.start_date || undefined}
-          />
-        </Col>
-      </>
-    ),
-    [crud.filterValues?.start_date, crud.filterValues?.end_date, crud.handleFilterChange]
-  );
 
   return (
     <ModuleGuard
@@ -224,7 +188,6 @@ export default function SalaryAdvanceManagementPage() {
                 `/salary/salary-advance-reports${company ? `?company=${company}` : ''}`
               )
             }
-            extraFilters={extraFilters}
             preActions={
               <>
                 <AnalyticsButton

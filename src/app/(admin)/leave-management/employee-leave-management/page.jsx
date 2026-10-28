@@ -1,14 +1,12 @@
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { Col } from 'react-bootstrap';
 import {
   useCrudList,
   CrudListPage,
   useModal,
   useRowSelection,
   makeSelectionColumn,
-  UniversalDatePicker,
   AppButton,
   showToast,
 } from '@/core';
@@ -25,7 +23,6 @@ import BulkLeaveActionModal from './modals/BulkLeaveActionModal';
 export default function LeaveManagementPage() {
   const crud = useCrudList(EMPLOYEE_LEAVE_MANAGEMENT_CONFIG, leaveManagementApi, {
     defaultPageSize: 20,
-    extraFilterKeys: ['start_date', 'end_date'],
   });
 
   const { columns } = useLeaveManagementTableConfig({
@@ -98,27 +95,6 @@ export default function LeaveManagementPage() {
             Export Summary
           </AppButton>
         ) : null
-      }
-      extraFilters={
-        <>
-          <Col xs={12} xl={3} lg={3} md={6}>
-            <UniversalDatePicker
-              label="Start Date"
-              value={crud.filterValues?.start_date || ''}
-              onChange={(e) => crud.handleFilterChange('start_date', e.target.value)}
-              disabled={!crud.company}
-            />
-          </Col>
-          <Col xs={12} xl={3} lg={3} md={6}>
-            <UniversalDatePicker
-              label="End Date"
-              value={crud.filterValues?.end_date || ''}
-              min={crud.filterValues?.start_date || undefined}
-              onChange={(e) => crud.handleFilterChange('end_date', e.target.value)}
-              disabled={!crud.company}
-            />
-          </Col>
-        </>
       }
       tableProps={{
         searchActions:

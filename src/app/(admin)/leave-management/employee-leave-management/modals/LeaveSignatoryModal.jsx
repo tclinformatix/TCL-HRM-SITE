@@ -255,6 +255,7 @@ const LeaveSignatoryModal = ({
     leaveId,
     status,
     onActionSuccess,
+    title = 'Signatory Approvals',
 }) => {
     const [activeActionModal, setActiveActionModal] = useState(null); // 'approve' | 'reject' | 'overrideApprove' | 'overrideReject'
     const [selectedApproval, setSelectedApproval] = useState(null);
@@ -357,7 +358,7 @@ const LeaveSignatoryModal = ({
             <AppModal
                 show={show && !activeActionModal}
                 onHide={onHide}
-                title="Signatory Approvals Flow"
+                title={title}
                 guideId="employee-leave-management/detail.signatories"
                 size="lg"
                 showSubmit={false}

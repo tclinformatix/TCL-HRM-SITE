@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Row, Col, Card, CardBody, CardHeader, Badge, ProgressBar, Spinner } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
-import myLeaveRequestApi from '../utils/myLeaveRequestApi';
-import { showToast } from '@/utils/toast';
+import { IconifyIcon, AppButton, showToast } from '@/core';
+import { myLeaveRequestApi } from '../utils/myLeaveRequestApi';
 
 const getPolicyTheme = (policyName = '') => {
     const name = String(policyName).toLowerCase();

@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppBadge from '@/components/ui/AppBadge';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import GlobalDropdown from '@/components/form/GlobalDropdown';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { getDropdownConfig, smartHumanizeLabel } from '@/config/dropdownRegistry';
 import { getFilterPlaceholder } from '@/utils/filter';
 
@@ -156,6 +157,61 @@ export default function CrudFilterPanel({
         const itemConfig = getDropdownConfig(typeKey) || {};
         const queryKey = itemConfig.queryParamKey || typeKey;
         const currentValue = filterValues[queryKey] || filterValues[typeKey] || '';
+
+        const isDateFilter =
+          itemConfig.type === 'date' ||
+          typeKey === 'start_date' ||
+          typeKey === 'end_date' ||
+          typeKey === 'date_from' ||
+          typeKey === 'date_to' ||
+          typeKey === 'from_date' ||
+          typeKey === 'to_date';
+
+        if (isDateFilter) {
+          const isCompanyRequired = config?.requireCompany !== false;
+          const isDisabled = Boolean(itemConfig.requiresCompany && isCompanyRequired && !company);
+
+          // Cross-date min/max resolution
+          let minVal = itemConfig.min;
+          if (itemConfig.minKey) {
+            const minQueryKey = getDropdownConfig(itemConfig.minKey)?.queryParamKey || itemConfig.minKey;
+            minVal = filterValues[minQueryKey] || filterValues[itemConfig.minKey] || undefined;
+          } else if (typeKey === 'end_date' || queryKey === 'end_date') {
+            minVal = filterValues.start_date || undefined;
+          } else if (typeKey === 'date_to' || queryKey === 'date_to') {
+            minVal = filterValues.date_from || undefined;
+          } else if (typeKey === 'to_date' || queryKey === 'to_date') {
+            minVal = filterValues.from_date || undefined;
+          }
+
+          let maxVal = itemConfig.max;
+          if (itemConfig.maxKey) {
+            const maxQueryKey = getDropdownConfig(itemConfig.maxKey)?.queryParamKey || itemConfig.maxKey;
+            maxVal = filterValues[maxQueryKey] || filterValues[itemConfig.maxKey] || undefined;
+          } else if (typeKey === 'start_date' || queryKey === 'start_date') {
+            maxVal = filterValues.end_date || undefined;
+          } else if (typeKey === 'date_from' || queryKey === 'date_from') {
+            maxVal = filterValues.date_to || undefined;
+          } else if (typeKey === 'from_date' || queryKey === 'from_date') {
+            maxVal = filterValues.to_date || undefined;
+          }
+
+          return (
+            <Col key={typeKey} xs={12} xl={isModal ? 12 : 3} lg={isModal ? 12 : 3} md={isModal ? 12 : 6}>
+              <UniversalDatePicker
+                label={itemConfig.label || smartHumanizeLabel(typeKey)}
+                value={currentValue}
+                onChange={(e) => {
+                  const val = e?.target?.value !== undefined ? e.target.value : e;
+                  onFilterChange?.(queryKey, val || '');
+                }}
+                disabled={isDisabled}
+                min={minVal}
+                max={maxVal}
+              />
+            </Col>
+          );
+        }
 
         return (
           <Col key={typeKey} xs={12} xl={isModal ? 12 : 3} lg={isModal ? 12 : 3} md={isModal ? 12 : 6}>
