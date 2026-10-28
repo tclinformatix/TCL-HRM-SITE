@@ -3,8 +3,7 @@
 import React from 'react';
 import { Card, CardBody, Row, Col, Alert } from 'react-bootstrap';
 import Link from 'next/link';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { IconifyIcon, formatCurrency } from '@/core';
 import { guideAnchor } from '@/guidance/anchor';
 
 const EncashableSummaryBanner = ({ encashable, loading = false }) => {

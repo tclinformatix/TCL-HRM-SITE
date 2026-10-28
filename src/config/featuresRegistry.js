@@ -61,6 +61,7 @@ export const FEATURE_KEYS = {
   LEAVE_POLICY: 'leave-policy',
   EMPLOYEE_LEAVE_MANAGEMENT: 'employee-leave-management',
   MY_LEAVE_REQUESTS: 'my-leave-requests',
+  MY_ENCASHMENT_REQUESTS: 'employee-encashment',
   LEAVE_BALANCE: 'leave-balance',
   LEAVE_SIGNATORY_LAYERS: 'leave-signatory-layers',
 };
@@ -445,6 +446,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:calendar-date-broken',
     keywords: ['my leave', 'leave request', 'apply leave', 'time off', 'balance', 'vacation'],
     actions: ['view', 'create', 'update', 'cancel', 'export', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.MY_ENCASHMENT_REQUESTS]: {
+    key: FEATURE_KEYS.MY_ENCASHMENT_REQUESTS,
+    label: 'My Encashment Requests',
+    url: '/leave-management/my-encashment-requests',
+    category: 'Leave Management',
+    parentKey: 'leave-management',
+    icon: 'solar:wallet-money-broken',
+    keywords: ['encashment', 'leave encashment', 'cash out', 'earned leave', 'payout'],
+    actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
   },
   [FEATURE_KEYS.LEAVE_POLICY]: {
     key: FEATURE_KEYS.LEAVE_POLICY,
