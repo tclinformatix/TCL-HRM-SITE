@@ -637,4 +637,78 @@ html[data-bs-theme='dark'] .filter-active-count-badge {
   box-shadow: 0 0 8px rgba(99, 102, 241, 0.25);
 }
 
+// ─── Section-Spec Report Preview Tables (Light & Dark Theme Harmonization) ───
+.report-preview-table {
+  tfoot tr,
+  .report-preview-total-row {
+    background-color: #D9E2F3 !important;
+    color: #1e293b !important;
+    border-top: 2px solid #4E79A7 !important;
+
+    td {
+      background-color: transparent !important;
+      color: inherit !important;
+    }
+  }
+
+  .report-preview-subtotal-row {
+    background-color: #D9E2F3 !important;
+    color: #1e293b !important;
+
+    &.is-grand {
+      background-color: #B7C9E8 !important;
+    }
+
+    td {
+      background-color: transparent !important;
+      color: inherit !important;
+    }
+  }
+}
+
+html[data-bs-theme='dark'] {
+  .report-preview-table {
+    tfoot tr,
+    .report-preview-total-row {
+      background-color: rgba(78, 121, 167, 0.3) !important;
+      color: #f8fafc !important;
+      border-top: 2px solid #4E79A7 !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+
+      td {
+        background-color: rgba(78, 121, 167, 0.3) !important;
+        color: #f8fafc !important;
+      }
+    }
+
+    .report-preview-subtotal-row {
+      background-color: rgba(78, 121, 167, 0.22) !important;
+      color: #f8fafc !important;
+
+      &.is-grand {
+        background-color: rgba(78, 121, 167, 0.38) !important;
+        border-top: 1px solid #4E79A7 !important;
+      }
+
+      td {
+        background-color: transparent !important;
+        color: #f8fafc !important;
+      }
+    }
+
+    .report-preview-group-row[data-level='1'] {
+      background-color: rgba(78, 121, 167, 0.25) !important;
+      color: #f8fafc !important;
+      td { color: #f8fafc !important; }
+    }
+
+    .report-preview-group-row[data-level='2'] {
+      background-color: rgba(78, 121, 167, 0.15) !important;
+      color: #e2e8f0 !important;
+      td { color: #e2e8f0 !important; }
+    }
+  }
+}
+
+
 

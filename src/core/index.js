@@ -56,7 +56,7 @@ export * from './utils';
 
 // 7. Master Actions & Permissions Constants
 export * from './constants';
-export { defineTabConfig } from '@/config/featuresRegistry';
+export { defineTabConfig, defineReportConfig, FEATURE_KEYS, FEATURES } from '@/config/featuresRegistry';
 
 // 8. Shared UI Primitives
 export { default as AppButton } from '@/components/ui/AppButton';
@@ -91,4 +91,9 @@ export {
   isErpPath,
   ERP_PATH_PREFIXES,
 } from '@/components/bulk/bulkUploadApi';
+
+// 10. Report Hub Architecture (Archetype C)
+export * from './components/reports';
+export { createReportApi, buildReportQuery } from '@/utils/reportApi';
+
 

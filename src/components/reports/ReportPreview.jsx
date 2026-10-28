@@ -199,11 +199,10 @@ const SectionTable = ({
             {visible.map(({ row, serial: rowSerial }, index) => {
               if (isGroupRow(row)) {
                 const level = row.__level__ || 0
-                const bg = GROUP_BG[Math.min(level, GROUP_BG.length - 1)]
                 const totalCols = (serial ? 1 : 0) + columns.length + (section.share_column ? 1 : 0)
                 return (
-                  <tr key={index} style={{ background: bg }}>
-                    <td colSpan={totalCols} className="fw-bold" style={{ color: level === 0 ? '#fff' : '#000' }}>
+                  <tr key={index} className="report-preview-group-row" data-level={level} style={level === 0 ? { background: '#4E79A7' } : undefined}>
+                    <td colSpan={totalCols} className="fw-bold" style={{ color: level === 0 ? '#fff' : undefined }}>
                       {groupLabelText(row)}
                     </td>
                   </tr>
@@ -211,8 +210,7 @@ const SectionTable = ({
               }
               if (isSubtotalRow(row)) {
                 return (
-                  <tr key={index} className="fw-bold"
-                    style={{ background: row.__grand__ ? GRAND_TOTAL_BG : SUBTOTAL_BG }}>
+                  <tr key={index} className={`fw-bold report-preview-subtotal-row ${row.__grand__ ? 'is-grand' : ''}`}>
                     <td colSpan={spanCount}>{row.__label__ || 'Total'}</td>
                     {remainingColumns.map((col) => (
                       <td key={col.key} className={alignClass(col.align)}>
@@ -246,11 +244,12 @@ const SectionTable = ({
           </tbody>
           {Object.keys(totals).length > 0 && (
             <tfoot>
-              <tr className="fw-bold" style={{ background: '#D9E2F3' }}>
-                {serial && <td />}
+              <tr className="fw-bold report-preview-total-row">
+                {serial && <td className="text-center fw-bold">Total</td>}
                 {columns.map((col, index) => (
                   <td key={col.key} className={alignClass(col.align)}>
-                    {index === 0 && !serial ? 'Total'
+                    {!serial && index === 0
+                      ? 'Total'
                       : col.key in totals ? <span className="font-monospace">{formatCell(totals[col.key], col.fmt)}</span>
                         : ''}
                   </td>
@@ -261,6 +260,87 @@ const SectionTable = ({
           )}
         </Table>
       </div>
+      <style>{`
+        /* Report Preview Table (Light Mode Defaults) */
+        .report-preview-table tfoot tr,
+        .report-preview-total-row {
+          background-color: #D9E2F3 !important;
+          color: #1e293b !important;
+          border-top: 2px solid #4E79A7 !important;
+        }
+        .report-preview-table tfoot td,
+        .report-preview-total-row td {
+          background-color: transparent !important;
+          color: inherit !important;
+        }
+
+        .report-preview-subtotal-row {
+          background-color: #D9E2F3 !important;
+          color: #1e293b !important;
+        }
+        .report-preview-subtotal-row.is-grand {
+          background-color: #B7C9E8 !important;
+        }
+        .report-preview-subtotal-row td {
+          background-color: transparent !important;
+          color: inherit !important;
+        }
+
+        .report-preview-group-row[data-level='1'] {
+          background-color: #CFE2F3 !important;
+          color: #1e293b !important;
+        }
+        .report-preview-group-row[data-level='2'] {
+          background-color: #F1F3F5 !important;
+          color: #1e293b !important;
+        }
+        .report-preview-group-row td {
+          color: inherit !important;
+        }
+
+        /* Report Preview Table (Dark Mode Overrides) */
+        html[data-bs-theme='dark'] .report-preview-table tfoot tr,
+        html[data-bs-theme='dark'] .report-preview-total-row {
+          background-color: rgba(78, 121, 167, 0.3) !important;
+          color: #f8fafc !important;
+          border-top: 2px solid #4E79A7 !important;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+        }
+        html[data-bs-theme='dark'] .report-preview-table tfoot td,
+        html[data-bs-theme='dark'] .report-preview-total-row td {
+          background-color: transparent !important;
+          color: #f8fafc !important;
+        }
+
+        html[data-bs-theme='dark'] .report-preview-subtotal-row {
+          background-color: rgba(78, 121, 167, 0.22) !important;
+          color: #f8fafc !important;
+        }
+        html[data-bs-theme='dark'] .report-preview-subtotal-row.is-grand {
+          background-color: rgba(78, 121, 167, 0.38) !important;
+          border-top: 1px solid #4E79A7 !important;
+        }
+        html[data-bs-theme='dark'] .report-preview-subtotal-row td {
+          background-color: transparent !important;
+          color: #f8fafc !important;
+        }
+
+        html[data-bs-theme='dark'] .report-preview-group-row[data-level='1'] {
+          background-color: rgba(78, 121, 167, 0.25) !important;
+          color: #f8fafc !important;
+        }
+        html[data-bs-theme='dark'] .report-preview-group-row[data-level='1'] td {
+          color: #f8fafc !important;
+        }
+
+        html[data-bs-theme='dark'] .report-preview-group-row[data-level='2'] {
+          background-color: rgba(78, 121, 167, 0.15) !important;
+          color: #e2e8f0 !important;
+        }
+        html[data-bs-theme='dark'] .report-preview-group-row[data-level='2'] td {
+          color: #e2e8f0 !important;
+        }
+      `}</style>
       {paginate && pageCount > 1 && (
         <div className="d-flex align-items-center justify-content-between px-2 py-2 border-top">
           <span className="text-muted fs-13">

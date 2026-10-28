@@ -39,25 +39,22 @@ Legacy modules in this ERP application suffered from severe boilerplate creep:
 
 ## 2. Module Archetypes & Directory Conventions
 
-Modules fall into one of two standardized architectural archetypes:
+Modules fall into one of three standardized architectural archetypes:
 
 ```
-                      ┌────────────────────────────────────────┐
-                      │ Does the entity require a full-page    │
-                      │ lifecycle (history, sub-tables, tabs,  │
-                      │ approval actions, audit logs)?         │
-                      └───────────────────┬────────────────────┘
-                                          │
-                         ┌────────────────┴────────────────┐
-                         │                                 │
-                      [ YES ]                           [ NO ]
-                         │                                 │
-                         ▼                                 ▼
-             ┌───────────────────────┐         ┌───────────────────────┐
-             │      Archetype A      │         │      Archetype B      │
-             │ Full Workflow Module  │         │  Master Data / Config │
-             │  (Dedicated [id] URL) │         │ (Modal-Only View)     │
-             └───────────────────────┘         └───────────────────────┘
+                      ┌────────────────────────────────────────────────────────┐
+                      │                   Module Archetypes                    │
+                      └───────────────────────────┬────────────────────────────┘
+                                                  │
+         ┌────────────────────────────────────────┼────────────────────────────────────────┐
+         │                                        │                                        │
+         ▼                                        ▼                                        ▼
+[ Archetype A: CRUD ]                    [ Archetype B: CRUD ]                   [ Archetype C: Report Hub ]
+Full-Page Lifecycle                      Master Data / Config                    Section-Spec Report Engine
+Dedicated `[id]` Page                    Modal-Based Quick View                  `<ReportHubPage />` Engine
+• employee-leave-management              • leave-policy                          • leave-reports
+• employee-encashment                    • salary-grades                         • loan-reports
+• salary-advance-management              • bonus-types                           • salary-advance-reports
 ```
 
 ### Archetype A: Full Workflow / Lifecycle Module (with Dedicated Details Page)
@@ -112,6 +109,22 @@ src/app/(admin)/<category>/<module-name>/
     └── <name>.test.js                   # Contract and unit test suite
 ```
 
+### Archetype C: Report Hub Module (Section-Spec Report Engine)
+Used for analytical registers, summaries, and balance hubs whose cards, filters, interactive previews, and exports are rendered dynamically from the backend report registry (`/catalogue/list/`, `/catalogue/utils/`, and `/[slug]/preview/`).
+* **Behavior:** Catalogue view with dynamic report cards → Filter panel with cross-field reactivity → On-screen section-spec preview → Direct PDF viewing (`reportPdfPath`) and Excel downloading (`downloadExcel`).
+* **Core Container:** `<ReportHubPage config={CONFIG} reportApi={reportApi} />`
+* **Directory Structure (Ultra-Lean 3-File Standard):**
+```text
+src/app/(admin)/<category>/<module-reports>/
+├── config/
+│   └── module.config.js                 # Declarative report descriptor (defineReportConfig)
+├── utils/
+│   └── <name>ReportApi.js               # Report API client (createReportApi)
+├── page.jsx                             # ~8-line container via <ReportHubPage />
+└── __tests__/
+    └── <name>Reports.test.js            # Automated contract and RBAC test suite
+```
+
 ---
 
 ## 3. Global Setup Architecture & Living Catalog
@@ -130,13 +143,14 @@ All refactored code must import core elements exclusively from `@/core`:
 | Category | Primary Exports from `@/core` |
 |---|---|
 | **CRUD Engines** | `useCrudList`, `CrudListPage`, `CrudDetailsPage`, `CrudModal`, `CrudFormModal`, `CrudFormCard`, `CrudRedirectOverlay`, `FormFieldRenderer` |
+| **Report Hub Engine** | `ReportHubPage`, `ReportHub`, `createReportApi`, `buildReportQuery`, `defineReportConfig` |
 | **Sub-Tables & Tabs** | `CrudSubTable`, `useSubTableState`, `CrudTabs`, `useTabNavigation`, `CrudTabTable`, `useCrudTab`, `defineTabConfig` |
 | **Bulk Operations** | `BulkUploadModal`, `BulkJobHistoryModal`, `BulkSubmitModal`, `BulkActionsDropdown`, `createBulkApi`, `BULK_FORMATS` |
 | **Form Inputs (RHF)** | `RHFTextInput`, `RHFNumberInput`, `RHFCurrencyInput`, `RHFPercentInput`, `RHFDatePicker`, `RHFTimePicker`, `RHFDropdown`, `RHFMultiSelectDropdown`, `RHFSearchableDropdown`, `RHFCompanyField`, `RHFSwitch`, `RHFCheckbox`, `RHFCheckboxGroup`, `RHFRadioGroup`, `RHFTextarea`, `RHFFileInput` |
 | **Core Hooks** | `useModal`, `useModalView`, `useRecordActions`, `useCrudDetails`, `useCompanySolver`, `useDropdownSource`, `useUrlFilter`, `useLastWorkingDay` |
 | **UI Primitives** | `StatusBadge`, `DateBadge`, `TableLink`, `EmployeeCell`, `AppButton`, `AppBadge`, `AppModal`, `ActionConfirmModal`, `IconifyIcon`, `PaginationBar`, `DocumentDownloadButton`, `UniversalSearchableDropdown`, `guideAnchor` |
 | **Utilities & Toast** | `showToast`, `applyServerErrors`, `formatDateText`, `formatCurrency`, `formatTime`, `zodResolver`, `calculateLastWorkingDay`, `resolvePropertyPath` |
-| **Registry & Constants**| `DROPDOWN_REGISTRY`, `PERMISSIONS`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS` |
+| **Registry & Constants**| `DROPDOWN_REGISTRY`, `PERMISSIONS`, `HEADER_ACTIONS`, `LIST_ACTIONS`, `DETAILS_ACTIONS`, `FEATURE_KEYS`, `FEATURES` |
 
 ### 3.3 Global Filter & Dropdown Registry (`src/core/config/dropdownRegistry.js`)
 Configures all standard filter controls (dropdowns and date pickers) across the ERP:
@@ -1171,6 +1185,52 @@ Both listing pages and tab sub-modules auto-resolve the bulk API and manage all 
   // Auto-renders BulkActionsDropdown, BulkUploadModal, and BulkJobHistoryModal if permitted
   onMutationSuccess={reload}
 />
+```
+
+### 8.7 Universal Report Hub Engine (`ReportHubPage`, `defineReportConfig`, & `createReportApi`)
+Used for Archetype C reporting modules (e.g. *Leave Reports, Loan Reports, Salary Advance Reports, Attendance Reports*). Eliminates all redundant props and boilerplate, tying the backend section-spec report engine directly to the central features registry.
+
+#### 1. The Declarative Config (`defineReportConfig`)
+Inherits metadata (`title`, `subName`, `isHrm`, `url`) from `FEATURES_REGISTRY`. Automatically resolves `companyNameKey` (`'name'` for HRM vs `'company_name'` for ERP) and standardizes permissions to `['view', 'export']`.
+```javascript
+// config/module.config.js
+import { defineReportConfig, FEATURE_KEYS } from '@/core';
+
+export const LEAVE_REPORTS_CONFIG = defineReportConfig(FEATURE_KEYS.LEAVE_REPORTS, {
+  apiBasePath: '/api/service_leave_management/reports',
+  guideId: 'leave-reports',
+  catalogueBlurb: 'Pick a report to set its filters, review it on screen, then open the PDF or download the Excel workbook.',
+});
+
+export default LEAVE_REPORTS_CONFIG;
+```
+
+#### 2. The Standardized API Client (`createReportApi`)
+Defines the report endpoints using the shared factory:
+```javascript
+// utils/leaveReportApi.js
+import BaseURL from '@/components/utils/BaseURL';
+import { createReportApi } from '@/core';
+import { LEAVE_REPORTS_CONFIG } from '../config/module.config';
+
+export const REPORTS_BASE_PATH = LEAVE_REPORTS_CONFIG.apiBasePath;
+export const leaveReportApi = createReportApi(REPORTS_BASE_PATH, { baseUrl: BaseURL });
+export default leaveReportApi;
+```
+
+#### 3. The 8-Line Page Container (`ReportHubPage`)
+`ReportHubPage` auto-wires the config, resolves `reportApi`, connects the guidance guide, and renders the section-spec catalogue, filters, preview tables, and PDF/Excel export bars:
+```jsx
+// page.jsx
+'use client';
+
+import { ReportHubPage } from '@/core';
+import { LEAVE_REPORTS_CONFIG } from './config/module.config';
+import { leaveReportApi } from './utils/leaveReportApi';
+
+export default function LeaveReportsPage() {
+  return <ReportHubPage config={LEAVE_REPORTS_CONFIG} reportApi={leaveReportApi} />;
+}
 ```
 
 ---

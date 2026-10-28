@@ -124,6 +124,14 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.isErpPath).toBeDefined();
     expect(CoreExports.ERP_PATH_PREFIXES).toBeDefined();
   });
+
+  it('exports Report Hub Architecture primitives and factories (Archetype C)', () => {
+    expect(CoreExports.ReportHubPage).toBeDefined();
+    expect(CoreExports.ReportHub).toBeDefined();
+    expect(CoreExports.createReportApi).toBeDefined();
+    expect(CoreExports.buildReportQuery).toBeDefined();
+    expect(CoreExports.defineReportConfig).toBeDefined();
+  });
 });
 
 

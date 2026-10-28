@@ -38,11 +38,13 @@ export const FEATURE_KEYS = {
   LOAN_REPAYMENT: 'loan-repayments',
   LOAN_CALCULATOR: 'loan-calculator',
   LOAN_REPORT: 'loan-reports',
+  LOAN_REPORTS: 'loan-reports',
   LOAN_SETTING: 'loan-settings',
 
   // ─── Salary Advance Group (HRM) ─────────────────────────────────────────────
   SALARY_ADVANCE_MANAGEMENT: 'salary-advance-management',
   MY_ADVANCES: 'my-advances',
+  SALARY_ADVANCE_REPORTS: 'salary-advance-reports',
 
   // ─── Attendance Group (HRM) ─────────────────────────────────────────────────
   ATTENDANCE_SETTINGS: 'attendance-settings',
@@ -65,6 +67,7 @@ export const FEATURE_KEYS = {
   HR_ENCASHMENT: 'hr-encashment',
   LEAVE_BALANCE: 'leave-balance',
   LEAVE_SIGNATORY_LAYERS: 'leave-signatory-layers',
+  LEAVE_REPORTS: 'leave-reports',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -306,6 +309,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     keywords: ['loan types', 'interest rate', 'loan category', 'policy'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
+  [FEATURE_KEYS.LOAN_REPORT]: {
+    key: FEATURE_KEYS.LOAN_REPORT,
+    label: 'Loan Reports',
+    url: '/loan/loan-reports',
+    category: 'Loan',
+    parentKey: 'loan',
+    icon: 'solar:chart-square-broken',
+    keywords: ['loan reports', 'loan register', 'amortization report', 'borrowing'],
+    actions: ['view', 'export'],
+  },
 
   // ─── Salary Advance Group
   [FEATURE_KEYS.SALARY_ADVANCE_MANAGEMENT]: {
@@ -327,6 +340,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:wallet-money-broken',
     keywords: ['my advances', 'advance request', 'personal advance', 'borrow'],
     actions: ['view', 'create', 'update', 'delete', 'submit', 'cancel', 'audit-view'],
+  },
+  [FEATURE_KEYS.SALARY_ADVANCE_REPORTS]: {
+    key: FEATURE_KEYS.SALARY_ADVANCE_REPORTS,
+    label: 'Salary Advance Reports',
+    url: '/salary/salary-advance-reports',
+    category: 'Salary Advance',
+    parentKey: 'salary-advance',
+    icon: 'solar:chart-square-broken',
+    keywords: ['salary advance reports', 'advance register', 'advance recovery report'],
+    actions: ['view', 'export'],
   },
 
   // ─── Attendance Group
@@ -497,6 +520,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:shield-check-broken',
     keywords: ['signatory', 'layers', 'approval workflow', 'signatory layers'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.LEAVE_REPORTS]: {
+    key: FEATURE_KEYS.LEAVE_REPORTS,
+    label: 'Leave Reports',
+    url: '/leave-management/leave-reports',
+    category: 'Leave Management',
+    parentKey: 'leave-management',
+    icon: 'solar:chart-square-broken',
+    keywords: ['leave reports', 'leave register', 'leave balance report', 'leave liability'],
+    actions: ['view', 'export'],
   },
 });
 
@@ -730,6 +763,43 @@ export function defineTabConfig(featureKeyOrObject, overrides = {}) {
     emptyText: baseOverrides.emptyText || `No ${modelName.toLowerCase()} found.`,
     rowKey: baseOverrides.rowKey || 'id',
     ...baseOverrides,
+  };
+}
+
+/**
+ * Helper to construct a standardized, DRY report hub configuration descriptor (Archetype C)
+ * inheriting metadata directly from the central FEATURES_REGISTRY.
+ *
+ * @param {string|object} featureKeyOrObject - FEATURE_KEYS constant or feature object
+ * @param {object} [overrides={}] - Module-specific overrides (apiBasePath, catalogueBlurb, guideId, etc.)
+ * @returns {object}
+ */
+export function defineReportConfig(featureKeyOrObject, overrides = {}) {
+  const featureKey = typeof featureKeyOrObject === 'string'
+    ? featureKeyOrObject
+    : featureKeyOrObject?.key;
+
+  if (!featureKey) {
+    throw new Error('[defineReportConfig] Invalid feature key provided.');
+  }
+
+  const feature = getFeature(featureKey) || (typeof featureKeyOrObject === 'object' ? featureKeyOrObject : {});
+  const isHrm = overrides.isHrm ?? feature.isHrm ?? true;
+
+  return {
+    featureName: featureKey,
+    featureKey,
+    title: overrides.title || feature.label || 'Reports',
+    subName: overrides.subName || feature.category || '',
+    basePath: overrides.basePath || feature.url || `/${featureKey}`,
+    apiBasePath: overrides.apiBasePath || '',
+    guideId: overrides.guideId || featureKey,
+    catalogueBlurb: overrides.catalogueBlurb || 'Pick a report to set its filters, review it on screen, then open the PDF or download the Excel workbook.',
+    companyNameKey: overrides.companyNameKey || (isHrm ? 'name' : 'company_name'),
+    actions: overrides.actions || feature.actions || ['view', 'export'],
+    permissions: overrides.actions || feature.actions || ['view', 'export'],
+    isHrm,
+    ...overrides,
   };
 }
 
