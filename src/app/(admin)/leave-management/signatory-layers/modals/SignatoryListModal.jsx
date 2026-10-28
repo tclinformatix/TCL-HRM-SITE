@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Badge, Table } from 'react-bootstrap';
+import { Table } from 'react-bootstrap';
+import { AppBadge } from '@/core';
 import AppModal from '@/components/ui/AppModal';
 
 /**
@@ -45,9 +46,9 @@ const SignatoryListModal = ({
                         </span>
                     </div>
 
-                    <Badge bg="primary" className="bg-opacity-10 text-primary border border-primary border-opacity-25 px-2.5 py-1.5 fw-semibold fs-12">
+                    <AppBadge variant="primary" size="md">
                         {signatories.length} {signatories.length === 1 ? 'Signatory' : 'Signatories'} Assigned
-                    </Badge>
+                    </AppBadge>
                 </div>
             </div>
 

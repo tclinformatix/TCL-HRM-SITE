@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Card, CardBody, Badge } from 'react-bootstrap';
+import { Card, CardBody } from 'react-bootstrap';
+import { AppButton, AppBadge } from '@/core';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
 import { guideAnchor } from '@/guidance/anchor';
 
 /**
@@ -115,13 +115,15 @@ const SignatoryBreadcrumbNav = ({
 
                     {/* Right: Step count badge */}
                     <div className="d-flex align-items-center">
-                        <Badge
-                            bg="light"
-                            className="text-muted border border-light-subtle px-3 py-1.5 rounded-pill fw-normal fs-12 d-inline-flex align-items-center gap-1.5"
+                        <AppBadge
+                            variant="secondary"
+                            size="md"
+                            pill
+                            className="fw-normal"
                         >
-                            <span>Step {currentStep} of 3:</span>
-                            <span className="fw-semibold text-body">{steps[currentStep - 1]?.label}</span>
-                        </Badge>
+                            <span>Step {currentStep} of 3: </span>
+                            <span className="fw-semibold ms-1">{steps[currentStep - 1]?.label}</span>
+                        </AppBadge>
                     </div>
                 </div>
             </CardBody>

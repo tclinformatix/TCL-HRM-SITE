@@ -61,6 +61,7 @@ export const FEATURE_KEYS = {
   LEAVE_POLICY: 'leave-policy',
   EMPLOYEE_LEAVE_MANAGEMENT: 'employee-leave-management',
   LEAVE_BALANCE: 'leave-balance',
+  LEAVE_SIGNATORY_LAYERS: 'leave-signatory-layers',
 };
 
 export const FEATURES = FEATURE_KEYS;
@@ -454,6 +455,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     keywords: ['leave', 'leave balance', 'quota', 'entitlement', 'carry forward'],
     actions: ['view', 'create', 'update', 'audit-view', 'audit-view-model'],
   },
+  [FEATURE_KEYS.LEAVE_SIGNATORY_LAYERS]: {
+    key: FEATURE_KEYS.LEAVE_SIGNATORY_LAYERS,
+    label: 'Leave Signatory Layers',
+    url: '/leave-management/signatory-layers',
+    category: 'Leave Management',
+    parentKey: 'leave-management',
+    icon: 'solar:shield-check-broken',
+    keywords: ['signatory', 'layers', 'approval workflow', 'signatory layers'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
 });
 
 // ─── ERP Modules Group (isHrm = false) ─────────────────────────────────────────
@@ -620,10 +631,12 @@ export function defineModuleConfig(featureKeyOrObject, overrides = {}) {
 
   return {
     featureName: featureKey,
+    featureKey,
     title: overrides.title || feature.label || featureKey,
     subName: overrides.subName || feature.category || '',
     basePath: overrides.basePath || feature.url || `/${featureKey}`,
     actions: rawActions,
+    permissions: rawActions,
     listPermissions,
     detailsPermissions,
     queryKey: overrides.queryKey || feature.queryKey || featureKey,

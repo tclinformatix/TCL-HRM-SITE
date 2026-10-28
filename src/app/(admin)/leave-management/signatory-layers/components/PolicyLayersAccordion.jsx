@@ -1,0 +1,420 @@
+'use client';
+
+import React, { useState, useMemo, useEffect } from 'react';
+import { Card, Table, Spinner, Collapse } from 'react-bootstrap';
+import { AppButton, AppBadge } from '@/core';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { RowActionsDropdown } from '@/components/table/TableView';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import { useSignatoryLayerColumns } from '../hooks/useSignatoryLayerColumns';
+import { guideAnchor } from '@/guidance/anchor';
+
+/**
+ * PolicyLayersAccordion
+ * Displays leave types as collapsible accordion sections with approval layers.
+ */
+export const PolicyLayersAccordion = ({
+  leaveTypes = [],
+  layersByPolicy = {},
+  policyLoadingMap = {},
+  loading = false,
+  can = {},
+  pagination = null,
+  pageSize = 20,
+  onPageChange,
+  onPageSizeChange,
+  onViewLayer,
+  onEditLayer,
+  onDeleteLayer,
+  onHistoryLayer,
+  onOpenSignatoriesModal,
+  onCreateLayerForPolicy,
+  onFetchPolicyLayers,
+  onBulkCreateClick,
+  onOpenHistory,
+  navigatingRowId = null,
+  searchText = '',
+  departmentId = '',
+}) => {
+  const [expandedIds, setExpandedIds] = useState(new Set());
+  const { columns } = useSignatoryLayerColumns({ onOpenSignatoriesModal });
+
+  // Filter leave types by search query
+  const filteredLeaveTypes = useMemo(() => {
+    if (!searchText) return leaveTypes;
+    const q = searchText.toLowerCase().trim();
+    return leaveTypes.filter((lt) => {
+      const name = (lt.leave_type || lt.name || '').toLowerCase();
+      const layers = layersByPolicy[String(lt.id)] || [];
+      const matchesLayers = layers.some((l) => {
+        const dept = (l.signatory_department?.name || '').toLowerCase();
+        const emps = (l.signatories || []).some(
+          (e) =>
+            (e.name || '').toLowerCase().includes(q) ||
+            (e.employee_id || '').toLowerCase().includes(q)
+        );
+        return dept.includes(q) || emps;
+      });
+      return name.includes(q) || matchesLayers;
+    });
+  }, [leaveTypes, layersByPolicy, searchText]);
+
+  // Auto-expand & re-fetch layers when searching or filtering by department
+  useEffect(() => {
+    if (searchText || departmentId) {
+      setExpandedIds(new Set(filteredLeaveTypes.map((lt) => String(lt.id))));
+      filteredLeaveTypes.forEach((lt) => {
+        onFetchPolicyLayers?.(lt.id);
+      });
+    }
+  }, [searchText, departmentId, filteredLeaveTypes, onFetchPolicyLayers]);
+
+  const handleToggleExpand = (policyId) => {
+    const idStr = String(policyId);
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(idStr)) {
+        next.delete(idStr);
+      } else {
+        next.add(idStr);
+        onFetchPolicyLayers?.(policyId);
+      }
+      return next;
+    });
+  };
+
+  const handleExpandAll = () => {
+    setExpandedIds(new Set(filteredLeaveTypes.map((lt) => String(lt.id))));
+    filteredLeaveTypes.forEach((lt) => {
+      onFetchPolicyLayers?.(lt.id);
+    });
+  };
+
+  const handleCollapseAll = () => {
+    setExpandedIds(new Set());
+  };
+
+  if (loading) {
+    return (
+      <Card className="border shadow-sm rounded-3">
+        <div className="py-5 text-center">
+          <Spinner animation="border" variant="primary" role="status" className="mb-2" />
+          <div className="text-muted fs-13 fw-medium">Loading leave types and signatory layers...</div>
+        </div>
+      </Card>
+    );
+  }
+
+  if (!leaveTypes || leaveTypes.length === 0) {
+    return (
+      <Card className="border shadow-sm rounded-3">
+        <div className="py-5 text-center">
+          <div className="avatar-md mx-auto mb-3 bg-light rounded-circle d-flex align-items-center justify-content-center">
+            <IconifyIcon icon="solar:document-text-broken" className="fs-24 text-muted" />
+          </div>
+          <h6 className="fw-semibold text-dark mb-1">No Leave Types Found</h6>
+          <p className="text-muted fs-13 mb-0">
+            There are no active leave policies available for this location.
+          </p>
+        </div>
+      </Card>
+    );
+  }
+
+  const allExpanded =
+    filteredLeaveTypes.length > 0 &&
+    filteredLeaveTypes.every((lt) => expandedIds.has(String(lt.id)));
+
+  return (
+    <div className="d-flex flex-column">
+      {/* Header Controls: Count + Action Buttons */}
+      <div
+        className="d-flex flex-wrap align-items-center justify-content-between gap-2.5 px-1 mb-2.5"
+        style={{ marginBottom: '12px' }}
+      >
+        <div className="d-flex align-items-center gap-2">
+          <div
+            className="avatar-xs rounded-2 bg-light border d-flex align-items-center justify-content-center text-primary flex-shrink-0"
+            style={{ width: '30px', height: '30px' }}
+          >
+            <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-16" />
+          </div>
+          <span className="fw-semibold text-dark fs-14">
+            Leave Policies & Approval Workflows
+          </span>
+          <AppBadge variant="light" size="sm" pill>
+            {filteredLeaveTypes.length} {filteredLeaveTypes.length === 1 ? 'Policy' : 'Policies'}
+          </AppBadge>
+        </div>
+
+        <div className="d-flex align-items-center gap-2">
+          {can?.auditViewModel && onOpenHistory && (
+            <ModelHistoryButton
+              onClick={onOpenHistory}
+              size="sm"
+              style={{ height: '32px', fontSize: '12px', fontWeight: '500' }}
+            >
+              Audit History
+            </ModelHistoryButton>
+          )}
+
+          {can?.create && onBulkCreateClick && (
+            <AppButton
+              {...guideAnchor('leave-signatory-layers.bulk_open')}
+              variant="primary"
+              pill
+              size="sm"
+              onClick={onBulkCreateClick}
+              icon="solar:layers-minimalistic-bold"
+              style={{ height: '32px', fontSize: '12px', fontWeight: '600' }}
+            >
+              Bulk Create Layers
+            </AppButton>
+          )}
+
+          <AppButton
+            {...guideAnchor('leave-signatory-layers.expand')}
+            variant="outline-secondary"
+            pill
+            size="sm"
+            onClick={allExpanded ? handleCollapseAll : handleExpandAll}
+            icon={allExpanded ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'}
+            style={{ height: '32px', fontSize: '12px', fontWeight: '500' }}
+          >
+            {allExpanded ? 'Collapse All' : 'Expand All'}
+          </AppButton>
+        </div>
+      </div>
+
+      {/* Policies Accordion List with Balanced Gaps */}
+      <div className="d-flex flex-column mb-2" style={{ gap: '8px' }}>
+        {filteredLeaveTypes.map((policy) => {
+          const policyId = String(policy.id);
+          const policyName = policy.leave_type || policy.name || 'Leave Policy';
+          const isExpanded = expandedIds.has(policyId);
+          const layers = layersByPolicy[policyId] || [];
+          const layersCount = layers.length;
+          const isPolicyLoading = Boolean(policyLoadingMap[policyId]);
+
+          return (
+            <Card
+              key={policyId}
+              className={`policy-accordion-item border rounded-2 shadow-none transition-all overflow-hidden ${
+                isExpanded ? 'border-primary border-opacity-40' : ''
+              }`}
+              style={{ marginBottom: '8px' }}
+            >
+              {/* 1. Accordion Header Bar */}
+              <div
+                onClick={() => handleToggleExpand(policyId)}
+                className={`py-1 px-3 d-flex align-items-center justify-content-between cursor-pointer select-none bg-card transition-all ${
+                  isExpanded ? 'border-bottom border-light-subtle' : ''
+                }`}
+                style={{ cursor: 'pointer', paddingTop: '4px', paddingBottom: '4px' }}
+              >
+                <div className="d-flex align-items-center gap-1" style={{ gap: '4px' }}>
+                  <div
+                    className={`avatar-xs rounded-2 border d-flex align-items-center justify-content-center flex-shrink-0 transition-all ${
+                      isExpanded
+                        ? 'bg-primary bg-opacity-10 text-primary border-primary border-opacity-50'
+                        : 'bg-light text-muted'
+                    }`}
+                    style={{ width: '28px', height: '28px' }}
+                  >
+                    <IconifyIcon
+                      icon="solar:alt-arrow-right-bold"
+                      className="fs-13 transition-transform"
+                      style={{
+                        transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.2s ease',
+                      }}
+                    />
+                  </div>
+
+                  <div className="d-flex align-items-center gap-2" style={{ gap: '8px' }}>
+                    <span className="fw-semibold text-dark fs-14">{policyName}</span>
+                    {policy.short_code && (
+                      <AppBadge variant="secondary" size="sm">
+                        {policy.short_code}
+                      </AppBadge>
+                    )}
+                  </div>
+                </div>
+
+                {/* Right side: only show number of layers when opened */}
+                {isExpanded && (
+                  <div className="d-flex align-items-center gap-2">
+                    {isPolicyLoading ? (
+                      <AppBadge variant="secondary" size="sm">
+                        <Spinner
+                          animation="border"
+                          size="sm"
+                          style={{ width: '10px', height: '10px' }}
+                          className="me-1"
+                        />
+                        Loading...
+                      </AppBadge>
+                    ) : (
+                      <AppBadge variant={layersCount > 0 ? 'primary' : 'secondary'} size="sm">
+                        {layersCount} {layersCount === 1 ? 'Layer' : 'Layers'}
+                      </AppBadge>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* 2. Accordion Collapsible Body */}
+              <Collapse in={isExpanded}>
+                <div>
+                  <div className="px-3 pb-3 pt-2 bg-light bg-opacity-25">
+                    {isPolicyLoading ? (
+                      <div className="py-3 text-center">
+                        <Spinner animation="border" size="sm" variant="primary" />
+                        <span className="ms-2 fs-12 text-muted">Loading layers for {policyName}...</span>
+                      </div>
+                    ) : layersCount === 0 ? (
+                      <div className="py-3 text-center rounded-2 border bg-white p-3 my-1">
+                        <div className="avatar-sm mx-auto mb-2 bg-light text-muted rounded-circle d-flex align-items-center justify-content-center">
+                          <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-20" />
+                        </div>
+                        <div className="fw-medium text-dark fs-13 mb-1">
+                          No Signatory Layers Configured
+                        </div>
+                        <p className="text-muted fs-12 mb-2.5">
+                          Configure signatory layers for <strong>{policyName}</strong> to define the approval workflow.
+                        </p>
+                        {can?.create && (
+                          <AppButton
+                            {...guideAnchor('leave-signatory-layers.add_first_layer')}
+                            pill
+                            variant="primary"
+                            size="sm"
+                            onClick={() => onCreateLayerForPolicy?.(policyId, policyName)}
+                            className="d-inline-flex align-items-center gap-1.5 px-3 py-1 fs-12 fw-medium"
+                          >
+                            <IconifyIcon icon="solar:add-circle-broken" className="fs-14" />
+                            <span>Add First Layer</span>
+                          </AppButton>
+                        )}
+                      </div>
+                    ) : (
+                      <div>
+                        <div className="d-flex align-items-center justify-content-between mb-2">
+                          <span className="fs-12 text-muted fw-medium">
+                            {layersCount} sequential approval {layersCount === 1 ? 'layer' : 'layers'} configured
+                          </span>
+                          {can?.create && (
+                            <AppButton
+                              {...guideAnchor('leave-signatory-layers.add_layer')}
+                              pill
+                              variant="outline-primary"
+                              size="sm"
+                              onClick={() => onCreateLayerForPolicy?.(policyId, policyName)}
+                              className="d-inline-flex align-items-center gap-1.5 py-1 px-2.5 fs-12 fw-medium"
+                              title={`Add new signatory layer to ${policyName}`}
+                            >
+                              <IconifyIcon icon="solar:add-circle-broken" className="fs-13" />
+                              <span>Add Layer</span>
+                            </AppButton>
+                          )}
+                        </div>
+
+                        <div className="table-responsive rounded-2 border bg-white">
+                          <Table hover className="align-middle mb-0 fs-12">
+                            <thead className="table-light text-muted fw-semibold">
+                              <tr>
+                                <th style={{ width: '50px' }} className="text-center py-2">#</th>
+                                {columns.map((col) => (
+                                  <th
+                                    key={col.key}
+                                    className={`${col.headerClassName || ''} py-2`}
+                                    style={col.align === 'center' ? { textAlign: 'center' } : {}}
+                                  >
+                                    {col.label}
+                                  </th>
+                                ))}
+                                <th style={{ width: '70px' }} className="text-end pe-3 py-2">Actions</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {layers.map((layer, idx) => {
+                                const rowActions = [
+                                  {
+                                    key: 'view',
+                                    label: 'View Details',
+                                    icon: 'solar:eye-broken',
+                                    variant: 'soft-info',
+                                    visible: can?.view !== false,
+                                    onClick: () => onViewLayer?.(layer),
+                                  },
+                                  {
+                                    key: 'edit',
+                                    label: 'Edit',
+                                    icon: 'solar:pen-2-broken',
+                                    variant: 'soft-warning',
+                                    visible: can?.update !== false,
+                                    onClick: () => onEditLayer?.(layer),
+                                  },
+                                  {
+                                    key: 'history',
+                                    label: 'Audit History',
+                                    icon: 'solar:history-broken',
+                                    variant: 'soft-secondary',
+                                    visible: can?.auditView !== false || can?.auditViewModel !== false,
+                                    onClick: () => onHistoryLayer?.(layer),
+                                  },
+                                  {
+                                    key: 'delete',
+                                    label: 'Delete',
+                                    icon: 'solar:trash-bin-trash-broken',
+                                    variant: 'soft-danger',
+                                    visible: can?.delete !== false,
+                                    onClick: () => onDeleteLayer?.(layer),
+                                  },
+                                ];
+
+                                return (
+                                  <tr key={layer.id || idx}>
+                                    <td className="text-center text-muted fw-medium font-monospace py-2">
+                                      {idx + 1}
+                                    </td>
+                                    {columns.map((col) => {
+                                      const val = layer[col.key];
+                                      return (
+                                        <td key={col.key} className={`${col.className || ''} py-2`}>
+                                          {col.render ? col.render(val, layer) : val ?? '—'}
+                                        </td>
+                                      );
+                                    })}
+                                    <td className="text-end pe-3 py-2">
+                                      <RowActionsDropdown actions={rowActions} row={layer} />
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </Table>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </Collapse>
+            </Card>
+          );
+        })}
+      </div>
+
+      <style jsx global>{`
+        .policy-accordion-item {
+          margin-bottom: 8px !important;
+        }
+        .policy-accordion-item:last-child {
+          margin-bottom: 0 !important;
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default PolicyLayersAccordion;
