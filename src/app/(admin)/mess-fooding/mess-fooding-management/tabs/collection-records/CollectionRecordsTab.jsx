@@ -1,10 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { CrudTabTable } from '@/core';
 import { COLLECTION_RECORDS_TAB_CONFIG } from './config/tab.config';
 import { useCollectionRecordsTableConfig } from './config/table.config';
 import { messFoodingDebitedApi } from '../../utils/messFoodingCollectionApi';
+import { messFoodingDebitedBulkApi } from './utils/messFoodingCollectionApi';
 import CreateMessFoodingDebitedModal from './modals/CreateMessFoodingDebitedModal';
 import EditMessFoodingDebitedModal from './modals/EditMessFoodingDebitedModal';
 
@@ -25,6 +26,23 @@ export default function CollectionRecordsTab({
   const activeRecord = record || headerRecord;
   const { columns } = useCollectionRecordsTableConfig();
 
+  const payPeriodId = useMemo(
+    () =>
+      activeRecord?.pay_period_information?.id ||
+      activeRecord?.pay_period?.id ||
+      activeRecord?.pay_period_id ||
+      activeRecord?.pay_period,
+    [activeRecord]
+  );
+
+  const bulkUploadConfig = useMemo(
+    () => ({
+      api: messFoodingDebitedBulkApi,
+      templateParams: payPeriodId ? { pay_period_id: payPeriodId } : {},
+    }),
+    [payPeriodId]
+  );
+
   return (
     <CrudTabTable
       config={COLLECTION_RECORDS_TAB_CONFIG}
@@ -33,7 +51,7 @@ export default function CollectionRecordsTab({
       columns={columns}
       CreateModal={CreateMessFoodingDebitedModal}
       EditModal={EditMessFoodingDebitedModal}
-      bulkUpload={messFoodingDebitedApi.bulk}
+      bulkUpload={bulkUploadConfig}
       onMutationSuccess={reload}
     />
   );

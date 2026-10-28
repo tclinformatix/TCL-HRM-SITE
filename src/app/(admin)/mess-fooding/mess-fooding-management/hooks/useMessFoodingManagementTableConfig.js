@@ -1,5 +1,16 @@
-import { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { StatusBadge, TableLink, formatCurrency } from '@/core';
+
+// Short column names for a dense table; hovering shows the full name the header's own
+// summary cards use, so the two pages read as the same four numbers.
+const MoneyHeader = ({ label, title }) => (
+  <span
+    title={title}
+    style={{ cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }}
+  >
+    {label}
+  </span>
+);
 
 /**
  * Pure builder function for table columns.
@@ -19,7 +30,7 @@ export function buildMessFoodingManagementTableConfig({ basePath } = {}) {
     {
       key: 'pay_period_name',
       label: 'Pay Period',
-      render: (val) => <span className="fw-medium text-body">{val}</span>,
+      render: (val) => <span className="fw-medium text-body">{val || '—'}</span>,
     },
     {
       key: 'status',
@@ -27,27 +38,54 @@ export function buildMessFoodingManagementTableConfig({ basePath } = {}) {
       render: (val) => <StatusBadge value={val} />,
     },
     {
-      key: 'payroll_collections',
-      label: 'Collected by Payroll',
-      render: (collections) => {
-        const rows = collections || [];
-        if (!rows.length) return <span className="text-muted">৳0.00</span>;
+      key: 'total_disbursed',
+      label: <MoneyHeader label="Disbursed" title="Total Disbursed" />,
+      align: 'end',
+      render: (val) => (
+        <span className="fw-semibold text-body">{formatCurrency(val ?? 0)}</span>
+      ),
+    },
+    {
+      key: 'total_collectable',
+      label: <MoneyHeader label="Payroll Due" title="Total Collectable From Payroll Deduction" />,
+      align: 'end',
+      render: (val) => (
+        <span className="fw-semibold text-body">{formatCurrency(val ?? 0)}</span>
+      ),
+    },
+    {
+      key: 'total_collected',
+      label: <MoneyHeader label="Payroll Collected" title="Actually Collected By Payroll" />,
+      align: 'end',
+      render: (val, row) => {
+        const vouchers = row?.payroll_collections || [];
+        if (!vouchers.length && !val) return <span className="text-muted">—</span>;
 
-        const total = rows.reduce((sum, c) => sum + Number(c.amount || 0), 0);
-        const unposted = rows.filter((c) => c.voucher_status !== 'POSTED').length;
+        const unposted = vouchers.filter((c) => c.voucher_status !== 'POSTED').length;
+        const short = Number(val || 0) < Number(row?.total_collectable || 0);
         return (
           <div>
-            <div className="fw-semibold text-body">
-              {formatCurrency(total)}
-            </div>
-            <small className={unposted ? 'text-warning' : 'text-success'}>
-              {unposted
-                ? `${unposted} of ${rows.length} voucher(s) not posted`
-                : `${rows.length} voucher(s) posted`}
-            </small>
+            <span className={`fw-semibold ${short ? 'text-warning' : 'text-body'}`}>
+              {formatCurrency(val ?? 0)}
+            </span>
+            {vouchers.length > 0 && (
+              <small className={`d-block ${unposted ? 'text-warning' : 'text-success'}`}>
+                {unposted
+                  ? `${unposted} of ${vouchers.length} voucher(s) not posted`
+                  : `${vouchers.length} voucher(s) posted`}
+              </small>
+            )}
           </div>
         );
       },
+    },
+    {
+      key: 'net_balance',
+      label: <MoneyHeader label="Net Balance" title="Net Balance = Disbursed − Payroll Due" />,
+      align: 'end',
+      render: (val) => (
+        <span className="fw-semibold text-primary">{formatCurrency(val ?? 0)}</span>
+      ),
     },
   ];
 

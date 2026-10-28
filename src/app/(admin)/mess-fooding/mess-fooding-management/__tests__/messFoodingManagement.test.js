@@ -99,11 +99,13 @@ describe('Mess Fooding Management Module (Archetype A Refactored)', () => {
 
   // 6. Custom API Method Signatures
   describe('Custom API Contract', () => {
-    it('defines submit, finalize, exportPdf, and getUtils methods', () => {
+    it('defines submit, finalize, bulkSubmit, bulkFinalize, exportPdf, and getUtils methods', () => {
       expect(typeof messFoodingManagementApi.getUtils).toBe('function');
       expect(typeof messFoodingManagementApi.getDetail).toBe('function');
       expect(typeof messFoodingManagementApi.submit).toBe('function');
       expect(typeof messFoodingManagementApi.finalize).toBe('function');
+      expect(typeof messFoodingManagementApi.bulkSubmit).toBe('function');
+      expect(typeof messFoodingManagementApi.bulkFinalize).toBe('function');
       expect(typeof messFoodingManagementApi.exportPdf).toBe('function');
       expect(typeof messFoodingManagementApi.getModelHistory).toBe('function');
     });
@@ -122,7 +124,10 @@ describe('Mess Fooding Management Module (Archetype A Refactored)', () => {
         'mess_fooding_location',
         'pay_period_name',
         'status',
-        'payroll_collections',
+        'total_disbursed',
+        'total_collectable',
+        'total_collected',
+        'net_balance',
       ]);
     });
   });

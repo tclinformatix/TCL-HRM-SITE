@@ -1,10 +1,19 @@
 'use client';
 
-import { useCrudList, CrudListPage } from '@/core';
+import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import {
+  useCrudList,
+  CrudListPage,
+  useModal,
+  useRowSelection,
+  makeSelectionColumn,
+  AppButton,
+} from '@/core';
 import { MESS_FOODING_MANAGEMENT_CONFIG } from './config/module.config';
 import { messFoodingManagementApi } from './utils/messFoodingManagementApi';
 import { useMessFoodingManagementTableConfig } from './hooks/useMessFoodingManagementTableConfig';
 import CreateMessFoodingHeaderModal from './modals/CreateMessFoodingHeaderModal';
+import BulkHeaderActionModal from './modals/BulkHeaderActionModal';
 
 /**
  * Mess Fooding Management List Page
@@ -13,7 +22,8 @@ import CreateMessFoodingHeaderModal from './modals/CreateMessFoodingHeaderModal'
  * - Declarative RBAC permission guard & TanStack Query lifecycle
  * - Decoupled action toolbar with Create & Model History
  * - Dedicated collapsible CrudFilterPanel with location, pay period, and status filters
- * - SmartTableSection with listActions from module.config.js
+ * - SmartTableSection with financial KPI columns & listActions from module.config.js
+ * - Multi-select headers for Bulk Submit and Bulk Finalize when pay period filter is active
  * - Integrated CreateModal with autonomous company handling and automatic redirect to [id] details page
  */
 export default function MessFoodingManagementPage() {
@@ -22,11 +32,122 @@ export default function MessFoodingManagementPage() {
     basePath: MESS_FOODING_MANAGEMENT_CONFIG.basePath,
   });
 
+  // Multi-select → Bulk Submit / Bulk Finalize
+  const can = crud.can || {};
+  const canBulk = Boolean(can.submit || can.finalize);
+  const payPeriodId = crud.activeFilters?.pay_period_id;
+
+  const tableRows = useMemo(
+    () => (crud.records || []).map((row) => ({ ...row, id: row.id || row.pk })),
+    [crud.records]
+  );
+
+  const isBulkEligible = useCallback(
+    (row) => Boolean((can.submit && row.can_submit) || (can.finalize && row.can_finalize)),
+    [can.submit, can.finalize]
+  );
+
+  const selection = useRowSelection(tableRows, isBulkEligible);
+  const submitRows = useMemo(
+    () => selection.validRows.filter((row) => row.can_submit),
+    [selection.validRows]
+  );
+  const finalizeRows = useMemo(
+    () => selection.validRows.filter((row) => row.can_finalize),
+    [selection.validRows]
+  );
+
+  const bulkActionModal = useModal();
+  const [bulkAction, setBulkAction] = useState('submit');
+  const openBulkAction = (action) => {
+    setBulkAction(action);
+    bulkActionModal.show();
+  };
+
+  // Leaving the pay period filter clears selection mode
+  const { active: selectionActive, toggle: toggleSelection } = selection;
+  useEffect(() => {
+    if (!payPeriodId && selectionActive) toggleSelection();
+  }, [payPeriodId, selectionActive, toggleSelection]);
+
+  const tableColumns = useMemo(
+    () =>
+      selection.filterColumns([
+        makeSelectionColumn(selection, {
+          ineligibleTitle: 'Only draft headers can be submitted and submitted headers finalized.',
+        }),
+        ...columns,
+      ]),
+    [columns, selection]
+  );
+
+  const moreThanOnePage = Number(crud.pagination?.totalRecords || 0) > tableRows.length;
+
+  const searchActions =
+    crud.company && canBulk ? (
+      <AppButton
+        variant={selection.active ? 'danger' : 'outline-primary'}
+        icon={selection.active ? 'solar:close-circle-broken' : 'solar:checklist-minimalistic-broken'}
+        onClick={selection.toggle}
+        disabled={!selection.active && !payPeriodId}
+        title={!payPeriodId ? 'Filter by a pay period to select its headers' : undefined}
+      >
+        {selection.active ? 'Cancel Selection' : 'Multi-Select'}
+      </AppButton>
+    ) : null;
+
+  const bulkActionsSection = selection.active ? (
+    <div className="d-flex align-items-center gap-2 flex-wrap">
+      <span className="fs-13 text-muted">
+        {selection.validIds.length} header{selection.validIds.length === 1 ? '' : 's'} selected
+        {moreThanOnePage && ' (this page only — increase the page size to select more)'}
+      </span>
+      {can.submit && (
+        <AppButton
+          variant="primary"
+          size="sm"
+          icon="solar:upload-square-broken"
+          onClick={() => openBulkAction('submit')}
+          disabled={!submitRows.length}
+        >
+          Bulk Submit ({submitRows.length})
+        </AppButton>
+      )}
+      {can.finalize && (
+        <AppButton
+          variant="success"
+          size="sm"
+          icon="solar:check-circle-broken"
+          onClick={() => openBulkAction('finalize')}
+          disabled={!finalizeRows.length}
+        >
+          Bulk Finalize ({finalizeRows.length})
+        </AppButton>
+      )}
+    </div>
+  ) : null;
+
   return (
     <CrudListPage
       crud={crud}
-      columns={columns}
+      columns={tableColumns}
       CreateModal={CreateMessFoodingHeaderModal}
-    />
+      tableProps={{
+        searchActions,
+        bulkActionsSection,
+      }}
+    >
+      <BulkHeaderActionModal
+        show={bulkActionModal.open}
+        onHide={bulkActionModal.hide}
+        action={bulkAction}
+        rows={bulkAction === 'finalize' ? finalizeRows : submitRows}
+        companyId={crud.company}
+        onDone={() => {
+          selection.clear();
+          crud.refetch();
+        }}
+      />
+    </CrudListPage>
   );
 }

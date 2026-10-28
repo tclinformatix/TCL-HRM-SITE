@@ -59,6 +59,12 @@ export const messFoodingManagementApi = {
 
   finalize: (id) => http.post(`${BASE}/${id}/finalize/`),
 
+  bulkSubmit: ({ companyId, ids } = {}) =>
+    http.post(`${BASE}/bulk-submit/`, { company_id: companyId, ids }),
+
+  bulkFinalize: ({ companyId, ids } = {}) =>
+    http.post(`${BASE}/bulk-finalize/`, { company_id: companyId, ids }),
+
   getHistory: (id = null) => {
     const url = id ? `${BASE}/${id}/history/` : `${BASE}/model-history/`;
     return http.get(url);
