@@ -65,6 +65,7 @@ export { default as AppModal } from '@/components/ui/AppModal';
 export { default as DateBadge } from '@/components/ui/DateBadge';
 export { default as StatusBadge } from '@/components/ui/StatusBadge';
 export { default as TableLink } from '@/components/table/TableLink';
+export { default as EmployeeCell } from '@/components/table/EmployeeCell';
 export { default as PaginationBar } from '@/components/table/PaginationBar';
 export { default as ActionConfirmModal } from '@/components/modals/ActionConfirmModal';
 export { default as IconifyIcon } from '@/components/wrappers/IconifyIcon';

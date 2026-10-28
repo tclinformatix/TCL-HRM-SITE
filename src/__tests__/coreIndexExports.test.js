@@ -103,6 +103,7 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.AppModal).toBeDefined();
     expect(CoreExports.StatusBadge).toBeDefined();
     expect(CoreExports.TableLink).toBeDefined();
+    expect(CoreExports.EmployeeCell).toBeDefined();
     expect(CoreExports.PaginationBar).toBeDefined();
     expect(CoreExports.ActionConfirmModal).toBeDefined();
     expect(CoreExports.IconifyIcon).toBeDefined();

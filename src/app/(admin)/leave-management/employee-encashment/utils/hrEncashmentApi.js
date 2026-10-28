@@ -1,204 +1,87 @@
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
-import { handleApiError } from '@/utils/api';
+import { http } from '@/utils/httpClient';
+import { HR_ENCASHMENT_CONFIG } from '../config/module.config';
 
-const API_BASE_URL = BaseURL;
+const BASE = HR_ENCASHMENT_CONFIG.apiBasePath;
 
-const getHeaders = (isFormData = false) => {
-    const token = secureTokenManager.getToken('access_token');
-    const headers = {
-        Authorization: `Bearer ${token}`,
-    };
-    if (!isFormData) {
-        headers['Content-Type'] = 'application/json';
-    }
-    return headers;
-};
-
+/**
+ * REST API client for Employee Encashment Management (HR View).
+ * Built on centralized httpClient with automatic silent JWT refresh and error bubbling.
+ */
 export const hrEncashmentApi = {
-    /**
-     * Fetch static & cascading utility choices (companies, statuses, employees, encashable metrics)
-     */
-    getUtils: async (params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                const apiKey =
-                    key === 'companyId' || key === 'company'
-                        ? 'company_id'
-                        : key === 'employeeId'
-                        ? 'employee_id'
-                        : key;
-                queryParams.append(apiKey, val);
-            }
-        });
+  /**
+   * Fetch static & cascading utility choices (companies, statuses, employees)
+   */
+  getUtils: (params = {}) => {
+    const resolvedParams = { ...params };
+    if (params.companyId) {
+      resolvedParams.company_id = params.companyId;
+      delete resolvedParams.companyId;
+    }
+    if (params.employeeId) {
+      resolvedParams.employee_id = params.employeeId;
+      delete resolvedParams.employeeId;
+    }
+    return http.get(`${BASE}/utils/`, { params: resolvedParams });
+  },
 
-        const qs = queryParams.toString();
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-management/utils/${qs ? '?' + qs : ''}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  /**
+   * Fetch specific employee encashable calculation and policy eligibility
+   */
+  getEncashable: (params = {}) => {
+    const queryParams = { encashable: 'true', ...params };
+    return http.get(`${BASE}/utils/`, { params: queryParams });
+  },
 
-    /**
-     * Fetch specific employee encashable calculation and policy eligibility
-     */
-    getEncashable: async ({ company_id, employee_id }) => {
-        const queryParams = new URLSearchParams();
-        queryParams.append('encashable', 'true');
-        if (company_id) queryParams.append('company_id', company_id);
-        if (employee_id) queryParams.append('employee_id', employee_id);
+  /**
+   * Fetch paginated list of encashment requests across company employees
+   */
+  get: (params = {}) => {
+    const resolvedParams = { ...params };
+    if (params.companyId) {
+      resolvedParams.company_id = params.companyId;
+      delete resolvedParams.companyId;
+    }
+    if (params.pageSize && !resolvedParams.page_size) {
+      resolvedParams.page_size = params.pageSize;
+      delete resolvedParams.pageSize;
+    }
+    return http.get(`${BASE}/fetch/`, { params: resolvedParams });
+  },
 
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-management/utils/?${queryParams.toString()}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  /**
+   * Fetch full details for a single encashment request
+   */
+  getById: (id, options = {}) => http.get(`${BASE}/${id}/details/`, options),
 
-    /**
-     * Fetch paginated list of encashment requests across company employees
-     */
-    get: async ({
-        company_id,
-        company,
-        status,
-        employee_id,
-        year,
-        search,
-        page = 1,
-        pageSize = 20,
-        page_size,
-        ...rest
-    } = {}) => {
-        const queryParams = new URLSearchParams();
-        const resolvedCompany = company_id || company;
-        if (resolvedCompany) queryParams.append('company_id', resolvedCompany);
-        if (status) queryParams.append('status', status);
-        if (employee_id) queryParams.append('employee_id', employee_id);
-        if (year) queryParams.append('year', year);
-        if (search) queryParams.append('search', search);
-        if (page) queryParams.append('page', page);
-        const resolvedPageSize = pageSize || page_size;
-        if (resolvedPageSize) queryParams.append('page_size', resolvedPageSize);
+  /**
+   * Create a new encashment request on behalf of an employee
+   */
+  create: (data) => http.post(`${BASE}/create/`, data),
 
-        Object.entries(rest).forEach(([k, v]) => {
-            if (v !== undefined && v !== null && v !== '') {
-                queryParams.append(k, v);
-            }
-        });
+  /**
+   * Update an existing draft encashment request
+   */
+  update: (id, data) => http.patch(`${BASE}/${id}/update/`, data),
 
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-management/fetch/?${queryParams.toString()}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  /**
+   * Cancel an encashment request
+   */
+  cancel: (id) => http.patch(`${BASE}/${id}/cancel/`, {}),
 
-    /**
-     * Fetch full details for a single encashment request
-     */
-    getById: async (id, params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                queryParams.append(key, val);
-            }
-        });
-        const query = queryParams.toString();
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-management/${id}/details/${query ? '?' + query : ''}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  /**
+   * Submit an encashment request for approval
+   */
+  submit: (id) => http.post(`${BASE}/${id}/submit/`, {}),
 
-    /**
-     * Create a new encashment request on behalf of an employee
-     */
-    create: async (payload) => {
-        const isFormData = payload instanceof FormData;
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-management/create/`,
-            {
-                method: 'POST',
-                headers: getHeaders(isFormData),
-                body: isFormData ? payload : JSON.stringify(payload),
-            }
-        );
-        return handleApiError(response);
-    },
+  /**
+   * Fetch audit log history for a specific encashment record
+   */
+  getHistory: (id) => http.get(`${BASE}/${id}/history/`),
 
-    /**
-     * Update an existing draft encashment request
-     */
-    update: async (id, payload) => {
-        const isFormData = payload instanceof FormData;
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-management/${id}/update/`,
-            {
-                method: 'PATCH',
-                headers: getHeaders(isFormData),
-                body: isFormData ? payload : JSON.stringify(payload),
-            }
-        );
-
-        return handleApiError(response);
-    },
-
-    /**
-     * Cancel an encashment request
-     */
-    cancel: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-management/${id}/cancel/`,
-            {
-                method: 'PATCH',
-                headers: getHeaders(),
-                body: JSON.stringify({}),
-            }
-        );
-
-        return handleApiError(response);
-    },
-
-    /**
-     * Submit an encashment request for approval
-     */
-    submit: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-management/${id}/submit/`,
-            {
-                method: 'POST',
-                headers: getHeaders(),
-                body: JSON.stringify({}),
-            }
-        );
-        return handleApiError(response);
-    },
-
-    /**
-     * Fetch audit log history for a specific encashment record
-     */
-    getHistory: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-management/${id}/history/`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
-
-    /**
-     * Fetch global model audit log history for the encashment management module
-     */
-    getModelHistory: async () => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/leave-encashment-management/model-history/`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
+  /**
+   * Fetch global model audit log history for the encashment management module
+   */
+  getModelHistory: () => http.get(`${BASE}/model-history/`),
 };
 
 export default hrEncashmentApi;
