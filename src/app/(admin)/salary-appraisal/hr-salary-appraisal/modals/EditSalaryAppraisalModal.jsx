@@ -26,7 +26,7 @@ const EditSalaryAppraisalModal = ({
 
     // Form fields
     const [appraisalType, setAppraisalType] = useState('increment');
-    const [changeBy, setChangeBy] = useState('');
+    const [finalSalaryInput, setFinalSalaryInput] = useState('');
     const [finalDesignation, setFinalDesignation] = useState('');
     const [finalSalaryStructure, setFinalSalaryStructure] = useState('');
     const [finalWorkingLocation, setFinalWorkingLocation] = useState('');
@@ -45,7 +45,7 @@ const EditSalaryAppraisalModal = ({
     useEffect(() => {
         if (show && record) {
             setAppraisalType(record.appraisal_type || 'increment');
-            setChangeBy(record.change_by ? String(parseFloat(record.change_by)) : '');
+            setFinalSalaryInput(record.final_salary ? String(parseFloat(record.final_salary)) : '');
             setEffectiveFrom(record.effective_from || '');
             setEffectiveTo(record.effective_to || '');
             setExclude(Boolean(record.is_skipped_from_policy ?? record.exclude));
@@ -104,23 +104,28 @@ const EditSalaryAppraisalModal = ({
         }
     }, [show, record]);
 
-    // Live calculation of projected final salary
+    // Derive change percentage from the entered final salary (shown for reference; API keeps final_salary exactly)
     const calculation = useMemo(() => {
         const currentSalary = Number(record?.current_salary || 0);
-        const percent = parseFloat(changeBy || 0);
+        const finalSalary = parseFloat(finalSalaryInput);
 
-        if (!currentSalary || isNaN(percent) || percent <= 0) {
-            return { currentSalary, deltaAmount: 0, finalSalary: currentSalary };
+        if (!currentSalary || isNaN(finalSalary) || finalSalary < 0 || finalSalary === currentSalary) {
+            return { currentSalary, finalSalary, deltaAmount: 0, direction: null, percent: 0 };
         }
 
-        const deltaAmount = (currentSalary * percent) / 100;
-        const finalSalary =
-            appraisalType === 'increment'
-                ? currentSalary + deltaAmount
-                : Math.max(0, currentSalary - deltaAmount);
+        const direction = finalSalary > currentSalary ? 'increment' : 'decrement';
+        const deltaAmount = Math.abs(finalSalary - currentSalary);
+        const percent = Number(((deltaAmount / currentSalary) * 100).toFixed(2));
 
-        return { currentSalary, deltaAmount, finalSalary };
-    }, [record?.current_salary, changeBy, appraisalType]);
+        return { currentSalary, finalSalary, deltaAmount, direction, percent };
+    }, [record?.current_salary, finalSalaryInput]);
+
+    // Keep appraisal type in sync with the direction of the salary change
+    useEffect(() => {
+        if (calculation.direction) setAppraisalType(calculation.direction);
+    }, [calculation.direction]);
+
+    const typeMismatch = Boolean(calculation.direction) && calculation.direction !== appraisalType;
 
     // Fetchers
     const fetchDesignationOptions = useCallback(
@@ -230,8 +235,8 @@ const EditSalaryAppraisalModal = ({
 
     const isFormValid =
         Boolean(appraisalType) &&
-        Boolean(changeBy) &&
-        parseFloat(changeBy) > 0 &&
+        calculation.percent > 0 &&
+        !typeMismatch &&
         Boolean(finalDesignation) &&
         Boolean(finalSalaryStructure) &&
         Boolean(finalWorkingLocation) &&
@@ -256,7 +261,8 @@ const EditSalaryAppraisalModal = ({
 
         const payload = {
             appraisal_type: appraisalType,
-            change_by: String(parseFloat(changeBy).toFixed(2)),
+            change_by: calculation.percent.toFixed(2),
+            final_salary: calculation.finalSalary.toFixed(2),
             final_designation: Number(finalDesignation),
             final_salary_structure: Number(finalSalaryStructure),
             final_working_location: Number(finalWorkingLocation),
@@ -320,7 +326,7 @@ const EditSalaryAppraisalModal = ({
                         </Card>
                     </Col>
 
-                    {/* 2. Appraisal Type & Change Percentage */}
+                    {/* 2. Appraisal Type & Final Salary */}
                     <Col md={6}>
                         <UniversalSearchableDropdown
                             label="Appraisal Type"
@@ -337,24 +343,29 @@ const EditSalaryAppraisalModal = ({
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fs-13 fw-medium">
-                                Change By (%) <span className="text-danger">*</span>
+                                Final Salary (৳) <span className="text-danger">*</span>
                             </Form.Label>
                             <Form.Control
                                 type="number"
                                 step="0.01"
-                                min="0.01"
-                                max="1000"
-                                value={changeBy}
-                                onChange={(e) => setChangeBy(e.target.value)}
-                                placeholder="e.g. 10.00"
+                                min="0"
+                                value={finalSalaryInput}
+                                onChange={(e) => setFinalSalaryInput(e.target.value)}
+                                placeholder={calculation.currentSalary > 0 ? `Current: ${calculation.currentSalary.toFixed(2)}` : 'e.g. 55000.00'}
                                 disabled={submitting}
+                                isInvalid={typeMismatch || (finalSalaryInput !== '' && calculation.currentSalary > 0 && calculation.percent <= 0)}
                                 required
                             />
+                            <Form.Control.Feedback type="invalid">
+                                {typeMismatch
+                                    ? `Final salary is ${calculation.direction === 'increment' ? 'higher' : 'lower'} than current salary; appraisal type must be ${calculation.direction}.`
+                                    : 'Final salary must differ from the current salary.'}
+                            </Form.Control.Feedback>
                         </Form.Group>
                     </Col>
 
                     {/* 3. Live Salary Projection Box */}
-                    {calculation.currentSalary > 0 && parseFloat(changeBy) > 0 && (
+                    {calculation.currentSalary > 0 && calculation.percent > 0 && (
                         <Col md={12}>
                             <div className="p-3 bg-light rounded border d-flex flex-wrap align-items-center justify-content-between gap-2">
                                 <div>
@@ -367,17 +378,17 @@ const EditSalaryAppraisalModal = ({
                                     <span className="text-muted fs-12 d-block">Adjustment</span>
                                     <span
                                         className={`badge ${
-                                            appraisalType === 'increment'
+                                            calculation.direction === 'increment'
                                                 ? 'bg-success-subtle text-success'
                                                 : 'bg-danger-subtle text-danger'
                                         } fs-12 font-monospace`}
                                     >
-                                        {appraisalType === 'increment' ? '+' : '-'}
-                                        {formatCurrency(calculation.deltaAmount)} ({parseFloat(changeBy).toFixed(2)}%)
+                                        {calculation.direction === 'increment' ? '+' : '-'}
+                                        {formatCurrency(calculation.deltaAmount)} ({calculation.percent.toFixed(2)}%)
                                     </span>
                                 </div>
                                 <div className="text-end">
-                                    <span className="text-muted fs-12 d-block">Adjusted Final Salary</span>
+                                    <span className="text-muted fs-12 d-block">Final Salary</span>
                                     <span className="fs-15 fw-bold text-primary font-monospace">
                                         {formatCurrency(calculation.finalSalary)}
                                     </span>
