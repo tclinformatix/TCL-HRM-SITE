@@ -10,7 +10,7 @@
 export const MONEY_FIELDS = new Set([
     'base_salary', 'gross_salary',
     'allowances', 'overtime', 'bonuses', 'remaining_amount_after_company_tax_policy',
-    'attendance_deductions', 'regular_deductions', 'tax_deductions', 'loan_deductions',
+    'attendance_deductions', 'unpaid_attendance', 'regular_deductions', 'tax_deductions', 'loan_deductions',
     'advance_deductions', 'outstanding_deductions',
 ]);
 

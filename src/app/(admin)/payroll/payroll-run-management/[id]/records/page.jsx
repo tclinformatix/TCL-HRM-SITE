@@ -432,6 +432,16 @@ const PayrollRunRecordsPage = () => {
             - daysPresent - daysHalfDay - daysLate - absentDays - daysOnLeave,
         );
 
+        // The Absent Deduction cell edits `unpaid_attendance`. A full-salary row keeps the
+        // amount in `attendance_deductions`, so a typed value is carried over to it.
+        if (triggerField === 'unpaid_attendance' && triggerSubkey === 'Absent Deduction'
+            && !isEarnedBasis(updated)) {
+            updated.attendance_deductions = {
+                ...(updated.attendance_deductions || {}),
+                'Absent Deduction': parseFloat(updated.unpaid_attendance?.['Absent Deduction']) || 0,
+            };
+        }
+
         let absentDeduction = parseFloat(updated.attendance_deductions?.['Absent Deduction']) ?? 0;
         if (isNaN(absentDeduction)) absentDeduction = 0;
 
@@ -516,7 +526,7 @@ const PayrollRunRecordsPage = () => {
                     ? 30 : (parseFloat(updated.total_days_in_the_month) || 30);
                 updated.per_day_rate = divisor > 0 ? roundTaka(base / divisor) : 0;
             }
-            const priced = recomputeEarnedPay(updated);
+            const priced = recomputeEarnedPay(updated, triggerField);
             earnedBase = priced.earnedBase;
             updated.earned_base_salary = earnedBase;
             updated.unpaid_attendance = priced.unpaid;
@@ -531,6 +541,11 @@ const PayrollRunRecordsPage = () => {
                 ...(updated.attendance_deductions || {}),
                 'Absent Deduction': absentDeduction,
                 'Late Deduction': lateDeduction
+            };
+            // Shown (and edited) in the same Absent Deduction cell as on earned rows.
+            updated.unpaid_attendance = {
+                ...(updated.unpaid_attendance || {}),
+                'Absent Deduction': absentDeduction,
             };
         }
 
@@ -873,6 +888,7 @@ const PayrollRunRecordsPage = () => {
                 ...Object.keys(current.attendance_deductions || {})
             ]);
             attDeductionKeys.forEach(k => checkDiff('attendance_deductions', `Att. Deduction: ${k}`, k));
+            checkDiff('unpaid_attendance', 'Att. Deduction: Absent Deduction', 'Absent Deduction');
 
             // Regular Deductions
             const regDeductionKeys = new Set([

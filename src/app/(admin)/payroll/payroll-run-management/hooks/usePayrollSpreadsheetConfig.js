@@ -527,7 +527,8 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMo
                 category: 'attendance_deductions',
                 isStatic: false,
                 isStaticFor: (r) => isUnpaidAttendanceCell(r, k),
-                field: 'attendance_deductions',
+                // The Absent Deduction is edited where an earned-pay row keeps it.
+                field: k === 'Absent Deduction' ? 'unpaid_attendance' : 'attendance_deductions',
                 subkey: k,
                 inputType: 'number',
                 inputClass: 'excel-input-num',
@@ -538,7 +539,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMo
                     const amount = parseFloat(r.unpaid_attendance?.[k]) || 0;
                     return (
                         <span
-                            className={amount > 0 ? 'text-muted fst-italic' : 'text-muted opacity-40'}
+                            className={amount > 0 ? 'text-muted' : 'text-muted opacity-40'}
                             title="Not paid - shown for information. The earned salary already leaves these days out, so this is not deducted again."
                         >
                             {formatCellNumber(amount)}
