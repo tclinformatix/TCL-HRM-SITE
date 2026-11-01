@@ -76,9 +76,9 @@ const CompanyFilter = ({
         (child) => child !== el && child.tagName !== 'SCRIPT' && child.style.display !== 'none'
       )
       if (visibleSiblings.length === 0) {
-        parent.style.display = 'none'
+        parent.style.setProperty('display', 'none', 'important')
         return () => {
-          parent.style.display = ''
+          parent.style.removeProperty('display')
         }
       }
     }

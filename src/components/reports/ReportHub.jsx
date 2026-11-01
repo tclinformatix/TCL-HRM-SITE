@@ -263,7 +263,7 @@ const ReportHub = ({
                   subTitle={activeReport.description}
                   onBack={closeReport}
                   extraActions={!Interactive && (
-                    <span className="d-inline-flex" {...subAnchor(guideId, 'export')}>
+                    <span className="d-inline-flex flex-shrink-0" {...subAnchor(guideId, 'export')}>
                     <ReportExportBar
                       report={activeReport}
                       companyId={company}

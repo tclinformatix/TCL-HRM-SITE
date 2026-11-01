@@ -5,7 +5,6 @@ import { Col, Form, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import FilterContainer from '@/components/ui/FilterContainer'
-import CompanyFilter from '@/components/ui/CompanyFilter'
 import DateInput from '@/components/ui/DateInput'
 
 /**
@@ -192,6 +191,8 @@ const ReportFilterPanel = ({
     )
   }
 
+  const isCompanyFilterVisible = companyOptions && companyOptions.length > 1;
+
   return (
     <FilterContainer
       sticky={false}
@@ -199,15 +200,20 @@ const ReportFilterPanel = ({
       appliedFilters={applied}
       onRemoveFilter={clearFilter}>
       <Row className="g-2 align-items-end">
-        <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
-          <CompanyFilter
-            className="w-100"
-            options={companyOptions}
-            value={companyId}
-            onChange={(e) => onCompanyChange(e.target.value)}
-            placeholder="Select company…"
-          />
-        </Col>
+        {isCompanyFilterVisible && (
+          <Col xs={12} sm={6} md={4} lg={3}>
+            <UniversalSearchableDropdown
+              className="w-100"
+              options={companyOptions}
+              value={companyId}
+              label="Company"
+              placeholder="Select company…"
+              onChange={(e) => onCompanyChange(e.target.value)}
+              showIcon={false}
+              isClearable={false}
+            />
+          </Col>
+        )}
         {filters.map((filter) => (
           <Col key={filter.key} xs={12} sm={6} md={4} lg={3}>
             {renderFilter(filter)}

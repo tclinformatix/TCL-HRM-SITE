@@ -123,8 +123,17 @@ html[data-bs-theme='dark'] {
 }
 
 // Details Page Header Actions responsive wrapper styling
-.responsive-actions > div {
-    flex-wrap: wrap !important;
+.responsive-actions {
+    flex-shrink: 0;
+
+    > div {
+        flex-wrap: wrap !important;
+
+        &.flex-nowrap,
+        &.report-export-bar {
+            flex-wrap: nowrap !important;
+        }
+    }
 }
 
 @media (max-width: 575.98px) {

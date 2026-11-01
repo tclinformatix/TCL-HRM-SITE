@@ -344,7 +344,7 @@ const DetailsPageHeader = ({
             </div>
 
             {/* Right section: Action Buttons */}
-            <div className="d-flex flex-wrap align-items-center justify-content-end gap-2 responsive-actions">
+            <div className="d-flex flex-wrap align-items-center justify-content-end gap-2 responsive-actions flex-shrink-0">
               {!isEditing ? (
                 <>
                   {/* Standalone actions rendered directly outside dropdown */}
