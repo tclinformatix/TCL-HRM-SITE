@@ -66,8 +66,7 @@ export const recomputeEarnedPay = (record) => {
         else delete unpaid[description];
     });
 
-    const raw = roundTaka(rate * paidDays);
-    const anythingUnpaid = Object.values(unpaid).some((value) => num(value) > 0);
-    const earnedBase = anythingUnpaid ? Math.min(salary, raw) : salary;
-    return { earnedBase: Math.max(0, earnedBase), unpaid };
+    // Monthly salary less every unpaid day - the twin of `attendance_rules.earned_pay`.
+    const totalUnpaid = Object.values(unpaid).reduce((sum, value) => sum + num(value), 0);
+    return { earnedBase: Math.max(0, roundTaka(salary - totalUnpaid)), unpaid };
 };
