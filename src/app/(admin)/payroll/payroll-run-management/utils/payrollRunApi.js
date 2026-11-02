@@ -157,6 +157,13 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
+    // The run export's "Summary of Salary" page as JSON: every location, saved records.
+    getRunSummary: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/run-summary/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
     calculate: async (id, data) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/calculate/`;
         const response = await fetch(url, {
