@@ -135,6 +135,10 @@ const buildPunchView = (detailData, rawNotes) => {
       shiftStart: detailData.shift?.start_time || null,
       shiftEnd: detailData.shift?.end_time || null,
       shiftAssumed: detailData.shift?.source === 'default',
+      // The punch times this day accepts, from the attendance settings' punch window.
+      punchWindow: detailData.shift?.punch_window_start && detailData.shift?.punch_window_end
+        ? `${detailData.shift.punch_window_start} – ${detailData.shift.punch_window_end}`
+        : null,
       shiftKind: detailData.shift?.is_24_hour_shift
         ? '24-hour shift'
         : detailData.shift?.is_night_shift
@@ -414,6 +418,16 @@ const NotesModal = ({
                         </>
                       )}
                     </div>
+                    {punchView.punchWindow && (
+                      <div
+                        className="fs-12 w-100"
+                        style={{ color: subTextColor }}
+                        title="Punches outside this window are not counted for this day (Attendance Settings → Punch Window)"
+                      >
+                        <span className="fw-medium">Punches counted: </span>
+                        <span className="fw-semibold" style={{ color: bodyTextColor }}>{punchView.punchWindow}</span>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

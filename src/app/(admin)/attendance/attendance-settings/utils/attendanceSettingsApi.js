@@ -89,3 +89,43 @@ export const attendanceSettingsApi = {
         return handleApiError(response);
     },
 };
+
+// A location's own punch window, replacing the company's when present.
+export const locationAttendanceSettingsApi = {
+    // Every location of the company, each with its override or null.
+    list: async (companyId) => {
+        if (!companyId) return [];
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-location-settings/list/?company_id=${companyId}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    create: async (data) => {
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-location-settings/create/`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(response);
+    },
+
+    update: async (id, data) => {
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-location-settings/${id}/update/`;
+        const response = await fetch(url, {
+            method: 'PATCH',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(response);
+    },
+
+    delete: async (id) => {
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-location-settings/${id}/delete/`;
+        const response = await fetch(url, {
+            method: 'DELETE',
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+};
