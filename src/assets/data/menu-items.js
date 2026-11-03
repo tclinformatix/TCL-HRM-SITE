@@ -1569,6 +1569,24 @@ export const MENU_ITEMS = [
         url: '/sales-management/sales-orders',
         parentKey: 'sales-management',
       },
+      {
+        key: 'deliveries',
+        label: 'Deliveries',
+        url: '/sales-management/deliveries',
+        parentKey: 'sales-management',
+      },
+      {
+        key: 'sales-invoices',
+        label: 'Sales Invoices',
+        url: '/sales-management/sales-invoices',
+        parentKey: 'sales-management',
+      },
+      {
+        key: 'collections',
+        label: 'Collections',
+        url: '/sales-management/collections',
+        parentKey: 'sales-management',
+      },
     ],
   },
   {

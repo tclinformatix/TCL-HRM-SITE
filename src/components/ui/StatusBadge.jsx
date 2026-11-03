@@ -113,6 +113,7 @@ const STATUS_VARIANTS = {
   verified_match: 'success',
   reconciled: 'success',
   matched: 'success',
+  invoiced: 'success',
 
   // Info / Light Progress
   fixed: 'info',
@@ -125,6 +126,9 @@ const STATUS_VARIANTS = {
   partially_billed: 'info',
   partially_converted: 'info',
   partially_delivered: 'info',
+  partially_invoiced: 'info',
+  partially_paid: 'info',
+  dispatched: 'info',
   rfq: 'info',
   viewed: 'info',
   pending_inspection: 'info',
@@ -135,6 +139,7 @@ const STATUS_VARIANTS = {
   failed: 'danger',
   occurred: 'danger',
   overdue: 'danger',
+  not_invoiced: 'warning',
   fail: 'danger',
   deleted: 'danger',
   disposed: 'danger',

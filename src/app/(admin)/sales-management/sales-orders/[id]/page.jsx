@@ -16,10 +16,11 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import SalesOrderModal from '@/components/sales/SalesOrderModal'
+import NewInvoiceModal from '@/components/sales/NewInvoiceModal'
 import { DocumentLinesTable, PickLinesModal, ReasonModal } from '@/components/sales/DocumentParts'
 import { SalesTotals } from '@/components/sales/SalesLinesEditor'
-import { salesOrderApi } from '@/components/sales/salesApi'
-import { ORDER_STATUSES, ORDER_TYPES, labelOf, money } from '@/components/sales/salesHelpers'
+import { deliveryApi, salesInvoiceApi, salesOrderApi } from '@/components/sales/salesApi'
+import { DELIVERY_STATUSES, INVOICE_STATUSES, ORDER_STATUSES, ORDER_TYPES, labelOf, money } from '@/components/sales/salesHelpers'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
@@ -148,6 +149,13 @@ const SalesOrderDetailPage = () => {
   const router = useRouter()
   const company = useSearchParams().get('company') || ''
   const { loading: permissionsLoading, can } = useModulePermissions('sales-orders', ACTIONS)
+  const { can: canDeliver } = useModulePermissions('deliveries', ['view', 'create'])
+  const { can: canInvoice } = useModulePermissions('sales-invoices', ['view', 'create'])
+  const [deliveries, setDeliveries] = useState([])
+  const [invoices, setInvoices] = useState([])
+  const [deliverable, setDeliverable] = useState(null)
+  const deliveryModal = useModal()
+  const invoiceModal = useModal()
   const [doc, setDoc] = useState(null)
   const [availability, setAvailability] = useState([])
   const [loading, setLoading] = useState(true)
@@ -164,9 +172,15 @@ const SalesOrderDetailPage = () => {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [detail, stock] = await Promise.all([salesOrderApi.detail(id), salesOrderApi.get(id, 'availability').catch(() => null)])
+      const [detail, stock, dels, invs] = await Promise.all([
+        salesOrderApi.detail(id), salesOrderApi.get(id, 'availability').catch(() => null),
+        deliveryApi.fetch({ sales_order: id, page_size: 100 }).catch(() => null),
+        salesInvoiceApi.fetch({ sales_order: id, page_size: 100 }).catch(() => null),
+      ])
       setDoc(detail?.data || null)
       setAvailability(stock?.data || [])
+      setDeliveries(dels?.results || [])
+      setInvoices(invs?.results || [])
     } catch (err) {
       showToast(err.message || 'Failed to load order', 'danger')
     } finally {
@@ -174,6 +188,11 @@ const SalesOrderDetailPage = () => {
     }
   }, [id])
   useEffect(() => { load() }, [load])
+  useEffect(() => {
+    if (!deliveryModal.open || !doc) return setDeliverable(null)
+    deliveryApi.orderLines(id).then((r) => setDeliverable(r?.data || [])).catch(() => setDeliverable([]))
+    deliveryApi.lookups(doc.company).then((r) => setWarehouses(r?.data?.warehouses || [])).catch(() => setWarehouses([]))
+  }, [deliveryModal.open, doc, id])
   useEffect(() => {
     if (!callOffModal.open || !doc) return
     salesOrderApi.lookups(doc.company).then((r) => setWarehouses(r?.data?.warehouses || [])).catch(() => setWarehouses([]))
@@ -247,6 +266,10 @@ const SalesOrderDetailPage = () => {
             {open && can.hold && button('hold', 'Hold', 'warning', 'solar:pause-circle-broken', () => setReason('hold'))}
             {status === 'ON_HOLD' && can.hold && button('unhold', 'Lift Hold', 'success', 'solar:play-circle-broken', () => setConfirm('unhold'))}
             {doc.order_type === 'BLANKET' && open && can.create && button('calloff', 'Call-off', 'primary', 'solar:cart-plus-broken', callOffModal.show)}
+            {open && !['SERVICE', 'BLANKET'].includes(doc.order_type) && canDeliver.create
+              && button('deliver', 'Create Delivery', 'primary', 'solar:delivery-broken', deliveryModal.show)}
+            {['APPROVED', 'PARTIALLY_DELIVERED', 'DELIVERED', 'ON_HOLD', 'CLOSED'].includes(status) && !['INTERNAL_PROJECT', 'BLANKET'].includes(doc.order_type)
+              && canInvoice.create && button('invoice', 'Create Invoice', 'primary', 'solar:bill-list-broken', invoiceModal.show)}
             {status === 'CREDIT_HOLD' && can.overrideCredit && button('release', 'Release Credit', 'success', 'solar:shield-check-broken', () => setReason('release'))}
             {['DRAFT', 'REJECTED'].includes(status) && can.submit && button('submit', 'Submit for Approval', 'success', 'solar:check-circle-broken', () => setConfirm('submit'))}
           </>
@@ -303,6 +326,8 @@ const SalesOrderDetailPage = () => {
               { eventKey: 'lines', label: 'Lines', icon: 'solar:list-check-broken', badge: doc.lines.length },
               { eventKey: 'stock', label: 'Stock', icon: 'solar:box-broken', badge: shortages.length },
               { eventKey: 'advances', label: 'Advances', icon: 'solar:wallet-money-broken', badge: doc.advances.length },
+              ...(canDeliver.view ? [{ eventKey: 'deliveries', label: 'Deliveries', icon: 'solar:delivery-broken', badge: deliveries.length }] : []),
+              ...(canInvoice.view && doc.order_type !== 'INTERNAL_PROJECT' ? [{ eventKey: 'invoices', label: 'Invoices', icon: 'solar:bill-list-broken', badge: invoices.length }] : []),
               ...(doc.order_type === 'BLANKET' ? [{ eventKey: 'calloffs', label: 'Call-offs', icon: 'solar:cart-plus-broken', badge: doc.call_offs.length }] : []),
             ]} />
             <CardBody className="p-3">
@@ -337,6 +362,22 @@ const SalesOrderDetailPage = () => {
                   ))}</tbody>
                 </Table>
               ))}
+              {tab === 'deliveries' && (deliveries.length === 0 ? <div className="text-muted fs-13">No deliveries yet.</div> : (
+                <Table size="sm" className="fs-13 mb-0"><tbody>{deliveries.map((d) => (
+                  <tr key={d.id} className="cursor-pointer" onClick={() => goTo(`/sales-management/deliveries/${d.id}`)}>
+                    <td className="font-monospace">{d.delivery_no}</td><td>{d.delivery_date}</td><td>{d.vehicle_no || '—'}</td>
+                    <td className="text-end font-monospace">{money(d.cogs_amount)}</td>
+                    <td className="text-end"><StatusBadge value={d.status} status_display={labelOf(DELIVERY_STATUSES, d.status)} /></td></tr>
+                ))}</tbody></Table>
+              ))}
+              {tab === 'invoices' && (invoices.length === 0 ? <div className="text-muted fs-13">No invoices yet.</div> : (
+                <Table size="sm" className="fs-13 mb-0"><tbody>{invoices.map((v) => (
+                  <tr key={v.id} className="cursor-pointer" onClick={() => goTo(`/sales-management/sales-invoices/${v.id}`)}>
+                    <td className="font-monospace">{v.invoice_no}</td><td>{v.document_date}</td>
+                    <td className="text-end font-monospace">{money(v.grand_total)}</td><td className="text-end font-monospace">open {money(v.open_amount)}</td>
+                    <td className="text-end"><StatusBadge value={v.status} status_display={labelOf(INVOICE_STATUSES, v.status)} /></td></tr>
+                ))}</tbody></Table>
+              ))}
               {tab === 'calloffs' && (
                 <Table size="sm" className="fs-13 mb-0"><tbody>{doc.call_offs.map((o) => (
                   <tr key={o.id} className="cursor-pointer" onClick={() => goTo(`/sales-management/sales-orders/${o.id}`)}>
@@ -364,6 +405,20 @@ const SalesOrderDetailPage = () => {
             goTo(`/sales-management/sales-orders/${res.data.id}`)
           } catch (err) { showToast(err.message || 'Could not create a call-off', 'danger') }
         }} />
+      {/* Opened once the lines are in: the modal reads its rows when it is shown. */}
+      <PickLinesModal show={deliveryModal.open && deliverable !== null} onHide={deliveryModal.hide} title={`Delivery against ${doc.order_no}`} submitLabel="Create Draft Delivery"
+        warehouses={warehouses} emptyText="Nothing is left to deliver."
+        lines={(deliverable || []).map((l) => ({ id: l.id, item_name: l.item_name, uom_symbol: l.uom_symbol, left: l.left }))}
+        onSubmit={async ({ lines, warehouse }) => {
+          try {
+            const res = await deliveryApi.fromOrder({ sales_order: id, lines, warehouse })
+            showToast(res?.message || 'Delivery created', 'success')
+            deliveryModal.hide()
+            goTo(`/sales-management/deliveries/${res.data.id}`)
+          } catch (err) { showToast(err.message || 'Could not create the delivery', 'danger') }
+        }} />
+      <NewInvoiceModal show={invoiceModal.open} onHide={invoiceModal.hide} companyId={company || doc.company} initialOrder={doc.id}
+        onCreated={(invoice) => { invoiceModal.hide(); goTo(`/sales-management/sales-invoices/${invoice.id}`) }} />
       <ReasonModal show={Boolean(reason)} onHide={() => setReason(null)} title={reason ? REASONS[reason].title : ''}
         submitLabel={reason ? REASONS[reason].label : ''} variant={reason ? REASONS[reason].variant : 'primary'} message={reason ? REASONS[reason].message : ''}
         onSubmit={async ({ reason: text }) => {

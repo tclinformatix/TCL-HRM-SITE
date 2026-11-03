@@ -80,7 +80,7 @@ export const ReasonModal = ({ show, onHide, title, message, submitLabel = 'Confi
  * call-off). `lines`: [{ id, item_name, uom_symbol, left }]. `onSubmit({ lines, warehouse })`
  * receives `[{ line, quantity }]` and returns a promise.
  */
-export const PickLinesModal = ({ show, onHide, title, submitLabel, lines = [], warehouses = [], onSubmit }) => {
+export const PickLinesModal = ({ show, onHide, title, submitLabel, lines = [], warehouses = [], onSubmit, emptyText = 'Nothing is left to order.' }) => {
   const [rows, setRows] = useState([])
   const [warehouse, setWarehouse] = useState('')
   const [busy, setBusy] = useState(false)
@@ -115,7 +115,7 @@ export const PickLinesModal = ({ show, onHide, title, submitLabel, lines = [], w
         <UniversalSearchableDropdown options={warehouses.map((w) => ({ value: String(w.id), label: `${w.name} (${w.code})` }))}
           value={warehouse} onChange={(e) => setWarehouse(e.target.value)} placeholder="Keep each line's warehouse" showIcon={false} />
       </Form.Group>
-      {rows.length === 0 ? <div className="text-muted fs-13">Nothing is left to order.</div> : (
+      {rows.length === 0 ? <div className="text-muted fs-13">{emptyText}</div> : (
         <Table bordered size="sm" className="fs-13 align-middle">
           <thead className="table-light"><tr><th /><th>Item</th><th className="text-end">Left</th><th style={{ width: 140 }}>Quantity</th></tr></thead>
           <tbody>

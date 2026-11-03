@@ -1,4 +1,5 @@
-import { erpDelete, erpGet, erpPage, erpPost, erpPut } from '@/utils/erpHttp'
+import { erpDelete, erpGet, erpPage, erpPost, erpPut, erpUrl } from '@/utils/erpHttp'
+import { secureTokenManager } from '@/utils/secureTokenManager'
 
 /** One client per sales document viewset; the routes match each viewset's docstring in the ERP. */
 const documentApi = (base) => ({
@@ -26,4 +27,52 @@ export const quotationApi = documentApi('sales/quotations')
 export const salesOrderApi = {
   ...documentApi('sales/sales-orders'),
   fromQuotation: (data) => erpPost('sales/sales-orders/from-quotation/', data),
+}
+
+export const deliveryApi = {
+  ...documentApi('sales/deliveries'),
+  orderLines: (salesOrder) => erpGet('sales/deliveries/order-lines/', { sales_order: salesOrder }),
+  fromOrder: (data) => erpPost('sales/deliveries/from-order/', data),
+  /** Proof-of-delivery upload (multipart, so not through erpPost). */
+  upload: async (id, files, description = '') => {
+    const body = new FormData()
+    files.forEach((f) => body.append('files', f))
+    if (description) body.append('description', description)
+    const response = await fetch(erpUrl(`sales/deliveries/${id}/attachments/`), {
+      method: 'POST', body, headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` },
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(data.error || 'Upload failed')
+    return data
+  },
+  download: async (id, attachment, name) => {
+    const response = await fetch(erpUrl(`sales/deliveries/${id}/attachments/${attachment}/download/`), {
+      headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` },
+    })
+    if (!response.ok) throw new Error('Download failed')
+    const url = URL.createObjectURL(await response.blob())
+    const link = Object.assign(document.createElement('a'), { href: url, download: name })
+    link.click()
+    URL.revokeObjectURL(url)
+  },
+}
+
+export const salesInvoiceApi = {
+  ...documentApi('sales/invoices'),
+  invoiceableDeliveries: (company, customer) => erpGet('sales/invoices/invoiceable-deliveries/', { company, customer }),
+  orderLines: (salesOrder) => erpGet('sales/invoices/order-lines/', { sales_order: salesOrder }),
+  fromDeliveries: (data) => erpPost('sales/invoices/from-deliveries/', data),
+  fromOrder: (data) => erpPost('sales/invoices/from-order/', data),
+}
+
+export const collectionsApi = {
+  customer: (customer) => erpGet('sales/collections/customer/', { customer }),
+  allocate: (data) => erpPost('sales/collections/allocate/', data),
+  autoMatch: (customer, apply) => erpPost('sales/collections/auto-match/', { customer, apply }),
+  unallocate: (id, reason) => erpPost(`sales/collections/${id}/unallocate/`, { reason }),
+}
+
+export const certificateApi = {
+  ...documentApi('sales/withholding-certificates'),
+  post: (id) => erpPost(`sales/withholding-certificates/${id}/post/`, {}),
 }

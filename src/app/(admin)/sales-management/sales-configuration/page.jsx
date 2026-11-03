@@ -81,6 +81,8 @@ defaultValue: 'ON_DELIVERY',
       },
       { key: 'quotation_validity_days', label: 'Quotation Validity (days)', kind: 'number', defaultValue: '30' },
       { key: 'max_discount_percent', label: 'Max Line Discount %', kind: 'number', defaultValue: '100' },
+      { key: 'vat_registration_no', label: 'Seller BIN (Mushak-6.3)', kind: 'text', defaultValue: '' },
+      { key: 'vat_registered_address', label: 'VAT Registered Address', kind: 'text', defaultValue: '' },
     ],
   },
 ]

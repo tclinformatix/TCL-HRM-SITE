@@ -26,7 +26,7 @@ export const useReceiptTableConfig = ({ onHistory } = {}) => {
     {
       key: 'payer_name',
       label: 'Payer',
-      render: (v, r) => v || r.payer_name || '—',
+      render: (v, r) => r.payer_display || v || '—',
     },
     {
       key: 'bank_account_number',

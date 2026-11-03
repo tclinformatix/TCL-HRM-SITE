@@ -27,7 +27,7 @@ import { showToast } from '@/utils/toast'
  * buttons are the procurement accounting config page's.
  *
  *   sections = [{ title, icon, fields: [{ key, label, kind, required, help, options }] }]
- *   kind: 'account' | 'journal' | 'costCenter' | 'warehouse' | 'select' | 'number'
+ *   kind: 'account' | 'journal' | 'costCenter' | 'warehouse' | 'select' | 'number' | 'text'
  *   api:  { fetch(company), save(payload), lookups(company), modelHistory(params) }
  */
 const LOOKUP_OPTIONS = {
@@ -52,7 +52,7 @@ const ReadValue = ({ field, config, options }) => {
   const raw = config?.[field.key]
   let text = config?.[`${field.key}_name`]
   if (!text && field.kind === 'select') text = options.find((o) => String(o.value) === String(raw))?.label
-  if (!text && field.kind === 'number') text = raw
+  if (!text && (field.kind === 'number' || field.kind === 'text')) text = raw
   return <div className="fw-semibold text-dark fs-13 py-1">{text || '—'}</div>
 }
 
@@ -128,7 +128,7 @@ const CompanyConfigPage = ({ featureName, title, subName, setupTitle, api, secti
     try {
       const payload = { company }
       fieldsOf(sections).forEach((f) => {
-        payload[f.key] = form[f.key] === '' ? null : form[f.key]
+        payload[f.key] = form[f.key] === '' && f.kind !== 'text' ? null : form[f.key]   // text fields keep '' (not nullable)
       })
       await api.save(payload)
       showToast(`${title} saved.`, 'success')
@@ -186,7 +186,9 @@ const CompanyConfigPage = ({ featureName, title, subName, setupTitle, api, secti
                             Cancel
                           </AppButton>
                         )}
-                        <AppButton type="submit" variant="primary" size="sm" loading={submitting} icon="solar:diskette-broken">
+                        {/* Distinct keys: reusing the Edit button's DOM node would turn it into this submit
+                            button mid-click, and the browser would then submit the form. */}
+                        <AppButton key="save" type="submit" variant="primary" size="sm" loading={submitting} icon="solar:diskette-broken">
                           Save Configuration
                         </AppButton>
                       </>
@@ -194,7 +196,7 @@ const CompanyConfigPage = ({ featureName, title, subName, setupTitle, api, secti
                       <>
                         <ModelHistoryButton show={can.auditViewModel} onClick={historyModal.show} />
                         {can.update && (
-                          <AppButton variant="primary" size="sm" icon="solar:pen-2-broken" onClick={() => setIsEditing(true)}>
+                          <AppButton key="edit" variant="primary" size="sm" icon="solar:pen-2-broken" onClick={() => setIsEditing(true)}>
                             Edit Configuration
                           </AppButton>
                         )}
@@ -216,6 +218,9 @@ const CompanyConfigPage = ({ featureName, title, subName, setupTitle, api, secti
                                 <ReadValue field={field} config={config} options={optionsFor(field)} />
                               ) : field.kind === 'number' ? (
                                 <Form.Control type="number" step="0.001" min="0" size="sm" value={form[field.key] ?? ''}
+                                  onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))} />
+                              ) : field.kind === 'text' ? (
+                                <Form.Control type="text" size="sm" value={form[field.key] ?? ''}
                                   onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))} />
                               ) : (
                                 <UniversalSearchableDropdown
