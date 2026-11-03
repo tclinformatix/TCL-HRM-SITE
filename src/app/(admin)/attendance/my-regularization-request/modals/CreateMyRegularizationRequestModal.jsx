@@ -123,9 +123,11 @@ const CreateMyRegularizationRequestModal = ({
                         return `${hh}:${mm}`;
                     };
 
+                    // Requested status is left for the user to pick: prefilling it
+                    // with the day's current status (often "absent") led to
+                    // requests being submitted with the wrong status.
                     setFormData((prev) => ({
                         ...prev,
-                        requested_status: record.status || '',
                         check_in_time: extractTime(record.check_in_time) || '09:00',
                         check_out_time: extractTime(record.check_out_time) || '18:00',
                     }));
