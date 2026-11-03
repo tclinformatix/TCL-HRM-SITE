@@ -22,7 +22,7 @@ import { showToast } from '@/utils/toast'
 // Feature Imports
 import { messFoodingHeaderApi } from './utils/messFoodingHeaderApi'
 import MessFoodingHeaderFilters from './components/MessFoodingHeaderFilters'
-import { useMessFoodingHeaderTableConfig } from './hooks/useMessFoodingHeaderTableConfig'
+import { formatMoney, useMessFoodingHeaderTableConfig } from './hooks/useMessFoodingHeaderTableConfig'
 import CreateMessFoodingHeaderModal from './modals/CreateMessFoodingHeaderModal'
 import BulkHeaderActionModal from './modals/BulkHeaderActionModal'
 
@@ -154,6 +154,16 @@ const MessFoodingManagementPage = () => {
     passAsObject: true,
     autoFetch: Boolean(company) && !companyLoading,
     errorMessage: 'Failed to fetch mess fooding header records.',
+    // `totals` comes back only when a pay period is filtered: that period's grand totals,
+    // summed over every page.
+    mapPagination: (data) => ({
+      currentPage: data?.current_page ?? 1,
+      totalPage: data?.total_pages ?? 1,
+      previousPage: data?.previous,
+      nextPage: data?.next,
+      totalRecords: data?.count ?? 0,
+      totals: data?.totals ?? null,
+    }),
   })
 
   // 6. Modal Controllers & State
@@ -235,6 +245,23 @@ const MessFoodingManagementPage = () => {
   )
   const moreThanOnePage = Number(pagination?.totalRecords || 0) > tableRows.length
 
+  // Footer: the label spans the serial column and every column before the money ones, then one
+  // cell per money column, then an empty cell under Actions.
+  const totals = pagination?.totals
+  const footerCells = useMemo(() => {
+    if (!totals) return null
+    const moneyStart = tableColumns.findIndex((col) => col.key === 'total_disbursed')
+    return [
+      { content: <span className="fw-bold">Total</span>, colSpan: moneyStart + 1, align: 'end' },
+      ...['total_disbursed', 'total_collectable', 'total_collected'].map((key) => ({
+        content: <span className="fw-bold">{formatMoney(totals[key])}</span>,
+        align: 'end',
+      })),
+      { content: <span className="fw-bold text-primary">{formatMoney(totals.net_balance)}</span>, align: 'end' },
+      { content: null },
+    ]
+  }, [totals, tableColumns])
+
   return (
     <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
       <ModuleStateGuard
@@ -271,6 +298,7 @@ const MessFoodingManagementPage = () => {
               titleIcon="solar:tuning-square-2-broken"
               data={tableRows}
               columns={tableColumns}
+              footerCells={footerCells}
               actions={actions}
               can={can}
               searchActions={
