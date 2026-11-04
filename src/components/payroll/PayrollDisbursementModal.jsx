@@ -137,7 +137,7 @@ const PayrollDisbursementModal = ({
   const [search, setSearch] = useState('')
   const [locationFilter, setLocationFilter] = useState('')
   const [paymentDate, setPaymentDate] = useState(() => new Date().toLocaleDateString('en-CA')) // local today, not UTC
-  const [payment, setPayment] = useState({ method: 'BANK', cheque_mode: 'CONSOLIDATED' })
+  const [payment, setPayment] = useState({ method: 'CASH', cheque_mode: 'CONSOLIDATED' })
   // `{ [employeeId]: { method, erp_bank_account_id, erp_cash_account_id, account_label } }`.
   // Keyed by the stringified id so a numeric id from one caller and a string from another
   // name the same person.
@@ -258,11 +258,11 @@ const PayrollDisbursementModal = ({
       .filter((e) => isPayable(e) && (!preselected || preselected.has(String(e.id))))
       .map((e) => e.id)))
     // PER_EMPLOYEE is a real setting meaning "no batch-wide method — use each employee's
-    // own". It is not a method the picker can show, so the modal opens on BANK and says so
+    // own". It is not a method the picker can show, so the modal opens on CASH and says so
     // in the hint; leaving the batch method unset is what actually sends PER_EMPLOYEE.
     const configured = settings?.default_payment_method
     setPayment({
-      method: (configured && configured !== 'PER_EMPLOYEE') ? configured : 'BANK',
+      method: (configured && configured !== 'PER_EMPLOYEE') ? configured : 'CASH',
       erp_bank_account_id: settings?.default_erp_bank_account_id || '',
       erp_cash_account_id: settings?.default_cash_account_id || '',
       cheque_mode: 'CONSOLIDATED',
