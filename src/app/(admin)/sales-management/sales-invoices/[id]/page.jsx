@@ -15,10 +15,14 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import DirectInvoiceModal from '@/components/sales/DirectInvoiceModal'
+import NewReturnModal from '@/components/sales/NewReturnModal'
+import { CreditFromInvoiceModal, NoteModal } from '@/components/sales/NoteModals'
+import { InvoiceMargin, ServicePeriodsModal } from '@/components/sales/InvoiceRevenueParts'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { DocumentLinesTable, ReasonModal } from '@/components/sales/DocumentParts'
 import { SalesTotals } from '@/components/sales/SalesLinesEditor'
 import { salesInvoiceApi } from '@/components/sales/salesApi'
-import { INVOICE_SOURCES, INVOICE_STATUSES, PAYMENT_STATUSES, labelOf, money } from '@/components/sales/salesHelpers'
+import { INVOICE_SOURCES, INVOICE_STATUSES, PAYMENT_STATUSES, labelOf, money, printNode } from '@/components/sales/salesHelpers'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
@@ -34,15 +38,7 @@ const REASONS = {
   cancel: { title: 'Cancel Invoice', label: 'Cancel Invoice', path: 'cancel', required: false, message: 'The draft is dropped; what it billed goes back to the order or delivery.' },
 }
 
-const printMushak = () => {
-  const node = document.getElementById('mushak-print')
-  const win = window.open('', '_blank', 'width=1000,height=1000')
-  if (!node || !win) return
-  const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((el) => el.outerHTML).join('')
-  win.document.write(`<!doctype html><html><head><title>Mushak-6.3</title>${styles}</head><body class="p-4">${node.outerHTML}</body></html>`)
-  win.document.close()
-  win.onload = () => { win.focus(); win.print() }
-}
+const printMushak = () => printNode('mushak-print', 'Mushak-6.3')
 
 /** Mushak-6.3 tax invoice (print view; the server PDF arrives with the document PDFs in Phase 8). */
 const MushakModal = ({ show, onHide, id }) => {
@@ -119,6 +115,16 @@ const SalesInvoiceDetailPage = () => {
   const [busy, setBusy] = useState(false)
   const editModal = useModal()
   const mushakModal = useModal()
+  const creditModal = useModal()
+  const debitModal = useModal()
+  const periodsModal = useModal()
+  const [returnFrom, setReturnFrom] = useState(null)
+  const [pickDelivery, setPickDelivery] = useState(false)
+  const [picked, setPicked] = useState('')
+  const { can: canReturn } = useModulePermissions('sales-returns', ['create'])
+  const { can: canCredit } = useModulePermissions('credit-notes', ['create'])
+  const { can: canDebit } = useModulePermissions('debit-notes', ['create'])
+  const { can: canRevenue } = useModulePermissions('revenue', ['view'])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -188,10 +194,15 @@ const SalesInvoiceDetailPage = () => {
         extraActions={
           <>
             {editable && doc.source === 'DIRECT' && can.update && button('edit', 'Edit', 'warning', 'solar:pen-2-broken', editModal.show)}
+            {editable && can.update && button('periods', 'Service Periods', 'secondary', 'solar:calendar-broken', periodsModal.show)}
             {button('mushak', 'Mushak-6.3', 'info', 'solar:printer-broken', mushakModal.show)}
             {status === 'DRAFT' && can.delete && button('delete', 'Delete', 'danger', 'solar:trash-bin-trash-broken', () => setConfirm('delete'))}
             {editable && can.cancel && button('cancel', 'Cancel', 'danger', 'solar:close-circle-broken', () => setReason('cancel'))}
             {posted && Number(doc.settled_amount) === 0 && can.reverse && button('reverse', 'Reverse', 'danger', 'solar:undo-left-round-broken', () => setReason('reverse'))}
+            {posted && doc.deliveries.length > 0 && canReturn.create && button('return', 'Return Goods', 'warning', 'solar:undo-left-round-broken',
+              () => (doc.deliveries.length === 1 ? setReturnFrom(doc.deliveries[0].id) : setPickDelivery(true)))}
+            {posted && canCredit.create && button('credit', 'Credit Note', 'secondary', 'solar:card-recive-broken', creditModal.show)}
+            {posted && canDebit.create && button('debit', 'Debit Note', 'secondary', 'solar:card-send-broken', debitModal.show)}
             {posted && Number(doc.open_amount) > 0 && button('collect', 'Collect', 'primary', 'solar:wallet-money-broken',
               () => router.push(`/sales-management/collections?company=${company || doc.company}&customer=${doc.customer}`))}
             {editable && can.submit && button('submit', 'Submit for Approval', 'success', 'solar:check-circle-broken', () => setConfirm('submit'))}
@@ -242,13 +253,17 @@ const SalesInvoiceDetailPage = () => {
               { eventKey: 'lines', label: 'Lines', icon: 'solar:list-check-broken', badge: doc.lines.length },
               { eventKey: 'deliveries', label: 'Deliveries', icon: 'solar:delivery-broken', badge: doc.deliveries.length },
               { eventKey: 'settlements', label: 'Settlements', icon: 'solar:wallet-money-broken', badge: doc.settlements.filter((s) => s.status === 'ACTIVE').length },
+              { eventKey: 'margin', label: 'Margin', icon: 'solar:graph-up-broken', visible: Boolean(canRevenue.view) },
             ]} />
             <CardBody className="p-3">
               {tab === 'lines' && (
                 <DocumentLinesTable lines={doc.lines} extra={[
                   { key: 'src', label: 'From', render: (l) => l.delivery_no || l.order_no || '—' },
+                  ...(doc.lines.some((l) => l.service_start)
+                    ? [{ key: 'period', label: 'Service Period', render: (l) => (l.service_start ? `${l.service_start} – ${l.service_end}` : '—') }] : []),
                 ]} />
               )}
+              {tab === 'margin' && <InvoiceMargin invoiceId={doc.id} />}
               {tab === 'deliveries' && (doc.deliveries.length === 0 ? <div className="text-muted fs-13">Not billed from deliveries.</div> : (
                 <Table size="sm" className="fs-13 mb-0"><tbody>{doc.deliveries.map((d) => (
                   <tr key={d.id} className="cursor-pointer" onClick={() => goTo(`/sales-management/deliveries/${d.id}`)}>
@@ -275,6 +290,20 @@ const SalesInvoiceDetailPage = () => {
       <DirectInvoiceModal show={editModal.open} onHide={editModal.hide} companyId={company || doc.company} invoiceId={doc.id}
         onSaved={() => { editModal.hide(); load() }} />
       <MushakModal show={mushakModal.open} onHide={mushakModal.hide} id={id} />
+      <ServicePeriodsModal show={periodsModal.open} onHide={periodsModal.hide} invoice={doc} onSaved={() => { periodsModal.hide(); load() }} />
+      <NewReturnModal show={Boolean(returnFrom)} onHide={() => setReturnFrom(null)} companyId={company || doc.company} deliveryId={returnFrom}
+        invoiceId={doc.id} onCreated={(r) => { setReturnFrom(null); if (r?.id) goTo(`/sales-management/sales-returns/${r.id}`) }} />
+      <AppModal show={pickDelivery} onHide={() => setPickDelivery(false)} title="Return Goods From" submitLabel="Continue"
+        onSubmit={() => { setPickDelivery(false); setReturnFrom(picked) }} submitDisabled={!picked}>
+        <UniversalSearchableDropdown showIcon={false} value={picked} placeholder="Choose the delivery"
+          options={doc.deliveries.map((d) => ({ value: d.id, label: `${d.delivery_no} · ${d.delivery_date}` }))}
+          onChange={(e) => setPicked(e.target.value)} />
+      </AppModal>
+      <CreditFromInvoiceModal show={creditModal.open} onHide={creditModal.hide} invoiceId={doc.id}
+        onCreated={(n) => { creditModal.hide(); if (n?.id) goTo(`/sales-management/credit-notes/${n.id}`) }} />
+      <NoteModal kind="debit" show={debitModal.open} onHide={debitModal.hide} companyId={company || doc.company}
+        invoice={{ id: doc.id, invoice_no: doc.invoice_no, customer: doc.customer }}
+        onSaved={(n) => { debitModal.hide(); if (n?.id) goTo(`/sales-management/debit-notes/${n.id}`) }} />
       <ReasonModal show={Boolean(reason)} onHide={() => setReason(null)} title={reason ? REASONS[reason].title : ''}
         submitLabel={reason ? REASONS[reason].label : ''} variant="danger" message={reason ? REASONS[reason].message : ''}
         reasonRequired={reason ? REASONS[reason].required : true}

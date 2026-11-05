@@ -99,6 +99,67 @@ export const CERTIFICATE_STATUSES = [
   { value: 'REVERSED', label: 'Reversed' },
 ]
 
+export const RETURN_STATUSES = [
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'RECEIVED', label: 'Received' },
+  { value: 'REVERSED', label: 'Reversed' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+]
+
+export const RETURN_CONDITIONS = [
+  { value: 'GOOD', label: 'Good — back to stock' },
+  { value: 'DAMAGED', label: 'Damaged — quarantine' },
+]
+
+export const NOTE_STATUSES = INVOICE_STATUSES
+
+export const CREDIT_NOTE_REASONS = [
+  { value: 'RETURN', label: 'Goods returned' },
+  { value: 'PRICE_ADJUSTMENT', label: 'Price adjustment' },
+  { value: 'REBATE', label: 'Rebate / allowance' },
+  { value: 'OTHER', label: 'Other' },
+]
+
+export const DEBIT_NOTE_REASONS = [
+  { value: 'PRICE_ADJUSTMENT', label: 'Price adjustment' },
+  { value: 'ADDITIONAL_CHARGE', label: 'Additional charge' },
+  { value: 'OTHER', label: 'Other' },
+]
+
+export const WRITE_OFF_REASONS = [
+  { value: 'BAD_DEBT', label: 'Bad debt — not collectable' },
+  { value: 'SMALL_BALANCE', label: 'Small balance' },
+]
+
+export const WRITE_OFF_STATUSES = CERTIFICATE_STATUSES
+
+export const OPEN_ITEM_KINDS = { invoice: 'invoice', debit_note: 'debit note', ipc: 'IPC' }
+
+/** Collections credit sources: receipts and credit notes in one picker, keyed by kind. */
+export const creditSources = (receipts = [], notes = []) => [
+  ...notes.map((n) => ({
+ key: `n:${n.id}`,
+kind: 'credit_note',
+id: n.id,
+number: n.note_no,
+currency: n.currency,
+free: n.free,
+    label: `${n.note_no} · credit note · free ${money(n.free)} ${n.currency}` 
+})),
+  ...receipts.map((r) => ({
+ key: `r:${r.id}`,
+kind: 'receipt',
+id: r.id,
+number: r.receipt_no,
+currency: r.currency,
+free: r.free,
+    label: `${r.receipt_no} · ${r.receipt_type.toLowerCase()} · free ${money(r.free)} ${r.currency}` 
+})),
+]
+
+/** What a return line can still take back: never more than was delivered and is left. */
+export const returnCap = (line) => Math.max(0, Number(line?.returnable || 0))
+
 /** What an allocation form may still set against an open item from a receipt (both caps apply). */
 export const allocatable = (openAmount, free) => Math.max(0, Math.min(Number(openAmount || 0), Number(free || 0)))
 
@@ -110,3 +171,56 @@ export const labelOf = (list, value) => list.find((o) => o.value === value)?.lab
 /** The price-list kind a sales order is priced from (mirrors SalesOrder.PRICE_LIST_KIND). */
 export const priceKindForOrder = (orderType) =>
   ({ INTERNAL_PROJECT: 'TRANSFER', INTERCOMPANY: 'INTERCOMPANY' })[orderType] || 'SALES'
+
+export const DUNNING_LEVELS = [
+  { value: '1', label: 'First reminder' },
+  { value: '2', label: 'Second reminder' },
+  { value: '3', label: 'Final notice' },
+]
+
+export const RUN_TYPES = [
+  { value: 'DEFERRED_RELEASE', label: 'Deferred revenue release' },
+  { value: 'ACCRUAL', label: 'Revenue accrual (delivered, not invoiced)' },
+]
+
+export const RUN_STATUSES = [
+  { value: 'POSTED', label: 'Posted' },
+  { value: 'REVERSED', label: 'Reversed' },
+]
+
+export const SCHEDULE_STATUSES = [
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'COMPLETED', label: 'Fully released' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+]
+
+export const LEDGER_GROUPS = [
+  { value: 'source', label: 'Source' },
+  { value: 'account', label: 'Account' },
+  { value: 'customer', label: 'Customer' },
+  { value: 'month', label: 'Month' },
+  { value: 'cost_center', label: 'Cost Center' },
+  { value: 'project', label: 'Project' },
+]
+
+/** 'YYYY-MM' (a month input) → that month's last day as 'YYYY-MM-DD'; revenue runs are dated there. */
+export const monthEnd = (month) => {
+  if (!/^\d{4}-\d{2}$/.test(month || '')) return ''
+  const [year, m] = month.split('-').map(Number)
+  return `${month}-${String(new Date(Date.UTC(year, m, 0)).getUTCDate()).padStart(2, '0')}`
+}
+
+/** Today as 'YYYY-MM-DD' and the first of its month, the default statement window. */
+export const isoToday = () => new Date().toISOString().slice(0, 10)
+export const monthStart = (iso) => `${(iso || isoToday()).slice(0, 7)}-01`
+
+/** Open a print window with one rendered node and the page's styles (statement, reminder letter, Mushak). */
+export const printNode = (id, title) => {
+  const node = document.getElementById(id)
+  const win = window.open('', '_blank', 'width=1000,height=1000')
+  if (!node || !win) return
+  const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((el) => el.outerHTML).join('')
+  win.document.write(`<!doctype html><html><head><title>${title}</title>${styles}</head><body class="p-4">${node.outerHTML}</body></html>`)
+  win.document.close()
+  win.onload = () => { win.focus(); win.print() }
+}

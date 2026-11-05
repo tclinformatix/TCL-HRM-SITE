@@ -4,7 +4,9 @@ vi.mock('@/utils/numberFormatter', () => ({ formatMoney: (n) => n.toFixed(2) }))
 
 const {
   allocatable, sumOf, labelOf, DELIVERY_STATUSES, INVOICE_STATUSES, INVOICE_SOURCES, PAYMENT_STATUSES, CERTIFICATE_TYPES,
+  creditSources, returnCap, RETURN_STATUSES, CREDIT_NOTE_REASONS, DEBIT_NOTE_REASONS, WRITE_OFF_REASONS, OPEN_ITEM_KINDS,
 } = await import('@/components/sales/salesHelpers')
+const helpers = await import('@/components/sales/salesHelpers')
 
 describe('allocatable', () => {
   it('is capped by both the open item and the free receipt money', () => {
@@ -35,5 +37,71 @@ describe('phase 3 status lists mirror the ERP choices', () => {
     expect(CERTIFICATE_TYPES.map((s) => s.value)).toEqual(['VDS', 'AIT'])
     expect(labelOf(INVOICE_SOURCES, 'MILESTONE')).toBe('Milestone (% of order)')
     expect(labelOf(INVOICE_SOURCES, 'UNKNOWN')).toBe('UNKNOWN')
+  })
+})
+
+describe('creditSources', () => {
+  it('lists credit notes before receipts, keyed by kind so ids never clash', () => {
+    const sources = creditSources(
+      [{ id: '1', receipt_no: 'RCP-1', receipt_type: 'CUSTOMER', currency: 'BDT', free: '500' }],
+      [{ id: '1', note_no: 'CN-1', currency: 'BDT', free: '100' }],
+    )
+    expect(sources.map((s) => [s.key, s.kind, s.number])).toEqual([['n:1', 'credit_note', 'CN-1'], ['r:1', 'receipt', 'RCP-1']])
+    expect(sources[0].label).toBe('CN-1 · credit note · free 100.00 BDT')
+    expect(sources[1].label).toBe('RCP-1 · customer · free 500.00 BDT')
+    expect(creditSources()).toEqual([])
+  })
+})
+
+describe('returns, notes and write-offs', () => {
+  it('caps a return at what is left and never below zero', () => {
+    expect(returnCap({ returnable: '3' })).toBe(3)
+    expect(returnCap({ returnable: '-1' })).toBe(0)
+    expect(returnCap(undefined)).toBe(0)
+  })
+
+  it('mirrors the server choices', () => {
+    expect(RETURN_STATUSES.map((s) => s.value)).toEqual(['DRAFT', 'RECEIVED', 'REVERSED', 'CANCELLED'])
+    expect(CREDIT_NOTE_REASONS.map((s) => s.value)).toEqual(['RETURN', 'PRICE_ADJUSTMENT', 'REBATE', 'OTHER'])
+    expect(DEBIT_NOTE_REASONS.map((s) => s.value)).toEqual(['PRICE_ADJUSTMENT', 'ADDITIONAL_CHARGE', 'OTHER'])
+    expect(WRITE_OFF_REASONS.map((s) => s.value)).toEqual(['BAD_DEBT', 'SMALL_BALANCE'])
+    expect(OPEN_ITEM_KINDS.debit_note).toBe('debit note')
+  })
+})
+
+describe('receivables and revenue helpers', () => {
+  it('monthEnd gives the last day of a month input', () => {
+    expect(helpers.monthEnd('2026-02')).toBe('2026-02-28')
+    expect(helpers.monthEnd('2028-02')).toBe('2028-02-29')
+    expect(helpers.monthEnd('2026-11')).toBe('2026-11-30')
+    expect(helpers.monthEnd('2026-12')).toBe('2026-12-31')
+    expect(helpers.monthEnd('')).toBe('')
+    expect(helpers.monthEnd('2026-1')).toBe('')
+  })
+
+  it('monthStart is the first of the given (or current) month', () => {
+    expect(helpers.monthStart('2026-11-04')).toBe('2026-11-01')
+    expect(helpers.monthStart()).toBe(`${helpers.isoToday().slice(0, 7)}-01`)
+  })
+
+  it('lists mirror the ERP choices', () => {
+    expect(helpers.DUNNING_LEVELS.map((l) => l.value)).toEqual(['1', '2', '3'])
+    expect(helpers.RUN_TYPES.map((t) => t.value)).toEqual(['DEFERRED_RELEASE', 'ACCRUAL'])
+    expect(helpers.SCHEDULE_STATUSES.map((t) => t.value)).toEqual(['ACTIVE', 'COMPLETED', 'CANCELLED'])
+    expect(helpers.LEDGER_GROUPS.map((g) => g.value)).toEqual(['source', 'account', 'customer', 'month', 'cost_center', 'project'])
+  })
+
+  it('printNode opens a window with the node and the page styles', () => {
+    document.body.innerHTML = '<style>.x{}</style><div id="pr">Hello</div>'
+    const win = { document: { write: vi.fn(), close: vi.fn() }, focus: vi.fn(), print: vi.fn() }
+    const open = vi.spyOn(window, 'open').mockReturnValue(win)
+    helpers.printNode('pr', 'Statement')
+    expect(win.document.write.mock.calls[0][0]).toContain('<title>Statement</title>')
+    expect(win.document.write.mock.calls[0][0]).toContain('Hello')
+    win.onload()
+    expect(win.print).toHaveBeenCalled()
+    helpers.printNode('missing', 'x')
+    expect(win.document.write).toHaveBeenCalledTimes(1)
+    open.mockRestore()
   })
 })

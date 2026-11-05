@@ -1587,6 +1587,42 @@ export const MENU_ITEMS = [
         url: '/sales-management/collections',
         parentKey: 'sales-management',
       },
+      {
+        key: 'receivables',
+        label: 'Receivables',
+        url: '/sales-management/receivables',
+        parentKey: 'sales-management',
+      },
+      {
+        key: 'revenue',
+        label: 'Revenue',
+        url: '/sales-management/revenue',
+        parentKey: 'sales-management',
+      },
+      {
+        key: 'sales-returns',
+        label: 'Sales Returns',
+        url: '/sales-management/sales-returns',
+        parentKey: 'sales-management',
+      },
+      {
+        key: 'credit-notes',
+        label: 'Credit Notes',
+        url: '/sales-management/credit-notes',
+        parentKey: 'sales-management',
+      },
+      {
+        key: 'debit-notes',
+        label: 'Debit Notes',
+        url: '/sales-management/debit-notes',
+        parentKey: 'sales-management',
+      },
+      {
+        key: 'write-offs',
+        label: 'Write-offs',
+        url: '/sales-management/write-offs',
+        parentKey: 'sales-management',
+      },
     ],
   },
   {

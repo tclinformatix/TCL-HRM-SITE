@@ -15,6 +15,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import { ReasonModal } from '@/components/sales/DocumentParts'
+import NewReturnModal from '@/components/sales/NewReturnModal'
 import { deliveryApi, salesInvoiceApi } from '@/components/sales/salesApi'
 import { DELIVERY_INVOICE_STATUSES, labelOf, money } from '@/components/sales/salesHelpers'
 import { useModal } from '@/hooks/useModalView'
@@ -214,6 +215,7 @@ const DeliveryDetailPage = () => {
   const company = useSearchParams().get('company') || ''
   const { loading: permissionsLoading, can } = useModulePermissions('deliveries', ACTIONS)
   const { can: canInvoice } = useModulePermissions('sales-invoices', ['create'])
+  const { can: canReturn } = useModulePermissions('sales-returns', ['create'])
   const [doc, setDoc] = useState(null)
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState('lines')
@@ -224,6 +226,7 @@ const DeliveryDetailPage = () => {
   const deliveredModal = useModal()
   const uploadModal = useModal()
   const challanModal = useModal()
+  const returnModal = useModal()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -297,6 +300,8 @@ const DeliveryDetailPage = () => {
             {status === 'DRAFT' && can.cancel && button('cancel', 'Cancel', 'danger', 'solar:close-circle-broken', () => setReason('cancel'))}
             {shipped && doc.invoice_status !== 'PARTIALLY_INVOICED' && doc.invoice_status !== 'INVOICED' && can.reverse
               && button('reverse', 'Reverse', 'danger', 'solar:undo-left-round-broken', () => setReason('reverse'))}
+            {shipped && !internal && doc.invoice_status !== 'INVOICED' && canReturn.create
+              && button('return', 'Return Goods', 'warning', 'solar:undo-left-round-broken', returnModal.show)}
             {shipped && !internal && doc.invoice_status !== 'INVOICED' && canInvoice.create
               && button('invoice', 'Create Invoice', 'primary', 'solar:bill-list-broken', invoice)}
             {status === 'DISPATCHED' && can.dispatch && button('delivered', 'Mark Delivered', 'success', 'solar:check-read-broken', deliveredModal.show)}
@@ -387,6 +392,8 @@ const DeliveryDetailPage = () => {
       <MarkDeliveredModal show={deliveredModal.open} onHide={deliveredModal.hide} id={id} onDone={() => { deliveredModal.hide(); load() }} />
       <UploadModal show={uploadModal.open} onHide={uploadModal.hide} id={id} onDone={() => { uploadModal.hide(); load() }} />
       <ChallanModal show={challanModal.open} onHide={challanModal.hide} id={id} />
+      <NewReturnModal show={returnModal.open} onHide={returnModal.hide} companyId={company || doc.company} deliveryId={id}
+        onCreated={(r) => { returnModal.hide(); if (r?.id) goTo(`/sales-management/sales-returns/${r.id}`) }} />
       <ReasonModal show={Boolean(reason)} onHide={() => setReason(null)} title={reason ? REASONS[reason].title : ''}
         submitLabel={reason ? REASONS[reason].label : ''} variant="danger" message={reason ? REASONS[reason].message : ''}
         reasonRequired={reason === 'reverse'}

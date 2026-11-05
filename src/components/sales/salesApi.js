@@ -63,6 +63,7 @@ export const salesInvoiceApi = {
   orderLines: (salesOrder) => erpGet('sales/invoices/order-lines/', { sales_order: salesOrder }),
   fromDeliveries: (data) => erpPost('sales/invoices/from-deliveries/', data),
   fromOrder: (data) => erpPost('sales/invoices/from-order/', data),
+  servicePeriods: (id, lines) => erpPut(`sales/invoices/${id}/service-periods/`, { lines }),
 }
 
 export const collectionsApi = {
@@ -75,4 +76,61 @@ export const collectionsApi = {
 export const certificateApi = {
   ...documentApi('sales/withholding-certificates'),
   post: (id) => erpPost(`sales/withholding-certificates/${id}/post/`, {}),
+}
+
+export const salesReturnApi = {
+  ...documentApi('sales/returns'),
+  returnableLines: (delivery, invoice) => erpGet('sales/returns/returnable-lines/', { delivery, invoice }),
+}
+
+export const creditNoteApi = {
+  ...documentApi('sales/credit-notes'),
+  creditableLines: (invoice) => erpGet('sales/credit-notes/creditable-lines/', { invoice }),
+  fromInvoice: (data) => erpPost('sales/credit-notes/from-invoice/', data),
+}
+
+export const debitNoteApi = documentApi('sales/debit-notes')
+
+export const writeOffApi = {
+  ...documentApi('sales/write-offs'),
+  post: (id) => erpPost(`sales/write-offs/${id}/post/`, {}),
+}
+
+export const receivablesApi = {
+  ageing: (params) => erpGet('sales/receivables/ageing/', params),
+  statement: (params) => erpGet('sales/receivables/statement/', params),
+  dunning: (params) => erpGet('sales/receivables/dunning/', params),
+  dunningHistory: (query) => erpPage('sales/receivables/dunning-history/', query),
+  logReminder: (data) => erpPost('sales/receivables/dunning/log/', data),
+  letter: (id) => erpGet(`sales/receivables/dunning/${id}/letter/`),
+}
+
+export const revenueApi = {
+  lookups: (company) => erpGet('sales/revenue/lookups/', { company }),
+  /** Paginated lines plus the grouped summary and the window's total (kept, unlike erpPage). */
+  ledger: async (query) => {
+    const data = await erpGet('sales/revenue/ledger/', query)
+    const meta = data?.pagination || {}
+    return {
+      results: data?.results || [],
+current_page: meta.current_page ?? 1,
+total_pages: meta.total_pages ?? 1,
+      count: meta.total_count ?? 0,
+next: meta.next_page ?? null,
+previous: meta.previous_page ?? null,
+      summary: data?.summary || [],
+total: data?.total ?? 0,
+group_by: data?.group_by,
+    }
+  },
+  schedules: (query) => erpPage('sales/revenue/schedules/', query),
+  schedule: (id) => erpGet(`sales/revenue/schedules/${id}/`),
+  deliveredNotInvoiced: (params) => erpGet('sales/revenue/delivered-not-invoiced/', params),
+  runs: (query) => erpPage('sales/revenue/runs/', query),
+  run: (id) => erpGet(`sales/revenue/runs/${id}/detail/`),
+  preview: (params) => erpGet('sales/revenue/runs/preview/', params),
+  postRun: (data) => erpPost('sales/revenue/runs/post/', data),
+  reverseRun: (id, reason) => erpPost(`sales/revenue/runs/${id}/reverse/`, { reason }),
+  invoiceMargin: (invoice) => erpGet('sales/revenue/invoice-margin/', { invoice }),
+  profitCenters: (params) => erpGet('sales/revenue/profit-centers/', params),
 }
