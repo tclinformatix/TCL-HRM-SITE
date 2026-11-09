@@ -35,12 +35,13 @@ export const salaryAdvanceApi = {
     /** The basic-salary / projected-net-pay caps for `employeeId` against a period.
      *  `loanAdjustments` (`[{loan, amount}]`) prices the salary with HR's skipped or reduced
      *  loan installments; omitted, the excluded advance's saved ones apply. */
-    getAdvanceHeadroom: async ({ employeeId, recoveryStartPeriod, excludeAdvance, loanAdjustments } = {}) => {
+    getAdvanceHeadroom: async ({ employeeId, recoveryStartPeriod, excludeAdvance, loanAdjustments, outstandingSkips } = {}) => {
         const queryParams = new URLSearchParams();
         queryParams.append('employee', employeeId);
         queryParams.append('recovery_start_period', recoveryStartPeriod);
         if (excludeAdvance) queryParams.append('exclude_advance', excludeAdvance);
         if (loanAdjustments) queryParams.append('loan_adjustments', JSON.stringify(loanAdjustments));
+        if (outstandingSkips) queryParams.append('outstanding_skips', JSON.stringify(outstandingSkips));
         const response = await fetch(
             `${API_BASE_URL}/api/service_payroll/salary-advances/advance-headroom/?${queryParams.toString()}`,
             { headers: getHeaders() }

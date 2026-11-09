@@ -9,6 +9,7 @@ import AdvanceFormLayout, { AdvanceLimitAside } from '@/components/payroll/advan
 import AdvanceAmountField from '@/components/payroll/advance/AdvanceAmountField';
 import useAdvanceHeadroom from '@/components/payroll/advance/useAdvanceHeadroom';
 import LoanAdjustmentsEditor, { useLoanAdjustments } from '@/components/payroll/advance/LoanAdjustmentsEditor';
+import OutstandingSkipsEditor from '@/components/payroll/advance/OutstandingSkipsEditor';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 
@@ -117,17 +118,23 @@ const CreateSalaryAdvanceModal = ({
     // Loan installments HR skips or reduces for the period; the projection is re-run with them.
     const loanAdjust = useLoanAdjustments({});
     const { setAdjustments } = loanAdjust;
+    // Outstandings left out of the limit below. Payroll still collects them.
+    const [outstandingSkips, setOutstandingSkips] = useState([]);
 
     // Repaid in full from the chosen period's salary: the basic salary less what other
     // advances take from that period, and that period's projected net pay, cap the amount.
     const headroomState = useAdvanceHeadroom({
-        fetcher: ({ employee, period, loans }) => salaryAdvanceApi.getAdvanceHeadroom({
-            employeeId: employee, recoveryStartPeriod: period, loanAdjustments: loans,
+        fetcher: ({ employee, period, loans, skips }) => salaryAdvanceApi.getAdvanceHeadroom({
+            employeeId: employee,
+recoveryStartPeriod: period,
+loanAdjustments: loans,
+            outstandingSkips: skips,
         }),
         params: {
             employee: formData.employee,
             period: formData.recovery_start_period,
             loans: loanAdjust.debouncedPayload,
+            skips: outstandingSkips,
         },
         enabled: show && Boolean(formData.employee && formData.recovery_start_period),
     });
@@ -140,12 +147,16 @@ const CreateSalaryAdvanceModal = ({
 
     // The loans stay listed while a re-projection loads; a new employee or period starts over.
     const [loans, setLoans] = useState([]);
+    const [outstandings, setOutstandings] = useState([]);
     useEffect(() => {
         if (headroom?.loans) setLoans(headroom.loans);
+        if (headroom?.outstandings) setOutstandings(headroom.outstandings);
     }, [headroom]);
     useEffect(() => {
         setLoans([]);
         setAdjustments({});
+        setOutstandings([]);
+        setOutstandingSkips([]);
     }, [formData.employee, formData.recovery_start_period, setAdjustments]);
 
     const buildEarlyPayoutHref = () => {
@@ -214,6 +225,7 @@ const CreateSalaryAdvanceModal = ({
             reason: formData.reason,
             remarks: formData.remarks || '',
             loan_adjustments: loanAdjust.payload,
+            outstanding_skips: outstandingSkips,
         };
         onSubmit(payload);
     };
@@ -359,6 +371,23 @@ const CreateSalaryAdvanceModal = ({
                             {formErrors.loan_adjustments && (
                                 <div className="text-danger mt-1 small fw-semibold">
                                     {[].concat(formErrors.loan_adjustments).join(' ')}
+                                </div>
+                            )}
+                        </Col>
+                    )}
+
+                    {outstandings.length > 0 && !approvedPayrollRunId && (
+                        <Col md={12}>
+                            <OutstandingSkipsEditor
+                                items={outstandings}
+                                skips={outstandingSkips}
+                                onChange={setOutstandingSkips}
+                                periodName={selectedPeriod?.period_name}
+                                disabled={submitting}
+                            />
+                            {formErrors.outstanding_skips && (
+                                <div className="text-danger mt-1 small fw-semibold">
+                                    {[].concat(formErrors.outstanding_skips).join(' ')}
                                 </div>
                             )}
                         </Col>

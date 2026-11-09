@@ -13,6 +13,7 @@ import useAdvanceHeadroom from '@/components/payroll/advance/useAdvanceHeadroom'
 import LoanAdjustmentsEditor, {
     adjustmentsFromSaved, useLoanAdjustments,
 } from '@/components/payroll/advance/LoanAdjustmentsEditor';
+import OutstandingSkipsEditor, { skipsPayload } from '@/components/payroll/advance/OutstandingSkipsEditor';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const EditSalaryAdvanceModal = ({
@@ -74,19 +75,24 @@ const EditSalaryAdvanceModal = ({
     // Seeded from what is saved on the advance each time the modal opens.
     const loanAdjust = useLoanAdjustments({});
     const { setAdjustments } = loanAdjust;
+    const [outstandingSkips, setOutstandingSkips] = useState([]);
 
     // This advance's own amount is excluded, so editing it does not count against itself.
     // Its loan adjustments are sent as edited, replacing the saved ones in the projection.
     const headroomState = useAdvanceHeadroom({
-        fetcher: ({ employee, period, exclude, loans }) => salaryAdvanceApi.getAdvanceHeadroom({
-            employeeId: employee, recoveryStartPeriod: period, excludeAdvance: exclude,
+        fetcher: ({ employee, period, exclude, loans, skips }) => salaryAdvanceApi.getAdvanceHeadroom({
+            employeeId: employee,
+recoveryStartPeriod: period,
+excludeAdvance: exclude,
             loanAdjustments: loans,
+outstandingSkips: skips,
         }),
         params: {
             employee: formData.employee,
             period: formData.recovery_start_period,
             exclude: record?.id,
             loans: loanAdjust.debouncedPayload,
+            skips: outstandingSkips,
         },
         enabled: show && Boolean(formData.employee && formData.recovery_start_period),
     });
@@ -98,8 +104,10 @@ const EditSalaryAdvanceModal = ({
 
     // The loans stay listed while a re-projection loads.
     const [loans, setLoans] = useState([]);
+    const [outstandings, setOutstandings] = useState([]);
     useEffect(() => {
         if (headroom?.loans) setLoans(headroom.loans);
+        if (headroom?.outstandings) setOutstandings(headroom.outstandings);
     }, [headroom]);
     const legacyInstallments = Number(record?.recovery_installments || 1) > 1;
 
@@ -135,6 +143,8 @@ const EditSalaryAdvanceModal = ({
             });
             setAdjustments(adjustmentsFromSaved(record.loan_adjustments || []));
             setLoans([]);
+            setOutstandingSkips(skipsPayload(record.outstanding_skips || []));
+            setOutstandings([]);
         }
     }, [show, record, setAdjustments]);
 
@@ -150,7 +160,12 @@ const EditSalaryAdvanceModal = ({
         if (e && e.preventDefault) e.preventDefault();
         if (approvedPayrollRunId || periodBlocked || overCap) return;
         // Repaid in full from one period's salary; the server accepts nothing else.
-        onSubmit({ ...formData, recovery_installments: 1, loan_adjustments: loanAdjust.payload });
+        onSubmit({
+            ...formData,
+recovery_installments: 1,
+loan_adjustments: loanAdjust.payload,
+            outstanding_skips: outstandingSkips,
+        });
     };
 
     const isSubmitDisabled = submitting || Boolean(approvedPayrollRunId) || periodBlocked || overCap
@@ -233,6 +248,8 @@ const EditSalaryAdvanceModal = ({
                                     if (String(e.target.value) !== String(formData.recovery_start_period)) {
                                         setAdjustments({});
                                         setLoans([]);
+                                        setOutstandingSkips([]);
+                                        setOutstandings([]);
                                     }
                                     handleFilterChange('pay_period_id', e.target.value);
                                 }}
@@ -284,6 +301,23 @@ const EditSalaryAdvanceModal = ({
                             {formErrors.loan_adjustments && (
                                 <div className="text-danger mt-1 small fw-semibold">
                                     {[].concat(formErrors.loan_adjustments).join(' ')}
+                                </div>
+                            )}
+                        </Col>
+                    )}
+
+                    {outstandings.length > 0 && !approvedPayrollRunId && (
+                        <Col md={12}>
+                            <OutstandingSkipsEditor
+                                items={outstandings}
+                                skips={outstandingSkips}
+                                onChange={setOutstandingSkips}
+                                periodName={selectedPeriod?.period_name}
+                                disabled={submitting}
+                            />
+                            {formErrors.outstanding_skips && (
+                                <div className="text-danger mt-1 small fw-semibold">
+                                    {[].concat(formErrors.outstanding_skips).join(' ')}
                                 </div>
                             )}
                         </Col>
