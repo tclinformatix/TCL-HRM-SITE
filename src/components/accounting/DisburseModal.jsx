@@ -32,6 +32,8 @@ const DisburseModal = ({
   sources,
   companyId,
   title = 'Disburse',
+  /** Payment method preselected each time the modal opens. */
+  defaultMethod = 'BANK',
 }) => {
   const today = useMemo(() => new Date().toISOString().split('T')[0], [])
 
@@ -39,7 +41,7 @@ const DisburseModal = ({
   const [date, setDate] = useState(today)
   const [reference, setReference] = useState('')
   const [remarks, setRemarks] = useState('')
-  const [payment, setPayment] = useState({ method: 'BANK' })
+  const [payment, setPayment] = useState({ method: defaultMethod })
 
   const outstanding = parseFloat(subject?.outstanding ?? 0)
 
@@ -49,8 +51,8 @@ const DisburseModal = ({
     setDate(today)
     setReference('')
     setRemarks('')
-    setPayment({ method: 'BANK' })
-  }, [show, outstanding, today])
+    setPayment({ method: defaultMethod })
+  }, [show, outstanding, today, defaultMethod])
 
   const isCheque = payment.method === 'CHEQUE'
   const overAmount = amount !== '' && parseFloat(amount) > outstanding

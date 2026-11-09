@@ -95,7 +95,7 @@ const SalaryAdvanceManagementPage = () => {
     const {
         appliedFilters,
         fields,
-        handleFilterChange: handleHookFilterChange,
+        handleFilterChange,
         handleClearFilters,
         searchText,
         setSearchText,
@@ -103,7 +103,6 @@ const SalaryAdvanceManagementPage = () => {
         pageSize,
         activeFilters,
         activeFilterCount,
-        patchUrl,
         handlePageChange,
         handlePageSizeChange,
     } = useDependencyDropdowns(
@@ -118,30 +117,6 @@ const SalaryAdvanceManagementPage = () => {
         },
         { defaultPageSize: 10 }
     );
-
-    const handleFilterChange = useCallback((queryParamKey, value, selectedOption) => {
-        if (queryParamKey === 'pay_period_id') {
-            const payPeriodField = fields.find((f) => f.queryParamKey === 'pay_period_id');
-            const option = selectedOption || payPeriodField?.options?.find((o) => String(o.value) === String(value));
-            if (option) {
-                patchUrl({
-                    pay_period_id: value,
-                    start_date: option.start_date || '',
-                    end_date: option.end_date || '',
-                    page: '1',
-                });
-            } else {
-                patchUrl({
-                    pay_period_id: '',
-                    start_date: '',
-                    end_date: '',
-                    page: '1',
-                });
-            }
-        } else {
-            handleHookFilterChange(queryParamKey, value);
-        }
-    }, [fields, handleHookFilterChange, patchUrl]);
 
     // 5.5 Statistics Fetching
     const [showOverview, setShowOverview] = useState(false);

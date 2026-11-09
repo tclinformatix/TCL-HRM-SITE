@@ -560,6 +560,7 @@ const SalaryAdvanceDetailsPage = () => {
           onConfirm={(payload) => handleConfirmMarkAsPaid(requestId, payload)}
           submitting={markPaidLoading}
           title="Disburse Salary Advance"
+          defaultMethod="CASH"
           companyId={companyId}
           sources={advancePaymentSources}
           subject={{
