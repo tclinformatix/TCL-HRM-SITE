@@ -53,4 +53,27 @@ export const voidOutcomeMessage = (response) => {
   return message
 }
 
+/** The body of a 400, which `handleApiError` throws as a JSON string. */
+const errorBody = (err) => {
+  try {
+    const body = JSON.parse(err?.message)
+    return body && typeof body === 'object' ? body : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The refusal ERP-side batch vouchers produce: `{ voucher_no, siblings: [...] }` when the
+ * voucher also pays other disbursements and has to be voided with them, else `null`.
+ */
+export const sharedVoucherRefusal = (err) => {
+  const body = errorBody(err)
+  return body?.code === 'SHARED_VOUCHER' ? body : null
+}
+
+/** A failed void, as a sentence rather than the raw JSON a 400 arrives as. */
+export const voidErrorMessage = (err) =>
+  errorBody(err)?.error || err?.message || 'Failed to void the disbursement.'
+
 export default voidOutcomeMessage

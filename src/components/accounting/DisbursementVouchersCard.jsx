@@ -119,6 +119,9 @@ const DisbursementVouchersCard = ({
 }) => {
   const [voidTarget, setVoidTarget] = useState(null)
   const [reason, setReason] = useState('')
+  // Set when the void was refused because the voucher also pays other disbursements:
+  // `{ voucher_no, siblings }`, shown so the whole voucher can be voided knowingly.
+  const [sharedVoucher, setSharedVoucher] = useState(null)
 
   const rows = data?.disbursements || []
 
@@ -136,12 +139,29 @@ const DisbursementVouchersCard = ({
   const outstanding = parseFloat(data?.outstanding_to_disburse || 0)
   const showActions = Boolean(onVoid) && canVoid
 
-  const confirmVoid = async () => {
-    if (!voidTarget) return
-    await onVoid(voidTarget.id, { reason: reason.trim() })
+  const closeVoid = () => {
     setVoidTarget(null)
+    setSharedVoucher(null)
     setReason('')
   }
+
+  const confirmVoid = async () => {
+    if (!voidTarget || !reason.trim()) return
+    const result = await onVoid(voidTarget.id, { reason: reason.trim() })
+    if (result?.sharedVoucher) {
+      setSharedVoucher(result.sharedVoucher)
+      return
+    }
+    closeVoid()
+  }
+
+  const confirmVoidAll = async () => {
+    if (!voidTarget) return
+    await onVoid(voidTarget.id, { reason: reason.trim(), void_siblings: true })
+    closeVoid()
+  }
+
+  const siblings = sharedVoucher?.siblings || []
 
   return (
     <>
@@ -233,12 +253,13 @@ const DisbursementVouchersCard = ({
       </div>
 
       <ActionConfirmModal
-        show={Boolean(voidTarget)}
-        onHide={() => setVoidTarget(null)}
+        show={Boolean(voidTarget) && !sharedVoucher}
+        onHide={closeVoid}
         onConfirm={confirmVoid}
         actionName="Void"
         variant="danger"
         submitting={voiding}
+        confirmDisabled={!reason.trim()}
         itemName={
           voidTarget
             ? `${formatCurrency(voidTarget.disbursed_amount)} paid ` +
@@ -252,7 +273,9 @@ const DisbursementVouchersCard = ({
           'payroll has recovered anything against it.'
         }>
         <div className="mt-3">
-          <label className="form-label fs-13 fw-semibold mb-1">Reason</label>
+          <label className="form-label fs-13 fw-semibold mb-1">
+            Reason <span className="text-danger">*</span>
+          </label>
           <textarea
             className="form-control"
             rows={2}
@@ -261,6 +284,56 @@ const DisbursementVouchersCard = ({
             placeholder="Why is this being voided? It goes on the reversing voucher."
           />
         </div>
+      </ActionConfirmModal>
+
+      <ActionConfirmModal
+        show={Boolean(sharedVoucher)}
+        onHide={closeVoid}
+        onConfirm={confirmVoidAll}
+        actionName={`Void all ${siblings.length + 1}`}
+        actionTimeName="Voiding"
+        variant="danger"
+        submitting={voiding}
+        itemName={sharedVoucher ? `Voucher ${sharedVoucher.voucher_no}` : ''}
+        message={
+          `This disbursement was paid in a batch, on one voucher with ${siblings.length} ` +
+          `other${siblings.length === 1 ? '' : 's'}. A voucher is reversed whole, so voiding ` +
+          'it voids every disbursement on it. Each one goes back to waiting for disbursement ' +
+          'and can be paid again.'
+        }>
+        <div className="table-responsive border rounded mt-3" style={{ maxHeight: '12rem' }}>
+          <Table size="sm" className="mb-0 align-middle fs-13">
+            <tbody>
+              {voidTarget && (
+                <tr>
+                  <td>
+                    This disbursement
+                    <span className="text-muted fs-12 ms-1">
+                      {formatDate(voidTarget.disbursement_date, '')}
+                    </span>
+                  </td>
+                  <td className="text-end font-monospace">
+                    {formatCurrency(voidTarget.disbursed_amount)}
+                  </td>
+                </tr>
+              )}
+              {siblings.map((sibling) => (
+                <tr key={sibling.disbursement_id}>
+                  <td>
+                    {sibling.employee_name}
+                    <span className="text-muted font-monospace fs-12 ms-2">
+                      {sibling.employee_id}
+                    </span>
+                  </td>
+                  <td className="text-end font-monospace">{formatCurrency(sibling.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </div>
+        <p className="text-muted fs-12 mt-2 mb-0">
+          Reason, applied to all: {reason.trim()}
+        </p>
       </ActionConfirmModal>
     </>
   )
