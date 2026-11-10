@@ -365,17 +365,8 @@ const SalaryAdvanceDetailsPage = () => {
               />
               <DetailsField
                 label="Disbursed Amount"
+                value={formatCurrency(details?.disbursed_total)}
                 xl={6} lg={6} md={12} sm={12}
-                value={
-                  <>
-                    {formatCurrency(details?.disbursed_total)}
-                    {parseFloat(details?.outstanding_to_disburse) > 0 && (
-                      <span className="text-muted fs-12 fw-normal ms-1">
-                        ({formatCurrency(details.outstanding_to_disburse)} left to disburse)
-                      </span>
-                    )}
-                  </>
-                }
               />
               <DetailsField
                 label="Advance Date"
@@ -389,7 +380,11 @@ const SalaryAdvanceDetailsPage = () => {
               />
               <DetailsField
                 label="Remaining Balance"
-                value={formatCurrency(details?.remaining_balance)}
+                // Part-paid: what is still to be handed over (advance - disbursed). The API's
+                // remaining_balance is what payroll may recover so far, which reads wrong here.
+                value={formatCurrency(details?.status === 'PARTIALLY_DISBURSED'
+                  ? details?.outstanding_to_disburse
+                  : details?.remaining_balance)}
                 xl={6} lg={6} md={12} sm={12}
               />
               <DetailsField
