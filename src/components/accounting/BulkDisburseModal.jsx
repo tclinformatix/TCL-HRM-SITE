@@ -52,7 +52,7 @@ const BulkDisburseModal = ({
   show,
   onHide,
   /** `[{ id, employeeName, employeeId, outstanding }]` — what will be paid. */
-  rows = [],
+  rows: rowsProp = [],
   /** `(items, payload) => Promise` — the batch disburse call for this module. */
   onDisburseBatch,
   /** From `createPaymentSourceApi` — see `@/utils/paymentSourceApi`. */
@@ -76,6 +76,10 @@ const BulkDisburseModal = ({
   const [remarks, setRemarks] = useState('')
   const [payment, setPayment] = useState({ method: defaultMethod })
   const [amounts, setAmounts] = useState({})
+  // The rows as they were when the modal opened. The caller clears its selection once the
+  // run finishes, and reading `rowsProp` live would then empty the results table and
+  // report "0 of 0 disbursed" over a batch that was actually paid.
+  const [rows, setRows] = useState([])
 
   const [running, setRunning] = useState(false)
   const [results, setResults] = useState({})
@@ -87,12 +91,12 @@ const BulkDisburseModal = ({
     setReference('')
     setRemarks('')
     setPayment({ method: defaultMethod })
-    setAmounts(Object.fromEntries(rows.map((row) => [row.id, String(row.outstanding ?? '')])))
+    setRows(rowsProp)
+    setAmounts(Object.fromEntries(rowsProp.map((row) => [row.id, String(row.outstanding ?? '')])))
     setResults({})
     setDone(false)
     setRunning(false)
-    // Only on opening: the caller clears `rows` when the run finishes, and that must not
-    // wipe the results this modal is still showing.
+    // Only on opening: see `rows` above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, today, defaultMethod])
 
