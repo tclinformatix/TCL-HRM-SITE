@@ -70,6 +70,7 @@ const STATUS_VARIANTS = {
   modification_requested: 'warning',
   partial: 'warning',
   partially_matched: 'warning',
+  partially_disbursed: 'warning',
   // Checked but not yet imported — the bulk upload review pause
   validated: 'warning',
   unprocessed: 'warning',

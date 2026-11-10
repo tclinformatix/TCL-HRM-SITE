@@ -245,18 +245,18 @@ const SalaryAdvanceManagementPage = () => {
     });
 
     // ── Bulk disburse ─────────────────────────────────────────────────────
-    // APPROVED only. Unlike a loan an advance is paid out in one go, so DISBURSED means
-    // there is nothing left — and the legacy PAID status means it was never disbursed
-    // through this module at all, which is a backfill question rather than a payment one.
+    // DISBURSED means the whole amount has been paid, so there is nothing left — and the
+    // legacy PAID status means it was never disbursed through this module at all, which is
+    // a backfill question rather than a payment one.
     const isDisbursable = useCallback(
-        (row) => String(row?.status || '').toUpperCase() === 'APPROVED', []);
+        (row) => ['APPROVED', 'PARTIALLY_DISBURSED'].includes(String(row?.status || '').toUpperCase()), []);
     const selection = useRowSelection(salaryAdvances, isDisbursable);
     const bulkDisburseModal = useModal();
 
     const selectionColumns = useMemo(
         () => selection.filterColumns([
             makeSelectionColumn(selection, {
-                ineligibleTitle: 'Only an approved advance can be disbursed.',
+                ineligibleTitle: 'Only an approved or partially disbursed advance can be disbursed.',
             }),
             ...columns,
         ]),
@@ -266,9 +266,9 @@ const SalaryAdvanceManagementPage = () => {
     const bulkRows = useMemo(
         () => selection.validRows.map((row) => ({
             id: row.id,
-            employeeName: row.employee_details?.employee_full_name || '—',
-            employeeId: row.employee_details?.employee_id || '',
-            outstanding: row.advance_amount,
+            employeeName: row.employee_name || '—',
+            employeeId: row.employee_id || '',
+            outstanding: row.outstanding_to_disburse ?? row.advance_amount,
         })),
         [selection.validRows],
     );
@@ -407,6 +407,9 @@ const SalaryAdvanceManagementPage = () => {
                     companyId={company}
                     noun="advance"
                     title="Disburse Selected Advances"
+                    defaultMethod="CASH"
+                    allowPartial
+                    recoveryNote="Payroll recovers an advance only after its full amount has been disbursed."
                     onFinished={() => {
                         selection.clear();
                         fetchSalaryAdvances();

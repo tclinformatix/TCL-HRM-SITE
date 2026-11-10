@@ -34,6 +34,8 @@ const DisburseModal = ({
   title = 'Disburse',
   /** Payment method preselected each time the modal opens. */
   defaultMethod = 'BANK',
+  /** When salary recovery starts, for the note under the form. */
+  recoveryNote = 'Recovery from salary starts as soon as the disbursement is recorded',
 }) => {
   const today = useMemo(() => new Date().toISOString().split('T')[0], [])
 
@@ -72,11 +74,13 @@ const DisburseModal = ({
       erp_cash_account_id: payment.erp_cash_account_id || null,
       erp_cost_center_id: payment.erp_cost_center_id || null,
       ...(isCheque ? {
-        cheque_book_id: payment.cheque_book_id || null,
-        cheque_number: payment.cheque_number || '',
-        cheque_date: payment.cheque_date || date,
-        payee_name: payment.payee_name || subject?.employeeName || '',
-        is_post_dated: Boolean(payment.is_post_dated),
+        cheque: {
+          cheque_book_id: payment.cheque_book_id || null,
+          cheque_number: payment.cheque_number || '',
+          cheque_date: payment.cheque_date || date,
+          payee_name: payment.payee_name || subject?.employeeName || '',
+          is_post_dated: Boolean(payment.is_post_dated),
+        },
       } : {}),
     })
   }
@@ -120,7 +124,7 @@ const DisburseModal = ({
             <Form.Control.Feedback type="invalid">
               Only {formatCurrency(outstanding)} is left to disburse.
             </Form.Control.Feedback>
-            <Form.Text muted>Leave as-is to pay the whole outstanding amount.</Form.Text>
+            <Form.Text muted>Lower it to pay part now and the rest later.</Form.Text>
           </Form.Group>
         </Col>
         <Col md={4}>
@@ -173,9 +177,8 @@ const DisburseModal = ({
         <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
         This posts the accounting voucher first and records the disbursement only if it
         succeeds. The voucher is created in <strong>Submitted</strong> status and moves no
-        balance until Accounting posts it. Recovery from salary starts as soon as the
-        disbursement is recorded — if the ledger refuses, nothing is changed and the reason is
-        shown.
+        balance until Accounting posts it. {recoveryNote} — if the ledger refuses, nothing is
+        changed and the reason is shown.
       </Alert>
     </AppModal>
   )
