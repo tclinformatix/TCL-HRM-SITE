@@ -409,7 +409,7 @@ const SalaryAdvanceManagementPage = () => {
                     title="Disburse Selected Advances"
                     defaultMethod="CASH"
                     allowPartial
-                    recoveryNote="Payroll recovers an advance only after its full amount has been disbursed."
+                    recoveryNote="Payroll recovers what has been disbursed so far, from each advance's recovery period on."
                     onFinished={() => {
                         selection.clear();
                         fetchSalaryAdvances();

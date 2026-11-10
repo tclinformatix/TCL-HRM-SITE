@@ -581,7 +581,7 @@ const SalaryAdvanceDetailsPage = () => {
           submitting={markPaidLoading}
           title="Disburse Salary Advance"
           defaultMethod="CASH"
-          recoveryNote="Payroll recovers this advance only after its full amount has been disbursed"
+          recoveryNote="Payroll recovers what has been disbursed so far, from the recovery period on"
           companyId={companyId}
           sources={advancePaymentSources}
           subject={{

@@ -381,7 +381,7 @@ const EmergencyAdvancePayoutDetailsPage = () => {
                             onConfirm={disburseAdvance}
                             submitting={busy}
                             title="Disburse Salary Advance"
-                            recoveryNote="Payroll recovers this advance only after its full amount has been disbursed"
+                            recoveryNote="Payroll recovers what has been disbursed so far, from the recovery period on"
                             companyId={companyId}
                             sources={advancePaymentSources}
                             subject={{
