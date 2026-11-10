@@ -20,14 +20,14 @@ import { fetchCompanies } from '@/utils/erpHttp'
 import { showToast } from '@/utils/toast'
 
 /**
- * List page shell shared by price lists, quotations and sales orders: company + filter bar,
+ * List page shell shared by the sales documents and the production setup lists: company + filter bar,
  * server-paginated table, create button and model history. Filters live in the URL.
  *
- * `filters`: [{ key, label, options }] · `renderCreate({ show, onHide, company, onSaved })`
+ * `filters`: [{ key, label, options }] · `renderCreate({ show, onHide, company, onSaved })` · `subName` (breadcrumb)
  */
 const SalesDocumentList = ({
   feature, title, tableTitle, icon, basePath, api, columns, filters = [], createLabel, renderCreate,
-  searchPlaceholder, emptyText,
+  searchPlaceholder, emptyText, subName = 'Sales Management',
 }) => {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -72,11 +72,11 @@ const SalesDocumentList = ({
     key, label, value: options.find((o) => String(o.value) === String(values[key]))?.label ?? values[key],
   }))
 
-  if (permissionsLoading || initLoading) return <LoadingComponent subName="Sales Management" title={title} message="Loading..." />
+  if (permissionsLoading || initLoading) return <LoadingComponent subName={subName} title={title} message="Loading..." />
 
   return (
     <PageAccessGuard featureName={feature} requiredAction="view">
-      <PageTitle title={title} subName="Sales Management" />
+      <PageTitle title={title} subName={subName} />
       <Row>
         <Col xl={12}>
           <FilterContainer activeFilterCount={applied.length} appliedFilters={applied} onRemoveFilter={(key) => patchUrl({ [key]: '' })}>

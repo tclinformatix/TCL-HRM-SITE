@@ -2,7 +2,7 @@ import { erpDelete, erpGet, erpPage, erpPost, erpPut, erpUrl } from '@/utils/erp
 import { secureTokenManager } from '@/utils/secureTokenManager'
 
 /** One client per sales document viewset; the routes match each viewset's docstring in the ERP. */
-const documentApi = (base) => ({
+export const documentApi = (base) => ({
   fetch: (query) => erpPage(`${base}/fetch/`, query),
   lookups: (company) => erpGet(`${base}/lookups/`, { company }),
   detail: (id) => erpGet(`${base}/${id}/detail/`),

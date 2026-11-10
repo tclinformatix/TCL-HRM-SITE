@@ -1648,6 +1648,24 @@ export const MENU_ITEMS = [
         url: '/production-management/production-configuration',
         parentKey: 'production-management',
       },
+      {
+        key: 'work-centers',
+        label: 'Work Centers',
+        url: '/production-management/work-centers',
+        parentKey: 'production-management',
+      },
+      {
+        key: 'routings',
+        label: 'Routings',
+        url: '/production-management/routings',
+        parentKey: 'production-management',
+      },
+      {
+        key: 'bom',
+        label: 'Bills of Material',
+        url: '/production-management/bom',
+        parentKey: 'production-management',
+      },
     ],
   },
   {
