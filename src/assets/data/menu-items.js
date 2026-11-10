@@ -63,6 +63,12 @@ export const MENU_ITEMS = [
         parentKey: 'dashboards',
       },
       {
+        key: 'sales-analytics',
+        label: 'Sales Analytics',
+        url: '/dashboards/sales-analytics',
+        parentKey: 'dashboards',
+      },
+      {
         key: 'inventory-analytics',
         label: 'Inventory Analytics',
         url: '/dashboards/inventory-analytics',
@@ -1621,6 +1627,12 @@ export const MENU_ITEMS = [
         key: 'write-offs',
         label: 'Write-offs',
         url: '/sales-management/write-offs',
+        parentKey: 'sales-management',
+      },
+      {
+        key: 'sales-reports',
+        label: 'Sales Reports',
+        url: '/sales-management/sales-reports',
         parentKey: 'sales-management',
       },
     ],
