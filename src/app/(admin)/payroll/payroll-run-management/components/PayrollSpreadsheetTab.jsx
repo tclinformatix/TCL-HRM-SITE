@@ -758,16 +758,21 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
         if (!requestId) return;
         if (showLoader) setPageLoading(true);
         try {
-            const [recordsData, detailsData] = await Promise.all([
+            // The company is usually in the URL, so its payroll settings load alongside the
+            // records instead of waiting on the run detail to name it.
+            const [recordsData, detailsData, earlySettings] = await Promise.all([
                 payrollRunApi.fetchRecords(requestId),
-                payrollRunApi.getDetail(requestId)
+                payrollRunApi.getDetail(requestId),
+                companyId ? payrollRunApi.getCompanySettings(companyId) : Promise.resolve(null),
             ]);
 
             // Fetch company payroll settings
             const company = detailsData?.company || companyId;
             let settingsData = null;
             if (company) {
-                const response = await payrollRunApi.getCompanySettings(company);
+                const response = (earlySettings && String(company) === String(companyId))
+                    ? earlySettings
+                    : await payrollRunApi.getCompanySettings(company);
                 settingsData = response?.payroll_setting?.results?.[0] || null;
                 setCompanySettings(settingsData);
             }
