@@ -865,6 +865,20 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
             // Check Base Salary
             checkDiff('base_salary', 'Gross Salary');
 
+            // Salary Location: compared by id, shown by name.
+            if (String(original.employee_payroll_location_id ?? '') !== String(current.employee_payroll_location_id ?? '')) {
+                changes.push({
+                    recordId: current.id,
+                    employeeName: current.employee_name,
+                    employeeIdDisplay: current.employee_id_display,
+                    field: 'employee_payroll_location_id',
+                    subkey: null,
+                    fieldName: 'Salary Location',
+                    oldVal: original.employee_location_short || '—',
+                    newVal: current.employee_location_short || '—'
+                });
+            }
+
             // Allowances
             const allowanceKeys = new Set([
                 ...Object.keys(original.allowances || {}),
@@ -1133,6 +1147,20 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
     // Extract unique dynamic keys from original records to build the columns
     const dynamicKeys = useMemo(() => buildDynamicKeys(records), [records]);
 
+    // The run's own locations, for the Salary Location dropdown on each row.
+    const locationOptions = useMemo(() => (runDetails?.locations || []).map((l) => ({
+        value: l.id,
+        label: l.short_name || l.name,
+        name: l.name,
+    })), [runDetails?.locations]);
+
+    // Stable across renders so the column config is not rebuilt on every keystroke; it
+    // reaches the current handleCellChange through the ref assigned below it.
+    const handleCellChangeRef = useRef(null);
+    const handleLocationChange = useCallback((recordId, locationId) => {
+        handleCellChangeRef.current?.(recordId, 'employee_payroll_location_id', locationId);
+    }, []);
+
     // Resolve column layout dynamically from the spreadsheet hook configuration
     const allColumns = usePayrollSpreadsheetConfig(dynamicKeys, {
         isApproved,
@@ -1150,7 +1178,9 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
         handleRecalculateRecord: handleRecalculateRecordClick,
         isRecalculating: recalculatingRecord,
         syncIssues,
-        isCalculating
+        isCalculating,
+        locationOptions,
+        handleLocationChange
     });
 
     // Everything below — headers, cells, keyboard navigation — works off the visible set.
@@ -1358,6 +1388,15 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                     ...(updated[field] || {}),
                     [subkey]: value === '' ? '' : (parseFloat(value) || 0)
                 };
+            } else if (field === 'employee_payroll_location_id') {
+                // Not an amount: nothing to recalculate. The names follow the id so the
+                // location filter, search and export agree before the save returns.
+                const location = locationOptions.find((o) => String(o.value) === String(value));
+                if (!location) return r;
+                updated.employee_payroll_location_id = location.value;
+                updated.employee_payroll_location = location.name;
+                updated.employee_location_short = location.label;
+                return updated;
             } else {
                 if (field === 'remarks') {
                     updated[field] = value;
@@ -1397,6 +1436,8 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
             }
         });
     };
+
+    handleCellChangeRef.current = handleCellChange;
 
     const handleUndo = useCallback(() => {
         if (historyIndex > 0) {
@@ -3226,7 +3267,8 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                                                                         employeeDisbursementStatus,
                                                                         selectedEmployeesForDisbursement,
                                                                         handleDisbursementCheckbox,
-                                                                        isDisbursing
+                                                                        isDisbursing,
+                                                                        isRowReadOnly
                                                                     })
                                                                     : col.valueGetter(r)
                                                                 }
