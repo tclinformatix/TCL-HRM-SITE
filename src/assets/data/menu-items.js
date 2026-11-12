@@ -1666,6 +1666,24 @@ export const MENU_ITEMS = [
         url: '/production-management/bom',
         parentKey: 'production-management',
       },
+      {
+        key: 'production-orders',
+        label: 'Production Orders',
+        url: '/production-management/production-orders',
+        parentKey: 'production-management',
+      },
+      {
+        key: 'production-execution',
+        label: 'Production Execution',
+        url: '/production-management/production-execution',
+        parentKey: 'production-management',
+      },
+      {
+        key: 'production-costing',
+        label: 'Production Costing',
+        url: '/production-management/production-costing',
+        parentKey: 'production-management',
+      },
     ],
   },
   {

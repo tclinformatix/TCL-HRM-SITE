@@ -59,3 +59,79 @@ export const expandableIds = (rows = []) => new Set(rows.filter((r) => r.has_chi
 
 /** Rate total for a work-center rate row. */
 export const rateTotal = (rate) => (rate ? num(rate.labour_rate) + num(rate.machine_rate) + num(rate.overhead_rate) : 0)
+
+export const ORDER_STATUSES = [
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'PENDING_APPROVAL', label: 'Pending approval' },
+  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'APPROVED', label: 'Approved' },
+  { value: 'RELEASED', label: 'Released' },
+  { value: 'IN_PROGRESS', label: 'In progress' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'CLOSED', label: 'Closed' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+]
+
+export const ORDER_SOURCES = [
+  { value: 'MANUAL', label: 'Manual' },
+  { value: 'SALES_ORDER', label: 'Sales order (make to order)' },
+  { value: 'PROJECT', label: 'Project demand' },
+  { value: 'REPLENISHMENT', label: 'Replenishment' },
+]
+
+export const OUTPUT_ROLES = [
+  { value: 'MAIN', label: 'Main product' },
+  { value: 'CO_PRODUCT', label: 'Co-product' },
+  { value: 'BY_PRODUCT', label: 'By-product' },
+  { value: 'SCRAP', label: 'Recoverable scrap' },
+]
+
+export const ISSUE_KINDS = [
+  { value: 'ISSUE', label: 'Issue to production' },
+  { value: 'RETURN', label: 'Return from production' },
+]
+
+export const ISSUE_STATUSES = [
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'POSTED', label: 'Posted' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+]
+
+export const RECEIPT_STATUSES = [
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'PENDING_APPROVAL', label: 'Pending approval' },
+  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'POSTED', label: 'Posted' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+]
+
+export const QC_STATES = {
+  NOT_REQUIRED: { label: 'Not required', variant: 'secondary' },
+  PENDING: { label: 'Awaiting QC', variant: 'warning' },
+  RELEASED: { label: 'Released', variant: 'success' },
+  REJECTED: { label: 'Rejected', variant: 'danger' },
+}
+
+/** Orders that issues, logs and receipts may post to (mirrors ACTIVE_STATUSES). */
+export const isActiveOrder = (status) => ['RELEASED', 'IN_PROGRESS'].includes(status)
+
+/** Still to issue for a component: required − net issued, never negative. */
+export const outstandingQuantity = (component) => Math.max(0, num(component?.required_quantity) - num(component?.issued_quantity))
+
+/**
+ * What a receipt of `mainQuantity` will backflush for a component (mirrors issue_service.backflush):
+ * required × (received so far + this receipt) ÷ planned, less what is already issued.
+ */
+export const backflushQuantity = (component, order, mainQuantity) => {
+  const planned = num(order?.quantity)
+  if (!planned) return 0
+  const target = (num(component?.required_quantity) * (num(order?.received_quantity) + num(mainQuantity))) / planned
+  return Math.max(0, Math.round((target - num(component?.issued_quantity)) * 1000) / 1000)
+}
+
+/** How a variance reads: positive is more cost than standard. */
+export const varianceTone = (value) => {
+  const n = num(value)
+  if (Math.abs(n) < 0.005) return { label: 'On standard', className: 'text-muted' }
+  return n > 0 ? { label: 'Adverse', className: 'text-danger' } : { label: 'Favourable', className: 'text-success' }
+}

@@ -16,6 +16,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import SalesOrderModal from '@/components/sales/SalesOrderModal'
+import OrderModal from '@/components/production/OrderModal'
 import NewInvoiceModal from '@/components/sales/NewInvoiceModal'
 import { DocumentLinesTable, PickLinesModal, ReasonModal } from '@/components/sales/DocumentParts'
 import { SalesTotals } from '@/components/sales/SalesLinesEditor'
@@ -151,6 +152,15 @@ const SalesOrderDetailPage = () => {
   const { loading: permissionsLoading, can } = useModulePermissions('sales-orders', ACTIONS)
   const { can: canDeliver } = useModulePermissions('deliveries', ['view', 'create'])
   const { can: canInvoice } = useModulePermissions('sales-invoices', ['view', 'create'])
+  const { can: canProduce } = useModulePermissions('production-orders', ['create'])
+  const [mtoLine, setMtoLine] = useState(null)
+  const makeCell = (line) => {
+    if (line.fulfilment !== 'MAKE_TO_ORDER') return '—'
+    const open = ['APPROVED', 'PARTIALLY_DELIVERED'].includes(doc?.status) && Number(line.open_quantity) > 0
+    return open && canProduce.create
+      ? <AppButton size="sm" variant="soft-primary" icon="solar:factory-broken" onClick={() => setMtoLine(line)}>Make</AppButton>
+      : 'Make to order'
+  }
   const [deliveries, setDeliveries] = useState([])
   const [invoices, setInvoices] = useState([])
   const [deliverable, setDeliverable] = useState(null)
@@ -336,6 +346,7 @@ const SalesOrderDetailPage = () => {
                   { key: 'wh', label: 'Warehouse', render: (l) => l.warehouse_name || '—' },
                   { key: 'delivered', label: 'Delivered', align: 'end', render: (l) => Number(l.delivered_quantity) },
                   { key: 'open', label: 'Open', align: 'end', render: (l) => Number(l.open_quantity) },
+                  { key: 'make', label: 'Production', render: makeCell },
                 ]} />
               )}
               {tab === 'stock' && (
@@ -432,6 +443,8 @@ const SalesOrderDetailPage = () => {
       <ActionConfirmModal show={Boolean(confirm)} onHide={() => setConfirm(null)} onConfirm={run} actionName={confirm ? CONFIRM[confirm].label : ''}
         variant={confirm ? CONFIRM[confirm].variant : 'primary'} icon={confirm ? CONFIRM[confirm].icon : undefined}
         message={confirm ? CONFIRM[confirm].message : ''} itemName={doc.order_no} submitting={busy} />
+      <OrderModal show={Boolean(mtoLine)} onHide={() => setMtoLine(null)} companyId={company || doc.company} salesOrderLine={mtoLine}
+        onSaved={(order) => { setMtoLine(null); if (order?.id) router.push(`/production-management/production-orders/${order.id}?company=${company || doc.company}`) }} />
     </PageAccessGuard>
   )
 }

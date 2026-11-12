@@ -24,10 +24,11 @@ import { showToast } from '@/utils/toast'
  * server-paginated table, create button and model history. Filters live in the URL.
  *
  * `filters`: [{ key, label, options }] · `renderCreate({ show, onHide, company, onSaved })` · `subName` (breadcrumb)
+ * `pathFor(record)` (where a row opens; default `${basePath}/${id}`) · `toolbar` (rendered above the table)
  */
 const SalesDocumentList = ({
   feature, title, tableTitle, icon, basePath, api, columns, filters = [], createLabel, renderCreate,
-  searchPlaceholder, emptyText, subName = 'Sales Management',
+  searchPlaceholder, emptyText, subName = 'Sales Management', pathFor, toolbar,
 }) => {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -65,7 +66,10 @@ const SalesDocumentList = ({
     onError: (err) => showToast(err.message || `Failed to load ${title.toLowerCase()}`, 'danger'),
   })
 
-  const open = useCallback((record) => router.push(`${basePath}/${record.id}?company=${company}`), [router, basePath, company])
+  const open = useCallback(
+    (record) => router.push(`${pathFor ? pathFor(record) : `${basePath}/${record.id}`}?company=${company}`),
+    [router, basePath, pathFor, company],
+  )
   const actions = useMemo(() => [{ key: 'view', label: 'View', visible: () => can.view, onClick: open }], [can.view, open])
   const clear = Object.fromEntries(filterKeys.map((k) => [k, '']))
   const applied = filters.filter(({ key }) => values[key]).map(({ key, label, options }) => ({
@@ -97,6 +101,7 @@ const SalesDocumentList = ({
               createLabel={createLabel} createDisabled={!company} showReset onReset={() => patchUrl(clear)}
               resetDisabled={applied.length === 0} showHistory={can.auditViewModel} onHistory={historyModal.show} />
           </FilterContainer>
+          {toolbar}
           <SmartTableSection title={tableTitle} titleIcon={icon} data={list.rows} columns={columns} actions={actions} company={company}
             pagination={list.pagination} {...list.tableProps} searchPlaceholder={searchPlaceholder} onRowClick={open}
             rowClassName="entity-list-row cursor-pointer" emptyText={emptyText} selectCompanyText="Select A Company To Load Records." />
