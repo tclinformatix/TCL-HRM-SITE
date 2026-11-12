@@ -30,6 +30,7 @@ import CardTabs from '@/components/ui/CardTabs';
 import useTabState from '@/hooks/useTabState';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
+import PayrollCalculationSkipsBanner from '@/components/payroll/PayrollCalculationSkipsBanner';
 import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner';
 import RunLifecycleStepper from '../components/RunLifecycleStepper';
 import { DisbursementCard, PayFlowCard, StatCard } from '../components/RunSummaryCards';
@@ -79,7 +80,6 @@ const PayrollRunDetailsPage = () => {
     const [pageLoading, setPageLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
     const [isRecalculate, setIsRecalculate] = useState(false);
-    const [calculationWarnings, setCalculationWarnings] = useState([]);
     const [calculationNotices, setCalculationNotices] = useState([]);
 
     const [finalizeLoading, setFinalizeLoading] = useState(false);
@@ -338,7 +338,6 @@ const PayrollRunDetailsPage = () => {
             // run pays and are worth stopping on before approval.
             const notices = res?.calculation_warnings || [];
             if (skipped.length > 0 || notices.length > 0) {
-                setCalculationWarnings(skipped);
                 setCalculationNotices(notices);
                 const parts = [];
                 if (skipped.length > 0) parts.push(`${skipped.length} employee(s) were skipped`);
@@ -355,7 +354,6 @@ const PayrollRunDetailsPage = () => {
                 return;
             }
 
-            setCalculationWarnings([]);
             setCalculationNotices([]);
             showToast(`${isRecalculate ? 'Recalculation' : 'Calculation'} initiated successfully.`, 'success');
             calculateModal.hide();
@@ -665,28 +663,12 @@ const PayrollRunDetailsPage = () => {
                     </div>
                 )}
 
-                {calculationWarnings.length > 0 && (
-                    <div className="alert alert-warning d-flex align-items-start gap-2 mb-3" role="alert">
-                        <IconifyIcon icon="mdi:alert-outline" className="fs-4 flex-shrink-0" />
-                        <div className="flex-grow-1">
-                            <div className="fw-semibold mb-1">
-                                {calculationWarnings.length} employee(s) were skipped during calculation
-                            </div>
-                            <ul className="mb-2 ps-3 small">
-                                {calculationWarnings.map((warning, index) => (
-                                    <li key={index}>{warning}</li>
-                                ))}
-                            </ul>
-                            <AppButton
-                                size="sm"
-                                variant="outline-secondary"
-                                onClick={() => setCalculationWarnings([])}
-                            >
-                                Dismiss
-                            </AppButton>
-                        </div>
-                    </div>
-                )}
+                {/* Employees the last calculation skipped. Stored server-side, so it survives a
+                    reload; each row can be snoozed or dismissed. */}
+                <PayrollCalculationSkipsBanner
+                    payrollRunId={details?.id}
+                    refreshKey={`${details?.status}-${details?.updated_at}-${details?.calculation_completed_at}`}
+                />
 
                 {/* Run-level conditions, kept apart from the skipped-employee list above:
                     these cost money without skipping anybody, so counting them as people
