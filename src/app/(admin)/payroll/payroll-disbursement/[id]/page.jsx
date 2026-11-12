@@ -281,6 +281,17 @@ const PayrollDisbursementRunPage = () => {
   const [emergencyByEmployee, setEmergencyByEmployee] = useState({})
   const columns = useRecordColumns({ emergency: emergencyByEmployee })
   const paidColumns = useRecordColumns({ withOutstanding: false, withPaymentDate: true })
+  // Total disbursed across the rows on this page of the Paid list, under the Paid column:
+  // # + Employee, Location, Bank Account, Net | Paid | Paid By, Status, Payment Date.
+  const paidTotal = paidList.rows.reduce((sum, row) => sum + (parseFloat(row.amount_paid) || 0), 0)
+  const paidFooter = [
+    { content: 'Disbursed Amount', colSpan: 5, align: 'end', className: 'fw-semibold' },
+    {
+      content: <span className="font-monospace fw-bold text-success">{formatCurrency(paidTotal)}</span>,
+      align: 'end',
+    },
+    { content: null, colSpan: 3 },
+  ]
   const paymentColumns = usePaymentColumns(companyId)
 
   const toPayColumns = useMemo(
@@ -514,6 +525,7 @@ const PayrollDisbursementRunPage = () => {
             <SmartTableSection
               data={paidList.rows}
               columns={paidColumns}
+              footerCells={paidFooter}
               can={{ view: false }}
               pagination={paidList.pagination}
               {...paidList.tableProps}
