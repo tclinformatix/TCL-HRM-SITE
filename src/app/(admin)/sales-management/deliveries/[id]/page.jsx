@@ -313,14 +313,16 @@ const DeliveryDetailPage = () => {
       {internal && shipped && (
         <Alert variant="info" className="fs-13">
           Supplied to our own project at cost through material issue <strong className="font-monospace">{doc.material_issue_no}</strong>.
-          The transfer value of {money(doc.memo_transfer_value)} is a memo for the plant&apos;s results and is never posted.
+          The transfer value of {money(doc.memo_transfer_value)} is a memo for the plant&apos;s results and is never posted;
+          against the cost of {money(doc.cogs_amount)} it leaves the plant a memo margin of <strong>{money(doc.memo_margin)}</strong>.
         </Alert>
       )}
 
       <Row className="g-3 mb-3">
         <Col sm={6} xl={3}><KpiTile label="Cost of Goods" value={money(doc.cogs_amount)} icon="solar:box-broken" variant="primary" /></Col>
         <Col sm={6} xl={3}><KpiTile label={internal ? 'Transfer Value (memo)' : 'Billing'} icon="solar:bill-list-broken" variant="info"
-          value={internal ? money(doc.memo_transfer_value) : (doc.invoice_status ? labelOf(DELIVERY_INVOICE_STATUSES, doc.invoice_status) : '—')} /></Col>
+          value={internal ? money(doc.memo_transfer_value) : (doc.invoice_status ? labelOf(DELIVERY_INVOICE_STATUSES, doc.invoice_status) : '—')}
+          sub={internal && shipped ? `memo margin ${money(doc.memo_margin)}` : undefined} /></Col>
         <Col sm={6} xl={3}><KpiTile label="Voucher" value={doc.voucher_no || '—'} icon="solar:document-text-broken" variant="secondary"
           sub={doc.voucher_status ? doc.voucher_status.toLowerCase() : undefined} /></Col>
         <Col sm={6} xl={3}><KpiTile label="Proof of Delivery" value={`${doc.attachments.length} file(s)`} icon="solar:paperclip-broken" variant={doc.attachments.length ? 'success' : 'warning'} /></Col>

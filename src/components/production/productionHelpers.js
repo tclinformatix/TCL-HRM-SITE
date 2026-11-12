@@ -135,3 +135,59 @@ export const varianceTone = (value) => {
   if (Math.abs(n) < 0.005) return { label: 'On standard', className: 'text-muted' }
   return n > 0 ? { label: 'Adverse', className: 'text-danger' } : { label: 'Favourable', className: 'text-success' }
 }
+
+export const TRUE_UP_STATUSES = [
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'PENDING_APPROVAL', label: 'Pending approval' },
+  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'POSTED', label: 'Posted' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+]
+
+export const ABSORPTION_KINDS = [
+  { value: 'LABOUR', label: 'Labour' },
+  { value: 'MACHINE', label: 'Machine' },
+  { value: 'OVERHEAD', label: 'Overhead' },
+]
+
+/** A true-up line's gap (actual − absorbed): positive is under-absorbed, the plant spent more than it charged. */
+export const absorptionTone = (variance) => {
+  const n = num(variance)
+  if (Math.abs(n) < 0.005) return { label: 'Fully absorbed', className: 'text-muted' }
+  return n > 0 ? { label: 'Under-absorbed', className: 'text-danger' } : { label: 'Over-absorbed', className: 'text-success' }
+}
+
+/** Totals of true-up lines (mirrors compute()'s totals). */
+export const trueUpTotals = (lines = []) => lines.reduce(
+  (t, l) => ({ actual: t.actual + num(l.actual_amount), absorbed: t.absorbed + num(l.absorbed_amount), variance: t.variance + num(l.variance) }),
+  { actual: 0, absorbed: 0, variance: 0 },
+)
+
+export const MRP_RUN_STATUSES = [
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'ARCHIVED', label: 'Archived' },
+]
+
+export const MRP_ACTIONS = {
+  PRODUCE: { label: 'Produce', variant: 'primary' },
+  PURCHASE: { label: 'Purchase', variant: 'warning' },
+  NONE: { label: 'Covered', variant: 'success' },
+}
+
+export const MRP_SOURCES = {
+  SALES_ORDER: 'Sales order',
+  PRODUCTION_ORDER: 'Production order',
+  PLANNED: 'Planned order',
+  REORDER: 'Reorder level',
+  REQUISITION: 'Requisition',
+}
+
+/** Purchase lines not yet put on a requisition — the ones "Create Requisition" may take. */
+export const requisitionableLines = (lines = []) => lines.filter((l) => l.action === 'PURCHASE' && !l.is_actioned)
+
+/** Lines matching the action chip ('' = all; 'OPEN' = still to act on). */
+export const filterMrpLines = (lines = [], chip = '') => {
+  if (!chip) return lines
+  if (chip === 'OPEN') return lines.filter((l) => l.action !== 'NONE' && !l.is_actioned)
+  return lines.filter((l) => l.action === chip)
+}

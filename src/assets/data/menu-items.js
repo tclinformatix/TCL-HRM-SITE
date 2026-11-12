@@ -1684,6 +1684,18 @@ export const MENU_ITEMS = [
         url: '/production-management/production-costing',
         parentKey: 'production-management',
       },
+      {
+        key: 'production-overhead',
+        label: 'Overhead True-up',
+        url: '/production-management/overhead-true-up',
+        parentKey: 'production-management',
+      },
+      {
+        key: 'production-mrp',
+        label: 'MRP',
+        url: '/production-management/mrp',
+        parentKey: 'production-management',
+      },
     ],
   },
   {

@@ -37,3 +37,20 @@ export const productionCostingApi = {
   close: (id) => erpPost(`production/production-costing/${id}/close/`, {}),
   reopen: (id, reason) => erpPost(`production/production-costing/${id}/reopen/`, { reason }),
 }
+
+export const overheadTrueUpApi = {
+  ...documentApi('production/production-overhead'),
+  periods: (company) => erpGet('production/production-overhead/lookups/', { company }),
+  preview: (company, period) => erpGet('production/production-overhead/preview/', { company, period }),
+}
+
+export const mrpApi = {
+  fetch: (query) => erpPage('production/production-mrp/fetch/', query),
+  lookups: (company, project) => erpGet('production/production-mrp/lookups/', { company, project }),
+  run: (data) => erpPost('production/production-mrp/run/', data),
+  detail: (id, params) => erpGet(`production/production-mrp/${id}/detail/`, params),
+  archive: (id) => erpPost(`production/production-mrp/${id}/archive/`, {}),
+  createOrder: (id, line) => erpPost(`production/production-mrp/${id}/create-production-order/`, { line }),
+  createRequisition: (id, data) => erpPost(`production/production-mrp/${id}/create-requisition/`, data),
+  modelHistory: () => erpGet('production/production-mrp/get-model-history/'),
+}

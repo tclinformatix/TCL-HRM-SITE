@@ -12,6 +12,7 @@ import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
@@ -27,7 +28,7 @@ import { showToast } from '@/utils/toast'
  * buttons are the procurement accounting config page's.
  *
  *   sections = [{ title, icon, fields: [{ key, label, kind, required, help, options }] }]
- *   kind: 'account' | 'journal' | 'costCenter' | 'warehouse' | 'select' | 'number' | 'text'
+ *   kind: 'account' | 'accounts' (several) | 'journal' | 'costCenter' | 'warehouse' | 'select' | 'number' | 'text'
  *   api:  { fetch(company), save(payload), lookups(company), modelHistory(params) }
  */
 const LOOKUP_OPTIONS = {
@@ -35,6 +36,7 @@ const LOOKUP_OPTIONS = {
   account: (l, field) => (l.accounts || [])
     .filter((a) => !l.account_rules?.[field.key] || l.account_rules[field.key].includes(a.account_type))
     .map((a) => ({ value: a.id, label: `${a.code} - ${a.name}` })),
+  accounts: (l, field) => LOOKUP_OPTIONS.account(l, field),
   journal: (l) => (l.journals || []).map((j) => ({ value: j.id, label: `${j.name} (${j.category})` })),
   costCenter: (l) => (l.cost_centers || []).map((c) => ({ value: c.id, label: c.cost_center_name })),
   warehouse: (l) => (l.warehouses || []).map((w) => ({ value: w.id, label: `${w.code} - ${w.name}` })),
@@ -42,15 +44,18 @@ const LOOKUP_OPTIONS = {
 
 const fieldsOf = (sections) => sections.flatMap((section) => section.fields)
 
-const emptyForm = (sections) =>
-  Object.fromEntries(fieldsOf(sections).map((f) => [f.key, f.kind === 'number' ? (f.defaultValue ?? '0') : (f.defaultValue ?? '')]))
+const blank = (f) => (f.kind === 'accounts' ? [] : f.kind === 'number' ? (f.defaultValue ?? '0') : (f.defaultValue ?? ''))
+
+const emptyForm = (sections) => Object.fromEntries(fieldsOf(sections).map((f) => [f.key, blank(f)]))
 
 const formFrom = (sections, config) =>
-  Object.fromEntries(fieldsOf(sections).map((f) => [f.key, config?.[f.key] ?? (f.defaultValue ?? '')]))
+  Object.fromEntries(fieldsOf(sections).map((f) => [f.key, config?.[f.key] ?? blank(f)]))
+
+const isEmpty = (value) => (Array.isArray(value) ? value.length === 0 : !value)
 
 const ReadValue = ({ field, config, options }) => {
   const raw = config?.[field.key]
-  let text = config?.[`${field.key}_name`]
+  let text = field.kind === 'accounts' ? (config?.[`${field.key}_names`] || []).join(', ') : config?.[`${field.key}_name`]
   if (!text && field.kind === 'select') text = options.find((o) => String(o.value) === String(raw))?.label
   if (!text && (field.kind === 'number' || field.kind === 'text')) text = raw
   return <div className="fw-semibold text-dark fs-13 py-1">{text || '—'}</div>
@@ -119,7 +124,7 @@ const CompanyConfigPage = ({ featureName, title, subName, setupTitle, api, secti
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    const missing = fieldsOf(sections).find((f) => f.required && !form[f.key])
+    const missing = fieldsOf(sections).find((f) => f.required && isEmpty(form[f.key]))
     if (missing) {
       showToast(`${missing.label} is required.`, 'warning')
       return
@@ -219,6 +224,17 @@ const CompanyConfigPage = ({ featureName, title, subName, setupTitle, api, secti
                               ) : field.kind === 'number' ? (
                                 <Form.Control type="number" step="0.001" min="0" size="sm" value={form[field.key] ?? ''}
                                   onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))} />
+                              ) : field.kind === 'accounts' ? (
+                                <SearchableCheckboxList
+                                  items={optionsFor(field).map((o) => ({ id: String(o.value), name: o.label }))}
+                                  selectedIds={(form[field.key] || []).map(String)}
+                                  onToggle={(id) => setForm((f) => {
+                                    const current = (f[field.key] || []).map(String)
+                                    return { ...f, [field.key]: current.includes(id) ? current.filter((v) => v !== id) : [...current, id] }
+                                  })}
+                                  placeholder={`Select ${field.label}`}
+                                  showIdBadge={false}
+                                />
                               ) : field.kind === 'text' ? (
                                 <Form.Control type="text" size="sm" value={form[field.key] ?? ''}
                                   onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))} />

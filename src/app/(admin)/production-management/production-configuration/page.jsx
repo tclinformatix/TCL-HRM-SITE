@@ -38,6 +38,16 @@ required: true,
     ],
   },
   {
+    title: 'Overhead True-up — Actual Spend',
+    icon: 'solar:scale-broken',
+    description: 'At month end, what the plant cost centers booked to these expense accounts is compared with what operation logs absorbed; the gap goes to Overhead Under/Over Absorption. Leave a kind empty to skip it.',
+    fields: [
+      { key: 'labour_spend_accounts', label: 'Labour Spend Accounts', kind: 'accounts', help: 'Plant salaries, wages, overtime.' },
+      { key: 'machine_spend_accounts', label: 'Machine Spend Accounts', kind: 'accounts', help: 'Machine hire, fuel, repairs.' },
+      { key: 'overhead_spend_accounts', label: 'Overhead Spend Accounts', kind: 'accounts', help: 'Power, plant rent, supervision.' },
+    ],
+  },
+  {
     title: 'Journal & Defaults',
     icon: 'solar:notebook-broken',
     fields: [
