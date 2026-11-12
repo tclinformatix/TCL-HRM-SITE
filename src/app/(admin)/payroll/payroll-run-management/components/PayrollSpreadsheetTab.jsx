@@ -43,6 +43,12 @@ import { runDeductionWaterfall, isMessFooding } from '../utils/deductionWaterfal
 // columns stay put: the sticky-column classes are assigned by position (first three).
 const HIDDEN_COLUMNS_STORAGE_KEY = 'payrollSpreadsheetHiddenColumns';
 const LOCKED_COLUMN_CATEGORIES = ['frozen_info'];
+// Columns the user has frozen (pinned), in the order they were frozen. They sit right after
+// the Employee Details columns and stay put on horizontal scroll.
+const FROZEN_COLUMNS_STORAGE_KEY = 'payrollSpreadsheetFrozenColumns';
+// Combined width of the locked Employee Details columns (sticky-td-1..3: 50 + 100 + 220).
+const LOCKED_COLUMNS_WIDTH = 370;
+const DEFAULT_PINNED_WIDTH = 120;
 
 // The client's sheet: Benefits, Monthly Salary, Attendance, Leave, Absent/Late Deduction,
 // Gross Salary, then the deductions in the order the salary is spent - TDS, Mess Fooding,
@@ -185,6 +191,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedLocation, setSelectedLocation] = useState('');
     const [hiddenColumns, setHiddenColumns] = useState([]);
+    const [frozenColumns, setFrozenColumns] = useState([]);
 
     useEffect(() => {
         try {
@@ -193,7 +200,30 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
         } catch {
             // Storage unavailable or corrupt — show every column.
         }
+        try {
+            const saved = JSON.parse(localStorage.getItem(FROZEN_COLUMNS_STORAGE_KEY) || '[]');
+            if (Array.isArray(saved)) setFrozenColumns(saved.filter((k) => typeof k === 'string'));
+        } catch {
+            // Storage unavailable or corrupt — nothing frozen beyond the defaults.
+        }
     }, []);
+
+    const updateFrozenColumns = useCallback((next) => {
+        setFrozenColumns(next);
+        try {
+            localStorage.setItem(FROZEN_COLUMNS_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+            // Not persisted; the choice still applies for this visit.
+        }
+    }, []);
+
+    const toggleFreeze = useCallback((key) => {
+        updateFrozenColumns(
+            frozenColumns.includes(key)
+                ? frozenColumns.filter((k) => k !== key)
+                : [...frozenColumns, key]
+        );
+    }, [frozenColumns, updateFrozenColumns]);
 
     const updateHiddenColumns = useCallback((next) => {
         setHiddenColumns(next);
@@ -1184,10 +1214,39 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
     });
 
     // Everything below — headers, cells, keyboard navigation — works off the visible set.
-    const columns = useMemo(
-        () => allColumns.filter((col) => !hiddenColumns.includes(col.key)),
-        [allColumns, hiddenColumns]
-    );
+    // Frozen columns move to just after the locked Employee Details columns, in freeze order;
+    // each carries its sticky `left` offset and fixed width. A frozen column that is hidden
+    // drops out of view but stays frozen, so unhiding it brings it back pinned.
+    const columns = useMemo(() => {
+        const visible = allColumns.filter((col) => !hiddenColumns.includes(col.key));
+        const locked = visible.filter((col) => LOCKED_COLUMN_CATEGORIES.includes(col.category));
+        const pinnedKeys = new Set();
+        let left = LOCKED_COLUMNS_WIDTH;
+        const pinned = frozenColumns
+            .map((key) => visible.find((col) => col.key === key && !LOCKED_COLUMN_CATEGORIES.includes(col.category)))
+            .filter(Boolean)
+            .map((col) => {
+                pinnedKeys.add(col.key);
+                const width = col.minWidth || DEFAULT_PINNED_WIDTH;
+                const pinnedCol = { ...col, isPinned: true, pinnedLeft: left, pinnedWidth: width };
+                left += width;
+                return pinnedCol;
+            });
+        if (pinned.length) pinned[pinned.length - 1].isLastPinned = true;
+        const rest = visible.filter((col) => !LOCKED_COLUMN_CATEGORIES.includes(col.category) && !pinnedKeys.has(col.key));
+        return [...locked, ...pinned, ...rest];
+    }, [allColumns, hiddenColumns, frozenColumns]);
+    const frozenColumnCount = columns.filter((col) => col.isPinned).length;
+
+    // Class and inline style a pinned column's cells (header or body) need to stick.
+    const pinnedCellProps = (col, baseStyle) => {
+        if (!col.isPinned) return { className: '', style: baseStyle };
+        const w = col.pinnedWidth;
+        return {
+            className: `pinned-col ${col.isLastPinned ? 'pinned-col-last' : ''}`,
+            style: { ...(baseStyle || {}), left: col.pinnedLeft, width: w, minWidth: w, maxWidth: w }
+        };
+    };
 
     // The column picker lists hideable columns under the same groups as the header row.
     const columnPickerGroups = useMemo(() => {
@@ -1253,6 +1312,23 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                 {!LOCKED_COLUMN_CATEGORIES.includes(category) && (
                     <button
                         type="button"
+                        className={`col-freeze-btn ${frozenColumns.includes(colKey) ? 'is-frozen' : ''}`}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFreeze(colKey);
+                        }}
+                        title={frozenColumns.includes(colKey) ? 'Unfreeze column' : 'Freeze column'}
+                    >
+                        <IconifyIcon
+                            icon={frozenColumns.includes(colKey) ? 'solar:pin-bold' : 'solar:pin-broken'}
+                            width="13"
+                            height="13"
+                        />
+                    </button>
+                )}
+                {!LOCKED_COLUMN_CATEGORIES.includes(category) && (
+                    <button
+                        type="button"
                         className="col-hide-btn"
                         onClick={(e) => {
                             e.stopPropagation();
@@ -1283,13 +1359,26 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                     label: col.header,
                     colKey: col.key,
                     isSticky: col.isSticky,
-                    stickyClass: col.key === 'serial' ? 'sticky-th-1' : (col.key === 'employee_id' ? 'sticky-th-2' : '')
+                    stickyClass: col.key === 'serial' ? 'sticky-th-1' : (col.key === 'employee_id' ? 'sticky-th-2' : ''),
+                    pinned: col.isPinned ? { left: col.pinnedLeft, width: col.pinnedWidth, isLast: !!col.isLastPinned } : null
                 });
                 i++;
             } else {
                 let colSpan = 1;
                 let j = i + 1;
-                while (j < columns.length && columns[j].category === col.category && columns[j].rowSpan !== 2) {
+                let pinnedWidth = col.isPinned ? col.pinnedWidth : 0;
+                let isLastPinned = !!col.isLastPinned;
+                // A pinned column never shares a group cell with an unpinned one.
+                while (
+                    j < columns.length &&
+                    columns[j].category === col.category &&
+                    columns[j].rowSpan !== 2 &&
+                    !!columns[j].isPinned === !!col.isPinned
+                ) {
+                    if (columns[j].isPinned) {
+                        pinnedWidth += columns[j].pinnedWidth;
+                        isLastPinned = isLastPinned || !!columns[j].isLastPinned;
+                    }
                     colSpan++;
                     j++;
                 }
@@ -1300,7 +1389,8 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                     rowSpan: 1,
                     label: CATEGORY_LABELS[col.category] || col.category,
                     isSticky: col.isSticky,
-                    stickyClass: col.category === 'frozen_info' ? 'sticky-hdr-group-1' : ''
+                    stickyClass: col.category === 'frozen_info' ? 'sticky-hdr-group-1' : '',
+                    pinned: col.isPinned ? { left: col.pinnedLeft, width: pinnedWidth, isLast: isLastPinned } : null
                 });
 
                 i = j;
@@ -2182,7 +2272,30 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                     /* Excel-style column hiding: eye button on header hover, double-line unhide marker */
                     /* Reserve a gutter on the right so the eye never sits on the header text */
                     .excel-table thead tr th.th-hideable.th-hideable {
-                        padding-right: 24px !important;
+                        padding-right: 42px !important;
+                    }
+                    /* Freeze (pin) button sits left of the eye; stays visible while frozen */
+                    .excel-table th .col-freeze-btn {
+                        position: absolute;
+                        top: 50%;
+                        right: 22px;
+                        transform: translateY(-50%);
+                        opacity: 0;
+                        border: 0;
+                        background: transparent;
+                        padding: 0 2px;
+                        line-height: 1;
+                        color: #6c757d;
+                        cursor: pointer;
+                        transition: opacity 0.12s;
+                    }
+                    .excel-table th:hover .col-freeze-btn,
+                    .excel-table th .col-freeze-btn.is-frozen {
+                        opacity: 1;
+                    }
+                    .excel-table th .col-freeze-btn.is-frozen,
+                    .excel-table th .col-freeze-btn:hover {
+                        color: #0d6efd;
                     }
                     .excel-table th .col-hide-btn {
                         position: absolute;
@@ -2428,6 +2541,44 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                     .excel-table tr:hover td.sticky-td-2,
                     .excel-table tr:hover td.sticky-td-3 {
                         background-color: #f1f3f5 !important;
+                    }
+                    /* User-frozen columns: pinned right after Employee Details. left/width are inline. */
+                    .excel-table tbody td.pinned-col {
+                        position: sticky !important;
+                        z-index: 10 !important;
+                        background-color: #f8f9fa !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
+                    }
+                    /* Read-only text is clipped to the fixed width; editable cells are not, so the fill handle stays whole */
+                    .excel-table tbody td.pinned-col:not(.position-relative) {
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                        white-space: nowrap;
+                    }
+                    .excel-table tbody tr:hover td.pinned-col {
+                        background-color: #f1f3f5 !important;
+                    }
+                    /* Drag-fill tint is translucent; keep pinned cells opaque under it */
+                    .excel-table tbody td.pinned-col.drag-fill-target {
+                        background-color: #eef3fb !important;
+                    }
+                    .excel-table thead tr th.pinned-col {
+                        position: sticky !important;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                    }
+                    .excel-table thead tr:nth-child(1) th.pinned-col {
+                        top: 0 !important;
+                        z-index: 125 !important;
+                    }
+                    .excel-table thead tr:nth-child(2) th.pinned-col {
+                        top: 28px !important;
+                        z-index: 120 !important;
+                    }
+                    .excel-table .pinned-col.pinned-col-last {
+                        border-right: 2px solid #dee2e6 !important;
+                        box-shadow: 2px 0 5px rgba(0,0,0,0.04);
                     }
 
                     .excel-num-cell {
@@ -2705,6 +2856,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                     html[data-bs-theme='dark'] .excel-table tr:hover td {
                         background-color: var(--bs-excel-hover-bg);
                     }
+                    html[data-bs-theme='dark'] .excel-table tbody td.pinned-col,
                     html[data-bs-theme='dark'] .sticky-td-1,
                     html[data-bs-theme='dark'] .sticky-td-2,
                     html[data-bs-theme='dark'] .sticky-td-3 {
@@ -2712,6 +2864,13 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                         border-right: 1px solid var(--bs-excel-border) !important;
                     }
                     html[data-bs-theme='dark'] .sticky-td-3 {
+                        border-right: 2px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table tbody td.pinned-col.drag-fill-target {
+                        background-color: #1f2a3d !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table tbody td.pinned-col.pinned-col-last,
+                    html[data-bs-theme='dark'] .excel-table thead tr th.pinned-col.pinned-col-last {
                         border-right: 2px solid var(--bs-excel-border) !important;
                     }
                     html[data-bs-theme='dark'] .excel-table thead tr:nth-child(1) th.sticky-hdr-group-1 {
@@ -2727,6 +2886,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                     html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-3 {
                         border-right: 2px solid var(--bs-excel-border) !important;
                     }
+                    html[data-bs-theme='dark'] .excel-table tbody tr:hover td.pinned-col,
                     html[data-bs-theme='dark'] .excel-table tr:hover td.sticky-td-1,
                     html[data-bs-theme='dark'] .excel-table tr:hover td.sticky-td-2,
                     html[data-bs-theme='dark'] .excel-table tr:hover td.sticky-td-3 {
@@ -3020,12 +3180,15 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                             <Dropdown.Toggle
                                 variant={hiddenColumnCount > 0 ? 'primary' : 'outline-secondary'}
                                 size="sm"
-                                title={hiddenColumnCount > 0 ? `${hiddenColumnCount} column(s) hidden` : 'Show or hide columns'}
+                                title={[
+                                    hiddenColumnCount > 0 ? `${hiddenColumnCount} column(s) hidden` : '',
+                                    frozenColumnCount > 0 ? `${frozenColumnCount} column(s) frozen` : ''
+                                ].filter(Boolean).join(', ') || 'Show, hide or freeze columns'}
                             >
                                 <IconifyIcon icon="solar:eye-closed-broken" className="me-1" />
                                 Columns
                             </Dropdown.Toggle>
-                            <Dropdown.Menu style={{ minWidth: '260px', maxHeight: '420px', overflowY: 'auto' }}>
+                            <Dropdown.Menu style={{ minWidth: '280px', maxHeight: '420px', overflowY: 'auto' }}>
                                 <div className="d-flex justify-content-between align-items-center px-3 pb-2 border-bottom">
                                     <small className="text-muted fw-medium">
                                         Show columns{hiddenColumnCount > 0 ? ` (${hiddenColumnCount} hidden)` : ''}
@@ -3039,22 +3202,49 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                                         Show all
                                     </button>
                                 </div>
+                                <div className="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                                    <small className="text-muted fw-medium">
+                                        <IconifyIcon icon="solar:pin-broken" className="me-1" />
+                                        Freeze columns{frozenColumnCount > 0 ? ` (${frozenColumnCount} frozen)` : ''}
+                                    </small>
+                                    <button
+                                        type="button"
+                                        className="btn btn-link btn-sm p-0"
+                                        disabled={frozenColumns.length === 0}
+                                        onClick={() => updateFrozenColumns([])}
+                                    >
+                                        Unfreeze all
+                                    </button>
+                                </div>
                                 {columnPickerGroups.map((group, gIdx) => (
                                     <div key={`${group.label}-${gIdx}`} className="px-3 pt-2">
                                         <div className="text-uppercase text-muted fw-semibold mb-1" style={{ fontSize: '10px', letterSpacing: '0.05em' }}>
                                             {group.label}
                                         </div>
-                                        {group.columns.map((col) => (
-                                            <Form.Check
-                                                key={col.key}
-                                                type="checkbox"
-                                                id={`sheet-col-${col.key}`}
-                                                label={col.header}
-                                                checked={!hiddenColumns.includes(col.key)}
-                                                onChange={() => toggleColumn(col.key)}
-                                                className="mb-1 small"
-                                            />
-                                        ))}
+                                        {group.columns.map((col) => {
+                                            const isFrozen = frozenColumns.includes(col.key);
+                                            return (
+                                                <div key={col.key} className="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                                    <Form.Check
+                                                        type="checkbox"
+                                                        id={`sheet-col-${col.key}`}
+                                                        label={col.header}
+                                                        checked={!hiddenColumns.includes(col.key)}
+                                                        onChange={() => toggleColumn(col.key)}
+                                                        className="small mb-0"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        className={`btn btn-link btn-sm p-0 lh-1 flex-shrink-0 ${isFrozen ? 'text-primary' : 'text-muted'}`}
+                                                        onClick={() => toggleFreeze(col.key)}
+                                                        title={isFrozen ? 'Unfreeze column' : 'Freeze column'}
+                                                        aria-pressed={isFrozen}
+                                                    >
+                                                        <IconifyIcon icon={isFrozen ? 'solar:pin-bold' : 'solar:pin-broken'} width="14" height="14" />
+                                                    </button>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                 ))}
                             </Dropdown.Menu>
@@ -3187,12 +3377,19 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                                 <tr>
                                     {categoryHeaders.map((grp, idx) => {
                                         const stickyClass = grp.stickyClass || '';
+                                        const pinnedClass = grp.pinned
+                                            ? `pinned-col ${grp.pinned.isLast ? 'pinned-col-last' : ''}`
+                                            : '';
+                                        const pinnedStyle = grp.pinned
+                                            ? { left: grp.pinned.left, width: grp.pinned.width, minWidth: grp.pinned.width, maxWidth: grp.pinned.width }
+                                            : null;
                                         return (
                                             <th
                                                 key={`cat-${idx}`}
                                                 colSpan={grp.colSpan}
                                                 rowSpan={grp.rowSpan}
-                                                className={`hdr-${grp.category} ${stickyClass} text-center fw-bold ${grp.rowSpan === 2 ? 'row1-rowspan-header' : 'row1-colspan-header'} ${grp.colKey && !LOCKED_COLUMN_CATEGORIES.includes(grp.category) ? 'th-hideable' : ''}`}
+                                                className={`hdr-${grp.category} ${stickyClass} ${pinnedClass} text-center fw-bold ${grp.rowSpan === 2 ? 'row1-rowspan-header' : 'row1-colspan-header'} ${grp.colKey && !LOCKED_COLUMN_CATEGORIES.includes(grp.category) ? 'th-hideable' : ''}`}
+                                                title={grp.pinned ? grp.label : undefined}
                                                 style={{
                                                     borderBottom: grp.rowSpan === 2 ? '2px solid #dee2e6' : '1px solid rgba(0,0,0,0.1)',
                                                     borderRight: '1px solid #dee2e6',
@@ -3200,7 +3397,8 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                                                     textTransform: 'uppercase',
                                                     letterSpacing: '0.05em',
                                                     padding: grp.rowSpan === 2 ? '10px 12px' : '6px 4px',
-                                                    verticalAlign: 'middle'
+                                                    verticalAlign: 'middle',
+                                                    ...pinnedStyle
                                                 }}
                                             >
                                                 {grp.label}
@@ -3215,11 +3413,13 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                                         const stickyClass = idx === 0
                                             ? 'sticky-th-1'
                                             : (idx === 1 ? 'sticky-th-2' : (idx === 2 ? 'sticky-th-3' : ''));
+                                        const pinned = pinnedCellProps(col, col.minWidth ? { minWidth: col.minWidth } : undefined);
                                         return (
                                             <th
                                                 key={col.key}
-                                                className={`hdr-${col.category} ${stickyClass} ${LOCKED_COLUMN_CATEGORIES.includes(col.category) ? '' : 'th-hideable'}`}
-                                                style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                                className={`hdr-${col.category} ${stickyClass} ${pinned.className} ${LOCKED_COLUMN_CATEGORIES.includes(col.category) ? '' : 'th-hideable'}`}
+                                                style={pinned.style}
+                                                title={col.isPinned ? col.header : undefined}
                                             >
                                                 {col.header}
                                                 {renderHeaderControls(col.key, col.category)}
@@ -3244,13 +3444,14 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                                                     const stickyTdClass = colIdx === 0
                                                         ? 'sticky-td-1'
                                                         : (colIdx === 1 ? 'sticky-td-2' : (colIdx === 2 ? 'sticky-td-3' : ''));
+                                                    const pinned = pinnedCellProps(col, col.minWidth ? { minWidth: col.minWidth } : undefined);
 
                                                     if (col.isStatic || col.isStaticFor?.(r)) {
                                                         return (
                                                             <td
                                                                 key={col.key}
-                                                                className={`${col.alignClass || ''} ${stickyTdClass}`}
-                                                                style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                                                className={`${col.alignClass || ''} ${stickyTdClass} ${pinned.className}`}
+                                                                style={pinned.style}
                                                                 data-record-id={r.id}
                                                                 data-field={col.field}
                                                                 data-subkey={col.subkey || ''}
@@ -3309,6 +3510,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                                                     const cellClass = `
                                                             ${col.inputClass?.includes('center') ? 'excel-center-cell' : 'excel-num-cell'}
                                                             ${stickyTdClass}
+                                                            ${pinned.className}
                                                             position-relative
                                                             ${isSelected ? 'excel-cell-selected' : ''}
                                                             ${dragRange?.inRange ? 'drag-fill-target' : ''}
@@ -3328,7 +3530,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                                                         <td
                                                             key={col.key}
                                                             className={cellClass}
-                                                            style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                                            style={pinned.style}
                                                             title={cellTitle}
                                                             data-record-id={r.id}
                                                             data-field={col.field}
