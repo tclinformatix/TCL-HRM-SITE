@@ -69,6 +69,12 @@ export const MENU_ITEMS = [
         parentKey: 'dashboards',
       },
       {
+        key: 'production-analytics',
+        label: 'Production Analytics',
+        url: '/dashboards/production-analytics',
+        parentKey: 'dashboards',
+      },
+      {
         key: 'inventory-analytics',
         label: 'Inventory Analytics',
         url: '/dashboards/inventory-analytics',
@@ -1694,6 +1700,12 @@ export const MENU_ITEMS = [
         key: 'production-mrp',
         label: 'MRP',
         url: '/production-management/mrp',
+        parentKey: 'production-management',
+      },
+      {
+        key: 'production-reports',
+        label: 'Production Reports',
+        url: '/production-management/production-reports',
         parentKey: 'production-management',
       },
     ],

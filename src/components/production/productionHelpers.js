@@ -8,6 +8,21 @@ export const WORK_CENTER_KINDS = [
   { value: 'LABOUR_POOL', label: 'Labour pool' },
 ]
 
+/** Weekdays in the local week order (Saturday first); `value` is the backend's 0 = Monday … 6 = Sunday. */
+export const WEEKDAYS = [
+  { value: 5, label: 'Sat' }, { value: 6, label: 'Sun' }, { value: 0, label: 'Mon' }, { value: 1, label: 'Tue' },
+  { value: 2, label: 'Wed' }, { value: 3, label: 'Thu' }, { value: 4, label: 'Fri' },
+]
+
+export const DEFAULT_WORKING_DAYS = [0, 1, 2, 3, 5, 6]
+
+/** Tick or untick one weekday; the result is sorted like the backend stores it. */
+export const toggleWorkingDay = (days = [], day) =>
+  (days.includes(day) ? days.filter((d) => d !== day) : [...days, day]).sort((a, b) => a - b)
+
+/** Hours a work center has in a normal week. */
+export const weeklyHours = (hoursPerDay, days = []) => num(hoursPerDay) * days.length
+
 export const RATE_BASES = [
   { value: 'PER_HOUR', label: 'Per hour' },
   { value: 'PER_UNIT', label: 'Per unit of output' },

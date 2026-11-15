@@ -14,7 +14,7 @@ import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import WorkCenterModal from '@/components/production/WorkCenterModal'
 import RateModal from '@/components/production/RateModal'
 import { workCenterApi } from '@/components/production/productionApi'
-import { RATE_BASES, WORK_CENTER_KINDS, labelOf, money, rateTotal } from '@/components/production/productionHelpers'
+import { RATE_BASES, WORK_CENTER_KINDS, labelOf, money, rateTotal, weeklyHours } from '@/components/production/productionHelpers'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
@@ -107,6 +107,8 @@ const WorkCenterDetailPage = () => {
             <DetailsField label="Warehouse" value={doc.warehouse_name || '—'} xl={6} lg={6} />
             <DetailsField label="Capacity" value={doc.capacity_per_hour ? `${Number(doc.capacity_per_hour)} ${doc.capacity_uom_symbol || ''} / h` : '—'} xl={6} lg={6} />
             <DetailsField label="Hours per Day" value={Number(doc.hours_per_day)} xl={6} lg={6} />
+            <DetailsField label="Working Days" xl={6} lg={6}
+              value={`${doc.working_days_label || '—'} · ${weeklyHours(doc.hours_per_day, doc.working_days || [])} h / week`} />
             <DetailsField label="Status" value={<StatusBadge value={doc.is_active ? 'active' : 'inactive'} />} xl={6} lg={6} />
             {doc.remarks && <DetailsField label="Remarks" value={doc.remarks} xl={12} lg={12} />}
           </DetailsCard>

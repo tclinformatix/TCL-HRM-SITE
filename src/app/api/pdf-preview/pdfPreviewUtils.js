@@ -57,6 +57,7 @@ export const ALLOWED_PATH_PREFIXES = [
   '/api/project-management/reports/',
   '/api/procurement/reports/',
   '/api/sales/reports/',
+  '/api/production/reports/',
   // The accounting reports hub. No PATH_PREFIX_HOSTS entry is needed — accounting
   // lives on the ERP service, which is the fallback.
   '/api/accounting/reports/',

@@ -7,9 +7,9 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { Field, Section } from '@/components/sales/SalesDocumentModal'
 import { showToast } from '@/utils/toast'
 import { workCenterApi } from './productionApi'
-import { WORK_CENTER_KINDS } from './productionHelpers'
+import { DEFAULT_WORKING_DAYS, WEEKDAYS, WORK_CENTER_KINDS, toggleWorkingDay, weeklyHours } from './productionHelpers'
 
-const EMPTY = { name: '', kind: 'MACHINE', parent: '', warehouse: '', cost_center: '', capacity_per_hour: '', capacity_uom: '', hours_per_day: '8', is_active: true, remarks: '' }
+const EMPTY = { name: '', kind: 'MACHINE', parent: '', warehouse: '', cost_center: '', capacity_per_hour: '', capacity_uom: '', hours_per_day: '8', working_days: DEFAULT_WORKING_DAYS, is_active: true, remarks: '' }
 const opts = (rows, label) => (rows || []).map((r) => ({ value: String(r.id), label: label(r) }))
 
 /** Create / edit a work center (its rates are managed on the detail page). */
@@ -44,6 +44,7 @@ const WorkCenterModal = ({ show, onHide, companyId, workCenterId, onSaved }) => 
   const handleSubmit = async () => {
     if (!form.name.trim()) return showToast('Name the work center.', 'warning')
     if (!form.cost_center) return showToast('Choose the cost center its spend is booked to.', 'warning')
+    if (!form.working_days?.length) return showToast('Pick at least one working day.', 'warning')
     const payload = {
       ...form,
       company: companyId,
@@ -91,6 +92,16 @@ const WorkCenterModal = ({ show, onHide, companyId, workCenterId, onSaved }) => 
         <Field label="Capacity Unit" md={4}>{dd('capacity_uom', opts(lookups.uoms, (u) => `${u.name} (${u.symbol})`), 'Unit')}</Field>
         <Field label="Hours per Day" md={4}>
           <Form.Control size="sm" type="number" min="0" max="24" step="0.5" value={form.hours_per_day} onChange={(e) => set('hours_per_day', e.target.value)} />
+        </Field>
+        <Field label="Working Days" md={12}
+          hint={`Available hours = hours per day × these days — ${weeklyHours(form.hours_per_day, form.working_days || [])} h in a normal week. Used by the utilisation report.`}>
+          <div className="d-flex flex-wrap gap-3">
+            {WEEKDAYS.map((d) => (
+              <Form.Check key={d.value} inline type="checkbox" id={`wc-day-${d.value}`} label={d.label}
+                checked={(form.working_days || []).includes(d.value)}
+                onChange={() => set('working_days', toggleWorkingDay(form.working_days || [], d.value))} />
+            ))}
+          </div>
         </Field>
         <Field label="Remarks" md={9}><Form.Control size="sm" as="textarea" rows={2} value={form.remarks} onChange={(e) => set('remarks', e.target.value)} /></Field>
         <Field label="Status" md={3}>
