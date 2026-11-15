@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Row, Col, Form, Card, Spinner, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
@@ -44,6 +44,35 @@ const CreateSalaryAppraisalModal = ({
     const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
     const [salaryFetchError, setSalaryFetchError] = useState('');
 
+    // Initial label / option states so prefilled dropdowns show a label before their options load
+    const [initialDesignation, setInitialDesignation] = useState(null);
+    const [initialSalaryStructure, setInitialSalaryStructure] = useState(null);
+    const [initialLocation, setInitialLocation] = useState(null);
+    const [initialDepartment, setInitialDepartment] = useState(null);
+
+    // Employee whose current salary was requested last; older responses are ignored
+    const latestEmpRef = useRef('');
+
+    // Default the final placement fields to the employee's current placement (or clear them)
+    const applyPlacement = useCallback((placement) => {
+        const toOption = (obj, labelKey, fallback) =>
+            obj?.id ? { value: String(obj.id), label: obj[labelKey] || `${fallback} #${obj.id}` } : null;
+
+        const des = toOption(placement?.designation, 'title', 'Designation');
+        const sal = toOption(placement?.salary_structure, 'structure_name', 'Structure');
+        const loc = toOption(placement?.working_location, 'name', 'Location');
+        const dept = toOption(placement?.department, 'name', 'Department');
+
+        setFinalDesignation(des?.value || '');
+        setInitialDesignation(des);
+        setFinalSalaryStructure(sal?.value || '');
+        setInitialSalaryStructure(sal);
+        setFinalWorkingLocation(loc?.value || '');
+        setInitialLocation(loc);
+        setFinalDepartment(dept?.value || '');
+        setInitialDepartment(dept);
+    }, []);
+
     // Reset when modal opens/closes
     useEffect(() => {
         if (show) {
@@ -52,22 +81,23 @@ const CreateSalaryAppraisalModal = ({
             setSelectedEmployeeObj(null);
             setAppraisalType('increment');
             setFinalSalaryInput('');
-            setFinalDesignation('');
-            setFinalSalaryStructure('');
-            setFinalWorkingLocation('');
-            setFinalDepartment('');
+            latestEmpRef.current = '';
+            applyPlacement(null);
             setEffectiveFrom('');
             setEffectiveTo('');
             setExclude(false);
             setCurrentSalaryData(null);
             setSalaryFetchError('');
         }
-    }, [show, preselectedCompany, companies]);
+    }, [show, preselectedCompany, companies, applyPlacement]);
 
     // Fetch employee current salary when employee changes
     const fetchEmployeeCurrentSalary = useCallback(async (empId, compId) => {
+        latestEmpRef.current = empId || '';
         if (!empId) {
             setCurrentSalaryData(null);
+            setSalaryFetchError('');
+            applyPlacement(null);
             return;
         }
         setLoadingCurrentSalary(true);
@@ -77,19 +107,24 @@ const CreateSalaryAppraisalModal = ({
                 employee_id: empId,
                 company_id: compId,
             });
+            if (latestEmpRef.current !== empId) return;
             setCurrentSalaryData(data);
 
-            // Pre-populate placement if available in current salary
-            if (data?.salary_structure?.id && !finalSalaryStructure) {
-                setFinalSalaryStructure(String(data.salary_structure.id));
-            }
+            // Default the final placement to the employee's current one
+            applyPlacement({
+                ...data?.current_placement,
+                salary_structure: data?.current_placement?.salary_structure || data?.salary_structure,
+            });
         } catch (err) {
+            if (latestEmpRef.current !== empId) return;
             console.warn('[CreateSalaryAppraisalModal] Failed to fetch current salary:', err);
+            setCurrentSalaryData(null);
+            applyPlacement(null);
             setSalaryFetchError('Could not load current salary details for this employee.');
         } finally {
-            setLoadingCurrentSalary(false);
+            if (latestEmpRef.current === empId) setLoadingCurrentSalary(false);
         }
-    }, [finalSalaryStructure]);
+    }, [applyPlacement]);
 
     const handleEmployeeChange = (e, option) => {
         const newEmpId = e.target.value;
@@ -336,7 +371,12 @@ const CreateSalaryAppraisalModal = ({
                             onChange={(e) => {
                                 setSelectedCompany(e.target.value);
                                 setEmployeeId('');
+                                setSelectedEmployeeObj(null);
                                 setCurrentSalaryData(null);
+                                setSalaryFetchError('');
+                                setLoadingCurrentSalary(false);
+                                latestEmpRef.current = '';
+                                applyPlacement(null);
                             }}
                             disabled={submitting}
                             required
@@ -490,6 +530,7 @@ const CreateSalaryAppraisalModal = ({
                             required
                             fetchOptions={fetchDesignationOptions}
                             value={finalDesignation}
+                            initialOption={initialDesignation}
                             onChange={(e) => setFinalDesignation(e.target.value)}
                             placeholder="Select Designation..."
                             disabled={!selectedCompany || submitting}
@@ -503,6 +544,7 @@ const CreateSalaryAppraisalModal = ({
                             required
                             fetchOptions={fetchSalaryStructureOptions}
                             value={finalSalaryStructure}
+                            initialOption={initialSalaryStructure}
                             onChange={(e) => setFinalSalaryStructure(e.target.value)}
                             placeholder="Select Salary Structure..."
                             disabled={!selectedCompany || submitting}
@@ -516,6 +558,7 @@ const CreateSalaryAppraisalModal = ({
                             required
                             fetchOptions={fetchLocationOptions}
                             value={finalWorkingLocation}
+                            initialOption={initialLocation}
                             onChange={(e) => setFinalWorkingLocation(e.target.value)}
                             placeholder="Select Working Location..."
                             disabled={!selectedCompany || submitting}
@@ -529,6 +572,7 @@ const CreateSalaryAppraisalModal = ({
                             required
                             fetchOptions={fetchDepartmentOptions}
                             value={finalDepartment}
+                            initialOption={initialDepartment}
                             onChange={(e) => setFinalDepartment(e.target.value)}
                             placeholder="Select Department..."
                             disabled={!selectedCompany || submitting}
