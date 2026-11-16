@@ -14,6 +14,7 @@ import KpiTile from '@/components/ui/KpiTile'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
+import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField'
 import { ReasonModal } from '@/components/sales/DocumentParts'
 import NewReturnModal from '@/components/sales/NewReturnModal'
 import { deliveryApi, salesInvoiceApi } from '@/components/sales/salesApi'
@@ -333,6 +334,7 @@ const DeliveryDetailPage = () => {
           <DetailsCard title="Delivery">
             <DetailsField label="Customer" value={`${doc.customer_name} (${doc.customer_code})`} xl={4} lg={6} />
             <DetailsField label="Sales Order" value={doc.order_no} xl={4} lg={6} />
+            <IntercompanyLinkField summary={doc.intercompany} xl={4} lg={6} />
             <DetailsField label="Date" value={doc.delivery_date} xl={4} lg={4} />
             <DetailsField label="From Warehouse" value={doc.warehouse_name} xl={4} lg={4} />
             <DetailsField label="Site" value={doc.ship_to_label} xl={4} lg={4} />

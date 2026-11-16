@@ -14,6 +14,7 @@ import KpiTile from '@/components/ui/KpiTile'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
+import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import SalesOrderModal from '@/components/sales/SalesOrderModal'
 import OrderModal from '@/components/production/OrderModal'
@@ -318,6 +319,7 @@ const SalesOrderDetailPage = () => {
             <DetailsField label="Ship To" value={doc.ship_to_label} xl={4} lg={4} />
             <DetailsField label="Project" value={doc.project_name} xl={4} lg={4} />
             <DetailsField label="Quotation" value={doc.quotation_no} xl={4} lg={4} />
+            <IntercompanyLinkField summary={doc.intercompany} />
             {doc.blanket_order_no && <DetailsField label="Blanket Order" value={doc.blanket_order_no} xl={4} lg={4} />}
             {doc.valid_until && <DetailsField label="Call-offs Until" value={doc.valid_until} xl={4} lg={4} />}
             {doc.credit_release_reason && <DetailsField label="Credit Released" value={`${doc.credit_released_by_name || ''}: ${doc.credit_release_reason}`} xl={12} lg={12} />}

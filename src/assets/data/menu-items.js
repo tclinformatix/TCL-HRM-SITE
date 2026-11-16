@@ -1636,6 +1636,12 @@ export const MENU_ITEMS = [
         parentKey: 'sales-management',
       },
       {
+        key: 'intercompany',
+        label: 'Inter-company',
+        url: '/sales-management/intercompany',
+        parentKey: 'sales-management',
+      },
+      {
         key: 'sales-reports',
         label: 'Sales Reports',
         url: '/sales-management/sales-reports',

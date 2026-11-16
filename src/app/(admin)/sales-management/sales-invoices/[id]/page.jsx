@@ -14,6 +14,7 @@ import KpiTile from '@/components/ui/KpiTile'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
+import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField'
 import DirectInvoiceModal from '@/components/sales/DirectInvoiceModal'
 import NewReturnModal from '@/components/sales/NewReturnModal'
 import { CreditFromInvoiceModal, NoteModal } from '@/components/sales/NoteModals'
@@ -233,6 +234,7 @@ const SalesInvoiceDetailPage = () => {
             <DetailsField label="Due" value={doc.due_date} xl={4} lg={4} />
             <DetailsField label="Payment Term" value={doc.payment_term_name} xl={4} lg={4} />
             <DetailsField label="Sales Order" value={doc.order_no} xl={4} lg={4} />
+            <IntercompanyLinkField summary={doc.intercompany} />
             <DetailsField label="Ship To" value={doc.ship_to_label} xl={4} lg={4} />
             <DetailsField label="Salesperson" value={doc.salesperson_name} xl={4} lg={4} />
             <DetailsField label="Mushak-6.3 Serial" value={doc.vat_challan_no || doc.invoice_no} xl={4} lg={4} />
