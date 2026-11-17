@@ -16,14 +16,20 @@ const OTHER_SIDE = {
   sales_order: { label: 'Inter-company Sales Order', path: (id) => `/sales-management/sales-orders/${id}` },
   grn: { label: 'Buyer Goods Receipt', path: (id) => `/inventory-management/manage-meterials-received/${id}` },
   vendor_bill: { label: 'Buyer Vendor Bill', path: (id) => `/procurement-management/vendor-bill/${id}` },
+  debit_note: { label: 'Buyer Debit Note', path: (id) => `/inventory-management/debit-note/${id}` },
+  sales_return: { label: 'Seller Sales Return', path: (id) => `/sales-management/sales-returns/${id}` },
+  credit_note: { label: 'Seller Credit Note', path: (id) => `/sales-management/credit-notes/${id}` },
 }
+
+/** Other-side kinds that live in the selling company. */
+const SELLER_KINDS = ['sales_order', 'sales_return', 'credit_note']
 
 /** {label, href, number, company} for the other-side document, or null when there is none. */
 export const otherSide = (summary) => {
   if (!summary?.kind) return null
   const side = OTHER_SIDE[summary.kind]
   if (!side) return null
-  const company = summary.kind === 'sales_order' ? summary.seller : summary.buyer
+  const company = SELLER_KINDS.includes(summary.kind) ? summary.seller : summary.buyer
   return {
     label: side.label,
     href: summary.id ? side.path(summary.id) : null,
@@ -56,7 +62,8 @@ export const missingRelationFields = (form) => [
 
 /**
  * One row per seller document in the flow, for the relation's Documents tab:
- * order → PO, each delivery → GRN, each invoice → bill.
+ * order → PO, each delivery → GRN, each invoice → bill, and each buyer debit note → the seller's
+ * return / credit note (the seller document is the credit note once there is one).
  */
 export const flowRows = (orderLinks = []) => orderLinks.flatMap((link) => [
   {
@@ -95,4 +102,20 @@ buyer_status: i.bill_status,
     status: i.status,
 message: i.message,
   })),
+  ...(link.returns || []).map((r) => {
+    const note = Boolean(r.credit_note)
+    const sellerId = note ? r.credit_note : r.sales_return
+    return {
+      key: `r-${r.id}`,
+      step: r.reason_type === 'PRICE_ADJUSTMENT' ? 'Price claim' : 'Return',
+      seller_no: (note ? r.note_no : r.return_no) || '—',
+      seller_status: note ? r.note_status : r.return_status,
+      seller_href: sellerId ? (note ? `/sales-management/credit-notes/${sellerId}` : `/sales-management/sales-returns/${sellerId}`) : null,
+      buyer_no: r.debit_note_no,
+      buyer_status: r.debit_note_status,
+      buyer_href: `/inventory-management/debit-note/${r.debit_note}`,
+      status: r.status,
+      message: r.message,
+    }
+  }),
 ])

@@ -235,7 +235,7 @@ const RelationDetailPage = () => {
         <Col sm={6} xl={3}><KpiTile label="Awaiting Buyer Receipt" value={counts.awaiting} icon="solar:hourglass-broken" variant="warning"
           sub="Invoices whose buyer GRN is not approved yet" /></Col>
         <Col sm={6} xl={3}><KpiTile label="Needs Attention" value={counts.exceptions} icon="solar:danger-triangle-broken"
-          variant={counts.exceptions ? 'danger' : 'secondary'} sub="Seller reversed after the buyer approved" /></Col>
+          variant={counts.exceptions ? 'danger' : 'secondary'} sub="A mirrored step the other company must fix" /></Col>
       </Row>
 
       <Row className="gy-3">

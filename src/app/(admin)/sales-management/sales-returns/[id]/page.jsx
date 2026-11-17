@@ -14,6 +14,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import { ReasonModal } from '@/components/sales/DocumentParts'
 import { salesReturnApi } from '@/components/sales/salesApi'
+import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField'
 import { NOTE_STATUSES, RETURN_STATUSES, labelOf, money } from '@/components/sales/salesHelpers'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
@@ -130,6 +131,7 @@ const SalesReturnDetailPage = () => {
             <DetailsField label="Return Date" value={doc.return_date} xl={4} lg={4} />
             <DetailsField label="Warehouse" value={doc.warehouse_name} xl={4} lg={4} />
             <DetailsField label="Received By" value={doc.received_by_name ? `${doc.received_by_name} · ${new Date(doc.received_at).toLocaleString()}` : '—'} xl={4} lg={4} />
+            <IntercompanyLinkField summary={doc.intercompany} xl={4} lg={4} />
             {[['Reason', doc.reason], ['Notes', doc.notes], ['Reversal Reason', doc.reverse_reason], ['Cancel Reason', doc.cancel_reason]]
               .filter(([, v]) => v).map(([label, v]) => <DetailsField key={label} label={label} value={v} xl={12} lg={12} />)}
           </DetailsCard>

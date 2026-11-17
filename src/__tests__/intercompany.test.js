@@ -87,6 +87,67 @@ is_active: false
     expect(flowRows()).toEqual([])
   })
 
+  it('adds the return leg: buyer debit note → seller return, then its credit note', () => {
+    const returns = [
+      {
+ id: 'R1',
+reason_type: 'RETURN',
+debit_note: 'DN1',
+debit_note_no: 'BUY-DN-1',
+debit_note_status: 'POSTED',
+        sales_return: 'SR1',
+return_no: 'SEL-SR-1',
+return_status: 'DRAFT',
+credit_note: null,
+note_no: '',
+        status: 'MIRRORED',
+message: '' 
+},
+      {
+ id: 'R2',
+reason_type: 'RETURN',
+debit_note: 'DN2',
+debit_note_no: 'BUY-DN-2',
+debit_note_status: 'POSTED',
+        sales_return: 'SR2',
+return_no: 'SEL-SR-2',
+return_status: 'RECEIVED',
+credit_note: 'CN2',
+note_no: 'SEL-CN-2',
+        note_status: 'POSTED',
+status: 'CREDITED',
+message: '' 
+},
+      {
+ id: 'R3',
+reason_type: 'PRICE_ADJUSTMENT',
+debit_note: 'DN3',
+debit_note_no: 'BUY-DN-3',
+debit_note_status: 'POSTED',
+        sales_return: null,
+return_no: '',
+credit_note: null,
+note_no: '',
+status: 'EXCEPTION',
+message: 'Not mirrored' 
+},
+    ]
+    const rows = flowRows([{ ...LINK, returns }]).filter((r) => r.key.startsWith('r-'))
+    expect(rows.map((r) => r.step)).toEqual(['Return', 'Return', 'Price claim'])
+    expect(rows[0].seller_href).toBe('/sales-management/sales-returns/SR1')
+    expect(rows[0].buyer_href).toBe('/inventory-management/debit-note/DN1')
+    expect([rows[1].seller_no, rows[1].seller_status]).toEqual(['SEL-CN-2', 'POSTED'])
+    expect(rows[1].seller_href).toBe('/sales-management/credit-notes/CN2')
+    expect([rows[2].seller_no, rows[2].seller_href, rows[2].status]).toEqual(['—', null, 'EXCEPTION'])
+  })
+
+  it('names the company that holds each return-leg document', () => {
+    const base = { seller: 'S', buyer: 'B', id: 'X', number: 'N' }
+    expect(otherSide({ ...base, kind: 'debit_note' })).toMatchObject({ company: 'B', href: '/inventory-management/debit-note/X' })
+    expect(otherSide({ ...base, kind: 'sales_return' })).toMatchObject({ company: 'S', label: 'Seller Sales Return' })
+    expect(otherSide({ ...base, kind: 'credit_note' }).href).toBe('/sales-management/credit-notes/X')
+  })
+
   it('has a sales menu entry keyed intercompany', () => {
     const sales = MENU_ITEMS.find((m) => m.key === 'sales-management')
     expect(sales.children.find((c) => c.key === 'intercompany').url).toBe('/sales-management/intercompany')

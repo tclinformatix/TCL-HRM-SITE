@@ -18,6 +18,7 @@ import { showToast } from '@/utils/toast'
 import { DocumentLinesTable, ReasonModal } from './DocumentParts'
 import { NoteModal } from './NoteModals'
 import { SalesTotals } from './SalesLinesEditor'
+import IntercompanyLinkField from './IntercompanyLinkField'
 import { creditNoteApi, debitNoteApi } from './salesApi'
 import { CREDIT_NOTE_REASONS, DEBIT_NOTE_REASONS, NOTE_STATUSES, labelOf, money } from './salesHelpers'
 
@@ -167,6 +168,7 @@ const NoteDetail = ({ kind }) => {
               <a href="#" onClick={(e) => { e.preventDefault(); goTo(`/sales-management/sales-returns/${doc.sales_return}`) }} className="font-monospace">{doc.return_no}</a>
             )} xl={4} lg={4} />}
             <DetailsField label="Reference" value={doc.customer_reference} xl={4} lg={4} />
+            <IntercompanyLinkField summary={doc.intercompany} xl={4} lg={4} />
             {[['Notes', doc.notes], ['Reversal Reason', doc.reverse_reason], ['Cancel Reason', doc.cancel_reason]]
               .filter(([, v]) => v).map(([label, v]) => <DetailsField key={label} label={label} value={v} xl={12} lg={12} />)}
           </DetailsCard>

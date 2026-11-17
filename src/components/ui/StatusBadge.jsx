@@ -102,6 +102,7 @@ const STATUS_VARIANTS = {
   achieved: 'success',
   awarded: 'success',
   billed: 'success',
+  credited: 'success',
   mirrored: 'info',
   posted: 'success',
   issued: 'success',
