@@ -8,6 +8,7 @@ import BarList from '@/components/dashboard/BarList'
 import { fmtAmount, fmtCompact, fmtInt, useChartHeight, useLastGood } from '@/components/dashboard/dashboardHelpers'
 import useDashboardQuery, { invalidateDashboard } from '@/hooks/useDashboardQuery'
 import BlockingCard from '../BlockingCard'
+import ModuleApprovalsBand from '../ModuleApprovalsBand'
 import WidgetBoundary from '../WidgetBoundary'
 import WidgetExports from '../WidgetExports'
 import useErpScope from '../useErpScope'
@@ -65,7 +66,7 @@ const BandHeader = ({ title, sub, widget, exportFilters }) => (
   </div>
 )
 
-const SalesTab = ({ tab, filters, queryParams }) => {
+const SalesTab = ({ tab, filters, queryParams, approvals }) => {
   const widgets = useWidgetMap(tab)
   const erp = useErpScope()
   const { filters: erpFilters, unmapped } = useMemo(() => erp.translate(filters), [erp, filters])
@@ -172,6 +173,8 @@ const SalesTab = ({ tab, filters, queryParams }) => {
           </Row>
         </WidgetBoundary>
       )}
+
+      <ModuleApprovalsBand approvals={approvals} filters={filters} module="Sales" title="Sales approvals" />
 
       <Row className="g-3 mb-3">
         {widgets['sales.series'] && (

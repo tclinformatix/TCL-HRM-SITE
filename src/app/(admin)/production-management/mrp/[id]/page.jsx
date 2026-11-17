@@ -31,7 +31,7 @@ const MrpRunPage = () => {
   const { id } = useParams()
   const router = useRouter()
   const company = useSearchParams().get('company') || ''
-  const { loading: permissionsLoading, can } = useModulePermissions('production-mrp', ['view', 'create', 'update'])
+  const { loading: permissionsLoading, can } = useModulePermissions('production-mrp', ['view', 'create', 'update', 'audit-view'])
   const { can: canRequisition } = useModulePermissions('requisition-list', ['create'])
   const [doc, setDoc] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -104,12 +104,15 @@ const MrpRunPage = () => {
       <PageTitle title="MRP Run" subName="Production Management" />
       <DetailsPageHeader
         record={{ id: doc.id, status: doc.status, status_display: labelOf(MRP_RUN_STATUSES, doc.status) }}
-        can={{ update: can.update }}
+        can={{ update: can.update, auditView: can.auditView }}
         modelName="MRP Run"
         title={<span className="font-monospace">{doc.run_no}</span>}
         subTitle={`Run ${doc.as_of}${doc.horizon_date ? ` · horizon ${doc.horizon_date}` : ''} · ${doc.warehouse_name || 'whole company'}${doc.include_reorder_level ? ' · tops up to minimum stock' : ''}`}
         onBack={() => router.push(`/production-management/mrp?company=${companyParam}`)}
-        actions={[]}
+        actions={['history']}
+        canHistory={can.auditView}
+        historyFetchData={() => mrpApi.history(doc.id)}
+        historyModelName={`MRP Run: ${doc.run_no}`}
         showDelete={false}
         extraActions={
           <>

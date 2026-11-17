@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Alert, Col, Form, Row, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import AppModal from '@/components/ui/AppModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { Field } from '@/components/sales/SalesDocumentModal'
@@ -102,12 +104,15 @@ const LogModal = ({ row, onHide, onLogged }) => {
 }
 
 /** Customers with overdue items, the reminder last sent and the level the next one should be. */
-const DunningTab = ({ company, asOf, canLog }) => {
+const DunningTab = ({ company, asOf, canLog, canHistory, canModelHistory }) => {
   const [data, setData] = useState(null)
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(false)
   const [logFor, setLogFor] = useState(null)
   const [letterId, setLetterId] = useState(null)
+  const [historyRow, setHistoryRow] = useState(null)
+  const [showAll, setShowAll] = useState(false)
+  const fetchHistory = useCallback(() => receivablesApi.history(historyRow?.id), [historyRow])
 
   const load = useCallback(async () => {
     if (!company) return
@@ -147,19 +152,30 @@ const DunningTab = ({ company, asOf, canLog }) => {
           ))}</tbody>
         </Table>
       )}
-      <div className="fw-semibold fs-13 mb-2">Reminders sent</div>
+      <div className="d-flex align-items-center mb-2">
+        <div className="fw-semibold fs-13">Reminders sent</div>
+        {canModelHistory && (
+          <AppButton size="sm" variant="soft-secondary" icon="solar:history-broken" className="ms-auto" onClick={() => setShowAll(true)}>
+            All Reminders History</AppButton>)}
+      </div>
       {history.length === 0 ? <div className="text-muted fs-13">None yet.</div> : (
         <Table bordered size="sm" className="fs-13 mb-0">
           <thead className="table-light"><tr><th>Date</th><th>Customer</th><th>Level</th><th className="text-end">Overdue Then</th><th>Sent By</th><th /></tr></thead>
           <tbody>{history.map((h) => (
             <tr key={h.id}><td>{h.reminder_date}</td><td>{h.customer_name}</td><td>{h.level_display}</td>
               <td className="text-end font-monospace">{money(h.overdue_amount)}</td><td>{h.created_by || '—'}</td>
-              <td className="text-end"><AppButton size="sm" variant="link" className="p-0" onClick={() => setLetterId(h.id)}>Letter</AppButton></td></tr>
+              <td className="text-end text-nowrap">
+                {canHistory && <AppButton size="sm" variant="link" className="text-secondary p-0 me-2" onClick={() => setHistoryRow(h)}>History</AppButton>}
+                <AppButton size="sm" variant="link" className="p-0" onClick={() => setLetterId(h.id)}>Letter</AppButton>
+              </td></tr>
           ))}</tbody>
         </Table>
       )}
       <LogModal row={logFor} onHide={() => setLogFor(null)} onLogged={(log) => { setLogFor(null); setLetterId(log?.id); load() }} />
       <LetterModal logId={letterId} onHide={() => setLetterId(null)} />
+      <RecordHistoryModal show={Boolean(historyRow)} onHide={() => setHistoryRow(null)} fetchData={fetchHistory}
+        modelName={`Reminder: ${historyRow?.customer_name || ''} ${historyRow?.reminder_date || ''}`} />
+      <HistoryViewModal show={showAll} onHide={() => setShowAll(false)} fetchData={receivablesApi.modelHistory} />
     </>
   )
 }

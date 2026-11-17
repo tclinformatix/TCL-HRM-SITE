@@ -23,7 +23,7 @@ import { showToast } from '@/utils/toast'
 const RevenuePage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const { loading: permissionsLoading, can } = useModulePermissions('revenue', ['view', 'approve', 'reverse'])
+  const { loading: permissionsLoading, can } = useModulePermissions('revenue', ['view', 'approve', 'reverse', 'audit-view', 'audit-view-model'])
   const [companies, setCompanies] = useState([])
   const [lookups, setLookups] = useState({ sources: [], deferred_ready: false, accrual_ready: false })
   const get = (key, fallback = '') => searchParams.get(key) || fallback

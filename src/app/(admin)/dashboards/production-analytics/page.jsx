@@ -17,7 +17,9 @@ const ProductionAnalyticsPage = () => (
   <PageAccessGuard featureName="production-analytics" requiredAction="view">
     {/* `useSearchParams` needs a Suspense boundary to stay statically routable. */}
     <Suspense fallback={<LoadingComponent message="Loading production analytics…" />}>
-      <DashboardShell renderTab={renderTab} lockedTab="production" title="Production Analytics" />
+      {/* Approvals render in the tab, filtered to this module, not as chrome above it. */}
+      <DashboardShell renderTab={renderTab} lockedTab="production" title="Production Analytics"
+                      approvalsPlacement="tab" />
     </Suspense>
   </PageAccessGuard>
 )

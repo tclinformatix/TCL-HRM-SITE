@@ -71,6 +71,8 @@ export const collectionsApi = {
   allocate: (data) => erpPost('sales/collections/allocate/', data),
   autoMatch: (customer, apply) => erpPost('sales/collections/auto-match/', { customer, apply }),
   unallocate: (id, reason) => erpPost(`sales/collections/${id}/unallocate/`, { reason }),
+  history: (id) => erpGet(`sales/collections/${id}/get-history/`),
+  modelHistory: () => erpGet('sales/collections/get-model-history/'),
 }
 
 export const certificateApi = {
@@ -103,6 +105,8 @@ export const receivablesApi = {
   dunningHistory: (query) => erpPage('sales/receivables/dunning-history/', query),
   logReminder: (data) => erpPost('sales/receivables/dunning/log/', data),
   letter: (id) => erpGet(`sales/receivables/dunning/${id}/letter/`),
+  history: (id) => erpGet(`sales/receivables/dunning/${id}/get-history/`),
+  modelHistory: () => erpGet('sales/receivables/get-model-history/'),
 }
 
 export const revenueApi = {
@@ -131,6 +135,8 @@ group_by: data?.group_by,
   preview: (params) => erpGet('sales/revenue/runs/preview/', params),
   postRun: (data) => erpPost('sales/revenue/runs/post/', data),
   reverseRun: (id, reason) => erpPost(`sales/revenue/runs/${id}/reverse/`, { reason }),
+  runHistory: (id) => erpGet(`sales/revenue/runs/${id}/get-history/`),
+  modelHistory: () => erpGet('sales/revenue/get-model-history/'),
   invoiceMargin: (invoice) => erpGet('sales/revenue/invoice-margin/', { invoice }),
   profitCenters: (params) => erpGet('sales/revenue/profit-centers/', params),
 }

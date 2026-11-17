@@ -17,7 +17,9 @@ const SalesAnalyticsPage = () => (
   <PageAccessGuard featureName="sales-analytics" requiredAction="view">
     {/* `useSearchParams` needs a Suspense boundary to stay statically routable. */}
     <Suspense fallback={<LoadingComponent message="Loading order-to-cash analytics…" />}>
-      <DashboardShell renderTab={renderTab} lockedTab="sales" title="Sales Analytics" />
+      {/* Approvals render in the tab, filtered to this module, not as chrome above it. */}
+      <DashboardShell renderTab={renderTab} lockedTab="sales" title="Sales Analytics"
+                      approvalsPlacement="tab" />
     </Suspense>
   </PageAccessGuard>
 )

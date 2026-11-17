@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Col, Form, Row, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import AppModal from '@/components/ui/AppModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import StatusBadge from '@/components/ui/StatusBadge'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -115,6 +117,9 @@ const RunsTab = ({ company, can, ready }) => {
   const [creating, setCreating] = useState(false)
   const [viewing, setViewing] = useState(null)
   const [reversing, setReversing] = useState(null)
+  const [historyRow, setHistoryRow] = useState(null)
+  const [showAll, setShowAll] = useState(false)
+  const fetchHistory = useCallback(() => revenueApi.runHistory(historyRow?.id), [historyRow])
   const list = useServerList(revenueApi.runs, {
     params: { company },
 enabled: Boolean(company),
@@ -138,19 +143,23 @@ render: (v, r) => (v ? <><span className="font-monospace">{v}</span>
   ], [])
   const actions = useMemo(() => [
     { key: 'view', label: 'View', visible: () => true, onClick: (row) => setViewing(row.id) },
+    { key: 'history', label: 'History', visible: () => can.auditView, onClick: (row) => setHistoryRow(row) },
     {
  key: 'reverse',
 label: 'Reverse',
 visible: (row) => row.status === 'POSTED' && row.run_type !== 'ACCRUAL_REVERSAL' && can.reverse,
       onClick: (row) => setReversing(row) 
 },
-  ], [can.reverse])
+  ], [can.reverse, can.auditView])
 
   return (
     <>
-      {can.approve && (
-        <div className="d-flex justify-content-end mb-2">
-          <AppButton size="sm" variant="soft-success" icon="solar:add-circle-broken" onClick={() => setCreating(true)} disabled={!company}>New Run</AppButton>
+      {(can.approve || can.auditViewModel) && (
+        <div className="d-flex justify-content-end gap-2 mb-2">
+          {can.auditViewModel && (
+            <AppButton size="sm" variant="soft-secondary" icon="solar:history-broken" onClick={() => setShowAll(true)}>All Runs History</AppButton>)}
+          {can.approve && (
+            <AppButton size="sm" variant="soft-success" icon="solar:add-circle-broken" onClick={() => setCreating(true)} disabled={!company}>New Run</AppButton>)}
         </div>
       )}
       <SmartTableSection title="Revenue Runs" titleIcon="solar:calendar-mark-broken" data={list.rows} columns={columns} actions={actions}
@@ -159,6 +168,9 @@ visible: (row) => row.status === 'POSTED' && row.run_type !== 'ACCRUAL_REVERSAL'
       <NewRunModal show={creating} onHide={() => setCreating(false)} company={company} ready={ready}
         onPosted={() => { setCreating(false); list.reload() }} />
       <RunDetailModal runId={viewing} onHide={() => setViewing(null)} />
+      <RecordHistoryModal show={Boolean(historyRow)} onHide={() => setHistoryRow(null)} fetchData={fetchHistory}
+        modelName={`Revenue Run: ${historyRow?.run_no || ''}`} />
+      <HistoryViewModal show={showAll} onHide={() => setShowAll(false)} fetchData={revenueApi.modelHistory} />
       <ReasonModal show={Boolean(reversing)} onHide={() => setReversing(null)} title="Reverse Revenue Run" submitLabel="Reverse" variant="danger"
         message={reversing?.run_type === 'ACCRUAL' ? 'The accrual voucher and its next-day reversal are both undone.'
           : 'The release voucher is undone and its months can be released again.'}

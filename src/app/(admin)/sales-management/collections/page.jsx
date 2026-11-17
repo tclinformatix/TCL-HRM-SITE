@@ -9,6 +9,8 @@ import LoadingComponent from '@/components/ui/LoadingComponent'
 import StatusBadge from '@/components/ui/StatusBadge'
 import AppButton from '@/components/ui/AppButton'
 import AppModal from '@/components/ui/AppModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import CardTabs from '@/components/ui/CardTabs'
 import KpiTile from '@/components/ui/KpiTile'
 import FilterContainer from '@/components/ui/FilterContainer'
@@ -120,7 +122,7 @@ const AutoMatchModal = ({ show, onHide, customer, onDone }) => {
 const EMPTY_CERT = { certificate_type: 'VDS', certificate_no: '', certificate_date: '', amount: '', tax_code: '', notes: '' }
 
 /** A VDS / AIT certificate from the customer and the invoices it settles. */
-const CertificateModal = ({ show, onHide, company, customer, items, onDone }) => {
+const CertificateModal = ({ show, onHide, company, customer, items, onDone, canPost }) => {
   const [form, setForm] = useState(EMPTY_CERT)
   const [split, setSplit] = useState({})
   const [codes, setCodes] = useState([])
@@ -151,9 +153,10 @@ const CertificateModal = ({ show, onHide, company, customer, items, onDone }) =>
     }
   }
   return (
-    <AppModal show={show} onHide={onHide} title="Withholding Certificate" size="lg" onSubmit={() => save(true)} submitLabel="Save & Post"
-      submitting={busy} submitDisabled={!balanced || !form.certificate_no}
-      extraFooterContent={<AppButton variant="soft-secondary" size="sm" disabled={busy || !form.certificate_no || !(Number(form.amount) > 0)} onClick={() => save(false)}>Save Draft</AppButton>}>
+    <AppModal show={show} onHide={onHide} title="Withholding Certificate" size="lg" onSubmit={() => save(canPost)}
+      submitLabel={canPost ? 'Save & Post' : 'Save Draft'}
+      submitting={busy} submitDisabled={canPost ? !balanced || !form.certificate_no : !form.certificate_no || !(Number(form.amount) > 0)}
+      extraFooterContent={canPost && <AppButton variant="soft-secondary" size="sm" disabled={busy || !form.certificate_no || !(Number(form.amount) > 0)} onClick={() => save(false)}>Save Draft</AppButton>}>
       <Row className="g-2 mb-3">
         <Col md={4}>
           <Form.Label className="fs-12 fw-semibold">Type</Form.Label>
@@ -235,8 +238,12 @@ const CollectionsPage = () => {
   const patchUrl = useUrlFilter()
   const company = searchParams.get('company') || ''
   const customer = searchParams.get('customer') || ''
-  const { loading: permissionsLoading, can } = useModulePermissions('collections', ['view', 'allocate', 'certificate'])
-  const { can: canWriteOff } = useModulePermissions('write-offs', ['view', 'create', 'approve', 'reverse', 'cancel'])
+  const { loading: permissionsLoading, can } = useModulePermissions('collections', [
+    'view', 'allocate', 'certificate', 'post-certificate', 'reverse-certificate', 'cancel-certificate',
+    'audit-view', 'audit-view-model'])
+  const { can: canWriteOff } = useModulePermissions('write-offs', ['view', 'create', 'approve', 'reverse', 'cancel', 'audit-view'])
+  const [recordHistory, setRecordHistory] = useState(null)
+  const [modelHistory, setModelHistory] = useState(null)
   const [writeOffs, setWriteOffs] = useState([])
   const [writeOffFor, setWriteOffFor] = useState(null)
   const [reverseWriteOff, setReverseWriteOff] = useState(null)
@@ -375,6 +382,14 @@ const CollectionsPage = () => {
                   </tbody>
                 </Table>
               ))}
+              {['settlements', 'certificates'].includes(tab) && can.auditViewModel && (
+                <div className="d-flex justify-content-end mb-2">
+                  <AppButton size="sm" variant="soft-secondary" icon="solar:history-broken"
+                    onClick={() => setModelHistory(() => (tab === 'settlements' ? collectionsApi.modelHistory : certificateApi.modelHistory))}>
+                    {tab === 'settlements' ? 'All Allocations History' : 'All Certificates History'}
+                  </AppButton>
+                </div>
+              )}
               {tab === 'settlements' && (state.settlements.length === 0 ? <div className="text-muted fs-13">No settlements yet.</div> : (
                 <Table bordered size="sm" className="fs-13 mb-0">
                   <thead className="table-light"><tr><th>Date</th><th>Item</th><th>From</th><th>Reference</th><th className="text-end">Amount</th><th className="text-end">FX</th><th>Status</th><th /></tr></thead>
@@ -383,8 +398,12 @@ const CollectionsPage = () => {
                       <td>{s.date}</td><td className="font-monospace">{s.target}</td><td>{s.source_display}</td><td className="font-monospace">{s.reference}</td>
                       <td className="text-end font-monospace">{money(s.amount)}</td><td className="text-end font-monospace">{Number(s.fx_difference) ? money(s.fx_difference) : '—'}</td>
                       <td>{s.status === 'ACTIVE' ? 'Active' : 'Undone'}</td>
-                      <td className="text-end">{s.can_unallocate && can.allocate && (
-                        <AppButton size="sm" variant="link" className="text-danger p-0" onClick={() => setUndo(s)}>Unallocate</AppButton>)}</td>
+                      <td className="text-end text-nowrap">
+                        {can.auditView && (
+                          <AppButton size="sm" variant="link" className="text-secondary p-0 me-2" onClick={() => setRecordHistory({ name: `Allocation: ${s.reference} → ${s.target}`, fetch: () => collectionsApi.history(s.id) })}>History</AppButton>)}
+                        {s.can_unallocate && can.allocate && (
+                          <AppButton size="sm" variant="link" className="text-danger p-0" onClick={() => setUndo(s)}>Unallocate</AppButton>)}
+                      </td>
                     </tr>
                   ))}</tbody>
                 </Table>
@@ -397,12 +416,18 @@ const CollectionsPage = () => {
                       <td className="font-monospace">{c.document_no}</td><td>{c.certificate_type}</td><td>{c.certificate_no}</td><td>{c.certificate_date}</td>
                       <td className="text-end font-monospace">{money(c.amount)}</td><td className="font-monospace">{c.voucher_no || '—'}</td>
                       <td><StatusBadge value={c.status} status_display={labelOf(CERTIFICATE_STATUSES, c.status)} /></td>
-                      <td className="text-end">
-                        {c.status === 'DRAFT' && can.certificate && (
+                      <td className="text-end text-nowrap">
+                        {can.auditView && (
+                          <AppButton size="sm" variant="link" className="text-secondary p-0 me-2" onClick={() => setRecordHistory({ name: `Certificate: ${c.document_no}`, fetch: () => certificateApi.history(c.id) })}>History</AppButton>)}
+                        {c.status === 'DRAFT' && can.cancelCertificate && (
+                          <AppButton size="sm" variant="link" className="text-danger p-0 me-2" onClick={async () => {
+                            try { await certificateApi.action(c.id, 'cancel'); showToast('Certificate cancelled', 'success'); load() } catch (err) { showToast(err.message, 'danger') }
+                          }}>Cancel</AppButton>)}
+                        {c.status === 'DRAFT' && can.postCertificate && (
                           <AppButton size="sm" variant="link" className="p-0" onClick={async () => {
                             try { await certificateApi.post(c.id); showToast('Certificate posted', 'success'); load() } catch (err) { showToast(err.message, 'danger') }
                           }}>Post</AppButton>)}
-                        {c.status === 'POSTED' && can.certificate && (
+                        {c.status === 'POSTED' && can.reverseCertificate && (
                           <AppButton size="sm" variant="link" className="text-danger p-0" onClick={() => setReverseCert(c)}>Reverse</AppButton>)}
                       </td>
                     </tr>
@@ -419,6 +444,8 @@ const CollectionsPage = () => {
                       <td className="font-monospace">{w.voucher_no || '—'}</td>
                       <td><StatusBadge value={w.status} status_display={labelOf(WRITE_OFF_STATUSES, w.status)} /></td>
                       <td className="text-end text-nowrap">
+                        {canWriteOff.auditView && (
+                          <AppButton size="sm" variant="link" className="text-secondary p-0 me-2" onClick={() => setRecordHistory({ name: `Write-off: ${w.document_no}`, fetch: () => writeOffApi.history(w.id) })}>History</AppButton>)}
                         {w.status === 'DRAFT' && canWriteOff.cancel && (
                           <AppButton size="sm" variant="link" className="text-danger p-0 me-2" onClick={() => writeOffAction(w, 'cancel')}>Cancel</AppButton>)}
                         {w.status === 'DRAFT' && canWriteOff.approve && w.created_by_id !== me && (
@@ -439,6 +466,7 @@ const CollectionsPage = () => {
         initialItem={allocateFor} onDone={(data) => { setAllocateFor(null); refreshWith(data) }} />
       <AutoMatchModal show={autoModal.open} onHide={autoModal.hide} customer={customer} onDone={(data) => { autoModal.hide(); refreshWith(data) }} />
       <CertificateModal show={certModal.open} onHide={certModal.hide} company={company} customer={customer} items={items.filter((i) => i.currency === items[0]?.currency)}
+        canPost={can.postCertificate}
         onDone={() => { certModal.hide(); load() }} />
       <ReasonModal show={Boolean(undo)} onHide={() => setUndo(null)} title="Unallocate" submitLabel="Unallocate" reasonRequired={false}
         message={undo ? `Take ${money(undo.amount)} of ${undo.reference} off ${undo.target}? Any settlement voucher is reversed.` : ''}
@@ -455,6 +483,9 @@ const CollectionsPage = () => {
         onSubmit={async ({ reason }) => {
           try { await certificateApi.action(reverseCert.id, 'reverse', { reason }); showToast('Certificate reversed', 'success'); setReverseCert(null); load() } catch (err) { showToast(err.message, 'danger') }
         }} />
+      <RecordHistoryModal show={Boolean(recordHistory)} onHide={() => setRecordHistory(null)} fetchData={recordHistory?.fetch}
+        modelName={recordHistory?.name} />
+      <HistoryViewModal show={Boolean(modelHistory)} onHide={() => setModelHistory(null)} fetchData={modelHistory} />
     </PageAccessGuard>
   )
 }

@@ -13,6 +13,8 @@ import CompanyFilter from '@/components/ui/CompanyFilter'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { ReasonModal } from '@/components/sales/DocumentParts'
 import { writeOffApi } from '@/components/sales/salesApi'
 import { OPEN_ITEM_KINDS, WRITE_OFF_REASONS, WRITE_OFF_STATUSES, labelOf, money } from '@/components/sales/salesHelpers'
@@ -30,12 +32,15 @@ const WriteOffsPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const { loading: permissionsLoading, can } = useModulePermissions('write-offs', ['view', 'approve', 'reverse', 'cancel'])
+  const { loading: permissionsLoading, can } = useModulePermissions('write-offs', ['view', 'approve', 'reverse', 'cancel', 'audit-view', 'audit-view-model'])
   const [companies, setCompanies] = useState([])
   const [me, setMe] = useState(null)
   const [confirm, setConfirm] = useState(null)
   const [reverse, setReverse] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [historyRow, setHistoryRow] = useState(null)
+  const [showAll, setShowAll] = useState(false)
+  const fetchHistory = useCallback(() => writeOffApi.history(historyRow?.id), [historyRow])
   const company = searchParams.get('company') || ''
   const status = searchParams.get('status') || ''
   const reason = searchParams.get('reason') || ''
@@ -82,13 +87,22 @@ const WriteOffsPage = () => {
   ], [])
 
   const actions = useMemo(() => [
-    { key: 'view', label: 'Customer', visible: () => true,
-      onClick: (row) => router.push(`/sales-management/collections?company=${company}&customer=${row.customer}`) },
+    {
+ key: 'view',
+label: 'Customer',
+visible: () => true,
+      onClick: (row) => router.push(`/sales-management/collections?company=${company}&customer=${row.customer}`) 
+},
+    { key: 'history', label: 'History', visible: () => can.auditView, onClick: (row) => setHistoryRow(row) },
     { key: 'cancel', label: 'Cancel', visible: (row) => row.status === 'DRAFT' && can.cancel, onClick: (row) => setConfirm({ row, path: 'cancel' }) },
     { key: 'reverse', label: 'Reverse', visible: (row) => row.status === 'POSTED' && can.reverse, onClick: (row) => setReverse(row) },
-    { key: 'approve', label: 'Post', visible: (row) => row.status === 'DRAFT' && can.approve && row.created_by_id !== me,
-      onClick: (row) => setConfirm({ row, path: 'post' }) },
-  ], [can.cancel, can.reverse, can.approve, me, company, router])
+    {
+ key: 'approve',
+label: 'Post',
+visible: (row) => row.status === 'DRAFT' && can.approve && row.created_by_id !== me,
+      onClick: (row) => setConfirm({ row, path: 'post' }) 
+},
+  ], [can.cancel, can.reverse, can.approve, can.auditView, me, company, router])
 
   if (permissionsLoading) return <LoadingComponent subName="Sales Management" title="Write-offs" message="Loading..." />
 
@@ -115,7 +129,8 @@ const WriteOffsPage = () => {
                   onChange={(e) => patchUrl({ reason: e.target.value })} placeholder="All Reasons" showIcon={false} disabled={!company} />
               </Col>
             </Row>
-            <FilterActionButtons className="mt-2" showReset onReset={() => patchUrl({ status: '', reason: '' })} resetDisabled={applied.length === 0} />
+            <FilterActionButtons className="mt-2" showReset onReset={() => patchUrl({ status: '', reason: '' })} resetDisabled={applied.length === 0}
+              showHistory={can.auditViewModel} onHistory={() => setShowAll(true)} />
           </FilterContainer>
           <SmartTableSection title="All Write-offs" titleIcon="solar:bill-cross-broken" data={list.rows} columns={columns} actions={actions} company={company}
             pagination={list.pagination} {...list.tableProps} searchPlaceholder="Search write-off or item…" emptyText="No Write-offs Found."
@@ -130,6 +145,9 @@ const WriteOffsPage = () => {
           : 'Drop this draft write-off?'} />
       <ReasonModal show={Boolean(reverse)} onHide={() => setReverse(null)} title="Reverse Write-off" submitLabel="Reverse"
         message="The write-off voucher is undone and the item is open again." onSubmit={({ reason: text }) => act(reverse, 'reverse', { reason: text })} />
+      <RecordHistoryModal show={Boolean(historyRow)} onHide={() => setHistoryRow(null)} fetchData={fetchHistory}
+        modelName={`Write-off: ${historyRow?.document_no || ''}`} />
+      <HistoryViewModal show={showAll} onHide={() => setShowAll(false)} fetchData={writeOffApi.modelHistory} />
     </PageAccessGuard>
   )
 }

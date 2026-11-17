@@ -36,6 +36,8 @@ export const productionCostingApi = {
   cost: (id) => erpGet(`production/production-costing/${id}/cost/`),
   close: (id) => erpPost(`production/production-costing/${id}/close/`, {}),
   reopen: (id, reason) => erpPost(`production/production-costing/${id}/reopen/`, { reason }),
+  history: (id) => erpGet(`production/production-costing/${id}/get-history/`),
+  modelHistory: () => erpGet('production/production-costing/get-model-history/'),
 }
 
 export const overheadTrueUpApi = {
@@ -52,5 +54,6 @@ export const mrpApi = {
   archive: (id) => erpPost(`production/production-mrp/${id}/archive/`, {}),
   createOrder: (id, line) => erpPost(`production/production-mrp/${id}/create-production-order/`, { line }),
   createRequisition: (id, data) => erpPost(`production/production-mrp/${id}/create-requisition/`, data),
+  history: (id) => erpGet(`production/production-mrp/${id}/get-history/`),
   modelHistory: () => erpGet('production/production-mrp/get-model-history/'),
 }
