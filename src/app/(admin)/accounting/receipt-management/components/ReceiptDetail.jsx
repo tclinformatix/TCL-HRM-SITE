@@ -118,6 +118,12 @@ const ReceiptDetail = ({ receiptId, can = {}, showAlert, onBack }) => {
         modelName="Receipt"
         title={receipt.receipt_no}
         onBack={onBack}
+        signatory_details={receipt.signatory_details}
+        signatory_history={receipt.signatory_history}
+        signatoryModelName="receipt"
+        signatoryObjectId={receipt.id}
+        signatoryStatus={receipt.status}
+        onSignatorySuccess={fetchReceipt}
         extraActions={
           <div className="d-flex gap-1 flex-wrap">
             <AppButton

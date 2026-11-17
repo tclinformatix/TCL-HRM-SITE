@@ -10,6 +10,7 @@ import LoadingComponent from '@/components/ui/LoadingComponent'
 import CardTabs from '@/components/ui/CardTabs'
 import KpiTile from '@/components/ui/KpiTile'
 import StatusBadge from '@/components/ui/StatusBadge'
+import AppButton from '@/components/ui/AppButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
@@ -179,6 +180,9 @@ const RelationDetailPage = () => {
   if (permissionsLoading || loading) return <LoadingComponent subName="Sales Management" title="Inter-company" message="Loading..." />
   if (!relation) return <div className="p-4 text-muted">Relation not found.</div>
 
+  // Both reports live in the Sales Reports hub, opened on the seller's books.
+  const reportUrl = (slug) => `/sales-management/sales-reports?company=${relation.company}&report=${slug}`
+
   const tabs = [
     { eventKey: 'documents', label: 'Documents', icon: 'solar:documents-broken', badge: counts.orders },
     { eventKey: 'items', label: 'Item Map', icon: 'solar:link-broken', badge: relation.item_maps.length },
@@ -188,8 +192,12 @@ const RelationDetailPage = () => {
     <PageAccessGuard featureName="intercompany" requiredAction="view">
       <PageTitle title="Inter-company Relation" subName="Sales Management" />
       <DetailsPageHeader
-        record={{ id: relation.id, name: `${relation.seller_name} → ${relation.buyer_name}`,
-          status: relation.is_active ? 'ACTIVE' : 'INACTIVE', status_display: relation.is_active ? 'Active' : 'Inactive' }}
+        record={{
+          id: relation.id,
+          name: `${relation.seller_name} → ${relation.buyer_name}`,
+          status: relation.is_active ? 'ACTIVE' : 'INACTIVE',
+          status_display: relation.is_active ? 'Active' : 'Inactive',
+        }}
         can={{ update: can.update, auditView: can.auditView }}
         modelName="Inter-company Relation"
         title={<div className="d-flex align-items-center gap-2 flex-wrap">
@@ -207,6 +215,18 @@ const RelationDetailPage = () => {
         historyFetchData={() => intercompanyApi.history(id)}
         historyModelName={`Inter-company: ${relation.seller_name} → ${relation.buyer_name}`}
         editLabel="Edit Relation"
+        extraActions={
+          <>
+            <AppButton variant="soft-info" size="sm" icon="solar:scale-broken"
+              onClick={() => router.push(reportUrl('intercompany-reconciliation'))}>
+              <span>Reconciliation</span>
+            </AppButton>
+            <AppButton variant="soft-info" size="sm" icon="solar:layers-minimalistic-broken"
+              onClick={() => router.push(reportUrl('intercompany-elimination'))}>
+              <span>Elimination</span>
+            </AppButton>
+          </>
+        }
       />
 
       <Row className="g-3 mb-3">

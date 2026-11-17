@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import AppButton from '@/components/ui/AppButton'
 import { Row, Col, Card, CardBody, CardHeader, Badge, Table } from 'react-bootstrap'
-import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
+import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
@@ -186,22 +186,25 @@ reverse: can.reverse,
                 </div>
               )}
 
-              <hr className="my-2" />
-              <div className="d-flex justify-content-end">
-                <SignatoryApprovalButton
-                  signatory_details={payment.signatory_details ?? {}}
-                  signatory_history={payment.signatory_history ?? {}}
-                  objectId={payment.id}
-                  modelName="payment"
-                  status={payment.status}
-                  uiPermissions={{
-                    canSubmit: can.submit,
-                    canResubmit: can.submit,
-                    canAuditView: can.auditView,
-                  }}
-                  onActionSuccess={fetchPayment}
-                />
-              </div>
+              {/* The approval chain, approvable in place (SignatoryApprovalButton is a deprecated stub that renders nothing). */}
+              {hasSignatoryData(payment.signatory_details) && (
+                <>
+                  <hr className="my-2" />
+                  <SignatoryCard
+                    signatory_details={payment.signatory_details ?? {}}
+                    signatory_history={payment.signatory_history ?? {}}
+                    objectId={payment.id}
+                    modelName="payment"
+                    status={payment.status}
+                    uiPermissions={{
+                      canSubmit: can.submit,
+                      canResubmit: can.submit,
+                      canAuditView: can.auditView,
+                    }}
+                    onActionSuccess={fetchPayment}
+                  />
+                </>
+              )}
             </CardBody>
           </Card>
 

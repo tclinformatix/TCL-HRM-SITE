@@ -67,8 +67,12 @@ export const allowedActions = (receipt) => {
         out.push({ key: 'cancel', label: 'Cancel', variant: 'soft-secondary', icon: 'solar:close-circle-broken', needs: 'reason' });
     }
     if (s === 'SUBMITTED') {
-        out.push({ key: 'approve', label: 'Approve', variant: 'info', icon: 'solar:check-read-broken' });
-        out.push({ key: 'reject', label: 'Reject', variant: 'soft-danger', icon: 'solar:close-circle-broken', needs: 'reject' });
+        // Under a signatory chain the chain approves and rejects; maker-checker buttons only without one.
+        const underChain = Boolean(receipt.signatory_details && receipt.signatory_details['1']);
+        if (!underChain) {
+            out.push({ key: 'approve', label: 'Approve', variant: 'info', icon: 'solar:check-read-broken' });
+            out.push({ key: 'reject', label: 'Reject', variant: 'soft-danger', icon: 'solar:close-circle-broken', needs: 'reject' });
+        }
         out.push({ key: 'cancel', label: 'Cancel', variant: 'soft-secondary', icon: 'solar:close-circle-broken', needs: 'reason' });
     }
     if (s === 'APPROVED') {
