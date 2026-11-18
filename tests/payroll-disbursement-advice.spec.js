@@ -70,6 +70,13 @@ test.describe('Disburse window — bank advice', () => {
     await expect(disburseModal(page)).toHaveCount(0)
     await expect(generateModal(page).getByText('Issue now')).toBeVisible()
 
+    // Flagged rows (several reasons each) are shown and expanded by default; none of it
+    // may push the modal wider than itself.
+    await expect(generateModal(page).getByText(/employees selected/)).toBeVisible()
+    const overflow = await generateModal(page).locator('.modal-body').evaluate(
+      (body) => body.scrollWidth - body.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(1)
+
     await generateModal(page).getByRole('button', { name: 'Cancel' }).click()
 
     // Back on the Payment step with the same batch and the part-payment still in it.

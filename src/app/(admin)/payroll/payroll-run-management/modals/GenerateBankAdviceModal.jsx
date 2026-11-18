@@ -115,6 +115,10 @@ const GenerateBankAdviceModal = ({
         const data = await bankAdviceApi.eligibleEmployees(payrollRun.id)
         if (cancelled) return
         setEligibility(data)
+        // Every project/location group opens expanded, so who is (and is not) on the
+        // letter — and why — is visible without clicking into each one.
+        setExpanded(new Set(
+          (data?.employees || []).map((row) => row.location_id ?? 'unassigned')))
         // Seed from the server's own verdict rather than re-deriving it: an
         // employee with no account number, paid by cash, or already on another
         // letter is shown but not ticked for you.
@@ -478,37 +482,48 @@ const GenerateBankAdviceModal = ({
                     <div className="ps-4 pt-1">
                       {rows.map((row) => {
                         const hard = isHard(row)
+                        const part = isPart(row) && selectedCodes.has(row.employee_id)
                         return (
                           <div key={row.employee_id}
-                               className="d-flex align-items-center gap-2 fs-12 py-1">
+                               className="d-flex align-items-start gap-2 fs-12 py-1">
                             <Form.Check
                               type="checkbox"
+                              className="flex-shrink-0"
                               id={`advice-employee-${row.employee_id}`}
                               checked={selectedCodes.has(row.employee_id)}
                               disabled={hard}
                               onChange={() => toggleEmployee(row.employee_id)}
                             />
-                            <span className={hard ? 'text-muted' : ''}>
-                              {row.name} <span className="text-muted">({row.employee_id})</span>
-                            </span>
-                            {(row.flag_labels || []).map((label) => (
-                              <Badge key={label} bg={hard ? 'secondary' : 'warning'}
-                                     className="fw-normal fs-11">
-                                {label}
-                              </Badge>
-                            ))}
-                            {isPart(row) && selectedCodes.has(row.employee_id) && (
-                              <Badge bg="info" className="fw-normal fs-11 ms-auto">
-                                Part-payment
-                              </Badge>
-                            )}
-                            <span className={`font-monospace ${isPart(row) && selectedCodes.has(row.employee_id) ? '' : 'ms-auto'}`}>
-                              {isPart(row) && selectedCodes.has(row.employee_id) ? (
+                            {/* Name on one line, reasons wrapping underneath it: a row can
+                                carry three or four flags, and on one line they push the
+                                amount out of the modal. */}
+                            <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                              <div className={`text-break ${hard ? 'text-muted' : ''}`}>
+                                {row.name} <span className="text-muted">({row.employee_id})</span>
+                              </div>
+                              {((row.flag_labels || []).length > 0 || part) && (
+                                <div className="d-flex flex-wrap gap-1 mt-1">
+                                  {(row.flag_labels || []).map((label) => (
+                                    <Badge key={label} bg={hard ? 'secondary' : 'warning'}
+                                           className="fw-normal fs-11 text-wrap text-start">
+                                      {label}
+                                    </Badge>
+                                  ))}
+                                  {part && (
+                                    <Badge bg="info" className="fw-normal fs-11">
+                                      Part-payment
+                                    </Badge>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                            <span className="font-monospace text-nowrap text-end flex-shrink-0">
+                              {part ? (
                                 <>
                                   {formatCurrency(amountFor(row))}
-                                  <span className="text-muted ms-1">
+                                  <div className="text-muted fs-11">
                                     of {formatCurrency(row.net_salary)}
-                                  </span>
+                                  </div>
                                 </>
                               ) : formatCurrency(row.net_salary)}
                             </span>
