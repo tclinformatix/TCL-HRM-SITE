@@ -610,6 +610,8 @@ const PayrollDisbursementRunPage = () => {
         companyId={companyId}
         settings={settings}
         advices={advices}
+        runId={runId}
+        onAdvicesChanged={loadAdvices}
         {...modalPreset}
       />
 

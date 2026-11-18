@@ -13,6 +13,11 @@ import { bankAdviceApi } from '@/utils/bankAdviceApi'
 import { formatCurrency } from '@/utils/numberFormatter'
 import { PAYMENT_METHODS, methodLabel, payrollPaymentSources } from '@/utils/paymentSourceApi'
 import { fuzzyFilter } from '@/utils/fuzzySearch'
+import GenerateBankAdviceModal from '@/app/(admin)/payroll/payroll-run-management/modals/GenerateBankAdviceModal'
+import {
+  adviceOptionLabel, adviceRowAmount, attachableAdvices, isLineSettled,
+  partialAmountsFor, restoreBatch, snapshotBatch, stepIndexOf,
+} from '@/components/payroll/disbursementAdvice'
 
 /**
  * Disburse a payroll run, or part of one.
@@ -130,6 +135,10 @@ const PayrollDisbursementModal = ({
   lockSelection = false,
   /** `{ [employeeId]: '12500.00' }` to open the Amounts step on, e.g. the record's amount. */
   initialAmounts = null,
+  /** The run being paid. Enables "Create bank advice" on the Payment step. */
+  runId = null,
+  /** Re-read the run's advices — called after one is raised from here. */
+  onAdvicesChanged = null,
   title = 'Disburse Payroll',
 }) => {
   const [stepIndex, setStepIndex] = useState(0)
@@ -149,7 +158,13 @@ const PayrollDisbursementModal = ({
   // 'ADVICE'  — the letter *is* the batch: its schedule decides who is paid.
   const [sourceMode, setSourceMode] = useState('SELECT')
   const [adviceLines, setAdviceLines] = useState([])
+  const [adviceDetail, setAdviceDetail] = useState(null)
   const [adviceLoading, setAdviceLoading] = useState(false)
+  // The batch as it was before a letter was attached, so the × puts it back.
+  const [batchSnapshot, setBatchSnapshot] = useState(null)
+  // A step to land back on once the step list changes (attaching drops Amounts).
+  const [stayOnStep, setStayOnStep] = useState(null)
+  const [generateOpen, setGenerateOpen] = useState(false)
   // `{ [employeeId]: '12500.00' }` — only for people paid part of what they are owed.
   // Absent means "their whole outstanding balance", which is also what is sent for them.
   const [amounts, setAmounts] = useState({})
@@ -161,26 +176,33 @@ const PayrollDisbursementModal = ({
 
   const rosterRows = roster || employees
 
-  // ISSUED only. A DRAFT letter has not been handed to the bank, so nothing has been
-  // instructed yet and paying against it would settle a document nobody sent; a DISBURSED
-  // one has already been settled, and the server now refuses it outright rather than
-  // overwriting the batch that settled it.
-  const payableAdvices = useMemo(
-    () => (advices || []).filter((advice) => advice.status === 'ISSUED'),
-    [advices])
+  // ISSUED and DRAFT. A draft is issued by the batch that pays it (`issue_bank_advice`),
+  // in the same transaction, so a refused batch leaves it a draft. A DISBURSED one has
+  // already been settled, and the server refuses it outright rather than overwriting the
+  // batch that settled it.
+  const payableAdvices = useMemo(() => attachableAdvices(advices), [advices])
 
   // The list endpoint serialises no lines on purpose — a year of letters would be
   // thousands of rows — so who the bank was told to pay is only on the detail.
   useEffect(() => {
     if (sourceMode !== 'ADVICE' || !adviceId) {
       setAdviceLines([])
+      setAdviceDetail(null)
       return
     }
     let cancelled = false
     setAdviceLoading(true)
     bankAdviceApi.get(adviceId)
-      .then((data) => { if (!cancelled) setAdviceLines(data?.lines || []) })
-      .catch(() => { if (!cancelled) setAdviceLines([]) })
+      .then((data) => {
+        if (cancelled) return
+        setAdviceLines(data?.lines || [])
+        setAdviceDetail(data || null)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setAdviceLines([])
+        setAdviceDetail(null)
+      })
       .finally(() => { if (!cancelled) setAdviceLoading(false) })
     return () => { cancelled = true }
   }, [sourceMode, adviceId])
@@ -194,16 +216,25 @@ const PayrollDisbursementModal = ({
     const known = new Map(rosterRows.map((e) => [String(e.id), e]))
     return adviceLines.map((line) => {
       const match = known.get(String(line.employee)) || {}
+      // A line already paid under this letter pays nothing more, so it is shown as paid
+      // and cannot be ticked — the server refuses it too.
+      const settled = isLineSettled(line)
       return {
         id: line.employee,
         employee_full_name: line.employee_name || match.employee_full_name || line.employee,
-        is_paid: match.is_paid === true,
+        is_paid: match.is_paid === true || settled,
+        advice_settled: settled,
         on_hold: match.on_hold === true,
         hold_reason: match.hold_reason || '',
         net_salary: match.net_salary ?? line.amount,
         amount_paid: match.amount_paid ?? '0',
         outstanding: match.outstanding ?? match.net_salary ?? line.amount,
-        advice_amount: line.amount,
+        // What is *left* on the line: a letter split across batches pays each line once.
+        advice_amount: adviceRowAmount(line),
+        advice_line_amount: line.amount,
+        // The letter advises less than is owed — a part-payment advice.
+        is_part_line: !settled && match.outstanding != null
+          && adviceRowAmount(line) < parseFloat(match.outstanding) - 0.001,
         location_name: match.location_name || line.project_code || 'Unassigned',
         payment_method: match.payment_method || '',
       }
@@ -231,6 +262,13 @@ const PayrollDisbursementModal = ({
   )
   const step = steps[stepIndex] || steps[0]
 
+  // Attaching or detaching a letter adds or drops the Amounts step; stay where we were.
+  useEffect(() => {
+    if (!stayOnStep) return
+    setStepIndex(stepIndexOf(steps, stayOnStep))
+    setStayOnStep(null)
+  }, [steps, stayOnStep])
+
   useEffect(() => {
     if (!show) return
     setStepIndex(0)
@@ -247,6 +285,10 @@ const PayrollDisbursementModal = ({
     setAdviceId(openOnAdvice ? String(initialAdviceId) : '')
     setSourceMode(openOnAdvice ? 'ADVICE' : 'SELECT')
     setAdviceLines([])
+    setAdviceDetail(null)
+    setBatchSnapshot(null)
+    setStayOnStep(null)
+    setGenerateOpen(false)
     setPaymentDate(new Date().toLocaleDateString('en-CA'))
     // Everyone not yet paid, which is the batch nine times in ten.
     // Seeded from the `employees` prop rather than from `unpaid`: `unpaid` now derives
@@ -531,6 +573,71 @@ const PayrollDisbursementModal = ({
 
   const isLastStep = stepIndex === steps.length - 1
 
+  // ── attaching a letter ────────────────────────────────────────────────────
+  // Both pickers — the Employees step's and the Payment step's — go through these, so
+  // they share one `sourceMode`/`adviceId` and can never disagree.
+
+  /** Tie the batch to a letter. Its schedule becomes the batch. */
+  const attachAdvice = useCallback((advice) => {
+    if (!advice?.id) return
+    if (sourceMode !== 'ADVICE') {
+      setBatchSnapshot(snapshotBatch({ selectedIds, amounts, adviceRef }))
+    }
+    setSourceMode('ADVICE')
+    setAdviceId(String(advice.id))
+    setAdviceRef(advice.reference_no || '')
+    setStayOnStep(step.key)
+  }, [sourceMode, selectedIds, amounts, adviceRef, step.key])
+
+  /** Switch to advice mode before a letter is picked (the Employees-step radio). */
+  const enterAdviceMode = useCallback(() => {
+    if (sourceMode === 'ADVICE') return
+    setBatchSnapshot(snapshotBatch({ selectedIds, amounts, adviceRef }))
+    setSourceMode('ADVICE')
+    setStayOnStep(step.key)
+  }, [sourceMode, selectedIds, amounts, adviceRef, step.key])
+
+  /** The ×: put the batch back exactly as it was before the letter was attached. */
+  const detachAdvice = useCallback(() => {
+    if (lockAdvice) return
+    const restored = restoreBatch(batchSnapshot)
+    setSourceMode('SELECT')
+    setAdviceId('')
+    setAdviceLines([])
+    setAdviceDetail(null)
+    // Opened straight on a letter there is nothing to go back to: everyone payable.
+    setSelectedIds(batchSnapshot
+      ? restored.selectedIds
+      : new Set(employees.filter(isPayable).map((e) => e.id)))
+    setAmounts(restored.amounts)
+    setAdviceRef(restored.adviceRef)
+    setBatchSnapshot(null)
+    setStayOnStep(step.key)
+  }, [lockAdvice, batchSnapshot, employees, step.key])
+
+  // Part-payments typed on the Amounts step, for a letter raised from this batch.
+  const partAmountsForAdvice = useMemo(
+    () => (sourceMode === 'ADVICE' ? {} : partialAmountsFor(selected, payAmountOf, outstandingOf)),
+    [sourceMode, selected, payAmountOf])
+
+  const handleAdviceGenerated = useCallback(async (advice) => {
+    setGenerateOpen(false)
+    try { await onAdvicesChanged?.() } catch { /* the list refresh is best-effort */ }
+    attachAdvice(advice)
+  }, [onAdvicesChanged, attachAdvice])
+
+  const attachedAdvice = useMemo(() => {
+    if (sourceMode !== 'ADVICE' || !adviceId) return null
+    const listed = (advices || []).find((advice) => String(advice.id) === String(adviceId))
+    return { ...(listed || {}), ...(adviceDetail || {}) }
+  }, [sourceMode, adviceId, advices, adviceDetail])
+
+  const attachedIsDraft = attachedAdvice?.status === 'DRAFT'
+  const partLineCount = useMemo(
+    () => (sourceMode === 'ADVICE' ? rows.filter((row) => row.is_part_line).length : 0),
+    [sourceMode, rows])
+  const canCreateAdvice = Boolean(runId) && !lockAdvice && sourceMode === 'SELECT'
+
   const handleSubmit = (e) => {
     if (e && e.preventDefault) e.preventDefault()
     if (!isLastStep) {
@@ -559,6 +666,8 @@ const PayrollDisbursementModal = ({
         // available when the letter was written outside the system.
         bank_advice_id: sourceMode === 'ADVICE' ? (adviceId || null) : null,
         bank_advice_ref: adviceRef || '',
+        // A draft attached here is issued by this batch, in the same transaction.
+        ...(sourceMode === 'ADVICE' && attachedIsDraft ? { issue_bank_advice: true } : {}),
         ...(batchChequeCount > 0 ? {
           cheque: {
             mode: payment.cheque_mode || 'CONSOLIDATED',
@@ -597,8 +706,12 @@ const PayrollDisbursementModal = ({
     : (isLastStep ? `Disburse ${formatCurrency(selectedTotal)}` : 'Continue')
 
   return (
+    <>
     <AppModal
-      show={show}
+      // Stepped aside while a bank advice is being raised, then brought back. Hidden
+      // here rather than through `show`: the reset effect keys on `show`, so the batch
+      // the user built survives the round trip.
+      show={show && !generateOpen}
       onHide={onHide}
       title={title}
       size="lg"
@@ -651,7 +764,7 @@ const PayrollDisbursementModal = ({
                 label="Choose employees"
                 disabled={lockAdvice}
                 checked={sourceMode === 'SELECT'}
-                onChange={() => setSourceMode('SELECT')}
+                onChange={detachAdvice}
               />
               {/* Disabled rather than hidden when no letter has been issued: a control
                   that is simply absent teaches nobody why the option is unavailable. */}
@@ -660,7 +773,7 @@ const PayrollDisbursementModal = ({
                 label="From a bank advice"
                 disabled={payableAdvices.length === 0}
                 checked={sourceMode === 'ADVICE'}
-                onChange={() => setSourceMode('ADVICE')}
+                onChange={enterAdviceMode}
               />
             </div>
             <UniversalSearchableDropdown
@@ -669,18 +782,17 @@ const PayrollDisbursementModal = ({
               disabled={sourceMode !== 'ADVICE' || lockAdvice}
               options={payableAdvices.map((advice) => ({
                 value: String(advice.id),
-                label: `${advice.reference_no} — ${advice.employee_count} employee(s)`
-                  + ` · ${formatCurrency(advice.total_amount)}`,
+                label: adviceOptionLabel(advice, formatCurrency),
               }))}
               onChange={(e) => {
-                setAdviceId(e.target.value)
                 const chosen = payableAdvices.find(
                   (advice) => String(advice.id) === e.target.value)
-                setAdviceRef(chosen?.reference_no || '')
+                if (chosen) attachAdvice(chosen)
+                else detachAdvice()
               }}
               showIcon={false}
               placeholder={payableAdvices.length === 0
-                ? 'No issued advice for this run'
+                ? 'No issued or draft advice for this run'
                 : 'Pick the letter this batch pays'}
             />
             <Form.Text muted>
@@ -956,28 +1068,114 @@ const PayrollDisbursementModal = ({
               />
               <Form.Text muted>Becomes the voucher date: the ledger date the disbursement voucher posts on, and the month its voucher number is issued in.</Form.Text>
             </Col>
-            {/* Narration only. Picking a *tracked* advice happens on the Employees step,
-                because doing it here — after the batch was chosen — is what let the
-                letter and the payment name two different sets of people. In advice mode
-                this is filled in from the letter and is read-only; otherwise it is free
-                text, which is the path for a letter written outside the system. */}
-            <Col md={6}>
-              <Form.Label className="fs-13">Bank Advice Reference</Form.Label>
-              <Form.Control
-                value={adviceRef}
-                readOnly={sourceMode === 'ADVICE'}
-                plaintext={sourceMode === 'ADVICE'}
-                onChange={(e) => setAdviceRef(e.target.value)}
-                placeholder="Optional — appears on the voucher narration"
-              />
+            {/* The bank advice this batch pays, if any. Pick one, raise one from this
+                very batch, or leave it free-text (a letter written outside the system).
+                Attaching makes the letter's schedule the batch — the same advice mode
+                the Employees step's picker turns on — so the letter and the payment can
+                never name two different sets of people. The × puts the batch back. */}
+            <Col xs={12}>
+              <Form.Label className="fs-13">Bank Advice</Form.Label>
+              {attachedAdvice ? (
+                <div className="border rounded p-2 d-flex flex-wrap align-items-center gap-2 bg-light">
+                  <IconifyIcon icon="solar:letter-broken" className="fs-18 text-primary" />
+                  <span className="font-monospace fw-semibold">
+                    {attachedAdvice.reference_no || adviceRef || '…'}
+                  </span>
+                  {attachedAdvice.status && (
+                    <Badge bg={attachedIsDraft ? 'secondary' : 'info'} className="fw-normal">
+                      {attachedIsDraft ? 'Draft' : (attachedAdvice.status_display || attachedAdvice.status)}
+                    </Badge>
+                  )}
+                  <span className="text-muted fs-12">
+                    {adviceLoading
+                      ? 'Loading…'
+                      : `${(attachedAdvice.lines || adviceLines).length} employee(s) · `
+                        + formatCurrency(attachedAdvice.total_amount || 0)}
+                  </span>
+                  {!lockAdvice && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-link text-danger ms-auto p-0"
+                      title="Remove the advice — back to the batch you chose"
+                      aria-label="Remove bank advice"
+                      disabled={submitting}
+                      onClick={detachAdvice}>
+                      <IconifyIcon icon="solar:close-circle-broken" className="fs-20" />
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="d-flex flex-wrap gap-2 align-items-start">
+                  <div className="flex-grow-1" style={{ minWidth: 240 }}>
+                    <UniversalSearchableDropdown
+                      name="payment_bank_advice_id"
+                      value=""
+                      options={payableAdvices.map((advice) => ({
+                        value: String(advice.id),
+                        label: adviceOptionLabel(advice, formatCurrency),
+                      }))}
+                      onChange={(e) => {
+                        const chosen = payableAdvices.find(
+                          (advice) => String(advice.id) === e.target.value)
+                        if (chosen) attachAdvice(chosen)
+                      }}
+                      disabled={submitting || lockAdvice || payableAdvices.length === 0}
+                      showIcon={false}
+                      placeholder={payableAdvices.length === 0
+                        ? 'No issued or draft advice for this run'
+                        : 'Pay against a bank advice…'}
+                    />
+                  </div>
+                  {canCreateAdvice && (
+                    <AppButton
+                      variant="soft-primary"
+                      icon="solar:add-circle-broken"
+                      disabled={submitting || selected.length === 0}
+                      onClick={() => setGenerateOpen(true)}>
+                      Create bank advice
+                    </AppButton>
+                  )}
+                </div>
+              )}
               <Form.Text muted>
-                {sourceMode === 'ADVICE'
-                  ? 'From the advice this batch pays. Settling it marks the letter '
-                    + 'disbursed once every line on it has been paid.'
-                  : 'Appears on the voucher narration only. To have the letter itself '
-                    + 'tracked and marked disbursed, pick it on the Employees step.'}
+                {attachedAdvice
+                  ? (attachedIsDraft
+                    ? 'Will be issued when you disburse. The letter is the batch: exactly '
+                      + 'the people and amounts it instructs the bank to pay.'
+                    : 'The letter is the batch: exactly the people and amounts it instructs '
+                      + 'the bank to pay. It is marked disbursed once every line is paid.')
+                  : 'Optional. Attach a letter to have it tracked and marked disbursed, or '
+                    + 'create one from this batch — part-payments included.'}
               </Form.Text>
+              {attachedAdvice && partLineCount > 0 && (
+                <Alert variant="info" className="fs-12 mt-2 mb-0 py-2">
+                  <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                  {partLineCount} line(s) on this advice pay part of what is owed. The rest
+                  stays outstanding for a later batch.
+                </Alert>
+              )}
+              {attachedAdvice && batchSnapshot
+                && Object.keys(batchSnapshot.amounts || {}).length > 0 && (
+                <Alert variant="warning" className="fs-12 mt-2 mb-0 py-2">
+                  <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+                  The amounts now come from the advice. Your part-payments are kept and come
+                  back if you remove it.
+                </Alert>
+              )}
             </Col>
+            {!attachedAdvice && (
+              <Col md={6}>
+                <Form.Label className="fs-13">Bank Advice Reference</Form.Label>
+                <Form.Control
+                  value={adviceRef}
+                  onChange={(e) => setAdviceRef(e.target.value)}
+                  placeholder="Optional — appears on the voucher narration"
+                />
+                <Form.Text muted>
+                  Narration only — for a letter written outside the system.
+                </Form.Text>
+              </Col>
+            )}
           </Row>
 
           <PaymentMethodFields
@@ -1297,6 +1495,21 @@ const PayrollDisbursementModal = ({
         </div>
       )}
     </AppModal>
+
+    {/* Shown in place of the disburse window; closing it (done or cancelled) brings
+        the disburse window back exactly as it was. */}
+    {canCreateAdvice && (
+      <GenerateBankAdviceModal
+        show={show && generateOpen}
+        onHide={() => setGenerateOpen(false)}
+        payrollRun={{ id: runId, company: companyId }}
+        initialSelection={selected.map((employee) => employee.id)}
+        amounts={partAmountsForAdvice}
+        offerIssue
+        onGenerated={handleAdviceGenerated}
+      />
+    )}
+    </>
   )
 }
 

@@ -40,6 +40,15 @@ const GenerateBankAdviceModal = ({
   onHide,
   payrollRun,           // { id, company }
   onGenerated,
+  /** Employee codes to open ticked — the disburse window's batch. Default: the server's pick. */
+  initialSelection = null,
+  /**
+   * `{ [employeeCode]: '12500.00' }` — part-payments to advise instead of the whole
+   * outstanding balance. Sent as `amounts`; anyone not named is advised in full.
+   */
+  amounts = null,
+  /** Offer "Issue now", so the letter can be paid against straight away. */
+  offerIssue = false,
 }) => {
   const companyId = payrollRun?.company
 
@@ -68,6 +77,20 @@ const GenerateBankAdviceModal = ({
   const [defaultAccount, setDefaultAccount] = useState(null)
   const [templates, setTemplates] = useState([])
   const [submitting, setSubmitting] = useState(false)
+  const [issueNow, setIssueNow] = useState(true)
+
+  useEffect(() => { if (show) setIssueNow(true) }, [show])
+
+  /** What this letter tells the bank to pay someone: the part asked for, else the salary. */
+  const amountFor = useCallback((row) => {
+    const part = amounts?.[String(row.employee_id)]
+    if (part !== undefined && part !== null && part !== '') return parseFloat(part) || 0
+    return parseFloat(row.net_salary || 0)
+  }, [amounts])
+  const isPart = (row) => {
+    const part = amounts?.[String(row.employee_id)]
+    return part !== undefined && part !== null && part !== ''
+  }
 
   const set = useCallback((patch) => setForm((current) => ({ ...current, ...patch })), [])
 
@@ -89,9 +112,15 @@ const GenerateBankAdviceModal = ({
         // Seed from the server's own verdict rather than re-deriving it: an
         // employee with no account number, paid by cash, or already on another
         // letter is shown but not ticked for you.
+        // Handed a batch, tick exactly that batch — minus anyone the generator refuses
+        // outright, who would only make the whole request fail.
+        const wanted = initialSelection ? new Set(initialSelection.map(String)) : null
         setSelectedCodes(new Set(
           (data?.employees || [])
-            .filter((row) => row.selectable)
+            .filter((row) => (wanted
+              ? wanted.has(String(row.employee_id))
+                && !row.flags?.some((flag) => HARD_FLAGS.includes(flag))
+              : row.selectable))
             .map((row) => row.employee_id)))
       } catch (err) {
         if (!cancelled) {
@@ -103,6 +132,7 @@ const GenerateBankAdviceModal = ({
       }
     })()
     return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, payrollRun?.id])
 
   // ── the layouts the letter may be rendered from ───────────────────────────
@@ -232,9 +262,9 @@ const GenerateBankAdviceModal = ({
     if (!selectedCodes.has(row.employee_id)) return accumulator
     return {
       count: accumulator.count + 1,
-      total: accumulator.total + parseFloat(row.net_salary || 0),
+      total: accumulator.total + amountFor(row),
     }
-  }, { count: 0, total: 0 }), [employees, selectedCodes])
+  }, { count: 0, total: 0 }), [employees, selectedCodes, amountFor])
 
   const flaggedCount = useMemo(
     () => employees.filter((row) => !row.selectable).length, [employees])
@@ -250,7 +280,9 @@ const GenerateBankAdviceModal = ({
     }
     setSubmitting(true)
     try {
-      const advice = await bankAdviceApi.generate({
+      const partAmounts = Object.fromEntries(Object.entries(amounts || {})
+        .filter(([code, value]) => selectedCodes.has(code) && value !== '' && value != null))
+      let advice = await bankAdviceApi.generate({
         payroll_run_id: payrollRun.id,
         // Codes, never location ids: a location filter resolves
         // salary-location-first on the server and can cover somebody this list
@@ -258,8 +290,18 @@ const GenerateBankAdviceModal = ({
         employee_ids: [...selectedCodes],
         ...form,
         template_id: form.template_id || undefined,
+        ...(Object.keys(partAmounts).length ? { amounts: partAmounts } : {}),
       })
-      showToast(`Advice ${advice.reference_no} raised.`, 'success')
+      if (offerIssue && issueNow) {
+        try {
+          const issued = await bankAdviceApi.issue(advice.id)
+          advice = { ...advice, ...issued, warnings: advice.warnings }
+        } catch (err) {
+          // Raised but not issued: still usable — a draft is issued when it is paid.
+          showToast(err.message || 'The advice was raised but could not be issued.', 'warning')
+        }
+      }
+      showToast(`Advice ${advice.reference_no} raised${advice.status === 'ISSUED' ? ' and issued' : ''}.`, 'success')
       ;(advice.warnings || []).forEach((warning) => showToast(warning, 'warning'))
       onGenerated?.(advice)
       onHide?.()
@@ -449,8 +491,20 @@ const GenerateBankAdviceModal = ({
                                 {label}
                               </Badge>
                             ))}
-                            <span className="ms-auto font-monospace">
-                              {formatCurrency(row.net_salary)}
+                            {isPart(row) && selectedCodes.has(row.employee_id) && (
+                              <Badge bg="info" className="fw-normal fs-11 ms-auto">
+                                Part-payment
+                              </Badge>
+                            )}
+                            <span className={`font-monospace ${isPart(row) && selectedCodes.has(row.employee_id) ? '' : 'ms-auto'}`}>
+                              {isPart(row) && selectedCodes.has(row.employee_id) ? (
+                                <>
+                                  {formatCurrency(amountFor(row))}
+                                  <span className="text-muted ms-1">
+                                    of {formatCurrency(row.net_salary)}
+                                  </span>
+                                </>
+                              ) : formatCurrency(row.net_salary)}
                             </span>
                           </div>
                         )
@@ -588,6 +642,24 @@ const GenerateBankAdviceModal = ({
             onChange={(event) => set({ notes: event.target.value })}
           />
         </Col>
+
+        {offerIssue && (
+          <Col xs={12}>
+            <Form.Check
+              type="switch"
+              id="advice-issue-now"
+              className="fs-13"
+              label="Issue now"
+              checked={issueNow}
+              onChange={() => setIssueNow((current) => !current)}
+            />
+            <Form.Text muted>
+              {issueNow
+                ? 'Marks the letter as handed to the bank and freezes its figures.'
+                : 'Saved as a draft. It is issued automatically when you disburse against it.'}
+            </Form.Text>
+          </Col>
+        )}
       </Row>
     </AppModal>
   )
