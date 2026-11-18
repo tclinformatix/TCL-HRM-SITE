@@ -73,13 +73,19 @@ const GenerateBankAdviceModal = ({
   const [selectedCodes, setSelectedCodes] = useState(() => new Set())
   const [expanded, setExpanded] = useState(() => new Set())
   const [search, setSearch] = useState('')
-  const [showFlagged, setShowFlagged] = useState(false)
+  // On by default: flagged people (e.g. already on another advice) are visible with their
+  // reasons before anything is raised, instead of surfacing as warnings afterwards.
+  const [showFlagged, setShowFlagged] = useState(true)
   const [defaultAccount, setDefaultAccount] = useState(null)
   const [templates, setTemplates] = useState([])
   const [submitting, setSubmitting] = useState(false)
   const [issueNow, setIssueNow] = useState(true)
 
-  useEffect(() => { if (show) setIssueNow(true) }, [show])
+  useEffect(() => {
+    if (!show) return
+    setIssueNow(true)
+    setShowFlagged(true)
+  }, [show])
 
   /** What this letter tells the bank to pay someone: the part asked for, else the salary. */
   const amountFor = useCallback((row) => {
