@@ -2,17 +2,17 @@
 
 import { useEffect, useState } from 'react'
 import { Alert, Col, Form, Row, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import PdfButton from '@/components/sales/PdfButton'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import { receivablesApi } from '@/components/sales/salesApi'
-import { OPEN_ITEM_KINDS, money, printNode } from '@/components/sales/salesHelpers'
+import { OPEN_ITEM_KINDS, STATEMENT_PDF_PATH, money } from '@/components/sales/salesHelpers'
 import { showToast } from '@/utils/toast'
 
 /**
  * Statement of account: the customer's receivable and advance ledger lines, one row per voucher,
- * with a running balance and the closing ageing. Print opens it alone in a print window.
+ * with a running balance and the closing ageing. PDF (receivables `export`) prints it on the letterhead.
  */
-const StatementTab = ({ customer, dateFrom, dateTo, onDates }) => {
+const StatementTab = ({ customer, dateFrom, dateTo, onDates, canExport = false }) => {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
 
@@ -39,13 +39,12 @@ const StatementTab = ({ customer, dateFrom, dateTo, onDates }) => {
           <Form.Control size="sm" type="date" value={dateTo} onChange={(e) => onDates({ date_to: e.target.value })} />
         </Col>
         <Col className="d-flex justify-content-end">
-          <AppButton size="sm" variant="soft-info" icon="solar:printer-broken" disabled={!data}
-            onClick={() => printNode('statement-print', `Statement ${data?.customer?.name || ''}`)}>Print</AppButton>
+          {canExport && <PdfButton path={STATEMENT_PDF_PATH} query={{ customer, date_from: dateFrom, date_to: dateTo }} disabled={!data} />}
         </Col>
       </Row>
       {loading && !data && <LoadingComponent subName="Receivables" title="Statement" message="Loading..." />}
       {data && (
-        <div id="statement-print" className="fs-12">
+        <div className="fs-12">
           <div className="d-flex justify-content-between mb-3">
             <div>
               <div className="fw-bold fs-14">{data.company.name}</div>

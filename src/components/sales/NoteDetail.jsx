@@ -20,9 +20,11 @@ import { NoteModal } from './NoteModals'
 import { SalesTotals } from './SalesLinesEditor'
 import IntercompanyLinkField from './IntercompanyLinkField'
 import { creditNoteApi, debitNoteApi } from './salesApi'
-import { CREDIT_NOTE_REASONS, DEBIT_NOTE_REASONS, NOTE_STATUSES, labelOf, money } from './salesHelpers'
+import { CREDIT_NOTE_REASONS, DEBIT_NOTE_REASONS, NOTE_STATUSES, PDF_SOURCES, labelOf, money } from './salesHelpers'
+import { pdfButton } from './PdfButton'
 
-const ACTIONS = ['view', 'update', 'delete', 'submit', 'reverse', 'cancel', 'audit-view']
+// 'export' exists on credit-notes only (the credit note PDF); debit notes have no print yet.
+const ACTIONS = ['view', 'update', 'delete', 'submit', 'reverse', 'cancel', 'audit-view', 'export']
 const EDITABLE = ['DRAFT', 'REJECTED']
 
 const KINDS = {
@@ -124,6 +126,7 @@ const NoteDetail = ({ kind }) => {
         onSignatorySuccess={load}
         extraActions={
           <>
+            {kind === 'credit' && can.export && pdfButton({ key: 'pdf', source: PDF_SOURCES.creditNote, id: doc.id })}
             {editable && can.update && !doc.sales_return && button('edit', 'Edit', 'warning', 'solar:pen-2-broken', editModal.show)}
             {status === 'DRAFT' && can.delete && !doc.sales_return && button('delete', 'Delete', 'danger', 'solar:trash-bin-trash-broken', () => setConfirm('delete'))}
             {editable && can.cancel && button('cancel', 'Cancel', 'danger', 'solar:close-circle-broken', () => setReason('cancel'))}

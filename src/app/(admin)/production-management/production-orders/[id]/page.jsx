@@ -18,6 +18,8 @@ import IssueModal from '@/components/production/IssueModal'
 import LogModal from '@/components/production/LogModal'
 import ReceiptModal from '@/components/production/ReceiptModal'
 import OrderCostPanel from '@/components/production/OrderCostPanel'
+import { pdfButton } from '@/components/sales/PdfButton'
+import { PDF_SOURCES } from '@/components/sales/salesHelpers'
 import {
   operationLogApi, productionCostingApi, productionIssueApi, productionOrderApi, productionReceiptApi,
 } from '@/components/production/productionApi'
@@ -29,7 +31,7 @@ import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 
-const ORDER_ACTIONS = ['view', 'create', 'update', 'delete', 'submit', 'release', 'complete', 'cancel', 'audit-view']
+const ORDER_ACTIONS = ['view', 'create', 'update', 'delete', 'submit', 'release', 'complete', 'cancel', 'audit-view', 'export']
 const EXEC_ACTIONS = ['view', 'create', 'post', 'cancel']
 const COST_ACTIONS = ['view', 'close', 'reopen']
 const BASE = '/production-management/production-orders'
@@ -169,6 +171,7 @@ const ProductionOrderDetailPage = () => {
         onSignatorySuccess={load}
         extraActions={
           <>
+            {can.export && pdfButton({ source: PDF_SOURCES.productionOrder, id: doc.id, label: 'Job Card' })}
             {cancellable && (
               <AppButton variant="soft-danger" size="sm" icon="solar:close-circle-broken" onClick={() => setReasonFor({ kind: 'order' })}><span>Cancel Order</span></AppButton>
             )}

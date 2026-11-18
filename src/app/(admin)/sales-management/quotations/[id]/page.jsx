@@ -12,15 +12,16 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import QuotationModal from '@/components/sales/QuotationModal'
+import { pdfButton } from '@/components/sales/PdfButton'
 import { DocumentLinesTable, PickLinesModal, ReasonModal } from '@/components/sales/DocumentParts'
 import { SalesTotals } from '@/components/sales/SalesLinesEditor'
 import { quotationApi, salesOrderApi } from '@/components/sales/salesApi'
-import { ORDER_STATUSES, QUOTATION_STATUSES, labelOf, money } from '@/components/sales/salesHelpers'
+import { ORDER_STATUSES, PDF_SOURCES, QUOTATION_STATUSES, labelOf, money } from '@/components/sales/salesHelpers'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 
-const ACTIONS = ['view', 'update', 'delete', 'submit', 'revise', 'mark-lost', 'cancel', 'audit-view']
+const ACTIONS = ['view', 'update', 'delete', 'submit', 'revise', 'mark-lost', 'cancel', 'audit-view', 'export']
 const LOST_REASONS = [
   { value: 'PRICE', label: 'Price too high' }, { value: 'COMPETITOR', label: 'Went to a competitor' },
   { value: 'DELIVERY', label: 'Delivery time' }, { value: 'SPECIFICATION', label: 'Specification / quality' },
@@ -123,6 +124,7 @@ const QuotationDetailPage = () => {
         onSignatorySuccess={load}
         extraActions={
           <>
+            {can.export && pdfButton({ source: PDF_SOURCES.quotation, id: doc.id })}
             {doc.is_editable && can.update && <AppButton variant="soft-warning" size="sm" icon="solar:pen-2-broken" onClick={editModal.show}><span>Edit</span></AppButton>}
             {['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED'].includes(status) && nothingOrdered && can.markLost && (
               <AppButton variant="soft-danger" size="sm" icon="solar:sad-circle-broken" onClick={lostModal.show}><span>Mark Lost</span></AppButton>

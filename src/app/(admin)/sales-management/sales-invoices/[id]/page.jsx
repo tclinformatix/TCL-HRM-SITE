@@ -22,13 +22,14 @@ import { InvoiceMargin, ServicePeriodsModal } from '@/components/sales/InvoiceRe
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { DocumentLinesTable, ReasonModal } from '@/components/sales/DocumentParts'
 import { SalesTotals } from '@/components/sales/SalesLinesEditor'
+import { pdfButton } from '@/components/sales/PdfButton'
 import { salesInvoiceApi } from '@/components/sales/salesApi'
-import { INVOICE_SOURCES, INVOICE_STATUSES, PAYMENT_STATUSES, labelOf, money, printNode } from '@/components/sales/salesHelpers'
+import { INVOICE_SOURCES, INVOICE_STATUSES, PAYMENT_STATUSES, PDF_SOURCES, labelOf, money } from '@/components/sales/salesHelpers'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 
-const ACTIONS = ['view', 'update', 'delete', 'submit', 'reverse', 'cancel', 'audit-view']
+const ACTIONS = ['view', 'update', 'delete', 'submit', 'reverse', 'cancel', 'audit-view', 'export']
 const EDITABLE = ['DRAFT', 'REJECTED']
 const CONFIRM = {
   submit: { label: 'Submit for Approval', variant: 'success', icon: 'solar:check-circle-broken', message: 'Send this invoice to its approvers? It posts to the customer\'s account when approved.' },
@@ -37,70 +38,6 @@ const CONFIRM = {
 const REASONS = {
   reverse: { title: 'Reverse Invoice', label: 'Reverse', path: 'reverse', required: true, message: 'The invoice voucher is undone and its quantities can be billed again. Unallocate receipts first.' },
   cancel: { title: 'Cancel Invoice', label: 'Cancel Invoice', path: 'cancel', required: false, message: 'The draft is dropped; what it billed goes back to the order or delivery.' },
-}
-
-const printMushak = () => printNode('mushak-print', 'Mushak-6.3')
-
-/** Mushak-6.3 tax invoice (print view; the server PDF arrives with the document PDFs in Phase 8). */
-const MushakModal = ({ show, onHide, id }) => {
-  const [data, setData] = useState(null)
-  useEffect(() => {
-    if (!show) return
-    setData(null)
-    salesInvoiceApi.get(id, 'mushak').then((r) => setData(r?.data || null)).catch((err) => showToast(err.message, 'danger'))
-  }, [show, id])
-  return (
-    <AppModal show={show} onHide={onHide} title="Tax Invoice (Mushak-6.3)" size="xl" submitLabel="Print" onSubmit={printMushak} loading={!data}>
-      {data && (
-        <div className="fs-12" id="mushak-print">
-          <div className="text-center mb-3">
-            <div className="fw-bold">Government of the People&apos;s Republic of Bangladesh · National Board of Revenue</div>
-            <div className="fs-14 fw-bold">TAX INVOICE</div>
-            <div>[See clauses (c) and (f) of Sub-Rule (1) of Rule 40] · <strong>Mushak-6.3</strong></div>
-          </div>
-          <Row className="mb-2">
-            <Col xs={6}>
-              <div>Registered person: <strong>{data.seller.name}</strong></div>
-              <div>BIN: <span className="font-monospace">{data.seller.bin || '—'}</span></div>
-              <div>Address: {data.seller.address || '—'}</div>
-            </Col>
-            <Col xs={6} className="text-end">
-              <div>Challan no.: <span className="font-monospace">{data.challan_no}</span></div>
-              <div>Date of issue: {data.issue_date}</div>
-              <div>Time of issue: {data.issue_time ? new Date(data.issue_time).toLocaleTimeString() : '—'}</div>
-            </Col>
-          </Row>
-          <Row className="mb-3">
-            <Col xs={6}>
-              <div>Buyer: <strong>{data.buyer.name}</strong></div>
-              <div>BIN: <span className="font-monospace">{data.buyer.bin || '—'}</span></div>
-              <div>Address: {data.buyer.address || '—'}</div>
-            </Col>
-            <Col xs={6} className="text-end">
-              <div>Destination: {data.delivery_destination || '—'}</div>
-              <div>Vehicle no.: {data.vehicle_no || '—'}</div>
-            </Col>
-          </Row>
-          <Table bordered size="sm">
-            <thead className="table-light"><tr><th>#</th><th>Description of goods / services</th><th>Unit</th><th className="text-end">Qty</th>
-              <th className="text-end">Unit price</th><th className="text-end">Total price</th><th className="text-end">Discount</th>
-              <th className="text-end">Taxable value</th><th className="text-end">VAT rate</th><th className="text-end">VAT</th><th className="text-end">Total incl. VAT</th></tr></thead>
-            <tbody>{data.lines.map((l) => (
-              <tr key={l.line_no}><td>{l.line_no}</td><td>{l.description}</td><td>{l.uom}</td><td className="text-end">{Number(l.quantity)}</td>
-                <td className="text-end">{money(l.unit_price)}</td><td className="text-end">{money(l.value)}</td><td className="text-end">{money(l.discount)}</td>
-                <td className="text-end">{money(l.taxable_value)}</td><td className="text-end">{Number(l.vat_rate)}%</td><td className="text-end">{money(l.vat)}</td>
-                <td className="text-end fw-semibold">{money(l.total)}</td></tr>
-            ))}</tbody>
-            <tfoot><tr className="fw-semibold"><td colSpan={5} className="text-end">Total</td><td className="text-end">{money(data.totals.value)}</td>
-              <td className="text-end">{money(data.totals.discount)}</td><td className="text-end">{money(data.totals.taxable_value)}</td><td />
-              <td className="text-end">{money(data.totals.vat)}</td><td className="text-end">{money(data.totals.total)}</td></tr></tfoot>
-          </Table>
-          {data.currency && Number(data.exchange_rate) !== 1 && <div className="text-muted">Currency {data.currency} at {Number(data.exchange_rate)}</div>}
-          <Row className="mt-5"><Col xs={{ span: 4, offset: 8 }} className="text-center">____________________<div>Name and signature of the authorised person</div></Col></Row>
-        </div>
-      )}
-    </AppModal>
-  )
 }
 
 const SalesInvoiceDetailPage = () => {
@@ -115,7 +52,6 @@ const SalesInvoiceDetailPage = () => {
   const [reason, setReason] = useState(null)
   const [busy, setBusy] = useState(false)
   const editModal = useModal()
-  const mushakModal = useModal()
   const creditModal = useModal()
   const debitModal = useModal()
   const periodsModal = useModal()
@@ -194,9 +130,9 @@ const SalesInvoiceDetailPage = () => {
         onSignatorySuccess={load}
         extraActions={
           <>
+            {can.export && pdfButton({ key: 'mushak', source: PDF_SOURCES.mushak, id: doc.id, label: 'Mushak-6.3' })}
             {editable && doc.source === 'DIRECT' && can.update && button('edit', 'Edit', 'warning', 'solar:pen-2-broken', editModal.show)}
             {editable && can.update && button('periods', 'Service Periods', 'secondary', 'solar:calendar-broken', periodsModal.show)}
-            {button('mushak', 'Mushak-6.3', 'info', 'solar:printer-broken', mushakModal.show)}
             {status === 'DRAFT' && can.delete && button('delete', 'Delete', 'danger', 'solar:trash-bin-trash-broken', () => setConfirm('delete'))}
             {editable && can.cancel && button('cancel', 'Cancel', 'danger', 'solar:close-circle-broken', () => setReason('cancel'))}
             {posted && Number(doc.settled_amount) === 0 && can.reverse && button('reverse', 'Reverse', 'danger', 'solar:undo-left-round-broken', () => setReason('reverse'))}
@@ -291,7 +227,6 @@ const SalesInvoiceDetailPage = () => {
 
       <DirectInvoiceModal show={editModal.open} onHide={editModal.hide} companyId={company || doc.company} invoiceId={doc.id}
         onSaved={() => { editModal.hide(); load() }} />
-      <MushakModal show={mushakModal.open} onHide={mushakModal.hide} id={id} />
       <ServicePeriodsModal show={periodsModal.open} onHide={periodsModal.hide} invoice={doc} onSaved={() => { periodsModal.hide(); load() }} />
       <NewReturnModal show={Boolean(returnFrom)} onHide={() => setReturnFrom(null)} companyId={company || doc.company} deliveryId={returnFrom}
         invoiceId={doc.id} onCreated={(r) => { setReturnFrom(null); if (r?.id) goTo(`/sales-management/sales-returns/${r.id}`) }} />

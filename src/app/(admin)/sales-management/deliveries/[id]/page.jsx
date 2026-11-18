@@ -17,13 +17,14 @@ import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField'
 import { ReasonModal } from '@/components/sales/DocumentParts'
 import NewReturnModal from '@/components/sales/NewReturnModal'
+import { pdfButton } from '@/components/sales/PdfButton'
 import { deliveryApi, salesInvoiceApi } from '@/components/sales/salesApi'
-import { DELIVERY_INVOICE_STATUSES, labelOf, money } from '@/components/sales/salesHelpers'
+import { DELIVERY_INVOICE_STATUSES, PDF_SOURCES, labelOf, money } from '@/components/sales/salesHelpers'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 
-const ACTIONS = ['view', 'update', 'dispatch', 'reverse', 'cancel', 'override-credit', 'audit-view']
+const ACTIONS = ['view', 'update', 'dispatch', 'reverse', 'cancel', 'override-credit', 'audit-view', 'export']
 const REASONS = {
   reverse: { title: 'Reverse Delivery', label: 'Reverse', path: 'reverse', message: 'The goods go back into stock at the cost they left at, the cost-of-sales voucher is undone and the order is re-opened. Not possible once invoiced.' },
   cancel: { title: 'Cancel Delivery', label: 'Cancel Delivery', path: 'cancel', message: 'Nothing has moved yet; the quantities go back to the order.' },
@@ -154,62 +155,6 @@ const UploadModal = ({ show, onHide, id, onDone }) => {
   )
 }
 
-const printChallan = () => {
-  const node = document.getElementById('challan-print')
-  const win = window.open('', '_blank', 'width=900,height=1000')
-  if (!node || !win) return
-  const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((el) => el.outerHTML).join('')
-  win.document.write(`<!doctype html><html><head><title>Delivery Challan</title>${styles}</head><body class="p-4">${node.outerHTML}</body></html>`)
-  win.document.close()
-  win.onload = () => { win.focus(); win.print() }
-}
-
-const ChallanModal = ({ show, onHide, id }) => {
-  const [data, setData] = useState(null)
-  useEffect(() => {
-    if (!show) return
-    setData(null)
-    deliveryApi.get(id, 'challan').then((r) => setData(r?.data || null)).catch((err) => showToast(err.message, 'danger'))
-  }, [show, id])
-  return (
-    <AppModal show={show} onHide={onHide} title="Delivery Challan" size="lg" submitLabel="Print" onSubmit={printChallan} loading={!data}>
-      {data && (
-        <div className="fs-13" id="challan-print">
-          <div className="d-flex justify-content-between mb-3">
-            <div><h5 className="mb-0">{data.company}</h5><div className="text-muted">DELIVERY CHALLAN / TRUCK TICKET</div></div>
-            <div className="text-end"><div className="font-monospace">{data.delivery_no}</div><div>{data.date}</div><div className="text-muted">SO {data.order_no}</div></div>
-          </div>
-          <Row className="mb-3">
-            <Col xs={6}>
-              <div className="fw-semibold">{data.customer.name} ({data.customer.code})</div>
-              <div className="text-muted">BIN {data.customer.bin || '—'}</div>
-              {data.ship_to && <div>Site: {data.ship_to}</div>}
-              {data.customer_reference && <div>Customer ref: {data.customer_reference}</div>}
-            </Col>
-            <Col xs={6} className="text-end">
-              <div>From: {data.warehouse}</div>
-              <div>Vehicle: {data.vehicle_no || '—'} · Ticket: {data.ticket_no || '—'}</div>
-              <div>Driver: {data.driver_name || '—'} {data.driver_phone ? `(${data.driver_phone})` : ''}</div>
-            </Col>
-          </Row>
-          <Table bordered size="sm">
-            <thead className="table-light"><tr><th>#</th><th>Item</th><th className="text-end">Quantity</th><th>Batch / Serials</th></tr></thead>
-            <tbody>{data.lines.map((l) => (
-              <tr key={l.line_no}><td>{l.line_no}</td><td>{l.item} <span className="text-muted">{l.sku}</span></td>
-                <td className="text-end">{Number(l.quantity)} {l.uom}</td><td>{[l.batch, ...(l.serial_numbers || [])].filter(Boolean).join(', ') || '—'}</td></tr>
-            ))}</tbody>
-          </Table>
-          <Row className="mt-5 text-center text-muted">
-            <Col>____________________<div>Dispatched by</div></Col>
-            <Col>____________________<div>Driver</div></Col>
-            <Col>____________________<div>Received by {data.received_by ? `(${data.received_by})` : ''}</div></Col>
-          </Row>
-        </div>
-      )}
-    </AppModal>
-  )
-}
-
 const DeliveryDetailPage = () => {
   const { id } = useParams()
   const router = useRouter()
@@ -226,7 +171,6 @@ const DeliveryDetailPage = () => {
   const editModal = useModal()
   const deliveredModal = useModal()
   const uploadModal = useModal()
-  const challanModal = useModal()
   const returnModal = useModal()
 
   const load = useCallback(async () => {
@@ -295,8 +239,8 @@ const DeliveryDetailPage = () => {
         historyModelName={`Delivery: ${doc.delivery_no}`}
         extraActions={
           <>
+            {can.export && pdfButton({ key: 'challan', source: PDF_SOURCES.challan, id: doc.id, label: 'Challan' })}
             {status === 'DRAFT' && can.update && button('edit', 'Edit', 'warning', 'solar:pen-2-broken', editModal.show)}
-            {button('challan', 'Challan', 'info', 'solar:printer-broken', challanModal.show)}
             {!['CANCELLED', 'REVERSED'].includes(status) && can.update && button('pod', 'Upload POD', 'info', 'solar:upload-broken', uploadModal.show)}
             {status === 'DRAFT' && can.cancel && button('cancel', 'Cancel', 'danger', 'solar:close-circle-broken', () => setReason('cancel'))}
             {shipped && doc.invoice_status !== 'PARTIALLY_INVOICED' && doc.invoice_status !== 'INVOICED' && can.reverse
@@ -395,7 +339,6 @@ const DeliveryDetailPage = () => {
       <EditDeliveryModal show={editModal.open} onHide={editModal.hide} doc={doc} onSaved={() => { editModal.hide(); load() }} />
       <MarkDeliveredModal show={deliveredModal.open} onHide={deliveredModal.hide} id={id} onDone={() => { deliveredModal.hide(); load() }} />
       <UploadModal show={uploadModal.open} onHide={uploadModal.hide} id={id} onDone={() => { uploadModal.hide(); load() }} />
-      <ChallanModal show={challanModal.open} onHide={challanModal.hide} id={id} />
       <NewReturnModal show={returnModal.open} onHide={returnModal.hide} companyId={company || doc.company} deliveryId={id}
         onCreated={(r) => { returnModal.hide(); if (r?.id) goTo(`/sales-management/sales-returns/${r.id}`) }} />
       <ReasonModal show={Boolean(reason)} onHide={() => setReason(null)} title={reason ? REASONS[reason].title : ''}

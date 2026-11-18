@@ -1,4 +1,5 @@
 import { formatMoney } from '@/utils/numberFormatter'
+import { openPdfPreview } from '@/utils/openPdfPreview'
 
 export const money = (value) => formatMoney(Number(value || 0))
 
@@ -214,13 +215,27 @@ export const monthEnd = (month) => {
 export const isoToday = () => new Date().toISOString().slice(0, 10)
 export const monthStart = (iso) => `${(iso || isoToday()).slice(0, 7)}-01`
 
-/** Open a print window with one rendered node and the page's styles (statement, reminder letter, Mushak). */
-export const printNode = (id, title) => {
-  const node = document.getElementById(id)
-  const win = window.open('', '_blank', 'width=1000,height=1000')
-  if (!node || !win) return
-  const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((el) => el.outerHTML).join('')
-  win.document.write(`<!doctype html><html><head><title>${title}</title>${styles}</head><body class="p-4">${node.outerHTML}</body></html>`)
-  win.document.close()
-  win.onload = () => { win.focus(); win.print() }
+/**
+ * Server PDFs of the sales and production documents (X-07); the ids are `pdfPreviewUtils.SOURCE_PATHS` keys.
+ * Each is gated by its feature's `export` action on the ERP.
+ */
+export const PDF_SOURCES = {
+  quotation: 'sales-quotation',
+  salesOrder: 'sales-order',
+  proforma: 'sales-proforma',
+  challan: 'sales-challan',
+  mushak: 'sales-mushak',
+  creditNote: 'sales-credit-note',
+  dunningLetter: 'sales-dunning-letter',
+  productionOrder: 'production-order',
+}
+export const STATEMENT_PDF_PATH = '/api/sales/receivables/statement/pdf/'
+
+/** Open a document PDF in a new tab; a failure (e.g. no session token) goes to `onError(message)`. */
+export const openDocumentPdf = (request, onError) => {
+  try {
+    openPdfPreview(request)
+  } catch (err) {
+    onError?.(err?.message || 'Could not open the PDF.')
+  }
 }

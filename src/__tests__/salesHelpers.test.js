@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/utils/numberFormatter', () => ({ formatMoney: (n) => n.toFixed(2) }))
+vi.mock('@/utils/openPdfPreview', () => ({ openPdfPreview: vi.fn() }))
+const { openPdfPreview } = await import('@/utils/openPdfPreview')
 
 const {
   allocatable, sumOf, labelOf, DELIVERY_STATUSES, INVOICE_STATUSES, INVOICE_SOURCES, PAYMENT_STATUSES, CERTIFICATE_TYPES,
@@ -91,17 +93,19 @@ describe('receivables and revenue helpers', () => {
     expect(helpers.LEDGER_GROUPS.map((g) => g.value)).toEqual(['source', 'account', 'customer', 'month', 'cost_center', 'project'])
   })
 
-  it('printNode opens a window with the node and the page styles', () => {
-    document.body.innerHTML = '<style>.x{}</style><div id="pr">Hello</div>'
-    const win = { document: { write: vi.fn(), close: vi.fn() }, focus: vi.fn(), print: vi.fn() }
-    const open = vi.spyOn(window, 'open').mockReturnValue(win)
-    helpers.printNode('pr', 'Statement')
-    expect(win.document.write.mock.calls[0][0]).toContain('<title>Statement</title>')
-    expect(win.document.write.mock.calls[0][0]).toContain('Hello')
-    win.onload()
-    expect(win.print).toHaveBeenCalled()
-    helpers.printNode('missing', 'x')
-    expect(win.document.write).toHaveBeenCalledTimes(1)
-    open.mockRestore()
+  it('openDocumentPdf opens the preview and reports a failure instead of throwing', () => {
+    openPdfPreview.mockImplementationOnce(() => {})
+    const onError = vi.fn()
+    helpers.openDocumentPdf({ source: helpers.PDF_SOURCES.quotation, id: 'q1' }, onError)
+    expect(openPdfPreview).toHaveBeenLastCalledWith({ source: 'sales-quotation', id: 'q1' })
+    expect(onError).not.toHaveBeenCalled()
+    openPdfPreview.mockImplementationOnce(() => { throw new Error('Authentication token is unavailable.') })
+    helpers.openDocumentPdf({ path: helpers.STATEMENT_PDF_PATH, query: {} }, onError)
+    expect(onError).toHaveBeenCalledWith('Authentication token is unavailable.')
+    openPdfPreview.mockImplementationOnce(() => { throw new Error('') })
+    helpers.openDocumentPdf({ source: 'x', id: 1 }, onError)
+    expect(onError).toHaveBeenLastCalledWith('Could not open the PDF.')
+    openPdfPreview.mockImplementationOnce(() => { throw new Error('ignored') })
+    expect(() => helpers.openDocumentPdf({ source: 'x', id: 1 })).not.toThrow()
   })
 })

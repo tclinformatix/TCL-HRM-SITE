@@ -10,58 +10,13 @@ import LoadingComponent from '@/components/ui/LoadingComponent'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { Field } from '@/components/sales/SalesDocumentModal'
 import { receivablesApi } from '@/components/sales/salesApi'
-import { DUNNING_LEVELS, OPEN_ITEM_KINDS, isoToday, labelOf, money, printNode } from '@/components/sales/salesHelpers'
+import { DUNNING_LEVELS, PDF_SOURCES, isoToday, labelOf, money, openDocumentPdf } from '@/components/sales/salesHelpers'
 import { showToast } from '@/utils/toast'
 
-const OPENINGS = {
-  1: 'Our records show that the following amounts are past their due date. If you have already paid, please accept our thanks and ignore this letter; otherwise we would be grateful for your payment at your earliest convenience.',
-  2: 'Despite our earlier reminder, the following amounts remain unpaid past their due date. Please arrange payment within seven days, or contact us if there is a query on any item.',
-  3: 'This is our final notice. The following amounts remain unpaid despite earlier reminders. Unless payment is received within seven days, we will place your account on hold and may take further steps to recover the debt.',
-}
+/** The reminder letter PDF, rebuilt server-side from the items logged with it (receivables `export`). */
+const openLetter = (id) => openDocumentPdf({ source: PDF_SOURCES.dunningLetter, id }, (message) => showToast(message, 'danger'))
 
-/** The printable reminder letter, rebuilt from the items logged with it. */
-export const LetterModal = ({ logId, onHide }) => {
-  const [letter, setLetter] = useState(null)
-  useEffect(() => {
-    if (!logId) return setLetter(null)
-    receivablesApi.letter(logId).then((r) => setLetter(r?.data || null)).catch((err) => showToast(err.message, 'danger'))
-  }, [logId])
-
-  return (
-    <AppModal show={Boolean(logId)} onHide={onHide} title="Payment Reminder" size="lg" submitLabel="Print" loading={!letter}
-      onSubmit={() => printNode('dunning-letter', `Reminder ${letter?.customer?.name || ''}`)}>
-      {letter && (
-        <div id="dunning-letter" className="fs-13">
-          <div className="fw-bold fs-15">{letter.company.name}</div>
-          <div className="text-muted mb-4">{letter.company.address}</div>
-          <div className="mb-3">{letter.reminder_date}</div>
-          <div className="mb-3">
-            <div className="fw-semibold">{letter.customer.name}</div>
-            {letter.customer.address && <div>{letter.customer.address}</div>}
-          </div>
-          <div className="fw-semibold mb-2">{letter.level_display}: overdue account</div>
-          <p>Dear Sir / Madam,</p>
-          <p>{OPENINGS[letter.level]}</p>
-          <Table bordered size="sm" className="mb-3">
-            <thead className="table-light"><tr><th>Document</th><th>Date</th><th>Due</th><th className="text-end">Days Overdue</th><th className="text-end">Amount Due</th></tr></thead>
-            <tbody>{letter.items.map((i) => (
-              <tr key={`${i.kind}-${i.id}`}><td>{i.number} <span className="text-muted fs-11">{OPEN_ITEM_KINDS[i.kind] || i.kind}</span></td>
-                <td>{i.date}</td><td>{i.due_date || '—'}</td><td className="text-end">{i.overdue_days}</td>
-                <td className="text-end font-monospace">{money(i.open_base)}</td></tr>
-            ))}</tbody>
-            <tfoot><tr className="fw-semibold"><td colSpan={4}>Total overdue</td><td className="text-end font-monospace">{money(letter.overdue_amount)}</td></tr></tfoot>
-          </Table>
-          {letter.note && <p>{letter.note}</p>}
-          <p className="mb-5">Yours faithfully,</p>
-          <div>{letter.created_by || ''}</div>
-          <div>for {letter.company.name}</div>
-        </div>
-      )}
-    </AppModal>
-  )
-}
-
-const LogModal = ({ row, onHide, onLogged }) => {
+const LogModal = ({ row, onHide, onLogged, canExport }) => {
   const [form, setForm] = useState({ level: '1', reminder_date: isoToday(), note: '' })
   const [busy, setBusy] = useState(false)
   useEffect(() => {
@@ -83,7 +38,7 @@ const LogModal = ({ row, onHide, onLogged }) => {
 
   return (
     <AppModal show={Boolean(row)} onHide={onHide} title={`Send Reminder — ${row?.customer_name || ''}`} onSubmit={submit}
-      submitLabel="Log & Open Letter" submitting={busy}>
+      submitLabel={canExport ? 'Log & Open Letter' : 'Log Reminder'} submitting={busy}>
       <Alert variant="light" className="fs-12 py-2">
         {money(row?.overdue)} overdue, oldest {row?.oldest_overdue_days} days. The letter lists the overdue items as they stand on the reminder date.
       </Alert>
@@ -104,12 +59,11 @@ const LogModal = ({ row, onHide, onLogged }) => {
 }
 
 /** Customers with overdue items, the reminder last sent and the level the next one should be. */
-const DunningTab = ({ company, asOf, canLog, canHistory, canModelHistory }) => {
+const DunningTab = ({ company, asOf, canLog, canHistory, canModelHistory, canExport = false }) => {
   const [data, setData] = useState(null)
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(false)
   const [logFor, setLogFor] = useState(null)
-  const [letterId, setLetterId] = useState(null)
   const [historyRow, setHistoryRow] = useState(null)
   const [showAll, setShowAll] = useState(false)
   const fetchHistory = useCallback(() => receivablesApi.history(historyRow?.id), [historyRow])
@@ -143,9 +97,10 @@ const DunningTab = ({ company, asOf, canLog, canHistory, canModelHistory }) => {
               <td>{row.customer_name}</td>
               <td className="text-end font-monospace text-danger fw-semibold">{money(row.overdue)}</td>
               <td className="text-end">{row.oldest_overdue_days}</td>
-              <td>{row.last_reminder ? (
-                <a href="#" onClick={(e) => { e.preventDefault(); setLetterId(row.last_reminder.id) }}>
-                  {row.last_reminder.level_display} · {row.last_reminder.reminder_date}</a>) : '—'}</td>
+              <td>{row.last_reminder ? (canExport ? (
+                <a href="#" onClick={(e) => { e.preventDefault(); openLetter(row.last_reminder.id) }}>
+                  {row.last_reminder.level_display} · {row.last_reminder.reminder_date}</a>)
+                : `${row.last_reminder.level_display} · ${row.last_reminder.reminder_date}`) : '—'}</td>
               <td>{labelOf(DUNNING_LEVELS, String(row.suggested_level))}</td>
               <td className="text-end">{canLog && <AppButton size="sm" variant="soft-warning" icon="solar:letter-broken" onClick={() => setLogFor(row)}>Remind</AppButton>}</td>
             </tr>
@@ -166,13 +121,13 @@ const DunningTab = ({ company, asOf, canLog, canHistory, canModelHistory }) => {
               <td className="text-end font-monospace">{money(h.overdue_amount)}</td><td>{h.created_by || '—'}</td>
               <td className="text-end text-nowrap">
                 {canHistory && <AppButton size="sm" variant="link" className="text-secondary p-0 me-2" onClick={() => setHistoryRow(h)}>History</AppButton>}
-                <AppButton size="sm" variant="link" className="p-0" onClick={() => setLetterId(h.id)}>Letter</AppButton>
+                {canExport && <AppButton size="sm" variant="link" className="p-0" onClick={() => openLetter(h.id)}>Letter</AppButton>}
               </td></tr>
           ))}</tbody>
         </Table>
       )}
-      <LogModal row={logFor} onHide={() => setLogFor(null)} onLogged={(log) => { setLogFor(null); setLetterId(log?.id); load() }} />
-      <LetterModal logId={letterId} onHide={() => setLetterId(null)} />
+      <LogModal row={logFor} canExport={canExport} onHide={() => setLogFor(null)}
+        onLogged={(log) => { setLogFor(null); if (canExport && log?.id) openLetter(log.id); load() }} />
       <RecordHistoryModal show={Boolean(historyRow)} onHide={() => setHistoryRow(null)} fetchData={fetchHistory}
         modelName={`Reminder: ${historyRow?.customer_name || ''} ${historyRow?.reminder_date || ''}`} />
       <HistoryViewModal show={showAll} onHide={() => setShowAll(false)} fetchData={receivablesApi.modelHistory} />

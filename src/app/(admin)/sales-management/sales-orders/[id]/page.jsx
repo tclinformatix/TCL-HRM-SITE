@@ -19,15 +19,16 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import SalesOrderModal from '@/components/sales/SalesOrderModal'
 import OrderModal from '@/components/production/OrderModal'
 import NewInvoiceModal from '@/components/sales/NewInvoiceModal'
+import { pdfButton } from '@/components/sales/PdfButton'
 import { DocumentLinesTable, PickLinesModal, ReasonModal } from '@/components/sales/DocumentParts'
 import { SalesTotals } from '@/components/sales/SalesLinesEditor'
 import { deliveryApi, salesInvoiceApi, salesOrderApi } from '@/components/sales/salesApi'
-import { DELIVERY_STATUSES, INVOICE_STATUSES, ORDER_STATUSES, ORDER_TYPES, labelOf, money } from '@/components/sales/salesHelpers'
+import { DELIVERY_STATUSES, INVOICE_STATUSES, ORDER_STATUSES, ORDER_TYPES, PDF_SOURCES, labelOf, money } from '@/components/sales/salesHelpers'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 
-const ACTIONS = ['view', 'create', 'update', 'delete', 'submit', 'hold', 'close', 'cancel', 'override-credit', 'audit-view']
+const ACTIONS = ['view', 'create', 'update', 'delete', 'submit', 'hold', 'close', 'cancel', 'override-credit', 'audit-view', 'export']
 const EDITABLE = ['DRAFT', 'REJECTED', 'CREDIT_HOLD']
 const AMENDABLE = ['APPROVED', 'PARTIALLY_DELIVERED', 'ON_HOLD']
 const CREDIT_LABELS = {
@@ -93,59 +94,6 @@ const LinkAdvanceModal = ({ show, onHide, orderId, onDone }) => {
   )
 }
 
-/** Print just the proforma: copy its markup and the page's styles into a blank window. */
-const printProforma = () => {
-  const node = document.getElementById('proforma-print')
-  const win = window.open('', '_blank', 'width=900,height=1000')
-  if (!node || !win) return
-  const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((el) => el.outerHTML).join('')
-  win.document.write(`<!doctype html><html><head><title>Proforma Invoice</title>${styles}</head><body class="p-4">${node.outerHTML}</body></html>`)
-  win.document.close()
-  win.onload = () => { win.focus(); win.print() }
-}
-
-/** Printable proforma invoice (the PDF arrives with the document PDFs in Phase 8). */
-const ProformaModal = ({ show, onHide, orderId }) => {
-  const [data, setData] = useState(null)
-  useEffect(() => {
-    if (!show) return
-    salesOrderApi.get(orderId, 'proforma').then((r) => setData(r?.data || null)).catch((err) => showToast(err.message || 'No proforma', 'danger'))
-  }, [show, orderId])
-  return (
-    <AppModal show={show} onHide={onHide} title="Proforma Invoice" size="lg" submitLabel="Print" onSubmit={printProforma} loading={!data}>
-      {data && (
-        <div className="fs-13" id="proforma-print">
-          <div className="d-flex justify-content-between mb-3">
-            <div><h5 className="mb-0">{data.company}</h5><div className="text-muted">PROFORMA INVOICE</div></div>
-            <div className="text-end"><div className="font-monospace">{data.order_no}</div><div>{data.date}</div></div>
-          </div>
-          <div className="mb-3">
-            <div className="fw-semibold">{data.customer.name} ({data.customer.code})</div>
-            <div>{data.customer.address}</div>
-            <div className="text-muted">BIN {data.customer.bin || '—'} · TIN {data.customer.tin || '—'}</div>
-            {data.ship_to && <div>Ship to: {data.ship_to}</div>}
-          </div>
-          <Table bordered size="sm">
-            <thead className="table-light"><tr><th>#</th><th>Description</th><th className="text-end">Qty</th><th className="text-end">Price</th><th className="text-end">Discount</th><th className="text-end">VAT</th><th className="text-end">Total</th></tr></thead>
-            <tbody>{data.lines.map((l) => (
-              <tr key={l.line_no}><td>{l.line_no}</td><td>{l.description}</td><td className="text-end">{Number(l.quantity)} {l.uom}</td>
-                <td className="text-end">{money(l.unit_price)}</td><td className="text-end">{money(l.discount)}</td>
-                <td className="text-end">{money(l.vat)} ({Number(l.vat_rate)}%)</td><td className="text-end">{money(l.total)}</td></tr>
-            ))}</tbody>
-          </Table>
-          <div className="d-flex justify-content-end"><SalesTotals totals={{ gross: data.totals.gross, discount: data.totals.discount, net: data.totals.net, tax: data.totals.vat, total: data.totals.total }} /></div>
-          {Number(data.advance.requested) > 0 && (
-            <Alert variant="warning" className="mt-3 fs-13 mb-0">
-              Advance requested: <strong>{money(data.advance.requested)}</strong> · received {money(data.advance.linked)} · still due <strong>{money(data.advance.still_due)}</strong>
-            </Alert>
-          )}
-          {data.terms && <div className="mt-3 text-muted">{data.terms}</div>}
-        </div>
-      )}
-    </AppModal>
-  )
-}
-
 const SalesOrderDetailPage = () => {
   const { id } = useParams()
   const router = useRouter()
@@ -176,7 +124,6 @@ const SalesOrderDetailPage = () => {
   const [tab, setTab] = useState('lines')
   const editModal = useModal()
   const advanceModal = useModal()
-  const proformaModal = useModal()
   const callOffModal = useModal()
   const [warehouses, setWarehouses] = useState([])
 
@@ -266,8 +213,9 @@ const SalesOrderDetailPage = () => {
         onSignatorySuccess={load}
         extraActions={
           <>
+            {can.export && pdfButton({ key: 'pdf', source: PDF_SOURCES.salesOrder, id: doc.id, label: 'Confirmation' })}
+            {doc.order_type !== 'INTERNAL_PROJECT' && can.export && pdfButton({ key: 'proforma', source: PDF_SOURCES.proforma, id: doc.id, label: 'Proforma' })}
             {(editable || amendable) && can.update && button('edit', amendable ? 'Amend' : 'Edit', 'warning', 'solar:pen-2-broken', editModal.show)}
-            {doc.order_type !== 'INTERNAL_PROJECT' && button('proforma', 'Proforma', 'info', 'solar:printer-broken', proformaModal.show)}
             {doc.order_type !== 'INTERNAL_PROJECT' && !['CANCELLED', 'CLOSED'].includes(status) && can.update
               && button('advance', 'Link Advance', 'info', 'solar:wallet-money-broken', advanceModal.show)}
             {status === 'DRAFT' && can.delete && button('delete', 'Delete', 'danger', 'solar:trash-bin-trash-broken', () => setConfirm('delete'))}
@@ -406,7 +354,6 @@ const SalesOrderDetailPage = () => {
       <SalesOrderModal show={editModal.open} onHide={editModal.hide} companyId={company || doc.company} orderId={doc.id}
         initialType={doc.order_type} amend={amendable} onSaved={() => { editModal.hide(); load() }} />
       <LinkAdvanceModal show={advanceModal.open} onHide={advanceModal.hide} orderId={doc.id} onDone={() => { advanceModal.hide(); load() }} />
-      <ProformaModal show={proformaModal.open} onHide={proformaModal.hide} orderId={doc.id} />
       <PickLinesModal show={callOffModal.open} onHide={callOffModal.hide} title={`Call-off from ${doc.order_no}`} submitLabel="Create Call-off"
         warehouses={warehouses}
         lines={doc.lines.map((l) => ({ id: l.id, item_name: l.item_name, uom_symbol: l.uom_symbol, left: l.call_off_remaining }))}

@@ -23,7 +23,7 @@ import { showToast } from '@/utils/toast'
 const ReceivablesPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const { loading: permissionsLoading, can } = useModulePermissions('receivables', ['view', 'create', 'audit-view', 'audit-view-model'])
+  const { loading: permissionsLoading, can } = useModulePermissions('receivables', ['view', 'create', 'audit-view', 'audit-view-model', 'export'])
   const [companies, setCompanies] = useState([])
   const company = searchParams.get('company') || ''
   const tab = searchParams.get('tab') || 'ageing'
@@ -70,8 +70,8 @@ const ReceivablesPage = () => {
         ]} />
         <CardBody className="p-3">
           {tab === 'ageing' && <AgeingTab company={company} asOf={asOf} onCustomer={(id) => patchUrl({ tab: 'statement', customer: id })} />}
-          {tab === 'statement' && <StatementTab customer={customer} dateFrom={dateFrom} dateTo={dateTo} onDates={patchUrl} />}
-          {tab === 'dunning' && <DunningTab company={company} asOf={asOf} canLog={can.create} canHistory={can.auditView}
+          {tab === 'statement' && <StatementTab customer={customer} dateFrom={dateFrom} dateTo={dateTo} onDates={patchUrl} canExport={can.export} />}
+          {tab === 'dunning' && <DunningTab company={company} asOf={asOf} canLog={can.create} canHistory={can.auditView} canExport={can.export}
             canModelHistory={can.auditViewModel} />}
         </CardBody>
       </Card>
