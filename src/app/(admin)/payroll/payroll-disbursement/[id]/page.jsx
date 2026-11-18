@@ -170,7 +170,11 @@ const PayrollDisbursementRunPage = () => {
 
   const loadAdvices = useCallback(async () => {
     const adviceData = await bankAdviceApi.list({ payroll_run_id: runId }).catch(() => [])
-    setAdvices(Array.isArray(adviceData) ? adviceData : [])
+    const rows = Array.isArray(adviceData) ? adviceData : []
+    // Latest raised first; id breaks ties (and covers rows without created_at).
+    rows.sort((a, b) =>
+      (new Date(b.created_at || 0) - new Date(a.created_at || 0)) || ((b.id || 0) - (a.id || 0)))
+    setAdvices(rows)
   }, [runId])
 
   const reloadLists = useCallback(() => {
@@ -628,7 +632,13 @@ const PayrollDisbursementRunPage = () => {
         show={adviceModal.open}
         onHide={adviceModal.hide}
         payrollRun={{ id: runId, company: companyId }}
-        onGenerated={loadAdvices}
+        onGenerated={(advice) => {
+          if (advice?.id) {
+            router.push(`/payroll/bank-advice/${advice.id}${companyId ? `?company=${companyId}` : ''}`)
+          } else {
+            loadAdvices()
+          }
+        }}
       />
     </PageAccessGuard>
   )
