@@ -8,6 +8,8 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import AppButton from '@/components/ui/AppButton'
 import AppModal from '@/components/ui/AppModal'
 import DisbursementReviewList from '@/components/payroll/DisbursementReviewList'
+import ChequeLeafPicker from '@/components/accounting/ChequeLeafPicker'
+import { assignLeaves, leafSelectionError } from '@/components/payroll/chequeLeaves'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { bankAdviceApi } from '@/utils/bankAdviceApi'
 import { formatCurrency } from '@/utils/numberFormatter'
@@ -68,6 +70,8 @@ const EMPTY_EXCEPTION_CHEQUE = {
   erp_bank_account_id: '',
   cheque_date: '',
   is_post_dated: false,
+  cheque_leaf_ids: [],
+  cheque_leaf_labels: {},
 }
 
 /** What is still owed: the server's `outstanding` where sent, else the whole net salary. */
@@ -529,12 +533,86 @@ const PayrollDisbursementModal = ({
 
   // Batch cheques and exception cheques are written from different books, so each has its
   // own requirement — a bank batch with one cheque exception needs the exception book only.
-  const batchChequeCount = useMemo(
-    () => selected.filter((e) => !isException(e) && methodOf(e) === 'CHEQUE').length,
+  const batchChequeEmployees = useMemo(
+    () => selected.filter((e) => !isException(e) && methodOf(e) === 'CHEQUE'),
     [selected, isException, methodOf])
-  const exceptionChequeCount = useMemo(
-    () => selected.filter((e) => isException(e) && methodOf(e) === 'CHEQUE').length,
+  const exceptionChequeEmployees = useMemo(
+    () => selected.filter((e) => isException(e) && methodOf(e) === 'CHEQUE'),
     [selected, isException, methodOf])
+  const batchChequeCount = batchChequeEmployees.length
+  const exceptionChequeCount = exceptionChequeEmployees.length
+
+  // ── cheque pages ──────────────────────────────────────────────────────────
+  // Which page of the book each cheque is written on, chosen on the Payment and Exceptions
+  // steps. Handed out in batch order, lowest page first (labels keep the page order).
+  const batchPerEmployee = payment.cheque_mode === 'PER_EMPLOYEE'
+  const pageOrder = (labels) => Object.keys(labels || {}).map((id) => ({ id }))
+
+  const batchLeafAssignments = useMemo(() => (batchPerEmployee
+    ? assignLeaves(batchChequeEmployees, payment.cheque_leaf_ids,
+      pageOrder(payment.cheque_leaf_labels))
+    : {}), [batchPerEmployee, batchChequeEmployees, payment.cheque_leaf_ids,
+    payment.cheque_leaf_labels])
+  const exceptionLeafAssignments = useMemo(
+    () => assignLeaves(exceptionChequeEmployees, exceptionCheque.cheque_leaf_ids,
+      pageOrder(exceptionCheque.cheque_leaf_labels)),
+    [exceptionChequeEmployees, exceptionCheque.cheque_leaf_ids,
+      exceptionCheque.cheque_leaf_labels])
+
+  const leafProblem = useMemo(() => {
+    if (batchChequeCount > 0 && payment.cheque_book_id) {
+      if (batchPerEmployee) {
+        const problem = leafSelectionError(payment.cheque_leaf_ids, batchChequeCount)
+        if (problem) return `Payment step: ${problem}`
+      } else if (!payment.cheque_leaf_id) {
+        return 'Payment step: choose the cheque page.'
+      }
+    }
+    if (exceptionChequeCount > 0 && exceptionCheque.cheque_book_id) {
+      const problem = leafSelectionError(exceptionCheque.cheque_leaf_ids, exceptionChequeCount)
+      if (problem) return `Exceptions step: ${problem}`
+    }
+    const batchPages = new Set([
+      ...(batchPerEmployee ? (payment.cheque_leaf_ids || []) : [payment.cheque_leaf_id]),
+    ].filter(Boolean).map(String))
+    const clash = (exceptionCheque.cheque_leaf_ids || []).some((id) => batchPages.has(String(id)))
+    if (batchChequeCount > 0 && exceptionChequeCount > 0 && clash) {
+      return 'A batch cheque and an exception cheque are on the same page. Pick different pages.'
+    }
+    return null
+  }, [batchChequeCount, exceptionChequeCount, batchPerEmployee, payment.cheque_book_id,
+    payment.cheque_leaf_id, payment.cheque_leaf_ids, exceptionCheque.cheque_book_id,
+    exceptionCheque.cheque_leaf_ids])
+
+  /** Review rows: who is paid on which page. */
+  const chequePageRows = useMemo(() => {
+    const rowsOut = []
+    if (batchChequeCount > 0 && !batchPerEmployee && payment.cheque_leaf_id) {
+      rowsOut.push({
+        key: 'batch',
+        who: `One cheque · ${batchChequeCount} employee(s)`,
+        page: payment.cheque_leaf_labels?.[payment.cheque_leaf_id] || '',
+      })
+    }
+    const add = (employees, assignments, labels, tag) => employees.forEach((employee) => {
+      const leafId = assignments[String(employee.id)]
+      if (!leafId) return
+      rowsOut.push({
+        key: `${tag}-${employee.id}`,
+        who: `${employee.id} — ${employee.employee_full_name}`,
+        tag,
+        page: labels?.[leafId] || '',
+      })
+    })
+    if (batchPerEmployee) {
+      add(batchChequeEmployees, batchLeafAssignments, payment.cheque_leaf_labels, 'Batch')
+    }
+    add(exceptionChequeEmployees, exceptionLeafAssignments,
+      exceptionCheque.cheque_leaf_labels, 'Exception')
+    return rowsOut
+  }, [batchChequeCount, batchPerEmployee, payment.cheque_leaf_id, payment.cheque_leaf_labels,
+    batchChequeEmployees, batchLeafAssignments, exceptionChequeEmployees,
+    exceptionLeafAssignments, exceptionCheque.cheque_leaf_labels])
 
   const needsChequeBook = batchChequeCount > 0 && !payment.cheque_book_id
   const needsExceptionChequeBook = exceptionChequeCount > 0 && !exceptionCheque.cheque_book_id
@@ -567,9 +645,10 @@ const PayrollDisbursementModal = ({
       return `${exceptionChequeCount} exception(s) are paid by cheque, so pick the cheque `
         + 'book they are written from on the Exceptions step.'
     }
+    if (leafProblem) return leafProblem
     return null
   }, [sourceMode, adviceId, adviceLoading, selected.length, amountErrors, staleLines.length,
-    paymentDate, needsChequeBook, needsExceptionChequeBook, exceptionChequeCount])
+    paymentDate, needsChequeBook, needsExceptionChequeBook, exceptionChequeCount, leafProblem])
 
   const isLastStep = stepIndex === steps.length - 1
 
@@ -676,6 +755,11 @@ const PayrollDisbursementModal = ({
             payee_name: payment.cheque_mode === 'PER_EMPLOYEE' ? '' : (payment.payee_name || ''),
             is_post_dated: Boolean(payment.is_post_dated),
             erp_cost_center_id: payment.erp_cost_center_id || null,
+            // The page(s) chosen; absent means the book's next free one.
+            ...(!batchPerEmployee && payment.cheque_leaf_id
+              ? { cheque_leaf_id: payment.cheque_leaf_id } : {}),
+            ...(batchPerEmployee && Object.keys(batchLeafAssignments).length
+              ? { leaf_assignments: batchLeafAssignments } : {}),
           },
         } : {}),
         ...(exceptionChequeCount > 0 ? {
@@ -684,6 +768,8 @@ const PayrollDisbursementModal = ({
             erp_bank_account_id: exceptionCheque.erp_bank_account_id || null,
             cheque_date: exceptionCheque.cheque_date || paymentDate,
             is_post_dated: Boolean(exceptionCheque.is_post_dated),
+            ...(Object.keys(exceptionLeafAssignments).length
+              ? { leaf_assignments: exceptionLeafAssignments } : {}),
           },
         } : {}),
         // Only the account that belongs to the method is sent: a cash exception naming a
@@ -1184,6 +1270,7 @@ const PayrollDisbursementModal = ({
             companyId={companyId}
             sources={payrollPaymentSources}
             showChequeMode
+            leafCount={batchChequeCount}
             defaultDate={paymentDate}
             disabled={submitting || !allowOverride}
             methodHint={allowOverride
@@ -1317,7 +1404,7 @@ const PayrollDisbursementModal = ({
               <div className="small text-muted mb-3">
                 <IconifyIcon icon="solar:bill-check-broken" className="me-1" />
                 {exceptionChequeCount} exception(s) are paid by cheque — one cheque each, made
-                out to the employee, on the next free leaves of this book.
+                out to the employee, on the pages chosen below.
               </div>
               <Row className="g-3">
                 <Col md={6}>
@@ -1331,6 +1418,8 @@ const PayrollDisbursementModal = ({
                       ...current,
                       cheque_book_id: e.target.value,
                       erp_bank_account_id: row?.bank_account_id ? String(row.bank_account_id) : '',
+                      cheque_leaf_ids: [],
+                      cheque_leaf_labels: {},
                     }))}
                     disabled={submitting || !companyId}
                     placeholder="Select a cheque book"
@@ -1350,6 +1439,22 @@ const PayrollDisbursementModal = ({
                     disabled={submitting}
                   />
                 </Col>
+                {exceptionCheque.cheque_book_id && (
+                  <Col md={6}>
+                    <ChequeLeafPicker
+                      companyId={companyId}
+                      chequeBookId={exceptionCheque.cheque_book_id}
+                      sources={payrollPaymentSources}
+                      multiple
+                      count={exceptionChequeCount}
+                      value={exceptionCheque.cheque_leaf_ids}
+                      onChange={(next, labels) => setExceptionCheque((current) => ({
+                        ...current, cheque_leaf_ids: next, cheque_leaf_labels: labels,
+                      }))}
+                      disabled={submitting}
+                    />
+                  </Col>
+                )}
                 <Col xs={12}>
                   <Form.Check
                     type="switch" id="exception-cheque-post-dated"
@@ -1414,6 +1519,31 @@ const PayrollDisbursementModal = ({
               </div>
             </Col>
           </Row>
+
+          {chequePageRows.length > 0 && (
+            <div className="border rounded p-3 mt-3">
+              <div className="fs-11 text-uppercase text-muted fw-semibold mb-2">
+                Cheque pages
+              </div>
+              <div className="overflow-auto" style={{ maxHeight: 200 }}>
+                <Table size="sm" className="mb-0 fs-13">
+                  <tbody>
+                    {chequePageRows.map((row) => (
+                      <tr key={row.key}>
+                        <td>
+                          {row.who}
+                          {row.tag === 'Exception' && (
+                            <Badge bg="warning" className="ms-2 fw-normal">Exception</Badge>
+                          )}
+                        </td>
+                        <td className="text-end font-monospace">{row.page || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+            </div>
+          )}
 
           {/* Who, not just how much: the last thing checked before money moves. Replaces
               the separate exceptions table — an exception is a row here, tagged and

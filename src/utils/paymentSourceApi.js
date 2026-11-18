@@ -126,6 +126,20 @@ export const createPaymentSourceApi = (basePath, { statusEndpoint = 'erp-config-
       'erp-cheque-books', 'cheque_books', chequeBookLabel,
       { company_id: companyId, bank_account_id: bankAccountId }, search),
 
+    /**
+     * The free pages of one cheque book, in page order — so the disburser can choose which
+     * page a cheque is written on. Only `payroll-runs` routes this today.
+     */
+    chequeLeaves: async (companyId, chequeBookId) => {
+      const data = await get(`${root}/erp-cheque-leaves/`,
+        { company_id: companyId, cheque_book_id: chequeBookId })
+      return (data?.leaves || []).map((leaf) => ({
+        id: String(leaf.id),
+        label: leaf.cheque_page_number,
+        numeric_number: leaf.numeric_number,
+      }))
+    },
+
     costCenters: (companyId, locationReferenceId, search) => fetchList(
       'erp-cost-centers', 'cost_centers', costCentreLabel,
       { company_id: companyId, location_reference_id: locationReferenceId }, search),

@@ -5,6 +5,7 @@ import { Col, Form, Row } from 'react-bootstrap'
 
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ChequeLeafPicker from '@/components/accounting/ChequeLeafPicker'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { PAYMENT_METHODS } from '@/utils/paymentSourceApi'
 
@@ -32,6 +33,9 @@ import { PAYMENT_METHODS } from '@/utils/paymentSourceApi'
  *       cheque_book_id, cheque_number, cheque_date, payee_name, is_post_dated,
  *       erp_cost_center_id,        // cheques need one; blank derives it from the employee
  *       cheque_mode,               // batch payments only — see `showChequeMode`
+ *       cheque_leaf_id,            // the page a consolidated cheque is written on
+ *       cheque_leaf_ids,           // per-employee: one page per cheque (`leafCount`)
+ *       cheque_leaf_labels,        // { [leafId]: pageNumber } — display only
  *     }
  */
 const PaymentMethodFields = ({
@@ -47,6 +51,11 @@ const PaymentMethodFields = ({
   disabled = false,
   /** Rendered under the method picker — e.g. "this is the company default". */
   methodHint = null,
+  /**
+   * Cheques this book writes — turns on choosing the page(s). `null` (the default) keeps
+   * the old "next free leaf" behaviour, for callers that do not offer the choice.
+   */
+  leafCount = null,
 }) => {
   const method = value.method || 'BANK'
   const isCheque = method === 'CHEQUE'
@@ -65,6 +74,9 @@ const PaymentMethodFields = ({
       payee_name: '',
       is_post_dated: false,
       erp_cost_center_id: '',
+      cheque_leaf_id: '',
+      cheque_leaf_ids: [],
+      cheque_leaf_labels: {},
     }
     if (next === 'CASH') {
       set({ method: next, erp_bank_account_id: '', ...cleared })
@@ -150,8 +162,11 @@ const PaymentMethodFields = ({
           <div className="border rounded p-3 bg-light-subtle">
             <div className="small text-muted mb-3">
               <IconifyIcon icon="solar:bill-check-broken" className="me-1" />
-              The cheque is written on the next available leaf of the chosen book — no need to
-              pre-create it.
+              {leafCount != null
+                ? 'Pick the book, then the page each cheque is written on — it opens on the '
+                  + 'next free page.'
+                : 'The cheque is written on the next available leaf of the chosen book — no '
+                  + 'need to pre-create it.'}
             </div>
             <Row className="g-3">
               {showChequeMode && (
@@ -180,6 +195,10 @@ const PaymentMethodFields = ({
                   // too — no need to pick the bank first.
                   onChange={(e, row) => set({
                     cheque_book_id: e.target.value,
+                    // Pages belong to a book; another book's are meaningless here.
+                    cheque_leaf_id: '',
+                    cheque_leaf_ids: [],
+                    cheque_leaf_labels: {},
                     ...(row?.bank_account_id ? { erp_bank_account_id: String(row.bank_account_id) } : {}),
                   })}
                   disabled={disabled || !companyId}
@@ -188,6 +207,24 @@ const PaymentMethodFields = ({
                   showIcon={false}
                 />
               </Col>
+
+              {leafCount != null && value.cheque_book_id && (
+                <Col md={6}>
+                  <ChequeLeafPicker
+                    companyId={companyId}
+                    chequeBookId={value.cheque_book_id}
+                    sources={sources}
+                    multiple={value.cheque_mode === 'PER_EMPLOYEE'}
+                    count={value.cheque_mode === 'PER_EMPLOYEE' ? leafCount : 1}
+                    value={value.cheque_mode === 'PER_EMPLOYEE'
+                      ? value.cheque_leaf_ids : value.cheque_leaf_id}
+                    onChange={(next, labels) => set(value.cheque_mode === 'PER_EMPLOYEE'
+                      ? { cheque_leaf_ids: next, cheque_leaf_labels: labels }
+                      : { cheque_leaf_id: next, cheque_leaf_labels: labels })}
+                    disabled={disabled}
+                  />
+                </Col>
+              )}
 
               <Col md={6}>
                 <Form.Label>Cheque Date</Form.Label>
