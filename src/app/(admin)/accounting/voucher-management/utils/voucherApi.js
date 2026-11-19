@@ -285,6 +285,20 @@ export const voucherApi = {
     if (respo && respo.status === 200) return await respo.blob()
     return handleApiError(respo)
   },
+
+  /**
+   * Export a voucher as an Excel workbook (gated by voucher-management `excel_export`).
+   */
+  exportExcel: async (entryId) => {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${entryId}/excel-export-journal-entry/`, {
+      headers: getHeaders(),
+    })
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}))
+      throw new Error(error.error || error.detail || 'Failed to export voucher to Excel.')
+    }
+    return response.blob()
+  },
 }
 
 // ==================== voucher line ====================

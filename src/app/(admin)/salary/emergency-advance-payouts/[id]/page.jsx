@@ -182,7 +182,7 @@ const EmergencyAdvancePayoutDetailsPage = () => {
         setBusy(true);
         try {
             await salaryAdvanceApi.disburse(advance.id, payload);
-            showToast('Advance disbursed — the record is resolved.', 'success');
+            showToast('Disbursement recorded.', 'success');
             disburseAdvanceModal.hide();
             fetchRecord();
         } catch (err) {
@@ -381,10 +381,11 @@ const EmergencyAdvancePayoutDetailsPage = () => {
                             onConfirm={disburseAdvance}
                             submitting={busy}
                             title="Disburse Salary Advance"
+                            recoveryNote="Payroll recovers what has been disbursed so far, from the recovery period on"
                             companyId={companyId}
                             sources={advancePaymentSources}
                             subject={{
-                                outstanding: advance?.advance_amount,
+                                outstanding: advance?.outstanding_to_disburse ?? advance?.advance_amount,
                                 employeeName: details?.employee_name,
                                 employeeId: details?.employee_id,
                             }}

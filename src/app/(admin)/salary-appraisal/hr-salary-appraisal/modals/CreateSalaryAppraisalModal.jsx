@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Row, Col, Form, Card, Spinner, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
@@ -30,7 +30,7 @@ const CreateSalaryAppraisalModal = ({
     const [employeeId, setEmployeeId] = useState('');
     const [selectedEmployeeObj, setSelectedEmployeeObj] = useState(null);
     const [appraisalType, setAppraisalType] = useState('increment');
-    const [changeBy, setChangeBy] = useState('');
+    const [finalSalaryInput, setFinalSalaryInput] = useState('');
     const [finalDesignation, setFinalDesignation] = useState('');
     const [finalSalaryStructure, setFinalSalaryStructure] = useState('');
     const [finalWorkingLocation, setFinalWorkingLocation] = useState('');
@@ -44,6 +44,35 @@ const CreateSalaryAppraisalModal = ({
     const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
     const [salaryFetchError, setSalaryFetchError] = useState('');
 
+    // Initial label / option states so prefilled dropdowns show a label before their options load
+    const [initialDesignation, setInitialDesignation] = useState(null);
+    const [initialSalaryStructure, setInitialSalaryStructure] = useState(null);
+    const [initialLocation, setInitialLocation] = useState(null);
+    const [initialDepartment, setInitialDepartment] = useState(null);
+
+    // Employee whose current salary was requested last; older responses are ignored
+    const latestEmpRef = useRef('');
+
+    // Default the final placement fields to the employee's current placement (or clear them)
+    const applyPlacement = useCallback((placement) => {
+        const toOption = (obj, labelKey, fallback) =>
+            obj?.id ? { value: String(obj.id), label: obj[labelKey] || `${fallback} #${obj.id}` } : null;
+
+        const des = toOption(placement?.designation, 'title', 'Designation');
+        const sal = toOption(placement?.salary_structure, 'structure_name', 'Structure');
+        const loc = toOption(placement?.working_location, 'name', 'Location');
+        const dept = toOption(placement?.department, 'name', 'Department');
+
+        setFinalDesignation(des?.value || '');
+        setInitialDesignation(des);
+        setFinalSalaryStructure(sal?.value || '');
+        setInitialSalaryStructure(sal);
+        setFinalWorkingLocation(loc?.value || '');
+        setInitialLocation(loc);
+        setFinalDepartment(dept?.value || '');
+        setInitialDepartment(dept);
+    }, []);
+
     // Reset when modal opens/closes
     useEffect(() => {
         if (show) {
@@ -51,23 +80,24 @@ const CreateSalaryAppraisalModal = ({
             setEmployeeId('');
             setSelectedEmployeeObj(null);
             setAppraisalType('increment');
-            setChangeBy('');
-            setFinalDesignation('');
-            setFinalSalaryStructure('');
-            setFinalWorkingLocation('');
-            setFinalDepartment('');
+            setFinalSalaryInput('');
+            latestEmpRef.current = '';
+            applyPlacement(null);
             setEffectiveFrom('');
             setEffectiveTo('');
             setExclude(false);
             setCurrentSalaryData(null);
             setSalaryFetchError('');
         }
-    }, [show, preselectedCompany, companies]);
+    }, [show, preselectedCompany, companies, applyPlacement]);
 
     // Fetch employee current salary when employee changes
     const fetchEmployeeCurrentSalary = useCallback(async (empId, compId) => {
+        latestEmpRef.current = empId || '';
         if (!empId) {
             setCurrentSalaryData(null);
+            setSalaryFetchError('');
+            applyPlacement(null);
             return;
         }
         setLoadingCurrentSalary(true);
@@ -77,19 +107,24 @@ const CreateSalaryAppraisalModal = ({
                 employee_id: empId,
                 company_id: compId,
             });
+            if (latestEmpRef.current !== empId) return;
             setCurrentSalaryData(data);
 
-            // Pre-populate placement if available in current salary
-            if (data?.salary_structure?.id && !finalSalaryStructure) {
-                setFinalSalaryStructure(String(data.salary_structure.id));
-            }
+            // Default the final placement to the employee's current one
+            applyPlacement({
+                ...data?.current_placement,
+                salary_structure: data?.current_placement?.salary_structure || data?.salary_structure,
+            });
         } catch (err) {
+            if (latestEmpRef.current !== empId) return;
             console.warn('[CreateSalaryAppraisalModal] Failed to fetch current salary:', err);
+            setCurrentSalaryData(null);
+            applyPlacement(null);
             setSalaryFetchError('Could not load current salary details for this employee.');
         } finally {
-            setLoadingCurrentSalary(false);
+            if (latestEmpRef.current === empId) setLoadingCurrentSalary(false);
         }
-    }, [finalSalaryStructure]);
+    }, [applyPlacement]);
 
     const handleEmployeeChange = (e, option) => {
         const newEmpId = e.target.value;
@@ -98,7 +133,7 @@ const CreateSalaryAppraisalModal = ({
         fetchEmployeeCurrentSalary(newEmpId, selectedCompany);
     };
 
-    // Calculate projected salary
+    // Derive change percentage from the entered final salary (shown for reference; API keeps final_salary exactly)
     const calculation = useMemo(() => {
         const currentSalary = Number(
             currentSalaryData?.custom_base_salary ||
@@ -106,20 +141,25 @@ const CreateSalaryAppraisalModal = ({
             currentSalaryData?.salary_structure?.base_salary ||
             0
         );
-        const percent = parseFloat(changeBy || 0);
+        const finalSalary = parseFloat(finalSalaryInput);
 
-        if (!currentSalary || isNaN(percent) || percent <= 0) {
-            return { currentSalary, deltaAmount: 0, finalSalary: currentSalary };
+        if (!currentSalary || isNaN(finalSalary) || finalSalary < 0 || finalSalary === currentSalary) {
+            return { currentSalary, finalSalary, deltaAmount: 0, direction: null, percent: 0 };
         }
 
-        const deltaAmount = (currentSalary * percent) / 100;
-        const finalSalary =
-            appraisalType === 'increment'
-                ? currentSalary + deltaAmount
-                : Math.max(0, currentSalary - deltaAmount);
+        const direction = finalSalary > currentSalary ? 'increment' : 'decrement';
+        const deltaAmount = Math.abs(finalSalary - currentSalary);
+        const percent = Number(((deltaAmount / currentSalary) * 100).toFixed(2));
 
-        return { currentSalary, deltaAmount, finalSalary };
-    }, [currentSalaryData, changeBy, appraisalType]);
+        return { currentSalary, finalSalary, deltaAmount, direction, percent };
+    }, [currentSalaryData, finalSalaryInput]);
+
+    // Keep appraisal type in sync with the direction of the salary change
+    useEffect(() => {
+        if (calculation.direction) setAppraisalType(calculation.direction);
+    }, [calculation.direction]);
+
+    const typeMismatch = Boolean(calculation.direction) && calculation.direction !== appraisalType;
 
     // Async option fetchers for UniversalSearchableDropdown
     const fetchEmployeeOptions = useCallback(
@@ -269,8 +309,8 @@ const CreateSalaryAppraisalModal = ({
     const isFormValid =
         Boolean(employeeId) &&
         Boolean(appraisalType) &&
-        Boolean(changeBy) &&
-        parseFloat(changeBy) > 0 &&
+        calculation.percent > 0 &&
+        !typeMismatch &&
         Boolean(finalDesignation) &&
         Boolean(finalSalaryStructure) &&
         Boolean(finalWorkingLocation) &&
@@ -296,7 +336,8 @@ const CreateSalaryAppraisalModal = ({
         const payload = {
             employee: employeeId,
             appraisal_type: appraisalType,
-            change_by: String(parseFloat(changeBy).toFixed(2)),
+            change_by: calculation.percent.toFixed(2),
+            final_salary: calculation.finalSalary.toFixed(2),
             final_designation: Number(finalDesignation),
             final_salary_structure: Number(finalSalaryStructure),
             final_working_location: Number(finalWorkingLocation),
@@ -330,7 +371,12 @@ const CreateSalaryAppraisalModal = ({
                             onChange={(e) => {
                                 setSelectedCompany(e.target.value);
                                 setEmployeeId('');
+                                setSelectedEmployeeObj(null);
                                 setCurrentSalaryData(null);
+                                setSalaryFetchError('');
+                                setLoadingCurrentSalary(false);
+                                latestEmpRef.current = '';
+                                applyPlacement(null);
                             }}
                             disabled={submitting}
                             required
@@ -406,7 +452,7 @@ const CreateSalaryAppraisalModal = ({
                         </Col>
                     )}
 
-                    {/* 4. Appraisal Type & Change Percentage */}
+                    {/* 4. Appraisal Type & Final Salary */}
                     <Col md={6}>
                         <UniversalSearchableDropdown
                             label="Appraisal Type"
@@ -423,24 +469,29 @@ const CreateSalaryAppraisalModal = ({
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fs-13 fw-medium">
-                                Change By (%) <span className="text-danger">*</span>
+                                Final Salary (৳) <span className="text-danger">*</span>
                             </Form.Label>
                             <Form.Control
                                 type="number"
                                 step="0.01"
-                                min="0.01"
-                                max="1000"
-                                value={changeBy}
-                                onChange={(e) => setChangeBy(e.target.value)}
-                                placeholder="e.g. 10.00"
-                                disabled={submitting}
+                                min="0"
+                                value={finalSalaryInput}
+                                onChange={(e) => setFinalSalaryInput(e.target.value)}
+                                placeholder={calculation.currentSalary > 0 ? `Current: ${calculation.currentSalary.toFixed(2)}` : 'e.g. 55000.00'}
+                                disabled={!currentSalaryData || submitting}
+                                isInvalid={typeMismatch || (finalSalaryInput !== '' && calculation.currentSalary > 0 && calculation.percent <= 0)}
                                 required
                             />
+                            <Form.Control.Feedback type="invalid">
+                                {typeMismatch
+                                    ? `Final salary is ${calculation.direction === 'increment' ? 'higher' : 'lower'} than current salary; appraisal type must be ${calculation.direction}.`
+                                    : 'Final salary must differ from the current salary.'}
+                            </Form.Control.Feedback>
                         </Form.Group>
                     </Col>
 
                     {/* 5. Live Salary Projection Box */}
-                    {calculation.currentSalary > 0 && parseFloat(changeBy) > 0 && (
+                    {calculation.currentSalary > 0 && calculation.percent > 0 && (
                         <Col md={12}>
                             <div className="p-3 bg-light rounded border d-flex flex-wrap align-items-center justify-content-between gap-2">
                                 <div>
@@ -453,17 +504,17 @@ const CreateSalaryAppraisalModal = ({
                                     <span className="text-muted fs-12 d-block">Adjustment</span>
                                     <span
                                         className={`badge ${
-                                            appraisalType === 'increment'
+                                            calculation.direction === 'increment'
                                                 ? 'bg-success-subtle text-success'
                                                 : 'bg-danger-subtle text-danger'
                                         } fs-12 font-monospace`}
                                     >
-                                        {appraisalType === 'increment' ? '+' : '-'}
-                                        {formatCurrency(calculation.deltaAmount)} ({parseFloat(changeBy).toFixed(2)}%)
+                                        {calculation.direction === 'increment' ? '+' : '-'}
+                                        {formatCurrency(calculation.deltaAmount)} ({calculation.percent.toFixed(2)}%)
                                     </span>
                                 </div>
                                 <div className="text-end">
-                                    <span className="text-muted fs-12 d-block">Projected Final Salary</span>
+                                    <span className="text-muted fs-12 d-block">Final Salary</span>
                                     <span className="fs-15 fw-bold text-primary font-monospace">
                                         {formatCurrency(calculation.finalSalary)}
                                     </span>
@@ -479,6 +530,7 @@ const CreateSalaryAppraisalModal = ({
                             required
                             fetchOptions={fetchDesignationOptions}
                             value={finalDesignation}
+                            initialOption={initialDesignation}
                             onChange={(e) => setFinalDesignation(e.target.value)}
                             placeholder="Select Designation..."
                             disabled={!selectedCompany || submitting}
@@ -492,6 +544,7 @@ const CreateSalaryAppraisalModal = ({
                             required
                             fetchOptions={fetchSalaryStructureOptions}
                             value={finalSalaryStructure}
+                            initialOption={initialSalaryStructure}
                             onChange={(e) => setFinalSalaryStructure(e.target.value)}
                             placeholder="Select Salary Structure..."
                             disabled={!selectedCompany || submitting}
@@ -505,6 +558,7 @@ const CreateSalaryAppraisalModal = ({
                             required
                             fetchOptions={fetchLocationOptions}
                             value={finalWorkingLocation}
+                            initialOption={initialLocation}
                             onChange={(e) => setFinalWorkingLocation(e.target.value)}
                             placeholder="Select Working Location..."
                             disabled={!selectedCompany || submitting}
@@ -518,6 +572,7 @@ const CreateSalaryAppraisalModal = ({
                             required
                             fetchOptions={fetchDepartmentOptions}
                             value={finalDepartment}
+                            initialOption={initialDepartment}
                             onChange={(e) => setFinalDepartment(e.target.value)}
                             placeholder="Select Department..."
                             disabled={!selectedCompany || submitting}

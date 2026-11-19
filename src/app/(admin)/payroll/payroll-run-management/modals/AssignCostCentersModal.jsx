@@ -10,6 +10,8 @@ import { payrollCostCenterApi, ASSIGNMENT_REASON_LABELS } from '../utils/payroll
 
 const TAB_UNASSIGNED = 'unassigned';
 const TAB_ASSIGNED = 'assigned';
+// Stable default: a fresh [] per render would re-run the loading effect on every render.
+const NO_EXTRA_EMPLOYEES = [];
 
 /**
  * Decide which cost centre each employee's payroll is charged to.
@@ -29,6 +31,10 @@ const AssignCostCentersModal = ({
     onHide,
     companyReferenceId,
     onAssigned,
+    // Employees of one payroll run that ERP cannot charge, from the run's own coverage
+    // check. The company list above only holds *active* employees at their current
+    // location, so a leaver still on the run would otherwise never appear here.
+    extraEmployees = NO_EXTRA_EMPLOYEES,
 }) => {
     const [tab, setTab] = useState(TAB_UNASSIGNED);
     const [loading, setLoading] = useState(false);
@@ -51,7 +57,12 @@ const AssignCostCentersModal = ({
         setLoadError('');
         try {
             const res = await payrollCostCenterApi.getUnassigned(companyReferenceId);
-            setEmployees(res.employees || []);
+            const listed = res.employees || [];
+            const known = new Set(listed.map((emp) => String(emp.employee_id)));
+            const extra = (extraEmployees || []).filter((emp) =>
+                // ERP cannot hold an assignment for someone it has never received.
+                emp.reason !== 'EMPLOYEE_NOT_SYNCED' && !known.has(String(emp.employee_id)));
+            setEmployees([...extra, ...listed]);
             setCostCenters(res.cost_centers || []);
             // Reads accept the HRM company id; writes are keyed on the ERP uuid, which the
             // backend echoes back so this screen does not need a second lookup.
@@ -65,7 +76,7 @@ const AssignCostCentersModal = ({
         } finally {
             setLoading(false);
         }
-    }, [companyReferenceId]);
+    }, [companyReferenceId, extraEmployees]);
 
     const loadAssignments = useCallback(async () => {
         setAssignmentsLoading(true);

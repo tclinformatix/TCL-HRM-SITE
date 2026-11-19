@@ -55,7 +55,11 @@ const CreateMyRegularizationRequestModal = ({
             myRegularizationRequestApi.getUtils({ static: 'true' })
                 .then((res) => {
                     if (res && res.attendance_choices) {
-                        setAttendanceChoices(res.attendance_choices);
+                        setAttendanceChoices(
+                            res.attendance_choices.filter(
+                                (choice) => !['on_leave', 'half_day'].includes(choice.value)
+                            )
+                        );
                     }
                 })
                 .catch((err) => {
@@ -123,9 +127,11 @@ const CreateMyRegularizationRequestModal = ({
                         return `${hh}:${mm}`;
                     };
 
+                    // Requested status is left for the user to pick: prefilling it
+                    // with the day's current status (often "absent") led to
+                    // requests being submitted with the wrong status.
                     setFormData((prev) => ({
                         ...prev,
-                        requested_status: record.status || '',
                         check_in_time: extractTime(record.check_in_time) || '09:00',
                         check_out_time: extractTime(record.check_out_time) || '18:00',
                     }));

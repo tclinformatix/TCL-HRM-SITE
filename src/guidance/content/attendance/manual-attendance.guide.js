@@ -80,7 +80,7 @@ export default defineGuide({
     {
       anchor: 'manual-attendance.filters.bulk-upload',
       label: 'Bulk Upload',
-      does: 'Opens a window to download the Excel template, fill it in and upload it. Rows that cannot be saved are reported afterwards.',
+      does: 'Opens a window to download a template (Excel, CSV or JSON), fill it in and upload it. Every row is checked first; you then import the valid rows. Rows on locked attendance are rejected with "Attendance is Locked." Past uploads and their error reports are under Upload History.',
       permission: 'bulk-upload',
     },
     {

@@ -78,7 +78,13 @@ const BankAdviceDetailsPage = () => {
 
   useEffect(() => { load() }, [load])
 
+  // Return to wherever the user came from (advice list, disbursement run, run
+  // management…). Only fall back to the list on a direct/fresh-tab open.
   const goBack = useCallback(() => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back()
+      return
+    }
     router.push(`/payroll/bank-advice${companyId ? `?company=${companyId}` : ''}`)
   }, [router, companyId])
 

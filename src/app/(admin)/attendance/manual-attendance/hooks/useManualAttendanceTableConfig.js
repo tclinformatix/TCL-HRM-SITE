@@ -17,6 +17,18 @@ const defaultStatusOptions = [
   { value: 'holiday', label: 'Holiday', variant: 'primary' },
 ]
 
+// A single punch comes back with identical in/out times, which the API rejects
+// (check-out must be after check-in), so editing starts with check-out 1 min later.
+// 23:59 is left as is: rolling over to 00:00 would put check-out before check-in.
+export const bumpCheckOutIfSameAsCheckIn = (checkIn, checkOut) => {
+  if (!checkIn || checkIn !== checkOut) return checkOut
+  const [hours, minutes] = checkIn.split(':').map(Number)
+  const totalMinutes = hours * 60 + minutes + 1
+  if (!Number.isFinite(totalMinutes) || totalMinutes >= 24 * 60) return checkOut
+  const pad = (value) => String(value).padStart(2, '0')
+  return `${pad(Math.floor(totalMinutes / 60))}:${pad(totalMinutes % 60)}`
+}
+
 export const useManualAttendanceTableConfig = ({
   companyId,
   company,
@@ -144,7 +156,7 @@ export const useManualAttendanceTableConfig = ({
                     // Changing to a status that requires check-in / check-out time
                     // 1. Immediately update state so inputs render without delay
                     const origIn = parseTime(record.check_in_time)
-                    const origOut = parseTime(record.check_out_time)
+                    const origOut = bumpCheckOutIfSameAsCheckIn(origIn, parseTime(record.check_out_time))
                     const origInLoc = record.check_in_location || 'Manual Entry'
                     const origOutLoc = record.check_out_location || 'Manual Entry'
 
@@ -488,7 +500,7 @@ export const useManualAttendanceTableConfig = ({
           const isNoTime = ['absent', 'holiday', 'on_leave'].includes(currentStatus)
 
           const parsedIn = parseTime(record.check_in_time)
-          const parsedOut = parseTime(record.check_out_time)
+          const parsedOut = bumpCheckOutIfSameAsCheckIn(parsedIn, parseTime(record.check_out_time))
 
           setEditingData({
             status: currentStatus,

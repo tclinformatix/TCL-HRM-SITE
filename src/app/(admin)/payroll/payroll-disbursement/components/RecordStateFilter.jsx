@@ -1,6 +1,6 @@
 'use client'
 
-import { Form } from 'react-bootstrap'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 /** The three ways to look at who is still owed. Keys are the server's record states. */
@@ -11,7 +11,7 @@ export const PAY_FILTERS = [
 ]
 
 /**
- * Filter chips for the To Pay list, each with its count, plus a location picker.
+ * Filter chips for the To Pay list, each with its count, plus a searchable location picker.
  *
  * Part-paid people are the ones most likely to be chased — somebody was paid some of their
  * salary and is waiting for the rest — so they get a filter of their own rather than being
@@ -48,21 +48,25 @@ const RecordStateFilter = ({
         )
       })}
     </div>
-    {locations.length > 1 && (
-      <Form.Select
-        size="sm"
-        style={{ width: 200 }}
-        value={locationId}
-        onChange={(e) => onLocationChange(e.target.value)}
-        aria-label="Location"
-      >
-        <option value="">All locations</option>
-        {locations.map((location) => (
-          <option key={location.id} value={location.id}>{location.name}</option>
-        ))}
-      </Form.Select>
-    )}
+    <LocationFilter locations={locations} value={locationId} onChange={onLocationChange} />
   </div>
+)
+
+/** The run's locations as the app's standard searchable dropdown; empty means all. */
+export const LocationFilter = ({ locations = [], value = '', onChange }) => (
+  locations.length > 0 ? (
+    <div style={{ width: 220 }}>
+      <UniversalSearchableDropdown
+        name="location"
+        options={locations.map((location) => ({ value: String(location.id), label: location.name }))}
+        value={value ? String(value) : ''}
+        onChange={(e) => onChange(e.target.value || '')}
+        placeholder="All Locations"
+        icon="solar:map-point-broken"
+        isClearable
+      />
+    </div>
+  ) : null
 )
 
 export default RecordStateFilter

@@ -32,6 +32,7 @@ const ManualAttendanceFilters = ({
   canShowHistory = false,
   canBulkUpload = false,
   onBulkUploadClick = () => { },
+  onBulkHistoryClick = () => { },
 }) => {
 
   const handleRemoveFilter = (key) => {
@@ -143,10 +144,20 @@ const ManualAttendanceFilters = ({
                 {
                   label: 'Bulk Upload',
                   guideId: 'manual-attendance.filters.bulk-upload',
-                  subtitle: 'Download Excel template and upload',
+                  subtitle: 'Download a template, check it, then import',
                   icon: 'solar:cloud-upload-broken',
                   iconVariant: 'info',
                   onClick: onBulkUploadClick,
+                  visible: canBulkUpload,
+                  disabled: !company,
+                  disabledReason: 'Please select a company first',
+                },
+                {
+                  label: 'Upload History',
+                  subtitle: 'Past bulk uploads and their error reports',
+                  icon: 'solar:history-broken',
+                  iconVariant: 'secondary',
+                  onClick: onBulkHistoryClick,
                   visible: canBulkUpload,
                   disabled: !company,
                   disabledReason: 'Please select a company first',

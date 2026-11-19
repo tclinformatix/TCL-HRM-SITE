@@ -62,12 +62,12 @@ const withParams = (path, params) => {
  * and see who they are.
  *
  * The parameter names here are the ones those pages actually read; they are not
- * interchangeable (`hr-leave-requests` reads `company`, not `company_id`).
+ * interchangeable (`employee-leave-management` reads `company`, not `company_id`).
  */
 export const links = {
-  /** HR leave requests, scoped to the same company and day. */
+  /** Employee leave requests, scoped to the same company and day. */
   leave: ({ companyId, date }) =>
-    withParams('/leave-management/hr-leave-requests', {
+    withParams('/leave-management/employee-leave-management', {
       company: companyId,
       start_date: date,
       end_date: date,

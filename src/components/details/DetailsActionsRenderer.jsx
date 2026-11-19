@@ -435,7 +435,7 @@ export default function DetailsActionsRenderer({
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || targetId || ''
+      const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || record?.doc_no || targetId || ''
       a.download = responseFilename || `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.xlsx`
       document.body.appendChild(a)
       a.click()

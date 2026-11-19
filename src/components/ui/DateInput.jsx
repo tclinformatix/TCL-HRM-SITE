@@ -143,7 +143,10 @@ const DateInput = ({
           <IconifyIcon icon="solar:calendar-broken" className="fs-16 text-muted" />
         </InputGroup.Text>
         {/* The native picker itself. Kept out of the layout rather than
-            display:none, because a hidden input cannot open its own picker. */}
+            display:none, because a hidden input cannot open its own picker.
+            It is stretched over the whole field (invisible, click-through)
+            because the browser anchors the calendar to this input's box — at
+            0x0 with no offsets, Chrome drops it in the page's top-left corner. */}
         <input
           ref={pickerRef}
           type="date"
@@ -157,8 +160,10 @@ const DateInput = ({
           }}
           style={{
             position: 'absolute',
-            width: 0,
-            height: 0,
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
             opacity: 0,
             pointerEvents: 'none',
             border: 0,

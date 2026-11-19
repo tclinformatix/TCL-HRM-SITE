@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Form, Row, Col, Badge } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import AppButton from '@/components/ui/AppButton';
@@ -20,6 +20,11 @@ export const ExportPayrollDataModal = ({
     const [systemGenerated, setSystemGenerated] = useState(false);
     const [includeZeroTaxEmployees, setIncludeZeroTaxEmployees] = useState(false);
     const [exportLocations, setExportLocations] = useState([]);
+    const [runEmployees, setRunEmployees] = useState([]);
+    const [loadingEmployees, setLoadingEmployees] = useState(false);
+    // Employees unticked by the user. Tracking exclusions rather than selections keeps
+    // everyone selected by default, including those of a location ticked later.
+    const [excludedEmployees, setExcludedEmployees] = useState([]);
     const [comparePayrollRuns, setComparePayrollRuns] = useState([]);
     const [selectedCompareRuns, setSelectedCompareRuns] = useState([]);
     const [loadingCompareRuns, setLoadingCompareRuns] = useState(false);
@@ -33,6 +38,7 @@ export const ExportPayrollDataModal = ({
             setSystemGenerated(false);
             setIncludeZeroTaxEmployees(false);
             setExportLocations([]);
+            setExcludedEmployees([]);
             setComparePayrollRuns([]);
             setSelectedCompareRuns([]);
             setError('');
@@ -64,6 +70,36 @@ export const ExportPayrollDataModal = ({
             }
         }
     }, [show, exportType, initialData]);
+
+    useEffect(() => {
+        if (!show || exportType !== 'basic_export' || !initialData?.id) return;
+        setLoadingEmployees(true);
+        payrollRunApi.fetchPayrollEmployees(initialData.id)
+            .then(data => {
+                setRunEmployees(Object.entries(data || {}).map(([employeeId, emp]) => ({
+                    id: employeeId,
+                    name: emp.employee_full_name || employeeId,
+                    subtitle: [employeeId, emp.employee_designation, emp.location_name].filter(Boolean).join(' • '),
+                    location_id: emp.location_id != null ? emp.location_id.toString() : null,
+                })));
+            })
+            .catch(err => {
+                console.error('Failed to fetch payroll run employees:', err);
+                showToast('Failed to load employees for this payroll run', 'danger');
+            })
+            .finally(() => setLoadingEmployees(false));
+    }, [show, exportType, initialData?.id]);
+
+    // Employees of the ticked locations only
+    const locationEmployees = useMemo(
+        () => runEmployees.filter(emp => exportLocations.includes(emp.location_id)),
+        [runEmployees, exportLocations]
+    );
+
+    const selectedEmployeeIds = useMemo(() => {
+        const excluded = new Set(excludedEmployees);
+        return locationEmployees.filter(emp => !excluded.has(emp.id)).map(emp => emp.id);
+    }, [locationEmployees, excludedEmployees]);
 
     const getAvailableExportLocations = () => {
         const allLocations = initialData?.locations || [];
@@ -112,6 +148,12 @@ export const ExportPayrollDataModal = ({
                     return;
                 }
 
+                if (exportType === 'basic_export' && locationEmployees.length > 0 && selectedEmployeeIds.length === 0) {
+                    showToast('Please select at least one employee', 'warning');
+                    setExporting(false);
+                    return;
+                }
+
                 const params = {
                     company: companyId,
                     payroll_run: payrollRunId,
@@ -121,6 +163,17 @@ export const ExportPayrollDataModal = ({
                 if (exportType === 'basic_export' || exportType === 'location_reports' || exportType === 'tax_report') {
                     if (exportLocations.length > 0) {
                         params.locations = exportLocations.join(',');
+                    }
+                }
+
+                // Only when some are unticked; send the shorter list to keep the URL short
+                if (exportType === 'basic_export' && selectedEmployeeIds.length < locationEmployees.length) {
+                    const selected = new Set(selectedEmployeeIds);
+                    const unselectedIds = locationEmployees.filter(emp => !selected.has(emp.id)).map(emp => emp.id);
+                    if (selectedEmployeeIds.length <= unselectedIds.length) {
+                        params.employee_ids = selectedEmployeeIds.join(',');
+                    } else {
+                        params.exclude_employee_ids = unselectedIds.join(',');
                     }
                 }
 
@@ -199,6 +252,7 @@ export const ExportPayrollDataModal = ({
 
     const isSubmitDisabled = exporting ||
         (exportType === 'basic_export' && exportLocations.length === 0) ||
+        (exportType === 'basic_export' && (loadingEmployees || (locationEmployees.length > 0 && selectedEmployeeIds.length === 0))) ||
         (exportType === 'compare_payroll' && selectedCompareRuns.length === 0);
 
     return (
@@ -427,6 +481,57 @@ export const ExportPayrollDataModal = ({
                                     (exportLocations.length === 0 ? "Select locations to export data for" : `${exportLocations.length} location(s) selected`) :
                                     (exportLocations.length === 0 ? "Leave empty to include all locations" : `${exportLocations.length} location(s) selected`)
                                 }
+                            </Form.Text>
+                        </Form.Group>
+                    </Col>
+                )}
+
+                {/* Employees of the selected locations */}
+                {exportType === 'basic_export' && (
+                    <Col md={6}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark mb-1">
+                                Employees <span className="text-danger">*</span>
+                            </Form.Label>
+
+                            {loadingEmployees ? (
+                                <div className="py-2 text-muted fs-13">
+                                    <IconifyIcon icon="eos-icons:loading" className="me-2" />
+                                    Loading employees...
+                                </div>
+                            ) : (
+                                <SearchableCheckboxList
+                                    items={locationEmployees}
+                                    selectedIds={selectedEmployeeIds}
+                                    onToggle={(id) => {
+                                        setExcludedEmployees(prev => {
+                                            const idStr = id.toString();
+                                            if (prev.includes(idStr)) {
+                                                return prev.filter(x => x !== idStr);
+                                            } else {
+                                                return [...prev, idStr];
+                                            }
+                                        });
+                                    }}
+                                    onSelectAll={(ids, select) => {
+                                        const idSet = new Set(ids.map(String));
+                                        setExcludedEmployees(prev => select
+                                            ? prev.filter(x => !idSet.has(x))
+                                            : [...new Set([...prev, ...idSet])]
+                                        );
+                                    }}
+                                    placeholder="Search employees..."
+                                    maxHeight="200px"
+                                    showIdBadge={false}
+                                    disabled={exportLocations.length === 0}
+                                    emptyText="No employees in the selected locations"
+                                />
+                            )}
+
+                            <Form.Text className="text-muted d-block mt-1">
+                                {exportLocations.length === 0
+                                    ? "Select locations first"
+                                    : `${selectedEmployeeIds.length} of ${locationEmployees.length} employee(s) selected`}
                             </Form.Text>
                         </Form.Group>
                     </Col>

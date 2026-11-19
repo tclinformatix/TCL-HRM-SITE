@@ -13,14 +13,18 @@ import useCompanyFilter from '@/hooks/useCompanyFilter'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import useFetchList from '@/hooks/useFetchList'
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
+import useRowSelection from '@/hooks/useRowSelection'
 import SmartTableSection from '@/components/table/SmartTableSection'
+import { makeSelectionColumn } from '@/components/table/SelectionColumn'
+import AppButton from '@/components/ui/AppButton'
 import { showToast } from '@/utils/toast'
 
 // Feature Imports
 import { messFoodingHeaderApi } from './utils/messFoodingHeaderApi'
 import MessFoodingHeaderFilters from './components/MessFoodingHeaderFilters'
-import { useMessFoodingHeaderTableConfig } from './hooks/useMessFoodingHeaderTableConfig'
+import { formatMoney, useMessFoodingHeaderTableConfig } from './hooks/useMessFoodingHeaderTableConfig'
 import CreateMessFoodingHeaderModal from './modals/CreateMessFoodingHeaderModal'
+import BulkHeaderActionModal from './modals/BulkHeaderActionModal'
 
 const FEATURE_NAME = 'mess-fooding-management'
 
@@ -35,7 +39,10 @@ const MessFoodingManagementPage = () => {
     'delete',
     'audit-view',
     'audit-view-model',
+    'submit',
+    'finalize',
   ])
+  const canBulk = Boolean(can.submit || can.finalize)
 
   // 2. Company Filter Context
   const {
@@ -147,6 +154,16 @@ const MessFoodingManagementPage = () => {
     passAsObject: true,
     autoFetch: Boolean(company) && !companyLoading,
     errorMessage: 'Failed to fetch mess fooding header records.',
+    // `totals` comes back only when a pay period is filtered: that period's grand totals,
+    // summed over every page.
+    mapPagination: (data) => ({
+      currentPage: data?.current_page ?? 1,
+      totalPage: data?.total_pages ?? 1,
+      previousPage: data?.previous,
+      nextPage: data?.next,
+      totalRecords: data?.count ?? 0,
+      totals: data?.totals ?? null,
+    }),
   })
 
   // 6. Modal Controllers & State
@@ -188,6 +205,63 @@ const MessFoodingManagementPage = () => {
     onHistory: (row) => recordActions.openHistory(row),
   })
 
+  // 9. Multi-select → Bulk Submit / Bulk Finalize
+  //
+  // Selection is offered once a pay period is filtered, so "select all" means every header of
+  // that period. A row is selectable when the user can move it on: a draft they may submit or
+  // a submitted header they may finalize. Each button acts only on the selected rows it applies to.
+  const payPeriodId = activeFilters?.pay_period_id
+  const tableRows = useMemo(() => (records || []).map((row) => ({ ...row, id: row.pk })), [records])
+  const isBulkEligible = useCallback(
+    (row) => Boolean((can.submit && row.can_submit) || (can.finalize && row.can_finalize)),
+    [can.submit, can.finalize],
+  )
+  const selection = useRowSelection(tableRows, isBulkEligible)
+  const submitRows = useMemo(() => selection.validRows.filter((row) => row.can_submit), [selection.validRows])
+  const finalizeRows = useMemo(() => selection.validRows.filter((row) => row.can_finalize), [selection.validRows])
+
+  const bulkActionModal = useModal()
+  const [bulkAction, setBulkAction] = useState('submit')
+  const openBulkAction = (action) => {
+    setBulkAction(action)
+    bulkActionModal.show()
+  }
+
+  // Leaving the pay period behind leaves selection mode too: its ticks belonged to that period.
+  const { active: selectionActive, toggle: toggleSelection } = selection
+  useEffect(() => {
+    if (!payPeriodId && selectionActive) toggleSelection()
+  }, [payPeriodId, selectionActive, toggleSelection])
+
+  const tableColumns = useMemo(
+    () =>
+      selection.filterColumns([
+        makeSelectionColumn(selection, {
+          ineligibleTitle: 'Only draft headers can be submitted and submitted headers finalized.',
+        }),
+        ...columns,
+      ]),
+    [columns, selection],
+  )
+  const moreThanOnePage = Number(pagination?.totalRecords || 0) > tableRows.length
+
+  // Footer: the label spans the serial column and every column before the money ones, then one
+  // cell per money column, then an empty cell under Actions.
+  const totals = pagination?.totals
+  const footerCells = useMemo(() => {
+    if (!totals) return null
+    const moneyStart = tableColumns.findIndex((col) => col.key === 'total_disbursed')
+    return [
+      { content: <span className="fw-bold">Total</span>, colSpan: moneyStart + 1, align: 'end' },
+      ...['total_disbursed', 'total_collectable', 'total_collected'].map((key) => ({
+        content: <span className="fw-bold">{formatMoney(totals[key])}</span>,
+        align: 'end',
+      })),
+      { content: <span className="fw-bold text-primary">{formatMoney(totals.net_balance)}</span>, align: 'end' },
+      { content: null },
+    ]
+  }, [totals, tableColumns])
+
   return (
     <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
       <ModuleStateGuard
@@ -222,10 +296,56 @@ const MessFoodingManagementPage = () => {
             <SmartTableSection
               title="Mess Fooding Management"
               titleIcon="solar:tuning-square-2-broken"
-              data={records}
-              columns={columns}
+              data={tableRows}
+              columns={tableColumns}
+              footerCells={footerCells}
               actions={actions}
               can={can}
+              searchActions={
+                company && canBulk ? (
+                  <AppButton
+                    variant={selection.active ? 'danger' : 'outline-primary'}
+                    icon={selection.active ? 'solar:close-circle-broken' : 'solar:checklist-minimalistic-broken'}
+                    onClick={selection.toggle}
+                    disabled={!selection.active && !payPeriodId}
+                    title={!payPeriodId ? 'Filter by a pay period to select its headers' : undefined}
+                  >
+                    {selection.active ? 'Cancel Selection' : 'Multi-Select'}
+                  </AppButton>
+                ) : null
+              }
+              bulkActionsSection={
+                selection.active ? (
+                  <div className="d-flex align-items-center gap-2 flex-wrap">
+                    <span className="fs-13 text-muted">
+                      {selection.validIds.length} header{selection.validIds.length === 1 ? '' : 's'} selected
+                      {moreThanOnePage && ' (this page only — increase the page size to select more)'}
+                    </span>
+                    {can.submit && (
+                      <AppButton
+                        variant="primary"
+                        size="sm"
+                        icon="solar:upload-square-broken"
+                        onClick={() => openBulkAction('submit')}
+                        disabled={!submitRows.length}
+                      >
+                        Bulk Submit ({submitRows.length})
+                      </AppButton>
+                    )}
+                    {can.finalize && (
+                      <AppButton
+                        variant="success"
+                        size="sm"
+                        icon="solar:check-circle-broken"
+                        onClick={() => openBulkAction('finalize')}
+                        disabled={!finalizeRows.length}
+                      >
+                        Bulk Finalize ({finalizeRows.length})
+                      </AppButton>
+                    )}
+                  </div>
+                ) : null
+              }
               isNavigation={true}
               searchPlaceholder="Company name, Location name, Period name"
               pagination={pagination}
@@ -266,6 +386,19 @@ const MessFoodingManagementPage = () => {
           companies={companies}
           preselectedCompany={company}
           submitting={submitting}
+        />
+
+        {/* Bulk Submit / Finalize — confirm, then per-header results */}
+        <BulkHeaderActionModal
+          show={bulkActionModal.open}
+          onHide={bulkActionModal.hide}
+          action={bulkAction}
+          rows={bulkAction === 'finalize' ? finalizeRows : submitRows}
+          companyId={company}
+          onDone={() => {
+            selection.clear()
+            fetchList(company, pageNo, pageSize, activeFilters)
+          }}
         />
 
         {/* Module Action Modals (History Modals) */}

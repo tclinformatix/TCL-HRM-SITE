@@ -5,12 +5,12 @@ import { Col, Row } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 
 import SmartTableSection from '@/components/table/SmartTableSection'
-import BulkUploadModal from '@/components/ui/BulkUploadModal'
+import BulkUploadModal from '@/components/bulk/BulkUploadModal'
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal'
+import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import FilterContainer from '@/components/ui/FilterContainer'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -18,7 +18,7 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 
-import { messFoodingDebitedApi } from './utils/messFoodingCollectionApi'
+import { messFoodingDebitedApi, messFoodingDebitedBulkApi } from './utils/messFoodingCollectionApi'
 import CreateMessFoodingDebitedModal from './modals/CreateMessFoodingDebitedModal'
 import EditMessFoodingDebitedModal from './modals/EditMessFoodingDebitedModal'
 import { useCollectionRecordsTableConfig } from './useCollectionRecordsTableConfig'
@@ -57,9 +57,21 @@ export default function CollectionRecordsTab({
     'audit-view',
     'audit-view-model',
     'bulk_upload',
-    'bulk-upload',
+    'bulk-upload-excel',
+    'bulk-upload-csv',
+    'bulk-upload-json',
     'export',
   ])
+
+  // The legacy umbrella `bulk_upload` action still grants every format on the
+  // backend, so it unlocks every format card in the shared bulk modal too.
+  const bulkCan = useMemo(() => ({
+    ...can,
+    bulkUploadExcel: Boolean(can.bulkUploadExcel || can.bulk_upload),
+    bulkUploadCsv: Boolean(can.bulkUploadCsv || can.bulk_upload),
+    bulkUploadJson: Boolean(can.bulkUploadJson || can.bulk_upload),
+  }), [can])
+  const canBulkUpload = bulkCan.bulkUploadExcel || bulkCan.bulkUploadCsv || bulkCan.bulkUploadJson
 
   // 2. Data State
   const [records, setRecords] = useState([])
@@ -83,8 +95,12 @@ export default function CollectionRecordsTab({
 
   // Bulk Upload State
   const bulkUploadModal = useModal()
-  const [uploadingBulk, setUploadingBulk] = useState(false)
-  const [downloadingTemplate, setDownloadingTemplate] = useState(false)
+  const bulkHistoryModal = useModal()
+  // The spec reads the header from these; sent with the template and the upload.
+  const bulkParams = useMemo(
+    () => ({ mess_fooding_header_id: headerPk, pay_period_id: payPeriodInfo?.id }),
+    [headerPk, payPeriodInfo?.id],
+  )
 
   // 4. Load Records
   const loadData = useCallback(async () => {
@@ -217,42 +233,9 @@ export default function CollectionRecordsTab({
     }
   }
 
-  // Bulk Upload & Download Template Handlers
-  const handleDownloadTemplate = async () => {
-    setDownloadingTemplate(true)
-    try {
-      await messFoodingDebitedApi.bulkDownloadTemplate({
-        company_id: companyId,
-        pay_period_id: payPeriodInfo?.id,
-        mess_fooding_header_id: headerPk,
-      })
-      showToast('Template downloaded successfully.', 'success')
-    } catch (err) {
-      showToast(err.message || 'Failed to download template.', 'danger')
-    } finally {
-      setDownloadingTemplate(false)
-    }
-  }
-
-  const handleBulkUpload = async (file) => {
-    setUploadingBulk(true)
-    try {
-      const formData = new FormData()
-      formData.append('file', file)
-      formData.append('company_id', companyId)
-      formData.append('pay_period_id', payPeriodInfo?.id)
-      formData.append('mess_fooding_header_id', headerPk)
-
-      await messFoodingDebitedApi.bulkUpload(formData)
-      showToast('Debited records imported successfully.', 'success')
-      bulkUploadModal.hide()
-      await loadData()
-      onDataMutated?.()
-    } catch (err) {
-      showToast(err.message || 'Failed to import records.', 'danger')
-    } finally {
-      setUploadingBulk(false)
-    }
+  const handleBulkCompleted = () => {
+    loadData()
+    onDataMutated?.()
   }
 
   // Applied filters list for FilterContainer
@@ -349,16 +332,13 @@ export default function CollectionRecordsTab({
               onReset={() => patchUrl({}, ['start_date', 'end_date', 'search', 'page'])}
             >
               {/* Secondary actions placed inside the More Actions Drawer */}
-              {(can.bulk_upload || can['bulk-upload']) && effectiveCanUpdate && (
-                <AppButton
-                  variant="soft-primary"
-                  pill
-                  icon="solar:upload-track-broken"
-                  style={{ height: '34px' }}
-                  onClick={bulkUploadModal.show}
-                >
-                  Bulk Upload
-                </AppButton>
+              {canBulkUpload && effectiveCanUpdate && (
+                <BulkActionsDropdown
+                  can={bulkCan}
+                  onUpload={bulkUploadModal.show}
+                  onHistory={bulkHistoryModal.show}
+                  disabled={!companyId || !headerPk}
+                />
               )}
             </FilterActionButtons>
           </Col>
@@ -418,18 +398,28 @@ export default function CollectionRecordsTab({
         />
       )}
 
-      {/* Bulk Upload Modal */}
-      {(can.bulk_upload || can['bulk-upload']) && (
-        <BulkUploadModal
-          show={bulkUploadModal.open}
-          onHide={bulkUploadModal.hide}
-          onDownloadTemplate={handleDownloadTemplate}
-          onUpload={handleBulkUpload}
-          submitting={uploadingBulk}
-          downloading={downloadingTemplate}
-          title="Bulk Upload Debited Records"
-          step1Description={`Download the Excel template for ${payPeriodInfo?.period_name || 'this period'}, fill in employee IDs and meal deduction amounts, then upload it.`}
-        />
+      {/* Bulk Upload Modal (shared bulk engine: Excel / CSV / JSON) */}
+      {canBulkUpload && (
+        <>
+          <BulkUploadModal
+            show={bulkUploadModal.open}
+            onHide={bulkUploadModal.hide}
+            api={messFoodingDebitedBulkApi}
+            company={companyId}
+            can={bulkCan}
+            title={`Bulk Upload Collection Records${payPeriodInfo?.period_name ? ` — ${payPeriodInfo.period_name}` : ''}`}
+            templateParams={bulkParams}
+            onCompleted={handleBulkCompleted}
+          />
+          <BulkJobHistoryModal
+            show={bulkHistoryModal.open}
+            onHide={bulkHistoryModal.hide}
+            api={messFoodingDebitedBulkApi}
+            company={companyId}
+            title="Collection Records Bulk Upload History"
+            onCompleted={handleBulkCompleted}
+          />
+        </>
       )}
 
       {/* Record Action Modals (Delete confirmation & Row history) */}

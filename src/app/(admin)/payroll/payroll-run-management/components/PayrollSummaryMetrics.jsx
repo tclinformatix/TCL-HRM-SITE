@@ -223,7 +223,7 @@ export const PayrollSummaryMetrics = ({
                         <IconifyIcon icon="solar:wallet-broken" width="20" height="20" />
                     </div>
                     <div>
-                        <div className="text-muted fs-11 fw-medium mb-0">Total Gross Salary</div>
+                        <div className="text-muted fs-11 fw-medium mb-0">Total Monthly Salary</div>
                         <div className={`fs-14 fw-bold font-monospace mt-1 metric-value ${isSyncing ? 'syncing-value' : (hasChanges ? 'draft-value' : '')}`}>
                             {formatCurrency(summaryTotals.totalBaseSalary)}
                             {isSyncing && (
@@ -239,7 +239,7 @@ export const PayrollSummaryMetrics = ({
                         <IconifyIcon icon="solar:card-2-broken" width="20" height="20" />
                     </div>
                     <div>
-                        <div className="text-muted fs-11 fw-medium mb-0">Total Gross Pay</div>
+                        <div className="text-muted fs-11 fw-medium mb-0">Monthly Salary + Benefits</div>
                         <div className={`fs-14 fw-bold font-monospace mt-1 metric-value ${isSyncing ? 'syncing-value' : (hasChanges ? 'draft-value' : '')}`}>
                             {formatCurrency(summaryTotals.totalGrossPay)}
                             {isSyncing && (
@@ -255,7 +255,7 @@ export const PayrollSummaryMetrics = ({
                         <IconifyIcon icon="solar:round-transfer-horizontal-broken" width="20" height="20" />
                     </div>
                     <div>
-                        <div className="text-muted fs-11 fw-medium mb-0">Total Income</div>
+                        <div className="text-muted fs-11 fw-medium mb-0">Total Gross Salary</div>
                         <div className={`fs-14 fw-bold font-monospace mt-1 metric-value ${isSyncing ? 'syncing-value' : (hasChanges ? 'draft-value' : '')}`}>
                             {formatCurrency(summaryTotals.totalIncome)}
                             {isSyncing && (
@@ -291,7 +291,7 @@ export const PayrollSummaryMetrics = ({
                         <IconifyIcon icon="solar:dollar-minimalistic-broken" width="20" height="20" />
                     </div>
                     <div>
-                        <div className="text-muted fs-11 fw-medium mb-0">Total Net Wages</div>
+                        <div className="text-muted fs-11 fw-medium mb-0">Total Net Payable</div>
                         <div className={`fs-14 fw-bold font-monospace mt-1 metric-value ${isSyncing ? 'syncing-value' : (hasChanges ? 'draft-value' : '')}`}>
                             {formatCurrency(summaryTotals.totalNetWages)}
                             {isSyncing && (

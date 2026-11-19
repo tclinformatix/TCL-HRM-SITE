@@ -95,7 +95,7 @@ const SalaryAdvanceManagementPage = () => {
     const {
         appliedFilters,
         fields,
-        handleFilterChange: handleHookFilterChange,
+        handleFilterChange,
         handleClearFilters,
         searchText,
         setSearchText,
@@ -103,7 +103,6 @@ const SalaryAdvanceManagementPage = () => {
         pageSize,
         activeFilters,
         activeFilterCount,
-        patchUrl,
         handlePageChange,
         handlePageSizeChange,
     } = useDependencyDropdowns(
@@ -118,30 +117,6 @@ const SalaryAdvanceManagementPage = () => {
         },
         { defaultPageSize: 10 }
     );
-
-    const handleFilterChange = useCallback((queryParamKey, value, selectedOption) => {
-        if (queryParamKey === 'pay_period_id') {
-            const payPeriodField = fields.find((f) => f.queryParamKey === 'pay_period_id');
-            const option = selectedOption || payPeriodField?.options?.find((o) => String(o.value) === String(value));
-            if (option) {
-                patchUrl({
-                    pay_period_id: value,
-                    start_date: option.start_date || '',
-                    end_date: option.end_date || '',
-                    page: '1',
-                });
-            } else {
-                patchUrl({
-                    pay_period_id: '',
-                    start_date: '',
-                    end_date: '',
-                    page: '1',
-                });
-            }
-        } else {
-            handleHookFilterChange(queryParamKey, value);
-        }
-    }, [fields, handleHookFilterChange, patchUrl]);
 
     // 5.5 Statistics Fetching
     const [showOverview, setShowOverview] = useState(false);
@@ -270,18 +245,18 @@ const SalaryAdvanceManagementPage = () => {
     });
 
     // ── Bulk disburse ─────────────────────────────────────────────────────
-    // APPROVED only. Unlike a loan an advance is paid out in one go, so DISBURSED means
-    // there is nothing left — and the legacy PAID status means it was never disbursed
-    // through this module at all, which is a backfill question rather than a payment one.
+    // DISBURSED means the whole amount has been paid, so there is nothing left — and the
+    // legacy PAID status means it was never disbursed through this module at all, which is
+    // a backfill question rather than a payment one.
     const isDisbursable = useCallback(
-        (row) => String(row?.status || '').toUpperCase() === 'APPROVED', []);
+        (row) => ['APPROVED', 'PARTIALLY_DISBURSED'].includes(String(row?.status || '').toUpperCase()), []);
     const selection = useRowSelection(salaryAdvances, isDisbursable);
     const bulkDisburseModal = useModal();
 
     const selectionColumns = useMemo(
         () => selection.filterColumns([
             makeSelectionColumn(selection, {
-                ineligibleTitle: 'Only an approved advance can be disbursed.',
+                ineligibleTitle: 'Only an approved or partially disbursed advance can be disbursed.',
             }),
             ...columns,
         ]),
@@ -291,9 +266,9 @@ const SalaryAdvanceManagementPage = () => {
     const bulkRows = useMemo(
         () => selection.validRows.map((row) => ({
             id: row.id,
-            employeeName: row.employee_details?.employee_full_name || '—',
-            employeeId: row.employee_details?.employee_id || '',
-            outstanding: row.advance_amount,
+            employeeName: row.employee_name || '—',
+            employeeId: row.employee_id || '',
+            outstanding: row.outstanding_to_disburse ?? row.advance_amount,
         })),
         [selection.validRows],
     );
@@ -432,6 +407,9 @@ const SalaryAdvanceManagementPage = () => {
                     companyId={company}
                     noun="advance"
                     title="Disburse Selected Advances"
+                    defaultMethod="CASH"
+                    allowPartial
+                    recoveryNote="Payroll recovers what has been disbursed so far, from each advance's recovery period on."
                     onFinished={() => {
                         selection.clear();
                         fetchSalaryAdvances();

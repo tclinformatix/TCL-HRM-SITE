@@ -6,6 +6,7 @@ import AppModal from '@/components/ui/AppModal';
 import { guideAnchor } from '@/guidance/anchor';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import PunchWindowFields, { DEFAULT_PUNCH_WINDOW } from '../components/PunchWindowFields';
 
 const CreateAttendanceSettingsModal = ({
     show,
@@ -28,6 +29,7 @@ const CreateAttendanceSettingsModal = ({
         auto_lock_enabled: true,
         lock_day_of_month: 5,
         week_start_date: 'monday',
+        ...DEFAULT_PUNCH_WINDOW,
     });
 
     useEffect(() => {
@@ -43,6 +45,7 @@ const CreateAttendanceSettingsModal = ({
                 auto_lock_enabled: true,
                 lock_day_of_month: 5,
                 week_start_date: 'monday',
+                ...DEFAULT_PUNCH_WINDOW,
             });
             setActiveTab('general');
         }
@@ -244,6 +247,14 @@ const CreateAttendanceSettingsModal = ({
                             )}
                         </Col>
                     </Row>
+                </Tab>
+                <Tab eventKey="punch-window" title={<span {...guideAnchor('attendance-settings.create.tab.punch-window')}>Punch Window</span>}>
+                    <PunchWindowFields
+                        value={formData}
+                        onChange={handleInputChange}
+                        idPrefix="create"
+                        guidePrefix="attendance-settings.create"
+                    />
                 </Tab>
             </Tabs>
         </AppModal>

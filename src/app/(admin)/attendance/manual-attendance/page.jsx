@@ -17,12 +17,13 @@ import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
-import { manualAttendanceApi } from './utils/manualAttendanceApi'
-import { useManualAttendanceTableConfig } from './hooks/useManualAttendanceTableConfig'
+import { manualAttendanceApi, manualAttendanceBulkApi } from './utils/manualAttendanceApi'
+import { useManualAttendanceTableConfig, bumpCheckOutIfSameAsCheckIn } from './hooks/useManualAttendanceTableConfig'
 import ManualAttendanceFilters from './components/ManualAttendanceFilters'
 import CreateManualAttendanceModal from './modals/CreateManualAttendanceModal'
 import BulkAttendanceResultModal from './modals/BulkAttendanceResultModal'
-import BulkUploadModal from '@/components/ui/BulkUploadModal'
+import BulkUploadModal from '@/components/bulk/BulkUploadModal'
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal'
 
 import { todayDhaka } from '@/utils/dhakaDate'
 const ManualAttendancePage = () => {
@@ -31,6 +32,15 @@ const ManualAttendancePage = () => {
 
   // 1. RBAC Permissions
   const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, ['view', 'create', 'update', 'audit-view', 'audit-view-model', 'bulk-upload'])
+
+  // The backend gates every bulk format with the umbrella `bulk-upload` action,
+  // so it unlocks every format card in the shared bulk modal.
+  const bulkCan = useMemo(() => ({
+    ...can,
+    bulkUploadExcel: Boolean(can.bulkUpload),
+    bulkUploadCsv: Boolean(can.bulkUpload),
+    bulkUploadJson: Boolean(can.bulkUpload),
+  }), [can])
 
   // 2. Cascading Dropdown Schema
   const dropdownFields = useMemo(
@@ -301,9 +311,7 @@ const ManualAttendancePage = () => {
   // Local state for modals & inline edit
   const createModal = useModal()
   const bulkUploadModal = useModal()
-  const [bulkUploading, setBulkUploading] = useState(false)
-  const [bulkDownloading, setBulkDownloading] = useState(false)
-  const [bulkUploadError, setBulkUploadError] = useState('')
+  const bulkHistoryModal = useModal()
   const [preselectedEmployee, setPreselectedEmployee] = useState(null)
   const [modalSubmitting, setModalSubmitting] = useState(false)
   const [bulkResult, setBulkResult] = useState(null)
@@ -341,47 +349,6 @@ const ManualAttendancePage = () => {
   }, [company, editingId, editingData.status])
 
 
-
-  const handleOpenBulkUpload = () => {
-    setBulkUploadError('')
-    bulkUploadModal.show()
-  }
-
-  const handleDownloadTemplate = async () => {
-    try {
-      setBulkDownloading(true)
-      setBulkUploadError('')
-      await manualAttendanceApi.downloadTemplate(company)
-      showToast('Template downloaded successfully', 'success')
-    } catch (err) {
-      setBulkUploadError(err.message || 'Failed to download template')
-      showToast(err.message || 'Failed to download template', 'danger')
-    } finally {
-      setBulkDownloading(false)
-    }
-  }
-
-  const handleBulkUpload = async (file) => {
-    try {
-      setBulkUploading(true)
-      setBulkUploadError('')
-      const res = await manualAttendanceApi.bulkUpload(company, file)
-
-      if (typeof window !== 'undefined' && window.__pendingInterceptorToasts) {
-        window.__pendingInterceptorToasts.forEach((t) => t.cancel())
-        window.__pendingInterceptorToasts = []
-      }
-
-      showToast(res?.message || 'Bulk upload completed successfully', 'success')
-      bulkUploadModal.hide()
-      fetchList()
-    } catch (err) {
-      setBulkUploadError(err.message || 'Failed to upload file')
-      showToast(err.message || 'Failed to upload file', 'danger')
-    } finally {
-      setBulkUploading(false)
-    }
-  }
 
   // Handle General Filter-Level Create Action
   const handleGeneralCreate = () => {
@@ -635,7 +602,8 @@ const ManualAttendancePage = () => {
                 canUpdate={can.update}
                 onCreateClick={handleGeneralCreate}
                 canBulkUpload={can.bulkUpload}
-                onBulkUploadClick={handleOpenBulkUpload}
+                onBulkUploadClick={bulkUploadModal.show}
+                onBulkHistoryClick={bulkHistoryModal.show}
                 selectedEmployeeLabel={selectedEmployeeLabel}
                 onShowHistory={recordActions.modelHistoryModal.show}
                 canShowHistory={can.auditViewModel}
@@ -670,11 +638,12 @@ const ManualAttendancePage = () => {
                     }
                     return timeStr
                   }
+                  const checkInTime = parseTime(record.check_in_time)
                   setEditingId(record.id)
                   setEditingData({
                     status: record.status || 'present',
-                    check_in_time: parseTime(record.check_in_time),
-                    check_out_time: parseTime(record.check_out_time),
+                    check_in_time: checkInTime,
+                    check_out_time: bumpCheckOutIfSameAsCheckIn(checkInTime, parseTime(record.check_out_time)),
                     check_in_location: record.check_in_location || '',
                     check_out_location: record.check_out_location || '',
                     manually_attendance_notes: record.manually_attendance_notes || '',
@@ -707,15 +676,23 @@ const ManualAttendancePage = () => {
             result={bulkResult}
           />
 
+          {/* Bulk Upload Modal (shared bulk engine: Excel / CSV / JSON) */}
           <BulkUploadModal
             show={bulkUploadModal.open}
             onHide={bulkUploadModal.hide}
-            onDownloadTemplate={handleDownloadTemplate}
-            onUpload={handleBulkUpload}
-            submitting={bulkUploading}
-            downloading={bulkDownloading}
-            error={bulkUploadError}
+            api={manualAttendanceBulkApi}
+            company={company}
+            can={bulkCan}
             title="Bulk Upload Attendance"
+            onCompleted={() => fetchList()}
+          />
+
+          <BulkJobHistoryModal
+            show={bulkHistoryModal.open}
+            onHide={bulkHistoryModal.hide}
+            api={manualAttendanceBulkApi}
+            company={company}
+            title="Attendance Bulk Upload History"
           />
 
           <ModuleActionModals recordActions={recordActions} />

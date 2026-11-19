@@ -18,6 +18,7 @@ import AppButton from '@/components/ui/AppButton';
 
 import { myResignationRequestApi } from '../utils/myResignationRequestApi';
 import EditMyResignationRequestModal from '../modals/EditMyResignationRequestModal';
+import { exitDateFor } from '@/utils/dhakaDate';
 
 const FEATURE_NAME = 'employee-resignation-request';
 
@@ -191,6 +192,11 @@ export default function MyResignationDetailsPage() {
                         <DetailsField
                             label="Last Working Day"
                             value={details?.last_working_day ? formatDateText(details.last_working_day) : 'To be determined'}
+                            fontMonospace
+                        />
+                        <DetailsField
+                            label="Becomes Resigned On"
+                            value={details?.last_working_day ? formatDateText(exitDateFor(details.last_working_day)) : 'To be determined'}
                             fontMonospace
                         />
                         <DetailsField

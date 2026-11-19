@@ -32,7 +32,9 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import RecoveryScheduleTab from '../components/RecoveryScheduleTab';
 import EmployeeAdvanceHistoryTab from '../components/EmployeeAdvanceHistoryTab';
 import DisbursementVouchersCard from '@/components/accounting/DisbursementVouchersCard';
-import { voidOutcomeMessage } from '@/utils/disbursementOutcome';
+import {
+  sharedVoucherRefusal, voidErrorMessage, voidOutcomeMessage,
+} from '@/utils/disbursementOutcome';
 import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
 
 const SUB_TABS = [
@@ -211,7 +213,11 @@ const SalaryAdvanceDetailsPage = () => {
       showToast(voidOutcomeMessage(res), 'success');
       await Promise.all([loadRequest(), loadDisbursements()]);
     } catch (err) {
-      showToast(err.message || 'Failed to void the disbursement.', 'danger');
+      // A batch voucher pays other people too: hand it back to the card, which asks to
+      // void them all, rather than showing the refusal as a dead end.
+      const shared = sharedVoucherRefusal(err);
+      if (shared) return { sharedVoucher: shared };
+      showToast(voidErrorMessage(err), 'danger');
     } finally {
       setVoiding(false);
     }
@@ -358,6 +364,11 @@ const SalaryAdvanceDetailsPage = () => {
                 xl={6} lg={6} md={12} sm={12}
               />
               <DetailsField
+                label="Disbursed Amount"
+                value={formatCurrency(details?.disbursed_total)}
+                xl={6} lg={6} md={12} sm={12}
+              />
+              <DetailsField
                 label="Advance Date"
                 value={formatDate(details?.advance_date, '—')}
                 xl={6} lg={6} md={12} sm={12}
@@ -374,7 +385,7 @@ const SalaryAdvanceDetailsPage = () => {
               />
               <DetailsField
                 label="Status"
-                xl={12} lg={12} md={12} sm={12}
+                xl={6} lg={6} md={12} sm={12}
               >
                 <StatusBadge value={details?.status} />
               </DetailsField>
@@ -560,6 +571,8 @@ const SalaryAdvanceDetailsPage = () => {
           onConfirm={(payload) => handleConfirmMarkAsPaid(requestId, payload)}
           submitting={markPaidLoading}
           title="Disburse Salary Advance"
+          defaultMethod="CASH"
+          recoveryNote="Payroll recovers what has been disbursed so far, from the recovery period on"
           companyId={companyId}
           sources={advancePaymentSources}
           subject={{

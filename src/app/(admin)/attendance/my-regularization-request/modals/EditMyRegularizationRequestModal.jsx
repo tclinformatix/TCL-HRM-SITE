@@ -33,7 +33,11 @@ const EditMyRegularizationRequestModal = ({
             myRegularizationRequestApi.getUtils({ static: 'true' })
                 .then((res) => {
                     if (res && res.attendance_choices) {
-                        setAttendanceChoices(res.attendance_choices);
+                        setAttendanceChoices(
+                            res.attendance_choices.filter(
+                                (choice) => !['on_leave', 'half_day'].includes(choice.value)
+                            )
+                        );
                     }
                 })
                 .catch((err) => {

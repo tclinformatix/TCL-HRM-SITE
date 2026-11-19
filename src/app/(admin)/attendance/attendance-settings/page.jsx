@@ -176,6 +176,8 @@ export default function AttendanceSettingsPage() {
                     <AttendanceSettingsDashboard
                         settings={settings}
                         choices={choices}
+                        companyId={company}
+                        can={can}
                     />
                 )}
 

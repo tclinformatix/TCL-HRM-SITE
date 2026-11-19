@@ -8,6 +8,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import formatDateText from '@/utils/formatDateText';
 import { myResignationRequestApi } from '../utils/myResignationRequestApi';
 import { resignationPolicyApi } from '../../resignation-policy/utils/resignationPolicyApi';
+import { exitDateFor } from '@/utils/dhakaDate';
 
 const INITIAL_FORM = {
     resignation_reason: '',
@@ -361,6 +362,21 @@ const CreateMyResignationRequestModal = ({
                                 className="bg-light text-muted font-monospace fw-medium"
                                 value={calculatedLastWorkingDay ? formatDateText(calculatedLastWorkingDay) : '—'}
                             />
+                        </Form.Group>
+                    </Col>
+
+                    {/* Status change date: the day after the last working day */}
+                    <Col md={4}>
+                        <Form.Group>
+                            <Form.Label className="fs-13 fw-semibold">Becomes Resigned On</Form.Label>
+                            <Form.Control
+                                type="text"
+                                readOnly
+                                disabled
+                                className="bg-light text-muted font-monospace fw-medium"
+                                value={calculatedLastWorkingDay ? formatDateText(exitDateFor(calculatedLastWorkingDay)) : '—'}
+                            />
+                            <Form.Text className="text-muted fs-11">Employee becomes Resigned from this date.</Form.Text>
                         </Form.Group>
                     </Col>
 

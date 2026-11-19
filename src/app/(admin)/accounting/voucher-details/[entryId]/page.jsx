@@ -31,6 +31,7 @@ const JournalDetailsPage = () => {
       'reject',
       'override',
       'export',
+      'excel_export',
       'submit',
       'resubmit',
       'bulk_upload',
