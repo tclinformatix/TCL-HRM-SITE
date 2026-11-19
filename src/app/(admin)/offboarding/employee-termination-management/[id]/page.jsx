@@ -20,6 +20,7 @@ import { getDownloadFilename, saveBlob } from '@/utils/downloadBlob';
 
 import { terminationApi } from '../utils/terminationApi';
 import EditTerminationModal from '../modals/EditTerminationModal';
+import { exitDateFor } from '@/utils/dhakaDate';
 
 const FEATURE_NAME = 'employee-termination-management';
 
@@ -261,6 +262,11 @@ export default function TerminationDetailsPage() {
                         <DetailsField
                             label="Last Working Day"
                             value={details?.last_working_day ? formatDateText(details.last_working_day) : 'To be determined'}
+                            fontMonospace
+                        />
+                        <DetailsField
+                            label="Becomes Terminated On"
+                            value={details?.last_working_day ? formatDateText(exitDateFor(details.last_working_day)) : 'To be determined'}
                             fontMonospace
                         />
                         <DetailsField

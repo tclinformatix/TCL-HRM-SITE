@@ -9,6 +9,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import formatDateText from '@/utils/formatDateText';
 import { terminationApi } from '../utils/terminationApi';
+import { exitDateFor } from '@/utils/dhakaDate';
 
 const INITIAL_FORM = {
     employee: '',
@@ -382,6 +383,12 @@ const CreateTerminationModal = ({
                                 <div className="text-info fs-11 mt-1 d-flex align-items-center gap-1">
                                     <span className="fw-semibold">Last Working Day:</span>
                                     <span className="font-monospace fw-bold">{formatDateText(calculatedLastWorkingDay)}</span>
+                                </div>
+                            ) : null}
+                            {calculatedLastWorkingDay ? (
+                                <div className="text-muted fs-11 d-flex align-items-center gap-1">
+                                    <span className="fw-semibold">Becomes Terminated On:</span>
+                                    <span className="font-monospace fw-bold">{formatDateText(exitDateFor(calculatedLastWorkingDay))}</span>
                                 </div>
                             ) : null}
                             {showValidationErrors && validationErrors.notice_period_start_date && (
