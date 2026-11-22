@@ -14,6 +14,7 @@ import { showToast } from '@/utils/toast'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import DebitNoteLineItemsTable from '../components/DebitNoteLineItemsTable'
 import VoucherLink from '@/components/ui/VoucherLink'
+import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField'
 
 const DebitNoteDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -108,6 +109,7 @@ const DebitNoteDetailsPage = () => {
               <DetailsField label="GRN No" value={details?.grn_no} fontMonospace xl={3} lg={4} sm={6} />
               <DetailsField label="QC No" value={details?.qc_no} fontMonospace xl={3} lg={4} sm={6} />
               <DetailsField label="Supplier" value={details?.supplier_name} xl={3} lg={4} sm={6} />
+              <IntercompanyLinkField summary={details?.intercompany} xl={6} lg={8} />
               <DetailsField label="Gross Amount" value={formatAmount(details?.gross_amount)} xl={3} lg={4} sm={6} />
               <DetailsField label="Tax Amount" value={formatAmount(details?.tax_amount)} xl={3} lg={4} sm={6} />
               <DetailsField label="Total Amount" value={formatAmount(details?.total_amount)} xl={3} lg={4} sm={6} />

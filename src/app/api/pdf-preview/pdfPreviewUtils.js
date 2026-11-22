@@ -25,6 +25,15 @@ const SOURCE_PATHS = {
   'material-issue': (id) => `/api/inventory-management/issue/material-issue-export/pdf/?issue_id=${id}`,
   'stock-adjustment': (id) => `/api/inventory-management/adjustment/stock-adjustment-export/pdf/?adjustment_id=${id}`,
   'qc-inspection': (id) => `/api/inventory-management/quality-control/qc-export/pdf/?qc_id=${id}`,
+  // Sales and production documents (X-07), each gated by its feature's `export` action.
+  'sales-quotation': (id) => `/api/sales/quotations/${id}/pdf/`,
+  'sales-order': (id) => `/api/sales/sales-orders/${id}/pdf/`,
+  'sales-proforma': (id) => `/api/sales/sales-orders/${id}/proforma-pdf/`,
+  'sales-challan': (id) => `/api/sales/deliveries/${id}/pdf/`,
+  'sales-mushak': (id) => `/api/sales/invoices/${id}/pdf/`,
+  'sales-credit-note': (id) => `/api/sales/credit-notes/${id}/pdf/`,
+  'sales-dunning-letter': (id) => `/api/sales/receivables/dunning/${id}/letter-pdf/`,
+  'production-order': (id) => `/api/production/production-orders/${id}/pdf/`,
 }
 
 /** HRM-hosted report prefixes, mapped to the HRM base URL. */
@@ -56,6 +65,8 @@ export const ALLOWED_PATH_PREFIXES = [
   '/api/requisition-management/daily-site-requisition-export/',
   '/api/project-management/reports/',
   '/api/procurement/reports/',
+  '/api/sales/reports/',
+  '/api/production/reports/',
   // The accounting reports hub. No PATH_PREFIX_HOSTS entry is needed — accounting
   // lives on the ERP service, which is the fallback.
   '/api/accounting/reports/',
@@ -91,6 +102,15 @@ const HRM_PATH_PATTERNS = [
 ]
 
 /**
+ * ERP single routes that take their subject from the query string. Exact, for the
+ * same reason as the HRM patterns: `/api/sales/receivables/` as a prefix would open
+ * the proxy to every receivables endpoint.
+ */
+const ERP_PATH_PATTERNS = [
+  /^\/api\/sales\/receivables\/statement\/pdf\/$/,
+]
+
+/**
  * The route portion, without any query string or fragment.
  *
  * The allowlist decides *which endpoint* the proxy may point at; the query is
@@ -120,6 +140,7 @@ export const isAllowedPath = (path) => {
   const route = routeOf(path)
   return ALLOWED_PATH_PREFIXES.some((prefix) => route.startsWith(prefix))
     || HRM_PATH_PATTERNS.some((pattern) => pattern.test(route))
+    || ERP_PATH_PATTERNS.some((pattern) => pattern.test(route))
 }
 
 export const getExportUrl = (source, id) => {

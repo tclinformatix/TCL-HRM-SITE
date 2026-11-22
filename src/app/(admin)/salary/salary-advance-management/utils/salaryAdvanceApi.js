@@ -172,6 +172,15 @@ export const salaryAdvanceApi = {
         return handleApiError(response);
     },
 
+    /** Pay what is left of an advance as part of its period's approved salary. */
+    convertToSalaryPayment: async (id, payload = {}) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/convert-to-salary-payment/`,
+            { method: 'POST', headers: getHeaders(), body: JSON.stringify(payload) }
+        );
+        return handleApiError(response);
+    },
+
     voidDisbursement: async (disbursementId, payload = {}) => {
         const response = await fetch(
             `${API_BASE_URL}/api/service_payroll/salary-advances/${disbursementId}/void-disbursement/`,

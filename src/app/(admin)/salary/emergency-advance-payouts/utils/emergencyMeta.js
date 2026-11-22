@@ -21,6 +21,7 @@ export const NEXT_ACTION_META = {
     SUBMIT_ADVANCE: { label: 'Submit advance', icon: 'solar:plain-broken', variant: 'primary' },
     AWAIT_APPROVAL: { label: 'Awaiting approval', icon: 'solar:hourglass-broken', variant: 'info' },
     DISBURSE_ADVANCE: { label: 'Disburse advance', icon: 'solar:card-send-broken', variant: 'success' },
+    CONVERT_ADVANCE: { label: 'Convert advance to salary payment', icon: 'solar:wallet-money-broken', variant: 'primary' },
     BLOCKED: { label: 'Blocked', icon: 'solar:forbidden-circle-broken', variant: 'danger' },
     NONE: { label: 'Resolved', icon: 'solar:check-circle-broken', variant: 'secondary' },
 };

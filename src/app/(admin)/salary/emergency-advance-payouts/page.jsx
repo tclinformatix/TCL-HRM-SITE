@@ -14,6 +14,7 @@ import useFetchList from '@/hooks/useFetchList';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { showToast } from '@/utils/toast';
+import { formatCurrency } from '@/utils/numberFormatter';
 
 import EmergencyAdvancePayoutFilters from './components/EmergencyAdvancePayoutFilters';
 import EmergencyRecordCards from './components/EmergencyRecordCards';
@@ -189,6 +190,11 @@ const EmergencyAdvancePayoutsPage = () => {
     // Straight to the record: resolving it is the next thing anyone does with it.
     const handleSaved = (record) => {
         createModal.hide();
+        if (Array.isArray(record?.created)) {
+            showToast(`Recorded ${record.count} requests (${formatCurrency(record.total)}). The people who pay have been notified.`, 'success');
+            refresh();
+            return;
+        }
         showToast('Recorded — waiting to be resolved. Nothing has been paid yet.', 'success');
         if (record?.id) router.push(`${BASE_PATH}/${record.id}?company_id=${company}`);
         else refresh();
@@ -250,6 +256,7 @@ const EmergencyAdvancePayoutsPage = () => {
                             canAuditViewModel={can.auditViewModel}
                             onCreateClick={createModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
+                            onOpenReports={() => router.push(`${BASE_PATH}/reports?company=${company}&report=emergency-payout-register`)}
                         />
 
                         {company && (

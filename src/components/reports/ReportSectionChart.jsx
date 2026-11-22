@@ -160,6 +160,15 @@ const toPareto = (section) => {
   }
 }
 
+// Line and pareto need two points to draw anything; below that the chart
+// renders nothing, so the caller must not reserve a column for it.
+export const chartCanPlot = (section) => {
+  const kind = section?.chart?.kind
+  if (kind === 'line') return Boolean(toLine(section))
+  if (kind === 'pareto') return Boolean(toPareto(section))
+  return true
+}
+
 /**
  * ReportSectionChart — renders a section's chart descriptor on screen using the
  * module's existing Apex chart shells. Falls back to nothing when the data is

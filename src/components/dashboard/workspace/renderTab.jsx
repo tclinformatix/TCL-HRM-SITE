@@ -6,6 +6,8 @@ import InventoryTab from './tabs/InventoryTab'
 import MyWorkspaceTab from './tabs/MyWorkspaceTab'
 import PayrollTab from './tabs/PayrollTab'
 import ProcurementTab from './tabs/ProcurementTab'
+import SalesTab from './tabs/SalesTab'
+import ProductionTab from './tabs/ProductionTab'
 import RequisitionTab from './tabs/RequisitionTab'
 import ProjectsTab from './tabs/ProjectsTab'
 import WidgetBoundary from './WidgetBoundary'
@@ -25,6 +27,8 @@ const TAB_COMPONENTS = {
   projects: ProjectsTab,
   finance: FinanceTab,
   procurement: ProcurementTab,
+  sales: SalesTab,
+  production: ProductionTab,
   inventory: InventoryTab,
   requisition: RequisitionTab,
 }

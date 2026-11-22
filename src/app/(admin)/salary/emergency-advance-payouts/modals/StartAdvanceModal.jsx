@@ -12,23 +12,25 @@ import { formatCurrency } from '@/utils/numberFormatter';
 /**
  * Raise the salary advance that resolves an emergency record.
  *
- * The advance is created exactly as Salary Advance Management creates one — same caps,
- * repaid in full from the record's pay period — and, unless switched off, submitted for
- * approval straight away. The record then follows it: approved, disbursed, resolved.
+ * Created as Salary Advance Management creates one — repaid in full from the record's pay
+ * period — but **approved on the spot**: an emergency does not go through the approval
+ * workflow. The caps apply unless the record's amount was confirmed above them, in which case
+ * payroll recovers the excess and carries forward what does not fit.
  */
 const StartAdvanceModal = ({ show, onHide, onConfirm, submitting = false, record, headroomEvaluation, error }) => {
     const [amount, setAmount] = useState('');
     const [remarks, setRemarks] = useState('');
-    const [submitNow, setSubmitNow] = useState(true);
 
-    const max = headroomEvaluation?.headroom ? Number(headroomEvaluation.headroom.max_requestable) : null;
+    const confirmedOver = Boolean(record?.over_cap_acknowledged);
+    // A record confirmed above the limit is paid as recorded; the limit is only shown.
+    const max = !confirmedOver && headroomEvaluation?.headroom
+        ? Number(headroomEvaluation.headroom.max_requestable) : null;
 
     useEffect(() => {
         if (!show || !record) return;
         const wanted = Number(record.amount || 0);
         setAmount(String(max !== null ? Math.min(wanted, max) : wanted));
         setRemarks(record.remarks || '');
-        setSubmitNow(true);
     }, [show, record, max]);
 
     const value = Number(amount || 0);
@@ -38,7 +40,7 @@ const StartAdvanceModal = ({ show, onHide, onConfirm, submitting = false, record
     const handleSubmit = (e) => {
         if (e?.preventDefault) e.preventDefault();
         if (!valid) return;
-        onConfirm({ amount, remarks: remarks.trim(), submit_now: submitNow });
+        onConfirm({ amount, remarks: remarks.trim() });
     };
 
     return (
@@ -48,7 +50,7 @@ const StartAdvanceModal = ({ show, onHide, onConfirm, submitting = false, record
             title="Raise Salary Advance"
             size="xl"
             onSubmit={handleSubmit}
-            submitLabel={submitNow ? 'Raise & Submit' : 'Raise as Draft'}
+            submitLabel="Raise Approved Advance"
             submitIcon="solar:hand-money-broken"
             submitting={submitting}
             submitDisabled={!valid}
@@ -99,17 +101,13 @@ const StartAdvanceModal = ({ show, onHide, onConfirm, submitting = false, record
                         </Form.Group>
                     </Col>
                     <Col xs={12}>
-                        <Form.Check
-                            type="switch"
-                            id="emergency-submit-now"
-                            checked={submitNow}
-                            onChange={(e) => setSubmitNow(e.target.checked)}
-                            label="Submit for approval now"
-                        />
-                        <div className="fs-12 text-muted ms-4">
-                            {submitNow
-                                ? 'It goes straight to the approvers. Disburse it here once it is approved.'
-                                : 'It is saved as a draft linked to this record; submit it from here when ready.'}
+                        <div className="d-flex gap-2 align-items-start fs-12 text-muted">
+                            <IconifyIcon icon="solar:shield-check-broken" className="fs-16 text-success flex-shrink-0" />
+                            <span>
+                                Approved as it is raised — an emergency skips the approval workflow — and ready to
+                                disburse from this record.
+                                {confirmedOver && ' The amount was confirmed above the predicted limit; payroll recovers it and carries forward what does not fit.'}
+                            </span>
                         </div>
                     </Col>
                     {error && (

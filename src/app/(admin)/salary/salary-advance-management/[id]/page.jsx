@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Col, Row, ProgressBar, Card, CardBody } from 'react-bootstrap';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, Col, Row, ProgressBar, Card, CardBody } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -16,6 +16,7 @@ import { showToast } from '@/utils/toast';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import AppButton from '@/components/ui/AppButton';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
 import { openPdfPreview } from '@/utils/openPdfPreview';
 import { useModal } from '@/hooks/useModalView';
@@ -27,6 +28,9 @@ import EditSalaryAdvanceModal from '../modals/EditSalaryAdvanceModal';
 // Replaces the local MarkAsPaidModal: disbursing needs an amount, a date and a bank
 // account, and those are the same three questions a loan disbursement asks.
 import DisburseModal from '@/components/accounting/DisburseModal';
+import PayrollDisbursementModal from '@/components/payroll/PayrollDisbursementModal';
+import { payrollDisbursementApi } from '@/app/(admin)/payroll/payroll-disbursement/utils/payrollDisbursementApi';
+import { bankAdviceApi } from '@/utils/bankAdviceApi';
 import { advancePaymentSources } from '@/utils/paymentSourceApi';
 import StatusBadge from '@/components/ui/StatusBadge';
 import RecoveryScheduleTab from '../components/RecoveryScheduleTab';
@@ -92,6 +96,12 @@ const SalaryAdvanceDetailsPage = () => {
 
   const editModal = useModal();
   const markAsPaidModal = useModal();
+  // Converting to a salary payment: the payroll disbursement window, fixed to this employee
+  // and this amount, paying from the approved run.
+  const convertModal = useModal();
+  const [converting, setConverting] = useState(false);
+  const [convertSettings, setConvertSettings] = useState(null);
+  const [convertAdvices, setConvertAdvices] = useState([]);
 
 
 
@@ -203,6 +213,53 @@ const SalaryAdvanceDetailsPage = () => {
     }
   };
 
+  const conversion = details?.conversion?.available ? details.conversion : null;
+
+  const openConvert = async () => {
+    setConverting(true);
+    try {
+      const [settings, adviceData] = await Promise.all([
+        payrollDisbursementApi.settings(companyId).catch(() => null),
+        conversion?.run?.id ? bankAdviceApi.list({ payroll_run_id: conversion.run.id }).catch(() => []) : [],
+      ]);
+      setConvertSettings(settings);
+      setConvertAdvices(Array.isArray(adviceData) ? adviceData : []);
+      convertModal.show();
+    } finally {
+      setConverting(false);
+    }
+  };
+
+  const convertRows = useMemo(() => (conversion ? [{
+    id: details?.employee_details?.employee_id || details?.employee,
+    employee_full_name: details?.employee_details?.employee_full_name || details?.employee_name,
+    is_paid: false,
+    net_salary: conversion.run?.net_salary,
+    amount_paid: conversion.run?.amount_paid,
+    // What the conversion pays — the server fixes it (the advance's remainder, capped at what
+    // the salary still owes), so the window shows exactly that rather than the whole salary.
+    outstanding: conversion.amount,
+    on_hold: false,
+    hold_reason: '',
+    location_name: details?.employee_details?.company_name || 'Unassigned',
+    payment_method: '',
+  }] : []), [conversion, details]);
+
+  const handleConvert = async (payload) => {
+    setConverting(true);
+    try {
+      const res = await salaryAdvanceApi.convertToSalaryPayment(requestId, payload);
+      showToast(res?.note || `Paid ${formatCurrency(res?.converted_amount)} as part of the salary.`,
+        res?.note ? 'warning' : 'success');
+      convertModal.hide();
+      await Promise.all([loadRequest(), loadDisbursements()]);
+    } catch (err) {
+      showToast(err.message || 'The conversion did not go through. Nothing was paid.', 'danger');
+    } finally {
+      setConverting(false);
+    }
+  };
+
   // Undo a disbursement that should not have happened. Reverses the voucher, cancels any
   // cheque and returns its leaf, reverses the bank transaction — and is refused once payroll
   // has recovered anything, because unwinding that is a payroll correction.
@@ -285,6 +342,18 @@ const SalaryAdvanceDetailsPage = () => {
           Disburse
         </AppButton>
       )}
+      {conversion && can.disburse && (
+        <AppButton
+          variant="primary"
+          size="sm"
+          onClick={openConvert}
+          icon="solar:wallet-money-broken"
+          loading={converting}
+          title={`The ${conversion.run?.period} payroll is approved, so this advance is paid as part of that salary.`}
+        >
+          Convert to Salary Payment
+        </AppButton>
+      )}
       <DownloadApplicationButton
         basePath="/api/service_payroll/salary-advances"
         recordId={details?.id}
@@ -321,6 +390,20 @@ const SalaryAdvanceDetailsPage = () => {
           postActions={postActions}
           subTitle={details ? `Employee ID: ${details.employee_details?.employee_id || details?.employee} | Advance Amount: ${formatCurrency(details.advance_amount)}` : ''}
         />
+
+        {conversion && (
+          <Alert variant="info" className="d-flex flex-wrap align-items-center gap-2 fs-13" data-testid="conversion-banner">
+            <IconifyIcon icon="solar:info-circle-broken" className="fs-18 flex-shrink-0" />
+            <span className="flex-grow-1">
+              The <strong>{conversion.run?.period}</strong> payroll ({conversion.run?.name}) was approved before this
+              advance was paid out, so it can no longer be disbursed and recovered from that salary.
+              It is paid as part of the salary instead: <strong>{formatCurrency(conversion.amount)}</strong>
+              {Number(conversion.amount) < Number(conversion.undisbursed)
+                ? ` of the ${formatCurrency(conversion.undisbursed)} left, as that is all the salary still owes.`
+                : '.'}
+            </span>
+          </Alert>
+        )}
 
         <Row className="g-3">
           {/* Employee Information */}
@@ -564,6 +647,24 @@ const SalaryAdvanceDetailsPage = () => {
           formErrors={formErrors}
           record={details}
         />
+
+        {conversion && (
+          <PayrollDisbursementModal
+            show={convertModal.open}
+            onHide={convertModal.hide}
+            onSubmit={handleConvert}
+            submitting={converting}
+            title={`Pay advance as ${conversion.run?.period} salary`}
+            employees={convertRows}
+            roster={convertRows}
+            initialSelection={convertRows.map((row) => row.id)}
+            allowPartial={false}
+            lockSelection
+            companyId={companyId}
+            settings={convertSettings}
+            advices={convertAdvices}
+          />
+        )}
 
         <DisburseModal
           show={markAsPaidModal.open}

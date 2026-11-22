@@ -13,21 +13,25 @@ const EditEmergencyAdvancePayoutModal = ({ show, onHide, onSubmit, record, submi
     const [amount, setAmount] = useState('');
     const [reason, setReason] = useState('');
     const [remarks, setRemarks] = useState('');
+    const [acknowledged, setAcknowledged] = useState(false);
 
     useEffect(() => {
         if (show && record) {
             setAmount(record.amount != null ? String(record.amount) : '');
             setReason(record.reason || '');
             setRemarks(record.remarks || '');
+            setAcknowledged(Boolean(record.over_cap_acknowledged));
         }
     }, [show, record]);
 
-    const valid = Number(amount) > 0 && reason.trim();
+    const predicted = record?.suggested_amount != null ? Number(record.suggested_amount) : null;
+    const over = predicted !== null && Number(amount) > predicted ? Number(amount) - predicted : 0;
+    const valid = Number(amount) > 0 && reason.trim() && (!over || acknowledged);
 
     const handleSubmit = (e) => {
         if (e?.preventDefault) e.preventDefault();
         if (!valid) return;
-        onSubmit({ amount, reason: reason.trim(), remarks: remarks.trim() });
+        onSubmit({ amount, reason: reason.trim(), remarks: remarks.trim(), acknowledge_over_cap: over > 0 && acknowledged });
     };
 
     return (
@@ -57,9 +61,19 @@ const EditEmergencyAdvancePayoutModal = ({ show, onHide, onSubmit, record, submi
                     </InputGroup>
                     {record?.suggested_amount != null && (
                         <div className="fs-12 text-muted mt-1">
-                            Up to {formatCurrency(record.suggested_amount)} when recorded
+                            Predicted max {formatCurrency(record.suggested_amount)} when recorded
                             {record.amount_basis_display ? ` (${record.amount_basis_display.toLowerCase()})` : ''}
                         </div>
+                    )}
+                    {over > 0 && (
+                        <Form.Check
+                            type="checkbox"
+                            id="edit-ack-over-cap"
+                            className="fs-12 text-warning-emphasis mt-1"
+                            label={`${formatCurrency(over)} above it — I confirm; payroll recovers the excess`}
+                            checked={acknowledged}
+                            onChange={(e) => setAcknowledged(e.target.checked)}
+                        />
                     )}
                 </Col>
                 <Col md={6}>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import CustomerPicker from '@/components/form/CustomerPicker';
 import { Form, Row, Col } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import { projectApi } from '../utils/projectApi';
@@ -67,6 +68,7 @@ const ProjectEditModal = ({
                 project_value: project.project_value || '',
                 project_location: project.project_location?.id || project.project_location || '',
                 manager: project.manager?.employee_id || project.manager || '',
+                customer: project.customer || '',
             });
             setInitialLabels({
                 project_location: project.project_location?.location_name || '',
@@ -100,6 +102,7 @@ const ProjectEditModal = ({
             project_value: formData.project_value ? parseFloat(formData.project_value) : null,
             project_location: formData.project_location,
             manager: formData.manager || null,
+            customer: formData.customer || null,
         };
         onSave(project.project_code, payload);
     };
@@ -179,6 +182,12 @@ const ProjectEditModal = ({
                             placeholder="e.g. 5000000.00"
                         />
                     </Form.Group>
+                </Col>
+
+                {/* Client — blank for an internal project */}
+                <Col md={6}>
+                    <CustomerPicker companyId={companyId} value={formData.customer} label="Client (Customer)"
+                        placeholder="Internal project — no client" onChange={(id) => set('customer', id)} />
                 </Col>
 
                 {/* Location */}

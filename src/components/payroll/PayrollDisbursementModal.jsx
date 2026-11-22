@@ -754,7 +754,8 @@ const PayrollDisbursementModal = ({
             cheque_date: payment.cheque_date || paymentDate,
             payee_name: payment.cheque_mode === 'PER_EMPLOYEE' ? '' : (payment.payee_name || ''),
             is_post_dated: Boolean(payment.is_post_dated),
-            erp_cost_center_id: payment.erp_cost_center_id || null,
+            // No cost centre: ERP books each employee's own and splits a consolidated
+            // cheque over them.
             // The page(s) chosen; absent means the book's next free one.
             ...(!batchPerEmployee && payment.cheque_leaf_id
               ? { cheque_leaf_id: payment.cheque_leaf_id } : {}),

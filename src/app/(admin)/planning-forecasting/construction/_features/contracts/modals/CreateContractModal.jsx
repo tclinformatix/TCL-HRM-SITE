@@ -8,6 +8,7 @@ import { contractApi } from '../../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import { ceilTo3Decimals } from '@/utils/numberFormatter'
+import CustomerPicker from '@/components/form/CustomerPicker'
 
 const CreateContractModal = ({
   show,
@@ -122,6 +123,7 @@ const CreateContractModal = ({
         title: form.title,
         client_name: form.client_name || '',
         client_ref: form.client_ref || '',
+        customer: form.customer || null,
         contract_type: form.contract_type,
         contract_value: ceilTo3Decimals(form.contract_value).toFixed(3),
         currency: form.currency || null,
@@ -179,8 +181,16 @@ const CreateContractModal = ({
               />
             </Col>
 
-            {/* Row 2: Client Name & Client Ref */}
-            <Col md={6}>
+            {/* Row 2: Customer, Client Name & Client Ref */}
+            <Col md={4}>
+              {/* The client as a customer: the contract's IPC receivables post to its ledger. */}
+              <CustomerPicker
+                companyId={form.company}
+                value={form.customer}
+                onChange={(id, customer) => setForm((f) => ({ ...f, customer: id, client_name: f.client_name || customer?.customer_name || '' }))}
+              />
+            </Col>
+            <Col md={4}>
               <Form.Label>Client Name</Form.Label>
               <Form.Control
                 value={form.client_name || ''}
@@ -188,7 +198,7 @@ const CreateContractModal = ({
                 placeholder="Enter client name"
               />
             </Col>
-            <Col md={6}>
+            <Col md={4}>
               <Form.Label>Client Ref</Form.Label>
               <Form.Control
                 value={form.client_ref || ''}

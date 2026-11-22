@@ -4,6 +4,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import AppButton from '@/components/ui/AppButton';
 
 const EmergencyAdvancePayoutFilters = ({
     companyOptions = [],
@@ -18,6 +19,7 @@ const EmergencyAdvancePayoutFilters = ({
     canAuditViewModel = false,
     onCreateClick,
     onOpenHistory,
+    onOpenReports,
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');
@@ -75,6 +77,16 @@ const EmergencyAdvancePayoutFilters = ({
                 createDisabled={!company}
                 showHistory={canAuditViewModel}
                 onHistory={onOpenHistory}
+                preActions={onOpenReports ? (
+                    <AppButton
+                        variant="soft-info"
+                        icon="solar:document-text-broken"
+                        onClick={onOpenReports}
+                        disabled={!company}
+                    >
+                        Reports
+                    </AppButton>
+                ) : null}
             />
         </FilterContainer>
     );

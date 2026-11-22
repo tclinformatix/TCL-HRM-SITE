@@ -75,7 +75,8 @@ const BarList = ({
     <div className={className}>
       {visible.map((row, index) => {
         const value = Number(row.value)
-        const width = Math.max(1.5, (Math.abs(value) / denominator) * 100)
+        // The 1.5% floor keeps a tiny value visible; a zero gets no fill at all.
+        const width = value ? Math.max(1.5, (Math.abs(value) / denominator) * 100) : 0
         const fill = value < 0 ? negativeColor : (row.color || color)
 
         const body = (

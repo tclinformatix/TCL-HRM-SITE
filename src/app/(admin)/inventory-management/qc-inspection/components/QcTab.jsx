@@ -169,10 +169,10 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
       const qcData = res?.data || res
       showAlert('QC Inspection record created successfully.', 'success')
       createModal.hide()
+      // Refresh first: the new row shows at once, even while the detail page is still loading.
+      fetchQcList(company, page, pageSize, activeFilters)
       if (qcData && qcData.id) {
         router.push(`/inventory-management/qc-inspection/${qcData.id}?company=${company}`)
-      } else {
-        fetchQcList(company, page, pageSize, activeFilters)
       }
     } catch (err) {
       showAlert(err.message || 'Failed to create QC Inspection record.', 'danger')
