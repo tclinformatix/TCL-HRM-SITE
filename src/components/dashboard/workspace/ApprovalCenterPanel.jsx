@@ -227,7 +227,7 @@ const ApprovalCenterPanel = ({
   const wanted = (service) => services.includes(service)
   const hrmSource = wanted('hrm') ? sources.find((source) => source.service === 'hrm') : null
   const erpSource = wanted('erp') ? sources.find((source) => source.service === 'erp') : null
-  const refreshSeconds = approvals?.refresh_seconds || 60
+  const refreshSeconds = approvals?.refresh_seconds || 120
   const params = { company: filters.company, location: filters.location }
 
   // ERP names the same company by a UUID, not by HRM's integer primary key.

@@ -20,7 +20,11 @@ const PUBLIC_MENU_ITEMS = PUBLIC_FEATURES;
 
 // How often an open tab asks whether anyone's permissions changed. A change is
 // also picked up when the tab regains focus.
-const PERMISSION_VERSION_POLL_MS = 60 * 1000;
+// Every tab of every user behind one office IP polls this; at one minute plus
+// every focus it added up to a steady load the host's abuse filter noticed.
+const PERMISSION_VERSION_POLL_MS = 5 * 60 * 1000;
+// Focus / visibility re-checks within this window reuse the last answer.
+const PERMISSION_VERSION_MIN_GAP_MS = 60 * 1000;
 
 export const useMenuPermissions = () => {
     const [menuPermissions, setMenuPermissions] = useState({});
@@ -244,18 +248,29 @@ export const useMenuPermissions = () => {
         if (typeof window === 'undefined' || isAuthRoute()) return undefined;
 
         const unsubscribe = subscribePermissionChanges(() => loadMenuPermissions());
-        checkPermissionVersion();
-        const timer = setInterval(checkPermissionVersion, PERMISSION_VERSION_POLL_MS);
-        const onVisible = () => {
-            if (document.visibilityState === 'visible') checkPermissionVersion();
+        let lastCheck = 0;
+        const check = (force = false) => {
+            const now = Date.now();
+            if (!force && now - lastCheck < PERMISSION_VERSION_MIN_GAP_MS) return;
+            lastCheck = now;
+            checkPermissionVersion();
         };
-        window.addEventListener('focus', checkPermissionVersion);
+        check(true);
+        const timer = setInterval(() => {
+            if (document.visibilityState === 'hidden') return;
+            check(true);
+        }, PERMISSION_VERSION_POLL_MS);
+        const onFocus = () => check();
+        const onVisible = () => {
+            if (document.visibilityState === 'visible') check();
+        };
+        window.addEventListener('focus', onFocus);
         document.addEventListener('visibilitychange', onVisible);
 
         return () => {
             unsubscribe();
             clearInterval(timer);
-            window.removeEventListener('focus', checkPermissionVersion);
+            window.removeEventListener('focus', onFocus);
             document.removeEventListener('visibilitychange', onVisible);
         };
     }, [loadMenuPermissions]);
