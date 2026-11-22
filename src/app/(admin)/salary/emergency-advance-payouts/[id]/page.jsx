@@ -132,8 +132,12 @@ const EmergencyAdvancePayoutDetailsPage = () => {
     const payFromPayroll = async (payload) => {
         setBusy(true);
         try {
-            await emergencyAdvancePayoutApi.resolveViaPayroll(id, payload);
-            showToast('Paid from payroll — the record is resolved.', 'success');
+            const res = await emergencyAdvancePayoutApi.resolveViaPayroll(id, payload);
+            const excess = res?.excess_advance || res?.resolution?.advance;
+            showToast(res?.status === 'RESOLVED'
+                ? 'Paid from payroll — the record is resolved.'
+                : `Salary paid. Disburse the advance for the rest${excess?.id ? ` (#${excess.id})` : ''} to finish the record.`,
+            'success');
             payrollModal.hide();
             fetchRecord();
         } catch (err) {

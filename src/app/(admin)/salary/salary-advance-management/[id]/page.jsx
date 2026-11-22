@@ -310,7 +310,9 @@ const SalaryAdvanceDetailsPage = () => {
     );
   }
 
-  const progress = details ? (((parseFloat(details.total_recovered) || 0) / (parseFloat(details.advance_amount) || 1)) * 100) : 0;
+  // A converted advance was paid as salary: it is settled, not recovered.
+  const progress = !details ? 0 : details.status === 'CONVERTED' ? 100
+    : (((parseFloat(details.total_recovered) || 0) / (parseFloat(details.advance_amount) || 1)) * 100);
 
   // The statistics endpoint is the authority for the schedule and the history;
   // `details` is only a fallback for the advance's own figures while stats load.
@@ -543,7 +545,9 @@ const SalaryAdvanceDetailsPage = () => {
               />
               <DetailsField
                 label={isSinglePeriod(details) ? 'Recovery Status' : 'Recovered Installments'}
-                value={!details ? '—' : isSinglePeriod(details)
+                value={!details ? '—' : details.status === 'CONVERTED'
+                  ? `Paid as salary${details.converted_amount ? ` (${formatCurrency(details.converted_amount)})` : ''} — nothing to recover`
+                  : isSinglePeriod(details)
                   ? (parseFloat(details.remaining_balance) > 0 ? 'Awaiting payroll' : 'Recovered')
                   : `${Math.round((parseFloat(details.total_recovered) || 0) / (parseFloat(details.installment_amount) || 1))} / ${details.recovery_installments}`}
                 xl={3} lg={3} md={6} sm={12}
