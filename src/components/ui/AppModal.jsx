@@ -11,6 +11,8 @@ const AppModal = ({
   onHide,
   title,
   size = 'md',
+  /** react-bootstrap's `fullscreen`, e.g. `'md-down'` for a modal that needs a phone's whole screen. */
+  fullscreen = undefined,
   centered = true,
   backdrop = 'static',
   onSubmit,
@@ -140,6 +142,7 @@ const AppModal = ({
       onHide={submitting ? undefined : onHide}
       animation={animation}
       size={size}
+      fullscreen={fullscreen}
       centered={centered}
       backdrop={submitting ? 'static' : backdrop}
       className={['app-modal', className].filter(Boolean).join(' ')}

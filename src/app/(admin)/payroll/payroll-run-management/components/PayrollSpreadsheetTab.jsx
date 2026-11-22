@@ -35,6 +35,8 @@ import * as XLSX from 'xlsx';
 import BulkUploadModal from '@/components/bulk/BulkUploadModal';
 import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import PayrollGroupFilter, { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter';
+import { filterRecordsByGroups } from '@/components/payroll/groups/payrollGroupFilter';
 import { MONEY_FIELDS, roundIfMoney, roundTaka } from '../utils/roundTaka';
 import { isEarnedBasis, recomputeEarnedPay } from '../utils/earnedPay';
 import { runDeductionWaterfall, isMessFooding } from '../utils/deductionWaterfall';
@@ -171,6 +173,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
     // `?company_id=` used to leave every ERP picker in the disbursement modal disabled and
     // empty — no bank account, no cheque book — so a cheque batch could not be paid.
     const companyId = companyIdParam || (runDetails?.company ? String(runDetails.company) : '');
+    const payrollGroups = usePayrollGroups(companyId);
     const [showBulkModal, setShowBulkModal] = useState(false);
     const [showBulkHistory, setShowBulkHistory] = useState(false);
     // Scopes the bulk template and upload to this run: the template's columns are the
@@ -190,6 +193,9 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
     const [saving, setSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedLocation, setSelectedLocation] = useState('');
+    // Payroll groups ("Operators", "Drivers"): narrows the sheet like the location filter does,
+    // in the browser. Reports and the server exports never see it.
+    const [selectedGroups, setSelectedGroups] = useState([]);
     const [hiddenColumns, setHiddenColumns] = useState([]);
     const [frozenColumns, setFrozenColumns] = useState([]);
 
@@ -1157,6 +1163,8 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
         if (selectedLocation) {
             rows = rows.filter(r => r.employee_payroll_location === selectedLocation);
         }
+        rows = filterRecordsByGroups(rows, payrollGroups, selectedGroups,
+            (r) => r.employee_id_display || r.employee);
         // The sheet holds the whole run for editing, so it is searched here — with the same
         // typo-tolerant rules the server uses ("toton" finds Tutan).
         return fuzzyFilter(rows, searchQuery, (r) => ({
@@ -1167,7 +1175,7 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
             ],
             exact: r.employee_id_display,
         }));
-    }, [excelData, searchQuery, selectedLocation]);
+    }, [excelData, searchQuery, selectedLocation, payrollGroups, selectedGroups]);
 
     const isApproved = useMemo(() => {
         return runDetails?.status?.toUpperCase() === 'APPROVED';
@@ -3174,6 +3182,14 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
                                 />
                             </div>
                         )}
+
+                        <div className="flex-shrink-0">
+                            <PayrollGroupFilter
+                                groups={payrollGroups}
+                                value={selectedGroups}
+                                onChange={setSelectedGroups}
+                            />
+                        </div>
 
                         {/* Fixed label so the toolbar keeps its geometry; the variant flags hidden columns. */}
                         <Dropdown autoClose="outside" align="end" className="flex-shrink-0">

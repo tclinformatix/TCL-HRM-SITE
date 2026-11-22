@@ -493,6 +493,14 @@ export const MENU_ITEMS = [
         url: '/payroll/pay-period',
         parentKey: 'payroll',
       },
+      {
+        // Named sets of employees ("Operators", "Drivers") that the records sheet and the
+        // disbursement tabs can filter by. A screen aid only; reports never read groups.
+        key: 'payroll-group',
+        label: 'Payroll Groups',
+        url: '/payroll/payroll-groups',
+        parentKey: 'payroll',
+      },
       // {
       //   key: 'payroll-signatory',
       //   label: 'Payroll Signatory',

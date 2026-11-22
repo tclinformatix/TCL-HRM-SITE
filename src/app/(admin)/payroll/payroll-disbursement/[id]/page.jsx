@@ -20,6 +20,8 @@ import PayrollDocumentTrace from '@/components/accounting/PayrollDocumentTrace'
 import DisbursementProgress from '@/components/payroll/DisbursementProgress'
 import PayrollDisbursementModal from '@/components/payroll/PayrollDisbursementModal'
 import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner'
+import PayrollGroupFilter, { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter'
+import { groupParam, parseGroupParam } from '@/components/payroll/groups/payrollGroupFilter'
 import useCrossPageSelection from '@/hooks/useCrossPageSelection'
 import useServerList from '@/hooks/useServerList'
 import useTabState from '@/hooks/useTabState'
@@ -59,6 +61,8 @@ import {
  * advices (each payable straight from here), and the accounting trace.
  */
 const TABS = ['pay', 'held', 'paid', 'payments', 'advices', 'vouchers']
+// Payroll groups narrow both To Pay and Paid, so they survive a tab switch.
+const TAB_PRESERVED_PARAMS = ['company_id', 'company', 'groups']
 
 const NO_PAID_FILTER = { startDate: '', endDate: '', locationId: '' }
 
@@ -94,7 +98,7 @@ const PayrollDisbursementRunPage = () => {
   const companyParam = searchParams.get('company_id') || searchParams.get('company') || ''
 
   const { loading: permissionsLoading, can } = usePayrollDisbursementPermissions()
-  const [activeTab, setActiveTab] = useTabState('tab', 'pay', { validTabs: TABS })
+  const [activeTab, setActiveTab] = useTabState('tab', 'pay', { validTabs: TABS, preserveParams: TAB_PRESERVED_PARAMS })
 
   const [run, setRun] = useState(null)
   const [advices, setAdvices] = useState([])
@@ -118,11 +122,20 @@ const PayrollDisbursementRunPage = () => {
     setPaidFilter(next)
     patchUrl({ paid_from: next.startDate, paid_to: next.endDate, paid_location: next.locationId })
   }, [patchUrl])
+  // Payroll groups, shared by To Pay and Paid. Comma-joined in `?groups=`; the server reads
+  // `payroll_group_id` and keeps the tab counts whole-run.
+  const [groupIds, setGroupIds] = useState(() => parseGroupParam(searchParams.get('groups')))
+  const changeGroups = useCallback((ids) => {
+    setGroupIds(ids)
+    patchUrl({ groups: groupParam(ids) })
+  }, [patchUrl])
+  const groupFilter = groupIds.join(',')
   // The whole run, for the disbursement window — fetched when the window opens.
   const [roster, setRoster] = useState([])
   const [rosterLoading, setRosterLoading] = useState(false)
 
   const companyId = companyParam || (run?.company ? String(run.company) : '')
+  const payrollGroups = usePayrollGroups(companyId)
 
   const disburseModal = useModal()
   const holdModal = useModal()
@@ -134,7 +147,7 @@ const PayrollDisbursementRunPage = () => {
     (err) => showToast(err.message || 'Could not load this list.', 'danger'), [])
 
   const payList = useServerList((q) => payrollDisbursementApi.records(runId, q), {
-    params: { state: payFilter, location_id: locationId },
+    params: { state: payFilter, location_id: locationId, payroll_group_id: groupFilter },
     enabled: activeTab === 'pay',
     onError: listError,
   })
@@ -144,6 +157,7 @@ const PayrollDisbursementRunPage = () => {
       location_id: paidFilter.locationId,
       start_date: paidFilter.startDate,
       end_date: paidFilter.endDate,
+      payroll_group_id: groupFilter,
     },
     enabled: activeTab === 'paid',
     onError: listError,
@@ -223,10 +237,13 @@ const PayrollDisbursementRunPage = () => {
   const isSelectable = useCallback(() => true, [])
   const fetchAllMatching = useCallback(async () => {
     const data = await payrollDisbursementApi.records(runId, {
-      state: payFilter, location_id: locationId, search: payList.appliedSearch,
+      state: payFilter,
+location_id: locationId,
+search: payList.appliedSearch,
+      payroll_group_id: groupFilter,
     })
     return data?.results || []
-  }, [runId, payFilter, locationId, payList.appliedSearch])
+  }, [runId, payFilter, locationId, payList.appliedSearch, groupFilter])
   const selection = useCrossPageSelection(payList.rows, { isSelectable, fetchAllMatching })
   const selectedRows = selection.rows
 
@@ -452,14 +469,17 @@ const PayrollDisbursementRunPage = () => {
                 ? 'Nobody is part-paid.'
                 : (run.held_count ? 'Everyone left to pay is on hold.' : 'Nobody is left to pay.')}
               headerActions={(
-                <RecordStateFilter
-                  value={payFilter}
-                  onChange={setPayFilter}
-                  counts={counts}
-                  locations={run.locations || []}
-                  locationId={locationId}
-                  onLocationChange={changeLocation}
-                />
+                <div className="d-flex flex-wrap align-items-center gap-2">
+                  <RecordStateFilter
+                    value={payFilter}
+                    onChange={setPayFilter}
+                    counts={counts}
+                    locations={run.locations || []}
+                    locationId={locationId}
+                    onLocationChange={changeLocation}
+                  />
+                  <PayrollGroupFilter groups={payrollGroups} value={groupIds} onChange={changeGroups} />
+                </div>
               )}
               searchActions={(canPay || can.hold) ? (
                 <AppButton
@@ -535,15 +555,18 @@ const PayrollDisbursementRunPage = () => {
               {...paidList.tableProps}
               searchPlaceholder="Search name, ID or location…"
               requireCompany={false}
-              emptyText={paidFilter.startDate || paidFilter.endDate || paidFilter.locationId
+              emptyText={paidFilter.startDate || paidFilter.endDate || paidFilter.locationId || groupFilter
                 ? 'Nobody paid in full matches these filters.'
                 : 'Nobody has been paid in full yet.'}
               headerActions={(
-                <PaidFilter
-                  value={paidFilter}
-                  onChange={changePaidFilter}
-                  locations={run.locations || []}
-                />
+                <div className="d-flex flex-wrap align-items-center gap-2">
+                  <PaidFilter
+                    value={paidFilter}
+                    onChange={changePaidFilter}
+                    locations={run.locations || []}
+                  />
+                  <PayrollGroupFilter groups={payrollGroups} value={groupIds} onChange={changeGroups} />
+                </div>
               )}
               title="Paid in Full"
               titleIcon="solar:check-circle-broken"

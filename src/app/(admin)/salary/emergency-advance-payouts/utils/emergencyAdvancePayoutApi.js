@@ -61,6 +61,17 @@ export const emergencyAdvancePayoutApi = {
     /** Record a request. Moves no money; it starts Unresolved. */
     create: (data) => request(`${BASE}/create/`, { method: 'POST', body: JSON.stringify(data) }),
 
+    /**
+     * Several employees and pay periods at once: `{ company_id, reason, rows: [{ employee,
+     * pay_period, amount, reason?, remarks?, acknowledge_over_cap }] }`. With `preview` nothing
+     * is saved and each row's route, predicted maximum and warnings come back; otherwise every
+     * row is recorded or none is (a refusal carries `rows: [{ index, error }]`).
+     */
+    bulkCreate: (data, { preview = false } = {}) =>
+        request(`${BASE}/bulk-create/${preview ? '?preview=true' : ''}`, {
+            method: 'POST', body: JSON.stringify(data),
+        }),
+
     /** Pay the record from the employee's approved payroll — the disbursement modal's payload. */
     resolveViaPayroll: (id, data) =>
         request(`${BASE}/${id}/resolve/payroll/`, { method: 'POST', body: JSON.stringify(data) }),
@@ -80,6 +91,16 @@ export const emergencyAdvancePayoutApi = {
 };
 
 export default emergencyAdvancePayoutApi;
+
+/** The structured body of a thrown 400, or `{}` (`code: 'over_cap'`, bulk `rows`). */
+export const errorBody = (err) => {
+    try {
+        const parsed = JSON.parse(err?.message || '');
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+        return {};
+    }
+};
 
 /** A readable message from a thrown API error (400s arrive as a JSON string). */
 export const errorText = (err, fallback = 'Something went wrong.') => {

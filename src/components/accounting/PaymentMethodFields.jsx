@@ -31,7 +31,6 @@ import { PAYMENT_METHODS } from '@/utils/paymentSourceApi'
  *       method: 'BANK' | 'CASH' | 'CHEQUE',
  *       erp_bank_account_id, erp_cash_account_id,
  *       cheque_book_id, cheque_number, cheque_date, payee_name, is_post_dated,
- *       erp_cost_center_id,        // cheques need one; blank derives it from the employee
  *       cheque_mode,               // batch payments only — see `showChequeMode`
  *       cheque_leaf_id,            // the page a consolidated cheque is written on
  *       cheque_leaf_ids,           // per-employee: one page per cheque (`leafCount`)
@@ -94,8 +93,6 @@ const PaymentMethodFields = ({
   const fetchChequeBooks = useCallback(
     (search) => sources.chequeBooks(companyId, value.erp_bank_account_id, search),
     [sources, companyId, value.erp_bank_account_id])
-  const fetchCostCenters = useCallback(
-    (search) => sources.costCenters(companyId, null, search), [sources, companyId])
 
   const chequeModes = useMemo(() => ([
     { value: 'CONSOLIDATED', label: 'One cheque for the whole batch' },
@@ -259,25 +256,6 @@ const PaymentMethodFields = ({
                     placeholder="Auto from next leaf if blank"
                     disabled={disabled}
                   />
-                </Col>
-              )}
-
-              {showChequeMode && value.cheque_mode !== 'PER_EMPLOYEE' && (
-                <Col md={6}>
-                  <UniversalSearchableDropdown
-                    label="Cost Centre" name="erp_cost_center_id"
-                    value={value.erp_cost_center_id || ''}
-                    valueKey="id" labelKey="label"
-                    fetchOptions={fetchCostCenters}
-                    onChange={(e) => set({ erp_cost_center_id: e.target.value })}
-                    disabled={disabled || !companyId}
-                    placeholder="Derive from the employees"
-                    showIcon={false}
-                  />
-                  <Form.Text muted>
-                    One cheque can span several locations, so there is no derivable answer —
-                    name one, or leave blank to use the first employee&apos;s.
-                  </Form.Text>
                 </Col>
               )}
 

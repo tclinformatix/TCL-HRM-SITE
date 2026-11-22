@@ -48,10 +48,32 @@ const amountError = (raw, outstanding) => {
   return null
 }
 
+/**
+ * Who a row pays, and — when the caller knows it — for which pay period. Two advances of the
+ * same employee and the same amount are otherwise indistinguishable in the batch.
+ */
+export const RowLabel = ({ row }) => (
+  <div className="d-flex flex-wrap align-items-center gap-1">
+    <span>{row.employeeName || '—'}</span>
+    {row.employeeId && (
+      <span className="text-muted font-monospace fs-12">{row.employeeId}</span>
+    )}
+    {row.periodName && (
+      <span
+        className="badge bg-light text-dark border fw-normal fs-11"
+        title="Pay period this is recovered from"
+        data-testid="row-period">
+        <IconifyIcon icon="solar:calendar-linear" className="me-1" />
+        {row.periodName}
+      </span>
+    )}
+  </div>
+)
+
 const BulkDisburseModal = ({
   show,
   onHide,
-  /** `[{ id, employeeName, employeeId, outstanding }]` — what will be paid. */
+  /** `[{ id, employeeName, employeeId, outstanding, periodName? }]` — what will be paid. */
   rows: rowsProp = [],
   /** `(items, payload) => Promise` — the batch disburse call for this module. */
   onDisburseBatch,
@@ -236,10 +258,7 @@ const BulkDisburseModal = ({
                     return (
                       <tr key={row.id}>
                         <td>
-                          {row.employeeName || '—'}
-                          <span className="text-muted font-monospace ms-2 fs-12">
-                            {row.employeeId}
-                          </span>
+                          <RowLabel row={row} />
                         </td>
                         <td className="text-end font-monospace">
                           {formatCurrency(row.outstanding)}
@@ -352,10 +371,7 @@ const BulkDisburseModal = ({
                         <IconifyIcon icon={meta.icon} className={meta.className} />
                       </td>
                       <td>
-                        {row.employeeName || '—'}
-                        <span className="text-muted font-monospace ms-2 fs-12">
-                          {row.employeeId}
-                        </span>
+                        <RowLabel row={row} />
                       </td>
                       <td className="text-end font-monospace">
                         {formatCurrency(payAmountOf(row))}

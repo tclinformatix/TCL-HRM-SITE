@@ -150,11 +150,7 @@ const EmergencyAdvancePayoutDetailsPage = () => {
         try {
             const res = await emergencyAdvancePayoutApi.startAdvance(id, payload);
             advanceModal.hide();
-            if (res?.submit_error) {
-                showToast(`Advance raised as a draft, but submitting failed: ${res.submit_error}`, 'warning');
-            } else {
-                showToast(payload.submit_now ? 'Advance raised and sent for approval.' : 'Advance raised as a draft.', 'success');
-            }
+            showToast('Advance raised and approved — disburse it to pay the employee.', 'success');
             setDetails(res);
         } catch (err) {
             setAdvanceError(errorText(err, 'Could not raise the advance.'));

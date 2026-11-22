@@ -31,6 +31,8 @@ import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig
 // Extracted Modals
 import CreateSalaryAdvanceModal from './modals/CreateSalaryAdvanceModal';
 import BulkDisburseModal from '@/components/accounting/BulkDisburseModal';
+import { toBulkDisburseRows } from './utils/bulkRows';
+import EmergencyOpenRecordsBanner from '@/components/payroll/EmergencyOpenRecordsBanner';
 import useRowSelection from '@/hooks/useRowSelection';
 import { makeSelectionColumn } from '@/components/table/SelectionColumn';
 import { advancePaymentSources } from '@/utils/paymentSourceApi';
@@ -249,14 +251,17 @@ const SalaryAdvanceManagementPage = () => {
     // legacy PAID status means it was never disbursed through this module at all, which is
     // a backfill question rather than a payment one.
     const isDisbursable = useCallback(
-        (row) => ['APPROVED', 'PARTIALLY_DISBURSED'].includes(String(row?.status || '').toUpperCase()), []);
+        // An advance whose period's payroll is already approved is converted to a salary
+        // payment on its own page, not disbursed - the server refuses it in a batch.
+        (row) => ['APPROVED', 'PARTIALLY_DISBURSED'].includes(String(row?.status || '').toUpperCase())
+            && !row?.conversion?.available, []);
     const selection = useRowSelection(salaryAdvances, isDisbursable);
     const bulkDisburseModal = useModal();
 
     const selectionColumns = useMemo(
         () => selection.filterColumns([
             makeSelectionColumn(selection, {
-                ineligibleTitle: 'Only an approved or partially disbursed advance can be disbursed.',
+                ineligibleTitle: 'Only an approved or partially disbursed advance can be disbursed. One whose payroll is already approved is converted to a salary payment from its page.',
             }),
             ...columns,
         ]),
@@ -264,12 +269,7 @@ const SalaryAdvanceManagementPage = () => {
     );
 
     const bulkRows = useMemo(
-        () => selection.validRows.map((row) => ({
-            id: row.id,
-            employeeName: row.employee_name || '—',
-            employeeId: row.employee_id || '',
-            outstanding: row.outstanding_to_disburse ?? row.advance_amount,
-        })),
+        () => toBulkDisburseRows(selection.validRows),
         [selection.validRows],
     );
 
@@ -283,6 +283,9 @@ const SalaryAdvanceManagementPage = () => {
                 title="Salary Advance Management"
             >
                 <PageTitle title="Salary Advance Management" />
+
+                {/* Emergency records waiting for an advance to be raised or disbursed. */}
+                <EmergencyOpenRecordsBanner companyId={company} focus="advance" />
 
                 {/* Filters & Table Container */}
                 <Row>
