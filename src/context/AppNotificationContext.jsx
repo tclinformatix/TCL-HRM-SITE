@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
 import BaseURL from '@/components/utils/BaseURL'
 import { secureTokenManager, authManager } from '@/utils/secureTokenManager'
+import { applyPermissionVersion } from '@/utils/permissionSession'
 
 const defaultContextValue = {
   unreadNotifications: [],
@@ -269,6 +270,12 @@ export const AppNotificationProvider = ({ children }) => {
       try {
         const data = JSON.parse(event.data)
         if (data.type === 'pong') return
+        // Pushed on connect and whenever roles/permissions change, replacing
+        // most of the `permission-check/version/` polling.
+        if (data.type === 'permission_version') {
+          applyPermissionVersion(data.version)
+          return
+        }
         if (process.env.NODE_ENV === 'development') {
           console.log('📥 [WS Receive]:', data)
         }

@@ -18,13 +18,12 @@ const API_BASE_URL = BaseURL;
 // permission hooks and the menu export so all three layers agree on what is public.
 const PUBLIC_MENU_ITEMS = PUBLIC_FEATURES;
 
-// How often an open tab asks whether anyone's permissions changed. A change is
-// also picked up when the tab regains focus.
-// Every tab of every user behind one office IP polls this; at one minute plus
-// every focus it added up to a steady load the host's abuse filter noticed.
-const PERMISSION_VERSION_POLL_MS = 5 * 60 * 1000;
-// Focus / visibility re-checks within this window reuse the last answer.
-const PERMISSION_VERSION_MIN_GAP_MS = 60 * 1000;
+// Permission changes are pushed over the notifications WebSocket (on connect
+// and on every change — see AppNotificationContext). This poll is only the
+// safety net for a socket that is down. Polling every minute and on every focus,
+// from every tab behind one office IP, was a steady load the host's abuse
+// filter noticed.
+const PERMISSION_VERSION_POLL_MS = 15 * 60 * 1000;
 
 export const useMenuPermissions = () => {
     const [menuPermissions, setMenuPermissions] = useState({});
@@ -248,30 +247,16 @@ export const useMenuPermissions = () => {
         if (typeof window === 'undefined' || isAuthRoute()) return undefined;
 
         const unsubscribe = subscribePermissionChanges(() => loadMenuPermissions());
-        let lastCheck = 0;
-        const check = (force = false) => {
-            const now = Date.now();
-            if (!force && now - lastCheck < PERMISSION_VERSION_MIN_GAP_MS) return;
-            lastCheck = now;
-            checkPermissionVersion();
-        };
-        check(true);
+        // Baseline before the socket opens; the socket keeps it current after.
+        checkPermissionVersion();
         const timer = setInterval(() => {
             if (document.visibilityState === 'hidden') return;
-            check(true);
+            checkPermissionVersion();
         }, PERMISSION_VERSION_POLL_MS);
-        const onFocus = () => check();
-        const onVisible = () => {
-            if (document.visibilityState === 'visible') check();
-        };
-        window.addEventListener('focus', onFocus);
-        document.addEventListener('visibilitychange', onVisible);
 
         return () => {
             unsubscribe();
             clearInterval(timer);
-            window.removeEventListener('focus', onFocus);
-            document.removeEventListener('visibilitychange', onVisible);
         };
     }, [loadMenuPermissions]);
 

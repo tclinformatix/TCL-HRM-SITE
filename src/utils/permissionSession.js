@@ -126,16 +126,25 @@ export const checkPermissionVersion = async () => {
     })
     if (!response.ok) return
     const { version } = await response.json()
-    if (version === undefined || version === null) return
-    if (knownVersion !== null && version !== knownVersion) {
-      knownVersion = version
-      notifyPermissionChange()
-      return
-    }
-    knownVersion = version
+    applyPermissionVersion(version)
   } catch (e) {
     // ignore
   }
+}
+
+/**
+ * Record a permission version learnt from the poll or pushed over the
+ * notifications WebSocket; notify listeners when it moved. The first value
+ * seen is only recorded — it is the baseline, not a change.
+ */
+export const applyPermissionVersion = (version) => {
+  if (version === undefined || version === null) return
+  if (knownVersion !== null && version !== knownVersion) {
+    knownVersion = version
+    notifyPermissionChange()
+    return
+  }
+  knownVersion = version
 }
 
 export const resetPermissionVersion = () => {
