@@ -205,7 +205,7 @@ export default function AutomatedSalaryAppraisalPage() {
                 apiError={apiError}
                 setApiError={setApiError}
                 initLoading={permissionsLoading || companyLoading}
-                subName="Salary Appraisal"
+                subName="Promotion and Appraisal"
                 title="Automated Salary Appraisals"
             >
                 <PageTitle title="Automated Salary Appraisals" />

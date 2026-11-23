@@ -199,7 +199,7 @@ export const BOOK = {
       id: 'career',
       short: 'Career',
       title: 'Grow and part ways',
-      summary: 'Salary appraisals and increments through their approval chain, and resignations and terminations through to final settlement.',
+      summary: 'Promotions, appraisals and salary increments through their approval chain, and resignations and terminations through to final settlement.',
       color: '#ea580c',
       chapters: [
         'company-salary-appraisal-settings',

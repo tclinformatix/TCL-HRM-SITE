@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDateText from '@/utils/formatDateText';
+import { actionTypeMeta, salaryDirectionMeta } from '../utils/actionTypes';
 
 const formatCurrency = (amount) => {
     if (amount === undefined || amount === null || amount === '') return '—';
@@ -11,7 +12,7 @@ const formatCurrency = (amount) => {
 };
 
 /**
- * Table configuration hook for Employee Salary Appraisal Management list view.
+ * Table configuration hook for Employee Promotion and Appraisals list view.
  * 
  * Note: Following enterprise architecture and requirements, Edit, Delete,
  * Approve, and Reject actions are strictly isolated to the Details Page
@@ -59,32 +60,58 @@ export const useHrSalaryAppraisalTableConfig = ({
                 },
             },
             {
-                key: 'appraisal_type',
-                label: 'Type',
+                key: 'action_type',
+                label: 'Action',
                 align: 'center',
                 headerClassName: 'text-center',
                 className: 'text-center',
                 render: (value, row) => {
-                    const type = (value || row?.appraisal_type || '').toLowerCase();
-                    const isIncrement = type === 'increment';
-                    const isDecrement = type === 'decrement';
-                    const display = isIncrement ? 'Increment' : isDecrement ? 'Decrement' : (row?.appraisal_type_display || value || '—');
+                    const action = actionTypeMeta(value, row?.action_type_display);
+                    const designationChanged =
+                        row?.final_designation_title &&
+                        row?.final_designation_title !== row?.current_designation_title;
+
+                    return (
+                        <div className="d-flex flex-column align-items-center gap-1">
+                            <Badge
+                                bg={`soft-${action.color}`}
+                                className={`px-2 py-1 fs-11 fw-medium border border-${action.color} border-opacity-25 text-${action.color}`}
+                            >
+                                <IconifyIcon icon={action.icon} className="me-1 fs-12 align-middle" />
+                                {action.label}
+                            </Badge>
+                            {designationChanged && (
+                                <span className="text-muted fs-11">
+                                    {row?.current_designation_title || '—'} → {row.final_designation_title}
+                                </span>
+                            )}
+                        </div>
+                    );
+                },
+            },
+            {
+                key: 'appraisal_type',
+                label: 'Salary',
+                align: 'center',
+                headerClassName: 'text-center',
+                className: 'text-center',
+                render: (value, row) => {
+                    const direction = salaryDirectionMeta(value || row?.appraisal_type, row?.appraisal_type_display);
+                    const type = String(value || row?.appraisal_type || '').toLowerCase();
+                    const icon =
+                        type === 'increment'
+                            ? 'solar:arrow-up-linear'
+                            : type === 'decrement'
+                                ? 'solar:arrow-down-linear'
+                                : 'solar:minus-circle-linear';
 
                     return (
                         <Badge
-                            bg={isIncrement ? 'soft-success' : isDecrement ? 'soft-danger' : 'soft-secondary'}
-                            className={`px-2 py-1 fs-11 fw-medium border ${isIncrement
-                                    ? 'border-success border-opacity-25 text-success'
-                                    : isDecrement
-                                        ? 'border-danger border-opacity-25 text-danger'
-                                        : 'border-secondary border-opacity-25 text-secondary'
-                                }`}
+                            bg={`soft-${direction.color}`}
+                            className={`px-2 py-1 fs-11 fw-medium border border-${direction.color} border-opacity-25 text-${direction.color}`}
                         >
-                            <IconifyIcon
-                                icon={isIncrement ? 'solar:arrow-up-linear' : isDecrement ? 'solar:arrow-down-linear' : 'solar:transfer-horizontal-linear'}
-                                className="me-1 fs-12 align-middle"
-                            />
-                            {display}
+                            <IconifyIcon icon={icon} className="me-1 fs-12 align-middle" />
+                            {direction.label}
                         </Badge>
                     );
                 },
@@ -113,6 +140,9 @@ export const useHrSalaryAppraisalTableConfig = ({
                     const isDecrement = type === 'decrement';
                     const prefix = isIncrement ? '+' : isDecrement ? '-' : '';
                     const num = parseFloat(value || 0);
+                    if (!isIncrement && !isDecrement) {
+                        return <span className="text-muted fs-12">No change</span>;
+                    }
 
                     return (
                         <span

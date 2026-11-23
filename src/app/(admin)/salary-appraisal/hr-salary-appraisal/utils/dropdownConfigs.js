@@ -1,5 +1,5 @@
 /**
- * Dropdown Configuration Schemas for Employee Salary Appraisal Management
+ * Dropdown Configuration Schemas for Employee Promotion and Appraisals
  * Integrates with useDependencyDropdowns and UniversalSearchableDropdown.
  */
 import {
@@ -25,7 +25,14 @@ export {
 export const APPRAISAL_TYPE_DROPDOWN_CONFIG = {
     apiKey: 'static',
     queryParamKey: 'appraisal_type',
-    label: 'Appraisal Type',
+    label: 'Salary Change',
+    isStatic: true,
+};
+
+export const ACTION_TYPE_DROPDOWN_CONFIG = {
+    apiKey: 'static',
+    queryParamKey: 'action_type',
+    label: 'Action Type',
     isStatic: true,
 };
 

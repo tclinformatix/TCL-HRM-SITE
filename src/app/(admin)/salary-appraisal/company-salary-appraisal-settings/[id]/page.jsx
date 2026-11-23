@@ -196,7 +196,7 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
     if (permissionsLoading || pageLoading) {
         return (
             <LoadingComponent
-                subName="Salary Appraisal"
+                subName="Promotion and Appraisal"
                 title="Setting Details"
                 message="Loading salary appraisal setting..."
             />
