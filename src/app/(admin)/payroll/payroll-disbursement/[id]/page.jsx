@@ -478,7 +478,7 @@ search: payList.appliedSearch,
                     locationId={locationId}
                     onLocationChange={changeLocation}
                   />
-                  <PayrollGroupFilter groups={payrollGroups} value={groupIds} onChange={changeGroups} />
+                  <PayrollGroupFilter groups={payrollGroups} value={groupIds} onChange={changeGroups} size={null} />
                 </div>
               )}
               searchActions={(canPay || can.hold) ? (
@@ -565,7 +565,7 @@ search: payList.appliedSearch,
                     onChange={changePaidFilter}
                     locations={run.locations || []}
                   />
-                  <PayrollGroupFilter groups={payrollGroups} value={groupIds} onChange={changeGroups} />
+                  <PayrollGroupFilter groups={payrollGroups} value={groupIds} onChange={changeGroups} size={null} />
                 </div>
               )}
               title="Paid in Full"
