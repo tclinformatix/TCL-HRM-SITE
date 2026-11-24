@@ -301,9 +301,11 @@ search: payList.appliedSearch,
 
   const [emergencyByEmployee, setEmergencyByEmployee] = useState({})
   const columns = useRecordColumns({ emergency: emergencyByEmployee })
-  const paidColumns = useRecordColumns({ withOutstanding: false, withPaymentDate: true })
+  const paidColumns = useRecordColumns({
+    withOutstanding: false, withPaymentDate: true, withVoucher: true, companyId,
+  })
   // Total disbursed across the rows on this page of the Paid list, under the Paid column:
-  // # + Employee, Location, Bank Account, Net | Paid | Paid By, Status, Payment Date.
+  // # + Employee, Location, Bank Account, Net | Paid | Paid By, Status, Payment Date, Voucher.
   const paidTotal = paidList.rows.reduce((sum, row) => sum + (parseFloat(row.amount_paid) || 0), 0)
   const paidFooter = [
     { content: 'Disbursed Amount', colSpan: 5, align: 'end', className: 'fw-semibold' },
@@ -311,7 +313,7 @@ search: payList.appliedSearch,
       content: <span className="font-monospace fw-bold text-success">{formatCurrency(paidTotal)}</span>,
       align: 'end',
     },
-    { content: null, colSpan: 3 },
+    { content: null, colSpan: 4 },
   ]
   const paymentColumns = usePaymentColumns(companyId)
 

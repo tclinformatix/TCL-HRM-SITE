@@ -90,6 +90,9 @@ export const employeeSearchFields = (row) => ({
 /** Can this row be put in a batch at all — not paid in full, and not held. */
 const isPayable = (row) => !row.is_paid && !row.on_hold
 
+/** Today as YYYY-MM-DD in local time, not UTC — the latest a batch may be paid on. */
+const todayLocal = () => new Date().toLocaleDateString('en-CA')
+
 const round2 = (value) => Math.round((Number(value) || 0) * 100) / 100
 
 /** Why an amount typed for a row cannot be paid, or null. Mirrors the server's checks. */
@@ -149,7 +152,7 @@ const PayrollDisbursementModal = ({
   const [selectedIds, setSelectedIds] = useState(() => new Set())
   const [search, setSearch] = useState('')
   const [locationFilter, setLocationFilter] = useState('')
-  const [paymentDate, setPaymentDate] = useState(() => new Date().toLocaleDateString('en-CA')) // local today, not UTC
+  const [paymentDate, setPaymentDate] = useState(todayLocal)
   const [payment, setPayment] = useState({ method: 'CASH', cheque_mode: 'CONSOLIDATED' })
   // `{ [employeeId]: { method, erp_bank_account_id, erp_cash_account_id, account_label } }`.
   // Keyed by the stringified id so a numeric id from one caller and a string from another
@@ -293,7 +296,7 @@ const PayrollDisbursementModal = ({
     setBatchSnapshot(null)
     setStayOnStep(null)
     setGenerateOpen(false)
-    setPaymentDate(new Date().toLocaleDateString('en-CA'))
+    setPaymentDate(todayLocal())
     // Everyone not yet paid, which is the batch nine times in ten.
     // Seeded from the `employees` prop rather than from `unpaid`: `unpaid` now derives
     // from `rows`, which depends on `sourceMode`, so depending on it here fed this reset
@@ -637,6 +640,7 @@ const PayrollDisbursementModal = ({
         + 'Cancel the advice and raise a new one for what is left.'
     }
     if (!paymentDate) return 'Choose the payment date.'
+    if (paymentDate > todayLocal()) return 'The payment date cannot be in the future.'
     if (needsChequeBook) {
       return 'This batch pays someone by cheque, so a cheque book is needed on the Payment '
         + 'step — the cheque number comes off its next free leaf.'
@@ -1151,6 +1155,8 @@ const PayrollDisbursementModal = ({
               <Form.Control
                 type="date"
                 value={paymentDate}
+                max={todayLocal()}
+                isInvalid={paymentDate > todayLocal()}
                 onChange={(e) => setPaymentDate(e.target.value)}
               />
               <Form.Text muted>Becomes the voucher date: the ledger date the disbursement voucher posts on, and the month its voucher number is issued in.</Form.Text>

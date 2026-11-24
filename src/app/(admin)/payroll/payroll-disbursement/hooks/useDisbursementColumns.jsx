@@ -30,9 +30,12 @@ export const BankAccountCell = ({ row }) => {
  * `emergency` is `{ [employee_id]: rows[] }` from EmergencyRecordsBanner: an employee with
  * an open emergency request is badged, since paying their salary resolves it.
  * `withPaymentDate` adds the date the salary was settled, after Status (the Paid tab).
+ * `withVoucher` adds the voucher(s) the salary was paid against — one per batch, so a
+ * salary paid in parts lists each — linked into ERP for `companyId`.
  */
 export const useRecordColumns = ({
-  withOutstanding = true, withPaymentDate = false, emergency = null,
+  withOutstanding = true, withPaymentDate = false, withVoucher = false, companyId = null,
+  emergency = null,
 } = {}) => useMemo(() => [
   {
     key: 'employee_id',
@@ -100,7 +103,21 @@ export const useRecordColumns = ({
     label: 'Payment Date',
     render: (value) => <span className="text-nowrap">{value ? formatDate(value) : '—'}</span>,
   }] : []),
-], [withOutstanding, withPaymentDate, emergency])
+  ...(withVoucher ? [{
+    key: 'vouchers',
+    label: 'Voucher',
+    render: (value) => (value?.length
+      ? (
+        <div className="d-flex flex-column gap-1">
+          {value.map((voucher, i) => (
+            <VoucherLink key={voucher.journal_entry_id || voucher.voucher_no || i}
+              voucher={voucher} companyId={companyId} />
+          ))}
+        </div>
+      )
+      : <span className="text-muted">—</span>),
+  }] : []),
+], [withOutstanding, withPaymentDate, withVoucher, companyId, emergency])
 
 /** Columns of the payment ledger. A reversed payment is struck through, not hidden. */
 export const usePaymentColumns = (companyId) => useMemo(() => [
