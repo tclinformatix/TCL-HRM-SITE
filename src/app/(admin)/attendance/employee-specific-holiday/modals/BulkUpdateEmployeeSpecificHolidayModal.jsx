@@ -392,11 +392,10 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
                 <Col key={day.value} xs={6} sm={4} md={3}>
                   <div
                     onClick={() => handleBulkDayToggle(day.value)}
-                    className={`d-flex align-items-center justify-content-between rounded-3 border list-item-interactive h-100 ${
-                      isChecked
-                        ? 'border-primary bg-primary bg-opacity-10 text-primary fw-semibold'
-                        : 'border-light-subtle bg-white text-dark'
-                    }`}
+                    className={`d-flex align-items-center justify-content-between rounded-3 border list-item-interactive h-100 ${isChecked
+                      ? 'border-primary bg-primary bg-opacity-10 text-primary fw-semibold'
+                      : 'border-light-subtle bg-white text-dark'
+                      }`}
                     style={{
                       cursor: 'pointer',
                       transition: 'all 0.2s ease-in-out',

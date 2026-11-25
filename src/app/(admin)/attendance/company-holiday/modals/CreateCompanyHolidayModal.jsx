@@ -188,9 +188,8 @@ export default function CreateCompanyHolidayModal({
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => handleToggleDay(day.value)}
-                      className={`btn btn-sm rounded-pill px-3 py-1 transition-all ${
-                        isSelected ? 'btn-primary shadow-sm' : 'btn-outline-secondary'
-                      }`}
+                      className={`btn btn-sm rounded-pill px-3 py-1 transition-all ${isSelected ? 'btn-primary shadow-sm' : 'btn-outline-secondary'
+                        }`}
                     >
                       {day.label}
                     </button>
