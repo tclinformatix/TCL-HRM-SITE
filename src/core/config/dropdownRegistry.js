@@ -92,6 +92,19 @@ export const DROPDOWN_REGISTRY = {
     filterPlaceholder: 'All Requested Statuses',
     queryParamKey: 'requested_status',
   },
+  overtime_status: {
+    isStatic: true,
+    queryParamKey: 'status',
+    label: 'Status',
+    placeholder: 'All Statuses',
+    filterPlaceholder: 'All Statuses',
+    options: [
+      { value: 'PENDING', label: 'Pending Approval' },
+      { value: 'APPROVED', label: 'Approved' },
+      { value: 'REJECTED', label: 'Rejected' },
+      { value: 'PAID', label: 'Paid' },
+    ],
+  },
   approval_status: {
     isStatic: true,
     responseKey: 'approval_status',
@@ -423,6 +436,18 @@ export const DROPDOWN_REGISTRY = {
       item.grade_code ? `${item.grade_name} (${item.grade_code})` : item.grade_name,
     label: 'Salary Grade',
     placeholder: 'Select Salary Grade...',
+  },
+
+  overtime_type: {
+    apiKey: 'overtime_type',
+    responseKey: 'overtime_type',
+    queryParamKey: 'overtime_type_id',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (ot) => ot?.overtime_name || ot?.name || 'Overtime Type',
+    label: 'Overtime Type',
+    placeholder: 'Select Overtime Type...',
+    filterPlaceholder: 'All Overtime Types',
   },
 
   leave_policy: {

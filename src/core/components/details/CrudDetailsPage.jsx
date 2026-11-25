@@ -270,7 +270,7 @@ export default function CrudDetailsPage({
           subtitle,
           status: resolvedStatus,
           status_display: resolvedStatusDisplay,
-          fallbackUrl: config?.basePath,
+          fallbackUrl: dConfig?.fallbackUrl || config?.detailsFallbackUrl || config?.basePath,
           actions: resolvedActions,
           record,
           can,
@@ -288,7 +288,7 @@ export default function CrudDetailsPage({
           subtitle={subtitle}
           status={resolvedStatus}
           status_display={resolvedStatusDisplay}
-          fallbackUrl={config?.basePath}
+          fallbackUrl={dConfig?.fallbackUrl || config?.detailsFallbackUrl || config?.basePath}
           actions={resolvedActions}
           record={record}
           can={can}

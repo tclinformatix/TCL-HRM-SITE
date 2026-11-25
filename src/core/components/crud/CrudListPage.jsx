@@ -191,6 +191,12 @@ export default function CrudListPage({
     err?.message ||
     fallback;
 
+  const hasDetailsPage =
+    config?.hasDetailsPage !== false &&
+    config?.isNavigation !== false &&
+    propIsNavigation !== false &&
+    Boolean(config?.basePath);
+
   // Standard Create Handler
   const handleCreate = async (payload, formArg) => {
     if (typeof onCreateSubmit === 'function') {
@@ -212,7 +218,7 @@ export default function CrudListPage({
       showToast(`${config.modelName || 'Record'} created successfully.`, 'success');
       createModal.hide();
       const newId = res?.id || res?.data?.id || res?.pk;
-      if (newId && config.basePath) {
+      if (newId && hasDetailsPage) {
         setRedirectMeta({
           title: `Opening ${config.modelName || 'Record'} Details`,
           message: 'Record created successfully. Loading details view...',
@@ -298,11 +304,6 @@ export default function CrudListPage({
   const effectiveOnCreateClick = propOnCreateClick || (hasCreateModal ? createModal.show : undefined);
   const effectiveCreateLabel = propCreateLabel || config.createLabel;
 
-  const hasDetailsPage =
-    config?.hasDetailsPage !== false &&
-    config?.isNavigation !== false &&
-    propIsNavigation !== false &&
-    Boolean(config?.basePath);
 
   // Details navigation handler with redirect overlay feedback
   const handleViewNavigation = useCallback(
@@ -383,8 +384,8 @@ export default function CrudListPage({
       apiError={crud.apiError}
     >
       <div className={isViewportLocked ? 'crud-page-viewport' : ''}>
-        {/* 1. Page Title Heading at Top */}
-        <PageTitle title={title || config.title} />
+        {/* 1. Page Title Heading at Top (pass title={false} when embedded inside a tab hub) */}
+        {title !== false && <PageTitle title={title || config.title} />}
 
         {/* 2 & 3. Mobile Sticky Header (Filter Strip + Action Toolbar) */}
         <div className="crud-mobile-sticky-controls">
@@ -484,7 +485,7 @@ export default function CrudListPage({
             onHide={createModal.hide}
             onSubmit={handleCreate}
             submitting={submitting}
-            guideId={resolvedGuideId ? `${resolvedGuideId}.create` : undefined}
+            guideId={config?.formGuideId || (resolvedGuideId ? `${resolvedGuideId}.create` : undefined)}
           />
         ) : (formConfig || config?.formConfig) ? (
           <CrudFormModal
@@ -512,7 +513,7 @@ export default function CrudListPage({
           recordId={editingRecord?.id}
           onSubmit={handleEdit}
           submitting={submitting}
-          guideId={resolvedGuideId ? `${resolvedGuideId}.edit` : undefined}
+          guideId={config?.formGuideId || (resolvedGuideId ? `${resolvedGuideId}.edit` : undefined)}
         />
       ) : (formConfig || config?.formConfig) ? (
         <CrudFormModal

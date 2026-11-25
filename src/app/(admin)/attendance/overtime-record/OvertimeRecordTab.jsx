@@ -1,279 +1,32 @@
-'use client'
+'use client';
 
-import { useEffect, useState, useMemo, useCallback } from 'react'
-import { Col, Row } from 'react-bootstrap'
-import { useSearchParams, useRouter } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import useFetchList from '@/hooks/useFetchList'
-import useCompanyFilter from '@/hooks/useCompanyFilter'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import SmartTableSection from '@/components/table/SmartTableSection'
+import React from 'react';
+import { useCrudList, CrudListPage } from '@/core';
+import { OVERTIME_RECORD_CONFIG } from './config/module.config';
+import { overtimeRecordApi } from './utils/overtimeRecordApi';
+import { useOvertimeRecordTableConfig } from './hooks/useOvertimeRecordTableConfig';
+import CreateEditOvertimeRecordModal from './modals/CreateEditOvertimeRecordModal';
 
-import { overtimeRecordApi } from './utils/overtimeRecordApi'
-import { useOvertimeRecordTableConfig } from './hooks/useOvertimeRecordTableConfig'
-import OvertimeRecordFilters from './components/OvertimeRecordFilters'
-
-import CreateEditOvertimeRecordModal from './modals/CreateEditOvertimeRecordModal'
-
-export const OvertimeRecordTab = ({ isTab = true }) => {
-  const searchParams = useSearchParams()
-  const router = useRouter()
-  const [submitting, setSubmitting] = useState(false)
-
-  // 1. Permission checks
-  const { loading: permissionsLoading, can } = useModulePermissions('overtime-record', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
-  ])
-
-  // 2. Global Company Filter
-  const {
-    companies,
-    companyId: company,
-    loading: initLoading,
-    handleCompanyChange,
-  } = useCompanyFilter(() => overtimeRecordApi.getUtils({ static: 'true' }).then(r => r.companies || []))
-
-  // 3. Dropdowns config
-  const dropdownFields = useMemo(() => ({
-    overtime_type_id: {
-      dependsOn: 'company',
-      apiKey: 'overtime_type',
-      queryParamKey: 'overtime_type_id',
-      responseKey: 'overtime_type',
-      label: 'Overtime Type',
-      valueKey: 'id',
-      labelKey: (ot) => ot.overtime_name,
-    },
-    employee_id: {
-      dependsOn: 'company',
-      apiKey: 'employee',
-      queryParamKey: 'employee_id',
-      responseKey: 'employees',
-      label: 'Employee',
-      valueKey: 'employee_id',
-      searchParam: 'employee_search',
-      pageParam: 'employees_page',
-      labelKey: (emp) => {
-        const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ')
-        return `${name} (ID: ${emp.employee_id})`
-      },
-    },
-  }), [])
-
-  // 4. Cascading Dropdowns & URL sync
-  const {
-    appliedFilters,
-    fields,
-    handleFilterChange,
-    handleClearFilters: baseClearFilters,
-    searchText,
-    setSearchText,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    handlePageChange,
-    handlePageSizeChange,
-    patchUrl,
-  } = useDependencyDropdowns(
-    overtimeRecordApi.getUtils,
-    {
-      company: { value: company, queryParamKey: 'company_id' },
-      overtime_type_id: dropdownFields.overtime_type_id,
-      employee_id: dropdownFields.employee_id,
-    },
-    { defaultPageSize: 20 }
-  )
-
-  // Status Filter Sync
-  const status = searchParams.get('status') || ''
-  const handleStatusChange = (val) => {
-    patchUrl({ status: val, page: '1' })
-  }
-
-  const handleResetFilters = () => {
-    setSearchText('')
-    
-    const keysToReset = ['search', 'page', 'status']
-    Object.keys(dropdownFields).forEach((key) => {
-      const fieldConf = dropdownFields[key]
-      if (fieldConf.queryParamKey && fieldConf.queryParamKey !== 'company' && fieldConf.queryParamKey !== 'company_id') {
-        keysToReset.push(fieldConf.queryParamKey)
-      }
-    })
-
-    patchUrl({}, keysToReset)
-  }
-
-  // 5. Fetch list hook
-  const {
-    dataList: overtimeRecords,
-    pagination,
-    loading: tableLoading,
-    apiError,
-    setApiError,
-    fetchList: fetchOvertimeRecords,
-  } = useFetchList(overtimeRecordApi.list, {
-    errorMessage: 'Failed to fetch overtime records.',
-    companyId: company,
-    page: pageNo,
-    pageSize: pageSize,
-    filters: { ...activeFilters, status },
-    passAsObject: true,
-    autoFetch: !initLoading,
-  })
-
-  // 6. Record Actions (delete, history)
-  const recordActions = useRecordActions({
-    modelName: 'Overtime Record',
-    basePath: '/attendance/overtime-record',
-    selectedCompany: company,
-    deleteApiFn: overtimeRecordApi.delete,
-    historyApiFn: overtimeRecordApi.getHistory,
-    modelHistoryApiFn: overtimeRecordApi.getModelHistory,
-    recordLabel: (row) => `${row?.employee_name || 'Record'} (${row?.overtime_date})`,
-    onDeleteSuccess: () => {
-      fetchOvertimeRecords()
-    },
-  })
-
-  // Modals state
-  const createModal = useModal()
-  const editModal = useModal()
-
-  const [selectedOvertimeRecord, setSelectedOvertimeRecord] = useState(null)
-
-  const handleOpenEdit = (record) => {
-    setSelectedOvertimeRecord(record)
-    editModal.show()
-  }
-
-  const handleCreate = async (data) => {
-    setSubmitting(true)
-    try {
-      await overtimeRecordApi.create(data)
-      createModal.hide()
-      handlePageChange(1)
-      fetchOvertimeRecords()
-      showToast('Overtime Record created successfully!', 'success')
-    } catch (error) {
-      showToast(error.message, 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  const handleUpdate = async (data) => {
-    setSubmitting(true)
-    try {
-      await overtimeRecordApi.update(selectedOvertimeRecord.id, data)
-      editModal.hide()
-      fetchOvertimeRecords()
-      showToast('Overtime Record updated successfully!', 'success')
-    } catch (error) {
-      showToast(error.message, 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Table Config
-  const { columns, actions, searchPlaceholder } = useOvertimeRecordTableConfig({
-    onView: recordActions.handleView,
-    onEdit: handleOpenEdit,
-    onDelete: recordActions.deleteConfirmModal.show,
-    onHistory: recordActions.recordHistoryModal.show,
-  })
+/**
+ * Overtime Record Tab Container (Archetype A embedded inside Overtime Hub).
+ * Powered declaratively by useCrudList and CrudListPage.
+ */
+export function OvertimeRecordTab({ isTab = true }) {
+  const crud = useCrudList(OVERTIME_RECORD_CONFIG, overtimeRecordApi);
+  const { columns } = useOvertimeRecordTableConfig({
+    basePath: OVERTIME_RECORD_CONFIG.basePath,
+  });
 
   return (
-    <PageAccessGuard featureName="overtime-record" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Attendance"
-        title="Overtime Record"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
-        {!isTab && <PageTitle title="Overtime Record" />}
-
-        <Row>
-          <Col xl={12}>
-            <OvertimeRecordFilters
-              companies={companies}
-              company={company}
-              onCompanyChange={handleCompanyChange}
-              status={status}
-              onStatusChange={handleStatusChange}
-              fields={fields}
-              onFilterChange={handleFilterChange}
-              onResetFilters={handleResetFilters}
-              isResetDisabled={activeFilterCount === 0}
-              canCreate={can.create}
-              onCreateClick={createModal.show}
-              canAuditViewModel={can.auditViewModel}
-              onOpenHistory={recordActions.modelHistoryModal.show}
-              activeFilterCount={activeFilterCount}
-              appliedFilters={appliedFilters}
-            />
-          </Col>
-        </Row>
-
-        <Row className="mt-3">
-          <Col xl={12}>
-            <SmartTableSection
-              guideId="overtime.record.list"
-              columns={columns}
-              data={overtimeRecords}
-              actions={actions}
-              can={can}
-              company={company}
-              tableLoading={tableLoading}
-              pagination={pagination}
-              pageSize={pageSize}
-              onPageChange={handlePageChange}
-              onPageSizeChange={handlePageSizeChange}
-              searchPlaceholder={searchPlaceholder}
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              onRowClick={recordActions.handleView}
-            />
-          </Col>
-        </Row>
-
-        {/* Modals */}
-        {createModal.open && (
-          <CreateEditOvertimeRecordModal
-            show={createModal.open}
-            onHide={createModal.hide}
-            onSubmit={handleCreate}
-            companyId={company}
-            submitting={submitting}
-          />
-        )}
-
-        {editModal.open && selectedOvertimeRecord && (
-          <CreateEditOvertimeRecordModal
-            show={editModal.open}
-            onHide={editModal.hide}
-            onSubmit={handleUpdate}
-            record={selectedOvertimeRecord}
-            companyId={company}
-            submitting={submitting}
-          />
-        )}
-
-        {/* Action confirmation and audit modals */}
-        <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
-    </PageAccessGuard>
-  )
+    <CrudListPage
+      crud={crud}
+      columns={columns}
+      title={isTab ? false : undefined}
+      viewportLocked={!isTab}
+      CreateModal={CreateEditOvertimeRecordModal}
+      EditModal={CreateEditOvertimeRecordModal}
+    />
+  );
 }
 
-export default OvertimeRecordTab
+export default OvertimeRecordTab;
