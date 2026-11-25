@@ -4,6 +4,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { Card, Col, Table } from 'react-bootstrap';
 import { AppBadge, IconifyIcon, formatCurrency } from '@/core';
+import { salaryDirectionMeta } from '../utils/actionTypes';
 
 /**
  * AppraisalTransitionCard
@@ -15,6 +16,11 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
   const emp = details?.employee_details || {};
   const isIncrement = (details?.appraisal_type || '').toLowerCase() === 'increment';
   const isDecrement = (details?.appraisal_type || '').toLowerCase() === 'decrement';
+  const salaryUnchanged = !isIncrement && !isDecrement;
+  const salaryDirection = salaryDirectionMeta(
+    details?.appraisal_type,
+    details?.appraisal_type_display
+  );
 
   // Designation
   const currentDesig =
@@ -91,8 +97,21 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
                 </td>
                 <td className="text-center">
                   {isDesigChanged ? (
-                    <AppBadge variant="info" size="sm">
-                      Promoted
+                    <AppBadge
+                      variant={
+                        details?.action_type === 'demotion'
+                          ? 'danger'
+                          : details?.action_type === 'promotion'
+                            ? 'success'
+                            : 'info'
+                      }
+                      size="sm"
+                    >
+                      {details?.action_type === 'demotion'
+                        ? 'Demoted'
+                        : details?.action_type === 'promotion'
+                          ? 'Promoted'
+                          : 'Changed'}
                     </AppBadge>
                   ) : (
                     <span className="text-muted fs-12">Unchanged</span>
@@ -160,18 +179,22 @@ export default function AppraisalTransitionCard({ details = {}, colProps = { xl:
                 <td className="text-dark font-monospace">
                   {formatCurrency(details?.current_salary)}
                 </td>
-                <td className="fw-bold text-success font-monospace">
+                <td className={`fw-bold text-${salaryDirection.color} font-monospace`}>
                   {formatCurrency(details?.final_salary)}
                 </td>
                 <td className="text-center">
-                  <AppBadge
-                    variant={isIncrement ? 'success' : 'danger'}
-                    size="sm"
-                    className="font-monospace"
-                  >
-                    {isIncrement ? '+' : isDecrement ? '-' : ''}
-                    {parseFloat(details?.change_by || 0).toFixed(2)}%
-                  </AppBadge>
+                  {salaryUnchanged ? (
+                    <span className="text-muted fs-12">Unchanged</span>
+                  ) : (
+                    <AppBadge
+                      variant={salaryDirection.color}
+                      size="sm"
+                      className="font-monospace"
+                    >
+                      {salaryDirection.sign}
+                      {parseFloat(details?.change_by || 0).toFixed(2)}%
+                    </AppBadge>
+                  )}
                 </td>
               </tr>
             </tbody>

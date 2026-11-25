@@ -66,11 +66,18 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Notice Period...',
     queryParamKey: 'notice_period',
   },
+  action_type: {
+    isStatic: true,
+    responseKey: 'action_types',
+    label: 'Action Type',
+    placeholder: 'Select Action Type...',
+    queryParamKey: 'action_type',
+  },
   appraisal_type: {
     isStatic: true,
     responseKey: 'appraisal_types',
-    label: 'Appraisal Type',
-    placeholder: 'Select Appraisal Type...',
+    label: 'Salary Change',
+    placeholder: 'Select Salary Change...',
     queryParamKey: 'appraisal_type',
   },
   approval_status: {

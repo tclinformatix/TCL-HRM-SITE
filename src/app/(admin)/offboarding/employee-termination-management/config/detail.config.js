@@ -1,3 +1,4 @@
+import { exitDateFor } from '@/utils/dhakaDate';
 import { TERMINATION_CONFIG } from './module.config';
 
 export const TERMINATION_DETAILS_ACTIONS = TERMINATION_CONFIG.detailsActions;
@@ -102,6 +103,11 @@ export const buildTerminationDetailsSections = (details = {}) => {
         {
           label: 'Last Working Day',
           value: details?.last_working_day,
+          type: 'date',
+        },
+        {
+          label: 'Becomes Terminated On',
+          value: details?.last_working_day ? exitDateFor(details.last_working_day) : null,
           type: 'date',
         },
         {

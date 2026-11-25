@@ -1,12 +1,18 @@
 import React, { useMemo } from 'react';
 import { StatusBadge, TableLink, formatCurrency } from '@/core';
 
+export const formatMoney = (value) =>
+  Number(value || 0).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
 // Short column names for a dense table; hovering shows the full name the header's own
 // summary cards use, so the two pages read as the same four numbers.
 const MoneyHeader = ({ label, title }) => (
   <span
     title={title}
-    style={{ cursor: 'help', textDecoration: 'underline dotted', textUnderlineOffset: 3 }}
+    style={{ textDecoration: 'underline dotted', textUnderlineOffset: 3 }}
   >
     {label}
   </span>

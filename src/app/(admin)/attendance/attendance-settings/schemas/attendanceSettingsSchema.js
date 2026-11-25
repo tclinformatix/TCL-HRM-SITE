@@ -25,6 +25,15 @@ export const attendanceSettingsSchema = z.object({
     .min(1, 'Lock day must be between 1 and 31.')
     .max(31, 'Lock day must be between 1 and 31.')
     .default(5),
+  punch_before_shift_minutes: z
+    .union([z.null(), z.coerce.number().min(0).max(1440)])
+    .optional()
+    .default(null),
+  punch_after_shift_minutes: z
+    .union([z.null(), z.coerce.number().min(0).max(1440)])
+    .optional()
+    .default(null),
+  day_start_time: z.string().default('00:00'),
 });
 
 export const editAttendanceSettingsSchema = attendanceSettingsSchema.extend({

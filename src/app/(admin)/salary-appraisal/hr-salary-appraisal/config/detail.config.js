@@ -1,5 +1,6 @@
 import { formatCurrency, formatDateText } from '@/core';
 import { HR_SALARY_APPRAISAL_CONFIG } from './module.config';
+import { actionTypeMeta, salaryDirectionMeta } from '../utils/actionTypes';
 
 export const HR_SALARY_APPRAISAL_DETAILS_ACTIONS = HR_SALARY_APPRAISAL_CONFIG.detailsActions;
 
@@ -14,6 +15,12 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
   const emp = details?.employee_details || {};
   const isIncrement = (details?.appraisal_type || '').toLowerCase() === 'increment';
   const isDecrement = (details?.appraisal_type || '').toLowerCase() === 'decrement';
+  const salaryUnchanged = !isIncrement && !isDecrement;
+  const action = actionTypeMeta(details?.action_type, details?.action_type_display);
+  const salaryDirection = salaryDirectionMeta(
+    details?.appraisal_type,
+    details?.appraisal_type_display
+  );
 
   const currentSalaryNum = Number(details?.current_salary || 0);
   const finalSalaryNum = Number(details?.final_salary || 0);
@@ -29,28 +36,35 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
       xl: 12,
       fields: [
         {
+          label: 'Action Type',
+          value: action.label,
+          type: 'badge',
+          badgeBg: action.color,
+          xl: 2,
+        },
+        {
           label: 'Current Base Salary',
           value: formatCurrency(currentSalaryNum),
           type: 'code',
-          xl: 3,
+          xl: 2,
         },
         {
-          label: 'Appraisal Type',
-          value: isIncrement ? 'Increment' : isDecrement ? 'Decrement' : details?.appraisal_type_display,
+          label: 'Salary Change',
+          value: salaryDirection.label,
           type: 'badge',
-          badgeBg: isIncrement ? 'success' : isDecrement ? 'danger' : 'secondary',
+          badgeBg: salaryDirection.color,
           xl: 2,
         },
         {
           label: 'Adjustment Rate',
-          value: `${isIncrement ? '+' : isDecrement ? '-' : ''}${changePct.toFixed(2)}%`,
+          value: salaryUnchanged ? 'No change' : `${salaryDirection.sign}${changePct.toFixed(2)}%`,
           type: 'badge',
-          badgeBg: isIncrement ? 'primary' : 'warning',
+          badgeBg: isIncrement ? 'primary' : isDecrement ? 'warning' : 'secondary',
           xl: 2,
         },
         {
           label: 'Adjustment Delta',
-          value: `${isIncrement ? '+' : '-'}${formatCurrency(deltaAmount)}`,
+          value: salaryUnchanged ? '—' : `${salaryDirection.sign}${formatCurrency(deltaAmount)}`,
           type: 'code',
           xl: 2,
         },
@@ -58,7 +72,7 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
           label: 'Final Approved Salary',
           value: formatCurrency(finalSalaryNum),
           type: 'code',
-          xl: 3,
+          xl: 2,
         },
       ],
     },
@@ -140,7 +154,7 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
 };
 
 /**
- * Detail Page Configuration: Employee Salary Appraisal Management
+ * Detail Page Configuration: Employee Promotion and Appraisals
  *
  * Single source of truth for details page actions, title, subtitle, status, and sections schema.
  */
@@ -166,7 +180,10 @@ export const HR_SALARY_APPRAISAL_DETAIL_CONFIG = {
       const isIncrement = (record.appraisal_type || '').toLowerCase() === 'increment';
       const isDecrement = (record.appraisal_type || '').toLowerCase() === 'decrement';
       const prefix = isIncrement ? '+' : isDecrement ? '-' : '';
-      const pct = record.change_by ? ` (${prefix}${Math.abs(numPct).toFixed(2)}%)` : '';
+      const pct =
+        (isIncrement || isDecrement) && record.change_by
+          ? ` (${prefix}${Math.abs(numPct).toFixed(2)}%)`
+          : '';
       return `Current: ${current} • Proposed: ${proposed}${pct}`;
     }
     const emp = record?.employee_details;

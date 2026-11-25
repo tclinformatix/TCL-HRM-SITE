@@ -1,4 +1,5 @@
 import { StatusBadge, formatDateText } from '@/core';
+import { exitDateFor } from '@/utils/dhakaDate';
 import { MY_RESIGNATION_CONFIG } from './module.config';
 
 export const MY_RESIGNATION_DETAILS_ACTIONS = MY_RESIGNATION_CONFIG.detailsActions;
@@ -77,6 +78,11 @@ export const buildMyResignationDetailsSections = (details = {}) => {
       {
         label: 'Last Working Day',
         value: details?.last_working_day,
+        type: 'date',
+      },
+      {
+        label: 'Becomes Resigned On',
+        value: details?.last_working_day ? exitDateFor(details.last_working_day) : null,
         type: 'date',
       },
       {

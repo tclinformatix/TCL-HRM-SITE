@@ -133,8 +133,9 @@ export function useCrudList(config, api, options = {}) {
       page_size: pageSize,
       previous: previousPage,
       next: nextPage,
+      ...(listData?.totals !== undefined ? { totals: listData.totals } : {}),
     }),
-    [currentPage, totalPages, previousPage, nextPage, totalRecords, pageSize]
+    [currentPage, totalPages, previousPage, nextPage, totalRecords, pageSize, listData?.totals]
   );
 
   // 5. Filter & Pagination Handlers
@@ -354,6 +355,7 @@ export function useCrudList(config, api, options = {}) {
     companies,
     companyLoading,
     records,
+    rawData: listData,
     pagination,
     tableLoading,
     apiError,

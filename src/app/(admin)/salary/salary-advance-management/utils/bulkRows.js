@@ -9,9 +9,9 @@
 export const toBulkDisburseRows = (advances = []) => advances
   .map((row) => ({
     id: row.id,
-    employeeName: row.employee_name || '—',
-    employeeId: row.employee_id || '',
-    periodName: row.recovery_period_name || '',
+    employeeName: row.employee_details?.employee_full_name || row.employee_name || '—',
+    employeeId: row.employee_details?.employee_id || row.employee_id || '',
+    periodName: row.recovery_period_name || row.recovery_start_period_name || '',
     outstanding: row.outstanding_to_disburse ?? row.advance_amount,
   }))
   .map((row, index) => ({ row, index }))

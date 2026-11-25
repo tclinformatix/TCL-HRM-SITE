@@ -35,7 +35,7 @@ import * as XLSX from 'xlsx';
 import BulkUploadModal from '@/components/bulk/BulkUploadModal';
 import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import PayrollGroupFilter, { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter';
+import PayrollGroupFilter, { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter.jsx';
 import { filterRecordsByGroups } from '@/components/payroll/groups/payrollGroupFilter';
 import { MONEY_FIELDS, roundIfMoney, roundTaka } from '../utils/roundTaka';
 import { isEarnedBasis, recomputeEarnedPay } from '../utils/earnedPay';
