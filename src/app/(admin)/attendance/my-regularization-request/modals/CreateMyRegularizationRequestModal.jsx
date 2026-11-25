@@ -1,336 +1,285 @@
+'use client';
 
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import React, { useState, useEffect } from 'react';
-import { Row, Col, Form, Alert, Spinner } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import CompanyFilter from '@/components/ui/CompanyFilter';
+import React, { useEffect, useState, useMemo } from 'react';
+import { Row, Col, Alert, Spinner } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFDatePicker,
+  RHFDropdown,
+  RHFTimePicker,
+  RHFTextarea,
+  zodResolver,
+  formatDate,
+  guideAnchor,
+} from '@/core';
+import { todayDhaka } from '@/utils/dhakaDate';
 import { myRegularizationRequestApi } from '../utils/myRegularizationRequestApi';
-import formatDate from '@/utils/formatDate';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import { guideAnchor } from '@/guidance/anchor';
+import {
+  createRegularizationRequestSchema,
+  buildCreateRegularizationPayload,
+  extractTimeValue,
+} from '../config/form.config';
 
-const CreateMyRegularizationRequestModal = ({
-    show,
-    onHide,
-    onSubmit,
-    companies = [],
-    preselectedCompany = '',
-    submitting = false,
-    // Seeds the date when the modal is opened from a day the user already
-    // picked — the workspace calendar does this, and seeding it also triggers
-    // the existing effect that loads that day's attendance to prefill the
-    // times, so the form opens already showing what it is correcting.
-    preselectedDate = '',
-}) => {
-    const todayStr = React.useMemo(() => {
-        const d = new Date();
-        const year = d.getFullYear();
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-    }, []);
+const EXCLUDED_SELF_SERVICE_STATUSES = ['on_leave', 'half_day'];
 
-    const [formData, setFormData] = useState({
+/**
+ * CreateMyRegularizationRequestModal
+ * Built with @/core CrudModal + RHF suite and autonomous RHFCompanyField.
+ * Supports optional `preselectedDate` seeding from MyWorkspaceTab calendar.
+ */
+export default function CreateMyRegularizationRequestModal({
+  show,
+  onHide,
+  onSubmit,
+  submitting = false,
+  preselectedDate = '',
+  guideId = 'attendance-regularization-request.create',
+}) {
+  const todayStr = todayDhaka();
+
+  const form = useForm({
+    resolver: zodResolver(createRegularizationRequestSchema),
+    defaultValues: {
+      company: '',
+      date: preselectedDate || '',
+      requested_status: '',
+      leave_type: '',
+      check_in_time: '09:00',
+      check_out_time: '18:00',
+      reason: '',
+    },
+  });
+
+  const { reset, setValue, control } = form;
+  const watchedCompany = useWatch({ control, name: 'company' });
+  const watchedDate = useWatch({ control, name: 'date' });
+  const watchedStatus = useWatch({ control, name: 'requested_status' });
+
+  const [attendanceRecord, setAttendanceRecord] = useState(null);
+  const [fetchingAttendance, setFetchingAttendance] = useState(false);
+  const [attendanceError, setAttendanceError] = useState('');
+
+  // Cached static attendance choices (excluding on_leave & half_day for self-service)
+  const { data: staticUtils } = useQuery({
+    queryKey: ['utils', 'my-regularization-request', 'static'],
+    queryFn: () => myRegularizationRequestApi.getUtils({ static: 'true' }),
+    enabled: Boolean(show),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const attendanceChoices = useMemo(() => {
+    const raw = staticUtils?.attendance_choices || [];
+    return raw.filter((choice) => !EXCLUDED_SELF_SERVICE_STATUSES.includes(choice.value));
+  }, [staticUtils]);
+
+  // Reset form state whenever modal opens
+  useEffect(() => {
+    if (show) {
+      reset({
         company: '',
-        date: '',
+        date: preselectedDate || '',
         requested_status: '',
         leave_type: '',
-        check_in_time: '',
-        check_out_time: '',
+        check_in_time: '09:00',
+        check_out_time: '18:00',
         reason: '',
-    });
+      });
+      setAttendanceRecord(null);
+      setAttendanceError('');
+      setFetchingAttendance(false);
+    }
+  }, [show, preselectedDate, reset]);
 
-    const [attendanceRecord, setAttendanceRecord] = useState(null);
-    const [fetchingAttendance, setFetchingAttendance] = useState(false);
-    const [attendanceError, setAttendanceError] = useState('');
+  // Fetch attendance record for selected company + date
+  useEffect(() => {
+    if (!show || !watchedCompany || !watchedDate) {
+      setAttendanceRecord(null);
+      setAttendanceError('');
+      setFetchingAttendance(false);
+      return;
+    }
 
-    const [attendanceChoices, setAttendanceChoices] = useState([]);
-    const [leaveTypes, setLeaveTypes] = useState([]);
-    const [loadingUtils, setLoadingUtils] = useState(false);
+    let cancelled = false;
+    setFetchingAttendance(true);
+    setAttendanceError('');
+    setAttendanceRecord(null);
 
-    // Fetch static utilities (attendance status choices)
-    useEffect(() => {
-        if (show) {
-            setLoadingUtils(true);
-            myRegularizationRequestApi.getUtils({ static: 'true' })
-                .then((res) => {
-                    if (res && res.attendance_choices) {
-                        setAttendanceChoices(
-                            res.attendance_choices.filter(
-                                (choice) => !['on_leave', 'half_day'].includes(choice.value)
-                            )
-                        );
-                    }
-                })
-                .catch((err) => {
-                    console.error('Failed to fetch attendance choices', err);
-                })
-                .finally(() => {
-                    setLoadingUtils(false);
-                });
-        }
-    }, [show]);
+    myRegularizationRequestApi
+      .fetchAttendance(watchedCompany, watchedDate)
+      .then((record) => {
+        if (cancelled) return;
+        setAttendanceRecord(record);
+        // Leave requested_status blank so the user explicitly chooses the target status
+        setValue('check_in_time', extractTimeValue(record?.check_in_time, '09:00'));
+        setValue('check_out_time', extractTimeValue(record?.check_out_time, '18:00'));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setAttendanceError(err?.message || 'No attendance record found for the selected date.');
+      })
+      .finally(() => {
+        if (!cancelled) setFetchingAttendance(false);
+      });
 
-    // Fetch leave types when company is selected
-    useEffect(() => {
-        const companyId = formData.company || preselectedCompany;
-        if (show && companyId) {
-            myRegularizationRequestApi.getUtils({ companyId, leave: 'true' })
-                .then((res) => {
-                    if (res && res.leave && res.leave.results) {
-                        setLeaveTypes(res.leave.results);
-                    }
-                })
-                .catch((err) => {
-                    console.error('Failed to fetch leave types', err);
-                });
-        }
-    }, [show, formData.company, preselectedCompany]);
-
-    // Reset form data on show
-    useEffect(() => {
-        if (show) {
-            setFormData({
-                company: preselectedCompany || '',
-                date: preselectedDate || '',
-                requested_status: '',
-                leave_type: '',
-                check_in_time: '09:00',
-                check_out_time: '18:00',
-                reason: '',
-            });
-            setAttendanceRecord(null);
-            setAttendanceError('');
-            setFetchingAttendance(false);
-        }
-    }, [show, preselectedCompany, preselectedDate]);
-
-    // Fetch attendance when date is selected
-    useEffect(() => {
-        const companyId = formData.company || preselectedCompany;
-        if (show && companyId && formData.date) {
-            setFetchingAttendance(true);
-            setAttendanceError('');
-            setAttendanceRecord(null);
-
-            myRegularizationRequestApi.fetchAttendance(companyId, formData.date)
-                .then((record) => {
-                    setAttendanceRecord(record);
-                    
-                    // Helper to extract time HH:mm from ISO
-                    const extractTime = (isoStr) => {
-                        if (!isoStr) return '';
-                        const dateObj = new Date(isoStr);
-                        if (isNaN(dateObj)) return '';
-                        const hh = String(dateObj.getHours()).padStart(2, '0');
-                        const mm = String(dateObj.getMinutes()).padStart(2, '0');
-                        return `${hh}:${mm}`;
-                    };
-
-                    // Requested status is left for the user to pick: prefilling it
-                    // with the day's current status (often "absent") led to
-                    // requests being submitted with the wrong status.
-                    setFormData((prev) => ({
-                        ...prev,
-                        check_in_time: extractTime(record.check_in_time) || '09:00',
-                        check_out_time: extractTime(record.check_out_time) || '18:00',
-                    }));
-                })
-                .catch((err) => {
-                    setAttendanceError(err.message || 'No attendance record found for the selected date.');
-                })
-                .finally(() => {
-                    setFetchingAttendance(false);
-                });
-        }
-    }, [show, formData.date, formData.company, preselectedCompany]);
-
-    const handleChange = (field, val) => {
-        setFormData((prev) => ({
-            ...prev,
-            [field]: val,
-            ...(field === 'requested_status' && val !== 'on_leave' ? { leave_type: '' } : {}),
-            ...(field === 'requested_status' && val === 'on_leave' ? { check_in_time: '', check_out_time: '' } : {}),
-        }));
+    return () => {
+      cancelled = true;
     };
+  }, [show, watchedCompany, watchedDate, setValue]);
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        if (!attendanceRecord) return;
+  const handleStatusChange = (val) => {
+    if (val === 'on_leave') {
+      setValue('check_in_time', '');
+      setValue('check_out_time', '');
+    } else {
+      setValue('leave_type', '');
+    }
+  };
 
-        const payload = {
-            attendance_record_id: attendanceRecord.id,
-            date: formData.date,
-            reason: formData.reason,
-            requested_status: formData.requested_status,
-        };
+  const handleFormSubmit = (values) => {
+    if (!attendanceRecord) return;
+    onSubmit?.(buildCreateRegularizationPayload(values, attendanceRecord.id), form);
+  };
 
-        if (formData.requested_status === 'on_leave') {
-            payload.leave_type = formData.leave_type;
-            payload.requested_check_in_time = null;
-            payload.requested_check_out_time = null;
-        } else {
-            if (formData.check_in_time) {
-                payload.requested_check_in_time = `${formData.date} ${formData.check_in_time}:00`;
-            }
-            if (formData.check_out_time) {
-                payload.requested_check_out_time = `${formData.date} ${formData.check_out_time}:00`;
-            }
-        }
+  return (
+    <CrudModal
+      guideId={guideId}
+      show={show}
+      onHide={onHide}
+      title="New Regularization Request"
+      size="lg"
+      form={form}
+      onSubmit={handleFormSubmit}
+      submitting={submitting}
+      submitLabel="Submit Request"
+      submitDisabled={!attendanceRecord || fetchingAttendance}
+    >
+      <Row className="g-3">
+        <RHFCompanyField
+          name="company"
+          col={6}
+          utilsApi={myRegularizationRequestApi.getUtils}
+          required
+        />
 
-        onSubmit(payload);
-    };
+        <Col md={6} {...guideAnchor('attendance-regularization-request.create.field.date')}>
+          <RHFDatePicker
+            name="date"
+            label="Date"
+            max={todayStr}
+            required
+          />
+        </Col>
 
-    const isFormValid = () => {
-        if (!attendanceRecord) return false;
-        if (!formData.date) return false;
-        if (!formData.requested_status) return false;
-        if (formData.requested_status === 'on_leave' && !formData.leave_type) return false;
-        if (formData.requested_status !== 'on_leave' && !formData.check_in_time && !formData.check_out_time) return false;
-        if (!formData.reason || !formData.reason.trim()) return false;
-        return true;
-    };
+        {fetchingAttendance && (
+          <Col md={12} className="text-center py-2">
+            <Spinner animation="border" size="sm" variant="primary" />
+            <span className="ms-2 text-muted fs-13">Fetching attendance record...</span>
+          </Col>
+        )}
 
-    return (
-        <AppModal
-            guideId="attendance-regularization-request.create"
-            show={show}
-            onHide={onHide}
-            title="New Regularization Request"
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Submit Request"
-            submitting={submitting}
-            submitDisabled={!isFormValid() || fetchingAttendance}
-        >
-            <Row className="g-3">
-                {companies.length > 0 && (
-                    <Col md={6}>
-                        <CompanyFilter
-                            options={companies}
-                            value={formData.company}
-                            onChange={(e) => handleChange('company', e.target.value)}
-                            valueKey="id"
-                            labelKey="name"
-                            disabled
-                        />
-                    </Col>
-                )}
+        {attendanceError && (
+          <Col md={12}>
+            <Alert variant="danger" className="mb-0 fs-13 py-2 border-0">
+              {attendanceError}
+            </Alert>
+          </Col>
+        )}
 
-                <Col md={6} {...guideAnchor('attendance-regularization-request.create.field.date')}>
-                    <Form.Group>
-                        <Form.Label>Date <span className="text-danger">*</span></Form.Label>
-                        <UniversalDatePicker
-                            type="date"
-                            value={formData.date}
-                            onChange={(e) => handleChange('date', e.target.value)}
-                            max={todayStr}
-                            required
-                        />
-                    </Form.Group>
+        {attendanceRecord && (
+          <Col md={12}>
+            <Alert variant="info" className="mb-0 fs-13 py-2 border-0">
+              <strong>Current Attendance:</strong> {attendanceRecord.employee_name} (
+              {attendanceRecord.employee})
+              <br />
+              <strong>Status:</strong>{' '}
+              <span className="text-capitalize">{attendanceRecord.status || '—'}</span> |{' '}
+              <strong>Check-in:</strong>{' '}
+              {attendanceRecord.check_in_time
+                ? formatDate(attendanceRecord.check_in_time, '—', true)
+                : '—'}{' '}
+              | <strong>Check-out:</strong>{' '}
+              {attendanceRecord.check_out_time
+                ? formatDate(attendanceRecord.check_out_time, '—', true)
+                : '—'}
+            </Alert>
+          </Col>
+        )}
+
+        {attendanceRecord && (
+          <>
+            <Col
+              md={6}
+              {...guideAnchor('attendance-regularization-request.create.field.requested_status')}
+            >
+              <RHFDropdown
+                name="requested_status"
+                type="requested_status"
+                label="Requested Status"
+                placeholder="Select Status"
+                options={attendanceChoices}
+                onValueChange={handleStatusChange}
+                isClearable={false}
+                required
+              />
+            </Col>
+
+            {watchedStatus === 'on_leave' ? (
+              <Col
+                md={6}
+                {...guideAnchor('attendance-regularization-request.create.field.leave_type')}
+              >
+                <RHFDropdown
+                  name="leave_type"
+                  type="leave_policy"
+                  label="Leave Type"
+                  placeholder="Select Leave Type"
+                  companyId={watchedCompany}
+                  utilsApi={myRegularizationRequestApi.getUtils}
+                  isClearable={false}
+                  required
+                />
+              </Col>
+            ) : (
+              <>
+                <Col
+                  md={3}
+                  {...guideAnchor('attendance-regularization-request.create.field.check_in_time')}
+                >
+                  <RHFTimePicker
+                    name="check_in_time"
+                    label="Requested Check-in Time"
+                    className="mb-0"
+                  />
                 </Col>
+                <Col
+                  md={3}
+                  {...guideAnchor('attendance-regularization-request.create.field.check_out_time')}
+                >
+                  <RHFTimePicker
+                    name="check_out_time"
+                    label="Requested Check-out Time"
+                    className="mb-0"
+                  />
+                </Col>
+              </>
+            )}
 
-                {fetchingAttendance && (
-                    <Col md={12} className="text-center py-2">
-                        <Spinner animation="border" size="sm" variant="primary" />
-                        <span className="ms-2 text-muted fs-13">Fetching attendance record...</span>
-                    </Col>
-                )}
-
-                {attendanceError && (
-                    <Col md={12}>
-                        <Alert variant="danger" className="mb-0 fs-13 py-2 border-0">
-                            {attendanceError}
-                        </Alert>
-                    </Col>
-                )}
-
-                {attendanceRecord && (
-                    <Col md={12}>
-                        <Alert variant="info" className="mb-0 fs-13 py-2 border-0">
-                            <strong>Current Attendance:</strong> {attendanceRecord.employee_name} ({attendanceRecord.employee})<br />
-                            <strong>Status:</strong> <span className="text-capitalize">{attendanceRecord.status || '—'}</span> | 
-                            <strong> Check-in:</strong> {attendanceRecord.check_in_time ? formatDate(attendanceRecord.check_in_time, '—', true) : '—'} | 
-                            <strong> Check-out:</strong> {attendanceRecord.check_out_time ? formatDate(attendanceRecord.check_out_time, '—', true) : '—'}
-                        </Alert>
-                    </Col>
-                )}
-
-                {attendanceRecord && (
-                    <>
-                        <Col md={6} {...guideAnchor('attendance-regularization-request.create.field.requested_status')}>
-                            <UniversalSearchableDropdown
-                                label="Requested Status"
-                                options={attendanceChoices}
-                                value={formData.requested_status}
-                                onChange={(e) => handleChange('requested_status', e.target.value)}
-                                placeholder="Select Status"
-                                showIcon={false}
-                                required
-                                isClearable={false}
-                                valueKey="value"
-                                labelKey="label"
-                            />
-                        </Col>
-
-                        {formData.requested_status === 'on_leave' ? (
-                            <Col md={6} {...guideAnchor('attendance-regularization-request.create.field.leave_type')}>
-                                <UniversalSearchableDropdown
-                                    label="Leave Type"
-                                    options={leaveTypes}
-                                    value={formData.leave_type}
-                                    onChange={(e) => handleChange('leave_type', e.target.value)}
-                                    placeholder="Select Leave Type"
-                                    showIcon={false}
-                                    required
-                                    isClearable={false}
-                                    valueKey="id"
-                                    labelKey="leave_type"
-                                />
-                            </Col>
-                        ) : (
-                            <>
-                                <Col md={3} {...guideAnchor('attendance-regularization-request.create.field.check_in_time')}>
-                                    <Form.Group>
-                                        <Form.Label>Requested Check-in Time</Form.Label>
-                                        <Form.Control
-                                            type="time"
-                                            value={formData.check_in_time}
-                                            onChange={(e) => handleChange('check_in_time', e.target.value)}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={3} {...guideAnchor('attendance-regularization-request.create.field.check_out_time')}>
-                                    <Form.Group>
-                                        <Form.Label>Requested Check-out Time</Form.Label>
-                                        <Form.Control
-                                            type="time"
-                                            value={formData.check_out_time}
-                                            onChange={(e) => handleChange('check_out_time', e.target.value)}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                            </>
-                        )}
-
-                        <Col md={12} {...guideAnchor('attendance-regularization-request.create.field.reason')}>
-                            <Form.Group>
-                                <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
-                                <Form.Control
-                                    as="textarea"
-                                    rows={3}
-                                    placeholder="Enter reason for regularization"
-                                    value={formData.reason}
-                                    onChange={(e) => handleChange('reason', e.target.value)}
-                                    required
-                                />
-                            </Form.Group>
-                        </Col>
-                    </>
-                )}
-            </Row>
-        </AppModal>
-    );
-};
-
-export default CreateMyRegularizationRequestModal;
+            <Col md={12} {...guideAnchor('attendance-regularization-request.create.field.reason')}>
+              <RHFTextarea
+                name="reason"
+                label="Reason"
+                rows={3}
+                placeholder="Enter reason for regularization"
+                required
+              />
+            </Col>
+          </>
+        )}
+      </Row>
+    </CrudModal>
+  );
+}

@@ -138,9 +138,10 @@ describe.each(keys)('guide %s', (key) => {
           }
         }
       } else if (file.endsWith('detail.config.js')) {
-        // CrudDetailsPage derives <id>.header and <id>.edit
+        // CrudDetailsPage derives <id>.header and <id>.edit (or custom editGuideId)
         derived.add(`${id}.header`)
-        addWithStandardParts(`${id}.edit`)
+        const editMatch = content.match(/editGuideId\s*:\s*["']([^"']+)["']/)
+        addWithStandardParts(editMatch ? editMatch[1] : `${id}.edit`)
       }
     }
     // CrudListPage with explicit JSX guideId="x" (not already ending in .list/.filters/.create/.edit)

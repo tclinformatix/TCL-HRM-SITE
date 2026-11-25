@@ -1,0 +1,137 @@
+import { z } from 'zod';
+
+/**
+ * Extracts HH:mm from ISO timestamps, space-delimited datetimes, or bare time strings.
+ */
+export function extractTimeValue(timeStr, fallback = '') {
+  if (!timeStr) return fallback;
+  const raw = String(timeStr).trim();
+  if (!raw) return fallback;
+
+  // Timezone-aware ISO string (e.g. 2026-10-01T09:00:00+06:00 or ...Z)
+  if (raw.includes('T') && /[Zz]|[+-]\d{2}:?\d{2}$/.test(raw)) {
+    const dateObj = new Date(raw);
+    if (!Number.isNaN(dateObj.getTime())) {
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const mm = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+  }
+
+  if (raw.includes(' ')) {
+    const timePart = raw.split(' ')[1] || '';
+    return timePart.slice(0, 5) || fallback;
+  }
+  if (raw.includes('T')) {
+    const timePart = raw.split('T')[1] || '';
+    return timePart.slice(0, 5) || fallback;
+  }
+  return raw.slice(0, 5) || fallback;
+}
+
+const formatDateTime = (dateVal, timeVal) => {
+  if (!dateVal || !timeVal) return null;
+  const hhmm = String(timeVal).trim().slice(0, 5);
+  return hhmm ? `${dateVal} ${hhmm}:00` : null;
+};
+
+const validateRegularizationRules = (data, ctx) => {
+  if (data.requested_status === 'on_leave') {
+    if (!data.leave_type || !String(data.leave_type).trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['leave_type'],
+        message: 'Leave type is required when requesting On Leave.',
+      });
+    }
+  } else if (!data.check_in_time && !data.check_out_time) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['check_in_time'],
+      message: 'Please provide at least a check-in or check-out time.',
+    });
+  }
+};
+
+/**
+ * Mode B Validation Schema — Create My Regularization Request
+ */
+export const createRegularizationRequestSchema = z
+  .object({
+    company: z.union([z.string(), z.number()]).refine((v) => String(v ?? '').trim() !== '', {
+      message: 'Company is required',
+    }),
+    date: z.string().trim().min(1, 'Date is required'),
+    requested_status: z.string().trim().min(1, 'Requested status is required'),
+    leave_type: z.union([z.string(), z.number()]).optional().default(''),
+    check_in_time: z.string().optional().default(''),
+    check_out_time: z.string().optional().default(''),
+    reason: z.string().trim().min(1, 'Reason is required'),
+  })
+  .superRefine(validateRegularizationRules);
+
+/**
+ * Mode B Validation Schema — Edit My Regularization Request
+ */
+export const editRegularizationRequestSchema = z
+  .object({
+    requested_status: z.string().trim().min(1, 'Requested status is required'),
+    leave_type: z.union([z.string(), z.number()]).optional().default(''),
+    check_in_time: z.string().optional().default(''),
+    check_out_time: z.string().optional().default(''),
+    reason: z.string().trim().min(1, 'Reason is required'),
+  })
+  .superRefine(validateRegularizationRules);
+
+/**
+ * Builds the exact backend payload for POST /my-regularization-request/create/
+ */
+export function buildCreateRegularizationPayload(values, attendanceRecordId) {
+  const payload = {
+    attendance_record_id: attendanceRecordId,
+    date: values.date,
+    reason: String(values.reason || '').trim(),
+    requested_status: values.requested_status,
+  };
+
+  if (values.requested_status === 'on_leave') {
+    payload.leave_type = values.leave_type;
+    payload.requested_check_in_time = null;
+    payload.requested_check_out_time = null;
+  } else {
+    if (values.check_in_time) {
+      payload.requested_check_in_time = formatDateTime(values.date, values.check_in_time);
+    }
+    if (values.check_out_time) {
+      payload.requested_check_out_time = formatDateTime(values.date, values.check_out_time);
+    }
+  }
+
+  return payload;
+}
+
+/**
+ * Builds the exact backend payload for PATCH /my-regularization-request/:id/update/
+ */
+export function buildEditRegularizationPayload(values, dateVal) {
+  const payload = {
+    reason: String(values.reason || '').trim(),
+    requested_status: values.requested_status,
+  };
+
+  if (values.requested_status === 'on_leave') {
+    payload.leave_type = values.leave_type;
+    payload.requested_check_in_time = null;
+    payload.requested_check_out_time = null;
+  } else {
+    payload.leave_type = null;
+    payload.requested_check_in_time = values.check_in_time
+      ? formatDateTime(dateVal, values.check_in_time)
+      : null;
+    payload.requested_check_out_time = values.check_out_time
+      ? formatDateTime(dateVal, values.check_out_time)
+      : null;
+  }
+
+  return payload;
+}

@@ -80,6 +80,16 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Salary Change...',
     queryParamKey: 'appraisal_type',
   },
+  requested_status: {
+    isStatic: true,
+    responseKey: 'attendance_choices',
+    valueKey: 'value',
+    labelKey: 'label',
+    label: 'Requested Status',
+    placeholder: 'Select Status...',
+    filterPlaceholder: 'All Requested Statuses',
+    queryParamKey: 'requested_status',
+  },
   approval_status: {
     isStatic: true,
     responseKey: 'approval_status',

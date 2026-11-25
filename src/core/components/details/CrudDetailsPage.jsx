@@ -385,7 +385,7 @@ export default function CrudDetailsPage({
           onSubmit={handleEditSubmit}
           submitting={submitting}
           onSuccess={reload}
-          guideId={resolvedGuideId ? `${resolvedGuideId}.edit` : undefined}
+          guideId={dConfig?.editGuideId || (resolvedGuideId ? `${resolvedGuideId}.edit` : undefined)}
         />
       ) : (formConfig || config?.formConfig) ? (
         <CrudFormModal
@@ -398,7 +398,7 @@ export default function CrudDetailsPage({
           onSubmit={handleEditSubmit}
           submitting={submitting}
           submitLabel="Save Changes"
-          guideId={resolvedGuideId ? `${resolvedGuideId}.edit` : undefined}
+          guideId={dConfig?.editGuideId || (resolvedGuideId ? `${resolvedGuideId}.edit` : undefined)}
         />
       ) : null}
 

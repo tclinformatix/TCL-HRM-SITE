@@ -975,7 +975,7 @@ Create `__tests__/<name>.test.js` using the standardized test kit (refer to Sect
 
 ### 8.1 Universal Listing Engine (`CrudListPage` & `useCrudList`)
 * **Features:** Automatic TanStack Query integration, caching, pagination, debounced search, cascading filters driven by `filterKeys`, modal management, and RBAC action permissions.
-* **Filter Bar:** Declaring `filterKeys: ['location', 'department', 'status']` in `module.config.js` automatically renders the responsive filter panel, propagates `optionalDependencies` between dependent filters (e.g., `location` → `department`), and auto-resets downstream filters when a parent filter changes.
+* **Filter Bar:** Declaring `filterKeys: ['location', 'department', 'status']` in `module.config.js` automatically renders the responsive filter panel, propagates `optionalDependencies` between dependent filters (e.g., `location` → `department`), and auto-resets downstream filters when a parent filter changes (including Attendance regularization static lookup `requested_status` -> `attendance_choices`).
 * **Empty State:** Resolves declaratively from `config.emptyText` with automatic fallback to `"No <modelName> found."`, eliminating ad-hoc string props in `page.jsx`.
 * **Automatic Config Inheritance:** `CrudListPage` automatically inherits `config` from `crud.config`, eliminating redundant `config={CONFIG}` props in `page.jsx`.
 * **Automatic Icon Resolution:** `CrudListPage` automatically resolves the table header icon from `config.icon || config.titleIcon`, eliminating redundant `titleIcon="..."` props in `page.jsx`.
@@ -985,7 +985,7 @@ Create `__tests__/<name>.test.js` using the standardized test kit (refer to Sect
 
 ### 8.2 Universal Details Engine (`CrudDetailsPage` & `useCrudDetails`)
 * **Features:** Automatic permission checks, status resolution, summary stat cards, auto-wired edit and workflow action modals (`submit`, `cancel`, `reverse`, `delete`), and record history logs.
-* **Declarative Guidance Propagation:** Setting `guideId` and `statsGuideAnchor` in `detail.config.js` (plus per-section `guideAnchor` on section descriptors and `guideAnchor` on `CrudTabs` descriptors) automatically propagates `data-guide` anchors to `DetailsHeader` (`<id>.header`), the KPI stats strip, each `DetailsCard`, tab links, and the Edit modal (`<id>.edit`).
+* **Declarative Guidance Propagation:** Setting `guideId` and `statsGuideAnchor` in `detail.config.js` (plus per-section `guideAnchor` on section descriptors and `guideAnchor` on `CrudTabs` descriptors) automatically propagates `data-guide` anchors to `DetailsHeader` (`<id>.header`), the KPI stats strip, each `DetailsCard`, tab links, and the Edit modal (`<id>.edit`, or a custom `editGuideId` declared on `detail.config.js` such as `attendance-regularization/detail.review`).
 * **Safe Edit Submit Contract:** `handleEditSubmit` standardizes single-argument `onSubmit(payload)` (and `(payload, form)` from `CrudFormModal`), while guarding legacy 2-argument `(id, payload)` / `(payload, id)` callers so payload objects are never mistakenly passed as URL IDs.
 
 ### 8.3 Universal Sub-Table Engine (`CrudSubTable` & `useSubTableState`)

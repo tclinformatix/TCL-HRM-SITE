@@ -49,6 +49,8 @@ export const FEATURE_KEYS = {
   // ─── Attendance Group (HRM) ─────────────────────────────────────────────────
   ATTENDANCE_SETTINGS: 'attendance-settings',
   WORKSHIFTS: 'workshifts',
+  ATTENDANCE_REGULARIZATION_REQUEST: 'attendance-regularization-request',
+  ATTENDANCE_REGULARIZATION: 'attendance-regularization',
   ATTENDANCE_REPORTS: 'attendance-reports',
 
   // ─── Employee Management Group (HRM) ────────────────────────────────────────
@@ -377,6 +379,26 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:clock-circle-broken',
     keywords: ['workshift', 'work shift', 'shift', 'schedule', 'night shift', 'grace period', 'attendance'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.ATTENDANCE_REGULARIZATION_REQUEST]: {
+    key: FEATURE_KEYS.ATTENDANCE_REGULARIZATION_REQUEST,
+    label: 'My Regularization Request',
+    url: '/attendance/my-regularization-request',
+    category: 'Attendance',
+    parentKey: 'attendance',
+    icon: 'solar:pen-new-square-broken',
+    keywords: ['regularization', 'my regularization', 'attendance correction', 'missed punch', 'attendance'],
+    actions: ['view', 'create', 'update', 'delete', 'submit', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.ATTENDANCE_REGULARIZATION]: {
+    key: FEATURE_KEYS.ATTENDANCE_REGULARIZATION,
+    label: 'Employee Regularization',
+    url: '/attendance/employee-regularization',
+    category: 'Attendance',
+    parentKey: 'attendance',
+    icon: 'solar:clipboard-check-broken',
+    keywords: ['employee regularization', 'regularization approval', 'attendance review', 'attendance correction'],
+    actions: ['view', 'update', 'delete', 'submit', 'audit-view', 'audit-view-model'],
   },
   [FEATURE_KEYS.ATTENDANCE_REPORTS]: {
     key: FEATURE_KEYS.ATTENDANCE_REPORTS,

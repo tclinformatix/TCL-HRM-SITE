@@ -1,138 +1,93 @@
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { http } from '@/utils/httpClient';
 
-const API_BASE_URL = BaseURL;
+const BASE_PATH = '/api/service_attendance/my-regularization-request';
 
-const getHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-    };
+const normalizeParams = (params = {}) => {
+  const out = {};
+  Object.entries(params).forEach(([key, val]) => {
+    if (val !== undefined && val !== null && val !== '') {
+      const apiKey =
+        key === 'companyId' ? 'company_id' : key === 'pageSize' ? 'page_size' : key;
+      out[apiKey] = val;
+    }
+  });
+  return out;
 };
 
-const handleApiError = async (response) => {
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        const message = error.error || error.detail || error.message || 'API request failed';
-        throw new Error(message);
-    }
+const normalizeChoiceMap = (data) => {
+  if (!data || typeof data !== 'object') return data;
+  const out = { ...data };
+  if (out.attendance_choices && !Array.isArray(out.attendance_choices)) {
+    out.attendance_choices = Object.entries(out.attendance_choices).map(([val, name]) => ({
+      value: val,
+      label: name,
+    }));
+  }
+  if (out.status && !Array.isArray(out.status)) {
+    out.status = Object.entries(out.status).map(([val, name]) => ({
+      value: val,
+      label: name,
+    }));
+  }
+  return out;
+};
 
-    if (response.status === 204 || response.headers.get('content-length') === '0') {
-        return null;
-    }
-
-    return response.json();
+const normalizeDetailRecord = (data) => {
+  if (!data || typeof data !== 'object') return data;
+  return {
+    ...data,
+    status: data.status ?? data.regularization_details?.status,
+  };
 };
 
 export const myRegularizationRequestApi = {
-    getUtils: async (params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                const apiKey = key === 'companyId' ? 'company_id' : key;
-                queryParams.append(apiKey, val);
-            }
-        });
-        const url = `${API_BASE_URL}/api/service_attendance/my-regularization-request/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''
-            }`;
-        const response = await fetch(url, { headers: getHeaders() });
-        const data = await handleApiError(response);
-        if (data) {
-            if (data.attendance_choices && !Array.isArray(data.attendance_choices)) {
-                data.attendance_choices = Object.entries(data.attendance_choices).map(([val, name]) => ({
-                    value: val,
-                    label: name,
-                }));
-            }
-            if (data.status && !Array.isArray(data.status)) {
-                data.status = Object.entries(data.status).map(([val, name]) => ({
-                    value: val,
-                    label: name,
-                }));
-            }
-        }
-        return data;
-    },
+  basePath: BASE_PATH,
 
-    get: async ({ companyId, page, pageSize, search, ...filters } = {}) => {
-        const queryParams = new URLSearchParams();
-        if (companyId) queryParams.append('company_id', companyId);
-        if (page) queryParams.append('page', page);
-        if (pageSize) queryParams.append('page_size', pageSize);
-        if (search) queryParams.append('search', search);
+  getUtils: async (params = {}) => {
+    const data = await http.get(`${BASE_PATH}/utils/`, {
+      params: normalizeParams(params),
+    });
+    return normalizeChoiceMap(data);
+  },
 
-        // Serialize additional active filters (requested_status, status, start_date, end_date, etc.)
-        Object.entries(filters).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                queryParams.append(key, val);
-            }
-        });
+  get: (params = {}) =>
+    http.get(`${BASE_PATH}/fetch-all/`, {
+      params: normalizeParams(params),
+    }),
 
-        const url = `${API_BASE_URL}/api/service_attendance/my-regularization-request/fetch-all/${queryParams.toString() ? '?' + queryParams.toString() : ''
-            }`;
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
-    },
+  getById: async (id, params = {}) => {
+    const data = await http.get(`${BASE_PATH}/${id}/details/`, { params });
+    return normalizeDetailRecord(data);
+  },
 
-    getDetail: async (id) => {
-        const url = `${API_BASE_URL}/api/service_attendance/my-regularization-request/${id}/details/`;
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
-    },
+  getDetail: async (id, params = {}) => {
+    const data = await http.get(`${BASE_PATH}/${id}/details/`, { params });
+    return normalizeDetailRecord(data);
+  },
 
-    create: async (data) => {
-        const url = `${API_BASE_URL}/api/service_attendance/my-regularization-request/create/`;
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
+  create: (data) => http.post(`${BASE_PATH}/create/`, data),
 
-    update: async (id, data) => {
-        const url = `${API_BASE_URL}/api/service_attendance/my-regularization-request/${id}/update/`;
-        const response = await fetch(url, {
-            method: 'PATCH',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
+  update: (id, data) => http.patch(`${BASE_PATH}/${id}/update/`, data),
 
-    delete: async (id) => {
-        const url = `${API_BASE_URL}/api/service_attendance/my-regularization-request/${id}/delete/`;
-        const response = await fetch(url, {
-            method: 'DELETE',
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  delete: (id) => http.delete(`${BASE_PATH}/${id}/delete/`),
 
-    submit: async (id) => {
-        const url = `${API_BASE_URL}/api/service_attendance/my-regularization-request/${id}/submit/`;
-        const response = await fetch(url, {
-            method: 'PATCH',
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  submit: (id) => http.patch(`${BASE_PATH}/${id}/submit/`),
 
-    getHistory: async (id = null) => {
-        const url = id
-            ? `${API_BASE_URL}/api/service_attendance/my-regularization-request/${id}/history/`
-            : `${API_BASE_URL}/api/service_attendance/my-regularization-request/model-history/`;
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
-    },
+  getHistory: (id = null) =>
+    http.get(id ? `${BASE_PATH}/${id}/history/` : `${BASE_PATH}/model-history/`),
 
-    fetchAttendance: async (companyId, date) => {
-        if (!companyId || !date) {
-            throw new Error('company_id and date are required to fetch attendance record');
-        }
-        const url = `${API_BASE_URL}/api/service_attendance/my-regularization-request/fetch-attendance/?company_id=${companyId}&date=${date}`;
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
-    },
+  getModelHistory: () => http.get(`${BASE_PATH}/model-history/`),
+
+  fetchAttendance: (companyId, date) => {
+    if (!companyId || !date) {
+      return Promise.reject(
+        new Error('company_id and date are required to fetch attendance record')
+      );
+    }
+    return http.get(`${BASE_PATH}/fetch-attendance/`, {
+      params: { company_id: companyId, date },
+    });
+  },
 };
+
+export default myRegularizationRequestApi;
