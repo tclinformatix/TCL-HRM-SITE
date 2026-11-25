@@ -314,6 +314,8 @@ const AddEmployee = ({
         return /^[a-zA-Z0-9]{6,30}$/.test(String(value).trim());
       }),
     employe_ssn: yup.string().nullable().transform(v => (v === '' ? null : v)),
+    employee_birth_certificate_number: yup.string().nullable().transform(v => (v === '' ? null : v))
+      .max(30, 'Birth certificate number must be at most 30 characters'),
 
     // Bank Information (Conditional: required if any bank detail is entered)
     bank_name: yup.string().nullable().transform(v => (v === '' ? null : v))
@@ -412,17 +414,18 @@ const AddEmployee = ({
       return true;
     }),
     schedule_is_current: yup.boolean(),
-  }).test('identity-doc-check', 'At least one identity document (National ID, Passport, or SSN) is required', function(values) {
-    const { employee_national_id, employee_passport_number, employe_ssn } = values;
+  }).test('identity-doc-check', 'At least one identity document (National ID, Passport Number, SSN, or Birth Certificate Number) is required', function(values) {
+    const { employee_national_id, employee_passport_number, employe_ssn, employee_birth_certificate_number } = values;
     const hasDoc = !!(
       (employee_national_id && String(employee_national_id).trim() !== '') ||
       (employee_passport_number && String(employee_passport_number).trim() !== '') ||
-      (employe_ssn && String(employe_ssn).trim() !== '')
+      (employe_ssn && String(employe_ssn).trim() !== '') ||
+      (employee_birth_certificate_number && String(employee_birth_certificate_number).trim() !== '')
     );
     if (!hasDoc) {
       return this.createError({
         path: 'employee_national_id',
-        message: 'At least one identity document (National ID, Passport Number, or SSN) is required'
+        message: 'At least one identity document (National ID, Passport Number, SSN, or Birth Certificate Number) is required'
       });
     }
     return true;
@@ -738,6 +741,7 @@ const AddEmployee = ({
     employee_national_id: 'National ID',
     employee_passport_number: 'Passport Number',
     employe_ssn: 'SSN',
+    employee_birth_certificate_number: 'Birth Certificate Number',
 
     // Bank Info
     bank_name: 'Bank Name',
@@ -930,14 +934,15 @@ const AddEmployee = ({
     const hasIdentityDoc = !!(
       (formData.employee_national_id && String(formData.employee_national_id).trim() !== '') ||
       (formData.employee_passport_number && String(formData.employee_passport_number).trim() !== '') ||
-      (formData.employe_ssn && String(formData.employe_ssn).trim() !== '')
+      (formData.employe_ssn && String(formData.employe_ssn).trim() !== '') ||
+      (formData.employee_birth_certificate_number && String(formData.employee_birth_certificate_number).trim() !== '')
     );
 
     if (nationalityErrors.length > 0) {
       errors.nationality = getMissingFieldsMessage(nationalityErrors);
       completed.nationality = false;
     } else if (!hasIdentityDoc) {
-      errors.nationality = 'At least one identity document (National ID, Passport Number, or SSN) is required';
+      errors.nationality = 'At least one identity document (National ID, Passport Number, SSN, or Birth Certificate Number) is required';
       completed.nationality = false;
     } else if (formData.employee_national_id && String(formData.employee_national_id).trim() !== '') {
       const nid = String(formData.employee_national_id).trim();
@@ -1443,6 +1448,7 @@ const AddEmployee = ({
       if (data.employee_national_id) formData.append('employee_national_id', data.employee_national_id);
       if (data.employee_passport_number) formData.append('employee_passport_number', data.employee_passport_number);
       if (data.employe_ssn) formData.append('employe_ssn', data.employe_ssn);
+      if (data.employee_birth_certificate_number) formData.append('employee_birth_certificate_number', String(data.employee_birth_certificate_number).trim());
 
       if (selectedFiles.employee_national_id_scanned_copy) formData.append('employee_national_id_scanned_copy', selectedFiles.employee_national_id_scanned_copy);
       if (selectedFiles.employee_passport_scanned_copy) formData.append('employee_passport_scanned_copy', selectedFiles.employee_passport_scanned_copy);
@@ -1773,6 +1779,7 @@ const AddEmployee = ({
       'employee_national_id',
       'employee_passport_number',
       'employe_ssn',
+      'employee_birth_certificate_number',
     ],
     salary_structure: [
       'salary_structure',

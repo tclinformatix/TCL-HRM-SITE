@@ -29,7 +29,7 @@ export default defineGuide({
     },
     {
       title: 'Identity documents',
-      body: 'On the **Nationality** step, at least one of **National ID**, **Passport Number** or **SSN** must be filled in. Without one, the step will not complete.',
+      body: 'On the **Nationality** step, at least one of **National ID**, **Passport Number**, **SSN** or **Birth Certificate Number** must be filled in. Without one, the step will not complete.',
     },
   ],
   actions: [
@@ -395,21 +395,28 @@ export default defineGuide({
       anchor: 'add-employee.field.employee_national_id',
       group: 'Nationality',
       label: 'National ID Number',
-      meaning: 'The employee’s national ID. One of this, Passport Number or SSN must be filled in.',
+      meaning: 'The employee’s national ID. One of this, Passport Number, SSN or Birth Certificate Number must be filled in.',
       format: 'Digits only. For Bangladeshi nationals, 10, 13 or 17 digits.',
     },
     {
       anchor: 'add-employee.field.employee_passport_number',
       group: 'Nationality',
       label: 'Passport Number',
-      meaning: 'The employee’s passport number. One of this, National ID or SSN must be filled in.',
+      meaning: 'The employee’s passport number. One of this, National ID, SSN or Birth Certificate Number must be filled in.',
       format: '6 to 30 letters and digits, no spaces.',
     },
     {
       anchor: 'add-employee.field.employe_ssn',
       group: 'Nationality',
       label: 'SSN',
-      meaning: 'Social Security Number. One of this, National ID or Passport Number must be filled in.',
+      meaning: 'Social Security Number. One of this, National ID, Passport Number or Birth Certificate Number must be filled in.',
+    },
+    {
+      anchor: 'add-employee.field.employee_birth_certificate_number',
+      group: 'Nationality',
+      label: 'Birth Certificate Number',
+      meaning: 'The employee’s birth certificate number. One of this, National ID, Passport Number or SSN must be filled in.',
+      format: 'Up to 30 characters.',
     },
     {
       anchor: 'add-employee.field.salary_structure',
