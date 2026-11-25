@@ -18,6 +18,7 @@ export const HR_ENCASHMENT_CONFIG = defineModuleConfig(
         ? `${row.employee_details.employee_full_name} (#${row.id})`
         : `#${row?.id}`,
     apiBasePath: '/api/service_leave_management/leave-encashment-management',
+    guideId: 'hr-encashment',
     filterKeys: ['employee', 'status', 'year'],
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],

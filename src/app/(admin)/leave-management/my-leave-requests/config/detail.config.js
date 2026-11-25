@@ -5,6 +5,8 @@ import { MY_LEAVE_REQUESTS_CONFIG } from './module.config';
 export const MY_LEAVE_REQUESTS_DETAILS_ACTIONS = MY_LEAVE_REQUESTS_CONFIG.detailsActions;
 
 export const myLeaveRequestDetailConfig = {
+  guideId: 'my-leave-requests/detail',
+  statsGuideAnchor: 'my-leave-requests/detail.summary',
   title: (record) => record?.leave_policy?.leave_type || `Leave Request #${record?.id}`,
   subtitle: (record) =>
     record?.leave_start_date && record?.leave_end_date
@@ -49,6 +51,7 @@ export const myLeaveRequestDetailConfig = {
   sections: [
     {
       title: 'Leave Specifications',
+      guideAnchor: 'my-leave-requests/detail.specifications',
       icon: 'solar:document-text-broken',
       columns: 4,
       fields: [
@@ -76,10 +79,21 @@ export const myLeaveRequestDetailConfig = {
     },
     {
       title: 'Reason for Leave',
+      guideAnchor: 'my-leave-requests/detail.reason',
       icon: 'solar:chat-round-line-broken',
       columns: 1,
       fields: [
         { label: 'Statement / Purpose', key: 'leave_reason' },
+      ],
+    },
+    {
+      title: 'Policy Terms & Guidelines',
+      guideAnchor: 'my-leave-requests/detail.terms',
+      icon: 'solar:notes-broken',
+      columns: 1,
+      hidden: (record) => !record?.leave_policy?.terms_and_conditions,
+      fields: [
+        { label: 'Terms & Conditions', key: 'leave_policy.terms_and_conditions', type: 'textBlock', col: 12 },
       ],
     },
   ],

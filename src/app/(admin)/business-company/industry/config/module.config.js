@@ -17,6 +17,8 @@ export const INDUSTRY_CONFIG = defineModuleConfig(
     hasDetailsPage: false,
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, EDIT, HISTORY, DELETE],
+    guideId: 'industry',
+    guideFilterAliases: { industry_type: 'industry.filter.industry_type' },
     filterKeys: ['industry_type'],
     defaultCollapsedFilters: true,
     search: {

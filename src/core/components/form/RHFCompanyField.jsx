@@ -5,6 +5,7 @@ import { Col } from 'react-bootstrap';
 import { useFormContext } from 'react-hook-form';
 import RHFDropdown from './RHFDropdown';
 import { useCompanySolver } from '../../hooks/useCompanySolver';
+import { guideAnchor as buildGuideAnchor } from '@/guidance/anchor';
 
 /**
  * Universal RHF Company Field
@@ -47,8 +48,11 @@ export default function RHFCompanyField({
   autoSelectSingle = true,
   onValueChange,
   resetFieldsOnChange,
+  'data-guide': dataGuide,
+  guideId,
   ...rest
 }) {
+  const guideAttr = dataGuide || guideId ? { 'data-guide': dataGuide || guideId } : {};
   const form = useFormContext();
   const hiddenContainerRef = useRef(null);
 
@@ -134,7 +138,7 @@ export default function RHFCompanyField({
 
     const colProps = typeof col === 'object' && col !== null ? col : { md: col };
     return (
-      <Col {...colProps} className={colClassName}>
+      <Col {...colProps} className={colClassName} {...guideAttr}>
         {bannerContent}
       </Col>
     );
@@ -163,19 +167,19 @@ export default function RHFCompanyField({
 
   if (isHiddenSingle) {
     return (
-      <div ref={hiddenContainerRef} style={{ display: 'none' }}>
+      <div ref={hiddenContainerRef} style={{ display: 'none' }} {...guideAttr}>
         {dropdownElement}
       </div>
     );
   }
 
   if (!wrapCol) {
-    return dropdownElement;
+    return Object.keys(guideAttr).length > 0 ? <div {...guideAttr}>{dropdownElement}</div> : dropdownElement;
   }
 
   const colProps = typeof col === 'object' && col !== null ? col : { md: col };
   return (
-    <Col {...colProps} className={colClassName}>
+    <Col {...colProps} className={colClassName} {...guideAttr}>
       {dropdownElement}
     </Col>
   );

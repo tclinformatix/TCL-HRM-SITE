@@ -12,6 +12,7 @@ export const LEAVE_BALANCE_DETAILS_ACTIONS = LEAVE_BALANCE_CONFIG.detailsActions
  * Governs header KPIs, details actions, and information sections.
  */
 export const leaveBalanceDetailConfig = {
+  guideId: 'leave-balance/detail',
   title: (record) => {
     const emp = record?.employee;
     const empName = emp?.employee_full_name || emp?.name || `Employee (${emp?.employee_id || ''})`;
@@ -54,6 +55,7 @@ export const leaveBalanceDetailConfig = {
   sections: [
     {
       title: 'Employee & Policy Overview',
+      guideAnchor: 'leave-balance/detail.overview',
       icon: 'solar:user-broken',
       fields: [
         {
@@ -108,6 +110,7 @@ export const leaveBalanceDetailConfig = {
     },
     {
       title: 'Leave Balance Metrics',
+      guideAnchor: 'leave-balance/detail.metrics',
       icon: 'solar:calculator-minimalistic-broken',
       fields: [
         {

@@ -45,8 +45,7 @@ export default function IndustryManagementPage() {
       onRowClick={handleOpenDetails}
       titleIcon="solar:buildings-2-broken"
       emptyText="No industries found."
-      guideId="industry.list"
-      tableProps={{ guideId: 'industry.list' }}
+      guideId="industry"
       CreateModal={CreateIndustryModal}
       EditModal={EditIndustryModal}
     >

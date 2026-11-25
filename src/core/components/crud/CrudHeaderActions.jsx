@@ -7,6 +7,7 @@ import SlideActionDrawer from '@/components/ui/SlideActionDrawer';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import ExportDropdown from '@/components/ui/ExportDropdown';
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
+import { guideAnchor, subAnchor } from '@/guidance/anchor';
 
 /**
  * CrudHeaderActions
@@ -59,6 +60,7 @@ export default function CrudHeaderActions({
   extraActions = null,
   secondaryActions = null,
   alwaysDrawer = false,
+  guideId,
   children = null,
   className = '',
   style = {},
@@ -105,13 +107,18 @@ export default function CrudHeaderActions({
   ) : null;
 
   return (
-    <div className={`d-flex flex-row justify-content-end align-items-center gap-2 crud-mobile-actions ${className}`} style={style}>
+    <div
+      className={`d-flex flex-row justify-content-end align-items-center gap-2 crud-mobile-actions ${className}`}
+      style={style}
+      {...guideAnchor(guideId)}
+    >
       {/* 1. Pre-Actions (e.g. view toggle: board vs table / analytics) */}
       {preActions}
 
       {/* 2. Reset Button: STRICTLY rendered ONLY when filters exist on the page! */}
       {hasFilters && Boolean(onResetFilters) && (
         <ResetButton
+          {...subAnchor(guideId, 'reset')}
           onClick={onResetFilters}
           disabled={isResetDisabled}
           pill
@@ -120,11 +127,13 @@ export default function CrudHeaderActions({
 
       {/* 3. More Actions Drawer for Secondary Tools (Model History, Export, Custom) */}
       {hasSecondaryActions && (
-        <SlideActionDrawer
-          actions={secondaryActionsContent}
-          label="More Actions"
-          alwaysDrawer={alwaysDrawer || Boolean(config?.alwaysDrawer || config?.alwaysShowMoreActionsDrawer)}
-        />
+        <span className="d-inline-flex" {...subAnchor(guideId, 'more')}>
+          <SlideActionDrawer
+            actions={secondaryActionsContent}
+            label="More Actions"
+            alwaysDrawer={alwaysDrawer || Boolean(config?.alwaysDrawer || config?.alwaysShowMoreActionsDrawer)}
+          />
+        </span>
       )}
 
       {/* 4. Global Bulk Operations Dropdown (Excel, CSV, JSON) */}
@@ -142,6 +151,7 @@ export default function CrudHeaderActions({
       {/* 5. Primary Essential Action: Create Button (Rightmost, Primary Pill) */}
       {canCreate && Boolean(onCreateClick) && (
         <AppButton
+          {...subAnchor(guideId, 'create')}
           pill
           variant="primary"
           size="sm"

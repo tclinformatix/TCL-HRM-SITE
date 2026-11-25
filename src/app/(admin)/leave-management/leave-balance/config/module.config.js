@@ -19,6 +19,8 @@ export const LEAVE_BALANCE_CONFIG = defineModuleConfig(
         : `#${row?.id}`,
     apiBasePath: '/api/service_leave_management/employee-leave-balances',
     hasDetailsPage: true,
+    guideId: 'leave-balance',
+    guideFilterAliases: { leave_policy: 'policy' },
     filterKeys: ['year', 'leave_policy', 'employee'],
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],

@@ -86,24 +86,75 @@ describe.each(keys)('guide %s', (key) => {
 
   it('has every anchor it uses present in the source', async () => {
     const guide = await loadGuide(key)
-    const source = walk(path.join(SRC, 'app'))
+    const sourceFiles = walk(path.join(SRC, 'app'))
       .concat(walk(path.join(SRC, 'components')))
+      .concat(walk(path.join(SRC, 'core')))
       .filter((f) => /\.(jsx?|tsx?)$/.test(f))
-      .map((f) => fs.readFileSync(f, 'utf8'))
-      .join('\n')
+    const fileEntries = sourceFiles.map((f) => ({ file: f, content: fs.readFileSync(f, 'utf8') }))
+    const source = fileEntries.map((e) => e.content).join('\n')
     const derived = new Set()
-    // Shared components derive sub-anchors from a guideId prop.
-    for (const [, id] of source.matchAll(/guideId=["']([^"']+)["']/g)) {
+    const baseIds = new Set()
+    const addWithStandardParts = (id) => {
       derived.add(id)
-      for (const part of ['create', 'reset', 'more', 'search', 'pagination', 'submit', 'cancel', 'actions']) derived.add(`${id}.${part}`)
+      baseIds.add(id)
+      for (const part of ['create', 'reset', 'more', 'search', 'pagination', 'submit', 'cancel', 'actions']) {
+        derived.add(`${id}.${part}`)
+      }
+    }
+    // Shared components derive sub-anchors from a JSX guideId prop (or default param guideId = '...').
+    for (const [, id] of source.matchAll(/guideId\s*=\s*["']([^"']+)["']/g)) {
+      addWithStandardParts(id)
+    }
+    // Core declarative configs (defineReportConfig / defineModuleConfig / detail.config.js)
+    // supply guideId at runtime to ReportHubPage, CrudListPage, and CrudDetailsPage.
+    for (const { file, content } of fileEntries) {
+      const cfgMatch = content.match(/guideId\s*:\s*["']([^"']+)["']/)
+      if (!cfgMatch) continue
+      const id = cfgMatch[1]
+      if (content.includes('defineReportConfig')) {
+        baseIds.add(id)
+        derived.add(id)
+      } else if (content.includes('defineModuleConfig') || file.endsWith('module.config.js')) {
+        // CrudListPage derives <id>.list, <id>.filters, <id>.create, <id>.edit
+        addWithStandardParts(`${id}.list`)
+        addWithStandardParts(`${id}.filters`)
+        addWithStandardParts(`${id}.create`)
+        addWithStandardParts(`${id}.edit`)
+        derived.add(`${id}.filters.company`)
+        // Parse declared filterKeys and optional guideFilterAliases from this exact module config
+        const aliasMap = {}
+        const aliasBlock = content.match(/guideFilterAliases\s*:\s*\{([^}]*)\}/)
+        if (aliasBlock) {
+          for (const [, k, v] of aliasBlock[1].matchAll(/([\w-]+)\s*:\s*["']([^"']+)["']/g)) {
+            aliasMap[k] = v
+          }
+        }
+        const keysBlock = content.match(/filterKeys\s*:\s*\[([^\]]*)\]/)
+        if (keysBlock) {
+          for (const [, fk] of keysBlock[1].matchAll(/["']([^"']+)["']/g)) {
+            const mapped = aliasMap[fk] || fk
+            derived.add(mapped.includes('.') ? mapped : `${id}.filters.${mapped}`)
+          }
+        }
+      } else if (file.endsWith('detail.config.js')) {
+        // CrudDetailsPage derives <id>.header and <id>.edit
+        derived.add(`${id}.header`)
+        addWithStandardParts(`${id}.edit`)
+      }
+    }
+    // CrudListPage with explicit JSX guideId="x" (not already ending in .list/.filters/.create/.edit)
+    for (const [, id] of source.matchAll(/<CrudListPage[\s\S]*?guideId=["']([^"'.]+)["']/g)) {
+      addWithStandardParts(`${id}.list`)
+      addWithStandardParts(`${id}.filters`)
+      addWithStandardParts(`${id}.create`)
+      addWithStandardParts(`${id}.edit`)
+      derived.add(`${id}.filters.company`)
     }
     // Modals shared between pages take a guideId and call subAnchor(guideId, 'field.x').
-    // Expand from a snapshot of the guideIds only. Expanding `derived` while it grows
-    // compounds every part onto every earlier expansion and the set explodes
-    // (millions of entries, minutes of runtime, several GB).
-    const baseIds = [...derived].filter((id) => !id.split('.').slice(-1)[0].match(/^(create|reset|more|search|pagination|submit|cancel|actions)$/))
+    // Expand from a snapshot of baseIds only so the set never explodes.
+    const baseSnapshot = [...baseIds]
     for (const [, part] of source.matchAll(/subAnchor\(guideId,\s*'([^']+)'\)/g)) {
-      for (const id of baseIds) derived.add(`${id}.${part}`)
+      for (const id of baseSnapshot) derived.add(`${id}.${part}`)
     }
     const missing = [...new Set(referencedAnchors(guide))].filter(
       (a) => !derived.has(a) && !source.includes(`'${a}'`) && !source.includes(`"${a}"`)

@@ -96,14 +96,13 @@ export default function CreateSignatoryLayerModal({
       guideId="leave-signatory-layers.create"
     >
       <Row className="g-3">
-        <Col md={12} {...guideAnchor('leave-signatory-layers.create.field.company')}>
-          <RHFCompanyField
-            name="company"
-            utilsApi={signatoryLayerApi.getUtils}
-            onValueChange={handleCompanyChange}
-            required
-          />
-        </Col>
+        <RHFCompanyField
+          name="company"
+          utilsApi={signatoryLayerApi.getUtils}
+          onValueChange={handleCompanyChange}
+          required
+          {...guideAnchor('leave-signatory-layers.create.field.company')}
+        />
 
         <Col md={6} {...guideAnchor('leave-signatory-layers.create.field.company_leave_policy')}>
           <RHFDropdown

@@ -374,6 +374,70 @@ describe('CrudDetailsPage Component', () => {
     expect(html).toContain('1 Day');
     expect(html).toContain('[Badge:Pending]');
   });
+
+  it('renders data-guide anchors on header, stats strip, and section cards when configured', () => {
+    const guidedDetailConfig = {
+      guideId: 'leave-balance/detail',
+      statsGuideAnchor: 'leave-balance/detail.summary',
+      stats: [{ label: 'Total', value: () => '10 Days' }],
+      sections: [
+        {
+          title: 'Overview',
+          guideAnchor: 'leave-balance/detail.overview',
+          fields: [{ label: 'Company', key: 'company_name' }],
+        },
+      ],
+    };
+
+    const html = renderWithProviders(
+      <CrudDetailsPage
+        config={mockConfig}
+        detailConfig={guidedDetailConfig}
+        api={mockApi}
+        recordId="123"
+      />
+    );
+
+    expect(html).toContain('data-guide="leave-balance/detail.header"');
+    expect(html).toContain('data-guide="leave-balance/detail.summary"');
+    expect(html).toContain('data-guide="leave-balance/detail.overview"');
+  });
+
+  it('safely handles (payload), (payload, form), (id, payload), and (payload, id) in EditModal onSubmit', async () => {
+    let capturedOnSubmit = null;
+    const MockEditModal = ({ onSubmit }) => {
+      capturedOnSubmit = onSubmit;
+      return null;
+    };
+
+    renderWithProviders(
+      <CrudDetailsPage
+        config={mockConfig}
+        api={mockApi}
+        recordId="123"
+        EditModal={MockEditModal}
+      />
+    );
+
+    expect(typeof capturedOnSubmit).toBe('function');
+
+    // 1. Standard single-argument (payload)
+    await capturedOnSubmit({ reason: 'A' });
+    expect(mockApi.update).toHaveBeenLastCalledWith('123', { reason: 'A' });
+
+    // 2. CrudFormModal 2-arg (payload, form)
+    const mockForm = { setError: vi.fn() };
+    await capturedOnSubmit({ reason: 'B' }, mockForm);
+    expect(mockApi.update).toHaveBeenLastCalledWith('123', { reason: 'B' });
+
+    // 3. Legacy 2-arg (id, payload)
+    await capturedOnSubmit(456, { reason: 'C' });
+    expect(mockApi.update).toHaveBeenLastCalledWith(456, { reason: 'C' });
+
+    // 4. Reversed 2-arg (payload, id) — prevents sending payload object as URL ID
+    await capturedOnSubmit({ reason: 'D' }, 789);
+    expect(mockApi.update).toHaveBeenLastCalledWith(789, { reason: 'D' });
+  });
 });
 
 

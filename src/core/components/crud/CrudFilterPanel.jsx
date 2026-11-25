@@ -9,6 +9,7 @@ import GlobalDropdown from '@/components/form/GlobalDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { getDropdownConfig, smartHumanizeLabel } from '@/config/dropdownRegistry';
 import { getFilterPlaceholder } from '@/utils/filter';
+import { guideAnchor, subAnchor } from '@/guidance/anchor';
 
 /**
  * CrudFilterPanel
@@ -41,6 +42,8 @@ export default function CrudFilterPanel({
   totalFilterCount,
   extraFilters = null,
   defaultCollapsed = true,
+  guideId,
+  guideFilterAliases,
 }) {
   const filterKeys = config.filterKeys || [];
   const initialCollapsed =
@@ -140,7 +143,13 @@ export default function CrudFilterPanel({
     <Row className={`align-items-end g-2 ${!isModal && isFiveFilterLayout ? 'crud-filter-row-5' : ''}`}>
       {/* 1. Global Company Selector */}
       {isCompanyFilterVisible && (
-        <Col xs={12} xl={isModal ? 12 : 3} lg={isModal ? 12 : 3} md={isModal ? 12 : 6}>
+        <Col
+          xs={12}
+          xl={isModal ? 12 : 3}
+          lg={isModal ? 12 : 3}
+          md={isModal ? 12 : 6}
+          {...(!isModal ? subAnchor(guideId, 'company') : {})}
+        >
           <CompanyFilter
             options={companyOptions}
             value={company}
@@ -156,6 +165,15 @@ export default function CrudFilterPanel({
       {filterKeys.map((typeKey) => {
         const itemConfig = getDropdownConfig(typeKey) || {};
         const queryKey = itemConfig.queryParamKey || typeKey;
+        const filterAnchorKey =
+          guideFilterAliases?.[typeKey] ||
+          config?.guideFilterAliases?.[typeKey] ||
+          typeKey;
+        const filterGuideProps = !isModal
+          ? filterAnchorKey.includes('.')
+            ? guideAnchor(filterAnchorKey)
+            : subAnchor(guideId, filterAnchorKey)
+          : {};
         const currentValue = filterValues[queryKey] || filterValues[typeKey] || '';
 
         const isDateFilter =
@@ -197,7 +215,14 @@ export default function CrudFilterPanel({
           }
 
           return (
-            <Col key={typeKey} xs={12} xl={isModal ? 12 : 3} lg={isModal ? 12 : 3} md={isModal ? 12 : 6}>
+            <Col
+              key={typeKey}
+              xs={12}
+              xl={isModal ? 12 : 3}
+              lg={isModal ? 12 : 3}
+              md={isModal ? 12 : 6}
+              {...filterGuideProps}
+            >
               <UniversalDatePicker
                 label={itemConfig.label || smartHumanizeLabel(typeKey)}
                 value={currentValue}
@@ -214,7 +239,14 @@ export default function CrudFilterPanel({
         }
 
         return (
-          <Col key={typeKey} xs={12} xl={isModal ? 12 : 3} lg={isModal ? 12 : 3} md={isModal ? 12 : 6}>
+          <Col
+            key={typeKey}
+            xs={12}
+            xl={isModal ? 12 : 3}
+            lg={isModal ? 12 : 3}
+            md={isModal ? 12 : 6}
+            {...filterGuideProps}
+          >
             <GlobalDropdown
               type={typeKey}
               utilsApi={utilsApi}

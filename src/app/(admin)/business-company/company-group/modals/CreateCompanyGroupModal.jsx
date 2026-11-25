@@ -145,7 +145,7 @@ export default function CreateCompanyGroupModal({
           />
         </Col>
 
-        <Col md={6} {...guideAnchor('company-group.create.field.country')}>
+        <Col md={6} {...guideAnchor('company-group.create.field.headquarters_country')}>
           <RHFDropdown
             name="headquarters_country"
             label="Headquarters Country"
@@ -155,7 +155,7 @@ export default function CreateCompanyGroupModal({
           />
         </Col>
 
-        <Col md={6} {...guideAnchor('company-group.create.field.city')}>
+        <Col md={6} {...guideAnchor('company-group.create.field.headquarters_city')}>
           <RHFDropdown
             name="headquarters_city"
             label="Headquarters City"
@@ -175,7 +175,7 @@ export default function CreateCompanyGroupModal({
         </Col>
 
         {/* Brand Assets Upload Grid */}
-        <Col md={12}>
+        <Col md={12} {...guideAnchor('company-group.create.field.brand_assets')}>
           <BrandAssetUploadGrid
             guidePrefix="company-group.create"
             previews={previews}

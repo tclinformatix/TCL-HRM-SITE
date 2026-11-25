@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import AppBadge from '@/components/ui/AppBadge';
 import { usePermissionStore } from '@/context/PermissionsStore';
+import { guideAnchor } from '@/guidance/anchor';
 import { useTabNavigation } from '../../hooks/useTabNavigation';
 
 /**
@@ -148,6 +149,7 @@ export default function CrudTabs({
               <Nav.Link
                 eventKey={tab.key}
                 active={isActive}
+                {...(tab.guideAnchor ? guideAnchor(tab.guideAnchor) : {})}
                 onClick={(e) => {
                   e.preventDefault();
                   setActiveTab(tab.key);

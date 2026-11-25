@@ -15,6 +15,7 @@ export const MY_ENCASHMENT_REQUESTS_CONFIG = defineModuleConfig(
     modelName: 'Encashment Request',
     recordLabel: 'id',
     apiBasePath: '/api/service_leave_management/leave-encashment-requests',
+    guideId: 'employee-encashment',
     filterKeys: ['status', 'year'],
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],

@@ -7,7 +7,8 @@ import DetailsHeader from './DetailsHeader';
 import { DetailsGrid, resolvePropertyPath } from './DetailsCard';
 import { useCrudDetails } from '../../hooks/useCrudDetails';
 import { ModuleActionModals } from '../../hooks/useRecordActions';
-import { showToast } from '../../utils';
+import { showToast, applyServerErrors } from '../../utils';
+import { guideAnchor } from '@/guidance/anchor';
 import CrudFormModal from '../form/CrudFormModal';
 import KpiTile from '@/components/ui/KpiTile';
 import CrudTabs from '../tabs/CrudTabs';
@@ -82,9 +83,11 @@ export default function CrudDetailsPage({
   headerChildren,
   renderHeader,
   queryOptions,
+  guideId: propGuideId,
   children,
 }) {
   const dConfig = detailsConfig || detailConfig || {};
+  const resolvedGuideId = propGuideId || dConfig?.guideId || config?.detailGuideId;
 
   const {
     id,
@@ -120,10 +123,25 @@ export default function CrudDetailsPage({
     queryOptions,
   });
 
-  // Standard Edit Submission Handler
-  const handleEditSubmit = async (formDataOrId, maybeData) => {
-    const payload = maybeData !== undefined ? maybeData : formDataOrId;
-    const targetId = (maybeData !== undefined && formDataOrId) ? formDataOrId : id;
+  // Standard Edit Submission Handler (safely supports (payload), (payload, form), (id, payload), and (payload, id))
+  const handleEditSubmit = async (arg1, arg2) => {
+    const isPrimitiveId = (val) => typeof val === 'string' || typeof val === 'number';
+    let payload = arg1;
+    let targetId = id;
+    let formArg = null;
+
+    if (arg2 !== undefined) {
+      if (isPrimitiveId(arg1)) {
+        targetId = arg1;
+        payload = arg2;
+      } else if (isPrimitiveId(arg2)) {
+        payload = arg1;
+        targetId = arg2;
+      } else {
+        payload = arg1;
+        formArg = arg2;
+      }
+    }
 
     if (typeof onEditSubmit === 'function') {
       return onEditSubmit(payload, {
@@ -132,6 +150,7 @@ export default function CrudDetailsPage({
         record,
         setSubmitting,
         targetId,
+        form: formArg,
       });
     }
 
@@ -142,15 +161,25 @@ export default function CrudDetailsPage({
           `[CrudDetailsPage] api.update is not implemented for module "${config?.featureName || 'unknown'}".`
         );
       }
-      await api.update(targetId, payload);
-      showToast(`${config?.modelName || 'Record'} updated successfully.`, 'success');
+      const res = await api.update(targetId, payload);
+      showToast(res?.message || res?.detail || `${config?.modelName || 'Record'} updated successfully.`, 'success');
       editModal.hide();
       if (typeof onUpdateSuccess === 'function') {
         await onUpdateSuccess();
       }
       await reload();
     } catch (err) {
-      showToast(err.message || 'Failed to update record.', 'danger');
+      const mapped = formArg?.setError ? applyServerErrors(err, formArg.setError) : false;
+      if (!mapped) {
+        const errorMsg =
+          err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          err?.response?.data?.msg ||
+          err?.detail ||
+          err?.message ||
+          'Failed to update record.';
+        showToast(errorMsg, 'danger');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -251,6 +280,7 @@ export default function CrudDetailsPage({
           isHrm: config?.isHrm,
           onSignatorySuccess: handleSignatorySuccess,
           reload,
+          guideId: resolvedGuideId,
         })
       ) : (
         <DetailsHeader
@@ -267,6 +297,7 @@ export default function CrudDetailsPage({
           api={api}
           isHrm={config?.isHrm}
           onSignatorySuccess={handleSignatorySuccess}
+          guideId={resolvedGuideId ? `${resolvedGuideId}.header` : undefined}
         >
           {typeof (headerExtra || headerChildren) === 'function'
             ? (headerExtra || headerChildren)({ record, can, reload, isBusy: submitting })
@@ -276,7 +307,7 @@ export default function CrudDetailsPage({
 
       {/* Declarative Summary KPI Tiles / Stats Strip */}
       {resolvedStats.length > 0 && (
-        <Row className="g-2 mb-3">
+        <Row className="g-2 mb-3" {...guideAnchor(dConfig?.statsGuideAnchor)}>
           {resolvedStats.map((stat, idx) => {
             const val = typeof stat.render === 'function'
               ? stat.render(record)
@@ -354,6 +385,7 @@ export default function CrudDetailsPage({
           onSubmit={handleEditSubmit}
           submitting={submitting}
           onSuccess={reload}
+          guideId={resolvedGuideId ? `${resolvedGuideId}.edit` : undefined}
         />
       ) : (formConfig || config?.formConfig) ? (
         <CrudFormModal
@@ -366,6 +398,7 @@ export default function CrudDetailsPage({
           onSubmit={handleEditSubmit}
           submitting={submitting}
           submitLabel="Save Changes"
+          guideId={resolvedGuideId ? `${resolvedGuideId}.edit` : undefined}
         />
       ) : null}
 

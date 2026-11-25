@@ -113,14 +113,13 @@ export default function BulkCreateSignatoryLayersModal({
     >
       <Row className="g-3">
         {/* Company Field */}
-        <Col md={12} {...guideAnchor('leave-signatory-layers.bulk.field.company')}>
-          <RHFCompanyField
-            name="company"
-            utilsApi={signatoryLayerApi.getUtils}
-            onValueChange={handleCompanyChange}
-            required
-          />
-        </Col>
+        <RHFCompanyField
+          name="company"
+          utilsApi={signatoryLayerApi.getUtils}
+          onValueChange={handleCompanyChange}
+          required
+          {...guideAnchor('leave-signatory-layers.bulk.field.company')}
+        />
 
         {/* Location & Department */}
         <Col md={6} {...guideAnchor('leave-signatory-layers.bulk.field.signatory_location')}>

@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import {
   CrudModal,
   RHFCompanyField,
+  RHFDropdown,
   UniversalSearchableDropdown,
   UniversalDatePicker,
   IconifyIcon,
@@ -16,7 +17,6 @@ import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttach
 import LeaveBalanceBreakdown from '@/components/leave/LeaveBalanceBreakdown';
 import LeaveRequestPreview from '@/components/leave/LeaveRequestPreview';
 import { useLeaveRequestPreview } from '@/hooks/useLeaveRequestPreview';
-import { useDependencyDropdowns } from '@/hooks/useDependencyDropdowns';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 import { leaveRequestSchema } from '../config/form.config';
 import { inclusiveDayCount } from '@/utils/dhakaDate';
@@ -27,6 +27,7 @@ export default function CreateLeaveModal({
   onSubmit,
   submitting = false,
   formErrors = {},
+  guideId = 'employee-leave-management.create',
 }) {
   const form = useForm({
     resolver: zodResolver(leaveRequestSchema),
@@ -54,40 +55,7 @@ export default function CreateLeaveModal({
   const [loadingPolicies, setLoadingPolicies] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
 
-  // Cascading Employee Dropdown Schema
-  const dropdownFieldsConfig = useMemo(
-    () => ({
-      company: {
-        value: watchedCompany,
-        queryParamKey: 'company_id',
-      },
-      employee: {
-        dependsOn: 'company',
-        apiKey: 'employee',
-        responseKey: 'employees',
-        queryParamKey: 'employee_id',
-        pageParam: 'employees_page',
-        searchParam: 'employee_search',
-        label: 'Employee',
-        valueKey: 'employee_id',
-        labelKey: (emp) => {
-          const nameParts = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
-            .filter(Boolean)
-            .join(' ');
-          return `${nameParts || emp.employee_id} (${emp.employee_id})${
-            emp.employee_designation__title ? ` - ${emp.employee_designation__title}` : ''
-          }`;
-        },
-      },
-    }),
-    [watchedCompany]
-  );
-
-  const { fields = [] } = useDependencyDropdowns(leaveManagementApi.getUtils, dropdownFieldsConfig, {
-    syncUrl: false,
-  });
-
-  const employeeField = fields.find((f) => f.name === 'employee' || f.queryParamKey === 'employee_id');
+  // Employee dropdown is powered declaratively by @/core RHFDropdown (type="employee")
 
   // Reset form when modal opens
   useEffect(() => {
@@ -250,6 +218,7 @@ export default function CreateLeaveModal({
         submitDisabled={isSubmitDisabled}
         submitLabel="Create Leave Request"
         submitIcon="solar:plain-2-broken"
+        guideId={guideId}
       >
         <Row className="g-3">
           {/* Autonomous Company Field */}
@@ -269,45 +238,27 @@ export default function CreateLeaveModal({
 
           {/* Employee Selection */}
           <Col {...guideAnchor('employee-leave-management.create.field.employee')} md={12}>
-            <Form.Group>
-              <Form.Label className="fw-semibold">
-                Employee <span className="text-danger">*</span>
-              </Form.Label>
-              <UniversalSearchableDropdown
-                options={employeeField?.options || []}
-                fetchOptions={employeeField?.fetchOptions}
-                hasMore={employeeField?.hasMore}
-                loading={employeeField?.loading}
-                value={watchedEmployee}
-                valueKey="employee_id"
-                labelKey={(emp) => {
-                  if (!emp) return '';
-                  const nameParts = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
-                    .filter(Boolean)
-                    .join(' ');
-                  return `${nameParts || emp.employee_id} (${emp.employee_id})${
-                    emp.employee_designation__title ? ` - ${emp.employee_designation__title}` : ''
-                  }`;
-                }}
-                onChange={(e) => {
-                  const val = e?.target ? e.target.value : e;
-                  setValue('employee', val, { shouldValidate: true });
-                  setValue('leave_policy', '');
-                  setValue('leave_start_date', '');
-                  setValue('leave_end_date', '');
-                  setDocuments([]);
-                }}
-                placeholder="Search & Select Employee"
-                disabled={!watchedCompany || employeeField?.loading || submitting}
-                showIcon={false}
-                isInvalid={!!formErrors.employee}
-              />
-              {formErrors.employee && (
-                <div className="text-danger mt-1 small fw-semibold">
-                  {Array.isArray(formErrors.employee) ? formErrors.employee.join(', ') : formErrors.employee}
-                </div>
-              )}
-            </Form.Group>
+            <RHFDropdown
+              name="employee"
+              type="employee"
+              label="Employee"
+              companyId={watchedCompany}
+              utilsApi={leaveManagementApi.getUtils}
+              placeholder="Search & Select Employee"
+              disabled={!watchedCompany || submitting}
+              onValueChange={() => {
+                setValue('leave_policy', '');
+                setValue('leave_start_date', '');
+                setValue('leave_end_date', '');
+                setDocuments([]);
+              }}
+              required
+            />
+            {formErrors.employee && (
+              <div className="text-danger mt-1 small fw-semibold">
+                {Array.isArray(formErrors.employee) ? formErrors.employee.join(', ') : formErrors.employee}
+              </div>
+            )}
           </Col>
 
           {/* Leave Policy Selection */}

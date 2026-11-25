@@ -16,6 +16,7 @@ import {
 import { leavePolicyApi } from '../utils/leavePolicyApi';
 import { leavePolicySchema } from '../config/form.config';
 import ApprovalWorkflowConfig from '../components/ApprovalWorkflowConfig';
+import { guideAnchor } from '@/guidance/anchor';
 
 const INITIAL_FORM_VALUES = {
   company: '',
@@ -50,6 +51,7 @@ export default function CreateLeavePolicyModal({
   onHide,
   onSubmit,
   submitting = false,
+  guideId = 'leave-policy.create',
 }) {
   const form = useForm({
     resolver: zodResolver(leavePolicySchema),
@@ -165,6 +167,7 @@ export default function CreateLeavePolicyModal({
       onSubmit={handleFormSubmit}
       submitting={submitting}
       submitLabel="Create Policy"
+      guideId={guideId}
     >
       <div className="d-flex flex-column gap-3">
         {/* 1. Basic Information */}
@@ -181,8 +184,9 @@ export default function CreateLeavePolicyModal({
                 name="company"
                 utilsApi={leavePolicyApi.getUtils}
                 required
+                {...guideAnchor('leave-policy.create.field.company')}
               />
-              <Col md={12}>
+              <Col md={12} {...guideAnchor('leave-policy.create.field.leave_type')}>
                 <RHFTextInput
                   name="leave_type"
                   label="Leave Type Name"
@@ -190,7 +194,7 @@ export default function CreateLeavePolicyModal({
                   required
                 />
               </Col>
-              <Col md={6}>
+              <Col md={6} {...guideAnchor('leave-policy.create.field.leave_days_per_year')}>
                 <RHFNumberInput
                   name="leave_days_per_year"
                   label="Leave Days Per Year"
@@ -199,7 +203,7 @@ export default function CreateLeavePolicyModal({
                   helperText={includeEarnedLeave ? 'Earned leave policies calculate days dynamically.' : undefined}
                 />
               </Col>
-              <Col md={6}>
+              <Col md={6} {...guideAnchor('leave-policy.create.field.max_carry_forward_days')}>
                 <RHFNumberInput
                   name="max_carry_forward_days"
                   label="Max Carry Forward Days"
@@ -212,10 +216,10 @@ export default function CreateLeavePolicyModal({
                   }
                 />
               </Col>
-              <Col md={6}>
+              <Col md={6} {...guideAnchor('leave-policy.create.field.is_paid')}>
                 <RHFSwitch name="is_paid" label="Is Paid Leave?" />
               </Col>
-              <Col md={6}>
+              <Col md={6} {...guideAnchor('leave-policy.create.field.is_active')}>
                 <RHFSwitch name="is_active" label="Active Policy Status" />
               </Col>
             </Row>
@@ -232,16 +236,16 @@ export default function CreateLeavePolicyModal({
           </Card.Header>
           <Card.Body className="p-3">
             <Row className="g-3">
-              <Col md={6}>
+              <Col md={6} {...guideAnchor('leave-policy.create.field.include_holidays')}>
                 <RHFSwitch name="include_holidays" label="Include Holidays & Weekends" />
               </Col>
-              <Col md={6}>
+              <Col md={6} {...guideAnchor('leave-policy.create.field.allow_document_upload')}>
                 <RHFSwitch name="allow_document_upload" label="Allow Document Upload" />
               </Col>
-              <Col md={6}>
+              <Col md={6} {...guideAnchor('leave-policy.create.field.allow_previous_date')}>
                 <RHFSwitch name="allow_previous_date" label="Allow Backdated Date" />
               </Col>
-              <Col md={6}>
+              <Col md={6} {...guideAnchor('leave-policy.create.field.is_special_leave')}>
                 <RHFSwitch
                   name="is_special_leave"
                   label="Is Special Leave?"
@@ -249,7 +253,7 @@ export default function CreateLeavePolicyModal({
                   onChange={handleSpecialLeaveToggle}
                 />
               </Col>
-              <Col md={12}>
+              <Col md={12} {...guideAnchor('leave-policy.create.field.include_earned_leave')}>
                 <RHFSwitch
                   name="include_earned_leave"
                   label="Include Earned Leave?"
@@ -272,7 +276,7 @@ export default function CreateLeavePolicyModal({
             </Card.Header>
             <Card.Body className="p-3">
               <Row className="g-3">
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('leave-policy.create.field.employee_eligibilty')}>
                   <RHFNumberInput
                     name="employee_eligibilty"
                     label="Employee Eligibility (Months)"
@@ -280,14 +284,14 @@ export default function CreateLeavePolicyModal({
                     placeholder="e.g. 12"
                   />
                 </Col>
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('leave-policy.create.field.encashment_requests_per_year')}>
                   <RHFNumberInput
                     name="encashment_requests_per_year"
                     label="Max Encashment Requests / Year"
                     min={0}
                   />
                 </Col>
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('leave-policy.create.field.number_of_days')}>
                   <RHFNumberInput
                     name="number_of_days"
                     label="Working Days for Accrual"
@@ -295,7 +299,7 @@ export default function CreateLeavePolicyModal({
                     placeholder="e.g. 18"
                   />
                 </Col>
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('leave-policy.create.field.leave_earned_for_number_of_days')}>
                   <RHFNumberInput
                     name="leave_earned_for_number_of_days"
                     label="Leave Earned Days"
@@ -303,14 +307,14 @@ export default function CreateLeavePolicyModal({
                     placeholder="e.g. 1"
                   />
                 </Col>
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('leave-policy.create.field.encashment_policy')}>
                   <RHFTextInput
                     name="encashment_policy"
                     label="Encashment Policy (%)"
                     placeholder="10.00"
                   />
                 </Col>
-                <Col md={6}>
+                <Col md={6} {...guideAnchor('leave-policy.create.field.max_earned_leave_balance')}>
                   <RHFNumberInput
                     name="max_earned_leave_balance"
                     label="Max Balance Limit (Days)"
@@ -331,7 +335,7 @@ export default function CreateLeavePolicyModal({
               Terms and Conditions
             </span>
           </Card.Header>
-          <Card.Body className="p-3">
+          <Card.Body className="p-3" {...guideAnchor('leave-policy.create.field.terms_and_conditions')}>
             <RHFTextarea
               name="terms_and_conditions"
               label="Policy Terms & Notes"
@@ -347,7 +351,7 @@ export default function CreateLeavePolicyModal({
           onChange={(e) => {
             form.setValue(e.target.name, e.target.checked, { shouldValidate: true, shouldDirty: true });
           }}
-          guideId="leave-policy.create"
+          guideId="leave-policy.workflow"
         />
       </div>
     </CrudModal>

@@ -12,6 +12,7 @@ import {
 } from '@/core';
 import { leaveBalanceApi } from '../utils/leaveBalanceApi';
 import { leaveBalanceSchema } from '../config/form.config';
+import { guideAnchor } from '@/guidance/anchor';
 
 const currentYear = new Date().getFullYear();
 
@@ -29,6 +30,7 @@ export default function CreateLeaveBalanceModal({
   onHide,
   onSubmit,
   submitting = false,
+  guideId = 'leave-balance.create',
 }) {
   const form = useForm({
     resolver: zodResolver(leaveBalanceSchema),
@@ -66,6 +68,7 @@ export default function CreateLeaveBalanceModal({
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Create Balance"
+      guideId={guideId}
     >
       <Row className="g-3">
         <RHFCompanyField
@@ -73,9 +76,10 @@ export default function CreateLeaveBalanceModal({
           utilsApi={leaveBalanceApi.getUtils}
           onValueChange={handleCompanyChange}
           required
+          {...guideAnchor('leave-balance.create.field.company')}
         />
 
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('leave-balance.create.field.employee')}>
           <RHFDropdown
             name="employee"
             type="employee"
@@ -87,7 +91,7 @@ export default function CreateLeaveBalanceModal({
           />
         </Col>
 
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('leave-balance.create.field.leave_policy')}>
           <RHFDropdown
             name="leave_policy"
             type="leave_policy"
@@ -99,7 +103,7 @@ export default function CreateLeaveBalanceModal({
           />
         </Col>
 
-        <Col md={4}>
+        <Col md={4} {...guideAnchor('leave-balance.create.field.year')}>
           <RHFDropdown
             name="year"
             type="year"
@@ -108,7 +112,7 @@ export default function CreateLeaveBalanceModal({
           />
         </Col>
 
-        <Col md={4}>
+        <Col md={4} {...guideAnchor('leave-balance.create.field.total_used_days')}>
           <RHFNumberInput
             name="total_used_days"
             label="Total Used Days"
@@ -117,7 +121,7 @@ export default function CreateLeaveBalanceModal({
           />
         </Col>
 
-        <Col md={4}>
+        <Col md={4} {...guideAnchor('leave-balance.create.field.carry_forward_balance')}>
           <RHFNumberInput
             name="carry_forward_balance"
             label="Carry Forward Balance"

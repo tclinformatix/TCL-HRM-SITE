@@ -15,6 +15,8 @@ export const MY_LEAVE_REQUESTS_CONFIG = defineModuleConfig(
     modelName: 'Leave Request',
     recordLabel: 'id',
     apiBasePath: '/api/service_leave_management/employee-leave-request',
+    guideId: 'my-leave-requests',
+    guideFilterAliases: { leave_policy: 'policy' },
     filterKeys: ['leave_policy', 'status', 'start_date', 'end_date'],
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],

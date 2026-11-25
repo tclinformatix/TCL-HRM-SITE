@@ -6,6 +6,8 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import StatusBadge from '@/components/ui/StatusBadge';
 import AppBadge from '@/components/ui/AppBadge';
 import DocumentDownloadButton from '@/components/ui/DocumentDownloadButton';
+import { guideAnchor as buildGuideAnchor } from '@/guidance/anchor';
+import { guideAnchor as makeGuideAnchor } from '@/guidance/anchor';
 
 /**
  * DetailsField Component
@@ -192,6 +194,8 @@ export const DetailsCard = ({
   hidden = false,
   hideIfEmpty = true,
   record,
+  guideId,
+  guideAnchor: guideAnchorId,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false);
   const effectiveCollapsed = collapsible && !isEditing ? isCollapsed : false;
@@ -272,7 +276,11 @@ export const DetailsCard = ({
   );
 
   return (
-    <Card className={cardClass} style={Object.keys(cardStyle).length > 0 ? cardStyle : undefined}>
+    <Card
+      className={cardClass}
+      style={Object.keys(cardStyle).length > 0 ? cardStyle : undefined}
+      {...makeGuideAnchor(guideAnchorId || guideId)}
+    >
       <CardHeader
         className={`py-2 ${headerBorderClass} d-flex align-items-center justify-content-between gap-2 ${
           collapsible ? 'cursor-pointer select-none' : ''

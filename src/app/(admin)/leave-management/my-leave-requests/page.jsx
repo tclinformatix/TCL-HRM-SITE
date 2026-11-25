@@ -30,6 +30,7 @@ export default function MyLeaveRequestsPage() {
         key: 'requests',
         label: 'My Requests',
         icon: 'solar:document-text-broken',
+        guideAnchor: 'my-leave-requests.tab.requests',
         badge: crud.totalCount,
         component: () => (
           <CrudListPage
@@ -43,6 +44,7 @@ export default function MyLeaveRequestsPage() {
         key: 'balance',
         label: 'Leave Balance',
         icon: 'solar:wallet-money-broken',
+        guideAnchor: 'my-leave-requests.tab.balance',
         component: () => <LeaveBalanceTab company={crud.company} />,
       },
     ],

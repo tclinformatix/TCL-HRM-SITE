@@ -129,17 +129,15 @@ export default function CreateEmployeeInvestmentManagementModal({
     >
       <Row className="g-3">
         {/* Universal Company Field */}
-        <Col md={12}>
-          <RHFCompanyField
-            name="company"
-            utilsApi={employeeInvestmentManagementApi.getUtils}
-            onValueChange={(newCompany) => {
-              setSelectedCompany(newCompany);
-              setValue('employee', '');
-            }}
-            required
-          />
-        </Col>
+        <RHFCompanyField
+          name="company"
+          utilsApi={employeeInvestmentManagementApi.getUtils}
+          onValueChange={(newCompany) => {
+            setSelectedCompany(newCompany);
+            setValue('employee', '');
+          }}
+          required
+        />
 
         {/* Employee Dropdown */}
         <Col md={12}>

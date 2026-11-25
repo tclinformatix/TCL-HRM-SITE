@@ -367,6 +367,7 @@ Single boolean checkbox or multi-item option list.
 Universal component that encapsulates company selection in Create mode and immutable banner display in Edit mode:
 * **Create Mode (`isEdit=false`):** Renders company dropdown via `GlobalDropdown` with automatic single-company auto-selection and zero-gap auto-collapse (internally eliminates the column container and row gutter margin so no empty space is left in the modal).
 * **Edit Mode (`isEdit=true`):** Renders the clean immutable company banner (`Company cannot be changed after creation`) **only if the user has multiple companies**. For single-company users, it automatically collapses without leaving layout gaps.
+* **Guidance Anchors (`guideId` / `data-guide`):** Forward `{...guideAnchor('...')}` or `guideId="..."` directly to `<RHFCompanyField />` rather than wrapping it in an outer `<Col>` (which would nest columns and break zero-gap collapse).
 
 ```jsx
 // Create Mode:
@@ -979,9 +980,13 @@ Create `__tests__/<name>.test.js` using the standardized test kit (refer to Sect
 * **Automatic Config Inheritance:** `CrudListPage` automatically inherits `config` from `crud.config`, eliminating redundant `config={CONFIG}` props in `page.jsx`.
 * **Automatic Icon Resolution:** `CrudListPage` automatically resolves the table header icon from `config.icon || config.titleIcon`, eliminating redundant `titleIcon="..."` props in `page.jsx`.
 * **Creation Redirection Feedback (`CrudRedirectOverlay`):** Upon record creation, `CrudListPage` automatically triggers `NProgress.start()` and renders `CrudRedirectOverlay` with visual loading indicators and informative status while Next.js routes to the details page, preventing UI lockup and user confusion.
+* **Declarative Guidance Propagation:** Setting `guideId` (and optional `guideFilterAliases`) in `module.config.js` or on `<CrudListPage>` automatically propagates `data-guide` anchors to `CrudFilterPanel` (`<id>.filters.company` & every `filterKey`), `CrudHeaderActions` (`.create`, `.reset`, `.more`), `SmartTableSection` (`<id>.list`, `.search`, `.pagination`), and Create/Edit modals (`<id>.create`, `<id>.edit`).
+* **Server Validation Mapping:** Both `handleCreate` and `handleEdit` automatically map backend 400 validation errors via `applyServerErrors` when an RHF `form` instance is provided (e.g., `CrudFormModal`) and fall back to backend error toast messages.
 
 ### 8.2 Universal Details Engine (`CrudDetailsPage` & `useCrudDetails`)
 * **Features:** Automatic permission checks, status resolution, summary stat cards, auto-wired edit and workflow action modals (`submit`, `cancel`, `reverse`, `delete`), and record history logs.
+* **Declarative Guidance Propagation:** Setting `guideId` and `statsGuideAnchor` in `detail.config.js` (plus per-section `guideAnchor` on section descriptors and `guideAnchor` on `CrudTabs` descriptors) automatically propagates `data-guide` anchors to `DetailsHeader` (`<id>.header`), the KPI stats strip, each `DetailsCard`, tab links, and the Edit modal (`<id>.edit`).
+* **Safe Edit Submit Contract:** `handleEditSubmit` standardizes single-argument `onSubmit(payload)` (and `(payload, form)` from `CrudFormModal`), while guarding legacy 2-argument `(id, payload)` / `(payload, id)` callers so payload objects are never mistakenly passed as URL IDs.
 
 ### 8.3 Universal Sub-Table Engine (`CrudSubTable` & `useSubTableState`)
 Used for child grids inside detail views (e.g. exempt employees, installment schedules, item breakdowns).

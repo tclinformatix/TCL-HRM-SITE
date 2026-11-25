@@ -7,6 +7,7 @@ import { leaveBalanceApi } from './utils/leaveBalanceApi';
 import { useLeaveBalanceTableConfig } from './hooks/useLeaveBalanceTableConfig';
 import CreateLeaveBalanceModal from './modals/CreateLeaveBalanceModal';
 import BulkCarryForwardModal from './modals/BulkCarryForwardModal';
+import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * Leave Balance Listing Page Container (Archetype A)
@@ -47,6 +48,7 @@ export default function LeaveBalancesPage() {
       preActions={
         crud.can.update ? (
           <AppButton
+            {...guideAnchor('leave-balance.filters.bulk_carry_forward')}
             variant="outline-warning"
             icon="solar:restart-broken"
             onClick={bulkCarryForwardModal.show}

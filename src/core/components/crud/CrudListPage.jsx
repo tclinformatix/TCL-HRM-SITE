@@ -16,7 +16,7 @@ import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL';
 import { FEATURES_REGISTRY } from '@/config/featuresRegistry';
 import { useModal, useFeaturePermissions, ModuleActionModals } from '../../hooks';
-import { showToast } from '../../utils';
+import { showToast, applyServerErrors } from '../../utils';
 import CrudFormModal from '../form/CrudFormModal';
 
 /**
@@ -66,9 +66,14 @@ export default function CrudListPage({
   beforeTable = null,
   viewportLocked = true,
   alwaysDrawer,
+  guideId: propGuideId,
+  guideFilterAliases: propGuideFilterAliases,
   children,
 }) {
   const config = propConfig || crud?.config || {};
+  const rawGuideId = propGuideId || config?.guideId;
+  const resolvedGuideId = rawGuideId ? rawGuideId.replace(/\.list$/, '') : undefined;
+  const resolvedFilterAliases = propGuideFilterAliases || config?.guideFilterAliases;
   const router = useRouter();
   const listActions = config?.listPermissions || config?.actions;
   const scopedConfig = useMemo(
@@ -178,14 +183,23 @@ export default function CrudListPage({
         (crud?.api?.exportPdf || crud?.api?.exportExcel)
       );
 
+  const extractErrorMessage = (err, fallback) =>
+    err?.response?.data?.detail ||
+    err?.response?.data?.message ||
+    err?.response?.data?.msg ||
+    err?.detail ||
+    err?.message ||
+    fallback;
+
   // Standard Create Handler
-  const handleCreate = async (payload) => {
+  const handleCreate = async (payload, formArg) => {
     if (typeof onCreateSubmit === 'function') {
       return onCreateSubmit(payload, {
         createModal,
         crud,
         setIsRedirecting,
         setSubmitting,
+        form: formArg,
       });
     }
 
@@ -213,15 +227,38 @@ export default function CrudListPage({
         setSubmitting(false);
       }
     } catch (err) {
-      showToast(err.message || 'Failed to create record.', 'danger');
+      const mapped = formArg && typeof formArg.setError === 'function'
+        ? applyServerErrors(err, formArg.setError)
+        : false;
+      if (!mapped) {
+        showToast(extractErrorMessage(err, 'Failed to create record.'), 'danger');
+      }
       setSubmitting(false);
     }
   };
 
   // Standard Edit Handler
-  const handleEdit = async (payload) => {
+  const handleEdit = async (arg1, arg2) => {
+    const isPrimitiveId = (val) => typeof val === 'string' || typeof val === 'number';
+    let payload = arg1;
+    let explicitId = null;
+    let formArg = null;
+
+    if (arg2 !== undefined) {
+      if (isPrimitiveId(arg1)) {
+        explicitId = arg1;
+        payload = arg2;
+      } else if (isPrimitiveId(arg2)) {
+        payload = arg1;
+        explicitId = arg2;
+      } else if (arg2 && typeof arg2.setError === 'function') {
+        payload = arg1;
+        formArg = arg2;
+      }
+    }
+
     if (typeof onEditSubmit === 'function') {
-      return onEditSubmit(payload, { editModal, crud, editingRecord });
+      return onEditSubmit(payload, { editModal, crud, editingRecord, form: formArg });
     }
 
     setSubmitting(true);
@@ -229,14 +266,19 @@ export default function CrudListPage({
       if (typeof crud?.api?.update !== 'function') {
         throw new Error('API update method is not defined on crud.api');
       }
-      const id = editingRecord?.id || payload?.id;
+      const id = explicitId || editingRecord?.id || payload?.id;
       await crud.api.update(id, payload);
       showToast(`${config.modelName || 'Record'} updated successfully.`, 'success');
       editModal.hide();
       setEditingRecord(null);
       crud.refetch();
     } catch (err) {
-      showToast(err.message || 'Failed to update record.', 'danger');
+      const mapped = formArg && typeof formArg.setError === 'function'
+        ? applyServerErrors(err, formArg.setError)
+        : false;
+      if (!mapped) {
+        showToast(extractErrorMessage(err, 'Failed to update record.'), 'danger');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -350,6 +392,8 @@ export default function CrudListPage({
             {...crud.filterProps}
             extraFilters={extraFilters || crud.filterProps?.extraFilters}
             totalFilterCount={crud.totalFilterCount}
+            guideId={resolvedGuideId ? `${resolvedGuideId}.filters` : undefined}
+            guideFilterAliases={resolvedFilterAliases}
             defaultCollapsed={
               defaultCollapsedFilters !== undefined
                 ? defaultCollapsedFilters
@@ -363,6 +407,7 @@ export default function CrudListPage({
             <Col xs={12}>
               <CrudHeaderActions
                 config={config}
+                guideId={resolvedGuideId ? `${resolvedGuideId}.filters` : undefined}
                 hasFilters={crud.totalFilterCount > 0}
                 activeFilterCount={crud.activeFilterCount}
                 onResetFilters={crud.handleResetFilters}
@@ -415,6 +460,7 @@ export default function CrudListPage({
                   emptyText={emptyText || config?.emptyText || `No ${config.title?.toLowerCase() || 'records'} found.`}
                   viewportLocked={isViewportLocked}
                   {...tableProps}
+                  guideId={tableProps.guideId || (resolvedGuideId ? `${resolvedGuideId}.list` : undefined)}
                 />
               </Col>
             </Row>
@@ -432,6 +478,7 @@ export default function CrudListPage({
             onHide={createModal.hide}
             onSubmit={handleCreate}
             submitting={submitting}
+            guideId={resolvedGuideId ? `${resolvedGuideId}.create` : undefined}
           />
         ) : (formConfig || config?.formConfig) ? (
           <CrudFormModal
@@ -442,6 +489,7 @@ export default function CrudListPage({
             onSubmit={handleCreate}
             submitting={submitting}
             submitLabel={`Create ${config?.modelName || 'Record'}`}
+            guideId={resolvedGuideId ? `${resolvedGuideId}.create` : undefined}
           />
         ) : null
       )}
@@ -458,6 +506,7 @@ export default function CrudListPage({
           recordId={editingRecord?.id}
           onSubmit={handleEdit}
           submitting={submitting}
+          guideId={resolvedGuideId ? `${resolvedGuideId}.edit` : undefined}
         />
       ) : (formConfig || config?.formConfig) ? (
         <CrudFormModal
@@ -473,6 +522,7 @@ export default function CrudListPage({
           onSubmit={handleEdit}
           submitting={submitting}
           submitLabel="Save Changes"
+          guideId={resolvedGuideId ? `${resolvedGuideId}.edit` : undefined}
         />
       ) : null}
 

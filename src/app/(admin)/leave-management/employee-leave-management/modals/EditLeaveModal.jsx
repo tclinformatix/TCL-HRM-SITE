@@ -166,7 +166,7 @@ export default function EditLeaveModal({
         removed_docs: cleanRemovedDocs,
       };
       if (typeof onSubmit === 'function') {
-        onSubmit(jsonPayload, record?.id);
+        onSubmit(jsonPayload);
       }
       return;
     }
@@ -188,7 +188,7 @@ export default function EditLeaveModal({
     });
 
     if (typeof onSubmit === 'function') {
-      onSubmit(payload, record?.id);
+      onSubmit(payload);
     }
   };
 

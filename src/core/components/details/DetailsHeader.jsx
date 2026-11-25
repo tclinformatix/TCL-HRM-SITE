@@ -8,6 +8,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard';
+import { guideAnchor } from '@/guidance/anchor';
 import { partitionActions } from './resolveAction';
 
 /**
@@ -62,6 +63,7 @@ export default function DetailsHeader({
   showSignatory = true,
   onSignatorySuccess,
   api,
+  guideId,
   children,
 }) {
   const [pendingConfirm, setPendingConfirm] = useState(null);
@@ -172,7 +174,10 @@ export default function DetailsHeader({
   };
 
   return (
-    <div className="page-title-box align-items-center pt-3 pb-2 mb-3">
+    <div
+      className="page-title-box align-items-center pt-3 pb-2 mb-3"
+      {...guideAnchor(guideId)}
+    >
       <div className="d-flex align-items-start justify-content-between flex-wrap gap-2 w-100">
         <div className="d-flex align-items-start gap-2 min-w-0">
           {showBackButton && (

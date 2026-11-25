@@ -5,6 +5,7 @@ import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { CrudModal, RHFNumberInput, zodResolver } from '@/core';
 import { editLeaveBalanceSchema } from '../config/form.config';
+import { guideAnchor } from '@/guidance/anchor';
 
 export default function EditLeaveBalanceModal({
   show,
@@ -12,6 +13,7 @@ export default function EditLeaveBalanceModal({
   onSubmit,
   record = null,
   submitting = false,
+  guideId = 'leave-balance/detail.edit',
 }) {
   const form = useForm({
     resolver: zodResolver(editLeaveBalanceSchema),
@@ -51,6 +53,7 @@ export default function EditLeaveBalanceModal({
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Update Balance"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Read-Only Context Information Card */}
@@ -82,7 +85,7 @@ export default function EditLeaveBalanceModal({
         </Col>
 
         {/* Total Used Days */}
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('leave-balance/detail.edit.field.total_used_days')}>
           <RHFNumberInput
             name="total_used_days"
             label="Total Used Days"
@@ -93,7 +96,7 @@ export default function EditLeaveBalanceModal({
         </Col>
 
         {/* Carry Forward Balance */}
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('leave-balance/detail.edit.field.carry_forward_balance')}>
           <RHFNumberInput
             name="carry_forward_balance"
             label="Carry Forward Balance"

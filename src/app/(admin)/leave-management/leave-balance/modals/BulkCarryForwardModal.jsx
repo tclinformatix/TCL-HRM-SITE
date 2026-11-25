@@ -12,6 +12,7 @@ import {
 } from '@/core';
 import { leaveBalanceApi } from '../utils/leaveBalanceApi';
 import { bulkCarryForwardSchema } from '../config/form.config';
+import { guideAnchor } from '@/guidance/anchor';
 
 const currentYear = new Date().getFullYear();
 
@@ -20,6 +21,7 @@ export default function BulkCarryForwardModal({
   onHide,
   onSubmit,
   submitting = false,
+  guideId = 'leave-balance.carry',
 }) {
   const form = useForm({
     resolver: zodResolver(bulkCarryForwardSchema),
@@ -58,6 +60,7 @@ export default function BulkCarryForwardModal({
       submitting={submitting}
       submitLabel="Execute Carry Forward"
       submitVariant="warning"
+      guideId={guideId}
     >
       <Row className="g-3">
         <Col md={12}>
@@ -73,9 +76,10 @@ export default function BulkCarryForwardModal({
           name="company_id"
           utilsApi={leaveBalanceApi.getUtils}
           required
+          {...guideAnchor('leave-balance.carry.field.company')}
         />
 
-        <Col md={12}>
+        <Col md={12} {...guideAnchor('leave-balance.carry.field.year')}>
           <RHFDropdown
             name="year"
             type="year"

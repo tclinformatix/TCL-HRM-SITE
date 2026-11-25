@@ -16,6 +16,8 @@ export const LEAVE_POLICY_CONFIG = defineModuleConfig(
     recordLabel: (row) => row?.leave_type || `#${row?.id}`,
     apiBasePath: '/api/service_leave_management/leave-policies',
     hasDetailsPage: true,
+    guideId: 'leave-policy',
+    guideFilterAliases: { is_active: 'status' },
     filterKeys: ['is_active'],
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY, LIST_DELETE],

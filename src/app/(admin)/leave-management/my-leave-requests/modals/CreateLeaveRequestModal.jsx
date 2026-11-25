@@ -20,6 +20,7 @@ import { useLeaveRequestPreview } from '@/hooks/useLeaveRequestPreview';
 import { todayDhaka, inclusiveDayCount } from '@/utils/dhakaDate';
 import { myLeaveRequestApi } from '../utils/myLeaveRequestApi';
 import { myLeaveRequestSchema } from '../config/form.config';
+import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * Modern Create Leave Request Modal.
@@ -32,6 +33,7 @@ export default function CreateLeaveRequestModal({
   onSubmit,
   submitting = false,
   preselectedDate = '',
+  guideId = 'my-leave-requests.create',
 }) {
   const today = todayDhaka();
 
@@ -197,6 +199,7 @@ export default function CreateLeaveRequestModal({
         submitting={submitting}
         submitLabel="Submit Application"
         submitDisabled={isSubmitDisabled}
+        guideId={guideId}
       >
         <Row className="g-3">
           {/* Autonomous Company Field */}
@@ -208,7 +211,7 @@ export default function CreateLeaveRequestModal({
           />
 
           {/* Leave Policy Selection */}
-          <Col md={12}>
+          <Col md={12} {...guideAnchor('my-leave-requests.create.field.leave_policy')}>
             <RHFDropdown
               name="leave_policy"
               type="leave_policy"
@@ -226,7 +229,7 @@ export default function CreateLeaveRequestModal({
           </Col>
 
           {/* Date Range Selectors */}
-          <Col md={6}>
+          <Col md={6} {...guideAnchor('my-leave-requests.create.field.leave_start_date')}>
             <RHFDatePicker
               name="leave_start_date"
               label="Start Date"
@@ -234,7 +237,7 @@ export default function CreateLeaveRequestModal({
             />
           </Col>
 
-          <Col md={6}>
+          <Col md={6} {...guideAnchor('my-leave-requests.create.field.leave_end_date')}>
             <RHFDatePicker
               name="leave_end_date"
               label="End Date"
@@ -252,7 +255,7 @@ export default function CreateLeaveRequestModal({
                       {selectedPolicy.leave_type}
                     </span>
                     {calculatedDays > 0 && (
-                      <span className="badge bg-primary-subtle text-primary fs-12">
+                      <span className="badge bg-primary-subtle text-primary fs-12" {...guideAnchor('my-leave-requests.create.field.duration')}>
                         {calculatedDays} {calculatedDays === 1 ? 'day' : 'days'}
                       </span>
                     )}
@@ -280,7 +283,7 @@ export default function CreateLeaveRequestModal({
 
           {/* Balance Breakdown & Cross-Year Preview */}
           {watchedPolicy && (
-            <Col md={12}>
+            <Col md={12} {...guideAnchor('my-leave-requests.create.field.preview')}>
               {watchedStartDate && watchedEndDate && preview ? (
                 <LeaveRequestPreview
                   preview={preview}
@@ -308,7 +311,7 @@ export default function CreateLeaveRequestModal({
           )}
 
           {/* Statement / Reason */}
-          <Col md={12}>
+          <Col md={12} {...guideAnchor('my-leave-requests.create.field.leave_reason')}>
             <RHFTextarea
               name="leave_reason"
               label="Reason for Leave"
@@ -320,7 +323,7 @@ export default function CreateLeaveRequestModal({
 
           {/* Supporting Documents (conditional on policy) */}
           {selectedPolicy?.allow_document_upload && (
-            <Col md={12}>
+            <Col md={12} {...guideAnchor('my-leave-requests.create.field.documents')}>
               <div className="border rounded p-3">
                 <div className="d-flex align-items-center justify-content-between mb-2">
                   <label className="form-label fw-semibold mb-0 fs-13">

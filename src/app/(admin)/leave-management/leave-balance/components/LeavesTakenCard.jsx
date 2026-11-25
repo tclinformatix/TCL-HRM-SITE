@@ -4,6 +4,7 @@ import React from 'react';
 import { Card, CardBody, CardHeader, Table, Badge } from 'react-bootstrap';
 import { IconifyIcon } from '@/core';
 import { useLeavesTakenTableConfig } from '../hooks/useLeavesTakenTableConfig';
+import { guideAnchor } from '@/guidance/anchor';
 
 export default function LeavesTakenCard({ record }) {
   const leaveRequests = record?.leave_requests || [];
@@ -19,7 +20,7 @@ export default function LeavesTakenCard({ record }) {
   const pendingDays = sumDays('Pending');
 
   return (
-    <Card className="border mb-3">
+    <Card className="border mb-3" {...guideAnchor('leave-balance/detail.leaves_taken')}>
       <CardHeader className="py-2.5 d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom">
         <div className="d-flex align-items-center gap-2">
           <IconifyIcon icon="solar:calendar-mark-broken" className="text-primary fs-18" />

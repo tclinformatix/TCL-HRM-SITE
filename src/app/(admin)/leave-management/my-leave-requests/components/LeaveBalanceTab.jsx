@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Row, Col, Card, CardBody, CardHeader, Badge, ProgressBar, Spinner } from 'react-bootstrap';
+import { Row, Col, Card, CardBody, CardHeader, Badge, ProgressBar, Spinner, Form } from 'react-bootstrap';
 import { IconifyIcon, AppButton, showToast } from '@/core';
+import { guideAnchor } from '@/guidance/anchor';
 import { myLeaveRequestApi } from '../utils/myLeaveRequestApi';
 
 const getPolicyTheme = (policyName = '') => {
@@ -138,8 +139,15 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
         };
     }, [rows]);
 
+    const yearOptions = Array.from({ length: 6 }, (_, i) => String(currentYear + 1 - i));
+
+    const handleYearChange = (newYear) => {
+        setInternalYear(newYear);
+        propOnYearChange?.(newYear);
+    };
+
     return (
-        <div className="d-flex flex-column gap-3 mt-3 leave-animate-container">
+        <div className="d-flex flex-column gap-3 mt-3 leave-animate-container" {...guideAnchor('my-leave-requests.balance')}>
             <style dangerouslySetInnerHTML={{
                 __html: `
                 @keyframes leaveSlideUp {
@@ -219,6 +227,20 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                         </div>
 
                         <div className="d-flex align-items-center gap-2">
+                            <div {...guideAnchor('my-leave-requests.filters.year')}>
+                                <Form.Select
+                                    size="sm"
+                                    value={selectedYear}
+                                    onChange={(e) => handleYearChange(e.target.value)}
+                                    disabled={loading}
+                                    aria-label="Filter leave balance by year"
+                                    style={{ minWidth: '100px' }}
+                                >
+                                    {yearOptions.map((yr) => (
+                                        <option key={yr} value={yr}>{yr}</option>
+                                    ))}
+                                </Form.Select>
+                            </div>
                             <AppButton
                                 variant="outline-primary"
                                 size="sm"

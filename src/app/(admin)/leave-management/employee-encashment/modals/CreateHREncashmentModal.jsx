@@ -15,6 +15,7 @@ import {
 } from '@/core';
 import { createHREncashmentSchema } from '../config/form.config';
 import { hrEncashmentApi } from '../utils/hrEncashmentApi';
+import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * Modern Create Employee Encashment Request Modal (HR View).
@@ -26,6 +27,7 @@ export default function CreateHREncashmentModal({
   onHide,
   onSubmit,
   submitting = false,
+  guideId = 'hr-encashment.create',
 }) {
   const [encashable, setEncashable] = useState(null);
   const [encashableLoading, setEncashableLoading] = useState(false);
@@ -159,6 +161,7 @@ export default function CreateHREncashmentModal({
       submitting={submitting}
       submitLabel="Create Request"
       submitDisabled={isSubmitDisabled}
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Company Field (autonomously solved via RHFCompanyField) */}
@@ -169,7 +172,7 @@ export default function CreateHREncashmentModal({
         />
 
         {/* Employee Dropdown */}
-        <Col md={12}>
+        <Col md={12} {...guideAnchor('hr-encashment.create.field.employee')}>
           <RHFDropdown
             name="employee"
             type="employee"
@@ -202,7 +205,7 @@ export default function CreateHREncashmentModal({
 
         {/* Employee Policy Summary Card */}
         {encashable && !encashableLoading && !isIneligible && (
-          <Col xs={12}>
+          <Col xs={12} {...guideAnchor('hr-encashment.create.field.policy_summary')}>
             <div className="p-3 rounded-2 bg-light border">
               <div className="d-flex align-items-center gap-2 mb-2">
                 <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-18" />
@@ -241,7 +244,7 @@ export default function CreateHREncashmentModal({
         )}
 
         {/* Number of Days Requested */}
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('hr-encashment.create.field.number_of_days_requested')}>
           <RHFNumberInput
             name="number_of_days_requested"
             label="Days Requested"
@@ -254,7 +257,7 @@ export default function CreateHREncashmentModal({
         </Col>
 
         {/* Estimated Gross Payout */}
-        <Col md={6}>
+        <Col md={6} {...guideAnchor('hr-encashment.create.field.payout')}>
           <div className="form-group">
             <label className="form-label fs-12 fw-medium text-muted">
               Estimated Total Payout
@@ -269,7 +272,7 @@ export default function CreateHREncashmentModal({
         </Col>
 
         {/* Remarks / Justification */}
-        <Col xs={12}>
+        <Col xs={12} {...guideAnchor('hr-encashment.create.field.employee_comments')}>
           <RHFTextarea
             name="employee_comments"
             label="Comments / Notes"

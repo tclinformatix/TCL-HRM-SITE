@@ -31,9 +31,7 @@ export default function CompanyGroupManagementPage() {
       columns={columns}
       titleIcon="solar:buildings-3-broken"
       emptyText="No company groups found."
-      guideId="company-group.list"
-      tableProps={{ guideId: 'company-group.list' }}
-      beforeTable={<span guideId="company-group.filters" className="d-none" />}
+      guideId="company-group"
       CreateModal={CreateCompanyGroupModal}
     />
   );

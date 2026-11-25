@@ -21,6 +21,7 @@ export default function CreateEncashmentRequestModal({
   onSubmit,
   encashable: propEncashable = null,
   submitting = false,
+  guideId = 'employee-encashment.create',
 }) {
   const [fetchedEncashable, setFetchedEncashable] = useState(null);
 
@@ -109,6 +110,7 @@ export default function CreateEncashmentRequestModal({
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Submit Request"
+      guideId={guideId}
       submitDisabled={
         submitting ||
         isIneligible ||
