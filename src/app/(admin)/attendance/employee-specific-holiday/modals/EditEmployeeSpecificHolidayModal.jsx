@@ -1,99 +1,110 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect } from 'react'
-import { Row, Col, Form } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import { guideAnchor } from '@/guidance/anchor'
+import React, { useEffect } from 'react';
+import { Row, Col, Form } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { CrudModal, subAnchor } from '@/core';
+import {
+  WEEKDAY_CHOICES,
+  editEmployeeSpecificHolidaySchema,
+  buildEmployeeSpecificHolidayPayload,
+} from '../config/form.config';
 
-const EditEmployeeSpecificHolidayModal = ({
+const DEFAULT_VALUES = {
+  employee: '',
+  holiday_days: [],
+};
+
+/**
+ * Edit Employee Specific Holiday Modal (Mode B — Zod + React Hook Form + CrudModal)
+ */
+export default function EditEmployeeSpecificHolidayModal({
   show,
   onHide,
   onSubmit,
   record,
-  dayChoices = [],
   submitting = false,
-}) => {
-  const [formData, setFormData] = useState({
-    employee: '',
-    holiday_days: []
-  })
-  const [formErrors, setFormErrors] = useState({})
+  guideId = 'holiday.employee.edit',
+}) {
+  const form = useForm({
+    resolver: zodResolver(editEmployeeSpecificHolidaySchema),
+    defaultValues: DEFAULT_VALUES,
+  });
+
+  const {
+    watch,
+    setValue,
+    reset,
+    formState: { errors },
+  } = form;
+
+  const watchedDays = watch('holiday_days') || [];
 
   useEffect(() => {
     if (show && record) {
-      setFormData({
+      reset({
         employee: record.employee || '',
-        holiday_days: Array.isArray(record.holiday_days) ? record.holiday_days : []
-      })
-      setFormErrors({})
+        holiday_days: Array.isArray(record.holiday_days) ? record.holiday_days : [],
+      });
     }
-  }, [show, record])
+  }, [show, record, reset]);
 
-  const handleDayToggle = (day) => {
-    setFormData(prev => {
-      const currentDays = prev.holiday_days || []
-      const newDays = currentDays.includes(day)
-        ? currentDays.filter(d => d !== day)
-        : [...currentDays, day]
-      return { ...prev, holiday_days: newDays }
-    })
-    if (formErrors.holiday_days) {
-      setFormErrors(prev => ({ ...prev, holiday_days: '' }))
-    }
-  }
+  const handleToggleDay = (day) => {
+    const next = watchedDays.includes(day)
+      ? watchedDays.filter((d) => d !== day)
+      : [...watchedDays, day];
+    setValue('holiday_days', next, { shouldValidate: true });
+  };
 
-  const validateForm = () => {
-    const errors = {}
-    if (!formData.holiday_days || formData.holiday_days.length === 0) {
-      errors.holiday_days = 'At least one holiday day must be selected'
-    }
-    setFormErrors(errors)
-    return Object.keys(errors).length === 0
-  }
-
-  const handleSubmit = (e) => {
-    if (e?.preventDefault) e.preventDefault()
-    if (!validateForm()) return
-    onSubmit(formData)
-  }
+  const handleFormSubmit = (values) => {
+    onSubmit?.(buildEmployeeSpecificHolidayPayload(values), form);
+  };
 
   return (
-    <AppModal
-      guideId="holiday.employee.edit"
+    <CrudModal
       show={show}
       onHide={onHide}
       title="Edit Employee Specific Holiday"
       size="lg"
-      onSubmit={handleSubmit}
-      submitLabel="Update Holiday"
+      form={form}
+      onSubmit={handleFormSubmit}
       submitting={submitting}
+      submitLabel="Update Holiday"
+      guideId={guideId}
     >
       <Row className="g-3">
-        <Col md={12} {...guideAnchor('holiday.employee.edit.field.employee')}>
+        <Col md={12} {...subAnchor(guideId, 'field.employee')}>
           <Form.Group>
             <Form.Label>Employee</Form.Label>
             <Form.Control
               type="text"
-              value={record ? `${record.employee_details?.employee_name || ''} (ID: ${record.employee || ''})` : ''}
+              value={
+                record
+                  ? `${record.employee_details?.employee_name || ''} (ID: ${record.employee || ''})`
+                  : ''
+              }
               disabled
             />
           </Form.Group>
         </Col>
 
-        <Col md={12} {...guideAnchor('holiday.employee.edit.field.holiday_days')}>
+        <Col md={12} {...subAnchor(guideId, 'field.holiday_days')}>
           <Form.Group>
-            <Form.Label>Holiday Days <span className="text-danger">*</span></Form.Label>
-            {formErrors.holiday_days && (
-              <div className="text-danger mb-2 fs-12">{formErrors.holiday_days}</div>
+            <Form.Label>
+              Holiday Days <span className="text-danger">*</span>
+            </Form.Label>
+            {errors.holiday_days?.message && (
+              <div className="text-danger mb-2 fs-12">{errors.holiday_days.message}</div>
             )}
             <Row>
-              {dayChoices.map(day => (
+              {WEEKDAY_CHOICES.map((day) => (
                 <Col key={day.value} xs={6} md={3} className="mb-2">
                   <Form.Check
                     type="checkbox"
                     id={`edit-day-${day.value}`}
-                    checked={formData.holiday_days.includes(day.value)}
-                    onChange={() => handleDayToggle(day.value)}
+                    checked={watchedDays.includes(day.value)}
+                    onChange={() => handleToggleDay(day.value)}
                     label={day.label}
                   />
                 </Col>
@@ -102,8 +113,6 @@ const EditEmployeeSpecificHolidayModal = ({
           </Form.Group>
         </Col>
       </Row>
-    </AppModal>
-  )
+    </CrudModal>
+  );
 }
-
-export default EditEmployeeSpecificHolidayModal

@@ -1,297 +1,351 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect, useMemo } from 'react'
-import { Row, Col, Form } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import { employeeSpecificHolidayApi } from '../utils/employeeSpecificHolidayApi'
-import { guideAnchor } from '@/guidance/anchor'
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFDropdown,
+  IconifyIcon,
+  subAnchor,
+} from '@/core';
+import { employeeSpecificHolidayApi } from '../utils/employeeSpecificHolidayApi';
+import {
+  WEEKDAY_CHOICES,
+  bulkEmployeeSpecificHolidaySchema,
+  buildBulkEmployeeSpecificHolidayPayload,
+} from '../config/form.config';
+
+const DEFAULT_VALUES = {
+  company: '',
+  location_id: '',
+  department_id: '',
+  designation_id: '',
+  employees: [],
+  holiday_days: [],
+};
 
 const getEmployeeName = (emp) => {
-  if (!emp) return ''
+  if (!emp) return '';
   return [
     emp.employee_first_name,
     emp.employee_middle_name,
-    emp.employee_last_name
-  ].filter(Boolean).join(' ')
-}
+    emp.employee_last_name,
+  ]
+    .filter(Boolean)
+    .join(' ');
+};
 
-const BulkUpdateEmployeeSpecificHolidayModal = ({
+/**
+ * Bulk Update Employee Specific Holidays Modal (Mode B — Zod + RHF + CrudModal)
+ * Autonomous company/location/department/designation filtering without prop drilling.
+ */
+export default function BulkUpdateEmployeeSpecificHolidayModal({
   show,
   onHide,
   onSubmit,
-  companies = [],
-  dayChoices = [],
-  companyId = '',
   submitting = false,
-}) => {
-  const [selectedEmployees, setSelectedEmployees] = useState([])
-  const [selectedDays, setSelectedDays] = useState([])
-  const [employeeSearchTerm, setEmployeeSearchTerm] = useState('')
-  const [bulkCompanyFilter, setBulkCompanyFilter] = useState('')
-  const [bulkDepartmentFilter, setBulkDepartmentFilter] = useState('')
-  const [bulkDesignationFilter, setBulkDesignationFilter] = useState('')
-  const [bulkLocationFilter, setBulkLocationFilter] = useState('')
+  guideId = 'holiday.employee.bulk',
+}) {
+  const form = useForm({
+    resolver: zodResolver(bulkEmployeeSpecificHolidaySchema),
+    defaultValues: DEFAULT_VALUES,
+  });
 
-  // 1. Cascading Dropdown Schema for Modal
-  const dropdownFields = useMemo(() => ({
-    location_id: {
-      dependsOn: 'company',
-      apiKey: 'location',
-      queryParamKey: 'location_id',
-      responseKey: 'locations',
-      label: 'Location',
-      valueKey: 'id',
-      labelKey: 'name',
-    },
-    department_id: {
-      dependsOn: 'company',
-      optionalDependsOn: 'location_id',
-      apiKey: 'department',
-      queryParamKey: 'department_id',
-      responseKey: 'departments',
-      label: 'Department',
-      valueKey: 'id',
-      labelKey: 'name',
-    },
-    designation_id: {
-      dependsOn: 'company',
-      optionalDependsOn: ['location_id', 'department_id'],
-      apiKey: 'designation',
-      queryParamKey: 'designation_id',
-      responseKey: 'designations',
-      label: 'Designation',
-      valueKey: 'id',
-      labelKey: 'title',
-    },
-  }), [])
+  const { watch, setValue, reset } = form;
 
-  // 2. Local cascading dropdowns state management
-  const {
-    fields,
-    handleFilterChange,
-  } = useDependencyDropdowns(
-    employeeSpecificHolidayApi.getUtils,
-    {
-      company: { value: bulkCompanyFilter, queryParamKey: 'company_id' },
-      location_id: { ...dropdownFields.location_id, value: bulkLocationFilter },
-      department_id: { ...dropdownFields.department_id, value: bulkDepartmentFilter },
-      designation_id: { ...dropdownFields.designation_id, value: bulkDesignationFilter },
-    },
-    { syncUrl: false }
-  )
+  const watchedCompany = watch('company');
+  const watchedLocation = watch('location_id');
+  const watchedDepartment = watch('department_id');
+  const watchedDesignation = watch('designation_id');
+  const selectedEmployees = watch('employees') || [];
+  const selectedDays = watch('holiday_days') || [];
 
-  // Reset modal state on open
+  const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
+  const [employees, setEmployees] = useState([]);
+  const [loadingEmployees, setLoadingEmployees] = useState(false);
+  const [employeesPage, setEmployeesPage] = useState(1);
+  const [hasMoreEmployees, setHasMoreEmployees] = useState(false);
+  const [firstPageReady, setFirstPageReady] = useState(false);
+  const [loadingMoreEmployees, setLoadingMoreEmployees] = useState(false);
+  const querySessionRef = useRef(0);
+
+  // Reset modal state on open/close
   useEffect(() => {
+    querySessionRef.current += 1;
+    setFirstPageReady(false);
+    setLoadingEmployees(false);
+    setLoadingMoreEmployees(false);
+
     if (show) {
-      setSelectedEmployees([])
-      setSelectedDays([])
-      setEmployeeSearchTerm('')
-      setBulkCompanyFilter(companyId || '')
-      setBulkLocationFilter('')
-      setBulkDepartmentFilter('')
-      setBulkDesignationFilter('')
+      reset(DEFAULT_VALUES);
+      setEmployeeSearchTerm('');
+      setEmployees([]);
+      setEmployeesPage(1);
+      setHasMoreEmployees(false);
     }
-  }, [show, companyId])
+  }, [show, reset]);
 
-  // Clear selections when filters change
+  const deptDependencies = useMemo(
+    () => (watchedLocation ? { locationId: watchedLocation } : undefined),
+    [watchedLocation]
+  );
+
+  const desigDependencies = useMemo(() => {
+    const deps = {};
+    if (watchedLocation) deps.locationId = watchedLocation;
+    if (watchedDepartment) deps.departmentId = watchedDepartment;
+    return Object.keys(deps).length > 0 ? deps : undefined;
+  }, [watchedLocation, watchedDepartment]);
+
+  // Fetch filtered employees with debounce; invalidates any prior page-1 or pagination request
   useEffect(() => {
-    setBulkLocationFilter('')
-    setBulkDepartmentFilter('')
-    setBulkDesignationFilter('')
-  }, [bulkCompanyFilter])
+    const sessionId = ++querySessionRef.current;
+    setFirstPageReady(false);
+    setHasMoreEmployees(false);
+    setEmployeesPage(1);
+    setLoadingMoreEmployees(false);
 
-  useEffect(() => {
-    setBulkDepartmentFilter('')
-    setBulkDesignationFilter('')
-  }, [bulkLocationFilter])
-
-  useEffect(() => {
-    setBulkDesignationFilter('')
-  }, [bulkDepartmentFilter])
-
-  // Fetch employees list dynamically based on all selected filter states
-  const [employees, setEmployees] = useState([])
-  const [loadingEmployees, setLoadingEmployees] = useState(false)
-  const [employeesPage, setEmployeesPage] = useState(1)
-  const [hasMoreEmployees, setHasMoreEmployees] = useState(false)
-  const [loadingMoreEmployees, setLoadingMoreEmployees] = useState(false)
-
-  const fetchEmployees = async () => {
-    if (!bulkCompanyFilter) {
-      setEmployees([])
-      setHasMoreEmployees(false)
-      return
+    if (!show || !watchedCompany) {
+      setEmployees([]);
+      setLoadingEmployees(false);
+      return;
     }
-    setLoadingEmployees(true)
+
+    setLoadingEmployees(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await employeeSpecificHolidayApi.getUtils({
+          company_id: watchedCompany,
+          location_id: watchedLocation,
+          department_id: watchedDepartment,
+          designation_id: watchedDesignation,
+          employee: 'true',
+          employee_search: employeeSearchTerm,
+          employees_page: 1,
+        });
+        if (querySessionRef.current !== sessionId) return;
+        setEmployees(res?.employees?.results || []);
+        setEmployeesPage(1);
+        setHasMoreEmployees(Boolean(res?.employees?.next));
+        setFirstPageReady(true);
+      } catch (e) {
+        if (querySessionRef.current === sessionId) {
+          console.error('Failed to fetch employees list for bulk:', e);
+        }
+      } finally {
+        if (querySessionRef.current === sessionId) {
+          setLoadingEmployees(false);
+        }
+      }
+    }, 350);
+
+    return () => {
+      querySessionRef.current += 1;
+      clearTimeout(timer);
+    };
+  }, [
+    show,
+    watchedCompany,
+    watchedLocation,
+    watchedDepartment,
+    watchedDesignation,
+    employeeSearchTerm,
+  ]);
+
+  const loadMoreEmployees = useCallback(async () => {
+    if (!firstPageReady || loadingMoreEmployees || !hasMoreEmployees || !watchedCompany) return;
+    const sessionId = querySessionRef.current;
+    setLoadingMoreEmployees(true);
+    const nextPage = employeesPage + 1;
     try {
       const res = await employeeSpecificHolidayApi.getUtils({
-        company_id: bulkCompanyFilter,
-        location_id: bulkLocationFilter,
-        department_id: bulkDepartmentFilter,
-        designation_id: bulkDesignationFilter,
-        employee: 'true',
-        employee_search: employeeSearchTerm,
-        employees_page: 1,
-      })
-      setEmployees(res.employees?.results || [])
-      setEmployeesPage(1)
-      setHasMoreEmployees(Boolean(res.employees?.next))
-    } catch (e) {
-      console.error('Failed to fetch employees list for bulk:', e)
-    } finally {
-      setLoadingEmployees(false)
-    }
-  }
-
-  const loadMoreEmployees = async () => {
-    if (loadingMoreEmployees || !hasMoreEmployees) return
-    setLoadingMoreEmployees(true)
-    const nextPage = employeesPage + 1
-    try {
-      const res = await employeeSpecificHolidayApi.getUtils({
-        company_id: bulkCompanyFilter,
-        location_id: bulkLocationFilter,
-        department_id: bulkDepartmentFilter,
-        designation_id: bulkDesignationFilter,
+        company_id: watchedCompany,
+        location_id: watchedLocation,
+        department_id: watchedDepartment,
+        designation_id: watchedDesignation,
         employee: 'true',
         employee_search: employeeSearchTerm,
         employees_page: nextPage,
-      })
-      const newResults = res.employees?.results || []
-      setEmployees(prev => [...prev, ...newResults])
-      setEmployeesPage(nextPage)
-      setHasMoreEmployees(Boolean(res.employees?.next))
+      });
+      if (querySessionRef.current !== sessionId) return;
+      const newResults = res?.employees?.results || [];
+      setEmployees((prev) => [...prev, ...newResults]);
+      setEmployeesPage(nextPage);
+      setHasMoreEmployees(Boolean(res?.employees?.next));
     } catch (e) {
-      console.error('Failed to load more employees for bulk:', e)
+      if (querySessionRef.current === sessionId) {
+        console.error('Failed to load more employees for bulk:', e);
+      }
     } finally {
-      setLoadingMoreEmployees(false)
+      if (querySessionRef.current === sessionId) {
+        setLoadingMoreEmployees(false);
+      }
     }
-  }
+  }, [
+    firstPageReady,
+    loadingMoreEmployees,
+    hasMoreEmployees,
+    watchedCompany,
+    watchedLocation,
+    watchedDepartment,
+    watchedDesignation,
+    employeeSearchTerm,
+    employeesPage,
+  ]);
 
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      fetchEmployees()
-    }, 350)
-    return () => clearTimeout(handler)
-  }, [bulkCompanyFilter, bulkLocationFilter, bulkDepartmentFilter, bulkDesignationFilter, employeeSearchTerm])
+  const handleEmployeeToggle = useCallback(
+    (employeeId) => {
+      const idStr = String(employeeId);
+      const next = selectedEmployees.includes(idStr)
+        ? selectedEmployees.filter((id) => id !== idStr)
+        : [...selectedEmployees, idStr];
+      setValue('employees', next, { shouldValidate: true });
+    },
+    [selectedEmployees, setValue]
+  );
 
-  const handleEmployeeToggle = (employeeId) => {
-    setSelectedEmployees(prev => {
-      const idStr = String(employeeId)
-      if (prev.includes(idStr)) {
-        return prev.filter(id => id !== idStr)
+  const handleSelectAllEmployees = useCallback(
+    (ids, select) => {
+      const strIds = ids.map(String);
+      if (select) {
+        const next = Array.from(new Set([...selectedEmployees, ...strIds]));
+        setValue('employees', next, { shouldValidate: true });
       } else {
-        return [...prev, idStr]
+        const next = selectedEmployees.filter((id) => !strIds.includes(String(id)));
+        setValue('employees', next, { shouldValidate: true });
       }
-    })
-  }
+    },
+    [selectedEmployees, setValue]
+  );
 
-  const handleBulkDayToggle = (day) => {
-    setSelectedDays(prev =>
-      prev.includes(day)
-        ? prev.filter(d => d !== day)
-        : [...prev, day]
-    )
-  }
+  const handleBulkDayToggle = useCallback(
+    (day) => {
+      const next = selectedDays.includes(day)
+        ? selectedDays.filter((d) => d !== day)
+        : [...selectedDays, day];
+      setValue('holiday_days', next, { shouldValidate: true });
+    },
+    [selectedDays, setValue]
+  );
 
-  const handleSubmit = (e) => {
-    if (e?.preventDefault) e.preventDefault()
-    if (selectedEmployees.length === 0 || selectedDays.length === 0) return
-    const employeesData = selectedEmployees.map(empId => ({
-      employee: empId,
-      holiday_days: selectedDays
-    }))
-    onSubmit({ employees: employeesData })
-  }
+  const checkboxListItems = useMemo(
+    () =>
+      employees.map((emp) => {
+        const name = getEmployeeName(emp);
+        const dept = emp.employee_department__name || '';
+        const desig = emp.employee_designation__title || '';
+        return {
+          id: String(emp.employee_id),
+          name,
+          subtitle: [dept, desig].filter(Boolean).join(' | '),
+        };
+      }),
+    [employees]
+  );
 
-  // Format dynamic employees list for SearchableCheckboxList component
-  const checkboxListItems = useMemo(() => {
-    return employees.map((emp) => {
-      const name = getEmployeeName(emp)
-      const dept = emp.employee_department__name || ''
-      const desig = emp.employee_designation__title || ''
-      return {
-        id: String(emp.employee_id),
-        name: name,
-        subtitle: [dept, desig].filter(Boolean).join(' | '),
-      }
-    })
-  }, [employees])
+  const handleFormSubmit = (values) => {
+    onSubmit?.(buildBulkEmployeeSpecificHolidayPayload(values), form);
+  };
 
   return (
-    <AppModal
-      guideId="holiday.employee.bulk"
+    <CrudModal
       show={show}
       onHide={onHide}
       title="Bulk Update Employee Specific Holidays"
       size="lg"
-      onSubmit={handleSubmit}
-      submitLabel="Apply Bulk Update"
+      form={form}
+      onSubmit={handleFormSubmit}
       submitting={submitting}
+      submitLabel="Apply Bulk Update"
       submitDisabled={selectedEmployees.length === 0 || selectedDays.length === 0}
+      guideId={guideId}
     >
       <div className="d-flex flex-column gap-4">
         {/* Step 1: Filter Employees */}
-        <div className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm" {...guideAnchor('holiday.employee.bulk.field.filters')}>
+        <div
+          className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm"
+          {...subAnchor(guideId, 'field.filters')}
+        >
           <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
-            <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
+            <div
+              className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14"
+              style={{ width: '28px', height: '28px' }}
+            >
               1
             </div>
             <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Filter Employees</h6>
           </div>
 
           <Row className="g-3">
+            <RHFCompanyField
+              name="company"
+              utilsApi={employeeSpecificHolidayApi.getUtils}
+              col={6}
+              required={false}
+              autoHideIfSingle={false}
+              autoSelectSingle={true}
+              resetFieldsOnChange={['location_id', 'department_id', 'designation_id']}
+            />
+
             <Col md={6}>
-              <Form.Group>
-                <CompanyFilter
-                  options={companies}
-                  value={bulkCompanyFilter}
-                  onChange={(e) => setBulkCompanyFilter(e.target.value)}
-                  valueKey="id"
-                  labelKey={(c) => c.name || c.company_name}
-                />
-              </Form.Group>
+              <RHFDropdown
+                name="location_id"
+                type="location"
+                label="Location"
+                placeholder="All Locations"
+                utilsApi={employeeSpecificHolidayApi.getUtils}
+                companyId={watchedCompany}
+                disabled={!watchedCompany}
+                resetFieldsOnChange={['department_id', 'designation_id']}
+                isClearable
+              />
             </Col>
-            {fields.map((field) => (
-              <Col md={6} key={field.queryParamKey}>
-                <Form.Group>
-                  <Form.Label className="fs-12 text-muted fw-semibold mb-1.5">{field.label}</Form.Label>
-                  <UniversalSearchableDropdown
-                    options={field.options}
-                    value={field.value}
-                    onChange={(e) => {
-                      handleFilterChange(field.queryParamKey, e.target.value)
-                      if (field.queryParamKey === 'location_id') setBulkLocationFilter(e.target.value)
-                      if (field.queryParamKey === 'department_id') setBulkDepartmentFilter(e.target.value)
-                      if (field.queryParamKey === 'designation_id') setBulkDesignationFilter(e.target.value)
-                    }}
-                    placeholder={field.placeholder}
-                    disabled={field.disabled}
-                    valueKey="value"
-                    labelKey="label"
-                    icon={
-                      field.queryParamKey === 'location_id'
-                        ? 'solar:map-point-broken'
-                        : field.queryParamKey === 'department_id'
-                        ? 'solar:structure-broken'
-                        : 'solar:shield-user-broken'
-                    }
-                  />
-                </Form.Group>
-              </Col>
-            ))}
+
+            <Col md={6}>
+              <RHFDropdown
+                name="department_id"
+                type="department"
+                label="Department"
+                placeholder="All Departments"
+                utilsApi={employeeSpecificHolidayApi.getUtils}
+                companyId={watchedCompany}
+                dependencies={deptDependencies}
+                disabled={!watchedCompany}
+                resetFieldsOnChange={['designation_id']}
+                isClearable
+              />
+            </Col>
+
+            <Col md={6}>
+              <RHFDropdown
+                name="designation_id"
+                type="designation_id"
+                label="Designation"
+                placeholder="All Designations"
+                utilsApi={employeeSpecificHolidayApi.getUtils}
+                companyId={watchedCompany}
+                dependencies={desigDependencies}
+                disabled={!watchedCompany}
+                isClearable
+              />
+            </Col>
           </Row>
         </div>
 
         {/* Step 2: Select Employees */}
-        <div className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm" {...guideAnchor('holiday.employee.bulk.field.employees')}>
+        <div
+          className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm"
+          {...subAnchor(guideId, 'field.employees')}
+        >
           <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
-            <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
+            <div
+              className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14"
+              style={{ width: '28px', height: '28px' }}
+            >
               2
             </div>
             <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Select Employees</h6>
@@ -301,30 +355,15 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
             items={checkboxListItems}
             selectedIds={selectedEmployees}
             onToggle={handleEmployeeToggle}
-            onSelectAll={(ids, select) => {
-              if (select) {
-                setSelectedEmployees(prev => {
-                  const next = [...prev]
-                  ids.forEach(id => {
-                    const idStr = String(id)
-                    if (!next.includes(idStr)) next.push(idStr)
-                  })
-                  return next
-                })
-              } else {
-                setSelectedEmployees(prev => prev.filter(id => !ids.includes(String(id))))
-              }
-            }}
-            onSearchChange={(search) => {
-              setEmployeeSearchTerm(search)
-            }}
+            onSelectAll={handleSelectAllEmployees}
+            onSearchChange={setEmployeeSearchTerm}
             placeholder="Search employees in list..."
             maxHeight="250px"
             disabled={loadingEmployees}
             showIdBadge={true}
-            emptyText={loadingEmployees ? "Loading employees..." : "No matching employees"}
+            emptyText={loadingEmployees ? 'Loading employees...' : 'No matching employees'}
             gridMinWidth="260px"
-            hasMore={hasMoreEmployees}
+            hasMore={firstPageReady && hasMoreEmployees}
             onLoadMore={loadMoreEmployees}
             loadMoreLoading={loadingMoreEmployees}
             dropdown={true}
@@ -332,23 +371,31 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
         </div>
 
         {/* Step 3: Define Holiday Days */}
-        <div className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm" {...guideAnchor('holiday.employee.bulk.field.holiday_days')}>
+        <div
+          className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm"
+          {...subAnchor(guideId, 'field.holiday_days')}
+        >
           <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
-            <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
+            <div
+              className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14"
+              style={{ width: '28px', height: '28px' }}
+            >
               3
             </div>
             <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Define Holiday Days</h6>
           </div>
 
           <Row className="g-2">
-            {dayChoices.map(day => {
-              const isChecked = selectedDays.includes(day.value)
+            {WEEKDAY_CHOICES.map((day) => {
+              const isChecked = selectedDays.includes(day.value);
               return (
                 <Col key={day.value} xs={6} sm={4} md={3}>
                   <div
                     onClick={() => handleBulkDayToggle(day.value)}
                     className={`d-flex align-items-center justify-content-between rounded-3 border list-item-interactive h-100 ${
-                      isChecked ? 'border-primary bg-primary bg-opacity-10 text-primary fw-semibold' : 'border-light-subtle bg-white text-dark'
+                      isChecked
+                        ? 'border-primary bg-primary bg-opacity-10 text-primary fw-semibold'
+                        : 'border-light-subtle bg-white text-dark'
                     }`}
                     style={{
                       cursor: 'pointer',
@@ -358,19 +405,27 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
                   >
                     <span className="fs-12">{day.label}</span>
                     {isChecked ? (
-                      <IconifyIcon icon="solar:check-circle-bold" className="text-primary fs-16 animate-scale-in" />
+                      <IconifyIcon
+                        icon="solar:check-circle-bold"
+                        className="text-primary fs-16 animate-scale-in"
+                      />
                     ) : (
-                      <div className="checkbox-outline-custom bg-light-subtle" style={{ border: '2px solid var(--bs-border-color)', width: '16px', height: '16px' }} />
+                      <div
+                        className="checkbox-outline-custom bg-light-subtle"
+                        style={{
+                          border: '2px solid var(--bs-border-color)',
+                          width: '16px',
+                          height: '16px',
+                        }}
+                      />
                     )}
                   </div>
                 </Col>
-              )
+              );
             })}
           </Row>
         </div>
       </div>
-    </AppModal>
-  )
+    </CrudModal>
+  );
 }
-
-export default BulkUpdateEmployeeSpecificHolidayModal

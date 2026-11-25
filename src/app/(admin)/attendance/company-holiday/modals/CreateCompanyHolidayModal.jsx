@@ -1,367 +1,237 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect } from 'react'
-import { Row, Col, Form } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import { guideAnchor } from '@/guidance/anchor'
+import React, { useEffect } from 'react';
+import { Row, Col, Form } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFDropdown,
+  RHFTextInput,
+  RHFDatePicker,
+  RHFTextarea,
+  subAnchor,
+} from '@/core';
+import { companyHolidayApi } from '../utils/companyHolidayApi';
+import {
+  DAYS_OF_WEEK,
+  createCompanyHolidaySchema,
+  buildCompanyHolidayCreatePayload,
+} from '../config/form.config';
 
-const DAYS_OF_WEEK = [
-  { value: 'monday', label: 'Monday' },
-  { value: 'tuesday', label: 'Tuesday' },
-  { value: 'wednesday', label: 'Wednesday' },
-  { value: 'thursday', label: 'Thursday' },
-  { value: 'friday', label: 'Friday' },
-  { value: 'saturday', label: 'Saturday' },
-  { value: 'sunday', label: 'Sunday' }
-]
+const DEFAULT_VALUES = {
+  company: '',
+  location: '',
+  name: '',
+  date: '',
+  end_date: '',
+  description: '',
+  is_recurring_weekly: false,
+  is_recurring_monthly: false,
+  is_recurring_yearly: false,
+  recurring_weekly: 0,
+  recurring_monthly: 0,
+  recurring_yearly: 0,
+  non_working_days: '',
+};
 
-const CreateCompanyHolidayModal = ({
+/**
+ * Create Company Holiday Modal (Mode B — Zod + React Hook Form + CrudModal)
+ */
+export default function CreateCompanyHolidayModal({
   show,
   onHide,
   onSubmit,
-  companies = [],
-  preselectedCompany = '',
-  locations = [],
   submitting = false,
-}) => {
-  const [formData, setFormData] = useState({
-    company: '',
-    location: '',
-    name: '',
-    date: '',
-    end_date: '',
-    description: '',
-    is_recurring_weekly: false,
-    is_recurring_monthly: false,
-    is_recurring_yearly: false,
-    recurring_weekly: 0,
-    recurring_monthly: 0,
-    recurring_yearly: 0,
-    non_working_days: ''
-  })
-  const [formErrors, setFormErrors] = useState({})
+  guideId = 'holiday.company.create',
+}) {
+  const form = useForm({
+    resolver: zodResolver(createCompanyHolidaySchema),
+    defaultValues: DEFAULT_VALUES,
+  });
+
+  const {
+    watch,
+    setValue,
+    reset,
+    formState: { errors },
+  } = form;
+
+  const watchedCompany = watch('company');
+  const watchedWeekly = watch('is_recurring_weekly');
+  const watchedMonthly = watch('is_recurring_monthly');
+  const watchedYearly = watch('is_recurring_yearly');
+  const watchedNonWorkingDays = watch('non_working_days');
+  const watchedDate = watch('date');
 
   useEffect(() => {
     if (show) {
-      setFormData({
-        company: preselectedCompany || '',
-        location: '',
-        name: '',
-        date: '',
-        end_date: '',
-        description: '',
-        is_recurring_weekly: false,
-        is_recurring_monthly: false,
-        is_recurring_yearly: false,
-        recurring_weekly: 0,
-        recurring_monthly: 0,
-        recurring_yearly: 0,
-        non_working_days: ''
-      })
-      setFormErrors({})
+      reset(DEFAULT_VALUES);
     }
-  }, [show, preselectedCompany])
+  }, [show, reset]);
 
-  const handleInputChange = (e) => {
-    const { name, value, type, checked } = e.target
-
-    if (type === 'checkbox') {
-      setFormData(prev => {
-        const newData = { ...prev, [name]: checked }
-
-        if (checked && name.startsWith('is_recurring_')) {
-          if (name === 'is_recurring_weekly') {
-            newData.is_recurring_monthly = false
-            newData.is_recurring_yearly = false
-          } else if (name === 'is_recurring_monthly') {
-            newData.is_recurring_weekly = false
-            newData.is_recurring_yearly = false
-          } else if (name === 'is_recurring_yearly') {
-            newData.is_recurring_weekly = false
-            newData.is_recurring_monthly = false
-          }
-        }
-        return newData
-      })
-    } else {
-      setFormData(prev => ({
-        ...prev,
-        [name]: value
-      }))
+  const handleRecurringChange = (field, checked) => {
+    setValue(field, checked, { shouldValidate: true });
+    if (checked) {
+      if (field !== 'is_recurring_weekly') setValue('is_recurring_weekly', false);
+      if (field !== 'is_recurring_monthly') setValue('is_recurring_monthly', false);
+      if (field !== 'is_recurring_yearly') setValue('is_recurring_yearly', false);
     }
+  };
 
-    if (formErrors[name]) {
-      setFormErrors(prev => ({ ...prev, [name]: '' }))
-    }
-  }
+  const handleToggleDay = (day) => {
+    const current = watchedNonWorkingDays
+      ? watchedNonWorkingDays.split(',').filter(Boolean)
+      : [];
+    const next = current.includes(day)
+      ? current.filter((d) => d !== day)
+      : [...current, day];
+    setValue('non_working_days', next.join(','), { shouldValidate: true });
+  };
 
-  const handleNonWorkingDaysChange = (day) => {
-    const currentDays = formData.non_working_days ? formData.non_working_days.split(',') : []
-    const dayIndex = currentDays.indexOf(day)
-
-    let newDays
-    if (dayIndex > -1) {
-      newDays = currentDays.filter(d => d !== day)
-    } else {
-      newDays = [...currentDays, day]
-    }
-
-    setFormData(prev => ({
-      ...prev,
-      non_working_days: newDays.join(',')
-    }))
-
-    if (formErrors.non_working_days) {
-      setFormErrors(prev => ({ ...prev, non_working_days: '' }))
-    }
-  }
-
-  const validateForm = () => {
-    const errors = {}
-
-    if (!formData.company) {
-      errors.company = 'Company is required'
-    }
-    if (!formData.name.trim()) {
-      errors.name = 'Holiday name is required'
-    } else if (formData.name.length > 150) {
-      errors.name = 'Holiday name cannot exceed 150 characters'
-    }
-
-    if (formData.description && formData.description.length > 500) {
-      errors.description = 'Description cannot exceed 500 characters'
-    }
-
-    const recurringTypes = [
-      formData.is_recurring_weekly,
-      formData.is_recurring_monthly,
-      formData.is_recurring_yearly
-    ]
-    const selectedRecurringTypes = recurringTypes.filter(Boolean).length
-
-    if (selectedRecurringTypes > 1) {
-      errors.recurring = 'Only one recurring type can be selected'
-    }
-
-    if (formData.is_recurring_weekly) {
-      if (!formData.non_working_days) {
-        errors.non_working_days = 'Non-working days are required for weekly recurring holidays'
-      }
-    } else {
-      if (!formData.date) {
-        errors.date = 'Date is required'
-      }
-      if (!formData.end_date) {
-        errors.end_date = 'End Date is required'
-      }
-    }
-
-    if (formData.date && formData.end_date && new Date(formData.end_date) < new Date(formData.date)) {
-      errors.end_date = 'End date must be after start date'
-    }
-
-    setFormErrors(errors)
-    return Object.keys(errors).length === 0
-  }
-
-  const handleSubmit = (e) => {
-    if (e?.preventDefault) e.preventDefault()
-    if (!validateForm()) return
-    const locId = formData.location ? Number(formData.location) : null
-    onSubmit({
-      ...formData,
-      company: Number(formData.company),
-      location: locId && !isNaN(locId) ? locId : null
-    })
-  }
+  const handleFormSubmit = (values) => {
+    onSubmit?.(buildCompanyHolidayCreatePayload(values), form);
+  };
 
   return (
-    <AppModal
-      guideId="holiday.company.create"
+    <CrudModal
       show={show}
       onHide={onHide}
       title="Add New Company Holiday"
       size="lg"
-      onSubmit={handleSubmit}
-      submitLabel="Create Holiday"
+      form={form}
+      onSubmit={handleFormSubmit}
       submitting={submitting}
+      submitLabel="Create Holiday"
+      guideId={guideId}
     >
       <Row className="g-3">
-        <Col md={6} {...guideAnchor('holiday.company.create.field.company')}>
-          <Form.Group>
-            <CompanyFilter
-              options={companies}
-              value={formData.company}
-              onChange={handleInputChange}
-              name="company"
-              disabled
-              valueKey="id"
-              labelKey={(c) => c.name || c.company_name}
-              required
-            />
-          </Form.Group>
-        </Col>
-        <Col md={6} {...guideAnchor('holiday.company.create.field.location')}>
-          <Form.Group>
-            <Form.Label>Location</Form.Label>
-            <UniversalSearchableDropdown
-              options={locations}
-              value={formData.location}
-              onChange={(e) => {
-                const val = e?.target ? e.target.value : e
-                setFormData(prev => ({ ...prev, location: val }))
-                if (formErrors.location) setFormErrors(prev => ({ ...prev, location: '' }))
-              }}
-              placeholder="All Locations"
-              valueKey="id"
-              labelKey="name"
-              disabled={!formData.company}
-              icon="solar:map-point-broken"
-            />
-          </Form.Group>
+        <RHFCompanyField
+          name="company"
+          utilsApi={companyHolidayApi.getUtils}
+          col={6}
+          autoHideIfSingle={true}
+          autoSelectSingle={true}
+          resetFieldsOnChange={['location']}
+          {...subAnchor(guideId, 'field.company')}
+        />
+
+        <Col md={6} {...subAnchor(guideId, 'field.location')}>
+          <RHFDropdown
+            name="location"
+            type="location"
+            label="Location"
+            placeholder="All Locations"
+            utilsApi={companyHolidayApi.getUtils}
+            companyId={watchedCompany}
+            disabled={!watchedCompany}
+            isClearable
+          />
         </Col>
 
-        <Col md={12} {...guideAnchor('holiday.company.create.field.name')}>
-          <Form.Group>
-            <Form.Label>Holiday Name <span className="text-danger">*</span></Form.Label>
-            <Form.Control
-              type="text"
-              name="name"
-              value={formData.name}
-              onChange={handleInputChange}
-              placeholder="Enter holiday name"
-              isInvalid={!!formErrors.name}
-              maxLength={150}
-            />
-            <Form.Control.Feedback type="invalid">
-              {formErrors.name}
-            </Form.Control.Feedback>
-          </Form.Group>
+        <Col md={12} {...subAnchor(guideId, 'field.name')}>
+          <RHFTextInput
+            name="name"
+            label="Holiday Name"
+            placeholder="Enter holiday name"
+            required
+            maxLength={150}
+          />
         </Col>
 
-        <Col md={12} {...guideAnchor('holiday.company.create.field.type')}>
+        <Col md={12} {...subAnchor(guideId, 'field.type')}>
           <Form.Label className="d-block mb-2">Holiday Type</Form.Label>
           <div className="d-flex align-items-center gap-4 flex-wrap">
             <Form.Check
               type="checkbox"
-              id="is_recurring_weekly"
-              name="is_recurring_weekly"
+              id="create-is_recurring_weekly"
               label="Weekly"
-              checked={formData.is_recurring_weekly}
-              onChange={handleInputChange}
+              checked={Boolean(watchedWeekly)}
+              onChange={(e) => handleRecurringChange('is_recurring_weekly', e.target.checked)}
             />
             <Form.Check
               type="checkbox"
-              id="is_recurring_monthly"
-              name="is_recurring_monthly"
+              id="create-is_recurring_monthly"
               label="Monthly"
-              checked={formData.is_recurring_monthly}
-              onChange={handleInputChange}
+              checked={Boolean(watchedMonthly)}
+              onChange={(e) => handleRecurringChange('is_recurring_monthly', e.target.checked)}
             />
             <Form.Check
               type="checkbox"
-              id="is_recurring_yearly"
-              name="is_recurring_yearly"
+              id="create-is_recurring_yearly"
               label="Yearly"
-              checked={formData.is_recurring_yearly}
-              onChange={handleInputChange}
+              checked={Boolean(watchedYearly)}
+              onChange={(e) => handleRecurringChange('is_recurring_yearly', e.target.checked)}
             />
-            <span className="text-muted fs-13">
-              One-time (Default)
-            </span>
+            <span className="text-muted fs-13">One-time (Default)</span>
           </div>
-          {formErrors.recurring && (
-            <div className="text-danger mt-1 fs-12">{formErrors.recurring}</div>
+          {errors.is_recurring_weekly?.message && (
+            <div className="text-danger mt-1 fs-12">{errors.is_recurring_weekly.message}</div>
           )}
         </Col>
 
-        {formData.is_recurring_weekly ? (
-          <Col md={12} {...guideAnchor('holiday.company.create.field.non_working_days')}>
+        {watchedWeekly ? (
+          <Col md={12} {...subAnchor(guideId, 'field.non_working_days')}>
             <Form.Group>
-              <Form.Label className="d-block mb-2">Non-working Days <span className="text-danger">*</span></Form.Label>
+              <Form.Label className="d-block mb-2">
+                Non-working Days <span className="text-danger">*</span>
+              </Form.Label>
               <div className="d-flex flex-wrap gap-2">
-                {['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'].map((day) => {
-                  const isSelected = (formData.non_working_days || '').split(',').includes(day)
+                {DAYS_OF_WEEK.map((day) => {
+                  const isSelected = (watchedNonWorkingDays || '')
+                    .split(',')
+                    .includes(day.value);
                   return (
                     <button
-                      key={day}
+                      key={day.value}
                       type="button"
-                      onClick={() => handleNonWorkingDaysChange(day)}
+                      aria-pressed={isSelected}
+                      onClick={() => handleToggleDay(day.value)}
                       className={`btn btn-sm rounded-pill px-3 py-1 transition-all ${
-                        isSelected
-                          ? 'btn-primary shadow-sm'
-                          : 'btn-outline-secondary'
+                        isSelected ? 'btn-primary shadow-sm' : 'btn-outline-secondary'
                       }`}
                     >
-                      {day.charAt(0).toUpperCase() + day.slice(1)}
+                      {day.label}
                     </button>
-                  )
+                  );
                 })}
               </div>
-              {formErrors.non_working_days && (
-                <div className="text-danger mt-2 fs-12">{formErrors.non_working_days}</div>
+              {errors.non_working_days?.message && (
+                <div className="text-danger mt-2 fs-12">{errors.non_working_days.message}</div>
               )}
             </Form.Group>
           </Col>
         ) : (
           <>
-            <Col md={6} {...guideAnchor('holiday.company.create.field.date')}>
-              <Form.Group>
-                <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
-                <UniversalDatePicker
-                  type="date"
-                  name="date"
-                  value={formData.date}
-                  onChange={handleInputChange}
-                  isInvalid={!!formErrors.date}
-                />
-                <Form.Control.Feedback type="invalid">
-                  {formErrors.date}
-                </Form.Control.Feedback>
-              </Form.Group>
+            <Col md={6} {...subAnchor(guideId, 'field.date')}>
+              <RHFDatePicker
+                name="date"
+                label="Start Date"
+                required
+              />
             </Col>
-            <Col md={6} {...guideAnchor('holiday.company.create.field.end_date')}>
-              <Form.Group>
-                <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
-                <UniversalDatePicker
-                  type="date"
-                  name="end_date"
-                  value={formData.end_date}
-                  onChange={handleInputChange}
-                  isInvalid={!!formErrors.end_date}
-                />
-                <Form.Control.Feedback type="invalid">
-                  {formErrors.end_date}
-                </Form.Control.Feedback>
-              </Form.Group>
+            <Col md={6} {...subAnchor(guideId, 'field.end_date')}>
+              <RHFDatePicker
+                name="end_date"
+                label="End Date"
+                min={watchedDate || undefined}
+                required
+              />
             </Col>
           </>
         )}
 
-        <Col md={12} {...guideAnchor('holiday.company.create.field.description')}>
-          <Form.Group>
-            <Form.Label>Description</Form.Label>
-            <Form.Control
-              as="textarea"
-              rows={3}
-              name="description"
-              value={formData.description}
-              onChange={handleInputChange}
-              placeholder="Enter holiday description"
-              isInvalid={!!formErrors.description}
-              maxLength={500}
-            />
-            <Form.Control.Feedback type="invalid">
-              {formErrors.description}
-            </Form.Control.Feedback>
-          </Form.Group>
+        <Col md={12} {...subAnchor(guideId, 'field.description')}>
+          <RHFTextarea
+            name="description"
+            label="Description"
+            placeholder="Enter holiday description"
+            rows={3}
+            maxLength={500}
+          />
         </Col>
       </Row>
-    </AppModal>
-  )
+    </CrudModal>
+  );
 }
-
-export default CreateCompanyHolidayModal

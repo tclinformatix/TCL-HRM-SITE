@@ -1,351 +1,156 @@
-'use client'
+'use client';
 
-import { useEffect, useState, useMemo, useCallback } from 'react'
-import { Col, Row } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import useFetchList from '@/hooks/useFetchList'
-import useCompanyFilter from '@/hooks/useCompanyFilter'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
-import SmartTableSection from '@/components/table/SmartTableSection'
+import React, { useState, useCallback } from 'react';
+import {
+  useCrudList,
+  useModal,
+  CrudListPage,
+  AppButton,
+  showToast,
+  applyServerErrors,
+  guideAnchor,
+} from '@/core';
+import { EMPLOYEE_SPECIFIC_HOLIDAY_CONFIG } from './config/module.config';
+import { employeeSpecificHolidayApi } from './utils/employeeSpecificHolidayApi';
+import { useEmployeeSpecificHolidayTableConfig } from './hooks/useEmployeeSpecificHolidayTableConfig';
+import CreateEmployeeSpecificHolidayModal from './modals/CreateEmployeeSpecificHolidayModal';
+import EditEmployeeSpecificHolidayModal from './modals/EditEmployeeSpecificHolidayModal';
+import ViewEmployeeSpecificHolidayModal from './modals/ViewEmployeeSpecificHolidayModal';
+import BulkUpdateEmployeeSpecificHolidayModal from './modals/BulkUpdateEmployeeSpecificHolidayModal';
 
-import { employeeSpecificHolidayApi } from './utils/employeeSpecificHolidayApi'
-import { useEmployeeSpecificHolidayTableConfig } from './hooks/useEmployeeSpecificHolidayTableConfig'
-import EmployeeSpecificHolidayFilters from './components/EmployeeSpecificHolidayFilters'
+/**
+ * Employee Specific Holiday Tab Container (Archetype A embedded inside Holiday Hub).
+ * Uses More Actions drawer (alwaysDrawer) for Audit History, Bulk Update, and Add Holiday.
+ */
+export function EmployeeSpecificHolidayTab({ isTab = true }) {
+  const crud = useCrudList(EMPLOYEE_SPECIFIC_HOLIDAY_CONFIG, employeeSpecificHolidayApi);
+  const { columns } = useEmployeeSpecificHolidayTableConfig();
 
-import CreateEmployeeSpecificHolidayModal from './modals/CreateEmployeeSpecificHolidayModal'
-import EditEmployeeSpecificHolidayModal from './modals/EditEmployeeSpecificHolidayModal'
-import ViewEmployeeSpecificHolidayModal from './modals/ViewEmployeeSpecificHolidayModal'
-import BulkUpdateEmployeeSpecificHolidayModal from './modals/BulkUpdateEmployeeSpecificHolidayModal'
+  const createModal = useModal();
+  const viewModal = useModal();
+  const bulkModal = useModal();
 
-export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
-  const searchParams = useSearchParams()
-  const [submitting, setSubmitting] = useState(false)
-  const [dayChoices, setDayChoices] = useState([])
+  const [selectedRecord, setSelectedRecord] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  // 1. Permission checks
-  const { loading: permissionsLoading, can } = useModulePermissions('employee-specific-holiday', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
-  ])
+  const handleOpenView = useCallback(
+    (record) => {
+      setSelectedRecord(record);
+      viewModal.show();
+    },
+    [viewModal]
+  );
 
-  // 2. Global Company Filter
-  const {
-    companies,
-    companyId: company,
-    loading: initLoading,
-    handleCompanyChange,
-  } = useCompanyFilter(
-    async () => {
+  const handleCreateSubmit = useCallback(
+    async (payload, formArg) => {
+      setSubmitting(true);
       try {
-        const data = await employeeSpecificHolidayApi.getUtils({ static: 'true' })
-        if (data.day_choices) {
-          const list = Object.entries(data.day_choices).map(([k, v]) => ({
-            value: k,
-            label: v
-          }))
-          setDayChoices(list)
-        }
-        return data.companies || []
+        await employeeSpecificHolidayApi.create(payload);
+        showToast('Employee specific holiday created successfully.', 'success');
+        createModal.hide();
+        crud.refetch();
       } catch (err) {
-        console.error('Error fetching company utils:', err)
+        const mapped =
+          formArg && typeof formArg.setError === 'function'
+            ? applyServerErrors(err, formArg.setError)
+            : false;
+        if (!mapped) {
+          showToast(err?.message || 'Error creating employee specific holiday.', 'danger');
+        }
+      } finally {
+        setSubmitting(false);
       }
-      return []
-    }
-  )
-
-  // 3. Cascading Dropdown Schema
-  const dropdownFields = useMemo(() => ({
-    location_id: {
-      dependsOn: 'company',
-      apiKey: 'location',
-      queryParamKey: 'location_id',
-      responseKey: 'locations',
-      label: 'Location',
-      valueKey: 'id',
-      labelKey: 'name',
     },
-    department_id: {
-      dependsOn: 'company',
-      optionalDependsOn: 'location_id',
-      apiKey: 'department',
-      queryParamKey: 'department_id',
-      responseKey: 'departments',
-      label: 'Department',
-      valueKey: 'id',
-      labelKey: 'name',
+    [createModal, crud]
+  );
+
+  const handleBulkSubmit = useCallback(
+    async (payload) => {
+      setSubmitting(true);
+      try {
+        const res = await employeeSpecificHolidayApi.bulkUpdate(payload);
+        const successCount = res?.successful || 0;
+        const failedCount = res?.failed || 0;
+        showToast(
+          `Bulk update completed: ${successCount} successful, ${failedCount} failed`,
+          failedCount === 0 ? 'success' : 'warning'
+        );
+        bulkModal.hide();
+        crud.refetch();
+      } catch (err) {
+        showToast(err?.message || 'Error performing bulk update.', 'danger');
+      } finally {
+        setSubmitting(false);
+      }
     },
-    designation_id: {
-      dependsOn: 'company',
-      optionalDependsOn: ['location_id', 'department_id'],
-      apiKey: 'designation',
-      queryParamKey: 'designation_id',
-      responseKey: 'designations',
-      label: 'Designation',
-      valueKey: 'id',
-      labelKey: 'title',
-    },
-    employee_id: {
-      dependsOn: 'company',
-      optionalDependsOn: ['location_id', 'department_id'],
-      apiKey: 'employee',
-      queryParamKey: 'employee_id',
-      responseKey: 'employees',
-      searchParam: 'employee_search',
-      label: 'Employee',
-      valueKey: 'employee_id',
-      labelKey: (emp) => {
-        if (!emp) return ''
-        const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ')
-        return `${name} (ID: ${emp.employee_id})`
-      },
-    },
-  }), [])
+    [bulkModal, crud]
+  );
 
-  // 4. Cascading Dropdowns & URL sync
-  const {
-    appliedFilters,
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    searchText,
-    setSearchText,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useDependencyDropdowns(
-    employeeSpecificHolidayApi.getUtils,
-    {
-      company: { value: company, queryParamKey: 'company_id' },
-      location_id: dropdownFields.location_id,
-      department_id: dropdownFields.department_id,
-      designation_id: dropdownFields.designation_id,
-      employee_id: dropdownFields.employee_id,
-    },
-    { defaultPageSize: 20 }
-  )
-
-  // 5. Fetch list hook
-  const {
-    dataList: holidays,
-    pagination,
-    loading: tableLoading,
-    apiError,
-    setApiError,
-    fetchList: fetchHolidays,
-  } = useFetchList(employeeSpecificHolidayApi.list, {
-    errorMessage: 'Failed to fetch employee specific holidays.',
-    companyId: company,
-    page: pageNo,
-    pageSize: pageSize,
-    filters: activeFilters,
-    passAsObject: true,
-    autoFetch: !initLoading,
-  })
-
-  // 6. Record Actions (delete, history)
-  const recordActions = useRecordActions({
-    modelName: 'Employee Specific Holiday',
-    selectedCompany: company,
-    deleteApiFn: employeeSpecificHolidayApi.delete,
-    historyApiFn: employeeSpecificHolidayApi.getHistory,
-    modelHistoryApiFn: employeeSpecificHolidayApi.getModelHistory,
-    recordLabel: (row) => row?.employee_details?.employee_name || `#${row?.id}`,
-    onDeleteSuccess: () => {
-      fetchHolidays()
-    },
-  })
-
-
-
-  // Modals state
-  const createModal = useModal()
-  const editModal = useModal()
-  const viewModal = useModal()
-  const bulkModal = useModal()
-
-  const [selectedHoliday, setSelectedHoliday] = useState(null)
-
-  const handleOpenCreate = () => {
-    createModal.show()
-  }
-
-  const handleOpenEdit = (record) => {
-    setSelectedHoliday(record)
-    editModal.show()
-  }
-
-  const handleOpenView = (record) => {
-    setSelectedHoliday(record)
-    viewModal.show()
-  }
-
-  const handleOpenBulk = () => {
-    bulkModal.show()
-  }
-
-  const handleCreate = async (data) => {
-    setSubmitting(true)
-    try {
-      await employeeSpecificHolidayApi.create(data)
-      createModal.hide()
-      handlePageChange(1)
-      fetchHolidays(company)
-      showToast('Employee specific holiday created successfully', 'success')
-    } catch (error) {
-      showToast(error.message || 'Error creating holiday', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  const handleUpdate = async (data) => {
-    setSubmitting(true)
-    try {
-      await employeeSpecificHolidayApi.update(selectedHoliday.id, data)
-      editModal.hide()
-      fetchHolidays(company)
-      showToast('Employee specific holiday updated successfully', 'success')
-    } catch (error) {
-      showToast(error.message || 'Error updating holiday', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  const handleBulkUpdate = async (data) => {
-    setSubmitting(true)
-    try {
-      const res = await employeeSpecificHolidayApi.bulkUpdate(data)
-      const successCount = res.successful || 0
-      const failedCount = res.failed || 0
-      showToast(
-        `Bulk update completed: ${successCount} successful, ${failedCount} failed`,
-        failedCount === 0 ? 'success' : 'warning'
-      )
-      bulkModal.hide()
-      fetchHolidays(company)
-    } catch (error) {
-      showToast('Error performing bulk update', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Table configuration
-  const { columns, actions, searchPlaceholder } = useEmployeeSpecificHolidayTableConfig({
-    onView: handleOpenView,
-    onEdit: handleOpenEdit,
-    onDelete: recordActions.deleteConfirmModal.show,
-    onHistory: recordActions.recordHistoryModal.show,
-  })
+  const drawerActions = (
+    <>
+      {crud.can?.update && Boolean(crud.company) && (
+        <AppButton
+          {...guideAnchor('holiday.employee.filters.bulk')}
+          variant="soft-primary"
+          size="sm"
+          icon="solar:users-group-two-rounded-broken"
+          onClick={bulkModal.show}
+        >
+          Bulk Update
+        </AppButton>
+      )}
+      {crud.can?.create && Boolean(crud.company) && (
+        <AppButton
+          {...guideAnchor('holiday.employee.filters.add')}
+          variant="primary"
+          size="sm"
+          icon="solar:add-circle-broken"
+          onClick={createModal.show}
+        >
+          Add Holiday
+        </AppButton>
+      )}
+    </>
+  );
 
   return (
-    <PageAccessGuard featureName="employee-specific-holiday" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Attendance"
-        title="Employee Specific Holiday"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
-        {!isTab && <PageTitle title="Employee Specific Holiday" />}
+    <CrudListPage
+      crud={crud}
+      columns={columns}
+      title={isTab ? false : undefined}
+      viewportLocked={!isTab}
+      isNavigation={false}
+      alwaysDrawer={true}
+      canCreate={false}
+      extraActions={drawerActions}
+      onView={handleOpenView}
+      onRowClick={handleOpenView}
+      EditModal={EditEmployeeSpecificHolidayModal}
+    >
+      <CreateEmployeeSpecificHolidayModal
+        show={createModal.open}
+        onHide={createModal.hide}
+        onSubmit={handleCreateSubmit}
+        submitting={submitting}
+      />
 
-        <Row>
-          <Col xl={12}>
-            <EmployeeSpecificHolidayFilters
-              companies={companies}
-              company={company}
-              onCompanyChange={handleCompanyChange}
-              fields={fields}
-              onFilterChange={handleFilterChange}
-              onResetFilters={handleClearFilters}
-              isResetDisabled={activeFilterCount === 0}
-              canCreate={can.create}
-              canUpdate={can.update}
-              onCreateClick={handleOpenCreate}
-              onBulkUpdateClick={handleOpenBulk}
-              canAuditViewModel={can.auditViewModel}
-              onOpenHistory={recordActions.modelHistoryModal.show}
-              activeFilterCount={activeFilterCount}
-              appliedFilters={appliedFilters}
-            />
+      <ViewEmployeeSpecificHolidayModal
+        show={viewModal.open}
+        onHide={() => {
+          viewModal.hide();
+          setSelectedRecord(null);
+        }}
+        record={selectedRecord}
+      />
 
-            <SmartTableSection
-              guideId="holiday.employee.list"
-              title="Employee Specific Holidays List"
-              columns={columns}
-              data={holidays}
-              actions={actions}
-              can={can}
-              company={company}
-              tableLoading={tableLoading}
-              pagination={pagination}
-              onPageChange={handlePageChange}
-              onPageSizeChange={handlePageSizeChange}
-              onRowClick={handleOpenView}
-              searchPlaceholder={searchPlaceholder}
-              searchValue={searchText}
-              onSearchChange={setSearchText}
-              showSerial={true}
-              striped={false}
-              bordered={true}
-            />
-          </Col>
-        </Row>
-
-        {/* Add Modal */}
-        <CreateEmployeeSpecificHolidayModal
-          show={createModal.open}
-          onHide={createModal.hide}
-          onSubmit={handleCreate}
-          companyId={company}
-          dayChoices={dayChoices}
-          submitting={submitting}
-        />
-
-        {/* Edit Modal */}
-        <EditEmployeeSpecificHolidayModal
-          show={editModal.open}
-          onHide={editModal.hide}
-          onSubmit={handleUpdate}
-          record={selectedHoliday}
-          dayChoices={dayChoices}
-          submitting={submitting}
-        />
-
-        {/* View Modal */}
-        <ViewEmployeeSpecificHolidayModal
-          show={viewModal.open}
-          onHide={viewModal.hide}
-          record={selectedHoliday}
-        />
-
-        {/* Bulk Update Modal */}
-        <BulkUpdateEmployeeSpecificHolidayModal
-          show={bulkModal.open}
-          onHide={bulkModal.hide}
-          onSubmit={handleBulkUpdate}
-          companies={companies}
-          dayChoices={dayChoices}
-          companyId={company}
-          submitting={submitting}
-        />
-
-        {/* Global Action Modals */}
-        <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
-    </PageAccessGuard>
-  )
+      <BulkUpdateEmployeeSpecificHolidayModal
+        show={bulkModal.open}
+        onHide={bulkModal.hide}
+        onSubmit={handleBulkSubmit}
+        submitting={submitting}
+      />
+    </CrudListPage>
+  );
 }
 
-export default EmployeeSpecificHolidayTab
+export default EmployeeSpecificHolidayTab;

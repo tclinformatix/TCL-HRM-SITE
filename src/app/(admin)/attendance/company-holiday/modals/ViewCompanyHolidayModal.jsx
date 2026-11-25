@@ -1,30 +1,33 @@
-'use client'
+'use client';
 
-import React from 'react'
-import { Row, Col, Spinner } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
+import React from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { AppModal, AppBadge, formatDate } from '@/core';
+import { resolveHolidayTypeMeta, formatWeekdayCsv } from '../config/form.config';
 
-const ViewCompanyHolidayModal = ({
+/**
+ * View Company Holiday Modal (read-only details inspection)
+ */
+export default function ViewCompanyHolidayModal({
   show,
   onHide,
   record,
   loading = false,
-}) => {
+}) {
+  const typeMeta = resolveHolidayTypeMeta(record);
+
   return (
     <AppModal
       show={show}
       onHide={onHide}
       title="Holiday Details"
       size="md"
+      loading={loading}
+      loadingMessage="Loading details..."
       showSubmit={false}
       cancelLabel="Close"
     >
-      {loading ? (
-        <div className="text-center py-4">
-          <Spinner animation="border" variant="primary" />
-          <span className="ms-2">Loading details...</span>
-        </div>
-      ) : record ? (
+      {record ? (
         <div className="fs-14">
           <Row className="mb-3">
             <Col xs={4} className="fw-semibold">Holiday Name:</Col>
@@ -33,12 +36,17 @@ const ViewCompanyHolidayModal = ({
 
           <Row className="mb-3">
             <Col xs={4} className="fw-semibold">Location:</Col>
-            <Col xs={8} className="text-muted">{record.location_info?.name || record.location?.name || 'All Locations'}</Col>
+            <Col xs={8} className="text-muted">
+              {record.location_info?.name || record.location?.name || 'All Locations'}
+            </Col>
           </Row>
+
           <Row className="mb-3">
             <Col xs={4} className="fw-semibold">Holiday Type:</Col>
-            <Col xs={8} className="text-muted">
-              {record.is_recurring_weekly ? 'Weekly' : record.is_recurring_monthly ? 'Monthly' : record.is_recurring_yearly ? 'Yearly' : 'One-time'}
+            <Col xs={8}>
+              <AppBadge variant={typeMeta.variant} soft size="sm">
+                {typeMeta.label}
+              </AppBadge>
             </Col>
           </Row>
 
@@ -46,8 +54,8 @@ const ViewCompanyHolidayModal = ({
             <Row className="mb-3">
               <Col xs={4} className="fw-semibold">Date Range:</Col>
               <Col xs={8} className="text-muted font-monospace">
-                {new Date(record.date).toLocaleDateString('en-US', { day: '2-digit', month: 'long', year: 'numeric' })}
-                {record.end_date && ` to ${new Date(record.end_date).toLocaleDateString('en-US', { day: '2-digit', month: 'long', year: 'numeric' })}`}
+                {formatDate(record.date)}
+                {record.end_date ? ` to ${formatDate(record.end_date)}` : ''}
               </Col>
             </Row>
           )}
@@ -56,7 +64,7 @@ const ViewCompanyHolidayModal = ({
             <Row className="mb-3">
               <Col xs={4} className="fw-semibold">Non-Working Days:</Col>
               <Col xs={8} className="text-muted">
-                {record.non_working_days.split(',').map(day => day.trim().charAt(0).toUpperCase() + day.trim().slice(1)).join(', ')}
+                {formatWeekdayCsv(record.non_working_days)}
               </Col>
             </Row>
           )}
@@ -68,7 +76,7 @@ const ViewCompanyHolidayModal = ({
             </Row>
           )}
 
-          <Row className="mb-3">
+          <Row className="mb-0">
             <Col xs={4} className="fw-semibold">Description:</Col>
             <Col xs={8} className="text-muted" style={{ whiteSpace: 'pre-wrap' }}>
               {record.description || 'No description provided'}
@@ -76,12 +84,8 @@ const ViewCompanyHolidayModal = ({
           </Row>
         </div>
       ) : (
-        <div className="text-center py-3 text-muted">
-          No record details loaded.
-        </div>
+        <div className="text-center py-3 text-muted">No record details loaded.</div>
       )}
     </AppModal>
-  )
+  );
 }
-
-export default ViewCompanyHolidayModal

@@ -366,6 +366,24 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Designation...',
   },
 
+  designation_id: {
+    apiKey: 'designation',
+    responseKey: 'designations',
+    queryParamKey: 'designation_id',
+    searchParam: 'designation_search',
+    pageParam: 'designations_page',
+    requiresCompany: true,
+    optionalDependencies: {
+      locationId: 'location_id',
+      departmentId: 'department_id',
+    },
+    valueKey: 'id',
+    labelKey: (d) => `${d.title || d.name}${d.designation_code ? ` (${d.designation_code})` : ''}`,
+    label: 'Designation',
+    placeholder: 'Select Designation...',
+    filterPlaceholder: 'All Designations',
+  },
+
   salary_structure: {
     apiKey: 'salary_structure',
     responseKey: 'salary_structure',
