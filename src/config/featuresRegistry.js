@@ -51,6 +51,7 @@ export const FEATURE_KEYS = {
   WORKSHIFTS: 'workshifts',
   ATTENDANCE_REGULARIZATION_REQUEST: 'attendance-regularization-request',
   ATTENDANCE_REGULARIZATION: 'attendance-regularization',
+  MANUAL_ATTENDANCE: 'manual-attendance',
   ATTENDANCE_REPORTS: 'attendance-reports',
 
   // ─── Employee Management Group (HRM) ────────────────────────────────────────
@@ -399,6 +400,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:clipboard-check-broken',
     keywords: ['employee regularization', 'regularization approval', 'attendance review', 'attendance correction'],
     actions: ['view', 'update', 'delete', 'submit', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.MANUAL_ATTENDANCE]: {
+    key: FEATURE_KEYS.MANUAL_ATTENDANCE,
+    label: 'Manual Attendance',
+    url: '/attendance/manual-attendance',
+    category: 'Attendance',
+    parentKey: 'attendance',
+    icon: 'solar:hand-stars-broken',
+    keywords: ['manual attendance', 'attendance entry', 'bulk attendance', 'missed punch', 'attendance'],
+    actions: ['view', 'create', 'update', 'audit-view', 'audit-view-model', 'bulk-upload'],
   },
   [FEATURE_KEYS.ATTENDANCE_REPORTS]: {
     key: FEATURE_KEYS.ATTENDANCE_REPORTS,

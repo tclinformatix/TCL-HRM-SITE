@@ -55,6 +55,12 @@ export default function CrudHeaderActions({
   onBulkSubmit = null,
   bulkCan = null,
   bulkDisabled = false,
+  bulkExtraItems = null,
+  bulkLabel,
+  bulkVariant,
+  bulkGuideId,
+  bulkUploadGuideId,
+  bulkInDrawer = false,
   selectedCount = 0,
   preActions = null,
   extraActions = null,
@@ -68,10 +74,34 @@ export default function CrudHeaderActions({
   const isResetDisabled = activeFilterCount === 0;
   const effectiveCreateLabel = createLabel || `Create ${config.modelName || 'Record'}`;
   const showExport = Boolean(canExport && onExport);
-  const showBulk = Boolean(canBulkUpload && onBulkUpload);
+  const hasBulkExtras = Array.isArray(bulkExtraItems) && bulkExtraItems.some((item) => item?.visible !== false);
+  const showBulk = Boolean((canBulkUpload && onBulkUpload) || hasBulkExtras);
 
-  // Secondary actions inside "More Actions" drawer (e.g. Model History, Export)
-  const hasSecondaryActions = Boolean(canAuditViewModel || showExport || secondaryActions || extraActions || children);
+  const bulkDropdownElement = showBulk ? (
+    <BulkActionsDropdown
+      can={bulkCan || exportCan || {}}
+      onUpload={canBulkUpload ? onBulkUpload : undefined}
+      onHistory={canBulkUpload ? onBulkHistory : undefined}
+      onSubmit={onBulkSubmit}
+      extraItems={bulkExtraItems}
+      label={bulkLabel}
+      variant={bulkVariant}
+      guideId={bulkGuideId}
+      uploadGuideId={bulkUploadGuideId}
+      disabled={bulkDisabled}
+      selectedCount={selectedCount}
+    />
+  ) : null;
+
+  // Secondary actions inside "More Actions" drawer (e.g. Model History, Export, optional drawer Bulk)
+  const hasSecondaryActions = Boolean(
+    canAuditViewModel ||
+    showExport ||
+    (bulkInDrawer && showBulk) ||
+    secondaryActions ||
+    extraActions ||
+    children
+  );
 
   const hasContent = Boolean(
     preActions ||
@@ -100,6 +130,7 @@ export default function CrudHeaderActions({
           exportFormat={exportFormat}
         />
       )}
+      {bulkInDrawer && bulkDropdownElement}
       {secondaryActions}
       {extraActions}
       {children}
@@ -137,16 +168,7 @@ export default function CrudHeaderActions({
       )}
 
       {/* 4. Global Bulk Operations Dropdown (Excel, CSV, JSON) */}
-      {showBulk && (
-        <BulkActionsDropdown
-          can={bulkCan || exportCan || {}}
-          onUpload={onBulkUpload}
-          onHistory={onBulkHistory}
-          onSubmit={onBulkSubmit}
-          disabled={bulkDisabled}
-          selectedCount={selectedCount}
-        />
-      )}
+      {!bulkInDrawer && bulkDropdownElement}
 
       {/* 5. Primary Essential Action: Create Button (Rightmost, Primary Pill) */}
       {canCreate && Boolean(onCreateClick) && (

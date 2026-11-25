@@ -1,3 +1,5 @@
+import { todayDhaka } from '@/utils/dhakaDate';
+
 /**
  * Global Dropdown Registry
  * Single source of truth for all dropdown mappings, query parameters,
@@ -241,6 +243,10 @@ export const DROPDOWN_REGISTRY = {
     searchParam: 'employee_search',
     pageParam: 'employees_page',
     requiresCompany: true,
+    optionalDependencies: {
+      locationId: 'location_id',
+      departmentId: 'department_id',
+    },
     valueKey: (emp) => String(emp.employee_code || emp.employee_id || emp.employee || emp.id || ''),
     labelKey: (emp) => {
       const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
@@ -457,6 +463,15 @@ export const DROPDOWN_REGISTRY = {
   },
 
   // ─── Standard Date Filters ───────────────────────────────────────────────────
+  attendance_date: {
+    type: 'date',
+    label: 'Date',
+    placeholder: 'Select Date',
+    filterPlaceholder: 'Date',
+    queryParamKey: 'date',
+    max: () => todayDhaka(),
+    requiresCompany: true,
+  },
   start_date: {
     type: 'date',
     label: 'Start Date',

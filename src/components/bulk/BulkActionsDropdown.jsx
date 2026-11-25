@@ -17,17 +17,25 @@
  */
 import React, { useMemo } from 'react'
 import RichActionDropdown from '@/components/ui/RichActionDropdown'
+import { guideAnchor } from '@/guidance/anchor'
 
 const BulkActionsDropdown = ({
   can = {},
   onUpload,
   onHistory,
   onSubmit,
+  /** Optional extra module-specific bulk items (e.g. Bulk Update) rendered before Bulk Upload. */
+  extraItems = [],
+  /** Optional guidance anchor for the Bulk dropdown trigger wrapper. */
+  guideId,
+  /** Optional guidance anchor for the Bulk Upload menu item. */
+  uploadGuideId,
   /** Usually `!company` — nothing here works without a company selected. */
   disabled = false,
   /** Number of rows currently selected, for the bulk-submit label. */
   selectedCount = 0,
   label = 'Bulk',
+  variant = 'soft-info',
   pill = true,
   style,
   className,
@@ -38,12 +46,17 @@ const BulkActionsDropdown = ({
     can?.bulkUploadJson ||
     can?.bulk_upload_excel ||
     can?.bulk_upload_csv ||
-    can?.bulk_upload_json
+    can?.bulk_upload_json ||
+    can?.bulkUpload ||
+    can?.bulk_upload ||
+    can?.['bulk-upload']
   );
 
   const items = useMemo(() => [
+    ...(Array.isArray(extraItems) ? extraItems : []),
     {
       label: 'Bulk Upload',
+      ...(uploadGuideId ? { guideId: uploadGuideId } : {}),
       subtitle: 'Download a template, fill it in, upload',
       icon: 'solar:cloud-upload-broken',
       iconVariant: 'primary',
@@ -81,16 +94,16 @@ const BulkActionsDropdown = ({
       disabled,
       disabledReason: 'Select a company first',
     },
-  ], [can.bulkSubmit, can.view, canUpload, disabled, onHistory, onSubmit, onUpload, selectedCount])
+  ], [can.bulkSubmit, can.view, canUpload, disabled, extraItems, onHistory, onSubmit, onUpload, selectedCount, uploadGuideId])
 
   if (!items.some((item) => item.visible)) return null
 
-  return (
+  const dropdown = (
     <RichActionDropdown
       id="bulk-actions-dropdown"
       label={label}
       icon="solar:layers-minimalistic-broken"
-      variant="soft-info"
+      variant={variant}
       // The toggle stays enabled even when nothing inside is actionable. Disabling it
       // was worse: a greyed button that will not open cannot tell you why, so
       // "select a company first" became "the bulk button is broken". Opening onto
@@ -101,6 +114,12 @@ const BulkActionsDropdown = ({
       className={className}
     />
   )
+
+  return guideId ? (
+    <span className="d-inline-flex" {...guideAnchor(guideId)}>
+      {dropdown}
+    </span>
+  ) : dropdown
 }
 
 export default BulkActionsDropdown

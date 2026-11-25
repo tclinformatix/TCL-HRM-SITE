@@ -975,7 +975,7 @@ Create `__tests__/<name>.test.js` using the standardized test kit (refer to Sect
 
 ### 8.1 Universal Listing Engine (`CrudListPage` & `useCrudList`)
 * **Features:** Automatic TanStack Query integration, caching, pagination, debounced search, cascading filters driven by `filterKeys`, modal management, and RBAC action permissions.
-* **Filter Bar:** Declaring `filterKeys: ['location', 'department', 'status']` in `module.config.js` automatically renders the responsive filter panel, propagates `optionalDependencies` between dependent filters (e.g., `location` → `department`), and auto-resets downstream filters when a parent filter changes (including Attendance regularization static lookup `requested_status` -> `attendance_choices`).
+* **Filter Bar:** Declaring `filterKeys: ['location', 'department', 'status']` in `module.config.js` automatically renders the responsive filter panel, propagates `optionalDependencies` between dependent filters (e.g., `location` → `department`), and auto-resets downstream filters when a parent filter changes (including Attendance regularization static lookup `requested_status` -> `attendance_choices`, cascading `employee` optional dependencies on `location_id`/`department_id`, and functional date filter bounds such as `attendance_date` with `max: () => todayDhaka()`).
 * **Empty State:** Resolves declaratively from `config.emptyText` with automatic fallback to `"No <modelName> found."`, eliminating ad-hoc string props in `page.jsx`.
 * **Automatic Config Inheritance:** `CrudListPage` automatically inherits `config` from `crud.config`, eliminating redundant `config={CONFIG}` props in `page.jsx`.
 * **Automatic Icon Resolution:** `CrudListPage` automatically resolves the table header icon from `config.icon || config.titleIcon`, eliminating redundant `titleIcon="..."` props in `page.jsx`.
@@ -1261,7 +1261,7 @@ Every refactored module must strictly adhere to the following zero-compromise ru
 | **10. Details Actions Single Source of Truth** | Independent duplicate action arrays declared across both `module.config.js` and `detail.config.js` | `module.config.js` defines `detailsActions`; `detail.config.js` references `<MODULE>_CONFIG.detailsActions` |
 | **11. Tab Permission & Action Scoping** | Action or tab assuming parent permissions blindly | Declare `feature` for independent domains; tab actions evaluate against scoped `tabCan` |
 | **12. Tab Sub-Module Architecture** | 400+ lines of ad-hoc `useState`, manual modals, and raw `api.delete` in tab components | Use `defineTabConfig` + `CrudTabTable`; declare actions in `tab.config.js` (~25 lines per tab) |
-| **13. Enterprise Bulk Upload Protocol** | Raw `'bulk-upload'` string literals, single-format ad-hoc modals, or raw `<input type="file">` | Use `HEADER_ACTIONS.BULK_UPLOAD`, `createBulkApi(basePath)`, and the global `BulkUploadModal` supporting Excel, CSV, and JSON |
+| **13. Enterprise Bulk Upload Protocol** | Raw `'bulk-upload'` string literals, single-format ad-hoc modals, or raw `<input type="file">` | Use `HEADER_ACTIONS.BULK_UPLOAD`, `createBulkApi(basePath)`, and the global `BulkUploadModal` supporting Excel, CSV, and JSON (pass `bulkUpload.extraItems` / `inDrawer` / `guideId` for module-specific bulk actions like Bulk Update inside `BulkActionsDropdown`) |
 
 ---
 

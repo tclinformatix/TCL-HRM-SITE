@@ -425,6 +425,12 @@ export default function CrudListPage({
                 onBulkHistory={bulkHistoryModal.show}
                 bulkCan={can}
                 bulkDisabled={!crud.company}
+                bulkExtraItems={bulkUpload?.extraItems}
+                bulkLabel={bulkUpload?.label}
+                bulkVariant={bulkUpload?.variant}
+                bulkGuideId={bulkUpload?.guideId}
+                bulkUploadGuideId={bulkUpload?.uploadGuideId}
+                bulkInDrawer={Boolean(bulkUpload?.inDrawer)}
                 preActions={preActions}
                 extraActions={extraActions}
                 secondaryActions={secondaryActions}

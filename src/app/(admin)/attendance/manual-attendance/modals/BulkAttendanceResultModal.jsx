@@ -1,26 +1,30 @@
-'use client'
+'use client';
 
-import React from 'react'
-import { Row, Col, Card, Table } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import React from 'react';
+import { Row, Col, Card, Table } from 'react-bootstrap';
+import { AppModal, IconifyIcon } from '@/core';
 
-const BulkAttendanceResultModal = ({ show, onHide, result }) => {
-  if (!result) return null
+/**
+ * BulkAttendanceResultModal
+ * Displays summary KPIs and per-employee error breakdown after a Bulk Update run.
+ */
+export default function BulkAttendanceResultModal({ show, onHide, result }) {
+  if (!result) return null;
 
-  const { summary = {}, errors = [], date } = result
-  const totalAttempted = summary.total_employees ?? summary.total_attempted ?? 0
-  const successfulCreations = summary.total_created || 0
-  const successfulUpdates = summary.total_updated || 0
-  const totalSuccessful = (summary.total_created !== undefined || summary.total_updated !== undefined)
-    ? (successfulCreations + successfulUpdates)
-    : (summary.successful_creations || 0)
-  const errorsCount = summary.errors_count || 0
+  const { summary = {}, errors = [], date } = result;
+  const totalAttempted = summary.total_employees ?? summary.total_attempted ?? 0;
+  const successfulCreations = summary.total_created || 0;
+  const successfulUpdates = summary.total_updated || 0;
+  const totalSuccessful =
+    summary.total_created !== undefined || summary.total_updated !== undefined
+      ? successfulCreations + successfulUpdates
+      : summary.successful_creations || 0;
+  const errorsCount = summary.errors_count || 0;
 
-  const hasDateRange = !!(result.start_date && result.end_date)
+  const hasDateRange = Boolean(result.start_date && result.end_date);
   const dateDisplay = hasDateRange
     ? `${result.start_date} to ${result.end_date}`
-    : (date || 'Selected date')
+    : date || 'Selected date';
 
   return (
     <AppModal
@@ -42,7 +46,10 @@ const BulkAttendanceResultModal = ({ show, onHide, result }) => {
           <Col md={4}>
             <Card className="border shadow-none bg-light bg-opacity-50">
               <Card.Body className="d-flex align-items-center gap-3 p-3">
-                <div className="avatar-md bg-info-subtle text-info rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 44, height: 44 }}>
+                <div
+                  className="avatar-md bg-info-subtle text-info rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                  style={{ width: 44, height: 44 }}
+                >
                   <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-22" />
                 </div>
                 <div>
@@ -56,7 +63,10 @@ const BulkAttendanceResultModal = ({ show, onHide, result }) => {
           <Col md={4}>
             <Card className="border shadow-none bg-success-subtle bg-opacity-10">
               <Card.Body className="d-flex align-items-center gap-3 p-3">
-                <div className="avatar-md bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 44, height: 44 }}>
+                <div
+                  className="avatar-md bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                  style={{ width: 44, height: 44 }}
+                >
                   <IconifyIcon icon="solar:check-circle-broken" className="fs-22" />
                 </div>
                 <div>
@@ -70,7 +80,10 @@ const BulkAttendanceResultModal = ({ show, onHide, result }) => {
           <Col md={4}>
             <Card className="border shadow-none bg-danger-subtle bg-opacity-10">
               <Card.Body className="d-flex align-items-center gap-3 p-3">
-                <div className="avatar-md bg-danger-subtle text-danger rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 44, height: 44 }}>
+                <div
+                  className="avatar-md bg-danger-subtle text-danger rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                  style={{ width: 44, height: 44 }}
+                >
                   <IconifyIcon icon="solar:danger-circle-broken" className="fs-22" />
                 </div>
                 <div>
@@ -88,15 +101,30 @@ const BulkAttendanceResultModal = ({ show, onHide, result }) => {
               <IconifyIcon icon="solar:unread-broken" className="text-danger fs-18" />
               Failed Records ({errors.length})
             </h6>
-            <div className="table-responsive border rounded-3" style={{ maxHeight: '280px', overflowY: 'auto' }}>
+            <div
+              className="table-responsive border rounded-3"
+              style={{ maxHeight: '280px', overflowY: 'auto' }}
+            >
               <Table size="sm" hover className="mb-0 align-middle">
                 <thead className="bg-light sticky-top" style={{ zIndex: 1 }}>
                   <tr>
-                    <th className="py-2 px-3 fs-12 text-muted text-uppercase" style={{ width: '150px' }}>Employee ID</th>
+                    <th
+                      className="py-2 px-3 fs-12 text-muted text-uppercase"
+                      style={{ width: '150px' }}
+                    >
+                      Employee ID
+                    </th>
                     {hasDateRange && (
-                      <th className="py-2 px-3 fs-12 text-muted text-uppercase" style={{ width: '120px' }}>Date</th>
+                      <th
+                        className="py-2 px-3 fs-12 text-muted text-uppercase"
+                        style={{ width: '120px' }}
+                      >
+                        Date
+                      </th>
                     )}
-                    <th className="py-2 px-3 fs-12 text-muted text-uppercase">Reason for Failure</th>
+                    <th className="py-2 px-3 fs-12 text-muted text-uppercase">
+                      Reason for Failure
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -106,9 +134,7 @@ const BulkAttendanceResultModal = ({ show, onHide, result }) => {
                         {err.employee_id}
                       </td>
                       {hasDateRange && (
-                        <td className="py-2 px-3 text-dark fs-12">
-                          {err.date || '—'}
-                        </td>
+                        <td className="py-2 px-3 text-dark fs-12">{err.date || '—'}</td>
                       )}
                       <td className="py-2 px-3 text-danger fs-12 fw-medium">
                         {err.error || 'Unknown error occurred'}
@@ -123,12 +149,12 @@ const BulkAttendanceResultModal = ({ show, onHide, result }) => {
           <div className="text-center py-4 border rounded bg-success-subtle bg-opacity-10">
             <IconifyIcon icon="solar:verified-check-broken" className="text-success fs-40 mb-2" />
             <h6 className="fw-bold text-success">All Records Updated Successfully!</h6>
-            <p className="text-muted small mb-0">No errors occurred during this manual attendance run.</p>
+            <p className="text-muted small mb-0">
+              No errors occurred during this manual attendance run.
+            </p>
           </div>
         )}
       </div>
     </AppModal>
-  )
+  );
 }
-
-export default BulkAttendanceResultModal

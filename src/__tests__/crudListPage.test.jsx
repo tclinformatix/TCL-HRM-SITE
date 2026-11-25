@@ -341,6 +341,39 @@ describe('CrudListPage Header Actions & Create Button Resolution', () => {
 
     expect(html).not.toContain('Bulk');
   });
+
+  it('supports umbrella bulkUpload permission and custom extraItems inside BulkActionsDropdown', () => {
+    const config = { modelName: 'Manual Attendance', alwaysDrawer: true };
+    const crudWithUmbrella = {
+      ...mockCrud,
+      can: { view: true, update: true, bulkUpload: true },
+      api: { basePath: '/api/service_attendance/manual-attendance' },
+    };
+
+    const html = renderWithProviders(
+      <CrudListPage
+        config={config}
+        crud={crudWithUmbrella}
+        columns={[]}
+        bulkUpload={{
+          label: 'Bulk Actions',
+          guideId: 'manual-attendance.filters.bulk',
+          uploadGuideId: 'manual-attendance.filters.bulk-upload',
+          inDrawer: true,
+          extraItems: [
+            {
+              label: 'Bulk Update',
+              guideId: 'manual-attendance.filters.bulk-update',
+              onClick: vi.fn(),
+              visible: true,
+            },
+          ],
+        }}
+      />
+    );
+
+    expect(html).toContain('More Actions');
+  });
 });
 
 

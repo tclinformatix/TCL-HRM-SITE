@@ -198,7 +198,7 @@ export default function CrudFilterPanel({
           const isDisabled = Boolean(itemConfig.requiresCompany && isCompanyRequired && !company);
 
           // Cross-date min/max resolution
-          let minVal = itemConfig.min;
+          let minVal = typeof itemConfig.min === 'function' ? itemConfig.min() : itemConfig.min;
           if (itemConfig.minKey) {
             const minQueryKey = getDropdownConfig(itemConfig.minKey)?.queryParamKey || itemConfig.minKey;
             minVal = filterValues[minQueryKey] || filterValues[itemConfig.minKey] || undefined;
@@ -210,7 +210,7 @@ export default function CrudFilterPanel({
             minVal = filterValues.from_date || undefined;
           }
 
-          let maxVal = itemConfig.max;
+          let maxVal = typeof itemConfig.max === 'function' ? itemConfig.max() : itemConfig.max;
           if (itemConfig.maxKey) {
             const maxQueryKey = getDropdownConfig(itemConfig.maxKey)?.queryParamKey || itemConfig.maxKey;
             maxVal = filterValues[maxQueryKey] || filterValues[itemConfig.maxKey] || undefined;

@@ -1,118 +1,150 @@
-import BaseURL from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
-import { createBulkApi } from '@/components/bulk/bulkUploadApi'
+import { http } from '@/utils/httpClient';
+import { createBulkApi } from '@/core';
+import BaseURL from '@/components/utils/BaseURL';
+import { todayDhaka } from '@/utils/dhakaDate';
+import { parseTimeHHmm } from '../config/form.config';
 
-const API_BASE_URL = BaseURL
+const BASE_PATH = '/api/service_attendance/manual-attendance';
 
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
+const normalizeParams = (params = {}, { omitKeys = [] } = {}) => {
+  const omit = new Set(omitKeys);
+  const out = {};
+  Object.entries(params).forEach(([key, val]) => {
+    if (omit.has(key)) return;
+    if (val !== undefined && val !== null && val !== '') {
+      const apiKey =
+        key === 'companyId' ? 'company_id' : key === 'pageSize' ? 'page_size' : key;
+      out[apiKey] = val;
+    }
+  });
+  return out;
+};
+
+/**
+ * Extracts a clean user-facing error message from Django DRF ErrorDetail strings.
+ */
+export function formatManualAttendanceError(err, fallback = 'API request failed') {
+  const raw =
+    err?.response?.data?.error ||
+    err?.response?.data?.detail ||
+    err?.detail ||
+    err?.message ||
+    fallback;
+  const nonFieldMatch = String(raw).match(/non_field_errors.*?string='([^']+)'/);
+  return nonFieldMatch ? nonFieldMatch[1] : String(raw);
+}
+
+/**
+ * Normalizes the custom `/list-employees/` nested paginated_data envelope
+ * into the standard DRF `{ results, count, total_pages, current_page, previous, next }` contract.
+ */
+export function mapManualAttendanceResponse(res, selectedDate) {
+  const pag = res?.paginated_data || {};
+  const employees = Array.isArray(pag.results)
+    ? pag.results
+    : Array.isArray(res?.results)
+    ? res.results
+    : [];
+
+  const results = employees.map((emp) => {
+    const att = emp.attendance_record;
+    const hasExisting = Boolean(att?.id);
+
+    return {
+      id: att?.id || emp.employee_id,
+      date: selectedDate,
+      employee_id: emp.employee_id,
+      employee_name: emp.full_name,
+      designation: emp.designation?.title || 'Not Assigned',
+      department: emp.department?.name || 'Not Assigned',
+      location: emp.location?.name || res?.location?.name || 'Not Assigned',
+      company: res?.company?.name || 'Not Assigned',
+      status: att?.status || (emp.is_holiday ? 'holiday' : 'absent'),
+      check_in_time: att?.check_in_time ? parseTimeHHmm(att.check_in_time) : '',
+      check_out_time: att?.check_out_time ? parseTimeHHmm(att.check_out_time) : '',
+      check_in_location: att?.check_in_location || '',
+      check_out_location: att?.check_out_location || '',
+      workhours: att?.workhours || 0,
+      overtime_hours: att?.overtime_hours || 0,
+      manually_attendance_notes: att?.manually_attendance_notes || '',
+      existing_record: hasExisting,
+      is_locked: Boolean(att?.is_locked),
+      leave_id: att?.leave?.id || null,
+      original_leave_id: att?.leave?.id || null,
+      leave_type_name: att?.leave?.leave_type_name || '',
+      applied_for_leave: Boolean(att?.leave_details?.applied_for_leave),
+      leave_link: att?.leave_details?.link || '',
+      applied_for_regularization: Boolean(att?.regularization_details?.applied_for_regularization),
+      regularization_link: att?.regularization_details?.link || '',
+      employee_eligible_leave_policies: emp.employee_eligible_leave_policies || [],
+    };
+  });
+
   return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
+    results,
+    count: pag.count ?? results.length,
+    total_pages: pag.total_pages ?? 1,
+    current_page: pag.current_page ?? 1,
+    previous: pag.previous ?? null,
+    next: pag.next ?? null,
+  };
 }
 
-const handleApiError = async (response) => {
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    const message = error.error || error.detail || 'API request failed'
-    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    const err = new Error(nonFieldMatch ? nonFieldMatch[1] : message)
-    err.status = response.status
-    throw err
+const fetchListEmployees = async (params = {}) => {
+  const companyId = params.company_id ?? params.companyId;
+  const date = params.date === null ? null : params.date || todayDhaka();
+
+  if (!companyId || !date) {
+    return {
+      results: [],
+      count: 0,
+      total_pages: 1,
+      current_page: 1,
+      previous: null,
+      next: null,
+    };
   }
 
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return null
+  const queryParams = normalizeParams(
+    { ...params, company_id: companyId, date },
+    { omitKeys: ['companyId', 'pageSize', 'search'] }
+  );
+  if (params.pageSize !== undefined && params.page_size === undefined) {
+    queryParams.page_size = params.pageSize;
   }
 
-  return response.json()
-}
+  const res = await http.get(`${BASE_PATH}/list-employees/`, { params: queryParams });
+  return mapManualAttendanceResponse(res, date);
+};
 
 export const manualAttendanceApi = {
-  getUtils: async (params = {}) => {
-    const queryParams = new URLSearchParams()
-    Object.entries(params).forEach(([key, val]) => {
-      if (val !== undefined && val !== null && val !== '') {
-        queryParams.set(key, String(val))
-      }
-    })
+  basePath: BASE_PATH,
 
-    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/utils/?${queryParams.toString()}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
+  getUtils: (params = {}) =>
+    http.get(`${BASE_PATH}/utils/`, {
+      params: normalizeParams(params),
+    }),
+
+  get: fetchListEmployees,
+
+  list: fetchListEmployees,
+
+  create: (data) => http.post(`${BASE_PATH}/create/`, data),
+
+  update: (idOrPayload, maybePayload) => {
+    const payload = maybePayload !== undefined ? maybePayload : idOrPayload;
+    return http.patch(`${BASE_PATH}/update/`, payload);
   },
 
+  bulkUpdate: (data) => http.patch(`${BASE_PATH}/bulk-update/`, data),
 
-  list: async (params = {}) => {
-    const { companyId, date, page, pageSize, ...rest } = params
-    if (!companyId || !date) return { paginated_data: { results: [] } }
+  getHistory: (pk = null) =>
+    http.get(pk ? `${BASE_PATH}/${pk}/history/` : `${BASE_PATH}/model-history/`),
 
-    const queryParams = new URLSearchParams({
-      company_id: String(companyId),
-      date: String(date),
-    })
-
-    if (page) {
-      queryParams.set('page', String(page))
-    }
-    if (pageSize) {
-      queryParams.set('page_size', String(pageSize))
-    }
-
-    Object.entries(rest || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      queryParams.set(key, String(value))
-    })
-
-    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/list-employees/?${queryParams.toString()}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/create/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  update: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/update/`, {
-      method: 'PATCH',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  bulkUpdate: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/bulk-update/`, {
-      method: 'PATCH',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
-    return handleApiError(response)
-  },
-
-  getHistory: async (pk) => {
-    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/${pk}/history/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  getModelHistory: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/model-history/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  }
-}
+  getModelHistory: () => http.get(`${BASE_PATH}/model-history/`),
+};
 
 /** Bulk upload through the shared bulk engine (Excel / CSV / JSON). */
-export const manualAttendanceBulkApi = createBulkApi('/api/service_attendance/manual-attendance/bulk', BaseURL)
+export const manualAttendanceBulkApi = createBulkApi(`${BASE_PATH}/bulk`, BaseURL);
+
+export default manualAttendanceApi;
