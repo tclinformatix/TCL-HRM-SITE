@@ -120,7 +120,6 @@ describe.each(keys)('guide %s', (key) => {
         addWithStandardParts(`${id}.filters`)
         addWithStandardParts(`${id}.create`)
         addWithStandardParts(`${id}.edit`)
-        derived.add(`${id}.filters.company`)
         // Parse declared filterKeys and optional guideFilterAliases from this exact module config
         const aliasMap = {}
         const aliasBlock = content.match(/guideFilterAliases\s*:\s*\{([^}]*)\}/)
@@ -129,6 +128,8 @@ describe.each(keys)('guide %s', (key) => {
             aliasMap[k] = v
           }
         }
+        const companyTarget = aliasMap.company || 'company'
+        derived.add(companyTarget.includes('.') ? companyTarget : `${id}.filters.${companyTarget}`)
         const keysBlock = content.match(/filterKeys\s*:\s*\[([^\]]*)\]/)
         if (keysBlock) {
           for (const [, fk] of keysBlock[1].matchAll(/["']([^"']+)["']/g)) {

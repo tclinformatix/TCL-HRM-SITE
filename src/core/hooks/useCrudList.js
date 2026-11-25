@@ -141,12 +141,24 @@ export function useCrudList(config, api, options = {}) {
   // 5. Filter & Pagination Handlers
   const handleFilterChange = useCallback(
     (key, value) => {
-      patchUrl({
+      const patch = {
         [key]: value || undefined,
         page: '1',
+      };
+      // Automatically clear downstream filters that declare optionalDependencies on this filter key
+      [...(config.filterKeys || []), ...extraFilterKeys].forEach((fk) => {
+        const reg = getDropdownConfig(fk);
+        if (!reg?.optionalDependencies) return;
+        const dependsOnKey = Object.values(reg.optionalDependencies).includes(key);
+        if (dependsOnKey) {
+          const childQueryKey = reg.queryParamKey || fk;
+          patch[childQueryKey] = undefined;
+          patch[fk] = undefined;
+        }
       });
+      patchUrl(patch);
     },
-    [patchUrl]
+    [config.filterKeys, extraFilterKeys, patchUrl]
   );
 
   const handleResetFilters = useCallback(() => {

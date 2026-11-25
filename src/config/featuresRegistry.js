@@ -48,6 +48,7 @@ export const FEATURE_KEYS = {
 
   // ─── Attendance Group (HRM) ─────────────────────────────────────────────────
   ATTENDANCE_SETTINGS: 'attendance-settings',
+  WORKSHIFTS: 'workshifts',
   ATTENDANCE_REPORTS: 'attendance-reports',
 
   // ─── Employee Management Group (HRM) ────────────────────────────────────────
@@ -365,6 +366,16 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     parentKey: 'attendance',
     icon: 'solar:settings-minimalistic-broken',
     keywords: ['attendance', 'shift', 'settings', 'working days', 'lock day', 'overtime'],
+    actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.WORKSHIFTS]: {
+    key: FEATURE_KEYS.WORKSHIFTS,
+    label: 'Work Shifts',
+    url: '/attendance/workshifts',
+    category: 'Attendance',
+    parentKey: 'attendance',
+    icon: 'solar:clock-circle-broken',
+    keywords: ['workshift', 'work shift', 'shift', 'schedule', 'night shift', 'grace period', 'attendance'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   },
   [FEATURE_KEYS.ATTENDANCE_REPORTS]: {

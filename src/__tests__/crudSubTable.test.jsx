@@ -358,5 +358,41 @@ describe('CrudSubTable Component Suite', () => {
 
     expect(html).toContain('Displaying items 1-6 of 6');
   });
+
+  it('attaches data-guide attribute when guideId is provided', () => {
+    const html = renderToStaticMarkup(
+      <CrudSubTable
+        tableKey="emp_guided"
+        guideId="workshifts/detail.employees"
+        title="Assigned Employees"
+        data={sampleEmployees}
+        rowKey="employee_id"
+        columns={[{ key: 'name', label: 'Name' }]}
+      />
+    );
+
+    expect(html).toContain('data-guide="workshifts/detail.employees"');
+  });
+
+  it('keeps search input visible and shows no-match row on server-paginated zero-result search', () => {
+    mockSearchParams.set('srv_empty_search', 'Nobody');
+
+    const html = renderToStaticMarkup(
+      <CrudSubTable
+        tableKey="srv_empty"
+        title="Assigned Employees"
+        data={[]}
+        totalCount={0}
+        serverPagination={true}
+        searchable
+        rowKey="employee_id"
+        columns={[{ key: 'name', label: 'Name' }]}
+      />
+    );
+
+    expect(html).toContain('type="search"');
+    expect(html).toContain('No records match');
+    expect(html).toContain('Nobody');
+  });
 });
 

@@ -975,7 +975,7 @@ Create `__tests__/<name>.test.js` using the standardized test kit (refer to Sect
 
 ### 8.1 Universal Listing Engine (`CrudListPage` & `useCrudList`)
 * **Features:** Automatic TanStack Query integration, caching, pagination, debounced search, cascading filters driven by `filterKeys`, modal management, and RBAC action permissions.
-* **Filter Bar:** Declaring `filterKeys: ['company', 'status', 'employee']` in `module.config.js` automatically renders the responsive filter panel.
+* **Filter Bar:** Declaring `filterKeys: ['location', 'department', 'status']` in `module.config.js` automatically renders the responsive filter panel, propagates `optionalDependencies` between dependent filters (e.g., `location` → `department`), and auto-resets downstream filters when a parent filter changes.
 * **Empty State:** Resolves declaratively from `config.emptyText` with automatic fallback to `"No <modelName> found."`, eliminating ad-hoc string props in `page.jsx`.
 * **Automatic Config Inheritance:** `CrudListPage` automatically inherits `config` from `crud.config`, eliminating redundant `config={CONFIG}` props in `page.jsx`.
 * **Automatic Icon Resolution:** `CrudListPage` automatically resolves the table header icon from `config.icon || config.titleIcon`, eliminating redundant `titleIcon="..."` props in `page.jsx`.
@@ -992,6 +992,7 @@ Create `__tests__/<name>.test.js` using the standardized test kit (refer to Sect
 Used for child grids inside detail views (e.g. exempt employees, installment schedules, item breakdowns).
 * **Automatic URL Namespacing:** Generates `${tableKey}_page`, `${tableKey}_page_size`, and `${tableKey}_search` query parameters to prevent collisions with the parent page.
 * **Dedicated Hook Convention:** Store sub-table columns in `hooks/use[SubTable]TableConfig.js`.
+* **Guidance Anchors:** Pass `guideId` to `<CrudSubTable guideId="..." />` to attach `data-guide` directly to the sub-table card.
 
 ```jsx
 // Inside [id]/page.jsx or sub-tab

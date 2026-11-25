@@ -8,6 +8,7 @@ import AppButton from '@/components/ui/AppButton';
 import PaginationBar from '@/components/table/PaginationBar';
 import TableSearch from '@/components/table/TableSearch';
 import { useSubTableState } from '../../hooks/useSubTableState';
+import { guideAnchor } from '@/guidance/anchor';
 
 /**
  * Universal Embedded CRUD Table: CrudSubTable
@@ -87,6 +88,7 @@ export default function CrudSubTable({
   extraFilters,
   className = 'border shadow-none mb-3',
   colProps = { xl: 12 },
+  guideId,
 }) {
   const resolvedColumns = columns && columns.length > 0 ? columns : (tableConfig?.columns || []);
   const resolvedSearchKeys = searchKeys && searchKeys.length > 0 ? searchKeys : (tableConfig?.searchKeys || []);
@@ -136,9 +138,9 @@ export default function CrudSubTable({
   const selectedCount = selectedIds.length;
 
   const cardContent = (
-    <Card className={className}>
+    <Card className={className} {...guideAnchor(guideId)}>
       {/* 1. Header Toolbar */}
-      {(title || titleIcon || headerActions || bulkActions || extraFilters || (searchable && displayCount > 0)) && (
+      {(title || titleIcon || headerActions || bulkActions || extraFilters || (searchable && (displayCount > 0 || Boolean(searchText)))) && (
         <div className="card-header bg-transparent py-2 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
           {/* Left: Title & Count Badge */}
           <div className="d-flex align-items-center gap-2">
@@ -152,7 +154,7 @@ export default function CrudSubTable({
           {/* Right Toolbar: Global Search, Extra Filters, Bulk Actions, Header Actions (Create/Add button) */}
           <div className="d-flex align-items-center flex-wrap gap-2 ms-auto">
             {/* Global TableSearch Box */}
-            {searchable && displayCount > 0 && (
+            {searchable && (displayCount > 0 || Boolean(searchText)) && (
               <div style={{ width: '220px', height: '32px' }} className="d-flex align-items-center">
                 <TableSearch
                   value={searchText}
@@ -190,7 +192,7 @@ export default function CrudSubTable({
             <Spinner size="sm" animation="border" className="me-2" />
             Loading records...
           </div>
-        ) : displayCount > 0 ? (
+        ) : (displayCount > 0 || Boolean(searchText)) ? (
           <div>
             {/* Responsive Table Container */}
             <div className="table-responsive border rounded">

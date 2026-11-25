@@ -142,13 +142,20 @@ export default function CrudFilterPanel({
   const renderFilterFields = (isModal = false) => (
     <Row className={`align-items-end g-2 ${!isModal && isFiveFilterLayout ? 'crud-filter-row-5' : ''}`}>
       {/* 1. Global Company Selector */}
-      {isCompanyFilterVisible && (
+      {isCompanyFilterVisible && (() => {
+        const companyAnchor = guideFilterAliases?.company || config?.guideFilterAliases?.company || 'company';
+        const companyGuideProps = !isModal
+          ? companyAnchor.includes('.')
+            ? guideAnchor(companyAnchor)
+            : subAnchor(guideId, companyAnchor)
+          : {};
+        return (
         <Col
           xs={12}
           xl={isModal ? 12 : 3}
           lg={isModal ? 12 : 3}
           md={isModal ? 12 : 6}
-          {...(!isModal ? subAnchor(guideId, 'company') : {})}
+          {...companyGuideProps}
         >
           <CompanyFilter
             options={companyOptions}
@@ -159,7 +166,8 @@ export default function CrudFilterPanel({
             placeholder="Select Company"
           />
         </Col>
-      )}
+        );
+      })()}
 
       {/* 2. Registered Filter Keys from moduleConfig */}
       {filterKeys.map((typeKey) => {
@@ -238,6 +246,16 @@ export default function CrudFilterPanel({
           );
         }
 
+        const resolvedDependencies = itemConfig.optionalDependencies
+          ? Object.entries(itemConfig.optionalDependencies).reduce((acc, [depKey, paramKey]) => {
+              const val = filterValues[paramKey] || filterValues[depKey];
+              if (val !== undefined && val !== null && val !== '') {
+                acc[depKey] = val;
+              }
+              return acc;
+            }, {})
+          : undefined;
+
         return (
           <Col
             key={typeKey}
@@ -251,6 +269,7 @@ export default function CrudFilterPanel({
               type={typeKey}
               utilsApi={utilsApi}
               companyId={company}
+              dependencies={resolvedDependencies}
               value={currentValue}
               onChange={(newVal, opt) => {
                 if (opt?.label) {

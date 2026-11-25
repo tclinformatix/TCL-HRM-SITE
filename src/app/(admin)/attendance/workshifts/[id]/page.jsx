@@ -1,284 +1,75 @@
 'use client';
 
-import React, { useCallback, useEffect, useState, useMemo } from 'react';
-import { Card, CardBody, CardHeader, Col, Row, Badge } from 'react-bootstrap';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import PageTitle from '@/components/ui/PageTitle';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import { useModal } from '@/hooks/useModalView';
-import useUrlFilter from '@/hooks/useUrlFilter';
-import useDebounceSearchSync from '@/hooks/useDebounceSearchSync';
-import useFetchList from '@/hooks/useFetchList';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import DetailsPageHeader from '@/components/details/DetailsPageHeader';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import { showToast } from '@/utils/toast';
-import moment from 'moment';
+import React from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { CrudDetailsPage, CrudSubTable } from '@/core';
+import { WORKSHIFTS_CONFIG } from '../config/module.config';
+import { workShiftDetailConfig } from '../config/detail.config';
 import { workShiftApi } from '../utils/workShiftApi';
-import EditWorkShiftModal from '../modals/EditWorkShiftModal';
 import { useAssignedEmployeesTableConfig } from '../hooks/useAssignedEmployeesTableConfig';
-import { guideAnchor } from '@/guidance/anchor';
+import EditWorkShiftModal from '../modals/EditWorkShiftModal';
 
-const WorkShiftDetailsPage = () => {
-    const params = useParams();
-    const router = useRouter();
-    const searchParams = useSearchParams();
-    const patchUrl = useUrlFilter();
-    const workShiftId = params?.id;
+function AssignedEmployeesSubTable({ workShiftId }) {
+  const searchParams = useSearchParams();
+  const page = parseInt(searchParams?.get('employees_page') || '1', 10) || 1;
+  const pageSize = parseInt(searchParams?.get('employees_page_size') || '10', 10) || 10;
+  const search = searchParams?.get('employees_search') || '';
 
-    // Permissions
-    const { loading: permissionsLoading, can: canWorkShift } = useModulePermissions('workshifts', [
-        'view', 'update', 'delete', 'audit-view',
-    ]);
+  const { columns } = useAssignedEmployeesTableConfig();
 
-    // URL Search & Pagination
-    const page = searchParams.get('page') || '1';
-    const pageSize = searchParams.get('page_size') || '10';
-    const urlSearch = searchParams.get('search') || '';
+  const { data, isLoading } = useQuery({
+    queryKey: [WORKSHIFTS_CONFIG.queryKey, 'employees', workShiftId, page, pageSize, search],
+    queryFn: () =>
+      workShiftApi.fetchEmployees({
+        workShiftId,
+        page,
+        page_size: pageSize,
+        search,
+      }),
+    enabled: Boolean(workShiftId),
+    placeholderData: keepPreviousData,
+    staleTime: 30 * 1000,
+  });
 
-    const [searchText, setSearchText] = useState(urlSearch);
+  const employees = data?.results || (Array.isArray(data) ? data : []);
+  const totalCount = data?.count ?? employees.length;
 
-    useEffect(() => {
-        setSearchText(urlSearch);
-    }, [urlSearch]);
+  return (
+    <CrudSubTable
+      tableKey="employees"
+      guideId="workshifts/detail.employees"
+      title="Assigned Employees"
+      titleIcon="solar:users-group-two-rounded-broken"
+      data={employees}
+      totalCount={totalCount}
+      columns={columns}
+      rowKey="employee_id"
+      loading={isLoading}
+      searchable={true}
+      searchPlaceholder="Search employees..."
+      pagination={true}
+      defaultPageSize={10}
+      serverPagination={true}
+      emptyText="No employees currently assigned to this work shift."
+    />
+  );
+}
 
-    useDebounceSearchSync(searchText, patchUrl);
-
-    // States & Modals
-    const [details, setDetails] = useState(null);
-    const [pageLoading, setPageLoading] = useState(true);
-    const [companies, setCompanies] = useState([]);
-    const [submitting, setSubmitting] = useState(false);
-    const editModal = useModal();
-
-    const loadDetails = useCallback(async () => {
-        if (!workShiftId) return;
-        setPageLoading(true);
-        try {
-            const data = await workShiftApi.getById(workShiftId);
-            setDetails(data);
-        } catch (err) {
-            showToast(err.message || 'Failed to load Work Shift details.', 'danger');
-        } finally {
-            setPageLoading(false);
-        }
-    }, [workShiftId]);
-
-    useEffect(() => {
-        loadDetails();
-        workShiftApi.getUtils({ static: 'true' })
-            .then(r => setCompanies(r.companies || []))
-            .catch(() => {});
-    }, [loadDetails]);
-
-    // Fetch Assigned Employees List
-    const {
-        dataList: employeesList,
-        pagination: employeePagination,
-        loading: employeeLoading,
-    } = useFetchList(workShiftApi.fetchEmployees, {
-        companyId: workShiftId, // First arg maps to workShiftId
-        page: Number(page),
-        pageSize: Number(pageSize),
-        filters: {
-            search: urlSearch,
-        },
-        passAsObject: true,
-        autoFetch: !pageLoading && !!workShiftId,
-        errorMessage: 'Failed to fetch assigned employees.',
-    });
-
-    const recordActions = useRecordActions({
-        modelName: 'Work Shift',
-        basePath: '/attendance/workshifts',
-        selectedCompany: details?.company?.[0] || '',
-        deleteApiFn: workShiftApi.delete,
-        historyApiFn: workShiftApi.getHistory,
-        modelHistoryApiFn: workShiftApi.getHistory,
-        recordLabel: (row) => row?.name || 'Work Shift',
-        onDeleteSuccess: () => {
-            router.push(`/attendance/workshifts?company=${details?.company?.[0] || ''}`);
-        },
-    });
-
-    const { columns: employeeColumns } = useAssignedEmployeesTableConfig();
-
-    const handleBack = () => {
-        const defaultCompany = details?.company?.[0] || searchParams.get('company') || '';
-        router.push(`/attendance/workshifts?company=${defaultCompany}`);
-    };
-
-    const handleUpdate = async (payload) => {
-        setSubmitting(true);
-        try {
-            await workShiftApi.update(workShiftId, payload);
-            showToast('Work Shift updated successfully.', 'success');
-            editModal.hide();
-            await loadDetails();
-        } catch (err) {
-            showToast(err.message || 'Failed to update Work Shift.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    if (permissionsLoading || pageLoading) {
-        return (
-            <LoadingComponent
-                subName="Attendance"
-                title="Work Shift Details"
-                message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-            />
-        );
-    }
-
-    const start = details?.start_time ? moment(details.start_time, ['HH:mm:ss', 'HH:mm']).format('hh:mm A') : '—';
-    const end = details?.end_time ? moment(details.end_time, ['HH:mm:ss', 'HH:mm']).format('hh:mm A') : '—';
-
-    return (
-        <PageAccessGuard featureName="workshifts" requiredAction="view">
-            <PageTitle title="Work Shift Details" />
-
-            <DetailsPageHeader
-                guideKey="workshifts/detail"
-                guideId="workshifts/detail.header"
-                record={{
-                    ...details,
-                    name: details?.name,
-                }}
-                can={canWorkShift}
-                api={workShiftApi}
-                modelName="Work Shift"
-                setIsEditing={editModal.show}
-                onBack={handleBack}
-                showDelete={canWorkShift?.delete}
-                historyFetchData={() => workShiftApi.getHistory(workShiftId)}
-            />
-
-            <Row className="g-3">
-                <Col xl={12} {...guideAnchor('workshifts/detail.specs')}>
-                    <Card className="h-100">
-                        <CardHeader className="py-2 border-bottom">
-                            <h6 className="mb-0">Work Shift Specifications</h6>
-                        </CardHeader>
-                        <CardBody className="p-3">
-                            <Row className="gy-3 gx-3">
-                                <Col xl={3} lg={4} sm={6}>
-                                    <span className="text-muted fs-12 mb-1 d-block">Shift Name</span>
-                                    <span className="text-dark fw-semibold fs-13">{details?.name || '—'}</span>
-                                </Col>
-
-                                <Col xl={3} lg={4} sm={6}>
-                                    <span className="text-muted fs-12 mb-1 d-block">Time Window</span>
-                                    <span className="text-dark fw-semibold fs-13">{`${start} - ${end}`}</span>
-                                </Col>
-
-                                <Col xl={3} lg={4} sm={6}>
-                                    <span className="text-muted fs-12 mb-1 d-block">Company</span>
-                                    <span className="text-dark fw-semibold fs-13">
-                                        {details?.company_details?.[0]?.name || '—'}
-                                    </span>
-                                </Col>
-
-                                <Col xl={3} lg={4} sm={6}>
-                                    <span className="text-muted fs-12 mb-1 d-block">Location</span>
-                                    <span className="text-dark fw-semibold fs-13">
-                                        {details?.location_details?.[0]?.name || '—'}
-                                    </span>
-                                </Col>
-
-                                <Col xl={3} lg={4} sm={6}>
-                                    <span className="text-muted fs-12 mb-1 d-block">Department</span>
-                                    <span className="text-dark fw-semibold fs-13">
-                                        {details?.department_details?.[0]?.name || '—'}
-                                    </span>
-                                </Col>
-
-                                <Col xl={3} lg={4} sm={6}>
-                                    <span className="text-muted fs-12 mb-1 d-block">Break Duration</span>
-                                    <span className="text-dark fw-semibold fs-13 font-monospace">
-                                        {details?.break_duration_minutes ? `${details.break_duration_minutes} minutes` : '0 minutes'}
-                                    </span>
-                                </Col>
-
-                                <Col xl={3} lg={4} sm={6}>
-                                    <span className="text-muted fs-12 mb-1 d-block">Grace Period</span>
-                                    <span className="text-dark fw-semibold fs-13 font-monospace">
-                                        {details?.grace_period_minutes ? `${details.grace_period_minutes} minutes` : '0 minutes'}
-                                    </span>
-                                </Col>
-
-                                <Col xl={3} lg={4} sm={6}>
-                                    <span className="text-muted fs-12 mb-1 d-block">Flexible Hours</span>
-                                    <Badge bg={details?.flexible_hours ? 'soft-success' : 'soft-secondary'} className={details?.flexible_hours ? 'text-success' : 'text-secondary'}>
-                                        {details?.flexible_hours ? 'Yes' : 'No'}
-                                    </Badge>
-                                </Col>
-
-                                <Col xl={3} lg={4} sm={6}>
-                                    <span className="text-muted fs-12 mb-1 d-block">Night Shift</span>
-                                    <Badge bg={details?.is_night_shift ? 'soft-danger' : 'soft-secondary'} className={details?.is_night_shift ? 'text-danger' : 'text-secondary'}>
-                                        {details?.is_night_shift ? 'Yes' : 'No'}
-                                    </Badge>
-                                </Col>
-
-                                <Col xl={3} lg={4} sm={6}>
-                                    <span className="text-muted fs-12 mb-1 d-block">Repeat Late Schedule</span>
-                                    <span className="text-dark fw-semibold fs-13 font-monospace">
-                                        {details?.repeat_late_schedule ?? 0} times
-                                    </span>
-                                </Col>
-
-                                <Col xl={3} lg={4} sm={6}>
-                                    <span className="text-muted fs-12 mb-1 d-block">24 Hour Shift</span>
-                                    <Badge bg={details?.is_24_hour_shift ? 'soft-info' : 'soft-secondary'} className={details?.is_24_hour_shift ? 'text-info' : 'text-secondary'}>
-                                        {details?.is_24_hour_shift ? 'Yes' : 'No'}
-                                    </Badge>
-                                </Col>
-                            </Row>
-                        </CardBody>
-                    </Card>
-                </Col>
-
-                {/* Assigned Employees */}
-                <Col xl={12}>
-                    <SmartTableSection
-                        guideId="workshifts/detail.employees"
-                        data={employeesList}
-                        columns={employeeColumns}
-                        actions={[]}
-                        title="Assigned Employees"
-                        company={workShiftId}
-                        searchPlaceholder="Search employees..."
-                        pagination={employeePagination}
-                        tableLoading={employeeLoading}
-                        searchText={searchText}
-                        onSearchChange={setSearchText}
-                        pageSize={Number(pageSize)}
-                        onPageSizeChange={(size) => patchUrl({
-                            page_size: String(size),
-                            page: '1',
-                        })}
-                        onPageChange={(p) => patchUrl({ page: String(p) })}
-                        emptyText="No employees currently assigned to this work shift."
-                    />
-                </Col>
-            </Row>
-
-            <EditWorkShiftModal
-                show={editModal.open}
-                onHide={editModal.hide}
-                onSubmit={handleUpdate}
-                record={details}
-                companies={companies}
-                submitting={submitting}
-            />
-
-            <ModuleActionModals recordActions={recordActions} />
-        </PageAccessGuard>
-    );
-};
-
-export default WorkShiftDetailsPage;
+/**
+ * Work Shift Details Page Container (Archetype A).
+ * Powered declaratively by CrudDetailsPage and namespaced CrudSubTable.
+ */
+export default function WorkShiftDetailsPage() {
+  return (
+    <CrudDetailsPage
+      config={WORKSHIFTS_CONFIG}
+      detailConfig={workShiftDetailConfig}
+      api={workShiftApi}
+      EditModal={EditWorkShiftModal}
+      afterSections={({ record }) =>
+        record?.id ? <AssignedEmployeesSubTable workShiftId={record.id} /> : null
+      }
+    />
+  );
+}
