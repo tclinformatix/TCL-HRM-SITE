@@ -58,6 +58,7 @@ export const FEATURE_KEYS = {
   HOLIDAY: 'holiday',
   COMPANY_HOLIDAY: 'company-holiday',
   EMPLOYEE_SPECIFIC_HOLIDAY: 'employee-specific-holiday',
+  RECORD_ATTENDANCE: 'record-attendance',
   ATTENDANCE_REPORTS: 'attendance-reports',
 
   // ─── Employee Management Group (HRM) ────────────────────────────────────────
@@ -476,6 +477,24 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     icon: 'solar:user-broken',
     keywords: ['employee specific holiday', 'personal weekly off', 'employee holiday', 'days off'],
     actions: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  },
+  [FEATURE_KEYS.RECORD_ATTENDANCE]: {
+    key: FEATURE_KEYS.RECORD_ATTENDANCE,
+    label: 'Attendance Records',
+    url: '/attendance/record-attendance',
+    category: 'Attendance',
+    parentKey: 'attendance',
+    icon: 'solar:clipboard-check-broken',
+    keywords: ['attendance records', 'record attendance', 'biotime', 'punches', 'sync', 'lock attendance'],
+    actions: [
+      'view',
+      'update',
+      'export',
+      'excel_export',
+      'lock_unlock_attendance',
+      'audit-view',
+      'audit-view-model',
+    ],
   },
   [FEATURE_KEYS.ATTENDANCE_REPORTS]: {
     key: FEATURE_KEYS.ATTENDANCE_REPORTS,

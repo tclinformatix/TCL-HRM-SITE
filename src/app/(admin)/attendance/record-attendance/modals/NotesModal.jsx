@@ -188,6 +188,7 @@ const NotesModal = ({
     let isMounted = true
 
     if (show && recordId) {
+      setDetailData(null)
       setLoading(true)
       attendanceRecordApi
         .getDetail(recordId)
@@ -197,13 +198,16 @@ const NotesModal = ({
           }
         })
         .catch((err) => {
-          console.error('Failed to fetch attendance record detail:', err)
+          if (isMounted) {
+            console.error('Failed to fetch attendance record detail:', err)
+          }
         })
         .finally(() => {
           if (isMounted) setLoading(false)
         })
     } else {
       setDetailData(null)
+      setLoading(false)
     }
 
     return () => {

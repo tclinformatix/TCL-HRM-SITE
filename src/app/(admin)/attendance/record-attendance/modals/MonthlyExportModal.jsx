@@ -64,9 +64,9 @@ const MonthlyExportModal = ({
     </Dropdown>
   )
 
-  const companyName = companies.find((c) => c && c.id && c.id.toString() === selectedCompany?.toString())?.name || 'Unknown Company'
-  const locationName = locations.find((l) => l && (l.value?.toString() === selectedLocation?.toString() || l.id?.toString() === selectedLocation?.toString()))?.label || 'All Locations'
-  const departmentName = departments.find((d) => d && (d.value?.toString() === selectedDepartment?.toString() || d.id?.toString() === selectedDepartment?.toString()))?.label || 'All Departments'
+  const companyName = companies.find((c) => c && c.id && c.id.toString() === selectedCompany?.toString())?.name || 'Selected Company'
+  const locationName = locations.find((l) => l && (l.value?.toString() === selectedLocation?.toString() || l.id?.toString() === selectedLocation?.toString()))?.label || (selectedLocation ? `Location #${selectedLocation}` : 'All Locations')
+  const departmentName = departments.find((d) => d && (d.value?.toString() === selectedDepartment?.toString() || d.id?.toString() === selectedDepartment?.toString()))?.label || (selectedDepartment ? `Department #${selectedDepartment}` : 'All Departments')
   const statusLabel = selectedStatus ? (selectedStatus.charAt(0).toUpperCase() + selectedStatus.slice(1).toLowerCase()) : 'All Statuses'
 
   return (

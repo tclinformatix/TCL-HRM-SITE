@@ -1,68 +1,77 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useState } from 'react'
-import { Alert, Button, Collapse } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-
-import { attendanceRecordApi } from '../utils/attendanceRecordApi'
-import { guideAnchor } from '@/guidance/anchor'
-
-/**
- * Says out loud when attendance ingestion has stopped.
- *
- * This is deliberately driven by the page load rather than by a background job. Celery
- * beat died at 04:15 one morning and nothing reported it — nothing scheduled *could*,
- * because a monitor beat runs dies together with beat. The gap was found a day later by
- * a person noticing that one employee's punches looked wrong, by which point a whole
- * morning of punches for the entire company had never been fetched.
- *
- * So the check runs where the failure cannot hide it: in the request the user just made.
- * Silent on a healthy system, and it never blocks the page — if the health call itself
- * fails, the banner simply stays hidden rather than adding a second error to the screen.
- */
+import React, { useState, useEffect, useRef } from 'react';
+import { Alert, Button, Collapse } from 'react-bootstrap';
+import { useQuery } from '@tanstack/react-query';
+import { IconifyIcon, guideAnchor } from '@/core';
+import { attendanceRecordApi } from '../utils/attendanceRecordApi';
 
 const SEVERITY_STYLES = {
-  critical: { variant: 'danger', icon: 'solar:danger-triangle-bold', label: 'Attendance sync is not running' },
-  warning: { variant: 'warning', icon: 'solar:shield-warning-broken', label: 'Attendance sync is falling behind' },
-}
+  critical: {
+    variant: 'danger',
+    icon: 'solar:danger-triangle-bold',
+    label: 'Attendance sync is not running',
+  },
+  warning: {
+    variant: 'warning',
+    icon: 'solar:shield-warning-broken',
+    label: 'Attendance sync is falling behind',
+  },
+};
 
-const REFRESH_MS = 2 * 60 * 1000
+const REFRESH_MS = 2 * 60 * 1000;
 
-const IngestHealthBanner = () => {
-  const [health, setHealth] = useState(null)
-  const [dismissed, setDismissed] = useState(false)
-  const [showDetail, setShowDetail] = useState(false)
+/**
+ * Surfaces a stalled BioTime attendance sync banner on page load (and refreshes every 2m).
+ * Silent when healthy or if the advisory health check fails. Re-surfaces if health or severity changes.
+ */
+export default function IngestHealthBanner() {
+  const [dismissed, setDismissed] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
+  const prevStateKeyRef = useRef(null);
 
-  const load = useCallback(async () => {
-    try {
-      const data = await attendanceRecordApi.getIngestHealth()
-      setHealth(data)
-      // A problem that comes back after being dismissed is a new problem, not the same
-      // one the user waved away — otherwise dismissing once hides it forever.
-      if (data && !data.healthy) {
-        setDismissed((wasDismissed) => (health?.severity === data.severity ? wasDismissed : false))
-      }
-    } catch {
-      /* Health is advisory. A failure here must not add noise to the page. */
-    }
-    // `health` is read inside only to compare severities; re-creating the callback on
-    // every health change would restart the interval below on every poll.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const { data: health } = useQuery({
+    queryKey: ['record-attendance', 'ingest-health'],
+    queryFn: () => attendanceRecordApi.getIngestHealth(),
+    refetchInterval: REFRESH_MS,
+    retry: false,
+    staleTime: 60 * 1000,
+  });
+
+  const observedStateKey = health
+    ? health.healthy
+      ? 'healthy'
+      : health.severity || 'warning'
+    : null;
 
   useEffect(() => {
-    load()
-    const timer = setInterval(load, REFRESH_MS)
-    return () => clearInterval(timer)
-  }, [load])
+    if (
+      observedStateKey &&
+      prevStateKeyRef.current !== null &&
+      prevStateKeyRef.current !== observedStateKey
+    ) {
+      setDismissed(false);
+    }
+    if (observedStateKey) {
+      prevStateKeyRef.current = observedStateKey;
+    }
+  }, [observedStateKey]);
 
-  if (!health || health.healthy || dismissed) return null
+  if (!health || health.healthy || dismissed) {
+    return null;
+  }
 
-  const style = SEVERITY_STYLES[health.severity] || SEVERITY_STYLES.warning
-  const affected = (health.companies || []).filter((c) => c.severity !== 'ok')
+  const style = SEVERITY_STYLES[health.severity] || SEVERITY_STYLES.warning;
+  const affected = (health.companies || []).filter((c) => c.severity !== 'ok');
 
   return (
-    <Alert {...guideAnchor('record-attendance.health')} variant={style.variant} className="d-flex align-items-start gap-2 mb-3" onClose={() => setDismissed(true)} dismissible>
+    <Alert
+      {...guideAnchor('record-attendance.health')}
+      variant={style.variant}
+      className="d-flex align-items-start gap-2 mb-3"
+      onClose={() => setDismissed(true)}
+      dismissible
+    >
       <IconifyIcon icon={style.icon} className="fs-20 flex-shrink-0 mt-1" />
       <div className="flex-grow-1">
         <div className="fw-semibold">{style.label}</div>
@@ -83,7 +92,8 @@ const IngestHealthBanner = () => {
               size="sm"
               className="p-0 mt-1 text-decoration-none fw-medium"
               onClick={() => setShowDetail((open) => !open)}
-              aria-expanded={showDetail}>
+              aria-expanded={showDetail}
+            >
               {showDetail ? 'Hide details' : 'Show details'}
             </Button>
 
@@ -93,8 +103,8 @@ const IngestHealthBanner = () => {
                   <div key={company.company_id} className="mb-2">
                     <div className="fw-semibold fs-13">{company.company_name}</div>
                     <div className="fs-12 text-body-secondary">
-                      Last poll {company.last_poll_age} · last reconcile {company.last_reconcile_age} ·{' '}
-                      {company.punches_today} punch(es) today
+                      Last poll {company.last_poll_age} · last reconcile{' '}
+                      {company.last_reconcile_age} · {company.punches_today} punch(es) today
                     </div>
                     <ul className="mb-0 ps-3 fs-12">
                       {(company.issues || []).map((issue) => (
@@ -109,7 +119,5 @@ const IngestHealthBanner = () => {
         )}
       </div>
     </Alert>
-  )
+  );
 }
-
-export default IngestHealthBanner

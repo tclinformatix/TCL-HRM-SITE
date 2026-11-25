@@ -1,0 +1,130 @@
+import { z } from 'zod';
+import { todayDhaka } from '@/utils/dhakaDate';
+
+/**
+ * Normalizes URL date params from either DD-MM-YYYY or YYYY-MM-DD into YYYY-MM-DD.
+ * Falls back to today in Asia/Dhaka timezone when blank.
+ */
+export function normalizeAttendanceDate(rawDate) {
+  if (!rawDate) return todayDhaka();
+  const str = String(rawDate).trim();
+  const parts = str.split('-');
+  if (parts.length === 3 && parts[2].length === 4) {
+    const [day, month, year] = parts;
+    return `${year}-${month}-${day}`;
+  }
+  return str;
+}
+
+/**
+ * Normalizes a raw attendance record row from `/list-attendance-records/`.
+ */
+export function normalizeAttendanceRecord(record) {
+  if (!record || typeof record !== 'object') return record;
+  return {
+    ...record,
+    employee_name: record.employee_name || 'Unknown Employee',
+    employee_department: record.employee_department || 'Not Assigned',
+    employee_company: record.employee_company || 'Not Assigned',
+    employee_location: record.employee_location || 'Not Assigned',
+    employee_designation: record.designation || record.employee_designation || 'Not Assigned',
+  };
+}
+
+export function capitalizeStatus(status) {
+  if (!status || typeof status !== 'string') return '';
+  return status
+    .split(/[_\s]+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
+
+export function formatAttendanceTime(datetimeString) {
+  if (!datetimeString || datetimeString === '--:--:--') return '--:--';
+  try {
+    const date = new Date(datetimeString);
+    if (Number.isNaN(date.getTime())) return datetimeString;
+    return date.toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  } catch {
+    return datetimeString;
+  }
+}
+
+const applyDateRangeChecks = (data, ctx) => {
+  const today = todayDhaka();
+  if (data.startDate && data.startDate > today) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['startDate'],
+      message: 'Start date cannot be in the future',
+    });
+  }
+  if (data.endDate && data.endDate > today) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['endDate'],
+      message: 'End date cannot be in the future',
+    });
+  }
+  if (data.startDate && data.endDate && data.endDate < data.startDate) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['endDate'],
+      message: 'End date cannot be before start date',
+    });
+  }
+};
+
+/**
+ * Mode B Validation Schema — Sync from BioTime
+ */
+export const syncBioTimeSchema = z
+  .object({
+    startDate: z.string().trim().min(1, 'Start date is required'),
+    endDate: z.string().trim().min(1, 'End date is required'),
+    locationId: z.union([z.string(), z.number(), z.null()]).optional().default(''),
+  })
+  .superRefine(applyDateRangeChecks);
+
+/**
+ * Mode B Validation Schema — Lock / Unlock Attendance Period
+ */
+export const lockAttendanceSchema = z
+  .object({
+    startDate: z.string().trim().min(1, 'Start date is required'),
+    endDate: z.string().trim().min(1, 'End date is required'),
+    action: z.enum(['lock', 'unlock']).default('lock'),
+  })
+  .superRefine(applyDateRangeChecks);
+
+/**
+ * Mode B Validation Schema — Custom Range Export
+ */
+export const customRangeExportSchema = z
+  .object({
+    startDate: z.string().trim().min(1, 'Start date is required'),
+    endDate: z.string().trim().min(1, 'End date is required'),
+  })
+  .superRefine(applyDateRangeChecks);
+
+export function buildSyncPayload(values) {
+  return {
+    startDate: values.startDate,
+    endDate: values.endDate,
+    locationId: values.locationId ? values.locationId : null,
+  };
+}
+
+export function buildLockPayload(values, lockAction) {
+  return {
+    startDate: values.startDate,
+    endDate: values.endDate,
+    action: lockAction || values.action || 'lock',
+  };
+}
