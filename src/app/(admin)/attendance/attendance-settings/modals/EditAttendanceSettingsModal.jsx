@@ -15,6 +15,10 @@ import {
 } from '@/components/form/rhf';
 import { applyServerErrors } from '@/utils/applyServerErrors';
 import { showToast } from '@/utils/toast';
+import PunchWindowFields, {
+  DEFAULT_PUNCH_WINDOW,
+  punchWindowFromRecord,
+} from '../components/PunchWindowFields';
 
 import { editAttendanceSettingsSchema } from '../schemas/attendanceSettingsSchema';
 import { attendanceSettingsApi } from '../utils/attendanceSettingsApi';
@@ -55,11 +59,21 @@ export default function EditAttendanceSettingsModal({
       auto_lock_enabled: true,
       lock_day_of_month: 5,
       week_start_date: 'monday',
+      ...DEFAULT_PUNCH_WINDOW,
     },
   });
 
-  const { control, handleSubmit, reset, watch, setError, formState: { errors } } = form;
+  const { control, reset, watch, setValue, setError } = form;
   const autoLockEnabled = watch('auto_lock_enabled');
+  const punchWindowValue = {
+    punch_before_shift_minutes: watch('punch_before_shift_minutes'),
+    punch_after_shift_minutes: watch('punch_after_shift_minutes'),
+    day_start_time: watch('day_start_time') || '00:00',
+  };
+
+  const handlePunchWindowChange = (field, val) => {
+    setValue(field, val, { shouldDirty: true, shouldValidate: true });
+  };
 
   useEffect(() => {
     if (show && record) {
@@ -74,6 +88,7 @@ export default function EditAttendanceSettingsModal({
         auto_lock_enabled: Boolean(record.auto_lock_enabled),
         lock_day_of_month: record.lock_day_of_month ?? 5,
         week_start_date: normalizeWeekStart(record.week_start_date, dayChoices),
+        ...punchWindowFromRecord(record),
       });
       setActiveTab('general');
     }
@@ -254,6 +269,18 @@ export default function EditAttendanceSettingsModal({
                 </div>
               </Col>
             </Row>
+          </Tab>
+
+          <Tab
+            eventKey="punch-window"
+            title={<span {...guideAnchor('attendance-settings.edit.tab.punch-window')}>Punch Window</span>}
+          >
+            <PunchWindowFields
+              value={punchWindowValue}
+              onChange={handlePunchWindowChange}
+              idPrefix="edit"
+              guidePrefix="attendance-settings.edit"
+            />
           </Tab>
         </Tabs>
         <style dangerouslySetInnerHTML={{

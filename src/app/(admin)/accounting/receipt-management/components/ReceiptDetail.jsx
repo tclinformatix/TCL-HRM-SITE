@@ -118,6 +118,12 @@ const ReceiptDetail = ({ receiptId, can = {}, showAlert, onBack }) => {
         modelName="Receipt"
         title={receipt.receipt_no}
         onBack={onBack}
+        signatory_details={receipt.signatory_details}
+        signatory_history={receipt.signatory_history}
+        signatoryModelName="receipt"
+        signatoryObjectId={receipt.id}
+        signatoryStatus={receipt.status}
+        onSignatorySuccess={fetchReceipt}
         extraActions={
           <div className="d-flex gap-1 flex-wrap">
             <AppButton
@@ -160,13 +166,13 @@ const ReceiptDetail = ({ receiptId, can = {}, showAlert, onBack }) => {
             <Row className="g-3">
               <DetailsField label="Type" value={receipt.receipt_type_display || receipt.receipt_type} />
               <DetailsField label="Method" value={receipt.receipt_method_display || receipt.receipt_method} />
-              <DetailsField label="Payer" value={receipt.payer_name || '—'} />
+              <DetailsField label="Payer" value={receipt.payer_display || receipt.payer_name || '—'} />
               <DetailsField label="Date" value={receipt.receipt_date} />
               <DetailsField label="Amount" value={fmt(receipt.amount)} fontMonospace />
               <DetailsField label="Allocated" value={fmt(receipt.allocated_total)} fontMonospace />
               <DetailsField label="Unapplied" value={fmt(receipt.unapplied_amount)} fontMonospace />
-              <DetailsField label="Bank Account" value={receipt.bank_account_number || receipt.bank_account_name || '—'} />
-              <DetailsField label="Cost Center" value={receipt.cost_center_name || receipt.cost_center || '—'} />
+              <DetailsField label="Bank Account" value={[receipt.bank_account_number, receipt.bank_account_name].filter(Boolean).join(' · ') || '—'} />
+              <DetailsField label="Cost Center" value={receipt.cost_center_name || '—'} />
               <DetailsField label="FX Rate" value={receipt.fx_rate || '1.0'} />
               <DetailsField label="Rejection Reason" value={receipt.rejection_reason || '—'} />
               <DetailsField label="Narration" value={receipt.narration || '—'} xl={12} lg={12} md={12} sm={12} />

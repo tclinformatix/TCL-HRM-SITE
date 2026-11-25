@@ -8,7 +8,7 @@ import AppraisalTransitionCard from '../components/AppraisalTransitionCard';
 import EditSalaryAppraisalModal from '../modals/EditSalaryAppraisalModal';
 
 /**
- * Employee Salary Appraisal Management Details Page
+ * Employee Promotion and Appraisals Details Page
  *
  * Implemented with universal CrudDetailsPage:
  * - Fully declarative RBAC permission guard & TanStack Query lifecycle
@@ -30,4 +30,3 @@ export default function HrSalaryAppraisalDetailsPage() {
     />
   );
 }
-

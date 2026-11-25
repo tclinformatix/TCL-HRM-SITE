@@ -86,8 +86,17 @@ const NextStepPanel = ({ details, resolution, can, busy, onPayFromPayroll, onSta
     } else if (action.key === 'DISBURSE_ADVANCE' && can.disburseAdvance) {
         button = (
             <AppButton variant="success" icon="solar:card-send-broken" onClick={onDisburseAdvance} loading={busy}>
-                Disburse {formatCurrency(advance?.advance_amount)}
+                Disburse {formatCurrency(advance?.outstanding_to_disburse ?? advance?.advance_amount)}
             </AppButton>
+        );
+    } else if (action.key === 'CONVERT_ADVANCE' && advance?.id) {
+        // Paid from the advance's own page, through the payroll disbursement window.
+        button = (
+            <Link href={`/salary/salary-advance-management/${advance.id}?company_id=${details?.company_id || ''}`}
+                className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                <IconifyIcon icon="solar:wallet-money-broken" className="fs-16" />
+                Convert on the advance
+            </Link>
         );
     }
     const needsPermission = !button && ['PAY_FROM_PAYROLL', 'START_ADVANCE', 'SUBMIT_ADVANCE', 'DISBURSE_ADVANCE'].includes(action.key);

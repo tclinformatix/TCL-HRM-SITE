@@ -7,7 +7,7 @@ import { useHrSalaryAppraisalTableConfig } from './hooks/useHrSalaryAppraisalTab
 import CreateSalaryAppraisalModal from './modals/CreateSalaryAppraisalModal';
 
 /**
- * Employee Salary Appraisal Management List Page
+ * Employee Promotion and Appraisals List Page
  *
  * Implemented with universal CrudListPage:
  * - Fully declarative RBAC permission guard & TanStack Query lifecycle

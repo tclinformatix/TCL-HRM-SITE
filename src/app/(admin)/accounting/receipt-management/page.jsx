@@ -123,7 +123,7 @@ const ReceiptManagementPage = () => {
     const q = (searchText || '').trim().toLowerCase()
     if (!q) return receipts
     return receipts.filter((p) =>
-      [p.receipt_no, p.payer_name, p.bank_account_number].some((v) => v?.toLowerCase?.().includes(q)))
+      [p.receipt_no, p.payer_display, p.payer_name, p.bank_account_number].some((v) => v?.toLowerCase?.().includes(q)))
   }, [receipts, searchText])
 
   const handleRowClick = useCallback((row) => {

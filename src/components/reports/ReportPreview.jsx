@@ -5,7 +5,7 @@ import { Card, CardBody, Col, Row, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import { formatNumber } from '@/utils/numberFormatter'
-import ReportSectionChart from './ReportSectionChart'
+import ReportSectionChart, { chartCanPlot } from './ReportSectionChart'
 
 const CARD_COLORS = {
   primary: '#4E79A7',
@@ -443,6 +443,7 @@ const ReportPreview = ({ preview, onPageChange }) => {
           const chartHasData = chartKeys.length > 0 && (section.rows || []).some(
             (row) => chartKeys.some((key) => Math.abs(Number(row?.[key] ?? 0)) > 0))
           const hasChart = Boolean(section.chart) && (section.rows || []).length > 0 && chartHasData
+            && chartCanPlot(section)
           return (
             <Card key={sectionKey(section, index)} className="border shadow-none">
               <CardBody className="p-3">

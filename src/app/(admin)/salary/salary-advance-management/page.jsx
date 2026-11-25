@@ -26,9 +26,11 @@ import { advancePaymentSources } from '@/utils/paymentSourceApi';
 import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from './config/module.config';
 import { salaryAdvanceApi } from './utils/salaryAdvanceApi';
 import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig';
+import { toBulkDisburseRows } from './utils/bulkRows';
 
 // Module Components & Modals
 import BorrowingDashboardSection, { BORROWING_MODULES } from '@/components/borrowing/BorrowingDashboardSection';
+import EmergencyOpenRecordsBanner from '@/components/payroll/EmergencyOpenRecordsBanner';
 import PayPeriodStatistics from './components/PayPeriodStatistics';
 import CreateSalaryAdvanceModal from './modals/CreateSalaryAdvanceModal';
 import BulkDisburseModal from '@/components/accounting/BulkDisburseModal';
@@ -133,9 +135,13 @@ export default function SalaryAdvanceManagementPage() {
   // 5. Table Configuration Hook
   const { columns, actions } = useSalaryAdvanceTableConfig();
 
-  // 7. Bulk Disburse Row Selection
+  // 6. Bulk Disburse Row Selection
+  // An advance whose period's payroll is already approved is converted to a salary
+  // payment on its own page, not disbursed — the server refuses it in a batch.
   const isDisbursable = useCallback(
-    (row) => String(row?.status || '').toUpperCase() === 'APPROVED',
+    (row) =>
+      ['APPROVED', 'PARTIALLY_DISBURSED'].includes(String(row?.status || '').toUpperCase()) &&
+      !row?.conversion?.available,
     []
   );
   const selection = useRowSelection(salaryAdvances, isDisbursable);
@@ -145,7 +151,8 @@ export default function SalaryAdvanceManagementPage() {
     () =>
       selection.filterColumns([
         makeSelectionColumn(selection, {
-          ineligibleTitle: 'Only an approved advance can be disbursed.',
+          ineligibleTitle:
+            'Only an approved or partially disbursed advance can be disbursed. One whose payroll is already approved is converted to a salary payment from its page.',
         }),
         ...columns,
       ]),
@@ -153,16 +160,9 @@ export default function SalaryAdvanceManagementPage() {
   );
 
   const bulkRows = useMemo(
-    () =>
-      selection.validRows.map((row) => ({
-        id: row.id,
-        employeeName: row.employee_details?.employee_full_name || row.employee_name || '—',
-        employeeId: row.employee_details?.employee_id || row.employee_id || '',
-        outstanding: row.advance_amount,
-      })),
+    () => toBulkDisburseRows(selection.validRows),
     [selection.validRows]
   );
-
 
   return (
     <ModuleGuard
@@ -172,6 +172,9 @@ export default function SalaryAdvanceManagementPage() {
       apiError={crud.apiError}
     >
       <PageTitle title={SALARY_ADVANCE_MANAGEMENT_CONFIG.title} />
+
+      {/* Emergency records waiting for an advance to be raised or disbursed. */}
+      <EmergencyOpenRecordsBanner companyId={company} focus="advance" />
 
       <Row>
         <Col xl={12}>
@@ -292,6 +295,9 @@ export default function SalaryAdvanceManagementPage() {
         companyId={company}
         noun="advance"
         title="Disburse Selected Advances"
+        defaultMethod="CASH"
+        allowPartial
+        recoveryNote="Payroll recovers what has been disbursed so far, from each advance's recovery period on."
         onFinished={() => {
           selection.clear();
           crud.refetch();

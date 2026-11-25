@@ -3,8 +3,15 @@
 import React from 'react';
 import { Row, Col, Badge } from 'react-bootstrap';
 import SettingsCard from './SettingsCard';
+import LocationPunchWindows from './LocationPunchWindows';
+import { formatPunchLimit } from './PunchWindowFields';
 
-export default function AttendanceSettingsDashboard({ settings = {}, choices = {} }) {
+export default function AttendanceSettingsDashboard({
+  settings = {},
+  choices = {},
+  companyId,
+  can = {},
+}) {
   const formatBoolean = (val) => {
     return val ? (
       <Badge bg="success-subtle" className="text-success fs-12 px-2 py-1">
@@ -158,6 +165,36 @@ export default function AttendanceSettingsDashboard({ settings = {}, choices = {
             },
           ]}
         />
+      </Col>
+
+      <Col lg={4} md={6}>
+        <SettingsCard
+          guideId="attendance-settings.card.punch-window"
+          title="Punch Window"
+          icon="ri:fingerprint-2-line"
+          variant="warning"
+          items={[
+            {
+              icon: 'ri:login-box-line',
+              label: 'Before Shift Start',
+              value: formatPunchLimit(settings?.punch_before_shift_minutes, 'before'),
+            },
+            {
+              icon: 'ri:logout-box-r-line',
+              label: 'After Shift End',
+              value: formatPunchLimit(settings?.punch_after_shift_minutes, 'after'),
+            },
+            {
+              icon: 'ri:sun-line',
+              label: 'Day Starts At',
+              value: (settings?.day_start_time || '00:00').slice(0, 5),
+            },
+          ]}
+        />
+      </Col>
+
+      <Col lg={8}>
+        <LocationPunchWindows companyId={companyId} settings={settings} can={can} />
       </Col>
     </Row>
   );

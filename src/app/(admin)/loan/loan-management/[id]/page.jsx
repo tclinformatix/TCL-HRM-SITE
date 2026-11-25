@@ -24,7 +24,11 @@ import DisburseModal from '@/components/accounting/DisburseModal';
 import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
 import EditLoanModal from '../modals/EditLoanModal';
 import { loanPaymentSources } from '@/utils/paymentSourceApi';
-import { voidOutcomeMessage } from '@/utils/disbursementOutcome';
+import {
+  sharedVoucherRefusal,
+  voidErrorMessage,
+  voidOutcomeMessage,
+} from '@/utils/disbursementOutcome';
 
 export default function LoanDetailsPage() {
   const params = useParams();
@@ -86,7 +90,11 @@ export default function LoanDetailsPage() {
       showToast(voidOutcomeMessage(res), 'success');
       await Promise.all([loadDisbursements(), reload()]);
     } catch (err) {
-      showToast(err.message || 'Failed to void the disbursement.', 'danger');
+      // A batch voucher pays other people too: hand it back to the card, which asks to
+      // void them all, rather than showing the refusal as a dead end.
+      const shared = sharedVoucherRefusal(err);
+      if (shared) return { sharedVoucher: shared };
+      showToast(voidErrorMessage(err), 'danger');
     } finally {
       setVoiding(false);
     }

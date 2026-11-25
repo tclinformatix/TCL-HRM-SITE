@@ -8,6 +8,7 @@ import {
   useRowSelection,
   makeSelectionColumn,
   AppButton,
+  formatCurrency,
 } from '@/core';
 import { MESS_FOODING_MANAGEMENT_CONFIG } from './config/module.config';
 import { messFoodingManagementApi } from './utils/messFoodingManagementApi';
@@ -127,6 +128,27 @@ export default function MessFoodingManagementPage() {
     </div>
   ) : null;
 
+  // Footer: the label spans the serial column and every column before the money ones, then one
+  // cell per money column, then an empty cell under Actions.
+  const totals = crud.rawData?.totals ?? crud.pagination?.totals ?? null;
+  const footerCells = useMemo(() => {
+    if (!totals) return null;
+    const moneyStart = tableColumns.findIndex((col) => col.key === 'total_disbursed');
+    if (moneyStart === -1) return null;
+    return [
+      { content: <span className="fw-bold">Total</span>, colSpan: moneyStart + 1, align: 'end' },
+      ...['total_disbursed', 'total_collectable', 'total_collected'].map((key) => ({
+        content: <span className="fw-bold">{formatCurrency(totals[key] ?? 0)}</span>,
+        align: 'end',
+      })),
+      {
+        content: <span className="fw-bold text-primary">{formatCurrency(totals.net_balance ?? 0)}</span>,
+        align: 'end',
+      },
+      { content: null },
+    ];
+  }, [totals, tableColumns]);
+
   return (
     <CrudListPage
       crud={crud}
@@ -135,6 +157,7 @@ export default function MessFoodingManagementPage() {
       tableProps={{
         searchActions,
         bulkActionsSection,
+        footerCells,
       }}
     >
       <BulkHeaderActionModal

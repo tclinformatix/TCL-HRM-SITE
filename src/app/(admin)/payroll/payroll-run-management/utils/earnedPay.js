@@ -38,7 +38,11 @@ export const isEarnedBasis = (record) => record?.salary_basis === SALARY_BASIS_E
 export const isUnpaidAttendanceCell = (record, key) =>
     isEarnedBasis(record)
     && key !== 'Late Deduction'
+    && key !== ABSENT_DEDUCTION
     && !Object.prototype.hasOwnProperty.call(record?.attendance_deductions || {}, key);
+
+/** The one unpaid amount an operator can type over; every other unpaid figure is derived. */
+export const ABSENT_DEDUCTION = 'Absent Deduction';
 
 const num = (value) => parseFloat(value) || 0;
 
@@ -47,7 +51,10 @@ const num = (value) => parseFloat(value) || 0;
  * Returns `{ earnedBase, unpaid }`; `unpaid` keeps the server's figures for what the
  * sheet cannot edit (not-employed days, unpaid leave) and recomputes the rest.
  */
-export const recomputeEarnedPay = (record) => {
+export const recomputeEarnedPay = (record, triggerField = null) => {
+    // A typed Absent Deduction stands until a day count or the salary - what it is
+    // priced from - changes again.
+    const repriceAbsent = triggerField === 'base_salary' || String(triggerField || '').startsWith('days_');
     const rate = num(record.per_day_rate);
     const rates = record.attendance_pay_rates || {};
     const pct = (status) => (rates[status] === undefined ? 100 : num(rates[status]));
@@ -61,13 +68,14 @@ export const recomputeEarnedPay = (record) => {
         const share = pct(status);
         paidDays += (count * share) / 100;
         if (!description) return;
+        if (description === ABSENT_DEDUCTION && !repriceAbsent
+            && unpaid[ABSENT_DEDUCTION] !== undefined && unpaid[ABSENT_DEDUCTION] !== '') return;
         const lost = roundTaka((rate * count * (100 - share)) / 100);
         if (lost > 0) unpaid[description] = lost;
         else delete unpaid[description];
     });
 
-    const raw = roundTaka(rate * paidDays);
-    const anythingUnpaid = Object.values(unpaid).some((value) => num(value) > 0);
-    const earnedBase = anythingUnpaid ? Math.min(salary, raw) : salary;
-    return { earnedBase: Math.max(0, earnedBase), unpaid };
+    // Monthly salary less every unpaid day - the twin of `attendance_rules.earned_pay`.
+    const totalUnpaid = Object.values(unpaid).reduce((sum, value) => sum + num(value), 0);
+    return { earnedBase: Math.max(0, roundTaka(salary - totalUnpaid)), unpaid };
 };

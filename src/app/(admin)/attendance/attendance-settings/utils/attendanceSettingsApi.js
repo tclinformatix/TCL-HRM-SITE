@@ -38,4 +38,23 @@ export const attendanceSettingsApi = {
   getModelHistory: () => http.get(`${BASE}/model-history/`),
 };
 
+const LOCATION_BASE = '/api/service_attendance/attendance-location-settings';
+
+// A location's own punch window, replacing the company's when present.
+export const locationAttendanceSettingsApi = {
+  // Every location of the company, each with its override or null.
+  list: async (companyId) => {
+    if (!companyId) return [];
+    return http.get(`${LOCATION_BASE}/list/`, {
+      params: { company_id: companyId },
+    });
+  },
+
+  create: (data) => http.post(`${LOCATION_BASE}/create/`, data),
+
+  update: (id, data) => http.patch(`${LOCATION_BASE}/${id}/update/`, data),
+
+  delete: (id) => http.delete(`${LOCATION_BASE}/${id}/delete/`),
+};
+
 export default attendanceSettingsApi;

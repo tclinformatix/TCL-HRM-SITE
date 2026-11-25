@@ -38,11 +38,43 @@ const OUTCOME_ICON = {
   pending: { icon: 'solar:clock-circle-broken', className: 'text-muted' },
 }
 
+/** Why an amount can't be paid, or `null` if it can. */
+const amountError = (raw, outstanding) => {
+  const value = String(raw ?? '').trim()
+  if (!/^\d+(\.\d{1,2})?$/.test(value)) return 'Enter an amount with up to 2 decimals.'
+  const amount = parseFloat(value)
+  if (amount <= 0) return 'Must be more than zero.'
+  if (amount > parseFloat(outstanding)) return `Only ${formatCurrency(outstanding)} is left.`
+  return null
+}
+
+/**
+ * Who a row pays, and — when the caller knows it — for which pay period. Two advances of the
+ * same employee and the same amount are otherwise indistinguishable in the batch.
+ */
+export const RowLabel = ({ row }) => (
+  <div className="d-flex flex-wrap align-items-center gap-1">
+    <span>{row.employeeName || '—'}</span>
+    {row.employeeId && (
+      <span className="text-muted font-monospace fs-12">{row.employeeId}</span>
+    )}
+    {row.periodName && (
+      <span
+        className="badge bg-light text-dark border fw-normal fs-11"
+        title="Pay period this is recovered from"
+        data-testid="row-period">
+        <IconifyIcon icon="solar:calendar-linear" className="me-1" />
+        {row.periodName}
+      </span>
+    )}
+  </div>
+)
+
 const BulkDisburseModal = ({
   show,
   onHide,
-  /** `[{ id, employeeName, employeeId, outstanding }]` — what will be paid. */
-  rows = [],
+  /** `[{ id, employeeName, employeeId, outstanding, periodName? }]` — what will be paid. */
+  rows: rowsProp = [],
   /** `(items, payload) => Promise` — the batch disburse call for this module. */
   onDisburseBatch,
   /** From `createPaymentSourceApi` — see `@/utils/paymentSourceApi`. */
@@ -52,13 +84,24 @@ const BulkDisburseModal = ({
   title = 'Disburse Selected',
   /** Called once the run finishes, so the list can refresh. */
   onFinished = null,
+  /** Payment method preselected each time the modal opens. */
+  defaultMethod = 'BANK',
+  /** Lets each row be paid less than its outstanding amount. */
+  allowPartial = false,
+  /** When salary recovery starts, for the note under the form. */
+  recoveryNote = 'Recovery from salary starts as soon as a disbursement is recorded.',
 }) => {
   const today = useMemo(() => new Date().toISOString().split('T')[0], [])
 
   const [date, setDate] = useState(today)
   const [reference, setReference] = useState('')
   const [remarks, setRemarks] = useState('')
-  const [payment, setPayment] = useState({ method: 'BANK' })
+  const [payment, setPayment] = useState({ method: defaultMethod })
+  const [amounts, setAmounts] = useState({})
+  // The rows as they were when the modal opened. The caller clears its selection once the
+  // run finishes, and reading `rowsProp` live would then empty the results table and
+  // report "0 of 0 disbursed" over a batch that was actually paid.
+  const [rows, setRows] = useState([])
 
   const [running, setRunning] = useState(false)
   const [results, setResults] = useState({})
@@ -69,13 +112,20 @@ const BulkDisburseModal = ({
     setDate(today)
     setReference('')
     setRemarks('')
-    setPayment({ method: 'BANK' })
+    setPayment({ method: defaultMethod })
+    setRows(rowsProp)
+    setAmounts(Object.fromEntries(rowsProp.map((row) => [row.id, String(row.outstanding ?? '')])))
     setResults({})
     setDone(false)
     setRunning(false)
-  }, [show, today])
+    // Only on opening: see `rows` above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, today, defaultMethod])
 
-  const total = rows.reduce((sum, row) => sum + (parseFloat(row.outstanding) || 0), 0)
+  const payAmountOf = (row) => parseFloat(allowPartial ? amounts[row.id] : row.outstanding) || 0
+  const total = rows.reduce((sum, row) => sum + payAmountOf(row), 0)
+  const amountsInvalid = allowPartial
+    && rows.some((row) => amountError(amounts[row.id], row.outstanding))
   const isCheque = payment.method === 'CHEQUE'
   const chequeIncomplete = isCheque && !payment.cheque_book_id
 
@@ -104,9 +154,10 @@ const BulkDisburseModal = ({
 
   const itemsPayload = () => rows.map((row) => ({
     id: row.id,
-    // No amount: the backend pays the whole outstanding amount when none is given, which is
-    // the only sensible reading of a bulk run. One figure for every row would either overpay
-    // the small ones or be refused by the large ones.
+    // Without allowPartial no amount is sent, and the backend pays the whole outstanding
+    // amount. One figure for every row would either overpay the small ones or be refused by
+    // the large ones, so a partial amount is always per row.
+    ...(allowPartial ? { disbursed_amount: amounts[row.id] } : {}),
     ...(isCheque ? {
       cheque: {
         // Never the number typed into the form. Each employee gets their own cheque and ERP
@@ -171,7 +222,7 @@ const BulkDisburseModal = ({
       onSubmit={handleSubmit}
       submitLabel={submitLabel}
       submitting={running}
-      submitDisabled={running || (!done && (!rows.length || !date || chequeIncomplete))}
+      submitDisabled={running || (!done && (!rows.length || !date || chequeIncomplete || amountsInvalid))}
     >
       <div className="bg-light p-3 rounded mb-3 fs-13 d-flex flex-wrap gap-4">
         <div>
@@ -184,12 +235,58 @@ const BulkDisburseModal = ({
         </div>
         <div>
           <div className="text-muted fs-12">Vouchers</div>
-          <strong>{rows.length}, one per {noun}</strong>
+          <strong>1 for this batch</strong>
         </div>
       </div>
 
       {!done && (
         <>
+          {allowPartial && !running && (
+            <div className="table-responsive border rounded mb-3" style={{ maxHeight: '15rem' }}>
+              <Table className="mb-0 align-middle fs-13">
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th className="text-end">Left to disburse</th>
+                    <th style={{ width: '11rem' }}>Pay now</th>
+                    <th className="text-end">Left after</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => {
+                    const error = amountError(amounts[row.id], row.outstanding)
+                    return (
+                      <tr key={row.id}>
+                        <td>
+                          <RowLabel row={row} />
+                        </td>
+                        <td className="text-end font-monospace">
+                          {formatCurrency(row.outstanding)}
+                        </td>
+                        <td>
+                          <Form.Control
+                            type="number"
+                            step="0.01"
+                            size="sm"
+                            value={amounts[row.id] ?? ''}
+                            isInvalid={Boolean(error)}
+                            onChange={(event) => setAmounts((current) => ({
+                              ...current, [row.id]: event.target.value,
+                            }))}
+                          />
+                          <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>
+                        </td>
+                        <td className="text-end font-monospace">
+                          {formatCurrency(Math.max(parseFloat(row.outstanding) - payAmountOf(row), 0))}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </Table>
+            </div>
+          )}
+
           <Row className="g-3 mb-3">
             <Col md={6}>
               <Form.Group>
@@ -200,7 +297,7 @@ const BulkDisburseModal = ({
                   disabled={running}
                   onChange={(event) => setDate(event.target.value)}
                 />
-                <Form.Text muted>Every voucher is posted under this date.</Form.Text>
+                <Form.Text muted>The voucher is posted under this date.</Form.Text>
               </Form.Group>
             </Col>
             <Col md={6}>
@@ -274,13 +371,10 @@ const BulkDisburseModal = ({
                         <IconifyIcon icon={meta.icon} className={meta.className} />
                       </td>
                       <td>
-                        {row.employeeName || '—'}
-                        <span className="text-muted font-monospace ms-2 fs-12">
-                          {row.employeeId}
-                        </span>
+                        <RowLabel row={row} />
                       </td>
                       <td className="text-end font-monospace">
-                        {formatCurrency(row.outstanding)}
+                        {formatCurrency(payAmountOf(row))}
                       </td>
                       <td
                         className={result.state === 'failed' ? 'text-danger fs-12' : 'text-muted fs-12'}>
@@ -312,9 +406,8 @@ const BulkDisburseModal = ({
       {!done && (
         <Alert variant="info" className="mt-3 mb-0 fs-12 py-2">
           <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-          Each {noun} posts its own voucher in <strong>Submitted</strong> status and moves no
-          balance until Accounting posts it. Recovery from salary starts as soon as a
-          disbursement is recorded.
+          The batch posts one voucher in <strong>Submitted</strong> status, which moves no
+          balance until Accounting posts it. {recoveryNote}
         </Alert>
       )}
     </AppModal>

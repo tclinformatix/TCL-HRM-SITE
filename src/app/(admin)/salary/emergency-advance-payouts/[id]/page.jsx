@@ -132,8 +132,12 @@ const EmergencyAdvancePayoutDetailsPage = () => {
     const payFromPayroll = async (payload) => {
         setBusy(true);
         try {
-            await emergencyAdvancePayoutApi.resolveViaPayroll(id, payload);
-            showToast('Paid from payroll — the record is resolved.', 'success');
+            const res = await emergencyAdvancePayoutApi.resolveViaPayroll(id, payload);
+            const excess = res?.excess_advance || res?.resolution?.advance;
+            showToast(res?.status === 'RESOLVED'
+                ? 'Paid from payroll — the record is resolved.'
+                : `Salary paid. Disburse the advance for the rest${excess?.id ? ` (#${excess.id})` : ''} to finish the record.`,
+            'success');
             payrollModal.hide();
             fetchRecord();
         } catch (err) {
@@ -150,11 +154,7 @@ const EmergencyAdvancePayoutDetailsPage = () => {
         try {
             const res = await emergencyAdvancePayoutApi.startAdvance(id, payload);
             advanceModal.hide();
-            if (res?.submit_error) {
-                showToast(`Advance raised as a draft, but submitting failed: ${res.submit_error}`, 'warning');
-            } else {
-                showToast(payload.submit_now ? 'Advance raised and sent for approval.' : 'Advance raised as a draft.', 'success');
-            }
+            showToast('Advance raised and approved — disburse it to pay the employee.', 'success');
             setDetails(res);
         } catch (err) {
             setAdvanceError(errorText(err, 'Could not raise the advance.'));
@@ -182,7 +182,7 @@ const EmergencyAdvancePayoutDetailsPage = () => {
         setBusy(true);
         try {
             await salaryAdvanceApi.disburse(advance.id, payload);
-            showToast('Advance disbursed — the record is resolved.', 'success');
+            showToast('Disbursement recorded.', 'success');
             disburseAdvanceModal.hide();
             fetchRecord();
         } catch (err) {
@@ -381,10 +381,11 @@ const EmergencyAdvancePayoutDetailsPage = () => {
                             onConfirm={disburseAdvance}
                             submitting={busy}
                             title="Disburse Salary Advance"
+                            recoveryNote="Payroll recovers what has been disbursed so far, from the recovery period on"
                             companyId={companyId}
                             sources={advancePaymentSources}
                             subject={{
-                                outstanding: advance?.advance_amount,
+                                outstanding: advance?.outstanding_to_disburse ?? advance?.advance_amount,
                                 employeeName: details?.employee_name,
                                 employeeId: details?.employee_id,
                             }}

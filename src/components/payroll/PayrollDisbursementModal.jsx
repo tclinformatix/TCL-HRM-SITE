@@ -8,11 +8,18 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import AppButton from '@/components/ui/AppButton'
 import AppModal from '@/components/ui/AppModal'
 import DisbursementReviewList from '@/components/payroll/DisbursementReviewList'
+import ChequeLeafPicker from '@/components/accounting/ChequeLeafPicker'
+import { assignLeaves, leafSelectionError } from '@/components/payroll/chequeLeaves'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { bankAdviceApi } from '@/utils/bankAdviceApi'
 import { formatCurrency } from '@/utils/numberFormatter'
 import { PAYMENT_METHODS, methodLabel, payrollPaymentSources } from '@/utils/paymentSourceApi'
 import { fuzzyFilter } from '@/utils/fuzzySearch'
+import GenerateBankAdviceModal from '@/app/(admin)/payroll/payroll-run-management/modals/GenerateBankAdviceModal'
+import {
+  adviceOptionLabel, adviceRowAmount, attachableAdvices, isLineSettled,
+  partialAmountsFor, restoreBatch, snapshotBatch, stepIndexOf,
+} from '@/components/payroll/disbursementAdvice'
 
 /**
  * Disburse a payroll run, or part of one.
@@ -63,6 +70,8 @@ const EMPTY_EXCEPTION_CHEQUE = {
   erp_bank_account_id: '',
   cheque_date: '',
   is_post_dated: false,
+  cheque_leaf_ids: [],
+  cheque_leaf_labels: {},
 }
 
 /** What is still owed: the server's `outstanding` where sent, else the whole net salary. */
@@ -80,6 +89,9 @@ export const employeeSearchFields = (row) => ({
 
 /** Can this row be put in a batch at all — not paid in full, and not held. */
 const isPayable = (row) => !row.is_paid && !row.on_hold
+
+/** Today as YYYY-MM-DD in local time, not UTC — the latest a batch may be paid on. */
+const todayLocal = () => new Date().toLocaleDateString('en-CA')
 
 const round2 = (value) => Math.round((Number(value) || 0) * 100) / 100
 
@@ -130,14 +142,18 @@ const PayrollDisbursementModal = ({
   lockSelection = false,
   /** `{ [employeeId]: '12500.00' }` to open the Amounts step on, e.g. the record's amount. */
   initialAmounts = null,
+  /** The run being paid. Enables "Create bank advice" on the Payment step. */
+  runId = null,
+  /** Re-read the run's advices — called after one is raised from here. */
+  onAdvicesChanged = null,
   title = 'Disburse Payroll',
 }) => {
   const [stepIndex, setStepIndex] = useState(0)
   const [selectedIds, setSelectedIds] = useState(() => new Set())
   const [search, setSearch] = useState('')
   const [locationFilter, setLocationFilter] = useState('')
-  const [paymentDate, setPaymentDate] = useState(() => new Date().toLocaleDateString('en-CA')) // local today, not UTC
-  const [payment, setPayment] = useState({ method: 'BANK', cheque_mode: 'CONSOLIDATED' })
+  const [paymentDate, setPaymentDate] = useState(todayLocal)
+  const [payment, setPayment] = useState({ method: 'CASH', cheque_mode: 'CONSOLIDATED' })
   // `{ [employeeId]: { method, erp_bank_account_id, erp_cash_account_id, account_label } }`.
   // Keyed by the stringified id so a numeric id from one caller and a string from another
   // name the same person.
@@ -149,7 +165,13 @@ const PayrollDisbursementModal = ({
   // 'ADVICE'  — the letter *is* the batch: its schedule decides who is paid.
   const [sourceMode, setSourceMode] = useState('SELECT')
   const [adviceLines, setAdviceLines] = useState([])
+  const [adviceDetail, setAdviceDetail] = useState(null)
   const [adviceLoading, setAdviceLoading] = useState(false)
+  // The batch as it was before a letter was attached, so the × puts it back.
+  const [batchSnapshot, setBatchSnapshot] = useState(null)
+  // A step to land back on once the step list changes (attaching drops Amounts).
+  const [stayOnStep, setStayOnStep] = useState(null)
+  const [generateOpen, setGenerateOpen] = useState(false)
   // `{ [employeeId]: '12500.00' }` — only for people paid part of what they are owed.
   // Absent means "their whole outstanding balance", which is also what is sent for them.
   const [amounts, setAmounts] = useState({})
@@ -161,26 +183,33 @@ const PayrollDisbursementModal = ({
 
   const rosterRows = roster || employees
 
-  // ISSUED only. A DRAFT letter has not been handed to the bank, so nothing has been
-  // instructed yet and paying against it would settle a document nobody sent; a DISBURSED
-  // one has already been settled, and the server now refuses it outright rather than
-  // overwriting the batch that settled it.
-  const payableAdvices = useMemo(
-    () => (advices || []).filter((advice) => advice.status === 'ISSUED'),
-    [advices])
+  // ISSUED and DRAFT. A draft is issued by the batch that pays it (`issue_bank_advice`),
+  // in the same transaction, so a refused batch leaves it a draft. A DISBURSED one has
+  // already been settled, and the server refuses it outright rather than overwriting the
+  // batch that settled it.
+  const payableAdvices = useMemo(() => attachableAdvices(advices), [advices])
 
   // The list endpoint serialises no lines on purpose — a year of letters would be
   // thousands of rows — so who the bank was told to pay is only on the detail.
   useEffect(() => {
     if (sourceMode !== 'ADVICE' || !adviceId) {
       setAdviceLines([])
+      setAdviceDetail(null)
       return
     }
     let cancelled = false
     setAdviceLoading(true)
     bankAdviceApi.get(adviceId)
-      .then((data) => { if (!cancelled) setAdviceLines(data?.lines || []) })
-      .catch(() => { if (!cancelled) setAdviceLines([]) })
+      .then((data) => {
+        if (cancelled) return
+        setAdviceLines(data?.lines || [])
+        setAdviceDetail(data || null)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setAdviceLines([])
+        setAdviceDetail(null)
+      })
       .finally(() => { if (!cancelled) setAdviceLoading(false) })
     return () => { cancelled = true }
   }, [sourceMode, adviceId])
@@ -194,16 +223,25 @@ const PayrollDisbursementModal = ({
     const known = new Map(rosterRows.map((e) => [String(e.id), e]))
     return adviceLines.map((line) => {
       const match = known.get(String(line.employee)) || {}
+      // A line already paid under this letter pays nothing more, so it is shown as paid
+      // and cannot be ticked — the server refuses it too.
+      const settled = isLineSettled(line)
       return {
         id: line.employee,
         employee_full_name: line.employee_name || match.employee_full_name || line.employee,
-        is_paid: match.is_paid === true,
+        is_paid: match.is_paid === true || settled,
+        advice_settled: settled,
         on_hold: match.on_hold === true,
         hold_reason: match.hold_reason || '',
         net_salary: match.net_salary ?? line.amount,
         amount_paid: match.amount_paid ?? '0',
         outstanding: match.outstanding ?? match.net_salary ?? line.amount,
-        advice_amount: line.amount,
+        // What is *left* on the line: a letter split across batches pays each line once.
+        advice_amount: adviceRowAmount(line),
+        advice_line_amount: line.amount,
+        // The letter advises less than is owed — a part-payment advice.
+        is_part_line: !settled && match.outstanding != null
+          && adviceRowAmount(line) < parseFloat(match.outstanding) - 0.001,
         location_name: match.location_name || line.project_code || 'Unassigned',
         payment_method: match.payment_method || '',
       }
@@ -231,6 +269,13 @@ const PayrollDisbursementModal = ({
   )
   const step = steps[stepIndex] || steps[0]
 
+  // Attaching or detaching a letter adds or drops the Amounts step; stay where we were.
+  useEffect(() => {
+    if (!stayOnStep) return
+    setStepIndex(stepIndexOf(steps, stayOnStep))
+    setStayOnStep(null)
+  }, [steps, stayOnStep])
+
   useEffect(() => {
     if (!show) return
     setStepIndex(0)
@@ -247,7 +292,11 @@ const PayrollDisbursementModal = ({
     setAdviceId(openOnAdvice ? String(initialAdviceId) : '')
     setSourceMode(openOnAdvice ? 'ADVICE' : 'SELECT')
     setAdviceLines([])
-    setPaymentDate(new Date().toLocaleDateString('en-CA'))
+    setAdviceDetail(null)
+    setBatchSnapshot(null)
+    setStayOnStep(null)
+    setGenerateOpen(false)
+    setPaymentDate(todayLocal())
     // Everyone not yet paid, which is the batch nine times in ten.
     // Seeded from the `employees` prop rather than from `unpaid`: `unpaid` now derives
     // from `rows`, which depends on `sourceMode`, so depending on it here fed this reset
@@ -258,11 +307,11 @@ const PayrollDisbursementModal = ({
       .filter((e) => isPayable(e) && (!preselected || preselected.has(String(e.id))))
       .map((e) => e.id)))
     // PER_EMPLOYEE is a real setting meaning "no batch-wide method — use each employee's
-    // own". It is not a method the picker can show, so the modal opens on BANK and says so
+    // own". It is not a method the picker can show, so the modal opens on CASH and says so
     // in the hint; leaving the batch method unset is what actually sends PER_EMPLOYEE.
     const configured = settings?.default_payment_method
     setPayment({
-      method: (configured && configured !== 'PER_EMPLOYEE') ? configured : 'BANK',
+      method: (configured && configured !== 'PER_EMPLOYEE') ? configured : 'CASH',
       erp_bank_account_id: settings?.default_erp_bank_account_id || '',
       erp_cash_account_id: settings?.default_cash_account_id || '',
       cheque_mode: 'CONSOLIDATED',
@@ -487,12 +536,86 @@ const PayrollDisbursementModal = ({
 
   // Batch cheques and exception cheques are written from different books, so each has its
   // own requirement — a bank batch with one cheque exception needs the exception book only.
-  const batchChequeCount = useMemo(
-    () => selected.filter((e) => !isException(e) && methodOf(e) === 'CHEQUE').length,
+  const batchChequeEmployees = useMemo(
+    () => selected.filter((e) => !isException(e) && methodOf(e) === 'CHEQUE'),
     [selected, isException, methodOf])
-  const exceptionChequeCount = useMemo(
-    () => selected.filter((e) => isException(e) && methodOf(e) === 'CHEQUE').length,
+  const exceptionChequeEmployees = useMemo(
+    () => selected.filter((e) => isException(e) && methodOf(e) === 'CHEQUE'),
     [selected, isException, methodOf])
+  const batchChequeCount = batchChequeEmployees.length
+  const exceptionChequeCount = exceptionChequeEmployees.length
+
+  // ── cheque pages ──────────────────────────────────────────────────────────
+  // Which page of the book each cheque is written on, chosen on the Payment and Exceptions
+  // steps. Handed out in batch order, lowest page first (labels keep the page order).
+  const batchPerEmployee = payment.cheque_mode === 'PER_EMPLOYEE'
+  const pageOrder = (labels) => Object.keys(labels || {}).map((id) => ({ id }))
+
+  const batchLeafAssignments = useMemo(() => (batchPerEmployee
+    ? assignLeaves(batchChequeEmployees, payment.cheque_leaf_ids,
+      pageOrder(payment.cheque_leaf_labels))
+    : {}), [batchPerEmployee, batchChequeEmployees, payment.cheque_leaf_ids,
+    payment.cheque_leaf_labels])
+  const exceptionLeafAssignments = useMemo(
+    () => assignLeaves(exceptionChequeEmployees, exceptionCheque.cheque_leaf_ids,
+      pageOrder(exceptionCheque.cheque_leaf_labels)),
+    [exceptionChequeEmployees, exceptionCheque.cheque_leaf_ids,
+      exceptionCheque.cheque_leaf_labels])
+
+  const leafProblem = useMemo(() => {
+    if (batchChequeCount > 0 && payment.cheque_book_id) {
+      if (batchPerEmployee) {
+        const problem = leafSelectionError(payment.cheque_leaf_ids, batchChequeCount)
+        if (problem) return `Payment step: ${problem}`
+      } else if (!payment.cheque_leaf_id) {
+        return 'Payment step: choose the cheque page.'
+      }
+    }
+    if (exceptionChequeCount > 0 && exceptionCheque.cheque_book_id) {
+      const problem = leafSelectionError(exceptionCheque.cheque_leaf_ids, exceptionChequeCount)
+      if (problem) return `Exceptions step: ${problem}`
+    }
+    const batchPages = new Set([
+      ...(batchPerEmployee ? (payment.cheque_leaf_ids || []) : [payment.cheque_leaf_id]),
+    ].filter(Boolean).map(String))
+    const clash = (exceptionCheque.cheque_leaf_ids || []).some((id) => batchPages.has(String(id)))
+    if (batchChequeCount > 0 && exceptionChequeCount > 0 && clash) {
+      return 'A batch cheque and an exception cheque are on the same page. Pick different pages.'
+    }
+    return null
+  }, [batchChequeCount, exceptionChequeCount, batchPerEmployee, payment.cheque_book_id,
+    payment.cheque_leaf_id, payment.cheque_leaf_ids, exceptionCheque.cheque_book_id,
+    exceptionCheque.cheque_leaf_ids])
+
+  /** Review rows: who is paid on which page. */
+  const chequePageRows = useMemo(() => {
+    const rowsOut = []
+    if (batchChequeCount > 0 && !batchPerEmployee && payment.cheque_leaf_id) {
+      rowsOut.push({
+        key: 'batch',
+        who: `One cheque · ${batchChequeCount} employee(s)`,
+        page: payment.cheque_leaf_labels?.[payment.cheque_leaf_id] || '',
+      })
+    }
+    const add = (employees, assignments, labels, tag) => employees.forEach((employee) => {
+      const leafId = assignments[String(employee.id)]
+      if (!leafId) return
+      rowsOut.push({
+        key: `${tag}-${employee.id}`,
+        who: `${employee.id} — ${employee.employee_full_name}`,
+        tag,
+        page: labels?.[leafId] || '',
+      })
+    })
+    if (batchPerEmployee) {
+      add(batchChequeEmployees, batchLeafAssignments, payment.cheque_leaf_labels, 'Batch')
+    }
+    add(exceptionChequeEmployees, exceptionLeafAssignments,
+      exceptionCheque.cheque_leaf_labels, 'Exception')
+    return rowsOut
+  }, [batchChequeCount, batchPerEmployee, payment.cheque_leaf_id, payment.cheque_leaf_labels,
+    batchChequeEmployees, batchLeafAssignments, exceptionChequeEmployees,
+    exceptionLeafAssignments, exceptionCheque.cheque_leaf_labels])
 
   const needsChequeBook = batchChequeCount > 0 && !payment.cheque_book_id
   const needsExceptionChequeBook = exceptionChequeCount > 0 && !exceptionCheque.cheque_book_id
@@ -517,6 +640,7 @@ const PayrollDisbursementModal = ({
         + 'Cancel the advice and raise a new one for what is left.'
     }
     if (!paymentDate) return 'Choose the payment date.'
+    if (paymentDate > todayLocal()) return 'The payment date cannot be in the future.'
     if (needsChequeBook) {
       return 'This batch pays someone by cheque, so a cheque book is needed on the Payment '
         + 'step — the cheque number comes off its next free leaf.'
@@ -525,11 +649,77 @@ const PayrollDisbursementModal = ({
       return `${exceptionChequeCount} exception(s) are paid by cheque, so pick the cheque `
         + 'book they are written from on the Exceptions step.'
     }
+    if (leafProblem) return leafProblem
     return null
   }, [sourceMode, adviceId, adviceLoading, selected.length, amountErrors, staleLines.length,
-    paymentDate, needsChequeBook, needsExceptionChequeBook, exceptionChequeCount])
+    paymentDate, needsChequeBook, needsExceptionChequeBook, exceptionChequeCount, leafProblem])
 
   const isLastStep = stepIndex === steps.length - 1
+
+  // ── attaching a letter ────────────────────────────────────────────────────
+  // Both pickers — the Employees step's and the Payment step's — go through these, so
+  // they share one `sourceMode`/`adviceId` and can never disagree.
+
+  /** Tie the batch to a letter. Its schedule becomes the batch. */
+  const attachAdvice = useCallback((advice) => {
+    if (!advice?.id) return
+    if (sourceMode !== 'ADVICE') {
+      setBatchSnapshot(snapshotBatch({ selectedIds, amounts, adviceRef }))
+    }
+    setSourceMode('ADVICE')
+    setAdviceId(String(advice.id))
+    setAdviceRef(advice.reference_no || '')
+    setStayOnStep(step.key)
+  }, [sourceMode, selectedIds, amounts, adviceRef, step.key])
+
+  /** Switch to advice mode before a letter is picked (the Employees-step radio). */
+  const enterAdviceMode = useCallback(() => {
+    if (sourceMode === 'ADVICE') return
+    setBatchSnapshot(snapshotBatch({ selectedIds, amounts, adviceRef }))
+    setSourceMode('ADVICE')
+    setStayOnStep(step.key)
+  }, [sourceMode, selectedIds, amounts, adviceRef, step.key])
+
+  /** The ×: put the batch back exactly as it was before the letter was attached. */
+  const detachAdvice = useCallback(() => {
+    if (lockAdvice) return
+    const restored = restoreBatch(batchSnapshot)
+    setSourceMode('SELECT')
+    setAdviceId('')
+    setAdviceLines([])
+    setAdviceDetail(null)
+    // Opened straight on a letter there is nothing to go back to: everyone payable.
+    setSelectedIds(batchSnapshot
+      ? restored.selectedIds
+      : new Set(employees.filter(isPayable).map((e) => e.id)))
+    setAmounts(restored.amounts)
+    setAdviceRef(restored.adviceRef)
+    setBatchSnapshot(null)
+    setStayOnStep(step.key)
+  }, [lockAdvice, batchSnapshot, employees, step.key])
+
+  // Part-payments typed on the Amounts step, for a letter raised from this batch.
+  const partAmountsForAdvice = useMemo(
+    () => (sourceMode === 'ADVICE' ? {} : partialAmountsFor(selected, payAmountOf, outstandingOf)),
+    [sourceMode, selected, payAmountOf])
+
+  const handleAdviceGenerated = useCallback(async (advice) => {
+    setGenerateOpen(false)
+    try { await onAdvicesChanged?.() } catch { /* the list refresh is best-effort */ }
+    attachAdvice(advice)
+  }, [onAdvicesChanged, attachAdvice])
+
+  const attachedAdvice = useMemo(() => {
+    if (sourceMode !== 'ADVICE' || !adviceId) return null
+    const listed = (advices || []).find((advice) => String(advice.id) === String(adviceId))
+    return { ...(listed || {}), ...(adviceDetail || {}) }
+  }, [sourceMode, adviceId, advices, adviceDetail])
+
+  const attachedIsDraft = attachedAdvice?.status === 'DRAFT'
+  const partLineCount = useMemo(
+    () => (sourceMode === 'ADVICE' ? rows.filter((row) => row.is_part_line).length : 0),
+    [sourceMode, rows])
+  const canCreateAdvice = Boolean(runId) && !lockAdvice && sourceMode === 'SELECT'
 
   const handleSubmit = (e) => {
     if (e && e.preventDefault) e.preventDefault()
@@ -559,6 +749,8 @@ const PayrollDisbursementModal = ({
         // available when the letter was written outside the system.
         bank_advice_id: sourceMode === 'ADVICE' ? (adviceId || null) : null,
         bank_advice_ref: adviceRef || '',
+        // A draft attached here is issued by this batch, in the same transaction.
+        ...(sourceMode === 'ADVICE' && attachedIsDraft ? { issue_bank_advice: true } : {}),
         ...(batchChequeCount > 0 ? {
           cheque: {
             mode: payment.cheque_mode || 'CONSOLIDATED',
@@ -566,7 +758,13 @@ const PayrollDisbursementModal = ({
             cheque_date: payment.cheque_date || paymentDate,
             payee_name: payment.cheque_mode === 'PER_EMPLOYEE' ? '' : (payment.payee_name || ''),
             is_post_dated: Boolean(payment.is_post_dated),
-            erp_cost_center_id: payment.erp_cost_center_id || null,
+            // No cost centre: ERP books each employee's own and splits a consolidated
+            // cheque over them.
+            // The page(s) chosen; absent means the book's next free one.
+            ...(!batchPerEmployee && payment.cheque_leaf_id
+              ? { cheque_leaf_id: payment.cheque_leaf_id } : {}),
+            ...(batchPerEmployee && Object.keys(batchLeafAssignments).length
+              ? { leaf_assignments: batchLeafAssignments } : {}),
           },
         } : {}),
         ...(exceptionChequeCount > 0 ? {
@@ -575,6 +773,8 @@ const PayrollDisbursementModal = ({
             erp_bank_account_id: exceptionCheque.erp_bank_account_id || null,
             cheque_date: exceptionCheque.cheque_date || paymentDate,
             is_post_dated: Boolean(exceptionCheque.is_post_dated),
+            ...(Object.keys(exceptionLeafAssignments).length
+              ? { leaf_assignments: exceptionLeafAssignments } : {}),
           },
         } : {}),
         // Only the account that belongs to the method is sent: a cash exception naming a
@@ -597,8 +797,12 @@ const PayrollDisbursementModal = ({
     : (isLastStep ? `Disburse ${formatCurrency(selectedTotal)}` : 'Continue')
 
   return (
+    <>
     <AppModal
-      show={show}
+      // Stepped aside while a bank advice is being raised, then brought back. Hidden
+      // here rather than through `show`: the reset effect keys on `show`, so the batch
+      // the user built survives the round trip.
+      show={show && !generateOpen}
       onHide={onHide}
       title={title}
       size="lg"
@@ -651,7 +855,7 @@ const PayrollDisbursementModal = ({
                 label="Choose employees"
                 disabled={lockAdvice}
                 checked={sourceMode === 'SELECT'}
-                onChange={() => setSourceMode('SELECT')}
+                onChange={detachAdvice}
               />
               {/* Disabled rather than hidden when no letter has been issued: a control
                   that is simply absent teaches nobody why the option is unavailable. */}
@@ -660,7 +864,7 @@ const PayrollDisbursementModal = ({
                 label="From a bank advice"
                 disabled={payableAdvices.length === 0}
                 checked={sourceMode === 'ADVICE'}
-                onChange={() => setSourceMode('ADVICE')}
+                onChange={enterAdviceMode}
               />
             </div>
             <UniversalSearchableDropdown
@@ -669,18 +873,17 @@ const PayrollDisbursementModal = ({
               disabled={sourceMode !== 'ADVICE' || lockAdvice}
               options={payableAdvices.map((advice) => ({
                 value: String(advice.id),
-                label: `${advice.reference_no} — ${advice.employee_count} employee(s)`
-                  + ` · ${formatCurrency(advice.total_amount)}`,
+                label: adviceOptionLabel(advice, formatCurrency),
               }))}
               onChange={(e) => {
-                setAdviceId(e.target.value)
                 const chosen = payableAdvices.find(
                   (advice) => String(advice.id) === e.target.value)
-                setAdviceRef(chosen?.reference_no || '')
+                if (chosen) attachAdvice(chosen)
+                else detachAdvice()
               }}
               showIcon={false}
               placeholder={payableAdvices.length === 0
-                ? 'No issued advice for this run'
+                ? 'No issued or draft advice for this run'
                 : 'Pick the letter this batch pays'}
             />
             <Form.Text muted>
@@ -952,32 +1155,120 @@ const PayrollDisbursementModal = ({
               <Form.Control
                 type="date"
                 value={paymentDate}
+                max={todayLocal()}
+                isInvalid={paymentDate > todayLocal()}
                 onChange={(e) => setPaymentDate(e.target.value)}
               />
               <Form.Text muted>Becomes the voucher date: the ledger date the disbursement voucher posts on, and the month its voucher number is issued in.</Form.Text>
             </Col>
-            {/* Narration only. Picking a *tracked* advice happens on the Employees step,
-                because doing it here — after the batch was chosen — is what let the
-                letter and the payment name two different sets of people. In advice mode
-                this is filled in from the letter and is read-only; otherwise it is free
-                text, which is the path for a letter written outside the system. */}
-            <Col md={6}>
-              <Form.Label className="fs-13">Bank Advice Reference</Form.Label>
-              <Form.Control
-                value={adviceRef}
-                readOnly={sourceMode === 'ADVICE'}
-                plaintext={sourceMode === 'ADVICE'}
-                onChange={(e) => setAdviceRef(e.target.value)}
-                placeholder="Optional — appears on the voucher narration"
-              />
+            {/* The bank advice this batch pays, if any. Pick one, raise one from this
+                very batch, or leave it free-text (a letter written outside the system).
+                Attaching makes the letter's schedule the batch — the same advice mode
+                the Employees step's picker turns on — so the letter and the payment can
+                never name two different sets of people. The × puts the batch back. */}
+            <Col xs={12}>
+              <Form.Label className="fs-13">Bank Advice</Form.Label>
+              {attachedAdvice ? (
+                <div className="border rounded p-2 d-flex flex-wrap align-items-center gap-2 bg-light">
+                  <IconifyIcon icon="solar:letter-broken" className="fs-18 text-primary" />
+                  <span className="font-monospace fw-semibold">
+                    {attachedAdvice.reference_no || adviceRef || '…'}
+                  </span>
+                  {attachedAdvice.status && (
+                    <Badge bg={attachedIsDraft ? 'secondary' : 'info'} className="fw-normal">
+                      {attachedIsDraft ? 'Draft' : (attachedAdvice.status_display || attachedAdvice.status)}
+                    </Badge>
+                  )}
+                  <span className="text-muted fs-12">
+                    {adviceLoading
+                      ? 'Loading…'
+                      : `${(attachedAdvice.lines || adviceLines).length} employee(s) · `
+                        + formatCurrency(attachedAdvice.total_amount || 0)}
+                  </span>
+                  {!lockAdvice && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-link text-danger ms-auto p-0"
+                      title="Remove the advice — back to the batch you chose"
+                      aria-label="Remove bank advice"
+                      disabled={submitting}
+                      onClick={detachAdvice}>
+                      <IconifyIcon icon="solar:close-circle-broken" className="fs-20" />
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="d-flex flex-wrap gap-2 align-items-start">
+                  <div className="flex-grow-1" style={{ minWidth: 240 }}>
+                    <UniversalSearchableDropdown
+                      name="payment_bank_advice_id"
+                      value=""
+                      options={payableAdvices.map((advice) => ({
+                        value: String(advice.id),
+                        label: adviceOptionLabel(advice, formatCurrency),
+                      }))}
+                      onChange={(e) => {
+                        const chosen = payableAdvices.find(
+                          (advice) => String(advice.id) === e.target.value)
+                        if (chosen) attachAdvice(chosen)
+                      }}
+                      disabled={submitting || lockAdvice || payableAdvices.length === 0}
+                      showIcon={false}
+                      placeholder={payableAdvices.length === 0
+                        ? 'No issued or draft advice for this run'
+                        : 'Pay against a bank advice…'}
+                    />
+                  </div>
+                  {canCreateAdvice && (
+                    <AppButton
+                      variant="soft-primary"
+                      icon="solar:add-circle-broken"
+                      disabled={submitting || selected.length === 0}
+                      onClick={() => setGenerateOpen(true)}>
+                      Create bank advice
+                    </AppButton>
+                  )}
+                </div>
+              )}
               <Form.Text muted>
-                {sourceMode === 'ADVICE'
-                  ? 'From the advice this batch pays. Settling it marks the letter '
-                    + 'disbursed once every line on it has been paid.'
-                  : 'Appears on the voucher narration only. To have the letter itself '
-                    + 'tracked and marked disbursed, pick it on the Employees step.'}
+                {attachedAdvice
+                  ? (attachedIsDraft
+                    ? 'Will be issued when you disburse. The letter is the batch: exactly '
+                      + 'the people and amounts it instructs the bank to pay.'
+                    : 'The letter is the batch: exactly the people and amounts it instructs '
+                      + 'the bank to pay. It is marked disbursed once every line is paid.')
+                  : 'Optional. Attach a letter to have it tracked and marked disbursed, or '
+                    + 'create one from this batch — part-payments included.'}
               </Form.Text>
+              {attachedAdvice && partLineCount > 0 && (
+                <Alert variant="info" className="fs-12 mt-2 mb-0 py-2">
+                  <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                  {partLineCount} line(s) on this advice pay part of what is owed. The rest
+                  stays outstanding for a later batch.
+                </Alert>
+              )}
+              {attachedAdvice && batchSnapshot
+                && Object.keys(batchSnapshot.amounts || {}).length > 0 && (
+                <Alert variant="warning" className="fs-12 mt-2 mb-0 py-2">
+                  <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+                  The amounts now come from the advice. Your part-payments are kept and come
+                  back if you remove it.
+                </Alert>
+              )}
             </Col>
+            {!attachedAdvice && (
+              <Col md={6}>
+                <Form.Label className="fs-13">Bank Advice Reference</Form.Label>
+                <Form.Control
+                  value={adviceRef}
+                  onChange={(e) => setAdviceRef(e.target.value)}
+                  placeholder="Optional — appears on the voucher narration"
+                />
+                <Form.Text muted>
+                  Narration only — for a letter written outside the system.
+                </Form.Text>
+              </Col>
+            )}
           </Row>
 
           <PaymentMethodFields
@@ -986,6 +1277,7 @@ const PayrollDisbursementModal = ({
             companyId={companyId}
             sources={payrollPaymentSources}
             showChequeMode
+            leafCount={batchChequeCount}
             defaultDate={paymentDate}
             disabled={submitting || !allowOverride}
             methodHint={allowOverride
@@ -1119,7 +1411,7 @@ const PayrollDisbursementModal = ({
               <div className="small text-muted mb-3">
                 <IconifyIcon icon="solar:bill-check-broken" className="me-1" />
                 {exceptionChequeCount} exception(s) are paid by cheque — one cheque each, made
-                out to the employee, on the next free leaves of this book.
+                out to the employee, on the pages chosen below.
               </div>
               <Row className="g-3">
                 <Col md={6}>
@@ -1133,6 +1425,8 @@ const PayrollDisbursementModal = ({
                       ...current,
                       cheque_book_id: e.target.value,
                       erp_bank_account_id: row?.bank_account_id ? String(row.bank_account_id) : '',
+                      cheque_leaf_ids: [],
+                      cheque_leaf_labels: {},
                     }))}
                     disabled={submitting || !companyId}
                     placeholder="Select a cheque book"
@@ -1152,6 +1446,22 @@ const PayrollDisbursementModal = ({
                     disabled={submitting}
                   />
                 </Col>
+                {exceptionCheque.cheque_book_id && (
+                  <Col md={6}>
+                    <ChequeLeafPicker
+                      companyId={companyId}
+                      chequeBookId={exceptionCheque.cheque_book_id}
+                      sources={payrollPaymentSources}
+                      multiple
+                      count={exceptionChequeCount}
+                      value={exceptionCheque.cheque_leaf_ids}
+                      onChange={(next, labels) => setExceptionCheque((current) => ({
+                        ...current, cheque_leaf_ids: next, cheque_leaf_labels: labels,
+                      }))}
+                      disabled={submitting}
+                    />
+                  </Col>
+                )}
                 <Col xs={12}>
                   <Form.Check
                     type="switch" id="exception-cheque-post-dated"
@@ -1216,6 +1526,31 @@ const PayrollDisbursementModal = ({
               </div>
             </Col>
           </Row>
+
+          {chequePageRows.length > 0 && (
+            <div className="border rounded p-3 mt-3">
+              <div className="fs-11 text-uppercase text-muted fw-semibold mb-2">
+                Cheque pages
+              </div>
+              <div className="overflow-auto" style={{ maxHeight: 200 }}>
+                <Table size="sm" className="mb-0 fs-13">
+                  <tbody>
+                    {chequePageRows.map((row) => (
+                      <tr key={row.key}>
+                        <td>
+                          {row.who}
+                          {row.tag === 'Exception' && (
+                            <Badge bg="warning" className="ms-2 fw-normal">Exception</Badge>
+                          )}
+                        </td>
+                        <td className="text-end font-monospace">{row.page || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+            </div>
+          )}
 
           {/* Who, not just how much: the last thing checked before money moves. Replaces
               the separate exceptions table — an exception is a row here, tagged and
@@ -1297,6 +1632,21 @@ const PayrollDisbursementModal = ({
         </div>
       )}
     </AppModal>
+
+    {/* Shown in place of the disburse window; closing it (done or cancelled) brings
+        the disburse window back exactly as it was. */}
+    {canCreateAdvice && (
+      <GenerateBankAdviceModal
+        show={show && generateOpen}
+        onHide={() => setGenerateOpen(false)}
+        payrollRun={{ id: runId, company: companyId }}
+        initialSelection={selected.map((employee) => employee.id)}
+        amounts={partAmountsForAdvice}
+        offerIssue
+        onGenerated={handleAdviceGenerated}
+      />
+    )}
+    </>
   )
 }
 

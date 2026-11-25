@@ -18,7 +18,7 @@ import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 import { manualAttendanceApi, manualAttendanceBulkApi } from './utils/manualAttendanceApi'
-import { useManualAttendanceTableConfig } from './hooks/useManualAttendanceTableConfig'
+import { useManualAttendanceTableConfig, bumpCheckOutIfSameAsCheckIn } from './hooks/useManualAttendanceTableConfig'
 import ManualAttendanceFilters from './components/ManualAttendanceFilters'
 import CreateManualAttendanceModal from './modals/CreateManualAttendanceModal'
 import BulkAttendanceResultModal from './modals/BulkAttendanceResultModal'
@@ -638,11 +638,12 @@ const ManualAttendancePage = () => {
                     }
                     return timeStr
                   }
+                  const checkInTime = parseTime(record.check_in_time)
                   setEditingId(record.id)
                   setEditingData({
                     status: record.status || 'present',
-                    check_in_time: parseTime(record.check_in_time),
-                    check_out_time: parseTime(record.check_out_time),
+                    check_in_time: checkInTime,
+                    check_out_time: bumpCheckOutIfSameAsCheckIn(checkInTime, parseTime(record.check_out_time)),
                     check_in_location: record.check_in_location || '',
                     check_out_location: record.check_out_location || '',
                     manually_attendance_notes: record.manually_attendance_notes || '',

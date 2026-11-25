@@ -39,6 +39,10 @@ const AppProvidersWrapper = ({ children }) => {
         // and renders its own errors inline, so a toast on top is pure noise.
         if (lowerUrl.includes('/api/nexora-ai/')) return true;
 
+        // A dry run (e.g. bulk emergency records' "Check rows") saves nothing, so a
+        // success toast would claim an action that did not happen.
+        if (lowerUrl.includes('preview=true')) return true;
+
         return (
           lowerUrl.includes('/auth/') ||
           lowerUrl.includes('/permission-check/') ||

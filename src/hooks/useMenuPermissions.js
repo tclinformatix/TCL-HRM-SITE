@@ -18,9 +18,12 @@ const API_BASE_URL = BaseURL;
 // permission hooks and the menu export so all three layers agree on what is public.
 const PUBLIC_MENU_ITEMS = PUBLIC_FEATURES;
 
-// How often an open tab asks whether anyone's permissions changed. A change is
-// also picked up when the tab regains focus.
-const PERMISSION_VERSION_POLL_MS = 60 * 1000;
+// Permission changes are pushed over the notifications WebSocket (on connect
+// and on every change — see AppNotificationContext). This poll is only the
+// safety net for a socket that is down. Polling every minute and on every focus,
+// from every tab behind one office IP, was a steady load the host's abuse
+// filter noticed.
+const PERMISSION_VERSION_POLL_MS = 15 * 60 * 1000;
 
 export const useMenuPermissions = () => {
     const [menuPermissions, setMenuPermissions] = useState({});
@@ -244,19 +247,16 @@ export const useMenuPermissions = () => {
         if (typeof window === 'undefined' || isAuthRoute()) return undefined;
 
         const unsubscribe = subscribePermissionChanges(() => loadMenuPermissions());
+        // Baseline before the socket opens; the socket keeps it current after.
         checkPermissionVersion();
-        const timer = setInterval(checkPermissionVersion, PERMISSION_VERSION_POLL_MS);
-        const onVisible = () => {
-            if (document.visibilityState === 'visible') checkPermissionVersion();
-        };
-        window.addEventListener('focus', checkPermissionVersion);
-        document.addEventListener('visibilitychange', onVisible);
+        const timer = setInterval(() => {
+            if (document.visibilityState === 'hidden') return;
+            checkPermissionVersion();
+        }, PERMISSION_VERSION_POLL_MS);
 
         return () => {
             unsubscribe();
             clearInterval(timer);
-            window.removeEventListener('focus', checkPermissionVersion);
-            document.removeEventListener('visibilitychange', onVisible);
         };
     }, [loadMenuPermissions]);
 

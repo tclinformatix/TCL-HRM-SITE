@@ -348,7 +348,14 @@ const MyProfilePage = () => {
   const age = calculateAge(profile?.date_of_birth);
   const formattedDob = formatDate(profile?.date_of_birth);
 
-  const photoSrc = localPreview || (profile?.picture ? `${profile.picture}${profile.picture.includes('?') ? '&' : '?'}v=${photoVersion}` : null);
+  // A signed R2 URL must not be modified: its signature covers the whole query
+  // string, so an extra `v=` makes R2 answer 403. Each API response already
+  // carries a freshly signed URL, so it needs no cache-buster.
+  const withVersion = (url) =>
+    !url ? null
+    : url.includes('X-Amz-Signature') ? url
+    : `${url}${url.includes('?') ? '&' : '?'}v=${photoVersion}`;
+  const photoSrc = localPreview || withVersion(profile?.picture);
   const hasPhoto = Boolean(photoSrc && photoSrc !== 'null' && photoSrc !== 'undefined');
 
   return (

@@ -33,8 +33,15 @@ export const hrSalaryAppraisalApi = {
   },
 
   /**
-   * Fetch paginated list of employee salary appraisal records.
+   * Fetch paginated list of employee promotion and appraisal records.
    * GET /api/salary_appraisal/hr-salary-appraisal/fetch/
+   *
+   * Filters:
+   * - employee_id
+   * - action_type (promotion | demotion | salary_change)
+   * - appraisal_type (increment | decrement | no_change)
+   * - is_applied (true = applied, false = scheduled)
+   * - search (name or employee id)
    */
   get: (params = {}) =>
     http.get(`${BASE}/fetch/`, { params }),
@@ -53,21 +60,21 @@ export const hrSalaryAppraisalApi = {
     http.get(`${BASE}/${id}/details/`, options),
 
   /**
-   * Create a new employee salary appraisal record.
+   * Create a new employee promotion / salary appraisal record.
    * POST /api/salary_appraisal/hr-salary-appraisal/create/
    */
   create: (data) =>
     http.post(`${BASE}/create/`, data),
 
   /**
-   * Update an existing salary appraisal record.
+   * Update an existing promotion / salary appraisal record.
    * PATCH /api/salary_appraisal/hr-salary-appraisal/{id}/update/
    */
   update: (id, data) =>
     http.patch(`${BASE}/${id}/update/`, data),
 
   /**
-   * Delete a salary appraisal record.
+   * Delete a promotion / salary appraisal record.
    * DELETE /api/salary_appraisal/hr-salary-appraisal/{id}/delete/
    */
   delete: (id) =>

@@ -12,3 +12,18 @@ export const inclusiveDayCount = (start, end) => {
   if (Number.isNaN(from) || Number.isNaN(to) || to < from) return 0
   return Math.round((to - from) / 86400000) + 1
 }
+
+// `ymd` (YYYY-MM-DD) moved by `days` calendar days, as YYYY-MM-DD. UTC math so the
+// viewer's time zone cannot shift the day. Returns '' for an empty or invalid date.
+export const shiftDate = (ymd, days) => {
+  if (!ymd) return ''
+  const t = Date.parse(String(ymd).slice(0, 10))
+  if (Number.isNaN(t)) return ''
+  return new Date(t + days * 86400000).toISOString().slice(0, 10)
+}
+
+// An exit date (resigned / termination / retired / inactive) is the first day the
+// employee is gone, so the last working day is the day before. Mirrors the backend's
+// `_exit_date_after` in employee/tasks.py.
+export const lastWorkingDayFor = (exitDate) => shiftDate(exitDate, -1)
+export const exitDateFor = (lastWorkingDay) => shiftDate(lastWorkingDay, 1)

@@ -18,6 +18,15 @@ import EmployeeSectionCard, { EmployeeDetailField, EmployeeStatusBadge } from '@
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { lastWorkingDayFor } from '@/utils/dhakaDate';
+
+// Exit statuses, the date field each one stores, and that field's label.
+const EXIT_STATUS_DATE_FIELDS = {
+    Resigned: { field: 'employee_resigned_date', label: 'Resigned Date' },
+    Terminated: { field: 'employee_termination_date', label: 'Termination Date' },
+    Retired: { field: 'employee_retired_date', label: 'Retired Date' },
+    Inactive: { field: 'employee_inactive_date', label: 'Inactive Date' },
+};
 
 const BasicInfoTab = ({
     employee,
@@ -677,61 +686,38 @@ const BasicInfoTab = ({
                                     </Form.Group>
                                 </Col>
 
-                                {basicForm.employee_status === 'Resigned' && (
-                                    <Col md={6}>
-                                        <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13">Resigned Date <span className="text-danger">*</span></Form.Label>
-                                            <UniversalDatePicker
-                                                value={basicForm.employee_resigned_date}
-                                                onChange={(e) => setBasicForm(p => ({ ...p, employee_resigned_date: e.target.value }))}
-                                                required
-                                                disabled={submittingBasic}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                )}
-
-                                {basicForm.employee_status === 'Terminated' && (
-                                    <Col md={6}>
-                                        <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13">Termination Date <span className="text-danger">*</span></Form.Label>
-                                            <UniversalDatePicker
-                                                value={basicForm.employee_termination_date}
-                                                onChange={(e) => setBasicForm(p => ({ ...p, employee_termination_date: e.target.value }))}
-                                                required
-                                                disabled={submittingBasic}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                )}
-
-                                {basicForm.employee_status === 'Retired' && (
-                                    <Col md={6}>
-                                        <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13">Retired Date <span className="text-danger">*</span></Form.Label>
-                                            <UniversalDatePicker
-                                                value={basicForm.employee_retired_date}
-                                                onChange={(e) => setBasicForm(p => ({ ...p, employee_retired_date: e.target.value }))}
-                                                required
-                                                disabled={submittingBasic}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                )}
-
-                                {basicForm.employee_status === 'Inactive' && (
-                                    <Col md={6}>
-                                        <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13">Inactive Date <span className="text-danger">*</span></Form.Label>
-                                            <UniversalDatePicker
-                                                value={basicForm.employee_inactive_date}
-                                                onChange={(e) => setBasicForm(p => ({ ...p, employee_inactive_date: e.target.value }))}
-                                                required
-                                                disabled={submittingBasic}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                )}
+                                {EXIT_STATUS_DATE_FIELDS[basicForm.employee_status] && (() => {
+                                    const { field, label } = EXIT_STATUS_DATE_FIELDS[basicForm.employee_status];
+                                    const lastWorkingDay = lastWorkingDayFor(basicForm[field]);
+                                    return (
+                                        <>
+                                            <Col md={6}>
+                                                <Form.Group>
+                                                    <Form.Label className="fw-semibold text-dark fs-13">{label} <span className="text-danger">*</span></Form.Label>
+                                                    <UniversalDatePicker
+                                                        value={basicForm[field]}
+                                                        onChange={(e) => setBasicForm(p => ({ ...p, [field]: e.target.value }))}
+                                                        required
+                                                        disabled={submittingBasic}
+                                                    />
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={6}>
+                                                <Form.Group>
+                                                    <Form.Label className="fw-semibold text-dark fs-13">Last Working Day</Form.Label>
+                                                    <Form.Control
+                                                        type="text"
+                                                        readOnly
+                                                        disabled
+                                                        className="bg-light"
+                                                        value={lastWorkingDay ? formatDate(lastWorkingDay) : '—'}
+                                                    />
+                                                    <Form.Text className="text-muted fs-11">Day before the {label.toLowerCase()}.</Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                        </>
+                                    );
+                                })()}
 
                                 {/* Row 5: Hiring & Joining Dates */}
                                 <Col md={6}>
@@ -774,10 +760,13 @@ const BasicInfoTab = ({
                             { label: 'Salary Location', value: getSalaryLocationName() },
                             { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date) },
                             { label: 'Joining Date', value: formatDate(employee.employee_joining_date) },
-                            ...(employee.employee_status === 'Resigned' ? [{ label: 'Resigned Date', value: formatDate(employee.employee_resigned_date) }] : []),
-                            ...(employee.employee_status === 'Terminated' ? [{ label: 'Termination Date', value: formatDate(employee.employee_termination_date) }] : []),
-                            ...(employee.employee_status === 'Retired' ? [{ label: 'Retired Date', value: formatDate(employee.employee_retired_date) }] : []),
-                            ...(employee.employee_status === 'Inactive' ? [{ label: 'Inactive Date', value: formatDate(employee.employee_inactive_date) }] : []),
+                            ...(EXIT_STATUS_DATE_FIELDS[employee.employee_status] ? (() => {
+                                const { field, label } = EXIT_STATUS_DATE_FIELDS[employee.employee_status];
+                                return [
+                                    { label, value: formatDate(employee[field]) },
+                                    { label: 'Last Working Day', value: formatDate(lastWorkingDayFor(employee[field])) },
+                                ];
+                            })() : []),
                         ].map((f, i) => (
                             <EmployeeDetailField
                                 key={i}

@@ -6,7 +6,7 @@ import { defineGuide } from '../../schema.js'
 export default defineGuide({
   key: 'attendance-settings',
   version: 1,
-  updated: '2026-10-06',
+  updated: '2026-11-02',
   module: 'Attendance',
   title: 'Attendance Settings',
   route: '/attendance/attendance-settings',
@@ -24,6 +24,10 @@ export default defineGuide({
     {
       title: 'Strict attendance, in one line',
       body: 'Off: hours run from the first punch to the last punch of the day, less the shift’s scheduled break. On: every in and out punch is paired into a session, only time between an in and its out is counted, and the gaps become the break.',
+    },
+    {
+      title: 'Punch window',
+      body: 'Decides which punches count toward a day. By default a punch at **any time** counts, and the **Day starts at** time (00:00 unless changed) decides which day it belongs to: a punch at 00:03 counts for that new day. A night shift that runs past the day start keeps its morning check-out. Set **Accept punches before shift start** or **after shift end** to ignore punches further from the shift than that. A location can have its own punch window, which replaces the company’s for everyone working there. Changing either recalculates the last 62 days of attendance for the people affected; locked and regularized days are not touched.',
     },
     {
       title: 'Locking',
@@ -89,6 +93,26 @@ export default defineGuide({
       anchor: 'attendance-settings.card.rules',
       label: 'Rules & Control',
       does: 'Shows whether overtime is on and when attendance is locked each month.',
+    },
+    {
+      anchor: 'attendance-settings.card.punch-window',
+      label: 'Punch Window',
+      does: 'Shows the company’s punch window: how far before and after a shift punches count, and when the day starts.',
+    },
+    {
+      anchor: 'attendance-settings.locations',
+      label: 'Punch Window by Location',
+      does: 'Lists every location with the punch window it uses. **Override** gives a location its own values, **Edit** changes them and **Remove** returns it to the company’s.',
+    },
+    {
+      anchor: 'attendance-settings.create.tab.punch-window',
+      label: 'Punch Window tab (create)',
+      does: 'Shows how far before and after a shift punches count, and when the day starts. The defaults accept punches at any time.',
+    },
+    {
+      anchor: 'attendance-settings.edit.tab.punch-window',
+      label: 'Punch Window tab (edit)',
+      does: 'Shows how far before and after a shift punches count, and when the day starts. Saving a change recalculates attendance.',
     },
     {
       anchor: 'attendance-settings.create.tab.days-methods',
@@ -345,6 +369,10 @@ export default defineGuide({
     },
   ],
   faqs: [
+    {
+      q: 'An employee punched but the day shows absent.',
+      a: 'Open the record to see its punch window. If a limit is set under **Punch Window**, punches further from the shift than that are ignored. With **Any time** on both sides every punch counts, and the **Day starts at** time decides which day it belongs to.',
+    },
     {
       q: 'Why can’t I add work shifts or attendance for my company?',
       a: 'The company has no attendance settings yet. Choose it here and click **Configure Attendance Settings**.',

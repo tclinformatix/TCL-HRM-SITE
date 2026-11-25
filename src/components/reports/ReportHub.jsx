@@ -69,12 +69,15 @@ const ReportHub = ({
   // the filter are dropped by ReportCatalogue. Omitting it shows everything,
   // which is what every existing hub does.
   reportFilter = null,
+  // The action that unlocks PDF / Excel. `export` everywhere, except a page whose module has
+  // no export action and lets anyone who may view it download (Emergency Payouts).
+  exportAction = 'export',
 }) => {
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
   const patchUrl = useUrlFilter()
-  const { can, loading: permissionsLoading } = useModulePermissions(featureName, ['view', 'export'])
+  const { can, loading: permissionsLoading } = useModulePermissions(featureName, ['view', exportAction])
 
   const [apiError, setApiError] = useState(null)
   const [initLoading, setInitLoading] = useState(true)
@@ -269,7 +272,7 @@ const ReportHub = ({
                       companyId={company}
                       filters={filterValues}
                       disabled={!company || previewLoading || missingRequired}
-                      canExport={Boolean(can?.export)}
+                      canExport={Boolean(exportAction === 'export' ? can?.export : can?.[exportAction])}
                       reportApi={reportApi}
                     />
                     </span>

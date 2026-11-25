@@ -104,14 +104,14 @@ function extractItemsFromNode(node) {
         if (!hasOnClick && !labelText && !extractedIcon) {
           // If it's a custom composite component (like DownloadApplicationButton), render it as customRender item
           dropdownItems.push({
-            id: props.id || props.key || Math.random().toString(),
+            id: props.id || element.key || Math.random().toString(),
             label: props.label || 'Action',
             category: 'record',
             customRender: () => React.cloneElement(element, { asDropdownItem: true }),
           })
         } else {
           dropdownItems.push({
-            id: props.id || props.key || labelText || Math.random().toString(),
+            id: props.id || element.key || labelText || Math.random().toString(),
             label: labelText || 'Action',
             icon: extractedIcon,
             iconColor: iconColor,

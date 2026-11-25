@@ -23,6 +23,8 @@ const ActionConfirmModal = ({
   // Set false where it is not true — saving a draft you can still edit should
   // not claim otherwise, or the warning stops meaning anything.
   irreversible = true,
+  // Holds the confirm button back until whatever `children` asks for is filled in.
+  confirmDisabled = false,
 }) => {
   const containerRef = useRef(null)
 
@@ -101,7 +103,7 @@ const ActionConfirmModal = ({
           disabled={submitting}>
           Cancel
         </AppButton>
-        <AppButton variant={cleanVariant} onClick={onConfirm} disabled={submitting}>
+        <AppButton variant={cleanVariant} onClick={onConfirm} disabled={submitting || confirmDisabled}>
           {submitting ? (
             <>
               <span className="spinner-border spinner-border-sm me-2" />

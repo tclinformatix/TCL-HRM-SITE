@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Col, Row } from 'react-bootstrap'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import EmergencyOpenRecordsBanner from '@/components/payroll/EmergencyOpenRecordsBanner'
 import PageTitle from '@/components/ui/PageTitle'
 import KpiTile from '@/components/ui/KpiTile'
 import SmartTableSection from '@/components/table/SmartTableSection'
@@ -197,6 +198,7 @@ const PayrollDisbursementPage = () => {
         title="Payroll Disbursement"
       >
         <PageTitle title="Payroll Disbursement" subName="Payroll" />
+        <EmergencyOpenRecordsBanner companyId={company} focus="payroll" />
 
         <Row className="g-3 mb-3">
           <Col xs={6} md={4} xl>

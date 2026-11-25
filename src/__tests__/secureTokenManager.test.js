@@ -120,6 +120,7 @@ describe('clearAll', () => {
 describe('refreshAccessToken', () => {
   it('uses the HttpOnly cookie, not a stored token', async () => {
     const { refreshAccessToken, secureTokenManager } = await load()
+    localStorage.setItem('auth_session', '1')
     const fresh = jwt({ exp: future() })
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ access: fresh }), { status: 200 }))
 
@@ -134,6 +135,7 @@ describe('refreshAccessToken', () => {
 
   it('ends the session when the server refuses', async () => {
     const { refreshAccessToken } = await load()
+    localStorage.setItem('auth_session', '1')
     localStorage.setItem('super_user', 'true')
     fetchMock.mockResolvedValue(new Response('{}', { status: 401 }))
 
@@ -144,6 +146,7 @@ describe('refreshAccessToken', () => {
 
   it('shares one request between concurrent callers', async () => {
     const { refreshAccessToken } = await load()
+    localStorage.setItem('auth_session', '1')
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ access: jwt({ exp: future() }) }), { status: 200 }))
     await Promise.all([refreshAccessToken(), refreshAccessToken(), refreshAccessToken()])
     expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -229,6 +232,56 @@ describe('refresh outcomes', () => {
     authManager.setAuthTokens(access)
     expect(isTokenExpired(access)).toBe(false)
     expect(authManager.getAccessToken()).toBe(access)
+  })
+})
+
+describe('refresh flood guards', () => {
+  it('never asks the server when this browser holds no session', async () => {
+    const { refreshSession, REFRESH_ENDED } = await load()
+    setLocation('http://app.test/auth/sign-in')
+    fetchMock.mockResolvedValue(new Response('{}', { status: 401 }))
+
+    expect(await refreshSession()).toBe(REFRESH_ENDED)
+    await window.fetch('http://hrm.test/api/branding/')
+    // Only the API call itself went out — no refresh before it.
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0][0]).toBe('http://hrm.test/api/branding/')
+  })
+
+  it('stops refreshing once the server has refused the cookie', async () => {
+    const { authManager, refreshSession, REFRESH_ENDED } = await load()
+    authManager.setAuthTokens(jwt({ exp: past() }))
+    fetchMock.mockResolvedValue(new Response('{}', { status: 401 }))
+
+    expect(await refreshSession()).toBe(REFRESH_ENDED)
+    expect(await refreshSession()).toBe(REFRESH_ENDED)
+    await window.fetch('http://hrm.test/api/employees/')
+    const refreshCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes('/token/refresh/'))
+    expect(refreshCalls).toHaveLength(1)
+  })
+
+  it('backs off after an unanswered refresh, then tries again', async () => {
+    const { authManager, refreshSession, REFRESH_OK, REFRESH_UNAVAILABLE } = await load()
+    authManager.setAuthTokens(jwt({ exp: past() }))
+    vi.useFakeTimers({ toFake: ['Date'] })
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 503 }))
+
+    expect(await refreshSession()).toBe(REFRESH_UNAVAILABLE)
+    expect(await refreshSession()).toBe(REFRESH_UNAVAILABLE)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    vi.setSystemTime(Date.now() + 16000)
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ access: jwt({ exp: future() + 3600 }) }), { status: 200 }))
+    expect(await refreshSession()).toBe(REFRESH_OK)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('a new sign-in lifts the block', async () => {
+    const { authManager, refreshSession, REFRESH_OK, REFRESH_ENDED } = await load()
+    expect(await refreshSession()).toBe(REFRESH_ENDED)
+    authManager.setAuthTokens(jwt({ exp: future() }))
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ access: jwt({ exp: future() }) }), { status: 200 }))
+    expect(await refreshSession()).toBe(REFRESH_OK)
   })
 })
 

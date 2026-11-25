@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { exitDateFor } from '@/utils/dhakaDate';
 
 import {
   CrudModal,
@@ -284,11 +285,19 @@ export default function EditTerminationModal({
           />
         </Col>
 
-        {/* Calculated Last Working Day Display */}
+        {/* Calculated Last Working Day & Exit Date Display */}
         <Col md={6} className="d-flex align-items-center">
-          <div className="w-100 mt-2">
-            <span className="text-muted fs-12 d-block mb-1">Calculated Last Working Day</span>
-            <DateBadge value={calculatedLastWorkingDay} />
+          <div className="w-100 mt-2 d-flex flex-wrap gap-3">
+            <div>
+              <span className="text-muted fs-12 d-block mb-1">Calculated Last Working Day</span>
+              <DateBadge value={calculatedLastWorkingDay} />
+            </div>
+            {calculatedLastWorkingDay && (
+              <div>
+                <span className="text-muted fs-12 d-block mb-1">Becomes Terminated On</span>
+                <DateBadge value={exitDateFor(calculatedLastWorkingDay)} />
+              </div>
+            )}
           </div>
         </Col>
 

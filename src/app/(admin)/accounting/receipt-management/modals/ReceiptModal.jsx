@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import Button from '@/components/ui/AppButton'
 import { Modal, Form, Spinner, Alert, Row, Col, Table, Badge } from 'react-bootstrap'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { receiptApi } from '../utils/receiptApi'
 import { toArray, toOpt, fmt, RECEIPT_TYPES, RECEIPT_METHODS } from '../utils/helper'
@@ -33,9 +34,7 @@ const emptyForm = () => ({
  */
 const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, showAlert }) => {
   const [form, setForm] = useState(emptyForm())
-  const [accounts, setAccounts] = useState([])
   const [bankAccountsList, setBankAccountsList] = useState(bankAccounts || [])
-  const [costCenters, setCostCenters] = useState([])
   const [cheques, setCheques] = useState([])
   const [entities, setEntities] = useState([])
   const [allocations, setAllocations] = useState([]) // [{ reference, allocated_amount }]
@@ -57,14 +56,10 @@ const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
     setError('')
     if (!companyId) return
     Promise.all([
-      receiptApi.lookups.accounts(companyId).catch(() => []),
-      receiptApi.lookups.costCenters(companyId).catch(() => []),
       receiptApi.lookups.cheques(companyId).catch(() => []),
       receiptApi.lookups.subsidiaryEntities(companyId).catch(() => []),
       receiptApi.lookups.bankAccounts(companyId).catch(() => []),
-    ]).then(([acc, cc, chq, ent, banks]) => {
-      setAccounts(toArray(acc?.results ?? acc?.data ?? acc))
-      setCostCenters(toArray(cc?.results ?? cc?.data ?? cc))
+    ]).then(([chq, ent, banks]) => {
       setCheques(toArray(chq?.results ?? chq?.data ?? chq))
       setEntities(toArray(ent?.results ?? ent?.data ?? ent))
       if (banks) setBankAccountsList(toArray(banks?.results ?? banks?.data ?? banks))
@@ -80,14 +75,9 @@ const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
     () => toOpt(bankAccountsList, (a) => String(a.id), (a) => `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`),
     [bankAccountsList],
   )
-  const accountOptions = useMemo(
-    () => toOpt(accounts, (a) => String(a.id), (a) => `${a.code ? `${a.code} · ` : ''}${a.name || a.account_name || a.id}`),
-    [accounts],
-  )
-  const costCenterOptions = useMemo(
-    () => toOpt(costCenters, (c) => String(c.id), (c) => c.name || c.code || c.id),
-    [costCenters],
-  )
+  // Company-scoped, searchable lists loaded when the dropdown opens (same lookups as the payment form).
+  const fetchAccounts = useCallback((search) => receiptApi.lookups.accounts(companyId, search), [companyId])
+  const fetchCostCenters = useCallback((search) => receiptApi.lookups.costCenters(companyId, search), [companyId])
   const chequeOptions = useMemo(
     () => toOpt(cheques, (c) => String(c.id), (c) => `${c.cheque_number}${c.amount ? ` — ${fmt(c.amount)}` : ''}`),
     [cheques],
@@ -209,19 +199,25 @@ const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
               <Form.Control type="number" step="0.000001" min="0" value={form.fx_rate} onChange={set('fx_rate')} />
             </Col>
             <Col md={4}>
-              <Form.Label>Credit (AR / Liability) Account</Form.Label>
-              <Form.Select value={form.ar_account} onChange={set('ar_account')}>
-                <option value="">Resolve from config…</option>
-                {accountOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </Form.Select>
+              <UniversalSearchableDropdown
+                label="Credit (AR / Liability) Account" name="ar_account"
+                value={form.ar_account}
+                valueKey="id" labelKey="label"
+                fetchOptions={fetchAccounts}
+                onChange={(e) => setForm((f) => ({ ...f, ar_account: e.target.value }))}
+                disabled={!companyId} placeholder="Resolve from config…" showIcon={false}
+              />
             </Col>
 
             <Col md={4}>
-              <Form.Label>Cost Center</Form.Label>
-              <Form.Select value={form.cost_center} onChange={set('cost_center')}>
-                <option value="">—</option>
-                {costCenterOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </Form.Select>
+              <UniversalSearchableDropdown
+                label="Cost Center" name="cost_center"
+                value={form.cost_center}
+                valueKey="id" labelKey="label"
+                fetchOptions={fetchCostCenters}
+                onChange={(e) => setForm((f) => ({ ...f, cost_center: e.target.value }))}
+                disabled={!companyId} placeholder="—" showIcon={false}
+              />
             </Col>
             <Col xs={12}>
               <Form.Label>Narration</Form.Label>

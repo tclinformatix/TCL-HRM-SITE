@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import CustomerPicker from '@/components/form/CustomerPicker';
 import { useSearchParams } from 'next/navigation';
 import { Form, Row, Col } from 'react-bootstrap';
 import AppButton from '@/components/ui/AppButton';
@@ -28,6 +29,7 @@ const ProjectCreateModal = ({
         project_name: '', 
         short_name: '', 
         project_value: '', 
+        customer: '',
         project_location: '', 
         manager: '' 
     });
@@ -169,6 +171,7 @@ const ProjectCreateModal = ({
             project_value: formData.project_value ? parseFloat(formData.project_value) : null,
             project_location: formData.project_location,
             manager: formData.manager || null,
+            customer: formData.customer || null,
             project_type: formData.project_type,
             company: formData.company,
         };
@@ -333,6 +336,12 @@ const ProjectCreateModal = ({
                             placeholder="e.g. 5000000.00"
                         />
                     </Form.Group>
+                </Col>
+
+                {/* Client — blank for an internal project (own building, plant works) */}
+                <Col md={6}>
+                    <CustomerPicker companyId={formData.company} value={formData.customer} label="Client (Customer)"
+                        placeholder="Internal project — no client" onChange={(id) => set('customer', id)} />
                 </Col>
 
                 {/* Location */}

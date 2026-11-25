@@ -1,28 +1,28 @@
 'use client';
 
-import React, { useEffect, useMemo } from 'react';
-import { Row, Col } from 'react-bootstrap';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Row, Col, Form } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
   CrudModal,
   RHFDropdown,
-  RHFPercentInput,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFSwitch,
   zodResolver,
-  AppBadge,
   StatusBadge,
   IconifyIcon,
   formatCurrency,
+  showToast,
 } from '@/core';
 import { hrSalaryAppraisalApi } from '../utils/hrSalaryAppraisalApi';
 import { editSalaryAppraisalSchema } from '../config/form.config';
-
-const APPRAISAL_TYPE_OPTIONS = [
-  { value: 'increment', label: 'Increment' },
-  { value: 'decrement', label: 'Decrement' },
-];
+import {
+  DEFAULT_ACTION_TYPE,
+  ACTION_TYPE_OPTIONS,
+  isDesignationAction,
+  toActionTypeOptions,
+} from '../utils/actionTypes';
 
 export default function EditSalaryAppraisalModal({
   show,
@@ -30,20 +30,19 @@ export default function EditSalaryAppraisalModal({
   onSubmit,
   record = null,
   companyId = '',
+  actionTypeOptions: propActionTypeOptions,
   submitting = false,
 }) {
   const effectiveCompanyId = companyId || record?.company_id || record?.company_details?.id;
-
-  const baseSalary = useMemo(() => {
-    return parseFloat(record?.current_salary || 0);
-  }, [record?.current_salary]);
+  const [actionTypeOptions, setActionTypeOptions] = useState(
+    propActionTypeOptions || ACTION_TYPE_OPTIONS
+  );
 
   const form = useForm({
     resolver: zodResolver(editSalaryAppraisalSchema),
     defaultValues: {
-      appraisal_type: 'increment',
-      change_by: '',
-      final_amount: '',
+      action_type: DEFAULT_ACTION_TYPE,
+      final_salary: '',
       final_designation: '',
       final_salary_structure: '',
       final_working_location: '',
@@ -54,43 +53,69 @@ export default function EditSalaryAppraisalModal({
     },
   });
 
-  const { reset, setValue, watch } = form;
-  const watchedFinalAmount = watch('final_amount');
-  const watchedChangeBy = watch('change_by');
-  const watchedAppraisalType = watch('appraisal_type');
+  const { reset, watch } = form;
+  const watchedActionType = watch('action_type') || DEFAULT_ACTION_TYPE;
+  const watchedFinalSalary = watch('final_salary');
+  const watchedFinalDesignation = watch('final_designation');
   const selectedLocation = watch('final_working_location');
   const watchedEffectiveFrom = watch('effective_from');
+
+  // Load action_types from static utils if not provided via props
+  useEffect(() => {
+    if (propActionTypeOptions?.length) {
+      setActionTypeOptions(propActionTypeOptions);
+      return;
+    }
+    if (!show) return;
+    let active = true;
+    hrSalaryAppraisalApi
+      .getUtils({ static: 'true' })
+      .then((res) => {
+        if (active) setActionTypeOptions(toActionTypeOptions(res?.action_types));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [show, propActionTypeOptions]);
 
   // Synchronize form values when modal opens or record changes
   useEffect(() => {
     if (show && record) {
-      const initialFinal = record.final_salary ?? record.projected_salary ?? '';
-      const initialChange = record.change_by ? String(parseFloat(record.change_by)) : '';
+      const initialFinal =
+        record.final_salary !== undefined && record.final_salary !== null
+          ? Number(record.final_salary).toFixed(2)
+          : record.projected_salary !== undefined && record.projected_salary !== null
+            ? Number(record.projected_salary).toFixed(2)
+            : '';
 
       reset({
-        appraisal_type: record.appraisal_type || 'increment',
-        final_amount: initialFinal ? String(parseFloat(initialFinal)) : '',
-        change_by: initialChange,
-        final_designation: record.final_designation != null
-          ? Number(record.final_designation)
-          : record.final_designation_details?.id != null
-          ? Number(record.final_designation_details.id)
-          : '',
-        final_salary_structure: record.final_salary_structure != null
-          ? Number(record.final_salary_structure)
-          : record.final_salary_structure_details?.id != null
-          ? Number(record.final_salary_structure_details.id)
-          : '',
-        final_working_location: record.final_working_location != null
-          ? Number(record.final_working_location)
-          : record.final_working_location_details?.id != null
-          ? Number(record.final_working_location_details.id)
-          : '',
-        final_department: record.final_department != null
-          ? Number(record.final_department)
-          : record.final_department_details?.id != null
-          ? Number(record.final_department_details.id)
-          : '',
+        action_type: record.action_type || DEFAULT_ACTION_TYPE,
+        final_salary: initialFinal,
+        final_designation:
+          record.final_designation != null
+            ? Number(record.final_designation)
+            : record.final_designation_details?.id != null
+              ? Number(record.final_designation_details.id)
+              : '',
+        final_salary_structure:
+          record.final_salary_structure != null
+            ? Number(record.final_salary_structure)
+            : record.final_salary_structure_details?.id != null
+              ? Number(record.final_salary_structure_details.id)
+              : '',
+        final_working_location:
+          record.final_working_location != null
+            ? Number(record.final_working_location)
+            : record.final_working_location_details?.id != null
+              ? Number(record.final_working_location_details.id)
+              : '',
+        final_department:
+          record.final_department != null
+            ? Number(record.final_department)
+            : record.final_department_details?.id != null
+              ? Number(record.final_department_details.id)
+              : '',
         effective_from: record.effective_from || '',
         effective_to: record.effective_to || '',
         exclude: Boolean(record.is_skipped_from_policy ?? record.exclude),
@@ -98,67 +123,69 @@ export default function EditSalaryAppraisalModal({
     }
   }, [show, record, reset]);
 
-  // Bi-directional math: Final Amount change -> Change By %
-  const handleFinalAmountChange = (val) => {
-    setValue('final_amount', val, { shouldValidate: true });
-    const parsed = parseFloat(val);
-    if (baseSalary > 0 && !isNaN(parsed) && parsed > 0) {
-      if (watchedAppraisalType === 'increment' && parsed > baseSalary) {
-        const pct = (((parsed - baseSalary) / baseSalary) * 100).toFixed(2);
-        setValue('change_by', pct, { shouldValidate: true });
-      } else if (watchedAppraisalType === 'decrement' && parsed < baseSalary) {
-        const pct = (((baseSalary - parsed) / baseSalary) * 100).toFixed(2);
-        setValue('change_by', pct, { shouldValidate: true });
-      } else {
-        setValue('change_by', '', { shouldValidate: false });
-      }
-    } else {
-      setValue('change_by', '', { shouldValidate: false });
-    }
-  };
-
-  // Bi-directional math: Change By % change -> Final Amount
-  const handleChangeByChange = (val) => {
-    setValue('change_by', val, { shouldValidate: true });
-    const pct = parseFloat(val);
-    if (baseSalary > 0 && !isNaN(pct) && pct > 0) {
-      if (watchedAppraisalType === 'increment') {
-        const finalAmt = (baseSalary * (1 + pct / 100)).toFixed(2);
-        setValue('final_amount', finalAmt, { shouldValidate: true });
-      } else if (watchedAppraisalType === 'decrement') {
-        const finalAmt = Math.max(0, baseSalary * (1 - pct / 100)).toFixed(2);
-        setValue('final_amount', finalAmt, { shouldValidate: true });
-      }
-    } else {
-      setValue('final_amount', '', { shouldValidate: false });
-    }
-  };
-
-  const handleAppraisalTypeChange = (typeVal) => {
-    setValue('appraisal_type', typeVal, { shouldValidate: true });
-    setValue('final_amount', '');
-    setValue('change_by', '');
-  };
-
-  // Live calculation block
+  // Derive change percentage & direction from final salary against current salary
   const calculation = useMemo(() => {
-    const isInc = watchedAppraisalType === 'increment';
-    let parsedFinal = parseFloat(watchedFinalAmount);
-    if (isNaN(parsedFinal) || parsedFinal <= 0) {
-      const pct = parseFloat(watchedChangeBy) || 0;
-      parsedFinal = isInc ? baseSalary * (1 + pct / 100) : Math.max(0, baseSalary * (1 - pct / 100));
+    const currentSalary = Number(record?.current_salary || 0);
+    const finalSalary = parseFloat(watchedFinalSalary);
+
+    if (Number.isNaN(finalSalary) || finalSalary < 0) {
+      return { currentSalary, finalSalary, deltaAmount: 0, direction: null, percent: 0 };
     }
-    return {
-      baseSalary,
-      deltaAmount: Math.abs(parsedFinal - baseSalary),
-      finalSalary: parsedFinal,
-    };
-  }, [baseSalary, watchedFinalAmount, watchedChangeBy, watchedAppraisalType]);
+    if (finalSalary === currentSalary) {
+      return { currentSalary, finalSalary, deltaAmount: 0, direction: 'no_change', percent: 0 };
+    }
+    if (!currentSalary) {
+      return { currentSalary, finalSalary, deltaAmount: 0, direction: null, percent: 0 };
+    }
+
+    const direction = finalSalary > currentSalary ? 'increment' : 'decrement';
+    const deltaAmount = Math.abs(finalSalary - currentSalary);
+    const percent = Number(((deltaAmount / currentSalary) * 100).toFixed(2));
+
+    return { currentSalary, finalSalary, deltaAmount, direction, percent };
+  }, [record?.current_salary, watchedFinalSalary]);
+
+  // Promotion / demotion must move the designation; a salary change must move the salary
+  const currentDesignationId = record?.current_designation_details?.id
+    ? String(record.current_designation_details.id)
+    : '';
+  const designationAction = isDesignationAction(watchedActionType);
+  const actionLabel = (
+    actionTypeOptions.find((o) => o.value === watchedActionType)?.label || 'Action'
+  ).toLowerCase();
+  const designationError =
+    designationAction &&
+    Boolean(currentDesignationId) &&
+    String(watchedFinalDesignation || '') === currentDesignationId
+      ? `Select a new designation for this ${actionLabel}.`
+      : '';
+
+  const salaryError = (() => {
+    if (watchedFinalSalary === '' || watchedFinalSalary === undefined) return '';
+    if (calculation.direction === null) return 'Enter a valid final salary.';
+    if (!designationAction && calculation.direction === 'no_change') {
+      return 'Final salary must differ from the current salary for a salary change.';
+    }
+    return '';
+  })();
 
   const handleFormSubmit = (data) => {
+    if (salaryError) {
+      showToast(salaryError, 'warning');
+      return;
+    }
+    if (designationError) {
+      showToast(designationError, 'warning');
+      return;
+    }
+    if (calculation.direction === null) {
+      showToast('Enter a valid final salary.', 'warning');
+      return;
+    }
+
     const payload = {
-      appraisal_type: data.appraisal_type,
-      change_by: String(parseFloat(data.change_by).toFixed(2)),
+      action_type: data.action_type || DEFAULT_ACTION_TYPE,
+      final_salary: calculation.finalSalary.toFixed(2),
       final_designation: Number(data.final_designation),
       final_salary_structure: Number(data.final_salary_structure),
       final_working_location: Number(data.final_working_location),
@@ -171,24 +198,24 @@ export default function EditSalaryAppraisalModal({
   };
 
   const emp = record?.employee_details || {};
-  const isIncrement = watchedAppraisalType === 'increment';
 
   return (
     <CrudModal
       show={show}
       onHide={onHide}
-      title="Edit Employee Salary Appraisal"
+      title={`Edit Promotion / Appraisal${emp.employee_full_name ? `: ${emp.employee_full_name}` : ''}`}
       size="lg"
       form={form}
       onSubmit={handleFormSubmit}
       submitting={submitting}
       submitLabel="Save Changes"
+      submitDisabled={Boolean(salaryError || designationError) || calculation.direction === null}
     >
       <Row className="g-3">
         {/* 1. Employee Profile Header */}
         <Col md={12}>
           <div className="p-3 border rounded-2 bg-light-subtle">
-            <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom">
+            <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
               <div className="d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-22" />
                 <div>
@@ -215,80 +242,80 @@ export default function EditSalaryAppraisalModal({
                 />
               </div>
             </div>
+          </div>
+        </Col>
 
-            {/* Live Appraisal Metric Bar */}
-            <div className="p-2 border rounded bg-body d-flex align-items-center justify-content-between flex-wrap gap-2">
+        {/* 2. Action Type & Final Salary */}
+        <Col md={6}>
+          <RHFDropdown
+            name="action_type"
+            label="Action Type"
+            placeholder="Select Action..."
+            options={actionTypeOptions}
+            isClearable={false}
+            required
+          />
+          <Form.Text className="text-muted fs-12">
+            {designationAction
+              ? 'Choose the new designation below. Keep the final salary equal to the current salary to leave it unchanged.'
+              : 'Only the salary changes. Placement fields stay as they are unless you change them.'}
+          </Form.Text>
+        </Col>
+
+        <Col md={6}>
+          <RHFCurrencyInput
+            name="final_salary"
+            label="Final Salary (৳)"
+            placeholder={
+              calculation.currentSalary > 0
+                ? `Current: ${calculation.currentSalary.toFixed(2)}`
+                : 'e.g. 55000.00'
+            }
+            required
+          />
+          {salaryError && <div className="text-danger fs-12 mt-1">{salaryError}</div>}
+        </Col>
+
+        {/* 3. Live Salary Projection Box */}
+        {calculation.direction && (
+          <Col md={12}>
+            <div className="p-3 bg-light rounded border d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div>
-                <span className="text-muted fs-11 d-block">Current Salary</span>
-                <span className="fw-bold text-dark fs-13 font-monospace">
-                  {formatCurrency(calculation.baseSalary)}
+                <span className="text-muted fs-12 d-block">Current Salary</span>
+                <span className="fs-14 fw-medium text-dark font-monospace">
+                  {formatCurrency(calculation.currentSalary)}
                 </span>
               </div>
               <div className="text-center">
-                <span className="text-muted fs-11 d-block">Adjustment Rate</span>
-                <AppBadge
-                  variant={isIncrement ? 'success' : 'danger'}
-                  size="md"
-                  className="fw-semibold px-2"
-                >
-                  {watchedChangeBy ? `${isIncrement ? '+' : '-'}${watchedChangeBy}%` : '0.00%'}
-                </AppBadge>
-              </div>
-              <div className="text-center">
-                <span className="text-muted fs-11 d-block">Delta Amount</span>
-                <span className="fw-semibold text-primary fs-13 font-monospace">
-                  {isIncrement ? '+' : '-'}{formatCurrency(calculation.deltaAmount)}
-                </span>
+                <span className="text-muted fs-12 d-block">Adjustment</span>
+                {calculation.direction === 'no_change' ? (
+                  <span className="badge bg-secondary-subtle text-secondary fs-12">
+                    No salary change
+                  </span>
+                ) : (
+                  <span
+                    className={`badge ${
+                      calculation.direction === 'increment'
+                        ? 'bg-success-subtle text-success'
+                        : 'bg-danger-subtle text-danger'
+                    } fs-12 font-monospace`}
+                  >
+                    {calculation.direction === 'increment' ? '+' : '-'}
+                    {formatCurrency(calculation.deltaAmount)} ({calculation.percent.toFixed(2)}%)
+                  </span>
+                )}
               </div>
               <div className="text-end">
-                <span className="text-muted fs-11 d-block">Final Approved Salary</span>
-                <span className="fw-bold text-success fs-14 font-monospace">
+                <span className="text-muted fs-12 d-block">Final Salary</span>
+                <span className="fs-15 fw-bold text-primary font-monospace">
                   {formatCurrency(calculation.finalSalary)}
                 </span>
               </div>
             </div>
-          </div>
-        </Col>
+          </Col>
+        )}
 
-        {/* 2. Appraisal Type */}
-        <Col md={4}>
-          <RHFDropdown
-            name="appraisal_type"
-            label="Appraisal Type"
-            placeholder="Select Type..."
-            options={APPRAISAL_TYPE_OPTIONS}
-            onValueChange={handleAppraisalTypeChange}
-            required
-          />
-        </Col>
-
-        {/* 3. Change By % & Final Amount */}
-        <Col md={4}>
-          <RHFPercentInput
-            name="change_by"
-            label={`Adjustment Rate (${isIncrement ? '+' : '-'}%)`}
-            placeholder="e.g. 10.00"
-            onChangeCapture={(e) => handleChangeByChange(e.target.value)}
-            required
-          />
-        </Col>
-
-        <Col md={4}>
-          <RHFCurrencyInput
-            name="final_amount"
-            label="Proposed Final Salary"
-            placeholder={
-              baseSalary > 0
-                ? isIncrement
-                  ? `e.g. ${baseSalary + 5000}`
-                  : `e.g. ${Math.max(0, baseSalary - 5000)}`
-                : 'Enter final amount'
-            }
-            onChangeCapture={(e) => handleFinalAmountChange(e.target.value)}
-          />
-        </Col>
-
-        {/* 4. Placement Dropdowns (Abstracted via Dropdown Registry) */}
+        {/* 4. Placement Dropdowns */}
         <Col md={6}>
           <RHFDropdown
             name="final_designation"
@@ -302,16 +329,17 @@ export default function EditSalaryAppraisalModal({
                     label: record.final_designation_details.title,
                   }
                 : record?.current_designation_details
-                ? {
-                    value: String(record.current_designation_details.id),
-                    label: record.current_designation_details.title,
-                  }
-                : undefined
+                  ? {
+                      value: String(record.current_designation_details.id),
+                      label: record.current_designation_details.title,
+                    }
+                  : undefined
             }
             label="Final Designation"
             placeholder="Select Designation..."
             required
           />
+          {designationError && <div className="text-danger fs-12 mt-1">{designationError}</div>}
         </Col>
 
         <Col md={6}>
@@ -327,11 +355,11 @@ export default function EditSalaryAppraisalModal({
                     label: record.final_salary_structure_details.structure_name,
                   }
                 : record?.current_salary_structure_details
-                ? {
-                    value: String(record.current_salary_structure_details.id),
-                    label: record.current_salary_structure_details.structure_name,
-                  }
-                : undefined
+                  ? {
+                      value: String(record.current_salary_structure_details.id),
+                      label: record.current_salary_structure_details.structure_name,
+                    }
+                  : undefined
             }
             label="Final Salary Structure"
             placeholder="Select Salary Structure..."
@@ -353,11 +381,11 @@ export default function EditSalaryAppraisalModal({
                     label: record.final_working_location_details.name,
                   }
                 : record?.current_working_location_details
-                ? {
-                    value: String(record.current_working_location_details.id),
-                    label: record.current_working_location_details.name,
-                  }
-                : undefined
+                  ? {
+                      value: String(record.current_working_location_details.id),
+                      label: record.current_working_location_details.name,
+                    }
+                  : undefined
             }
             label="Final Working Location"
             placeholder="Select Location..."
@@ -379,11 +407,11 @@ export default function EditSalaryAppraisalModal({
                     label: record.final_department_details.name,
                   }
                 : record?.current_department_details
-                ? {
-                    value: String(record.current_department_details.id),
-                    label: record.current_department_details.name,
-                  }
-                : undefined
+                  ? {
+                      value: String(record.current_department_details.id),
+                      label: record.current_department_details.name,
+                    }
+                  : undefined
             }
             label="Final Department"
             placeholder="Select Department..."

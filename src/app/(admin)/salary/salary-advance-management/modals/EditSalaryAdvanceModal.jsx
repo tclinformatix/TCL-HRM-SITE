@@ -19,6 +19,7 @@ import LoanAdjustmentsEditor, {
   adjustmentsFromSaved,
   useLoanAdjustments,
 } from '@/components/payroll/advance/LoanAdjustmentsEditor';
+import OutstandingSkipsEditor, { skipsPayload } from '@/components/payroll/advance/OutstandingSkipsEditor';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import { editSalaryAdvanceSchema } from '../schemas/salaryAdvanceSchema';
 import { applyServerErrors } from '@/utils/applyServerErrors';
@@ -67,24 +68,27 @@ export default function EditSalaryAdvanceModal({
   const employeeId = record?.employee || record?.employee_details?.id;
   const legacyInstallments = Number(record?.recovery_installments || 1) > 1;
 
-  // Loan adjustments seeded from record
+  // Loan adjustments & outstanding skips seeded from record
   const loanAdjust = useLoanAdjustments({});
   const { setAdjustments } = loanAdjust;
+  const [outstandingSkips, setOutstandingSkips] = useState([]);
 
   // Headroom calculation excluding this advance
   const headroomState = useAdvanceHeadroom({
-    fetcher: ({ employee, period, exclude, loans }) =>
+    fetcher: ({ employee, period, exclude, loans, skips }) =>
       salaryAdvanceApi.getAdvanceHeadroom({
         employeeId: employee,
         recoveryStartPeriod: period,
         excludeAdvance: exclude,
         loanAdjustments: loans,
+        outstandingSkips: skips,
       }),
     params: {
       employee: employeeId,
       period: watchedPeriod,
       exclude: record?.id,
       loans: loanAdjust.debouncedPayload,
+      skips: outstandingSkips,
     },
     enabled: Boolean(show && employeeId && watchedPeriod),
   });
@@ -96,10 +100,12 @@ export default function EditSalaryAdvanceModal({
   const adjustmentsPending =
     JSON.stringify(loanAdjust.payload) !== JSON.stringify(loanAdjust.debouncedPayload);
 
-  // Active loans for loan installment editor
+  // Active loans & outstandings stay listed while a re-projection loads
   const [loans, setLoans] = useState([]);
+  const [outstandings, setOutstandings] = useState([]);
   useEffect(() => {
     if (headroom?.loans) setLoans(headroom.loans);
+    if (headroom?.outstandings) setOutstandings(headroom.outstandings);
   }, [headroom]);
 
   // Approved payroll run check
@@ -135,6 +141,8 @@ export default function EditSalaryAdvanceModal({
       });
       setAdjustments(adjustmentsFromSaved(record.loan_adjustments || []));
       setLoans([]);
+      setOutstandingSkips(skipsPayload(record.outstanding_skips || []));
+      setOutstandings([]);
     }
   }, [show, record, reset, setAdjustments]);
 
@@ -155,6 +163,7 @@ export default function EditSalaryAdvanceModal({
       reason: values.reason.trim(),
       remarks: values.remarks ? values.remarks.trim() : '',
       loan_adjustments: loanAdjust.payload,
+      outstanding_skips: outstandingSkips,
     };
 
     if (typeof onSubmit === 'function') {
@@ -250,6 +259,8 @@ export default function EditSalaryAdvanceModal({
                 if (String(val) !== String(watchedPeriod)) {
                   setAdjustments({});
                   setLoans([]);
+                  setOutstandingSkips([]);
+                  setOutstandings([]);
                 }
               }}
             />
@@ -279,6 +290,24 @@ export default function EditSalaryAdvanceModal({
               {formErrors.loan_adjustments && (
                 <div className="text-danger mt-1 small fw-semibold">
                   {[].concat(formErrors.loan_adjustments).join(' ')}
+                </div>
+              )}
+            </Col>
+          )}
+
+          {/* Outstanding Deductions Skip Editor */}
+          {outstandings.length > 0 && !approvedPayrollRunId && (
+            <Col md={12}>
+              <OutstandingSkipsEditor
+                items={outstandings}
+                skips={outstandingSkips}
+                onChange={setOutstandingSkips}
+                periodName={selectedPeriodInfo?.label || selectedPeriodInfo?.period_name}
+                disabled={submitting}
+              />
+              {formErrors.outstanding_skips && (
+                <div className="text-danger mt-1 small fw-semibold">
+                  {[].concat(formErrors.outstanding_skips).join(' ')}
                 </div>
               )}
             </Col>

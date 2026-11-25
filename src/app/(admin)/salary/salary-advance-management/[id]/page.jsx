@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Col, Row, Card, CardBody } from 'react-bootstrap';
+import Link from 'next/link';
+import { useParams, useSearchParams } from 'next/navigation';
+import { Alert, Col, Row, Card, CardBody } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 
 // Architecture Components & Guards
@@ -12,9 +13,11 @@ import { DetailsGrid } from '@/components/details/DetailsCard';
 import CardTabs from '@/components/ui/CardTabs';
 import KpiTile from '@/components/ui/KpiTile';
 import AppButton from '@/components/ui/AppButton';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
 import DisbursementVouchersCard from '@/components/accounting/DisbursementVouchersCard';
 import DisburseModal from '@/components/accounting/DisburseModal';
+import PayrollDisbursementModal from '@/components/payroll/PayrollDisbursementModal';
 
 // Architecture Hooks
 import { useFeaturePermissions } from '@/context/PermissionsStore';
@@ -23,12 +26,18 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import useDetailsWorkflow from '@/hooks/useDetailsWorkflow';
 import useTabState from '@/hooks/useTabState';
 
-// Helpers
+// Helpers & APIs
 import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 import { openPdfPreview } from '@/utils/openPdfPreview';
 import { advancePaymentSources } from '@/utils/paymentSourceApi';
-import { voidOutcomeMessage } from '@/utils/disbursementOutcome';
+import {
+  sharedVoucherRefusal,
+  voidErrorMessage,
+  voidOutcomeMessage,
+} from '@/utils/disbursementOutcome';
+import { payrollDisbursementApi } from '@/app/(admin)/payroll/payroll-disbursement/utils/payrollDisbursementApi';
+import { bankAdviceApi } from '@/utils/bankAdviceApi';
 
 // Module Config & API
 import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
@@ -39,7 +48,7 @@ import { useSalaryAdvanceDetailsConfig } from '../hooks/useSalaryAdvanceDetailsC
 import EditSalaryAdvanceModal from '../modals/EditSalaryAdvanceModal';
 import RecoveryScheduleTab from '../components/RecoveryScheduleTab';
 import EmployeeAdvanceHistoryTab from '../components/EmployeeAdvanceHistoryTab';
-import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
+import { isSinglePeriod } from '@/components/payroll/advance/recoveryPlan';
 
 const SUB_TABS = [
   {
@@ -56,7 +65,6 @@ const SUB_TABS = [
 
 export default function SalaryAdvanceDetailsPage() {
   const params = useParams();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const requestId = params?.id;
   const companyId = searchParams.get('company') || searchParams.get('company_id') || '';
@@ -108,6 +116,15 @@ export default function SalaryAdvanceDetailsPage() {
   const [markPaidLoading, setMarkPaidLoading] = useState(false);
   const [voiding, setVoiding] = useState(false);
 
+  // Converting to a salary payment: the payroll disbursement window, fixed to this employee
+  // and this amount, paying from the approved run.
+  const convertModal = useModal();
+  const [converting, setConverting] = useState(false);
+  const [convertSettings, setConvertSettings] = useState(null);
+  const [convertAdvices, setConvertAdvices] = useState([]);
+
+  const effectiveCompanyId = details?.company_id || details?.company || companyId;
+
   const urlParams = new URLSearchParams();
   if (companyId) urlParams.set('company_id', String(companyId));
   const fallbackUrl = `${SALARY_ADVANCE_MANAGEMENT_CONFIG.basePath}${urlParams.toString() ? '?' + urlParams.toString() : ''}`;
@@ -115,7 +132,7 @@ export default function SalaryAdvanceDetailsPage() {
   const recordActions = useRecordActions({
     modelName: SALARY_ADVANCE_MANAGEMENT_CONFIG.modelName,
     basePath: SALARY_ADVANCE_MANAGEMENT_CONFIG.basePath,
-    selectedCompany: companyId || details?.company_id || details?.company,
+    selectedCompany: effectiveCompanyId,
     historyApiFn: salaryAdvanceApi.getHistory,
     recordLabel: (row) =>
       row?.employee_details?.employee_full_name ||
@@ -140,7 +157,7 @@ export default function SalaryAdvanceDetailsPage() {
   // 7. Declarative Details Config
   const { sections } = useSalaryAdvanceDetailsConfig({ details });
 
-  // 8. Custom Handlers: Disburse, Void, Statement
+  // 8. Custom Handlers: Disburse, Convert, Void, Statement
   const handleConfirmMarkAsPaid = async (id, payload = {}) => {
     setMarkPaidLoading(true);
     try {
@@ -160,6 +177,69 @@ export default function SalaryAdvanceDetailsPage() {
     }
   };
 
+  const conversion = details?.conversion?.available ? details.conversion : null;
+
+  const openConvert = async () => {
+    setConverting(true);
+    try {
+      const [settings, adviceData] = await Promise.all([
+        payrollDisbursementApi.settings(effectiveCompanyId).catch(() => null),
+        conversion?.run?.id
+          ? bankAdviceApi.list({ payroll_run_id: conversion.run.id }).catch(() => [])
+          : [],
+      ]);
+      setConvertSettings(settings);
+      setConvertAdvices(Array.isArray(adviceData) ? adviceData : []);
+      convertModal.show();
+    } finally {
+      setConverting(false);
+    }
+  };
+
+  const convertRows = useMemo(
+    () =>
+      conversion
+        ? [
+            {
+              id: details?.employee_details?.employee_id || details?.employee,
+              employee_full_name:
+                details?.employee_details?.employee_full_name || details?.employee_name,
+              is_paid: false,
+              net_salary: conversion.run?.net_salary,
+              amount_paid: conversion.run?.amount_paid,
+              // What the conversion pays — the server fixes it (the advance's remainder, capped
+              // at what the salary still owes), so the window shows exactly that rather than the whole salary.
+              outstanding: conversion.amount,
+              on_hold: false,
+              hold_reason: '',
+              location_name: details?.employee_details?.company_name || 'Unassigned',
+              payment_method: '',
+            },
+          ]
+        : [],
+    [conversion, details]
+  );
+
+  const handleConvert = async (payload) => {
+    setConverting(true);
+    try {
+      const res = await salaryAdvanceApi.convertToSalaryPayment(requestId, payload);
+      showToast(
+        res?.note || `Paid ${formatCurrency(res?.converted_amount)} as part of the salary.`,
+        res?.note ? 'warning' : 'success'
+      );
+      convertModal.hide();
+      await Promise.all([loadRequest(), loadDisbursements()]);
+    } catch (err) {
+      showToast(err.message || 'The conversion did not go through. Nothing was paid.', 'danger');
+    } finally {
+      setConverting(false);
+    }
+  };
+
+  // Undo a disbursement that should not have happened. Reverses the voucher, cancels any
+  // cheque and returns its leaf, reverses the bank transaction — and is refused once payroll
+  // has recovered anything, because unwinding that is a payroll correction.
   const handleVoidDisbursement = async (disbursementId, payload) => {
     setVoiding(true);
     try {
@@ -167,7 +247,11 @@ export default function SalaryAdvanceDetailsPage() {
       showToast(voidOutcomeMessage(res), 'success');
       await Promise.all([loadRequest(), loadDisbursements()]);
     } catch (err) {
-      showToast(err.message || 'Failed to void the disbursement.', 'danger');
+      // A batch voucher pays other people too: hand it back to the card, which asks to
+      // void them all, rather than showing the refusal as a dead end.
+      const shared = sharedVoucherRefusal(err);
+      if (shared) return { sharedVoucher: shared };
+      showToast(voidErrorMessage(err), 'danger');
     } finally {
       setVoiding(false);
     }
@@ -185,14 +269,21 @@ export default function SalaryAdvanceDetailsPage() {
   // Derived KPI figures
   const totalAmount = parseFloat(details?.advance_amount) || 0;
   const totalRecovered = parseFloat(details?.total_recovered) || 0;
-  const remainingBalance = details?.remaining_balance !== undefined
-    ? parseFloat(details.remaining_balance)
-    : totalAmount - totalRecovered;
-  const recoveryProgress = totalAmount > 0 ? ((totalRecovered / totalAmount) * 100).toFixed(1) : '0';
+  const remainingBalance =
+    details?.remaining_balance !== undefined
+      ? parseFloat(details.remaining_balance)
+      : totalAmount - totalRecovered;
+  // A converted advance was paid as salary: it is settled, not recovered.
+  const isConverted = details?.status === 'CONVERTED';
+  const recoveryProgress = isConverted
+    ? '100.0'
+    : totalAmount > 0
+      ? ((totalRecovered / totalAmount) * 100).toFixed(1)
+      : '0';
 
-  const employeeName = details?.employee_details?.employee_full_name || details?.employee_name || 'Salary Advance';
+  const employeeName =
+    details?.employee_details?.employee_full_name || details?.employee_name || 'Salary Advance';
   const employeeId = details?.employee_details?.employee_id || details?.employee || '';
-  const effectiveCompanyId = details?.company_id || details?.company || companyId;
 
   const currentAdvance = employeeStats?.current_advance || details;
   const periodBreakdown = employeeStats?.current_advance?.period_breakdown || [];
@@ -235,11 +326,25 @@ export default function SalaryAdvanceDetailsPage() {
             disabled={disbursementsLoading || Boolean(disbursementsError)}
             title={
               disbursementsError
-                ? `${disbursementsError} Reload page to try again.`
+                ? `${disbursementsError?.message || disbursementsError} Reload the page to try again.`
                 : undefined
             }
           >
             Disburse
+          </AppButton>
+        )}
+
+        {/* Convert to Salary Payment when the period's payroll is already approved */}
+        {conversion && can.disburse && (
+          <AppButton
+            variant="primary"
+            size="sm"
+            onClick={openConvert}
+            icon="solar:wallet-money-broken"
+            loading={converting}
+            title={`The ${conversion.run?.period} payroll is approved, so this advance is paid as part of that salary.`}
+          >
+            Convert to Salary Payment
           </AppButton>
         )}
 
@@ -260,6 +365,43 @@ export default function SalaryAdvanceDetailsPage() {
         />
       </DetailsHeader>
 
+      {/* Conversion Banner */}
+      {conversion && (
+        <Alert
+          variant="info"
+          className="d-flex flex-wrap align-items-center gap-2 fs-13"
+          data-testid="conversion-banner"
+        >
+          <IconifyIcon icon="solar:info-circle-broken" className="fs-18 flex-shrink-0" />
+          <span className="flex-grow-1">
+            The <strong>{conversion.run?.period}</strong> payroll ({conversion.run?.name}) was
+            approved before this advance was paid out, so it can no longer be disbursed and
+            recovered from that salary. It is paid as part of the salary instead:{' '}
+            <strong>{formatCurrency(conversion.amount)}</strong>
+            {Number(conversion.amount) < Number(conversion.undisbursed)
+              ? ` of the ${formatCurrency(conversion.undisbursed)} left, as that is all the salary still owes.`
+              : '.'}
+          </span>
+        </Alert>
+      )}
+
+      {/* Emergency Source Link Banner */}
+      {details?.emergency_source && (
+        <Alert variant="light" className="border d-flex align-items-center gap-2 fs-13 py-2 mb-3">
+          <IconifyIcon icon="solar:link-round-broken" className="text-primary fs-18 flex-shrink-0" />
+          <span>
+            Raised for{' '}
+            <Link href={`/salary/emergency-advance-payouts/${details.emergency_source.id}`}>
+              Emergency request #{details.emergency_source.id}
+            </Link>
+            <span className="text-muted ms-1">
+              ({details.emergency_source.pay_period_name},{' '}
+              {formatCurrency(details.emergency_source.amount)})
+            </span>
+          </span>
+        </Alert>
+      )}
+
       {/* Top Level Financial Metric KPI Cards */}
       <Row className="g-3 mb-3">
         <Col xl={3} md={6}>
@@ -268,7 +410,11 @@ export default function SalaryAdvanceDetailsPage() {
             value={formatCurrency(totalAmount)}
             icon="solar:money-bag-broken"
             variant="primary"
-            sub={`Approved: ${details?.approved_at ? details.approved_at.split('T')[0] : '—'}`}
+            sub={
+              details?.disbursed_total !== undefined
+                ? `Disbursed: ${formatCurrency(details.disbursed_total)}`
+                : `Approved: ${details?.approved_at ? details.approved_at.split('T')[0] : '—'}`
+            }
           />
         </Col>
         <Col xl={3} md={6}>
@@ -277,7 +423,11 @@ export default function SalaryAdvanceDetailsPage() {
             value={formatCurrency(totalRecovered)}
             icon="solar:wallet-money-broken"
             variant="success"
-            sub={`From payroll deductions`}
+            sub={
+              isConverted
+                ? `Paid as salary${details?.converted_amount ? ` (${formatCurrency(details.converted_amount)})` : ''}`
+                : 'From payroll deductions'
+            }
           />
         </Col>
         <Col xl={3} md={6}>
@@ -285,8 +435,14 @@ export default function SalaryAdvanceDetailsPage() {
             label="Outstanding Balance"
             value={formatCurrency(remainingBalance)}
             icon="solar:hand-money-broken"
-            variant={remainingBalance > 0 ? 'warning' : 'success'}
-            sub={remainingBalance <= 0 ? 'Fully settled' : 'Remaining to recover'}
+            variant={remainingBalance > 0 && !isConverted ? 'warning' : 'success'}
+            sub={
+              isConverted
+                ? 'Settled via salary conversion'
+                : remainingBalance <= 0
+                  ? 'Fully settled'
+                  : 'Remaining to recover'
+            }
           />
         </Col>
         <Col xl={3} md={6}>
@@ -295,7 +451,13 @@ export default function SalaryAdvanceDetailsPage() {
             value={`${recoveryProgress}%`}
             icon="solar:chart-2-broken"
             variant={parseFloat(recoveryProgress) >= 100 ? 'success' : 'info'}
-            sub={isSinglePeriod(details) ? 'Repaid from one salary' : `${details?.recovery_installments || 1} installments total`}
+            sub={
+              isConverted
+                ? 'Nothing to recover'
+                : isSinglePeriod(details)
+                  ? 'Repaid from one salary'
+                  : `${details?.recovery_installments || 1} installments total`
+            }
           />
         </Col>
       </Row>
@@ -335,12 +497,13 @@ export default function SalaryAdvanceDetailsPage() {
       {/* Ledger Disbursed Vouchers Section */}
       <div className="mt-4">
         <DisbursementVouchersCard
-          disbursements={disbursements}
+          data={disbursements}
+          companyId={effectiveCompanyId}
           loading={disbursementsLoading}
-          error={disbursementsError}
-          noun="advance"
-          onVoid={can.disburse ? handleVoidDisbursement : null}
+          title="Disbursement & Ledger Voucher"
+          onVoid={handleVoidDisbursement}
           voiding={voiding}
+          canVoid={Boolean(can.disburse)}
         />
       </div>
 
@@ -362,16 +525,41 @@ export default function SalaryAdvanceDetailsPage() {
         }}
       />
 
+      {/* Convert Advance to Salary Payment Modal */}
+      {conversion && (
+        <PayrollDisbursementModal
+          show={convertModal.open}
+          onHide={convertModal.hide}
+          onSubmit={handleConvert}
+          submitting={converting}
+          title={`Pay advance as ${conversion.run?.period} salary`}
+          employees={convertRows}
+          roster={convertRows}
+          initialSelection={convertRows.map((row) => row.id)}
+          allowPartial={false}
+          lockSelection
+          companyId={effectiveCompanyId}
+          settings={convertSettings}
+          advices={convertAdvices}
+        />
+      )}
+
       {/* Single Disbursement Modal */}
       <DisburseModal
         show={markAsPaidModal.open}
         onHide={markAsPaidModal.hide}
-        record={details}
-        sources={advancePaymentSources}
-        loading={markPaidLoading}
-        onConfirm={handleConfirmMarkAsPaid}
-        noun="advance"
+        onConfirm={(payload) => handleConfirmMarkAsPaid(requestId, payload)}
+        submitting={markPaidLoading}
+        title="Disburse Salary Advance"
+        defaultMethod="CASH"
+        recoveryNote="Payroll recovers what has been disbursed so far, from the recovery period on"
         companyId={effectiveCompanyId}
+        sources={advancePaymentSources}
+        subject={{
+          outstanding: disbursements?.outstanding_to_disburse ?? details?.advance_amount,
+          employeeName,
+          employeeId,
+        }}
       />
 
       {/* Global Module Action Modals */}

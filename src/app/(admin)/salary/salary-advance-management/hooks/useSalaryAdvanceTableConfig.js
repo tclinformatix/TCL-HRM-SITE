@@ -103,7 +103,17 @@ export const useSalaryAdvanceTableConfig = ({
         key: 'status',
         label: 'Status',
         render: (val, row) => (
-          <StatusBadge value={row?.status_display || val} />
+          <div className="d-flex flex-column align-items-start gap-1">
+            <StatusBadge value={row?.status_display || val} />
+            {row?.conversion?.available && (
+              <span
+                className="badge bg-info-subtle text-info border border-info-subtle fw-normal fs-11"
+                title="Its period's payroll is approved: open it to pay it as part of the salary."
+              >
+                Convert to salary
+              </span>
+            )}
+          </div>
         ),
       },
     ],

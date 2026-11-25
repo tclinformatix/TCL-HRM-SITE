@@ -121,7 +121,12 @@ export default function AttendanceSettingsPage() {
 
       {/* Structured Settings Dashboard when Settings exist */}
       {!settingsLoading && settings && (
-        <AttendanceSettingsDashboard settings={settings} choices={choices} />
+        <AttendanceSettingsDashboard
+          settings={settings}
+          choices={choices}
+          companyId={companyId}
+          can={can}
+        />
       )}
 
       {/* Create & Edit Settings Overlay Modals */}

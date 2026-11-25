@@ -21,6 +21,7 @@ import {
 } from '@/core';
 import { resignationApi } from '../utils/resignationApi';
 import { resignationSchema } from '../config/form.config';
+import { exitDateFor } from '@/utils/dhakaDate';
 
 export default function CreateResignationModal({
   show,
@@ -216,14 +217,27 @@ export default function CreateResignationModal({
           />
         </Col>
 
-        {/* Calculated Last Working Day Display */}
+        {/* Calculated Last Working Day & Exit Date Display */}
         {calculatedLastWorkingDay && (
           <Col md={12}>
-            <div className="p-2 px-3 rounded bg-body-secondary border d-flex align-items-center justify-content-between">
-              <span className="fs-13 fw-medium text-body-secondary">
-                Calculated Last Working Day:
-              </span>
-              <DateBadge value={calculatedLastWorkingDay} />
+            <div className="p-2 px-3 rounded bg-body-secondary border d-flex flex-column gap-1">
+              <div className="d-flex align-items-center justify-content-between">
+                <span className="fs-13 fw-medium text-body-secondary">
+                  Calculated Last Working Day:
+                </span>
+                <DateBadge value={calculatedLastWorkingDay} />
+              </div>
+              <div className="d-flex align-items-center justify-content-between">
+                <div>
+                  <span className="fs-13 fw-medium text-body-secondary">
+                    Becomes Resigned On:
+                  </span>
+                  <span className="text-muted fs-11 ms-2">
+                    Employee becomes Resigned from this date.
+                  </span>
+                </div>
+                <DateBadge value={exitDateFor(calculatedLastWorkingDay)} />
+              </div>
             </div>
           </Col>
         )}

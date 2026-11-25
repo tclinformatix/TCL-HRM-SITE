@@ -233,6 +233,9 @@ const AdvanceHeadroomPanel = ({
   const otherSamePeriod = num(h.pending_same_period_advances)
   const samePeriodAdvances = num(h.same_period_advances)
   const adjustedLoans = (h.loans || []).filter((loan) => loan.adjusted_amount !== null && loan.adjusted_amount !== undefined)
+  const skippedOutstanding = (h.outstandings || [])
+    .filter((item) => item.skipped)
+    .reduce((total, item) => total + num(item.amount), 0)
 
   return (
     <div className="rounded-3 border overflow-hidden">
@@ -305,6 +308,9 @@ const AdvanceHeadroomPanel = ({
               muted
             />
           ))}
+          {skippedOutstanding > 0 && (
+            <LedgerRow label="Outstanding not counted in this limit" value={formatCurrency(skippedOutstanding)} muted />
+          )}
         </div>
 
         <AssumptionChips items={notes} size={11} className="mb-1" />

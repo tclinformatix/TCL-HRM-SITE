@@ -22,6 +22,7 @@ import { showToast } from '@/utils/toast'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import { formatNumber } from '@/utils/numberFormatter'
 import Link from 'next/link'
@@ -753,6 +754,7 @@ const PurchaseOrderDetailsPage = () => {
                   )}
                 </DetailsField>
                 <DetailsField label="Purchaser" value={record.purchaser_name} />
+                <IntercompanyLinkField summary={record.intercompany} xl={3} lg={4} />
                 <DetailsField
                   label="Expected Delivery Date"
                   value={record.expected_delivery_date ? new Date(record.expected_delivery_date).toLocaleDateString('en-GB') : '—'}

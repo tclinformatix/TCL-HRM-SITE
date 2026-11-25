@@ -145,7 +145,10 @@ const TrendChart = ({
           : { curve: 'smooth', width: isColumnar ? 0 : 2.5 },
         fill: isMixed
           ? {
-              type: series.map((entry) => (entry.type === 'column' ? 'solid' : 'gradient')),
+              // Only an AREA fades: Apex paints a line's stroke with its fill, so a
+              // gradient on a plain line (0.3 -> 0.05) drew it as a near-invisible
+              // ghost -- the production variance line vanished against its columns.
+              type: series.map((entry) => ((entry.type || 'line') === 'area' ? 'gradient' : 'solid')),
               opacity: series.map((entry) => (entry.type === 'column' ? 0.85 : 1)),
               gradient: { shadeIntensity: 1, opacityFrom: 0.3, opacityTo: 0.05, stops: [0, 90, 100] },
             }

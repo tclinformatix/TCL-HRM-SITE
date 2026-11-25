@@ -37,12 +37,33 @@ export const salaryAdvanceApi = {
    * `loanAdjustments` (`[{loan, amount}]`) prices the salary with HR's skipped or reduced
    * loan installments; omitted, the excluded advance's saved ones apply.
    */
-  getAdvanceHeadroom: ({ employeeId, recoveryStartPeriod, excludeAdvance, loanAdjustments } = {}) => {
+  getAdvanceHeadroom: ({
+    employeeId,
+    recoveryStartPeriod,
+    excludeAdvance,
+    loanAdjustments,
+    outstandingSkips,
+  } = {}) => {
     const params = {
       ...(employeeId ? { employee: employeeId } : {}),
       ...(recoveryStartPeriod ? { recovery_start_period: recoveryStartPeriod } : {}),
       ...(excludeAdvance ? { exclude_advance: excludeAdvance } : {}),
-      ...(loanAdjustments ? { loan_adjustments: typeof loanAdjustments === 'string' ? loanAdjustments : JSON.stringify(loanAdjustments) } : {}),
+      ...(loanAdjustments
+        ? {
+            loan_adjustments:
+              typeof loanAdjustments === 'string'
+                ? loanAdjustments
+                : JSON.stringify(loanAdjustments),
+          }
+        : {}),
+      ...(outstandingSkips
+        ? {
+            outstanding_skips:
+              typeof outstandingSkips === 'string'
+                ? outstandingSkips
+                : JSON.stringify(outstandingSkips),
+          }
+        : {}),
     };
     return http.get(`${BASE}/advance-headroom/`, { params });
   },
@@ -109,6 +130,10 @@ export const salaryAdvanceApi = {
 
   /** Disbursements against one advance, each with the ERP voucher it produced. */
   getDisbursements: (id) => http.get(`${BASE}/${id}/disbursements/`),
+
+  /** Pay what is left of an advance as part of its period's approved salary. */
+  convertToSalaryPayment: (id, payload = {}) =>
+    http.post(`${BASE}/${id}/convert-to-salary-payment/`, payload),
 
   /** Bank accounts an advance may be paid from. Proxied from ERP, which owns the list. */
   getErpBankAccounts: (companyId) =>

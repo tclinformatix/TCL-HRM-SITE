@@ -82,8 +82,9 @@ page_size: pageSize,
     lookups: {
         companies: () => get(`${ACC}/accounting-utils/journal-entries/utils/`),
         bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({ company, company_id: company, status: 'ACTIVE', page_size: 200 })}`),
-        accounts: (company) => get(`${ACC}/account/get-accounts/?${buildQuery({ company_uuid: company })}`),
-        costCenters: (company) => get(`${ACC}/cost-center/fetch/?${buildQuery({ company, is_active: true })}`),
+        // Flat, searchable {id, label} lists (the same lookups the payment form uses).
+        accounts: (company, search) => get(`${ACC}/payment/lookups/accounts/?${buildQuery({ company_id: company, search })}`),
+        costCenters: (company, search) => get(`${ACC}/payment/lookups/cost-centers/?${buildQuery({ company_id: company, search })}`),
         subsidiaryEntities: (company) => get(`${ACC}/subsidiary-entity/fetch-entities/?${buildQuery({ company_id: company, page_size: 200, is_active: true })}`),
         // Incoming cheques deposited by customers (two-stage cheque receipts).
         cheques: (company) => get(`${ACC}/cheque/fetch/?${buildQuery({ company, direction: 'RECEIVED', page_size: 200 })}`),

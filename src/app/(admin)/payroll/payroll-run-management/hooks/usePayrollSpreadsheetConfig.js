@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { formatCurrency } from '@/utils/numberFormatter';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Form } from 'react-bootstrap';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { carriedToNextPeriod } from '../utils/deductionOrder';
 import { isMessFooding } from '../utils/deductionWaterfall';
 import { isUnpaidAttendanceCell } from '../utils/earnedPay';
@@ -17,7 +18,7 @@ const formatCellNumber = (amount) => {
  * Custom hook to generate column configurations for the payroll spreadsheet.
  * Decouples column rendering, sticky attributes, styling, and categories from records page view.
  */
-export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMonthlySalary, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating, syncIssues } = {}) => {
+export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMonthlySalary, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating, syncIssues, locationOptions, handleLocationChange } = {}) => {
     return useMemo(() => {
         const columns = [];
         const generalColumns = [
@@ -91,20 +92,52 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMo
                 }
             },
             {
-                // The location the employee is *paid* against — the backend resolves it as
-                // salary location falling back to working location, which is the same rule
-                // that decides which run they belong to. Filtering and bulk disbursement
-                // key off this value. Frozen on the record when it is calculated, so it is
-                // read-only here: change the employee's salary location in Basic Information
-                // and recalculate the record to move it.
+                // The location the employee is *paid* against — salary location falling back
+                // to working location, frozen on the record when it is calculated. Filtering,
+                // bank advice and bulk disbursement key off it. Editable here from the run's
+                // own locations: the pick autosaves like any other cell and moves both this
+                // record and the employee's salary location (see the backend's
+                // apply_record_location_change). Paid rows and read-only runs show text.
                 key: 'employee_location_short',
                 header: 'Salary Location',
                 category: 'info',
                 isStatic: true,
-                minWidth: 90,
-                alignClass: 'excel-center-cell static-cell fw-medium text-muted',
+                minWidth: 160,
+                // Not excel-center-cell: that class marks a cell as editable to the
+                // click-outside handler, which would keep a selected number cell grabbing
+                // the arrow keys while this dropdown is open.
+                alignClass: 'static-cell text-center fw-medium text-muted',
                 rowSpan: 1,
-                renderCell: (r) => r.employee_location_short || '—'
+                renderCell: (r, { isRowReadOnly } = {}) => {
+                    const label = r.employee_location_short || '—';
+                    if (isReadOnly || isRowReadOnly || !handleLocationChange || !locationOptions?.length) {
+                        return label;
+                    }
+                    const currentId = r.employee_payroll_location_id;
+                    // A record calculated against a location the run no longer lists keeps
+                    // showing it rather than appearing blank.
+                    const known = locationOptions.some((o) => String(o.value) === String(currentId));
+                    const options = currentId != null && !known
+                        ? [{ value: currentId, label }, ...locationOptions]
+                        : locationOptions;
+                    return (
+                        // Searchable, scrollable, and portalled out of the sheet's scroll
+                        // container so the menu is never clipped by the table.
+                        <div onClick={(e) => e.stopPropagation()} title={r.employee_payroll_location || ''}>
+                            <UniversalSearchableDropdown
+                                name={`salary_location_${r.id}`}
+                                options={options}
+                                value={currentId != null ? String(currentId) : ''}
+                                onChange={(e) => handleLocationChange(r.id, e.target.value)}
+                                placeholder="Select Location"
+                                size="sm"
+                                isClearable={false}
+                                hidePlaceholderOption
+                                truncateLength={18}
+                            />
+                        </div>
+                    );
+                }
             },
             {
                 key: 'employee_designation',
@@ -527,7 +560,8 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMo
                 category: 'attendance_deductions',
                 isStatic: false,
                 isStaticFor: (r) => isUnpaidAttendanceCell(r, k),
-                field: 'attendance_deductions',
+                // The Absent Deduction is edited where an earned-pay row keeps it.
+                field: k === 'Absent Deduction' ? 'unpaid_attendance' : 'attendance_deductions',
                 subkey: k,
                 inputType: 'number',
                 inputClass: 'excel-input-num',
@@ -538,7 +572,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMo
                     const amount = parseFloat(r.unpaid_attendance?.[k]) || 0;
                     return (
                         <span
-                            className={amount > 0 ? 'text-muted fst-italic' : 'text-muted opacity-40'}
+                            className={amount > 0 ? 'text-muted' : 'text-muted opacity-40'}
                             title="Not paid - shown for information. The earned salary already leaves these days out, so this is not deducted again."
                         >
                             {formatCellNumber(amount)}
@@ -979,5 +1013,5 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, canEditMo
         }
 
         return columns;
-    }, [dynamicKeys, isApproved, canEditMonthlySalary, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating, syncIssues]);
+    }, [dynamicKeys, isApproved, canEditMonthlySalary, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating, syncIssues, locationOptions, handleLocationChange]);
 };

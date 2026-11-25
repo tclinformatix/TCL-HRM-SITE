@@ -4,6 +4,7 @@ import React from 'react'
 import { Modal, Row, Col, Badge, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
+import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField'
 
 const DebitNoteDetailModal = ({ show, onHide, debitNote }) => {
   if (!debitNote) return null
@@ -47,6 +48,7 @@ const DebitNoteDetailModal = ({ show, onHide, debitNote }) => {
               <DetailsField label="Date" value={debitNote.created_at ? new Date(debitNote.created_at).toLocaleDateString() : (debitNote.date || '—')} fontMonospace />
               <DetailsField label="QC Ref No" value={debitNote.qc_no} fontMonospace />
               <DetailsField label="Supplier" value={debitNote.supplier_name} />
+              <IntercompanyLinkField summary={debitNote.intercompany} />
               <DetailsField label="Status">
                 {getStatusBadge(debitNote.status)}
               </DetailsField>
