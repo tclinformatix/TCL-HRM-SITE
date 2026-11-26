@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useSearchParams } from 'next/navigation';
+import React, { useMemo, useCallback } from 'react';
 import { Card, CardBody } from 'react-bootstrap';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -11,7 +10,7 @@ import {
   useModal,
   useRecordActions,
   ModuleActionModals,
-  useUrlFilter,
+  useCompanySolver,
 } from '@/core';
 import PageTitle from '@/components/ui/PageTitle';
 
@@ -25,8 +24,6 @@ import EditAttendanceSettingsModal from './modals/EditAttendanceSettingsModal';
 
 export default function AttendanceSettingsPage() {
   const queryClient = useQueryClient();
-  const searchParams = useSearchParams();
-  const patchUrl = useUrlFilter();
 
   // 1. Declarative RBAC Permissions via Unified Store
   const { loading: permissionsLoading, can } = useFeaturePermissions(
@@ -37,7 +34,7 @@ export default function AttendanceSettingsPage() {
   const createModal = useModal();
   const editModal = useModal();
 
-  // 3. Single Static Utils Query via TanStack Query (drives both choices & company selector)
+  // 3. Single Static Utils Query via TanStack Query (drives both choices & company solver)
   const { data: utilsData, isLoading: utilsLoading } = useQuery({
     queryKey: [ATTENDANCE_SETTINGS_CONFIG.queryKey, 'utils'],
     queryFn: () => attendanceSettingsApi.getUtils({ static: 'true' }),
@@ -45,7 +42,7 @@ export default function AttendanceSettingsPage() {
     refetchOnWindowFocus: false,
   });
 
-  const companies = useMemo(
+  const utilsCompanies = useMemo(
     () => (Array.isArray(utilsData?.companies) ? utilsData.companies : []),
     [utilsData]
   );
@@ -58,38 +55,13 @@ export default function AttendanceSettingsPage() {
     [utilsData]
   );
 
-  // 4. Company Selection synced with URL (replaces deprecated useCompanyFilter)
-  const [companyId, setCompanyId] = useState('');
-  const [companyInitialized, setCompanyInitialized] = useState(false);
-
-  useEffect(() => {
-    if (utilsLoading || companyInitialized) return;
-
-    const urlId = searchParams?.get('company') || searchParams?.get('company_id');
-    const urlIsValid = Boolean(urlId && companies.some((c) => String(c.id) === String(urlId)));
-    const resolved = urlIsValid
-      ? String(urlId)
-      : companies.length > 0
-        ? String(companies[0].id)
-        : '';
-
-    if (resolved) {
-      setCompanyId(resolved);
-      if (!urlIsValid) {
-        patchUrl({ company: resolved }, ['company_id']);
-      }
-    }
-    setCompanyInitialized(true);
-  }, [utilsLoading, companyInitialized, companies, searchParams, patchUrl]);
-
-  const handleCompanyChange = useCallback(
-    (newId) => {
-      const resolved = newId ? String(newId) : '';
-      setCompanyId(resolved);
-      patchUrl({ company: resolved }, ['company_id']);
-    },
-    [patchUrl]
-  );
+  // 4. Unified Company Context via @/core useCompanySolver (URL-synced, zero duplicate fetch)
+  const { companies, companyId, handleCompanyChange } = useCompanySolver({
+    companies: utilsCompanies,
+    syncUrl: true,
+    autoSelectFirst: true,
+    enabled: !utilsLoading,
+  });
 
   // 5. Reactive Company Settings Query
   const {

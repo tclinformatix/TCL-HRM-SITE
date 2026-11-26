@@ -1,14 +1,30 @@
-import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import React, { act } from 'react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { useCompanySolver } from '@/hooks/useCompanySolver';
+import { createRoot } from 'react-dom/client';
+import { useCompanySolver } from '@/core/hooks/useCompanySolver';
+import { useCompanySolver as legacyExportedSolver } from '@/hooks/useCompanySolver';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 // Mock next/navigation
-const mockGet = vi.fn();
+const mockParams = new Map();
+const mockReplace = vi.fn();
+const mockPush = vi.fn();
+
 vi.mock('next/navigation', () => ({
   useSearchParams: () => ({
-    get: mockGet,
+    get: (key) => (mockParams.has(key) ? mockParams.get(key) : null),
+    toString: () =>
+      Array.from(mockParams.entries())
+        .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+        .join('&'),
   }),
+  useRouter: () => ({
+    replace: mockReplace,
+    push: mockPush,
+  }),
+  usePathname: () => '/attendance/attendance-settings',
 }));
 
 function TestSolverComponent({ onResolved, ...props }) {
@@ -23,9 +39,29 @@ function TestSolverComponent({ onResolved, ...props }) {
 }
 
 describe('useCompanySolver Hook', () => {
+  let container = null;
+  let root = null;
+
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGet.mockReturnValue(null);
+    mockParams.clear();
+  });
+
+  afterEach(() => {
+    if (root) {
+      act(() => {
+        root.unmount();
+      });
+      root = null;
+    }
+    if (container) {
+      container.remove();
+      container = null;
+    }
+  });
+
+  it('keeps @/hooks/useCompanySolver as an alias to @/core/hooks/useCompanySolver', () => {
+    expect(legacyExportedSolver).toBe(useCompanySolver);
   });
 
   it('resolves explicit companyId prop as a string without numeric casting', () => {
@@ -62,7 +98,7 @@ describe('useCompanySolver Hook', () => {
     expect(captured.selectedCompany).toEqual({ id: 42, name: 'Only One Company' });
   });
 
-  it('does not auto-select when multiple companies are provided without preselected companyId', () => {
+  it('does not auto-select when multiple companies are provided without autoSelectFirst', () => {
     let captured = null;
     const html = renderToStaticMarkup(
       <TestSolverComponent
@@ -82,7 +118,7 @@ describe('useCompanySolver Hook', () => {
   });
 
   it('reads companyId from URL query param when multiple companies exist', () => {
-    mockGet.mockImplementation((key) => (key === 'company' ? '2' : null));
+    mockParams.set('company', '2');
 
     let captured = null;
     const html = renderToStaticMarkup(
@@ -100,5 +136,95 @@ describe('useCompanySolver Hook', () => {
     expect(html.includes('data-company-id="2"')).toBe(true);
     expect(captured.companyId).toBe('2');
     expect(captured.selectedCompany).toEqual({ id: 2, name: 'Company 2' });
+  });
+
+  it('auto-selects first company and falls back from invalid URL id when autoSelectFirst is true', () => {
+    mockParams.set('company', '999');
+
+    let captured = null;
+    const html = renderToStaticMarkup(
+      <TestSolverComponent
+        companies={[
+          { id: 10, name: 'First Corp' },
+          { id: 20, name: 'Second Corp' },
+        ]}
+        autoSelectFirst={true}
+        onResolved={(s) => {
+          captured = s;
+        }}
+      />
+    );
+
+    expect(html.includes('data-company-id="10"')).toBe(true);
+    expect(captured.companyId).toBe('10');
+    expect(captured.selectedCompany).toEqual({ id: 10, name: 'First Corp' });
+  });
+
+  it('hydrates async companies prop, syncs URL, and preserves explicit user changes & clears', () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    let captured = null;
+    const multiCompanies = [
+      { id: 10, name: 'First Corp' },
+      { id: 20, name: 'Second Corp' },
+    ];
+
+    // Initial render while utils query is still loading (empty companies)
+    act(() => {
+      root.render(
+        <TestSolverComponent
+          companies={[]}
+          enabled={false}
+          autoSelectFirst={true}
+          syncUrl={true}
+          onResolved={(s) => {
+            captured = s;
+          }}
+        />
+      );
+    });
+    expect(captured.companyId).toBe('');
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    // Companies arrive asynchronously
+    act(() => {
+      root.render(
+        <TestSolverComponent
+          companies={multiCompanies}
+          enabled={true}
+          autoSelectFirst={true}
+          syncUrl={true}
+          onResolved={(s) => {
+            captured = s;
+          }}
+        />
+      );
+    });
+    expect(captured.companyId).toBe('10');
+    expect(mockReplace).toHaveBeenCalledWith('/attendance/attendance-settings?company=10', {
+      scroll: false,
+    });
+
+    // User switches to company 20
+    mockReplace.mockClear();
+    act(() => {
+      captured.handleCompanyChange('20');
+    });
+    expect(captured.companyId).toBe('20');
+    expect(mockReplace).toHaveBeenCalledWith('/attendance/attendance-settings?company=20', {
+      scroll: false,
+    });
+
+    // User clears company — must stay cleared and not snap back to first company
+    mockReplace.mockClear();
+    act(() => {
+      captured.handleCompanyChange('');
+    });
+    expect(captured.companyId).toBe('');
+    expect(mockReplace).toHaveBeenCalledWith('/attendance/attendance-settings', {
+      scroll: false,
+    });
   });
 });

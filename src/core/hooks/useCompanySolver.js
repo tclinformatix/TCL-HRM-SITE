@@ -2,28 +2,75 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
+import useUrlFilter from './useUrlFilter';
+
+/**
+ * Resolves the active company ID from an explicit prop, URL params, or a company list.
+ */
+function resolveCompanyIdFromList(
+  list,
+  currentId,
+  { propCompanyId, urlId, autoSelectSingle, autoSelectFirst }
+) {
+  if (propCompanyId !== undefined && propCompanyId !== null && propCompanyId !== '') {
+    return String(propCompanyId);
+  }
+
+  if (!Array.isArray(list) || list.length === 0) {
+    return currentId || (urlId ? String(urlId) : '');
+  }
+
+  const hasInList = (candidate) =>
+    Boolean(candidate) && list.some((c) => String(c.id) === String(candidate));
+
+  if (hasInList(currentId)) {
+    return String(currentId);
+  }
+
+  if (hasInList(urlId)) {
+    return String(urlId);
+  }
+
+  if (autoSelectFirst && list[0]?.id !== undefined && list[0]?.id !== null) {
+    return String(list[0].id);
+  }
+
+  if (
+    autoSelectSingle &&
+    list.length === 1 &&
+    list[0]?.id !== undefined &&
+    list[0]?.id !== null
+  ) {
+    return String(list[0].id);
+  }
+
+  return '';
+}
 
 /**
  * useCompanySolver
  *
  * Universal enterprise hook to resolve and auto-select company context across
- * listing pages, create/edit modals, and details views.
+ * listing pages, settings pages, create/edit modals, and details views.
  *
  * Provides a single source of truth:
  * - Reads company from props, URL search parameters (`company` or `company_id`), or utils API.
- * - Auto-selects company if only 1 company is available.
+ * - Auto-selects when only 1 company exists (`autoSelectSingle`) or the first company (`autoSelectFirst`).
+ * - Optionally syncs resolved & user-selected company IDs to the URL (`syncUrl`).
  * - Enforces string type for company ID (zero numeric typecasting).
  * - Seamlessly syncs with React Hook Form's `setValue` if provided.
  *
  * @param {Function|object} arg1 - `utilsApi` function OR options object
  * @param {object} [arg2={}] - Options object if first argument was `utilsApi`
  * @param {Function} [options.utilsApi] - API utils function (e.g. `api.getUtils`)
- * @param {Array} [options.companies] - Pre-supplied company list
+ * @param {Array} [options.companies] - Pre-supplied company list (skips internal fetch)
  * @param {string|number} [options.companyId] - Preselected or prop company ID
  * @param {Function} [options.setValue] - Optional React Hook Form `setValue` function
  * @param {string} [options.name='company'] - React Hook Form field name
- * @param {string} [options.urlKey='company'] - URL query param key to inspect
+ * @param {string} [options.urlKey='company'] - URL query param key to inspect & sync
  * @param {boolean} [options.autoSelectSingle=true] - Auto-select if only 1 company exists
+ * @param {boolean} [options.autoSelectFirst=false] - Auto-select first company when URL has no valid company
+ * @param {boolean} [options.syncUrl=false] - Sync resolved & changed company ID to URL search params
  * @param {boolean} [options.enabled=true] - Whether solver is active (e.g. pass `show` for modals)
  * @param {Function} [options.onCompanySelected] - Callback when company is selected
  * @returns {{
@@ -46,26 +93,45 @@ export function useCompanySolver(arg1, arg2 = {}) {
     name = 'company',
     urlKey = 'company',
     autoSelectSingle = true,
+    autoSelectFirst = false,
+    syncUrl = false,
     enabled = true,
     onCompanySelected,
   } = options;
 
   const searchParams = useSearchParams();
+  const patchUrl = useUrlFilter();
+  const userChangedRef = useRef(false);
+
+  const readUrlId = useCallback(
+    () => searchParams?.get?.(urlKey) || searchParams?.get?.('company_id') || '',
+    [searchParams, urlKey]
+  );
+
+  const syncCompanyToUrl = useCallback(
+    (resolvedId) => {
+      if (!syncUrl) return;
+      const legacyKeys = urlKey === 'company' ? ['company_id'] : [];
+      patchUrl({ [urlKey]: resolvedId || '' }, legacyKeys);
+    },
+    [syncUrl, urlKey, patchUrl]
+  );
 
   // 1. Local state
-  const [companies, setCompanies] = useState(() => (Array.isArray(propCompanies) ? propCompanies : []));
-  const [companyId, setCompanyId] = useState(() => {
-    if (propCompanyId !== undefined && propCompanyId !== null && propCompanyId !== '') {
-      return String(propCompanyId);
-    }
-    const urlId = searchParams?.get(urlKey) || searchParams?.get('company_id');
-    if (urlId) return String(urlId);
-    if (autoSelectSingle && Array.isArray(propCompanies) && propCompanies.length === 1 && propCompanies[0]?.id) {
-      return String(propCompanies[0].id);
-    }
-    return '';
-  });
+  const [companies, setCompanies] = useState(() =>
+    Array.isArray(propCompanies) ? propCompanies : []
+  );
+  const [companyId, setCompanyId] = useState(() =>
+    resolveCompanyIdFromList(Array.isArray(propCompanies) ? propCompanies : [], '', {
+      propCompanyId,
+      urlId: searchParams?.get?.(urlKey) || searchParams?.get?.('company_id') || '',
+      autoSelectSingle,
+      autoSelectFirst,
+    })
+  );
   const [loading, setLoading] = useState(false);
+  const companyIdRef = useRef(companyId);
+  companyIdRef.current = companyId;
 
   // Sync prop companies if provided externally
   useEffect(() => {
@@ -81,20 +147,42 @@ export function useCompanySolver(arg1, arg2 = {}) {
     }
   }, [propCompanyId]);
 
-  // 2. Fetch companies from utilsApi if not provided externally
+  // 2. Resolve from propCompanies OR fetch from utilsApi
   useEffect(() => {
     if (!enabled) return;
 
-    // If companies were passed via props, use them
-    if (Array.isArray(propCompanies) && propCompanies.length > 0) {
-      if (!companyId && autoSelectSingle && propCompanies.length === 1 && propCompanies[0]?.id) {
-        const singleId = String(propCompanies[0].id);
-        setCompanyId(singleId);
+    const applyResolvedFromList = (list) => {
+      if (list.length === 0 || userChangedRef.current) return;
+
+      const urlId = readUrlId();
+      const nextId = resolveCompanyIdFromList(list, companyIdRef.current, {
+        propCompanyId,
+        urlId,
+        autoSelectSingle,
+        autoSelectFirst,
+      });
+
+      if (nextId !== companyIdRef.current) {
+        setCompanyId(nextId);
       }
+
+      if (
+        syncUrl &&
+        nextId &&
+        (nextId !== String(urlId || '') ||
+          (urlKey === 'company' && Boolean(searchParams?.get?.('company_id'))))
+      ) {
+        syncCompanyToUrl(nextId);
+      }
+    };
+
+    // A. Pre-supplied companies list (e.g. from TanStack Query utils)
+    if (Array.isArray(propCompanies)) {
+      applyResolvedFromList(propCompanies);
       return;
     }
 
-    // If utilsApi is available, fetch companies
+    // B. Autonomous fetch from utilsApi
     if (typeof utilsApi === 'function') {
       let cancelled = false;
       setLoading(true);
@@ -105,21 +193,7 @@ export function useCompanySolver(arg1, arg2 = {}) {
           const raw = res?.companies || res?.data?.companies || (Array.isArray(res) ? res : []);
           const list = Array.isArray(raw) ? raw : [];
           setCompanies(list);
-
-          // Auto-selection logic
-          setCompanyId((currentId) => {
-            if (currentId) return currentId;
-
-            const urlId = searchParams?.get(urlKey) || searchParams?.get('company_id');
-            const urlMatch = urlId && list.some((c) => String(c.id) === String(urlId));
-            if (urlMatch) return String(urlId);
-
-            if (autoSelectSingle && list.length === 1 && list[0]?.id) {
-              return String(list[0].id);
-            }
-
-            return '';
-          });
+          applyResolvedFromList(list);
         })
         .catch((err) => {
           console.error('[useCompanySolver] Failed to fetch company utils:', err);
@@ -132,7 +206,19 @@ export function useCompanySolver(arg1, arg2 = {}) {
         cancelled = true;
       };
     }
-  }, [enabled, utilsApi, propCompanies, searchParams, urlKey, autoSelectSingle]);
+  }, [
+    enabled,
+    utilsApi,
+    propCompanies,
+    propCompanyId,
+    readUrlId,
+    searchParams,
+    urlKey,
+    autoSelectSingle,
+    autoSelectFirst,
+    syncUrl,
+    syncCompanyToUrl,
+  ]);
 
   // 3. React Hook Form synchronization & callback
   const prevSyncedId = useRef(null);
@@ -153,16 +239,20 @@ export function useCompanySolver(arg1, arg2 = {}) {
         typeof newCompany === 'object' && newCompany !== null
           ? String(newCompany.target?.value ?? newCompany.value ?? newCompany.id ?? '')
           : newCompany !== undefined && newCompany !== null
-          ? String(newCompany)
-          : '';
+            ? String(newCompany)
+            : '';
 
+      userChangedRef.current = true;
+      prevSyncedId.current = resolved || null;
       setCompanyId(resolved);
+
       if (typeof setValue === 'function') {
         setValue(name, resolved, { shouldValidate: true, shouldDirty: true });
       }
+      syncCompanyToUrl(resolved);
       onCompanySelected?.(resolved);
     },
-    [setValue, name, onCompanySelected]
+    [setValue, name, syncCompanyToUrl, onCompanySelected]
   );
 
   // 5. Selected company object
