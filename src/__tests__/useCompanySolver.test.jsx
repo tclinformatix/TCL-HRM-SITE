@@ -2,8 +2,11 @@ import React, { act } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createRoot } from 'react-dom/client';
+import { FormProvider, useForm } from 'react-hook-form';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useCompanySolver } from '@/core/hooks/useCompanySolver';
 import { useCompanySolver as legacyExportedSolver } from '@/hooks/useCompanySolver';
+import RHFCompanyField from '@/core/components/form/RHFCompanyField';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -226,5 +229,40 @@ describe('useCompanySolver Hook', () => {
     expect(mockReplace).toHaveBeenCalledWith('/attendance/attendance-settings', {
       scroll: false,
     });
+  });
+
+  it('RHFCompanyField re-syncs single company after modal form.reset({ company: "" }) on open', () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    const queryClient = new QueryClient();
+    let capturedForm = null;
+
+    function ModalFormHarness() {
+      const form = useForm({ defaultValues: { company: '', name: '' } });
+      capturedForm = form;
+      return (
+        <QueryClientProvider client={queryClient}>
+          <FormProvider {...form}>
+            <RHFCompanyField
+              name="company"
+              companies={[{ id: 77, name: 'Solo Enterprise' }]}
+            />
+          </FormProvider>
+        </QueryClientProvider>
+      );
+    }
+
+    act(() => {
+      root.render(<ModalFormHarness />);
+    });
+    expect(capturedForm.getValues('company')).toBe('77');
+
+    // Simulate modal reopening and calling reset(INITIAL_VALUES) with company: ''
+    act(() => {
+      capturedForm.reset({ company: '', name: '' });
+    });
+    expect(capturedForm.getValues('company')).toBe('77');
   });
 });

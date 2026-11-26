@@ -57,7 +57,7 @@ export default function RHFCompanyField({
   const hiddenContainerRef = useRef(null);
 
   // 1. Solve companies list to detect single vs multi-company context
-  const { companies } = useCompanySolver({
+  const { companies, companyId } = useCompanySolver({
     utilsApi,
     companies: propCompanies,
     setValue: form?.setValue,
@@ -65,6 +65,18 @@ export default function RHFCompanyField({
     autoSelectSingle,
     enabled: true,
   });
+
+  // 1b. Re-sync resolved company if a parent modal calls form.reset({ company: '' }) on open
+  // without fighting an explicit user clear (which marks the field dirty).
+  const currentFormValue = form?.watch ? form.watch(name) : undefined;
+  const isFieldDirty = Boolean(form?.getFieldState?.(name)?.isDirty);
+
+  useEffect(() => {
+    if (isEdit || !form?.setValue) return;
+    if (companyId && !currentFormValue && !isFieldDirty) {
+      form.setValue(name, companyId, { shouldValidate: false, shouldDirty: false });
+    }
+  }, [isEdit, companyId, currentFormValue, isFieldDirty, form, name]);
 
   const hasMultipleCompanies = Boolean(companies && companies.length > 1);
 
@@ -120,7 +132,7 @@ export default function RHFCompanyField({
           <span className="text-muted fs-11 text-uppercase fw-semibold d-block">
             {label}
           </span>
-          <span className="fw-bold text-dark fs-14">
+          <span className="fw-bold text-body fs-14">
             {resolvedCompanyName || `Company #${record?.company || ''}`}
           </span>
         </div>
@@ -133,7 +145,7 @@ export default function RHFCompanyField({
     );
 
     if (!wrapCol) {
-      return bannerContent;
+      return Object.keys(guideAttr).length > 0 ? <div {...guideAttr}>{bannerContent}</div> : bannerContent;
     }
 
     const colProps = typeof col === 'object' && col !== null ? col : { md: col };

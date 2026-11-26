@@ -45,6 +45,7 @@ export const workShiftSchema = z.object({
   grace_period_minutes: z.coerce
     .number({ invalid_type_error: 'Grace period must be a number.' })
     .min(0, 'Grace period cannot be negative.')
+    .max(120, 'Grace period cannot exceed 120 minutes.')
     .default(15),
   repeat_late_schedule: z.coerce
     .number({ invalid_type_error: 'Repeat late schedule must be a number.' })

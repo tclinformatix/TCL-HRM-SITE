@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import {
@@ -12,7 +12,7 @@ import {
   RHFNumberInput,
   RHFCheckbox,
   zodResolver,
-  guideAnchor,
+  subAnchor,
 } from '@/core';
 import { workShiftApi } from '../utils/workShiftApi';
 import { editWorkShiftSchema, buildWorkShiftPayload } from '../config/form.config';
@@ -33,7 +33,7 @@ export default function EditWorkShiftModal({
   onSubmit,
   record = null,
   submitting = false,
-  guideId = 'workshifts.edit',
+  guideId = 'workshifts/detail.edit',
 }) {
   const form = useForm({
     resolver: zodResolver(editWorkShiftSchema),
@@ -52,12 +52,17 @@ export default function EditWorkShiftModal({
     },
   });
 
-  const { reset, setValue, control } = form;
+  const { reset, control } = form;
   const watchedCompany = useWatch({ control, name: 'company' });
   const watchedLocation = useWatch({ control, name: 'location' });
 
+  // Hydrate ONLY on open transition or record ID change (prevents background refetches from wiping unsaved edits)
+  const wasOpenRef = useRef(false);
+  const lastRecordIdRef = useRef(null);
+
   useEffect(() => {
-    if (show && record) {
+    const recordId = record?.id ?? null;
+    if (show && record && (!wasOpenRef.current || lastRecordIdRef.current !== recordId)) {
       const companyId =
         record.company?.[0]?.id ?? record.company?.[0] ?? record.company_details?.[0]?.id ?? '';
       const locationId =
@@ -81,12 +86,10 @@ export default function EditWorkShiftModal({
         flexible_hours: Boolean(record.flexible_hours),
         is_night_shift: Boolean(record.is_night_shift),
       });
+      lastRecordIdRef.current = recordId;
     }
+    wasOpenRef.current = show;
   }, [show, record, reset]);
-
-  const handleLocationChange = () => {
-    setValue('department', '');
-  };
 
   const handleFormSubmit = (values) => {
     onSubmit?.(buildWorkShiftPayload(values), form);
@@ -111,10 +114,10 @@ export default function EditWorkShiftModal({
           record={record}
           companyName={record?.company_details?.[0]?.name || record?.company?.[0]?.name}
           utilsApi={workShiftApi.getUtils}
-          {...guideAnchor('workshifts.edit.field.company')}
+          {...subAnchor(guideId, 'field.company')}
         />
 
-        <Col md={6} {...guideAnchor('workshifts.edit.field.location')}>
+        <Col md={6} {...subAnchor(guideId, 'field.location')}>
           <RHFDropdown
             name="location"
             type="location"
@@ -122,13 +125,13 @@ export default function EditWorkShiftModal({
             placeholder="Select Location"
             companyId={watchedCompany}
             utilsApi={workShiftApi.getUtils}
-            onValueChange={handleLocationChange}
+            resetFieldsOnChange={['department']}
             disabled={!watchedCompany}
             required
           />
         </Col>
 
-        <Col md={6} {...guideAnchor('workshifts.edit.field.department')}>
+        <Col md={6} {...subAnchor(guideId, 'field.department')}>
           <RHFDropdown
             name="department"
             type="department"
@@ -142,7 +145,7 @@ export default function EditWorkShiftModal({
           />
         </Col>
 
-        <Col md={6} {...guideAnchor('workshifts.edit.field.name')}>
+        <Col md={6} {...subAnchor(guideId, 'field.name')}>
           <RHFTextInput
             name="name"
             label="Shift Name"
@@ -151,7 +154,7 @@ export default function EditWorkShiftModal({
           />
         </Col>
 
-        <Col md={6} {...guideAnchor('workshifts.edit.field.start_time')}>
+        <Col md={6} {...subAnchor(guideId, 'field.start_time')}>
           <RHFTimePicker
             name="start_time"
             label="Start Time"
@@ -159,7 +162,7 @@ export default function EditWorkShiftModal({
           />
         </Col>
 
-        <Col md={6} {...guideAnchor('workshifts.edit.field.end_time')}>
+        <Col md={6} {...subAnchor(guideId, 'field.end_time')}>
           <RHFTimePicker
             name="end_time"
             label="End Time"
@@ -167,7 +170,7 @@ export default function EditWorkShiftModal({
           />
         </Col>
 
-        <Col md={6} {...guideAnchor('workshifts.edit.field.break_duration_minutes')}>
+        <Col md={6} {...subAnchor(guideId, 'field.break_duration_minutes')}>
           <RHFNumberInput
             name="break_duration_minutes"
             label="Break Duration (Minutes)"
@@ -176,16 +179,17 @@ export default function EditWorkShiftModal({
           />
         </Col>
 
-        <Col md={6} {...guideAnchor('workshifts.edit.field.grace_period_minutes')}>
+        <Col md={6} {...subAnchor(guideId, 'field.grace_period_minutes')}>
           <RHFNumberInput
             name="grace_period_minutes"
             label="Grace Period (Minutes)"
             min={0}
+            max={120}
             placeholder="15"
           />
         </Col>
 
-        <Col md={6} {...guideAnchor('workshifts.edit.field.repeat_late_schedule')}>
+        <Col md={6} {...subAnchor(guideId, 'field.repeat_late_schedule')}>
           <RHFNumberInput
             name="repeat_late_schedule"
             label="Repeat Late Schedule (Count)"
@@ -196,10 +200,10 @@ export default function EditWorkShiftModal({
 
         <Col md={12} className="mt-1">
           <Row className="g-2">
-            <Col md={6} {...guideAnchor('workshifts.edit.field.flexible_hours')}>
+            <Col md={6} {...subAnchor(guideId, 'field.flexible_hours')}>
               <RHFCheckbox name="flexible_hours" label="Flexible Hours" />
             </Col>
-            <Col md={6} {...guideAnchor('workshifts.edit.field.is_night_shift')}>
+            <Col md={6} {...subAnchor(guideId, 'field.is_night_shift')}>
               <RHFCheckbox name="is_night_shift" label="Night Shift" />
             </Col>
           </Row>

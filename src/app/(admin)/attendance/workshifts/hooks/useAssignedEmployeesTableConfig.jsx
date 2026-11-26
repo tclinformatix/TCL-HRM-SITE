@@ -9,7 +9,7 @@ export function useAssignedEmployeesTableConfig() {
       {
         key: 'employee_id',
         label: 'Employee ID',
-        render: (val) => <span className="font-monospace fw-medium">{val || '—'}</span>,
+        render: (val) => <span className="font-monospace fw-medium text-body">{val || '—'}</span>,
       },
       {
         key: 'name',
@@ -19,7 +19,7 @@ export function useAssignedEmployeesTableConfig() {
             [row?.employee_first_name, row?.employee_middle_name, row?.employee_last_name]
               .filter(Boolean)
               .join(' ') || row?.employee_full_name;
-          return <span className="fw-semibold text-dark">{fullName || '—'}</span>;
+          return <span className="fw-semibold text-body">{fullName || '—'}</span>;
         },
       },
       {

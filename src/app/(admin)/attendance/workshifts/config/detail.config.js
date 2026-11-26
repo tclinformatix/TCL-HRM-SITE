@@ -14,6 +14,15 @@ const formatShiftWindow = (record) => {
   return `${start} – ${end}`;
 };
 
+export const formatNamedRelation = (primaryList, fallbackList) => {
+  const source = Array.isArray(primaryList) && primaryList.length > 0 ? primaryList : fallbackList;
+  if (!Array.isArray(source) || source.length === 0) return '—';
+  const names = source
+    .map((item) => (typeof item === 'object' && item !== null ? item.name || item.title : null))
+    .filter(Boolean);
+  return names.length > 0 ? names.join(', ') : '—';
+};
+
 /**
  * Detail View Configuration: Work Shifts
  * Governs header metadata, summary KPI tiles, details actions, and specification sections.
@@ -74,19 +83,19 @@ export const workShiftDetailConfig = {
         {
           label: 'Company',
           key: 'company_details',
-          value: (record) => record?.company_details?.[0]?.name,
+          value: (record) => formatNamedRelation(record?.company_details, record?.company),
           col: 3,
         },
         {
           label: 'Location',
           key: 'location_details',
-          value: (record) => record?.location_details?.[0]?.name,
+          value: (record) => formatNamedRelation(record?.location_details, record?.location),
           col: 3,
         },
         {
           label: 'Department',
           key: 'department_details',
-          value: (record) => record?.department_details?.[0]?.name,
+          value: (record) => formatNamedRelation(record?.department_details, record?.department),
           col: 3,
         },
         {

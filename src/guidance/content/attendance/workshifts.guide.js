@@ -5,8 +5,8 @@ import { defineGuide } from '../../schema.js'
  */
 export default defineGuide({
   key: 'workshifts',
-  version: 1,
-  updated: '2026-10-06',
+  version: 2,
+  updated: '2026-11-26',
   module: 'Attendance',
   title: 'Work Shifts',
   route: '/attendance/workshifts',
@@ -34,7 +34,7 @@ export default defineGuide({
     {
       anchor: 'workshifts.filter.company',
       label: 'Company filter',
-      does: 'Chooses the company whose shifts are listed. The create button stays disabled until one is chosen.',
+      does: 'Chooses the company whose shifts are listed and pre-fills the company when you open **Create Work Shift**.',
     },
     {
       anchor: 'workshifts.filter.location',
@@ -95,7 +95,7 @@ export default defineGuide({
       group: 'Create Work Shift',
       label: 'Company',
       required: true,
-      meaning: 'The company the shift belongs to. Changing it clears the location and department.',
+      meaning: 'The company the shift belongs to. Pre-filled from the page filter; changing it clears the location and department.',
     },
     {
       anchor: 'workshifts.create.field.location',
@@ -172,26 +172,6 @@ export default defineGuide({
       meaning: 'The shift runs past midnight. A punch after midnight belongs to the day the shift started.',
       rules: 'A shift that ends earlier than it starts is treated as a night shift even if this is not ticked.',
     },
-    {
-      anchor: 'workshifts.edit.field.name',
-      group: 'Edit Work Shift',
-      label: 'Shift Name',
-      required: true,
-      meaning: 'The name people pick the shift by.',
-    },
-    {
-      anchor: 'workshifts.edit.field.start_time',
-      group: 'Edit Work Shift',
-      label: 'Start Time',
-      meaning: 'When the shift begins. Changing it changes who counts as late from then on.',
-    },
-    {
-      anchor: 'workshifts.edit.field.grace_period_minutes',
-      group: 'Edit Work Shift',
-      label: 'Grace Period (Minutes)',
-      meaning: 'Minutes after the start before an arrival is late.',
-      format: 'From 0 to 120 minutes.',
-    },
   ],
   flows: [
     {
@@ -255,12 +235,8 @@ export default defineGuide({
   ],
   faqs: [
     {
-      q: 'Why is Create Work Shift disabled?',
-      a: 'No company is chosen yet. Choose one in **Company**.',
-    },
-    {
-      q: 'Why can’t I pick a department?',
-      a: 'Departments follow the location. Choose a **Location** first, and make sure the company has departments.',
+      q: 'Why can’t I pick a location or department in the form?',
+      a: 'Make sure a **Company** is chosen first. Departments also follow the selected **Location**, so pick a Location to narrow the department choices.',
     },
     {
       q: 'Why is an employee marked late on a flexible shift?',

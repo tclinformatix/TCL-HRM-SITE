@@ -7,7 +7,11 @@ import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 
 import { WORKSHIFTS_CONFIG } from '../config/module.config';
-import { workShiftDetailConfig, WORKSHIFTS_DETAILS_ACTIONS } from '../config/detail.config';
+import {
+  workShiftDetailConfig,
+  WORKSHIFTS_DETAILS_ACTIONS,
+  formatNamedRelation,
+} from '../config/detail.config';
 import {
   workShiftSchema,
   editWorkShiftSchema,
@@ -142,6 +146,19 @@ describe('Work Shifts Module Contracts (Archetype A)', () => {
         },
         expectedPath: 'break_duration_minutes',
       },
+      {
+        description: 'grace period exceeding 120 minutes',
+        payload: {
+          company: '1',
+          location: '2',
+          department: '3',
+          name: 'Day Shift',
+          start_time: '09:00',
+          end_time: '18:00',
+          grace_period_minutes: 150,
+        },
+        expectedPath: 'grace_period_minutes',
+      },
     ],
   });
 
@@ -184,6 +201,13 @@ describe('Work Shifts Module Contracts (Archetype A)', () => {
     expect(workShiftDetailConfig.actions).toBe(WORKSHIFTS_CONFIG.detailsActions);
     expect(workShiftDetailConfig.guideId).toBe('workshifts/detail');
     expect(workShiftDetailConfig.sections[0].guideAnchor).toBe('workshifts/detail.specs');
+  });
+
+  it('formats relation names with fallback and multi-item joining', () => {
+    expect(formatNamedRelation([{ name: 'HQ' }], [])).toBe('HQ');
+    expect(formatNamedRelation([], [{ name: 'Fallback Co' }])).toBe('Fallback Co');
+    expect(formatNamedRelation([{ name: 'Site A' }, { name: 'Site B' }], [])).toBe('Site A, Site B');
+    expect(formatNamedRelation([], [])).toBe('—');
   });
 
   it('returns only { columns } from table config hooks (Actions Inheritance Protocol)', () => {
