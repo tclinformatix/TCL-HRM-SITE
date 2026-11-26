@@ -1,18 +1,6 @@
-import { http } from '@/utils/httpClient';
+import { http, normalizeParams } from '@/utils/httpClient';
 
 const BASE_PATH = '/api/service_attendance/overtime-type';
-
-const normalizeParams = (params = {}) => {
-  const out = {};
-  Object.entries(params).forEach(([key, val]) => {
-    if (val !== undefined && val !== null && val !== '') {
-      const apiKey =
-        key === 'companyId' ? 'company_id' : key === 'pageSize' ? 'page_size' : key;
-      out[apiKey] = val;
-    }
-  });
-  return out;
-};
 
 const fetchList = (params = {}) =>
   http.get(`${BASE_PATH}/fetch-all/`, {

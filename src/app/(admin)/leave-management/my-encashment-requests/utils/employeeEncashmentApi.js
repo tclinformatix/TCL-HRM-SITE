@@ -1,17 +1,7 @@
-import { http } from '@/utils/httpClient';
+import { http, normalizeParams } from '@/utils/httpClient';
 import { MY_ENCASHMENT_REQUESTS_CONFIG } from '../config/module.config';
 
 const BASE = MY_ENCASHMENT_REQUESTS_CONFIG.apiBasePath;
-
-const normalizeParams = (params = {}) => {
-  if (!params || typeof params !== 'object') return {};
-  const resolved = { ...params };
-  if (resolved.pageSize) {
-    resolved.page_size = resolved.pageSize;
-    delete resolved.pageSize;
-  }
-  return resolved;
-};
 
 /**
  * Standardized REST API client for My Encashment Requests module.

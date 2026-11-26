@@ -1,24 +1,10 @@
-import { http } from '@/utils/httpClient';
+import { http, normalizeParams } from '@/utils/httpClient';
 import { createBulkApi } from '@/core';
 import BaseURL from '@/components/utils/BaseURL';
 import { todayDhaka } from '@/utils/dhakaDate';
 import { parseTimeHHmm } from '../config/form.config';
 
 const BASE_PATH = '/api/service_attendance/manual-attendance';
-
-const normalizeParams = (params = {}, { omitKeys = [] } = {}) => {
-  const omit = new Set(omitKeys);
-  const out = {};
-  Object.entries(params).forEach(([key, val]) => {
-    if (omit.has(key)) return;
-    if (val !== undefined && val !== null && val !== '') {
-      const apiKey =
-        key === 'companyId' ? 'company_id' : key === 'pageSize' ? 'page_size' : key;
-      out[apiKey] = val;
-    }
-  });
-  return out;
-};
 
 /**
  * Extracts a clean user-facing error message from Django DRF ErrorDetail strings.

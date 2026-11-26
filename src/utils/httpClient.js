@@ -2,6 +2,45 @@ import BaseURL from '@/components/utils/BaseURL';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
 
+export const DEFAULT_PARAM_KEY_MAP = {
+  companyId: 'company_id',
+  locationId: 'location_id',
+  departmentId: 'department_id',
+  designationId: 'designation_id',
+  employeeId: 'employee_id',
+  employeeStatus: 'employee_status',
+  startDate: 'start_date',
+  endDate: 'end_date',
+  trendDays: 'trend_days',
+  pageSize: 'page_size',
+};
+
+/**
+ * Normalizes API query parameters: strips null/undefined/empty string values,
+ * optionally omits specified keys, and maps camelCase keys (e.g. companyId, pageSize)
+ * to backend snake_case query parameter names.
+ *
+ * @param {Record<string, any>} [params={}]
+ * @param {{ keyMap?: Record<string, string>, omitKeys?: string[] }} [options={}]
+ * @returns {Record<string, any>}
+ */
+export const normalizeParams = (params = {}, { keyMap, omitKeys = [] } = {}) => {
+  if (!params || typeof params !== 'object') return {};
+  const omit = omitKeys.length > 0 ? new Set(omitKeys) : null;
+  const resolvedMap = keyMap ? { ...DEFAULT_PARAM_KEY_MAP, ...keyMap } : DEFAULT_PARAM_KEY_MAP;
+  const out = {};
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (omit && omit.has(key)) return;
+    if (value !== undefined && value !== null && value !== '') {
+      const apiKey = resolvedMap[key] || key;
+      out[apiKey] = value;
+    }
+  });
+
+  return out;
+};
+
 /**
  * Serializes a plain object into URL query parameters.
  * Handles arrays, nested primitive values, and filters out null/undefined/empty string.

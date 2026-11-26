@@ -1,6 +1,7 @@
 export { default as zodResolver, zodResolver as namedZodResolver } from './zodResolver';
 export { applyServerErrors } from './applyServerErrors';
 export { showToast } from './toast';
+export { normalizeParams, DEFAULT_PARAM_KEY_MAP, serializeParams } from '@/utils/httpClient';
 
 // Core Presentation Formatters & Download Helpers
 export {

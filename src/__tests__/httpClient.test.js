@@ -1,6 +1,58 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { serializeParams, http } from '@/utils/httpClient';
+import { normalizeParams, serializeParams, http } from '@/utils/httpClient';
+import { normalizeParams as coreNormalizeParams } from '@/core';
 import * as secureTokenManager from '@/utils/secureTokenManager';
+
+describe('httpClient: normalizeParams', () => {
+  it('re-exports normalizeParams cleanly from @/core', () => {
+    expect(coreNormalizeParams).toBe(normalizeParams);
+  });
+
+  it('strips null, undefined, and empty string while keeping falsy 0 and false', () => {
+    expect(
+      normalizeParams({
+        companyId: 5,
+        pageSize: 20,
+        search: '',
+        status: null,
+        unused: undefined,
+        offset: 0,
+        active: false,
+      })
+    ).toEqual({
+      company_id: 5,
+      page_size: 20,
+      offset: 0,
+      active: false,
+    });
+  });
+
+  it('supports custom keyMap overrides and omitKeys', () => {
+    expect(
+      normalizeParams(
+        {
+          companyId: 2,
+          location: 9,
+          status_filter: 'late',
+          internalOnly: 'skip',
+        },
+        {
+          keyMap: { location: 'location_id', status_filter: 'status' },
+          omitKeys: ['internalOnly'],
+        }
+      )
+    ).toEqual({
+      company_id: 2,
+      location_id: 9,
+      status: 'late',
+    });
+  });
+
+  it('returns empty object for nullish or non-object input', () => {
+    expect(normalizeParams()).toEqual({});
+    expect(normalizeParams(null)).toEqual({});
+  });
+});
 
 describe('httpClient: serializeParams', () => {
   it('returns empty string for null, undefined, or empty object', () => {

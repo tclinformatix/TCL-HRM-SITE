@@ -1,5 +1,5 @@
 import BaseURL from '@/components/utils/BaseURL';
-import { http, serializeParams } from '@/utils/httpClient';
+import { http, serializeParams, normalizeParams as baseNormalizeParams } from '@/utils/httpClient';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
 import downloadBlobResponse from '@/utils/downloadBlob';
@@ -10,35 +10,18 @@ import {
 
 const BASE_PATH = '/api/service_attendance/attendance-records';
 
-const CAMEL_KEY_MAP = {
-  companyId: 'company_id',
-  locationId: 'location_id',
-  departmentId: 'department_id',
-  employeeId: 'employee_id',
-  employeeStatus: 'employee_status',
+const ATTENDANCE_KEY_MAP = {
   status_filter: 'status',
-  startDate: 'start_date',
-  endDate: 'end_date',
-  trendDays: 'trend_days',
-  pageSize: 'page_size',
 };
 
 const LIST_FILTER_KEY_MAP = {
-  ...CAMEL_KEY_MAP,
+  ...ATTENDANCE_KEY_MAP,
   location: 'location_id',
   department: 'department_id',
 };
 
-const normalizeParams = (params = {}, keyMap = CAMEL_KEY_MAP) => {
-  const out = {};
-  Object.entries(params).forEach(([key, val]) => {
-    if (val !== undefined && val !== null && val !== '') {
-      const apiKey = keyMap[key] || key;
-      out[apiKey] = val;
-    }
-  });
-  return out;
-};
+const normalizeParams = (params = {}, keyMap = ATTENDANCE_KEY_MAP) =>
+  baseNormalizeParams(params, { keyMap });
 
 /**
  * Shared authenticated blob downloader for all PDF / Excel attendance reports.

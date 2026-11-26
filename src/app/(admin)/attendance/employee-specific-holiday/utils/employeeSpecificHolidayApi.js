@@ -1,25 +1,6 @@
-import { http } from '@/utils/httpClient';
+import { http, normalizeParams } from '@/utils/httpClient';
 
 const BASE_PATH = '/api/service_attendance/employee-specific-holiday';
-
-const PARAM_KEY_MAP = {
-  companyId: 'company_id',
-  locationId: 'location_id',
-  departmentId: 'department_id',
-  designationId: 'designation_id',
-  pageSize: 'page_size',
-};
-
-const normalizeParams = (params = {}) => {
-  const out = {};
-  Object.entries(params).forEach(([key, val]) => {
-    if (val !== undefined && val !== null && val !== '') {
-      const apiKey = PARAM_KEY_MAP[key] || key;
-      out[apiKey] = val;
-    }
-  });
-  return out;
-};
 
 const assertNoBodyError = (res, fallbackMsg) => {
   if (res && typeof res === 'object' && res.error) {
