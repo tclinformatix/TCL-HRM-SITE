@@ -107,8 +107,9 @@ export function useAttendanceRecordWorkflows({
   });
   const [shouldUnhideReportModal, setShouldUnhideReportModal] = useState(false);
 
-  // Race-condition token for async employee report fetches
+  // Race-condition token & target identity for async employee report fetches
   const reportRequestRef = useRef(0);
+  const lastReportRequestRef = useRef(null);
 
   useEffect(() => () => {
     reportRequestRef.current += 1;
@@ -222,6 +223,19 @@ export function useAttendanceRecordWorkflows({
         return;
       }
 
+      const prevRequest = lastReportRequestRef.current;
+      const isSameTarget =
+        prevRequest &&
+        String(prevRequest.company) === String(company) &&
+        prevRequest.reportType === reportType &&
+        String(prevRequest.employeeId) === String(employeeId) &&
+        prevRequest.dateOrMonth === dateOrMonth;
+      lastReportRequestRef.current = { company, reportType, employeeId, dateOrMonth };
+
+      if (!isSameTarget) {
+        setReportData(null);
+      }
+
       const requestId = ++reportRequestRef.current;
       setReportLoading(true);
       try {
@@ -270,10 +284,15 @@ export function useAttendanceRecordWorkflows({
         showToast('You do not have permission to generate reports.', 'warning');
         return;
       }
+      if (String(employeeId) !== String(selectedEmployeeForReport)) {
+        reportRequestRef.current += 1;
+        setReportData(null);
+        lastReportRequestRef.current = null;
+      }
       setSelectedEmployeeForReport(employeeId);
       reportSelectionModal.show();
     },
-    [uiPermissions.canReport, reportSelectionModal]
+    [uiPermissions.canReport, selectedEmployeeForReport, reportSelectionModal]
   );
 
   const handleReportTypeSelection = useCallback(
@@ -313,6 +332,15 @@ export function useAttendanceRecordWorkflows({
   }, [employeeReportModal, reportSelectionModal]);
 
   const handleRefreshEmployeeReport = useCallback(() => {
+    const lastRequest = lastReportRequestRef.current;
+    if (lastRequest?.employeeId && lastRequest?.reportType && lastRequest?.dateOrMonth) {
+      loadEmployeeReport(
+        lastRequest.reportType,
+        lastRequest.employeeId,
+        lastRequest.dateOrMonth
+      );
+      return;
+    }
     if (!selectedEmployeeForReport || !reportData) return;
     const reportType = reportData.report_type;
     let activeDate = selectedDate;

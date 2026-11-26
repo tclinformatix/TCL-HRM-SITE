@@ -171,6 +171,10 @@ describe('Employee Regularization Module Contracts (Archetype A)', () => {
 
   it('builds exact review update payloads for present and on_leave decisions', () => {
     expect(extractTimeValue('2026-10-02 09:05:00')).toBe('09:05');
+    expect(extractTimeValue('2026-10-02T09:05:00+06:00')).toBe('09:05');
+    expect(extractTimeValue('2026-10-02T03:05:00Z')).toBe('09:05');
+    expect(extractTimeValue('2026-10-02T18:00:00Z')).toBe('00:00');
+    expect(extractTimeValue(null, '')).toBe('');
 
     const presentPayload = buildReviewRegularizationPayload(
       {

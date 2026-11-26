@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react';
 import React from 'react';
 import { http } from '@/utils/httpClient';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
@@ -35,7 +37,11 @@ import AttendanceRecordPage from '../page';
 import IngestHealthBanner from '../components/IngestHealthBanner';
 import SyncModal from '../modals/SyncModal';
 import LockModal from '../modals/LockModal';
-import NotesModal from '../modals/NotesModal';
+import NotesModal, {
+  parseBioTimeNotes,
+  buildPunchView,
+  resolvePunchDirection,
+} from '../modals/NotesModal';
 import ReportSelectionModal from '../modals/ReportSelectionModal';
 import EmployeeReportModal from '../modals/EmployeeReportModal';
 import CompanyReportSelectionModal from '../modals/CompanyReportSelectionModal';
@@ -397,7 +403,130 @@ describe('Attendance Records Module Contracts (Archetype A)', () => {
     expect(detailHoursHtml).not.toContain('text-dark');
   });
 
-  // 5. Component Exports Contract
+  // 5. Punch Parsing, Direction Resolution, and Accessible Modal Controls
+  it('parses BioTime notes without fabricating IN/OUT from untyped punch order', () => {
+    const duplicateIns = parseBioTimeNotes(
+      '2 punch(es) (2 in, 0 out). All punches: 09 Mar 09:00:00 AM, 09 Mar 09:05:00 AM'
+    );
+    expect(duplicateIns.isBioTime).toBe(true);
+    expect(duplicateIns.totalPunches).toBe(2);
+    expect(duplicateIns.firstCheckIn).toBeNull();
+    expect(duplicateIns.lastCheckOut).toBeNull();
+    expect(duplicateIns.punches).toEqual(['09 Mar 09:00:00 AM', '09 Mar 09:05:00 AM']);
+
+    const explicitInOnly = parseBioTimeNotes(
+      "Total punches: 2, IN: 09:00:00 AM, All punches: ['09:00:00 AM', '09:05:00 AM']"
+    );
+    expect(explicitInOnly.firstCheckIn).toBe('09:00:00 AM');
+    expect(explicitInOnly.lastCheckOut).toBeNull();
+
+    const explicitBoth = parseBioTimeNotes(
+      "Total punches: 2, IN: 09:00:00 AM, OUT: 06:00:00 PM, All punches: ['09:00:00 AM', '06:00:00 PM']"
+    );
+    expect(explicitBoth.firstCheckIn).toBe('09:00:00 AM');
+    expect(explicitBoth.lastCheckOut).toBe('06:00:00 PM');
+
+    expect(resolvePunchDirection('Check In')).toBe('IN');
+    expect(resolvePunchDirection('IN')).toBe('IN');
+    expect(resolvePunchDirection('check_in')).toBe('IN');
+    expect(resolvePunchDirection('Check Out')).toBe('OUT');
+    expect(resolvePunchDirection('OUT')).toBe('OUT');
+    expect(resolvePunchDirection('check-out')).toBe('OUT');
+    expect(resolvePunchDirection('')).toBeNull();
+    expect(resolvePunchDirection(null)).toBeNull();
+    expect(resolvePunchDirection('Unknown')).toBeNull();
+
+    const structuredView = buildPunchView(
+      {
+        first_check_in: '09:00:00 AM',
+        last_check_out: null,
+        punches: [
+          { sequence: 1, time: '09:00:00 AM', punch_state: 'Check In' },
+          { sequence: 2, time: '09:05:00 AM', punch_state: 'Check In' },
+        ],
+      },
+      ''
+    );
+    expect(structuredView.punches.map((p) => resolvePunchDirection(p.state))).toEqual([
+      'IN',
+      'IN',
+    ]);
+    expect(structuredView.lastCheckOut).toBeNull();
+  });
+
+  it('renders native accessible button options in ReportSelectionModal and CompanyReportSelectionModal', () => {
+    const prevActEnv = globalThis.IS_REACT_ACT_ENVIRONMENT;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    const container1 = document.createElement('div');
+    const container2 = document.createElement('div');
+    const root1 = createRoot(container1);
+    const root2 = createRoot(container2);
+    try {
+      const onSelectEmp = vi.fn();
+      document.body.appendChild(container1);
+      act(() => {
+        root1.render(
+          <ReportSelectionModal
+            show={true}
+            onHide={() => {}}
+            selectedEmployeeForReport="EMP-1"
+            employeeData={[{ employee: 'EMP-1', employee_name: 'Alice' }]}
+            selectedDate="2026-10-15"
+            onSelectReportType={onSelectEmp}
+          />
+        );
+      });
+      const empButtons = Array.from(document.body.querySelectorAll('button.card[type="button"]'));
+      expect(empButtons).toHaveLength(4);
+      expect(empButtons.map((b) => b.textContent)).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining('Daily Report'),
+          expect.stringContaining('Weekly Report'),
+          expect.stringContaining('Monthly Report'),
+          expect.stringContaining('Custom Range'),
+        ])
+      );
+      act(() => {
+        empButtons[0].click();
+      });
+      expect(onSelectEmp).toHaveBeenCalledWith('daily', '2026-10-15');
+      act(() => {
+        root1.unmount();
+      });
+      container1.remove();
+
+      const onSelectCompany = vi.fn();
+      document.body.appendChild(container2);
+      act(() => {
+        root2.render(
+          <CompanyReportSelectionModal
+            show={true}
+            onHide={() => {}}
+            selectedCompany="2"
+            companies={[{ id: 2, name: 'TCL' }]}
+            selectedDate="2026-10-15"
+            onSelectReportType={onSelectCompany}
+          />
+        );
+      });
+      const companyButtons = Array.from(document.body.querySelectorAll('button.card[type="button"]'));
+      expect(companyButtons).toHaveLength(4);
+      act(() => {
+        companyButtons[1].click();
+      });
+      expect(onSelectCompany).toHaveBeenCalledWith('summarized', '2026-10-15');
+      act(() => {
+        root2.unmount();
+      });
+      container2.remove();
+    } finally {
+      globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv;
+      container1.remove();
+      container2.remove();
+    }
+  });
+
+  // 6. Component Exports Contract
   it('exports valid React page, banner, and modal components', () => {
     expect(typeof AttendanceRecordPage).toBe('function');
     expect(typeof IngestHealthBanner).toBe('function');

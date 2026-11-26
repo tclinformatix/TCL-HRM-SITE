@@ -87,34 +87,31 @@ export default function EditCompanyHolidayModal({
   const watchedYearly = watch('is_recurring_yearly');
   const watchedNonWorkingDays = watch('non_working_days');
   const watchedDate = watch('date');
-  const wasOpenRef = useRef(false);
-  const lastRecordIdRef = useRef(null);
+  const recordRef = useRef(record);
+  recordRef.current = record;
+  const recordId = record?.id ?? null;
+  const hasRecord = Boolean(record);
 
   useEffect(() => {
     if (!show) {
-      wasOpenRef.current = false;
-      lastRecordIdRef.current = null;
       setLoadingDetails(false);
       return;
     }
 
-    if (!record) return;
-
-    const recordId = record.id ?? null;
-    if (wasOpenRef.current && recordId !== null && lastRecordIdRef.current === recordId) {
+    const currentRecord = recordRef.current;
+    if (!hasRecord || !currentRecord) {
+      setLoadingDetails(false);
       return;
     }
 
-    wasOpenRef.current = true;
-    lastRecordIdRef.current = recordId;
-    setActiveRecord(record);
-    reset(toFormValues(record));
+    setActiveRecord(currentRecord);
+    reset(toFormValues(currentRecord));
 
     let cancelled = false;
-    if (record.id) {
+    if (recordId) {
       setLoadingDetails(true);
       companyHolidayApi
-        .getById(record.id)
+        .getById(recordId)
         .then((details) => {
           if (cancelled || !details) return;
           setActiveRecord(details);
@@ -128,12 +125,14 @@ export default function EditCompanyHolidayModal({
         .finally(() => {
           if (!cancelled) setLoadingDetails(false);
         });
+    } else {
+      setLoadingDetails(false);
     }
 
     return () => {
       cancelled = true;
     };
-  }, [show, record, reset]);
+  }, [show, recordId, hasRecord, reset]);
 
   const handleRecurringChange = (field, checked) => {
     setValue(field, checked, { shouldValidate: true });

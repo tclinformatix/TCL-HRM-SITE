@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useEffect } from 'react';
 import { Form } from 'react-bootstrap';
 import { StatusBadge, IconifyIcon, UniversalSearchableDropdown } from '@/core';
 import { safeHref } from '@/utils/safeNavigation';
@@ -31,7 +31,25 @@ export function useManualAttendanceTableConfig({
     statusOptions && statusOptions.length > 0 ? statusOptions : DEFAULT_STATUS_OPTIONS;
   const workshiftCacheRef = useRef({});
   const editingIdRef = useRef(editingId);
+  const lastEditingIdRef = useRef(editingId);
+  const checkInDirtyRef = useRef(false);
+  const checkOutDirtyRef = useRef(false);
+  const workshiftRequestRef = useRef(0);
   editingIdRef.current = editingId;
+
+  if (lastEditingIdRef.current !== editingId) {
+    lastEditingIdRef.current = editingId;
+    checkInDirtyRef.current = false;
+    checkOutDirtyRef.current = false;
+    workshiftRequestRef.current += 1;
+  }
+
+  useEffect(
+    () => () => {
+      workshiftRequestRef.current += 1;
+    },
+    []
+  );
 
   const fetchEmployeeWorkshift = async (empId) => {
     if (!companyId || !empId) return null;
@@ -119,8 +137,11 @@ export function useManualAttendanceTableConfig({
                     const status = e.target.value;
                     const isNoTimeRequired = NO_TIME_STATUSES.includes(status);
                     const wasOriginallyAbsent = record.status === 'absent';
+                    const reqId = ++workshiftRequestRef.current;
 
                     if (isNoTimeRequired) {
+                      checkInDirtyRef.current = false;
+                      checkOutDirtyRef.current = false;
                       setEditingData((prev) => ({
                         ...prev,
                         status,
@@ -146,29 +167,38 @@ export function useManualAttendanceTableConfig({
                       status,
                       check_in_time: wasOriginallyAbsent
                         ? prev.check_in_time || '09:00'
-                        : origIn || prev.check_in_time || '09:00',
+                        : prev.check_in_time || origIn || '09:00',
                       check_out_time: wasOriginallyAbsent
                         ? prev.check_out_time || '18:00'
-                        : origOut || prev.check_out_time || '18:00',
+                        : prev.check_out_time || origOut || '18:00',
                       check_in_location: wasOriginallyAbsent
                         ? prev.check_in_location || 'Manual Entry'
-                        : origInLoc,
+                        : prev.check_in_location || origInLoc,
                       check_out_location: wasOriginallyAbsent
                         ? prev.check_out_location || 'Manual Entry'
-                        : origOutLoc,
+                        : prev.check_out_location || origOutLoc,
                       leave_id: '',
                     }));
 
-                    if (wasOriginallyAbsent) {
+                    if (wasOriginallyAbsent && (!checkInDirtyRef.current || !checkOutDirtyRef.current)) {
                       const shift = await fetchEmployeeWorkshift(record.employee_id);
-                      if (editingIdRef.current !== record.id) return;
+                      if (
+                        editingIdRef.current !== record.id ||
+                        workshiftRequestRef.current !== reqId
+                      ) {
+                        return;
+                      }
                       if (shift?.startTime || shift?.endTime) {
                         setEditingData((prev) => {
                           if (NO_TIME_STATUSES.includes(prev.status)) return prev;
                           return {
                             ...prev,
-                            check_in_time: shift.startTime || prev.check_in_time || '09:00',
-                            check_out_time: shift.endTime || prev.check_out_time || '18:00',
+                            check_in_time: checkInDirtyRef.current
+                              ? prev.check_in_time
+                              : shift.startTime || prev.check_in_time || '09:00',
+                            check_out_time: checkOutDirtyRef.current
+                              ? prev.check_out_time
+                              : shift.endTime || prev.check_out_time || '18:00',
                           };
                         });
                       }
@@ -304,9 +334,10 @@ export function useManualAttendanceTableConfig({
                   size="sm"
                   style={{ height: '28px', fontSize: '11px' }}
                   value={editingData.check_in_time}
-                  onChange={(e) =>
-                    setEditingData((prev) => ({ ...prev, check_in_time: e.target.value }))
-                  }
+                  onChange={(e) => {
+                    checkInDirtyRef.current = true;
+                    setEditingData((prev) => ({ ...prev, check_in_time: e.target.value }));
+                  }}
                   required
                 />
                 <Form.Control
@@ -314,9 +345,10 @@ export function useManualAttendanceTableConfig({
                   size="sm"
                   style={{ height: '28px', fontSize: '11px' }}
                   value={editingData.check_out_time}
-                  onChange={(e) =>
-                    setEditingData((prev) => ({ ...prev, check_out_time: e.target.value }))
-                  }
+                  onChange={(e) => {
+                    checkOutDirtyRef.current = true;
+                    setEditingData((prev) => ({ ...prev, check_out_time: e.target.value }));
+                  }}
                   required
                 />
               </div>

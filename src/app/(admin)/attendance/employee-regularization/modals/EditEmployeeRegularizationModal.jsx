@@ -49,8 +49,8 @@ export default function EditEmployeeRegularizationModal({
     defaultValues: {
       approved_status: '',
       leave_type: '',
-      check_in_time: '09:00',
-      check_out_time: '18:00',
+      check_in_time: '',
+      check_out_time: '',
       reviewer_comments: '',
     },
   });
@@ -81,11 +81,11 @@ export default function EditEmployeeRegularizationModal({
         leave_type: resolvedLeaveType !== '' ? String(resolvedLeaveType) : '',
         check_in_time: extractTimeValue(
           apr.approved_check_in_time || reg.requested_check_in_time,
-          '09:00'
+          ''
         ),
         check_out_time: extractTimeValue(
           apr.approved_check_out_time || reg.requested_check_out_time,
-          '18:00'
+          ''
         ),
         reviewer_comments: apr.reviewer_comments || '',
       });

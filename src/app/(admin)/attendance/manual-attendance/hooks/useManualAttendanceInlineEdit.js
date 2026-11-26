@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { showToast, parseDropdownOptions } from '@/core';
 import { manualAttendanceApi, formatManualAttendanceError } from '../utils/manualAttendanceApi';
@@ -33,6 +33,13 @@ export function useManualAttendanceInlineEdit({ crud }) {
   const [editingId, setEditingId] = useState(null);
   const [editingData, setEditingData] = useState(INITIAL_EDIT_DATA);
   const [submittingInline, setSubmittingInline] = useState(false);
+  const editSessionRef = useRef(0);
+  const savingSessionRef = useRef(0);
+
+  const setEditingIdSafe = useCallback((nextId) => {
+    editSessionRef.current += 1;
+    setEditingId(nextId);
+  }, []);
 
   const company = crud?.company;
   const activeDate = crud?.filterValues?.date;
@@ -42,8 +49,17 @@ export function useManualAttendanceInlineEdit({ crud }) {
 
   // Cancel any active inline row edit if company, date, or page changes
   useEffect(() => {
+    editSessionRef.current += 1;
     setEditingId(null);
   }, [company, activeDate, currentPage]);
+
+  useEffect(
+    () => () => {
+      editSessionRef.current += 1;
+      savingSessionRef.current += 1;
+    },
+    []
+  );
 
   // Cached static status options from /utils/?static=true
   const { data: staticUtils } = useQuery({
@@ -90,6 +106,7 @@ export function useManualAttendanceInlineEdit({ crud }) {
       const parsedIn = parseTimeHHmm(record.check_in_time);
       const parsedOut = bumpCheckOutIfSameAsCheckIn(parsedIn, parseTimeHHmm(record.check_out_time));
 
+      editSessionRef.current += 1;
       setEditingId(record.id);
       setEditingData({
         status: currentStatus,
@@ -105,6 +122,7 @@ export function useManualAttendanceInlineEdit({ crud }) {
   );
 
   const cancelEditing = useCallback(() => {
+    editSessionRef.current += 1;
     setEditingId(null);
   }, []);
 
@@ -159,22 +177,28 @@ export function useManualAttendanceInlineEdit({ crud }) {
         return;
       }
 
+      const editSession = editSessionRef.current;
+      const saveSession = ++savingSessionRef.current;
+      const savedData = { ...editingData };
+
       setSubmittingInline(true);
       try {
         let createdId = null;
         if (!record.existing_record) {
-          const payload = buildInlineCreatePayload(editingData, record, company);
+          const payload = buildInlineCreatePayload(savedData, record, company);
           const res = await manualAttendanceApi.create(payload);
           createdId = res?.id || res?.data?.id || null;
           showToast(res?.message || 'Attendance record created successfully', 'success');
         } else {
-          const payload = buildInlineUpdatePayload(editingData, record);
+          const payload = buildInlineUpdatePayload(savedData, record);
           const res = await manualAttendanceApi.update(payload);
           showToast(res?.message || 'Attendance record updated successfully', 'success');
         }
 
-        setEditingId(null);
-        applyOptimisticRowPatch(record, editingData, createdId);
+        if (editSessionRef.current === editSession) {
+          setEditingId(null);
+        }
+        applyOptimisticRowPatch(record, savedData, createdId);
         if (queryKey) {
           queryClient.invalidateQueries({ queryKey: [queryKey] });
         }
@@ -185,7 +209,9 @@ export function useManualAttendanceInlineEdit({ crud }) {
           : 'Failed to create attendance record';
         showToast(formatManualAttendanceError(err, fallback), 'danger');
       } finally {
-        setSubmittingInline(false);
+        if (savingSessionRef.current === saveSession) {
+          setSubmittingInline(false);
+        }
       }
     },
     [editingData, company, applyOptimisticRowPatch, queryKey, queryClient, crud]
@@ -252,7 +278,7 @@ export function useManualAttendanceInlineEdit({ crud }) {
 
   return {
     editingId,
-    setEditingId,
+    setEditingId: setEditingIdSafe,
     editingData,
     setEditingData,
     submittingInline,

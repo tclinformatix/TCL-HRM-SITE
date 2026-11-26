@@ -52,8 +52,8 @@ export default function EditMyRegularizationRequestModal({
     defaultValues: {
       requested_status: '',
       leave_type: '',
-      check_in_time: '09:00',
-      check_out_time: '18:00',
+      check_in_time: '',
+      check_out_time: '',
       reason: '',
     },
   });
@@ -94,8 +94,8 @@ export default function EditMyRegularizationRequestModal({
       reset({
         requested_status: reg.requested_status || record.requested_status || '',
         leave_type: reg.requested_leave_type?.id ? String(reg.requested_leave_type.id) : '',
-        check_in_time: extractTimeValue(reg.requested_check_in_time, '09:00'),
-        check_out_time: extractTimeValue(reg.requested_check_out_time, '18:00'),
+        check_in_time: extractTimeValue(reg.requested_check_in_time, ''),
+        check_out_time: extractTimeValue(reg.requested_check_out_time, ''),
         reason: reg.reason || record.reason || '',
       });
       wasOpenRef.current = true;

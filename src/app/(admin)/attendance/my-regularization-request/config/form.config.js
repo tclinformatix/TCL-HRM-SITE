@@ -1,21 +1,38 @@
 import { z } from 'zod';
 import { todayDhaka } from '@/utils/dhakaDate';
 
+const dhakaTimeFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Dhaka',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+function formatDhakaTimeHHmm(dateObj) {
+  const parts = dhakaTimeFormatter.formatToParts(dateObj);
+  const rawHour = parts.find((p) => p.type === 'hour')?.value ?? '';
+  const minute = parts.find((p) => p.type === 'minute')?.value ?? '';
+  if (!rawHour || !minute) return '';
+  const hour = rawHour === '24' ? '00' : rawHour.padStart(2, '0');
+  return `${hour}:${minute.padStart(2, '0')}`;
+}
+
 /**
- * Extracts HH:mm from ISO timestamps, space-delimited datetimes, or bare time strings.
+ * Extracts HH:mm (in company timezone Asia/Dhaka for timezone-aware timestamps)
+ * from ISO timestamps, space-delimited datetimes, or bare time strings.
  */
 export function extractTimeValue(timeStr, fallback = '') {
   if (!timeStr) return fallback;
   const raw = String(timeStr).trim();
   if (!raw) return fallback;
 
-  // Timezone-aware ISO string (e.g. 2026-10-01T09:00:00+06:00 or ...Z)
-  if (raw.includes('T') && /[Zz]|[+-]\d{2}:?\d{2}$/.test(raw)) {
-    const dateObj = new Date(raw);
+  // Timezone-aware ISO or space-delimited timestamp (e.g. 2026-10-01T09:00:00+06:00 or ...Z)
+  if (/[T ]/.test(raw) && /(?:[Zz]|[+-]\d{2}:?\d{2})$/.test(raw)) {
+    const normalizedIso = raw.includes('T') ? raw : raw.replace(' ', 'T');
+    const dateObj = new Date(normalizedIso);
     if (!Number.isNaN(dateObj.getTime())) {
-      const hh = String(dateObj.getHours()).padStart(2, '0');
-      const mm = String(dateObj.getMinutes()).padStart(2, '0');
-      return `${hh}:${mm}`;
+      const formatted = formatDhakaTimeHHmm(dateObj);
+      if (formatted) return formatted;
     }
   }
 

@@ -241,8 +241,13 @@ describe('My Regularization Request Module Contracts (Archetype A)', () => {
   it('extracts HH:mm times and builds exact create and edit backend payloads', () => {
     expect(extractTimeValue('2026-10-01 09:15:00')).toBe('09:15');
     expect(extractTimeValue('2026-10-01T18:30:00')).toBe('18:30');
+    expect(extractTimeValue('2026-10-01T09:00:00+06:00')).toBe('09:00');
+    expect(extractTimeValue('2026-10-01T03:00:00Z')).toBe('09:00');
+    expect(extractTimeValue('2026-10-01T18:00:00Z')).toBe('00:00');
+    expect(extractTimeValue('2026-10-01 09:30:00+06:00')).toBe('09:30');
     expect(extractTimeValue('08:45:00')).toBe('08:45');
     expect(extractTimeValue('', '09:00')).toBe('09:00');
+    expect(extractTimeValue(null, '')).toBe('');
 
     const createPayload = buildCreateRegularizationPayload(
       {
