@@ -95,6 +95,7 @@ export function useCrudDetails({
   const [submitting, setSubmitting] = useState(false);
 
   // 5. Global Record Action Modals (History, Delete)
+  const moduleQueryKey = config?.queryKey || config?.featureName;
   const recordActions = useRecordActions({
     modelName: config?.modelName,
     basePath: config?.basePath,
@@ -104,6 +105,9 @@ export function useCrudDetails({
     record,
     recordLabel: config?.recordLabel,
     onDeleteSuccess: () => {
+      if (moduleQueryKey) {
+        queryClient.invalidateQueries({ queryKey: [moduleQueryKey] });
+      }
       if (typeof onDeleteSuccess === 'function') {
         onDeleteSuccess();
       } else if (config?.basePath) {
@@ -120,6 +124,9 @@ export function useCrudDetails({
     try {
       await api.delete(id);
       showToast(`${config?.modelName || 'Record'} deleted successfully.`, 'success');
+      if (moduleQueryKey) {
+        queryClient.invalidateQueries({ queryKey: [moduleQueryKey] });
+      }
       if (typeof onDeleteSuccess === 'function') {
         onDeleteSuccess();
       } else if (config?.basePath) {
@@ -129,7 +136,7 @@ export function useCrudDetails({
       showToast(err.message || 'Failed to delete record.', 'danger');
       throw err;
     }
-  }, [api, id, config?.modelName, config?.basePath, onDeleteSuccess, router]);
+  }, [api, id, config?.modelName, config?.basePath, moduleQueryKey, queryClient, onDeleteSuccess, router]);
 
   // 6b. Signatory Approval / Rejection Success Handler
   const handleSignatorySuccess = useCallback(

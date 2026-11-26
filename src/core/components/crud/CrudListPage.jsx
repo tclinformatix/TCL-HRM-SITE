@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { Row, Col } from 'react-bootstrap';
 import NProgress from 'nprogress';
 import ModuleGuard from '@/components/guards/ModuleGuard';
@@ -75,6 +76,8 @@ export default function CrudListPage({
   const resolvedGuideId = rawGuideId ? rawGuideId.replace(/\.list$/, '') : undefined;
   const resolvedFilterAliases = propGuideFilterAliases || config?.guideFilterAliases;
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const moduleQueryKey = config?.queryKey || config?.featureName;
   const listActions = config?.listPermissions || config?.actions;
   const scopedConfig = useMemo(
     () => (config && listActions ? { ...config, actions: listActions } : config),
@@ -217,6 +220,9 @@ export default function CrudListPage({
       const res = await crud.api.create(payload);
       showToast(`${config.modelName || 'Record'} created successfully.`, 'success');
       createModal.hide();
+      if (moduleQueryKey) {
+        queryClient.invalidateQueries({ queryKey: [moduleQueryKey] });
+      }
       const newId = res?.id || res?.data?.id || res?.pk;
       if (newId && hasDetailsPage) {
         setRedirectMeta({
@@ -227,7 +233,8 @@ export default function CrudListPage({
         try {
           NProgress?.start?.();
         } catch (_) {}
-        router.push(`${config.basePath}/${newId}`);
+        const companyQuery = crud?.company ? `?company_id=${crud.company}` : '';
+        router.push(`${config.basePath}/${newId}${companyQuery}`);
       } else {
         crud.refetch();
         setSubmitting(false);
@@ -277,6 +284,9 @@ export default function CrudListPage({
       showToast(`${config.modelName || 'Record'} updated successfully.`, 'success');
       editModal.hide();
       setEditingRecord(null);
+      if (moduleQueryKey) {
+        queryClient.invalidateQueries({ queryKey: [moduleQueryKey] });
+      }
       crud.refetch();
     } catch (err) {
       const mapped = formArg && typeof formArg.setError === 'function'

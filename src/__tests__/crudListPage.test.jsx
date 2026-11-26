@@ -1,19 +1,32 @@
-import React from 'react';
+import React, { act } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import CrudListPage from '@/core/components/crud/CrudListPage';
 
-// Mock next/navigation
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+// Mock next/navigation with stable singleton references
+const mockRouterPush = vi.fn();
+const mockRouter = {
+  push: mockRouterPush,
+  replace: vi.fn(),
+  back: vi.fn(),
+};
+const mockSearchParams = new URLSearchParams();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: vi.fn(),
-    replace: vi.fn(),
-    back: vi.fn(),
-  }),
+  useRouter: () => mockRouter,
   usePathname: () => '/salary/test-module',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => mockSearchParams,
+}));
+
+vi.mock('nprogress', () => ({
+  default: {
+    start: vi.fn(),
+    done: vi.fn(),
+  },
 }));
 
 // Mock PermissionsStore
@@ -373,6 +386,66 @@ describe('CrudListPage Header Actions & Create Button Resolution', () => {
     );
 
     expect(html).toContain('More Actions');
+  });
+
+  it('invalidates module query cache before redirecting to details page after create', async () => {
+    mockRouterPush.mockClear();
+    const queryClient = new QueryClient();
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    let capturedOnSubmit = null;
+
+    function CaptureCreateModal({ onSubmit }) {
+      capturedOnSubmit = onSubmit;
+      return null;
+    }
+
+    const config = {
+      modelName: 'Work Shift',
+      queryKey: 'workshifts',
+      basePath: '/attendance/workshifts',
+      hasDetailsPage: true,
+    };
+
+    const crudForCreate = {
+      ...mockCrud,
+      company: '7',
+      can: { view: true, create: true, update: true, delete: true },
+      api: {
+        create: vi.fn().mockResolvedValueOnce({ id: 42 }),
+      },
+      refetch: vi.fn(),
+    };
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <CrudListPage
+            config={config}
+            crud={crudForCreate}
+            columns={[]}
+            CreateModal={CaptureCreateModal}
+          />
+        </QueryClientProvider>
+      );
+    });
+
+    expect(typeof capturedOnSubmit).toBe('function');
+
+    await act(async () => {
+      await capturedOnSubmit({ name: 'Eid-Al-Adha 2026' });
+    });
+
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['workshifts'] });
+    expect(mockRouterPush).toHaveBeenCalledWith('/attendance/workshifts/42?company_id=7');
+
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
   });
 });
 

@@ -31,12 +31,15 @@ import { guideAnchor, subAnchor } from '@/guidance/anchor';
  * @param {React.ReactNode} [props.extraFilters] - Custom extra filter controls
  * @param {boolean} [props.defaultCollapsed=true] - Initial collapsed state (defaults to true)
  */
+const EMPTY_OBJECT = {};
+const EMPTY_ARRAY = [];
+
 export default function CrudFilterPanel({
-  config = {},
+  config = EMPTY_OBJECT,
   company = '',
   onCompanyChange,
-  companyOptions = [],
-  filterValues = {},
+  companyOptions = EMPTY_ARRAY,
+  filterValues = EMPTY_OBJECT,
   onFilterChange,
   utilsApi,
   totalFilterCount,
@@ -82,7 +85,7 @@ export default function CrudFilterPanel({
       (v) => v !== undefined && v !== null && v !== ''
     );
     if (!hasActiveValues) {
-      setFilterLabels({});
+      setFilterLabels((prev) => (Object.keys(prev).length === 0 ? prev : EMPTY_OBJECT));
     }
   }, [filterValues]);
 
@@ -109,11 +112,6 @@ export default function CrudFilterPanel({
       ? totalFilterCount
       : companyCount + filterKeys.length + extraFilterNodes.length;
 
-  // If there are zero filters for this module, DO NOT RENDER ANYTHING
-  if (effectiveTotalCount === 0) {
-    return null;
-  }
-
   // Active filters list for display badges with resolved human-readable labels
   const appliedFilters = useMemo(() => {
     const list = [];
@@ -136,6 +134,11 @@ export default function CrudFilterPanel({
     });
     return list;
   }, [filterValues, filterLabels]);
+
+  // If there are zero filters for this module, DO NOT RENDER ANYTHING
+  if (effectiveTotalCount === 0) {
+    return null;
+  }
 
   const isFiveFilterLayout = effectiveTotalCount === 5;
 

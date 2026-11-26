@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { Col, Row } from 'react-bootstrap';
+import { useQueryClient } from '@tanstack/react-query';
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
 import DetailsHeader from './DetailsHeader';
 import { DetailsGrid, resolvePropertyPath } from './DetailsCard';
@@ -88,6 +89,8 @@ export default function CrudDetailsPage({
 }) {
   const dConfig = detailsConfig || detailConfig || {};
   const resolvedGuideId = propGuideId || dConfig?.guideId || config?.detailGuideId;
+  const queryClient = useQueryClient();
+  const moduleQueryKey = config?.queryKey || config?.featureName;
 
   const {
     id,
@@ -164,6 +167,9 @@ export default function CrudDetailsPage({
       const res = await api.update(targetId, payload);
       showToast(res?.message || res?.detail || `${config?.modelName || 'Record'} updated successfully.`, 'success');
       editModal.hide();
+      if (moduleQueryKey) {
+        queryClient.invalidateQueries({ queryKey: [moduleQueryKey] });
+      }
       if (typeof onUpdateSuccess === 'function') {
         await onUpdateSuccess();
       }

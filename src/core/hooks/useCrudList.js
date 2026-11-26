@@ -2,7 +2,7 @@
 
 import { useMemo, useCallback, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import useCompanyFilter from '@/hooks/useCompanyFilter';
 import { useFeaturePermissions } from '@/context/PermissionsStore';
 import useUrlFilter from './useUrlFilter';
@@ -29,6 +29,7 @@ import { showToast } from '../utils';
 export function useCrudList(config, api, options = {}) {
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
+  const queryClient = useQueryClient();
 
   const defaultPageSize = options.defaultPageSize || config?.defaultPageSize || 20;
   const requireCompany =
@@ -215,7 +216,16 @@ export function useCrudList(config, api, options = {}) {
     deleteMessage: options.deleteMessage || config?.deleteMessage,
     successMessage: options.successMessage || config?.successMessage,
     errorMessage: options.errorMessage || config?.errorMessage,
-    onDeleteSuccess: options.onDeleteSuccess || refetch,
+    onDeleteSuccess: (deletedRecord) => {
+      const key = config?.queryKey || config?.featureName;
+      if (key) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
+      if (typeof options.onDeleteSuccess === 'function') {
+        return options.onDeleteSuccess(deletedRecord);
+      }
+      return refetch();
+    },
   });
 
   const recordActions = options.recordActions || defaultRecordActions;
