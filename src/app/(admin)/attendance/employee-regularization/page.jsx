@@ -14,6 +14,7 @@ export default function EmployeeRegularizationPage() {
   const crud = useCrudList(EMPLOYEE_REGULARIZATION_CONFIG, employeeRegularizationApi);
   const { columns } = useEmployeeRegularizationTableConfig({
     basePath: EMPLOYEE_REGULARIZATION_CONFIG.basePath,
+    companyId: crud.company,
   });
 
   return (

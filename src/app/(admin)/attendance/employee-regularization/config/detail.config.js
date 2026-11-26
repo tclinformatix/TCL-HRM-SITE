@@ -174,6 +174,24 @@ export const employeeRegularizationDetailConfig = {
           sm: 12,
         },
         {
+          label: 'Approved Leave Type',
+          key: 'approval_details.approved_leave_type',
+          hidden: (record) => record?.approval_details?.approved_requested_status !== 'on_leave',
+          render: (_, record) => {
+            const apr = record?.approval_details || {};
+            return (
+              apr.approved_leave_type?.leave_type ||
+              (typeof apr.leave_type === 'object' ? apr.leave_type?.leave_type : null) ||
+              apr.leave_type_name ||
+              '—'
+            );
+          },
+          xl: 4,
+          lg: 4,
+          md: 6,
+          sm: 12,
+        },
+        {
           label: 'Approved Check-in',
           key: 'approval_details.approved_check_in_time',
           hidden: (record) => record?.approval_details?.approved_requested_status === 'on_leave',

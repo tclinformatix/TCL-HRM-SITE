@@ -211,6 +211,30 @@ describe('My Regularization Request Module Contracts (Archetype A)', () => {
         },
         expectedPath: 'leave_type',
       },
+      {
+        description: 'check-out time earlier than or equal to check-in time',
+        payload: {
+          company: '1',
+          date: '2026-10-01',
+          requested_status: 'present',
+          check_in_time: '18:00',
+          check_out_time: '09:00',
+          reason: 'Reversed times',
+        },
+        expectedPath: 'check_out_time',
+      },
+      {
+        description: 'future attendance date',
+        payload: {
+          company: '1',
+          date: '2099-01-01',
+          requested_status: 'present',
+          check_in_time: '09:00',
+          check_out_time: '18:00',
+          reason: 'Future day request',
+        },
+        expectedPath: 'date',
+      },
     ],
   });
 
@@ -251,6 +275,15 @@ describe('My Regularization Request Module Contracts (Archetype A)', () => {
       requested_check_in_time: null,
       requested_check_out_time: null,
     });
+
+    const invalidEdit = editRegularizationRequestSchema.safeParse({
+      requested_status: 'present',
+      check_in_time: '10:00',
+      check_out_time: '10:00',
+      reason: 'Same time',
+    });
+    expect(invalidEdit.success).toBe(false);
+    expect(invalidEdit.error.issues[0].path).toContain('check_out_time');
   });
 
   // 4. Detail Config & Table Hook Contracts
@@ -269,13 +302,25 @@ describe('My Regularization Request Module Contracts (Archetype A)', () => {
       'attendance-regularization-request/detail.requested_changes',
       'attendance-regularization-request/detail.approval',
     ]);
+
+    const approvalSection = myRegularizationRequestDetailConfig.sections[2];
+    const leaveField = approvalSection.fields.find((f) => f.label === 'Approved Leave Type');
+    expect(leaveField).toBeDefined();
+    expect(leaveField.hidden({ approval_details: { approved_requested_status: 'on_leave' } })).toBe(false);
+    expect(leaveField.hidden({ approval_details: { approved_requested_status: 'present' } })).toBe(true);
+    expect(
+      leaveField.render(null, {
+        approval_details: { approved_leave_type: { leave_type: 'Sick Leave' } },
+      })
+    ).toBe('Sick Leave');
   });
 
-  it('returns only { columns } from table config hook (Actions Inheritance Protocol)', () => {
+  it('returns only { columns } from table config hook and preserves company_id + dark-mode tokens', () => {
     let result;
     function Harness() {
       result = useMyRegularizationRequestTableConfig({
         basePath: MY_REGULARIZATION_REQUEST_CONFIG.basePath,
+        companyId: '5',
       });
       return null;
     }
@@ -290,6 +335,23 @@ describe('My Regularization Request Module Contracts (Archetype A)', () => {
       'created_at',
       'status',
     ]);
+
+    const sampleRow = {
+      id: 42,
+      employee_details: { employee_full_name: 'Jane Doe', employee_id: 'TCL042' },
+      attendance_details: { status: 'absent' },
+      regularization_details: {
+        date: '2026-10-01',
+        requested_status: 'present',
+        requested_check_in_time: '2026-10-01 09:00:00',
+        requested_check_out_time: '2026-10-01 18:00:00',
+        status: 'draft',
+      },
+    };
+    const empHtml = renderToStaticMarkup(result.columns[0].render(null, sampleRow));
+    expect(empHtml).toContain('/attendance/my-regularization-request/42?company_id=5');
+    expect(empHtml).toContain('text-body');
+    expect(empHtml).not.toContain('text-dark');
   });
 
   // 5. Component Exports Contract

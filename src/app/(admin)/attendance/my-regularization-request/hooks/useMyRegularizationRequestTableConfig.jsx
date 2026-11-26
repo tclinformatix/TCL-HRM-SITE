@@ -7,9 +7,11 @@ import { StatusBadge, TableLink, formatDate, formatTime } from '@/core';
  */
 export function useMyRegularizationRequestTableConfig({
   basePath = '/attendance/my-regularization-request',
+  companyId = '',
 } = {}) {
-  const columns = useMemo(
-    () => [
+  const columns = useMemo(() => {
+    const querySuffix = companyId ? `?company_id=${encodeURIComponent(companyId)}` : '';
+    return [
       {
         key: 'employee',
         label: 'Employee',
@@ -18,7 +20,10 @@ export function useMyRegularizationRequestTableConfig({
           const emp = row?.employee_details || {};
           return (
             <div>
-              <TableLink href={`${basePath}/${row.id}`} className="fw-medium text-dark">
+              <TableLink
+                href={`${basePath}/${row.id}${querySuffix}`}
+                className="fw-medium text-body"
+              >
                 {emp.employee_full_name || '—'}
               </TableLink>
               <small className="text-muted d-block">ID: {emp.employee_id || '—'}</small>
@@ -43,7 +48,7 @@ export function useMyRegularizationRequestTableConfig({
           const checkOut = att.check_out_time ? formatTime(att.check_out_time) : '—';
           return (
             <div>
-              <div className="fw-medium text-dark">
+              <div className="fw-medium text-body">
                 {checkIn} - {checkOut}
               </div>
               <small className="text-muted text-capitalize">
@@ -69,9 +74,9 @@ export function useMyRegularizationRequestTableConfig({
           return (
             <div>
               {isLeave ? (
-                <div className="fw-medium text-dark">On Leave</div>
+                <div className="fw-medium text-body">On Leave</div>
               ) : (
-                <div className="fw-medium text-dark">
+                <div className="fw-medium text-body">
                   {checkIn} - {checkOut}
                 </div>
               )}
@@ -90,7 +95,7 @@ export function useMyRegularizationRequestTableConfig({
         label: 'Requested On',
         render: (_, row) => {
           const createdAt = row?.regularization_details?.created_at;
-          return createdAt ? formatDate(String(createdAt).split('T')[0], '—') : '—';
+          return createdAt ? formatDate(createdAt, '—') : '—';
         },
       },
       {
@@ -101,9 +106,8 @@ export function useMyRegularizationRequestTableConfig({
           return <StatusBadge value={status} />;
         },
       },
-    ],
-    [basePath]
-  );
+    ];
+  }, [basePath, companyId]);
 
   return { columns };
 }

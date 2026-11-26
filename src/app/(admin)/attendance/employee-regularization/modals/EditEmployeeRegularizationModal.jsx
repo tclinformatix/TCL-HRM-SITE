@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useSearchParams } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
@@ -41,6 +41,9 @@ export default function EditEmployeeRegularizationModal({
     record?.company ||
     '';
 
+  const wasOpenRef = useRef(false);
+  const lastRecordIdRef = useRef(null);
+
   const form = useForm({
     resolver: zodResolver(reviewRegularizationSchema),
     defaultValues: {
@@ -52,14 +55,26 @@ export default function EditEmployeeRegularizationModal({
     },
   });
 
-  const { reset, setValue, control } = form;
+  const { reset, setValue, clearErrors, control } = form;
   const watchedStatus = useWatch({ control, name: 'approved_status' });
 
   useEffect(() => {
-    if (show && record) {
+    if (!show) {
+      wasOpenRef.current = false;
+      lastRecordIdRef.current = null;
+      return;
+    }
+
+    const recordKey = record?.id ?? null;
+    if (record && (!wasOpenRef.current || lastRecordIdRef.current !== recordKey)) {
       const reg = record.regularization_details || {};
       const apr = record.approval_details || {};
-      const resolvedLeaveType = apr.leave_type ?? reg.requested_leave_type?.id ?? '';
+      const rawAprLeave =
+        typeof apr.leave_type === 'object' && apr.leave_type !== null
+          ? apr.leave_type.id
+          : apr.leave_type;
+      const resolvedLeaveType =
+        rawAprLeave ?? apr.approved_leave_type?.id ?? reg.requested_leave_type?.id ?? '';
 
       reset({
         approved_status: apr.approved_requested_status || reg.requested_status || '',
@@ -74,10 +89,13 @@ export default function EditEmployeeRegularizationModal({
         ),
         reviewer_comments: apr.reviewer_comments || '',
       });
+      wasOpenRef.current = true;
+      lastRecordIdRef.current = recordKey;
     }
   }, [show, record, reset]);
 
   const handleStatusChange = (val) => {
+    clearErrors(['check_in_time', 'check_out_time', 'leave_type']);
     if (val === 'on_leave') {
       setValue('check_in_time', '');
       setValue('check_out_time', '');

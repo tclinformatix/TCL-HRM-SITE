@@ -30,7 +30,7 @@ export default defineGuide({
     {
       anchor: 'attendance-regularization-request.filter.company',
       label: 'Company filter',
-      does: 'Chooses the company. New Request stays disabled until one is chosen.',
+      does: 'Filters your regularization requests by company and pre-fills the company when opening New Request.',
     },
     {
       anchor: 'attendance-regularization-request.filter.requested-status',
@@ -94,14 +94,14 @@ export default defineGuide({
       group: 'New Regularization Request',
       label: 'Requested Status',
       required: true,
-      meaning: 'The status the day should have, such as Present or On Leave. It starts as the current status.',
+      meaning: 'The status the day should have (for example Present or Late). It starts blank so you choose the target status intentionally.',
     },
     {
       anchor: 'attendance-regularization-request.create.field.leave_type',
       group: 'New Regularization Request',
       label: 'Leave Type',
       required: true,
-      meaning: 'The leave the day should be charged to. Shown only when the requested status is On Leave; the times are not used then.',
+      meaning: 'The leave policy the day should be charged to when a leave status is selected; check-in and check-out times are hidden in that case.',
     },
     {
       anchor: 'attendance-regularization-request.create.field.check_in_time',
@@ -135,7 +135,7 @@ export default defineGuide({
         {
           anchor: 'attendance-regularization-request.filters.create',
           title: 'Open the form',
-          text: 'Choose the company, then click **New Request**.',
+          text: 'Click **New Request** to start a new correction request.',
           next: 'click',
         },
         {

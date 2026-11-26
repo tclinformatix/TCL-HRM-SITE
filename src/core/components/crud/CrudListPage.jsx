@@ -49,6 +49,8 @@ export default function CrudListPage({
   formConfig,
   CreateModal,
   EditModal,
+  createModalProps,
+  editModalProps,
   canCreate: propCanCreate,
   createLabel: propCreateLabel,
   onCreateClick: propOnCreateClick,
@@ -501,6 +503,7 @@ export default function CrudListPage({
             onSubmit={handleCreate}
             submitting={submitting}
             guideId={config?.formGuideId || (resolvedGuideId ? `${resolvedGuideId}.create` : undefined)}
+            {...(createModalProps || {})}
           />
         ) : (formConfig || config?.formConfig) ? (
           <CrudFormModal
@@ -529,6 +532,7 @@ export default function CrudListPage({
           onSubmit={handleEdit}
           submitting={submitting}
           guideId={config?.formGuideId || (resolvedGuideId ? `${resolvedGuideId}.edit` : undefined)}
+          {...(editModalProps || {})}
         />
       ) : (formConfig || config?.formConfig) ? (
         <CrudFormModal

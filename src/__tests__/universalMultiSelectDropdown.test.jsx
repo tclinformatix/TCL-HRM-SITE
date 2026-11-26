@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import UniversalMultiSelectDropdown from '@/components/form/UniversalMultiSelectDropdown';
 import { useDropdownSource } from '@/services/dropdown/useDropdownSource';
+import { DROPDOWN_REGISTRY } from '@/core/config/dropdownRegistry';
 
 const renderWithProviders = (ui) => {
   const queryClient = new QueryClient({
@@ -54,6 +55,35 @@ describe('useDropdownSource fetchOptions Pagination', () => {
         employees_page: 2,
       })
     );
+  });
+
+  it('isolates static dropdown query keys per utilsApi so modules never share status caches', () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const moduleAApi = vi.fn().mockResolvedValue({ status: [{ value: 'draft', label: 'Draft' }] });
+    const moduleBApi = vi.fn().mockResolvedValue({ status: [{ value: 'present', label: 'Present' }] });
+
+    function BothModules() {
+      useDropdownSource('status', { utilsApi: moduleAApi });
+      useDropdownSource('status', { utilsApi: moduleBApi });
+      return null;
+    }
+
+    renderToStaticMarkup(
+      <QueryClientProvider client={queryClient}>
+        <BothModules />
+      </QueryClientProvider>
+    );
+
+    const keys = queryClient.getQueryCache().getAll().map((q) => q.queryKey);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).not.toEqual(keys[1]);
+    expect(keys[0][0]).toBe('utils');
+    expect(keys[0][1]).toBe('static');
+    expect(keys[0][3]).toBe('status');
+    expect(keys[1][3]).toBe('status');
+    expect(DROPDOWN_REGISTRY.status.filterPlaceholder).toBe('All Statuses');
   });
 });
 

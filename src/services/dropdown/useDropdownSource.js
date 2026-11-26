@@ -4,6 +4,24 @@ import { useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getDropdownConfig, parseDropdownOptions } from '@/config/dropdownRegistry';
 
+// Assign each module's utilsApi function a stable cache scope ID so static and
+// module-filtered dropdown responses never cross-contaminate across modules.
+const utilsApiScopes = new WeakMap();
+let nextUtilsApiScopeId = 1;
+
+function getUtilsApiScope(utilsApi) {
+  if (typeof utilsApi !== 'function') return 'no-api';
+  if (typeof utilsApi._scopeKey === 'string' && utilsApi._scopeKey) {
+    return utilsApi._scopeKey;
+  }
+  let scopeId = utilsApiScopes.get(utilsApi);
+  if (!scopeId) {
+    scopeId = `api-${nextUtilsApiScopeId++}`;
+    utilsApiScopes.set(utilsApi, scopeId);
+  }
+  return scopeId;
+}
+
 /**
  * Cached, reactive dropdown data hook powered by TanStack Query.
  *
@@ -77,19 +95,22 @@ export function useDropdownSource(type, {
     return params;
   }, [queryEnabled, isStatic, config, companyId, search, dependencies]);
 
-  // Construct stable TanStack Query cache key
+  const apiScope = useMemo(() => getUtilsApiScope(utilsApi), [utilsApi]);
+
+  // Construct stable TanStack Query cache key scoped by utilsApi
   const queryKey = useMemo(() => {
     if (isStatic) {
-      return ['utils', 'static', config.responseKey || type];
+      return ['utils', 'static', apiScope, config.responseKey || type];
     }
     return [
       'utils',
+      apiScope,
       type,
       companyId || 'no-company',
       dependencies,
       search || '',
     ];
-  }, [isStatic, config.responseKey, type, companyId, dependencies, search]);
+  }, [isStatic, apiScope, config.responseKey, type, companyId, dependencies, search]);
 
   const {
     data: rawData,

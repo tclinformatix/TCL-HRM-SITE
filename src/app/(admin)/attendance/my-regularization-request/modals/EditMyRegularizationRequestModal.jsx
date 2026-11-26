@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useSearchParams } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
@@ -44,6 +44,9 @@ export default function EditMyRegularizationRequestModal({
     record?.company ||
     '';
 
+  const wasOpenRef = useRef(false);
+  const lastRecordIdRef = useRef(null);
+
   const form = useForm({
     resolver: zodResolver(editRegularizationRequestSchema),
     defaultValues: {
@@ -55,7 +58,7 @@ export default function EditMyRegularizationRequestModal({
     },
   });
 
-  const { reset, setValue, control } = form;
+  const { reset, setValue, clearErrors, control } = form;
   const watchedStatus = useWatch({ control, name: 'requested_status' });
 
   const { data: staticUtils } = useQuery({
@@ -66,13 +69,27 @@ export default function EditMyRegularizationRequestModal({
     refetchOnWindowFocus: false,
   });
 
+  const currentRecordStatus =
+    record?.regularization_details?.requested_status || record?.requested_status || '';
+
   const attendanceChoices = useMemo(() => {
     const raw = staticUtils?.attendance_choices || [];
-    return raw.filter((choice) => !EXCLUDED_SELF_SERVICE_STATUSES.includes(choice.value));
-  }, [staticUtils]);
+    return raw.filter(
+      (choice) =>
+        !EXCLUDED_SELF_SERVICE_STATUSES.includes(choice.value) ||
+        choice.value === currentRecordStatus
+    );
+  }, [staticUtils, currentRecordStatus]);
 
   useEffect(() => {
-    if (show && record) {
+    if (!show) {
+      wasOpenRef.current = false;
+      lastRecordIdRef.current = null;
+      return;
+    }
+
+    const recordKey = record?.id ?? null;
+    if (record && (!wasOpenRef.current || lastRecordIdRef.current !== recordKey)) {
       const reg = record.regularization_details || {};
       reset({
         requested_status: reg.requested_status || record.requested_status || '',
@@ -81,10 +98,13 @@ export default function EditMyRegularizationRequestModal({
         check_out_time: extractTimeValue(reg.requested_check_out_time, '18:00'),
         reason: reg.reason || record.reason || '',
       });
+      wasOpenRef.current = true;
+      lastRecordIdRef.current = recordKey;
     }
   }, [show, record, reset]);
 
   const handleStatusChange = (val) => {
+    clearErrors(['check_in_time', 'check_out_time', 'leave_type']);
     if (val === 'on_leave') {
       setValue('check_in_time', '');
       setValue('check_out_time', '');

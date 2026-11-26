@@ -15,6 +15,7 @@ export default function MyRegularizationRequestPage() {
   const crud = useCrudList(MY_REGULARIZATION_REQUEST_CONFIG, myRegularizationRequestApi);
   const { columns } = useMyRegularizationRequestTableConfig({
     basePath: MY_REGULARIZATION_REQUEST_CONFIG.basePath,
+    companyId: crud.company,
   });
 
   return (
@@ -22,6 +23,7 @@ export default function MyRegularizationRequestPage() {
       crud={crud}
       columns={columns}
       CreateModal={CreateMyRegularizationRequestModal}
+      createModalProps={{ preselectedCompany: crud.company }}
     />
   );
 }

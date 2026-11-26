@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { Row, Col, Alert, Spinner } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
@@ -35,15 +35,18 @@ export default function CreateMyRegularizationRequestModal({
   onHide,
   onSubmit,
   submitting = false,
+  companies,
+  preselectedCompany = '',
   preselectedDate = '',
   guideId = 'attendance-regularization-request.create',
 }) {
   const todayStr = todayDhaka();
+  const wasOpenRef = useRef(false);
 
   const form = useForm({
     resolver: zodResolver(createRegularizationRequestSchema),
     defaultValues: {
-      company: '',
+      company: preselectedCompany ? String(preselectedCompany) : '',
       date: preselectedDate || '',
       requested_status: '',
       leave_type: '',
@@ -53,7 +56,7 @@ export default function CreateMyRegularizationRequestModal({
     },
   });
 
-  const { reset, setValue, control } = form;
+  const { reset, setValue, clearErrors, control } = form;
   const watchedCompany = useWatch({ control, name: 'company' });
   const watchedDate = useWatch({ control, name: 'date' });
   const watchedStatus = useWatch({ control, name: 'requested_status' });
@@ -76,11 +79,11 @@ export default function CreateMyRegularizationRequestModal({
     return raw.filter((choice) => !EXCLUDED_SELF_SERVICE_STATUSES.includes(choice.value));
   }, [staticUtils]);
 
-  // Reset form state whenever modal opens
+  // Reset form state only on closed -> open transition
   useEffect(() => {
-    if (show) {
+    if (show && !wasOpenRef.current) {
       reset({
-        company: '',
+        company: preselectedCompany ? String(preselectedCompany) : '',
         date: preselectedDate || '',
         requested_status: '',
         leave_type: '',
@@ -92,7 +95,8 @@ export default function CreateMyRegularizationRequestModal({
       setAttendanceError('');
       setFetchingAttendance(false);
     }
-  }, [show, preselectedDate, reset]);
+    wasOpenRef.current = Boolean(show);
+  }, [show, preselectedCompany, preselectedDate, reset]);
 
   // Fetch attendance record for selected company + date
   useEffect(() => {
@@ -119,7 +123,13 @@ export default function CreateMyRegularizationRequestModal({
       })
       .catch((err) => {
         if (cancelled) return;
-        setAttendanceError(err?.message || 'No attendance record found for the selected date.');
+        const msg =
+          err?.response?.data?.detail ||
+          err?.response?.data?.error ||
+          err?.detail ||
+          err?.message ||
+          'No attendance record found for the selected date.';
+        setAttendanceError(msg);
       })
       .finally(() => {
         if (!cancelled) setFetchingAttendance(false);
@@ -131,6 +141,7 @@ export default function CreateMyRegularizationRequestModal({
   }, [show, watchedCompany, watchedDate, setValue]);
 
   const handleStatusChange = (val) => {
+    clearErrors(['check_in_time', 'check_out_time', 'leave_type']);
     if (val === 'on_leave') {
       setValue('check_in_time', '');
       setValue('check_out_time', '');
@@ -161,6 +172,7 @@ export default function CreateMyRegularizationRequestModal({
         <RHFCompanyField
           name="company"
           col={6}
+          companies={Array.isArray(companies) && companies.length > 0 ? companies : undefined}
           utilsApi={myRegularizationRequestApi.getUtils}
           required
         />

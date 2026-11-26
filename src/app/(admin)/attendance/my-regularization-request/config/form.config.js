@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { todayDhaka } from '@/utils/dhakaDate';
 
 /**
  * Extracts HH:mm from ISO timestamps, space-delimited datetimes, or bare time strings.
@@ -44,11 +45,26 @@ const validateRegularizationRules = (data, ctx) => {
         message: 'Leave type is required when requesting On Leave.',
       });
     }
-  } else if (!data.check_in_time && !data.check_out_time) {
+    return;
+  }
+
+  const checkIn = String(data.check_in_time || '').trim().slice(0, 5);
+  const checkOut = String(data.check_out_time || '').trim().slice(0, 5);
+
+  if (!checkIn && !checkOut) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['check_in_time'],
       message: 'Please provide at least a check-in or check-out time.',
+    });
+    return;
+  }
+
+  if (checkIn && checkOut && checkOut <= checkIn) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['check_out_time'],
+      message: 'Check-out time must be after check-in time.',
     });
   }
 };
@@ -61,7 +77,13 @@ export const createRegularizationRequestSchema = z
     company: z.union([z.string(), z.number()]).refine((v) => String(v ?? '').trim() !== '', {
       message: 'Company is required',
     }),
-    date: z.string().trim().min(1, 'Date is required'),
+    date: z
+      .string()
+      .trim()
+      .min(1, 'Date is required')
+      .refine((v) => v <= todayDhaka(), {
+        message: 'Date cannot be in the future',
+      }),
     requested_status: z.string().trim().min(1, 'Requested status is required'),
     leave_type: z.union([z.string(), z.number()]).optional().default(''),
     check_in_time: z.string().optional().default(''),

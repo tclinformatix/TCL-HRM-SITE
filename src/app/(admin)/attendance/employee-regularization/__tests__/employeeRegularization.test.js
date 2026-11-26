@@ -204,6 +204,15 @@ describe('Employee Regularization Module Contracts (Archetype A)', () => {
       approved_check_out_time: null,
       reviewer_comments: 'Converted to sick leave',
     });
+
+    // Night-shift review times remain allowed per approver detail guidance
+    const nightShift = reviewRegularizationSchema.safeParse({
+      approved_status: 'present',
+      check_in_time: '22:00',
+      check_out_time: '06:00',
+      reviewer_comments: 'Night shift verified',
+    });
+    expect(nightShift.success).toBe(true);
   });
 
   // 4. Detail Config & Table Hook Contracts
@@ -225,13 +234,25 @@ describe('Employee Regularization Module Contracts (Archetype A)', () => {
       'attendance-regularization/detail.requested_changes',
       'attendance-regularization/detail.approval',
     ]);
+
+    const approvalSection = employeeRegularizationDetailConfig.sections[2];
+    const leaveField = approvalSection.fields.find((f) => f.label === 'Approved Leave Type');
+    expect(leaveField).toBeDefined();
+    expect(leaveField.hidden({ approval_details: { approved_requested_status: 'on_leave' } })).toBe(false);
+    expect(leaveField.hidden({ approval_details: { approved_requested_status: 'present' } })).toBe(true);
+    expect(
+      leaveField.render(null, {
+        approval_details: { leave_type: { leave_type: 'Casual Leave' } },
+      })
+    ).toBe('Casual Leave');
   });
 
-  it('returns only { columns } from table config hook (Actions Inheritance Protocol)', () => {
+  it('returns only { columns } from table config hook and preserves company_id + dark-mode tokens', () => {
     let result;
     function Harness() {
       result = useEmployeeRegularizationTableConfig({
         basePath: EMPLOYEE_REGULARIZATION_CONFIG.basePath,
+        companyId: '7',
       });
       return null;
     }
@@ -246,6 +267,23 @@ describe('Employee Regularization Module Contracts (Archetype A)', () => {
       'created_at',
       'status',
     ]);
+
+    const sampleRow = {
+      id: 88,
+      employee_details: { employee_full_name: 'John Smith', employee_id: 'TCL088' },
+      attendance_details: { status: 'late' },
+      regularization_details: {
+        date: '2026-10-02',
+        requested_status: 'present',
+        requested_check_in_time: '2026-10-02 09:00:00',
+        requested_check_out_time: '2026-10-02 18:00:00',
+        status: 'pending',
+      },
+    };
+    const empHtml = renderToStaticMarkup(result.columns[0].render(null, sampleRow));
+    expect(empHtml).toContain('/attendance/employee-regularization/88?company_id=7');
+    expect(empHtml).toContain('text-body');
+    expect(empHtml).not.toContain('text-dark');
   });
 
   // 5. Component Exports Contract
