@@ -49,6 +49,19 @@ describe('Manual Attendance Module Contracts (Archetype A)', () => {
     expect(MANUAL_ATTENDANCE_CONFIG.guideId).toBe('manual-attendance');
     expect(MANUAL_ATTENDANCE_CONFIG.hasDetailsPage).toBe(false);
     expect(MANUAL_ATTENDANCE_CONFIG.alwaysDrawer).toBe(true);
+    expect(MANUAL_ATTENDANCE_CONFIG.bulkUpload).toBe(true);
+    expect(MANUAL_ATTENDANCE_CONFIG.listPermissions).toEqual(
+      expect.arrayContaining([
+        'view',
+        'create',
+        'update',
+        'audit-view',
+        'audit-view-model',
+        'bulk-upload-excel',
+        'bulk-upload-csv',
+        'bulk-upload-json',
+      ])
+    );
   });
 
   // 2. Validate Standard CRUD API Contract (update uses body-keyed PATCH /update/, tested below)
@@ -250,6 +263,30 @@ describe('Manual Attendance Module Contracts (Archetype A)', () => {
         },
         expectedPath: 'check_in_time',
       },
+      {
+        description: 'check_out_time earlier than or equal to check_in_time',
+        payload: {
+          company: '1',
+          start_date: '2026-10-01',
+          end_date: '2026-10-01',
+          employee_ids: ['EMP-001'],
+          status: 'present',
+          check_in_time: '18:00',
+          check_out_time: '09:00',
+        },
+        expectedPath: 'check_out_time',
+      },
+      {
+        description: 'future start_date rejected',
+        payload: {
+          company: '1',
+          start_date: '2099-12-31',
+          end_date: '2099-12-31',
+          employee_ids: ['EMP-001'],
+          status: 'absent',
+        },
+        expectedPath: 'start_date',
+      },
     ],
   });
 
@@ -341,6 +378,24 @@ describe('Manual Attendance Module Contracts (Archetype A)', () => {
       'hours_overtime',
       'manually_attendance_notes',
     ]);
+
+    const empCol = result.columns.find((c) => c.key === 'employee');
+    const statusCol = result.columns.find((c) => c.key === 'status');
+    const empHtml = renderToStaticMarkup(
+      empCol.render(null, { employee_id: 'TCL100', employee_name: 'Jane Doe' })
+    );
+    expect(empHtml).toContain('text-body');
+    expect(empHtml).not.toContain('text-dark');
+
+    const unsafeLinkHtml = renderToStaticMarkup(
+      statusCol.render(null, {
+        id: 1,
+        status: 'on_leave',
+        applied_for_leave: true,
+        leave_link: 'javascript:alert(1)',
+      })
+    );
+    expect(unsafeLinkHtml).not.toContain('javascript:');
   });
 
   // 5. Component Exports Contract

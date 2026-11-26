@@ -39,12 +39,12 @@ export default function BulkAttendanceResultModal({ show, onHide, result }) {
     >
       <div className="mb-4">
         <h6 className="text-muted fs-13 mb-3">
-          Submission status for: <strong className="text-dark">{dateDisplay}</strong>
+          Submission status for: <strong className="text-body">{dateDisplay}</strong>
         </h6>
 
         <Row className="g-3 mb-4">
           <Col md={4}>
-            <Card className="border shadow-none bg-light bg-opacity-50">
+            <Card className="border shadow-none bg-body-tertiary">
               <Card.Body className="d-flex align-items-center gap-3 p-3">
                 <div
                   className="avatar-md bg-info-subtle text-info rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
@@ -53,7 +53,7 @@ export default function BulkAttendanceResultModal({ show, onHide, result }) {
                   <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-22" />
                 </div>
                 <div>
-                  <h4 className="fw-bold mb-0 text-dark">{totalAttempted}</h4>
+                  <h4 className="fw-bold mb-0 text-body">{totalAttempted}</h4>
                   <span className="text-muted fs-12 fw-medium">Total Employees</span>
                 </div>
               </Card.Body>
@@ -97,7 +97,7 @@ export default function BulkAttendanceResultModal({ show, onHide, result }) {
 
         {errors.length > 0 ? (
           <div>
-            <h6 className="fw-bold text-dark fs-14 mb-2 d-flex align-items-center gap-2">
+            <h6 className="fw-bold text-body fs-14 mb-2 d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:unread-broken" className="text-danger fs-18" />
               Failed Records ({errors.length})
             </h6>
@@ -106,7 +106,7 @@ export default function BulkAttendanceResultModal({ show, onHide, result }) {
               style={{ maxHeight: '280px', overflowY: 'auto' }}
             >
               <Table size="sm" hover className="mb-0 align-middle">
-                <thead className="bg-light sticky-top" style={{ zIndex: 1 }}>
+                <thead className="bg-body-secondary sticky-top" style={{ zIndex: 1 }}>
                   <tr>
                     <th
                       className="py-2 px-3 fs-12 text-muted text-uppercase"
@@ -134,7 +134,7 @@ export default function BulkAttendanceResultModal({ show, onHide, result }) {
                         {err.employee_id}
                       </td>
                       {hasDateRange && (
-                        <td className="py-2 px-3 text-dark fs-12">{err.date || '—'}</td>
+                        <td className="py-2 px-3 text-body fs-12">{err.date || '—'}</td>
                       )}
                       <td className="py-2 px-3 text-danger fs-12 fw-medium">
                         {err.error || 'Unknown error occurred'}

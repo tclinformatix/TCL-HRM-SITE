@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { showToast, parseDropdownOptions } from '@/core';
 import { manualAttendanceApi, formatManualAttendanceError } from '../utils/manualAttendanceApi';
@@ -35,8 +35,15 @@ export function useManualAttendanceInlineEdit({ crud }) {
   const [submittingInline, setSubmittingInline] = useState(false);
 
   const company = crud?.company;
+  const activeDate = crud?.filterValues?.date;
+  const currentPage = crud?.pagination?.currentPage;
   const can = crud?.can || {};
   const queryKey = crud?.config?.queryKey;
+
+  // Cancel any active inline row edit if company, date, or page changes
+  useEffect(() => {
+    setEditingId(null);
+  }, [company, activeDate, currentPage]);
 
   // Cached static status options from /utils/?static=true
   const { data: staticUtils } = useQuery({
@@ -102,16 +109,17 @@ export function useManualAttendanceInlineEdit({ crud }) {
   }, []);
 
   const applyOptimisticRowPatch = useCallback(
-    (record, nextData) => {
+    (record, nextData, createdId = null) => {
       if (!queryKey) return;
       queryClient.setQueriesData({ queryKey: [queryKey, 'list'] }, (prev) => {
         if (!prev || !Array.isArray(prev.results)) return prev;
         return {
           ...prev,
           results: prev.results.map((item) =>
-            item.employee_id === record.employee_id
+            item.employee_id === record.employee_id && item.date === record.date
               ? {
                   ...item,
+                  id: createdId || item.id,
                   status: nextData.status,
                   check_in_time: nextData.check_in_time,
                   check_out_time: nextData.check_out_time,
@@ -120,6 +128,7 @@ export function useManualAttendanceInlineEdit({ crud }) {
                   manually_attendance_notes: nextData.manually_attendance_notes || '',
                   existing_record: true,
                   leave_id: nextData.leave_id || null,
+                  original_leave_id: nextData.leave_id || null,
                 }
               : item
           ),
@@ -145,12 +154,18 @@ export function useManualAttendanceInlineEdit({ crud }) {
         showToast('Please select both check in and check out times', 'danger');
         return;
       }
+      if (isTimeFieldsRequired && editingData.check_out_time <= editingData.check_in_time) {
+        showToast('Check-out time must be after check-in time', 'danger');
+        return;
+      }
 
       setSubmittingInline(true);
       try {
+        let createdId = null;
         if (!record.existing_record) {
           const payload = buildInlineCreatePayload(editingData, record, company);
           const res = await manualAttendanceApi.create(payload);
+          createdId = res?.id || res?.data?.id || null;
           showToast(res?.message || 'Attendance record created successfully', 'success');
         } else {
           const payload = buildInlineUpdatePayload(editingData, record);
@@ -159,7 +174,10 @@ export function useManualAttendanceInlineEdit({ crud }) {
         }
 
         setEditingId(null);
-        applyOptimisticRowPatch(record, editingData);
+        applyOptimisticRowPatch(record, editingData, createdId);
+        if (queryKey) {
+          queryClient.invalidateQueries({ queryKey: [queryKey] });
+        }
         crud?.refetch?.();
       } catch (err) {
         const fallback = record.existing_record
@@ -170,7 +188,7 @@ export function useManualAttendanceInlineEdit({ crud }) {
         setSubmittingInline(false);
       }
     },
-    [editingData, company, applyOptimisticRowPatch, crud]
+    [editingData, company, applyOptimisticRowPatch, queryKey, queryClient, crud]
   );
 
   const rowActions = useMemo(

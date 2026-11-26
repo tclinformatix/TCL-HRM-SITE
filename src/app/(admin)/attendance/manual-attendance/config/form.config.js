@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { todayDhaka } from '@/utils/dhakaDate';
 
 export const NO_TIME_STATUSES = ['absent', 'holiday', 'on_leave'];
 
@@ -86,6 +87,21 @@ export const bulkManualAttendanceSchema = z
     manually_attendance_notes: z.string().optional().default(''),
   })
   .superRefine((data, ctx) => {
+    const today = todayDhaka();
+    if (data.start_date && data.start_date > today) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['start_date'],
+        message: 'Start date cannot be in the future',
+      });
+    }
+    if (data.end_date && data.end_date > today) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['end_date'],
+        message: 'End date cannot be in the future',
+      });
+    }
     if (data.start_date && data.end_date && data.end_date < data.start_date) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -118,6 +134,13 @@ export const bulkManualAttendanceSchema = z
           code: z.ZodIssueCode.custom,
           path: ['check_out_time'],
           message: 'Check-out time is required',
+        });
+      }
+      if (data.check_in_time && data.check_out_time && data.check_out_time <= data.check_in_time) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['check_out_time'],
+          message: 'Check-out time must be after check-in time',
         });
       }
     }

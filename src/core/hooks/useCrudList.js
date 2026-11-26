@@ -168,19 +168,32 @@ export function useCrudList(config, api, options = {}) {
     [config.filterKeys, extraFilterKeys, patchUrl]
   );
 
-  const handleResetFilters = useCallback(() => {
-    const resetObj = {
-      search: undefined,
-      page: '1',
-    };
-    [...(config.filterKeys || []), ...extraFilterKeys].forEach((k) => {
-      const reg = getDropdownConfig(k);
-      const queryKey = reg?.queryParamKey || k;
-      resetObj[queryKey] = undefined;
-      resetObj[k] = undefined;
-    });
-    patchUrl(resetObj);
-  }, [config.filterKeys, extraFilterKeys, patchUrl]);
+  const handleResetFilters = useCallback(
+    (overrides) => {
+      const resetObj = {
+        search: undefined,
+        page: '1',
+      };
+      [...(config.filterKeys || []), ...extraFilterKeys].forEach((k) => {
+        const reg = getDropdownConfig(k);
+        const queryKey = reg?.queryParamKey || k;
+        resetObj[queryKey] = undefined;
+        resetObj[k] = undefined;
+      });
+      // Ignore DOM/React SyntheticEvents when wired directly to onClick={handleResetFilters}
+      const isPlainOverrides =
+        overrides &&
+        typeof overrides === 'object' &&
+        !('nativeEvent' in overrides) &&
+        !('currentTarget' in overrides) &&
+        !('preventDefault' in overrides);
+      if (isPlainOverrides) {
+        Object.assign(resetObj, overrides);
+      }
+      patchUrl(resetObj);
+    },
+    [config.filterKeys, extraFilterKeys, patchUrl]
+  );
 
   const onPageChange = useCallback(
     (p) => {

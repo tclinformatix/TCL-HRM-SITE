@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Row, Col } from 'react-bootstrap';
+import { Alert, Row, Col } from 'react-bootstrap';
 import { useSearchParams } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
@@ -16,6 +16,7 @@ import {
   zodResolver,
   parseDropdownOptions,
   guideAnchor,
+  showToast,
 } from '@/core';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { todayDhaka } from '@/utils/dhakaDate';
@@ -62,7 +63,7 @@ export default function CreateManualAttendanceModal({
     },
   });
 
-  const { reset, setValue, getValues, control } = form;
+  const { reset, setValue, getValues, clearErrors, control } = form;
   const watchedCompany = useWatch({ control, name: 'company' });
   const watchedStartDate = useWatch({ control, name: 'start_date' });
   const watchedEndDate = useWatch({ control, name: 'end_date' });
@@ -80,7 +81,16 @@ export default function CreateManualAttendanceModal({
   const [employeesPage, setEmployeesPage] = useState(1);
   const [hasMoreEmployees, setHasMoreEmployees] = useState(false);
   const [loadingEmployees, setLoadingEmployees] = useState(false);
+  const [employeeFetchError, setEmployeeFetchError] = useState('');
   const allEmployeesRef = useRef(new Map());
+  const wasOpenRef = useRef(false);
+  const querySessionRef = useRef(0);
+  const searchTimerRef = useRef(null);
+
+  const deptDependencies = useMemo(
+    () => (watchedLocation ? { locationId: watchedLocation } : undefined),
+    [watchedLocation]
+  );
 
   // Cached static status options
   const { data: staticUtils } = useQuery({
@@ -100,41 +110,64 @@ export default function CreateManualAttendanceModal({
     return parsed.length > 0 ? parsed : DEFAULT_STATUS_OPTIONS;
   }, [staticUtils]);
 
-  // Reset form state when modal opens, seeding from active URL filters
+  // Reset form state on open transitions only, seeding from active URL filters
   useEffect(() => {
-    if (!show) return;
-    const urlCompany = searchParams?.get('company_id') || searchParams?.get('company') || '';
-    const urlDate = searchParams?.get('date') || todayDhaka();
-    const urlLocation = searchParams?.get('location_id') || '';
-    const urlDepartment = searchParams?.get('department_id') || '';
+    if (!show) {
+      wasOpenRef.current = false;
+      querySessionRef.current += 1;
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+      setEmployeeFetchError('');
+      return;
+    }
 
-    reset({
-      company: urlCompany,
-      start_date: urlDate,
-      end_date: urlDate,
-      location: urlLocation,
-      department: urlDepartment,
-      employee_ids: [],
-      status: 'present',
-      leave_id: '',
-      check_in_time: '09:00',
-      check_out_time: '18:00',
-      check_in_location: 'Manual Entry',
-      check_out_location: 'Manual Entry',
-      manually_attendance_notes: '',
-    });
-    setEmployeeSearchQuery('');
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
+      const urlCompany = searchParams?.get('company_id') || searchParams?.get('company') || '';
+      const urlDate = searchParams?.get('date') || todayDhaka();
+      const urlLocation = searchParams?.get('location_id') || '';
+      const urlDepartment = searchParams?.get('department_id') || '';
+
+      reset({
+        company: urlCompany,
+        start_date: urlDate,
+        end_date: urlDate,
+        location: urlLocation,
+        department: urlDepartment,
+        employee_ids: [],
+        status: 'present',
+        leave_id: '',
+        check_in_time: '09:00',
+        check_out_time: '18:00',
+        check_in_location: 'Manual Entry',
+        check_out_location: 'Manual Entry',
+        manually_attendance_notes: '',
+      });
+      setEmployeeSearchQuery('');
+      setEmployeeFetchError('');
+    }
   }, [show, searchParams, reset]);
+
+  useEffect(
+    () => () => {
+      querySessionRef.current += 1;
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    },
+    []
+  );
 
   const loadEmployeesList = useCallback(
     async (resetList = false, searchStr = '', currentPageNum = 1) => {
       if (!watchedCompany) {
+        querySessionRef.current += 1;
         setEmployeeList([]);
         setHasMoreEmployees(false);
+        setEmployeeFetchError('');
         return;
       }
 
+      const sessionId = resetList ? ++querySessionRef.current : querySessionRef.current;
       setLoadingEmployees(true);
+      if (resetList) setEmployeeFetchError('');
       try {
         const params = {
           company_id: watchedCompany,
@@ -147,6 +180,8 @@ export default function CreateManualAttendanceModal({
         if (watchedStartDate) params.date = watchedStartDate;
 
         const res = await manualAttendanceApi.getUtils(params);
+        if (querySessionRef.current !== sessionId) return;
+
         const rawResults = res?.employees?.results || [];
         const formatted = rawResults.map((emp) => ({
           employee_id: emp.employee_id,
@@ -174,9 +209,19 @@ export default function CreateManualAttendanceModal({
         }
         setHasMoreEmployees(Boolean(res?.employees?.next));
       } catch (err) {
-        console.error('Error loading employees list:', err);
+        if (querySessionRef.current !== sessionId) return;
+        const msg =
+          err?.response?.data?.detail || err?.message || 'Failed to load employees. Please try again.';
+        if (resetList) {
+          setEmployeeList([]);
+          setEmployeeFetchError(msg);
+        } else {
+          showToast(msg, 'danger');
+        }
       } finally {
-        setLoadingEmployees(false);
+        if (querySessionRef.current === sessionId) {
+          setLoadingEmployees(false);
+        }
       }
     },
     [watchedCompany, watchedLocation, watchedDepartment, watchedStartDate]
@@ -184,11 +229,15 @@ export default function CreateManualAttendanceModal({
 
   // Reload employee checklist whenever modal visibility or scope filters change
   useEffect(() => {
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     if (show && watchedCompany) {
       setEmployeeSearchQuery('');
       loadEmployeesList(true, '', 1);
     } else {
+      querySessionRef.current += 1;
       setEmployeeList([]);
+      setHasMoreEmployees(false);
+      setEmployeeFetchError('');
     }
   }, [show, watchedCompany, watchedLocation, watchedDepartment, watchedStartDate, loadEmployeesList]);
 
@@ -254,7 +303,10 @@ export default function CreateManualAttendanceModal({
 
   const handleEmployeeSearch = (query) => {
     setEmployeeSearchQuery(query);
-    loadEmployeesList(true, query, 1);
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(() => {
+      loadEmployeesList(true, query, 1);
+    }, 300);
   };
 
   const handleLoadMoreEmployees = () => {
@@ -280,6 +332,7 @@ export default function CreateManualAttendanceModal({
   const handleStatusChange = async (status) => {
     const wasAbsent = prevStatusRef.current === 'absent';
     const isNoTime = NO_TIME_STATUSES.includes(status);
+    clearErrors(['check_in_time', 'check_out_time', 'leave_id']);
 
     if (isNoTime) {
       setValue('check_in_time', '');
@@ -330,6 +383,7 @@ export default function CreateManualAttendanceModal({
 
   const isTimeFieldsRequired = !NO_TIME_STATUSES.includes(watchedStatus);
   const submitDisabled =
+    !watchedCompany ||
     !watchedStartDate ||
     !watchedEndDate ||
     watchedEmployeeIds.length === 0 ||
@@ -397,13 +451,18 @@ export default function CreateManualAttendanceModal({
             label="Department"
             placeholder="All Departments"
             companyId={watchedCompany}
-            dependencies={{ locationId: watchedLocation }}
+            dependencies={deptDependencies}
             utilsApi={manualAttendanceApi.getUtils}
             disabled={!watchedCompany}
           />
         </Col>
 
         <Col md={6} {...guideAnchor('manual-attendance.bulk.field.employees')}>
+          {employeeFetchError && (
+            <Alert variant="danger" className="py-2 px-3 fs-12 mb-2">
+              {employeeFetchError}
+            </Alert>
+          )}
           <SearchableCheckboxList
             label="Select Employees"
             required

@@ -2,12 +2,14 @@
 
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   useCrudList,
   useModal,
   useUrlFilter,
   CrudListPage,
   showToast,
+  applyServerErrors,
 } from '@/core';
 import { todayDhaka } from '@/utils/dhakaDate';
 
@@ -30,9 +32,13 @@ import BulkAttendanceResultModal from './modals/BulkAttendanceResultModal';
 export default function ManualAttendancePage() {
   const searchParams = useSearchParams();
   const patchUrl = useUrlFilter();
+  const queryClient = useQueryClient();
 
   const crud = useCrudList(MANUAL_ATTENDANCE_CONFIG, manualAttendanceApi);
   const { can, company } = crud;
+
+  // Client-side search across the current page's employee rows
+  const [localSearch, setLocalSearch] = useState('');
 
   // Ensure mandatory `date` filter always defaults to today (Dhaka time)
   useEffect(() => {
@@ -41,7 +47,7 @@ export default function ManualAttendancePage() {
     }
   }, [searchParams, patchUrl]);
 
-  // Preserve mandatory date on filter removal & reset
+  // Preserve mandatory date on filter removal & reset atomically in a single URL replace
   const handleFilterChangeWithDate = useCallback(
     (key, value) => {
       if (key === 'date' && !value) {
@@ -54,13 +60,25 @@ export default function ManualAttendancePage() {
   );
 
   const handleResetFiltersWithDate = useCallback(() => {
-    crud.handleResetFilters();
-    patchUrl({ date: todayDhaka() });
-  }, [crud, patchUrl]);
+    setLocalSearch('');
+    crud.handleResetFilters({ date: todayDhaka() });
+  }, [crud]);
+
+  const effectiveActiveFilterCount = useMemo(() => {
+    const fv = crud.filterValues || {};
+    const today = todayDhaka();
+    const nonDefaultFilters = Object.entries(fv).filter(([k, v]) => {
+      if (v === undefined || v === null || v === '') return false;
+      if (k === 'date' && v === today) return false;
+      return true;
+    }).length;
+    return nonDefaultFilters + (localSearch.trim() ? 1 : 0);
+  }, [crud.filterValues, localSearch]);
 
   const wrappedCrud = useMemo(
     () => ({
       ...crud,
+      activeFilterCount: effectiveActiveFilterCount,
       handleFilterChange: handleFilterChangeWithDate,
       handleResetFilters: handleResetFiltersWithDate,
       filterProps: {
@@ -73,11 +91,9 @@ export default function ManualAttendancePage() {
         onResetFilters: handleResetFiltersWithDate,
       },
     }),
-    [crud, handleFilterChangeWithDate, handleResetFiltersWithDate]
+    [crud, effectiveActiveFilterCount, handleFilterChangeWithDate, handleResetFiltersWithDate]
   );
 
-  // Client-side search across the current page's employee rows
-  const [localSearch, setLocalSearch] = useState('');
   const filteredRecords = useMemo(() => {
     const rows = crud.records || [];
     if (!localSearch.trim()) return rows;
@@ -106,7 +122,7 @@ export default function ManualAttendancePage() {
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
   const [bulkResult, setBulkResult] = useState(null);
 
-  const handleBulkUpdateSubmit = async (payload) => {
+  const handleBulkUpdateSubmit = async (payload, formArg) => {
     setBulkSubmitting(true);
     try {
       const res = await manualAttendanceApi.bulkUpdate(payload);
@@ -127,12 +143,19 @@ export default function ManualAttendancePage() {
       }
 
       bulkUpdateModal.hide();
+      queryClient.invalidateQueries({ queryKey: [MANUAL_ATTENDANCE_CONFIG.queryKey] });
       crud.refetch();
     } catch (err) {
-      showToast(
-        formatManualAttendanceError(err, 'Failed to bulk update attendance records'),
-        'danger'
-      );
+      const mapped =
+        formArg && typeof formArg.setError === 'function'
+          ? applyServerErrors(err, formArg.setError)
+          : false;
+      if (!mapped) {
+        showToast(
+          formatManualAttendanceError(err, 'Failed to bulk update attendance records'),
+          'danger'
+        );
+      }
     } finally {
       setBulkSubmitting(false);
     }

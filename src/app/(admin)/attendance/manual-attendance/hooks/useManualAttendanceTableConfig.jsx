@@ -3,6 +3,7 @@
 import React, { useMemo, useRef } from 'react';
 import { Form } from 'react-bootstrap';
 import { StatusBadge, IconifyIcon, UniversalSearchableDropdown } from '@/core';
+import { safeHref } from '@/utils/safeNavigation';
 import { manualAttendanceApi } from '../utils/manualAttendanceApi';
 import {
   NO_TIME_STATUSES,
@@ -29,6 +30,8 @@ export function useManualAttendanceTableConfig({
   const optionsToUse =
     statusOptions && statusOptions.length > 0 ? statusOptions : DEFAULT_STATUS_OPTIONS;
   const workshiftCacheRef = useRef({});
+  const editingIdRef = useRef(editingId);
+  editingIdRef.current = editingId;
 
   const fetchEmployeeWorkshift = async (empId) => {
     if (!companyId || !empId) return null;
@@ -72,7 +75,7 @@ export function useManualAttendanceTableConfig({
         label: 'Employee',
         render: (_, record) => (
           <div className="d-flex flex-column">
-            <span className="fw-semibold text-dark fs-13">{record.employee_name || 'Unknown'}</span>
+            <span className="fw-semibold text-body fs-13">{record.employee_name || 'Unknown'}</span>
             <span className="text-muted fs-11 font-monospace">{record.employee_id}</span>
           </div>
         ),
@@ -91,7 +94,7 @@ export function useManualAttendanceTableConfig({
               className="d-flex flex-column"
               style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}
             >
-              <span className="text-dark fw-semibold fs-12 text-wrap">
+              <span className="text-body fw-semibold fs-12 text-wrap">
                 {record.designation && record.designation !== 'Not Assigned'
                   ? record.designation
                   : 'Not Assigned'}
@@ -158,6 +161,7 @@ export function useManualAttendanceTableConfig({
 
                     if (wasOriginallyAbsent) {
                       const shift = await fetchEmployeeWorkshift(record.employee_id);
+                      if (editingIdRef.current !== record.id) return;
                       if (shift?.startTime || shift?.endTime) {
                         setEditingData((prev) => {
                           if (NO_TIME_STATUSES.includes(prev.status)) return prev;
@@ -185,7 +189,7 @@ export function useManualAttendanceTableConfig({
             <div className="d-flex flex-column align-items-start gap-1 w-100">
               {record.applied_for_leave && record.leave_link && (
                 <a
-                  href={record.leave_link}
+                  href={safeHref(record.leave_link)}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
@@ -198,7 +202,7 @@ export function useManualAttendanceTableConfig({
               )}
               {record.applied_for_regularization && record.regularization_link && (
                 <a
-                  href={record.regularization_link}
+                  href={safeHref(record.regularization_link)}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
@@ -265,9 +269,9 @@ export function useManualAttendanceTableConfig({
           if (record.leave_link) {
             return (
               <a
-                href={record.leave_link}
+                href={safeHref(record.leave_link)}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
                 className="text-decoration-none text-underline-hover d-inline-flex"
               >
@@ -325,7 +329,7 @@ export function useManualAttendanceTableConfig({
 
           return (
             <div className="d-flex flex-column font-monospace">
-              <span className="text-dark fs-12">{record.check_in_time || '--:--'}</span>
+              <span className="text-body fs-12">{record.check_in_time || '--:--'}</span>
               <span className="text-muted fs-11">{record.check_out_time || '--:--'}</span>
             </div>
           );
@@ -375,7 +379,7 @@ export function useManualAttendanceTableConfig({
 
           return (
             <div className="d-flex flex-column fs-11" style={{ maxWidth: 160 }}>
-              <span className="text-dark text-truncate" title={record.check_in_location || ''}>
+              <span className="text-body text-truncate" title={record.check_in_location || ''}>
                 {record.check_in_location || '—'}
               </span>
               <span className="text-muted text-truncate" title={record.check_out_location || ''}>
@@ -395,7 +399,7 @@ export function useManualAttendanceTableConfig({
           }
           return (
             <div className="d-flex flex-column font-monospace">
-              <span className="text-dark fs-12 fw-semibold">
+              <span className="text-body fs-12 fw-semibold">
                 {record.workhours ? `${Number(record.workhours).toFixed(1)}h` : '—'}
               </span>
               {record.overtime_hours > 0 && (
@@ -450,7 +454,7 @@ export function useManualAttendanceTableConfig({
           if (!val) return <span className="text-muted">—</span>;
           return (
             <span
-              className="text-dark fs-12 text-wrap d-inline-block"
+              className="text-body fs-12 text-wrap d-inline-block"
               style={{ maxWidth: 240 }}
               title={val}
             >
