@@ -34,6 +34,15 @@ export default function ViewCompanyHolidayModal({
             <Col xs={8} className="text-muted">{record.name || '—'}</Col>
           </Row>
 
+          {(record.company?.name || record.company_name) && (
+            <Row className="mb-3">
+              <Col xs={4} className="fw-semibold">Company:</Col>
+              <Col xs={8} className="text-muted">
+                {record.company?.name || record.company_name}
+              </Col>
+            </Row>
+          )}
+
           <Row className="mb-3">
             <Col xs={4} className="fw-semibold">Location:</Col>
             <Col xs={8} className="text-muted">
@@ -55,7 +64,9 @@ export default function ViewCompanyHolidayModal({
               <Col xs={4} className="fw-semibold">Date Range:</Col>
               <Col xs={8} className="text-muted font-monospace">
                 {formatDate(record.date)}
-                {record.end_date ? ` to ${formatDate(record.end_date)}` : ''}
+                {record.end_date && record.end_date !== record.date
+                  ? ` to ${formatDate(record.end_date)}`
+                  : ''}
               </Col>
             </Row>
           )}

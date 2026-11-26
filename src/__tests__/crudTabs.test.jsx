@@ -140,6 +140,40 @@ describe('useTabNavigation Hook Suite', () => {
     expect(hookResult.activeTab).toBe('overview');
     expect(hookResult.isTabPermitted('audit')).toBe(false);
   });
+
+  it('keeps only preserveParams + tabKey on tab switch when preserveParams is provided', () => {
+    const prevUrl = window.location.href;
+    window.history.replaceState(
+      {},
+      '',
+      '/salary/test-details/10?tab=overview&company_id=3&search=Eid&page=2&location_id=7'
+    );
+    mockSearchParams.set('tab', 'overview');
+    mockSearchParams.set('company_id', '3');
+    mockSearchParams.set('search', 'Eid');
+    mockSearchParams.set('page', '2');
+    mockSearchParams.set('location_id', '7');
+    mockRouterReplace.mockClear();
+
+    let hookResult;
+    function TestComponent() {
+      hookResult = useTabNavigation({
+        tabs: sampleTabs,
+        can: { viewSchedule: true },
+        preserveParams: ['company_id', 'company'],
+      });
+      return null;
+    }
+
+    renderToStaticMarkup(<TestComponent />);
+    hookResult.setActiveTab('schedule');
+
+    expect(mockRouterReplace).toHaveBeenCalledWith(
+      '/salary/test-details/10?company_id=3&tab=schedule',
+      { scroll: false }
+    );
+    window.history.replaceState({}, '', prevUrl);
+  });
 });
 
 describe('CrudTabs Component Suite', () => {

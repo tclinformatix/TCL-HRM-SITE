@@ -45,6 +45,7 @@ export default function CrudTabs({
   cardClassName = 'border-0 shadow-sm mb-3',
   bodyClassName = 'p-3',
   headerActions,
+  preserveParams,
   onTabChange,
   children,
 }) {
@@ -54,6 +55,7 @@ export default function CrudTabs({
     can,
     record,
     defaultTab,
+    preserveParams,
     onTabChange,
   });
 

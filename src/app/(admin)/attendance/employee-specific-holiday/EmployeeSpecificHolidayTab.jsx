@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   useCrudList,
   useModal,
@@ -18,11 +19,20 @@ import EditEmployeeSpecificHolidayModal from './modals/EditEmployeeSpecificHolid
 import ViewEmployeeSpecificHolidayModal from './modals/ViewEmployeeSpecificHolidayModal';
 import BulkUpdateEmployeeSpecificHolidayModal from './modals/BulkUpdateEmployeeSpecificHolidayModal';
 
+const extractErrorMessage = (err, fallback) =>
+  err?.response?.data?.detail ||
+  err?.response?.data?.message ||
+  err?.response?.data?.error ||
+  err?.detail ||
+  err?.message ||
+  fallback;
+
 /**
  * Employee Specific Holiday Tab Container (Archetype A embedded inside Holiday Hub).
  * Uses More Actions drawer (alwaysDrawer) for Audit History, Bulk Update, and Add Holiday.
  */
 export function EmployeeSpecificHolidayTab({ isTab = true }) {
+  const queryClient = useQueryClient();
   const crud = useCrudList(EMPLOYEE_SPECIFIC_HOLIDAY_CONFIG, employeeSpecificHolidayApi);
   const { columns } = useEmployeeSpecificHolidayTableConfig();
 
@@ -48,6 +58,7 @@ export function EmployeeSpecificHolidayTab({ isTab = true }) {
         await employeeSpecificHolidayApi.create(payload);
         showToast('Employee specific holiday created successfully.', 'success');
         createModal.hide();
+        queryClient.invalidateQueries({ queryKey: [EMPLOYEE_SPECIFIC_HOLIDAY_CONFIG.queryKey] });
         crud.refetch();
       } catch (err) {
         const mapped =
@@ -55,13 +66,16 @@ export function EmployeeSpecificHolidayTab({ isTab = true }) {
             ? applyServerErrors(err, formArg.setError)
             : false;
         if (!mapped) {
-          showToast(err?.message || 'Error creating employee specific holiday.', 'danger');
+          showToast(
+            extractErrorMessage(err, 'Error creating employee specific holiday.'),
+            'danger'
+          );
         }
       } finally {
         setSubmitting(false);
       }
     },
-    [createModal, crud]
+    [createModal, crud, queryClient]
   );
 
   const handleBulkSubmit = useCallback(
@@ -76,14 +90,15 @@ export function EmployeeSpecificHolidayTab({ isTab = true }) {
           failedCount === 0 ? 'success' : 'warning'
         );
         bulkModal.hide();
+        queryClient.invalidateQueries({ queryKey: [EMPLOYEE_SPECIFIC_HOLIDAY_CONFIG.queryKey] });
         crud.refetch();
       } catch (err) {
-        showToast(err?.message || 'Error performing bulk update.', 'danger');
+        showToast(extractErrorMessage(err, 'Error performing bulk update.'), 'danger');
       } finally {
         setSubmitting(false);
       }
     },
-    [bulkModal, crud]
+    [bulkModal, crud, queryClient]
   );
 
   const drawerActions = (

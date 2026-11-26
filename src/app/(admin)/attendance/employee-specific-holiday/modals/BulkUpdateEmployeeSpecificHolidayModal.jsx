@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Row, Col } from 'react-bootstrap';
+import { Alert, Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import {
@@ -11,6 +11,7 @@ import {
   IconifyIcon,
   zodResolver,
   subAnchor,
+  showToast,
 } from '@/core';
 import { employeeSpecificHolidayApi } from '../utils/employeeSpecificHolidayApi';
 import {
@@ -67,25 +68,38 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
   const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
   const [employees, setEmployees] = useState([]);
   const [loadingEmployees, setLoadingEmployees] = useState(false);
+  const [employeeFetchError, setEmployeeFetchError] = useState('');
   const [employeesPage, setEmployeesPage] = useState(1);
   const [hasMoreEmployees, setHasMoreEmployees] = useState(false);
   const [firstPageReady, setFirstPageReady] = useState(false);
   const [loadingMoreEmployees, setLoadingMoreEmployees] = useState(false);
   const querySessionRef = useRef(0);
+  const wasOpenRef = useRef(false);
 
-  // Reset modal state on open/close
+  // Reset modal state on open/close transitions only
   useEffect(() => {
-    querySessionRef.current += 1;
-    setFirstPageReady(false);
-    setLoadingEmployees(false);
-    setLoadingMoreEmployees(false);
+    if (!show) {
+      wasOpenRef.current = false;
+      querySessionRef.current += 1;
+      setFirstPageReady(false);
+      setLoadingEmployees(false);
+      setLoadingMoreEmployees(false);
+      setEmployeeFetchError('');
+      return;
+    }
 
-    if (show) {
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
+      querySessionRef.current += 1;
       reset(DEFAULT_VALUES);
       setEmployeeSearchTerm('');
       setEmployees([]);
       setEmployeesPage(1);
       setHasMoreEmployees(false);
+      setFirstPageReady(false);
+      setLoadingEmployees(false);
+      setLoadingMoreEmployees(false);
+      setEmployeeFetchError('');
     }
   }, [show, reset]);
 
@@ -116,6 +130,7 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
     }
 
     setLoadingEmployees(true);
+    setEmployeeFetchError('');
     const timer = setTimeout(async () => {
       try {
         const res = await employeeSpecificHolidayApi.getUtils({
@@ -134,7 +149,10 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
         setFirstPageReady(true);
       } catch (e) {
         if (querySessionRef.current === sessionId) {
-          console.error('Failed to fetch employees list for bulk:', e);
+          setEmployees([]);
+          setEmployeeFetchError(
+            e?.response?.data?.detail || e?.message || 'Failed to load employees. Please try again.'
+          );
         }
       } finally {
         if (querySessionRef.current === sessionId) {
@@ -178,7 +196,10 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
       setHasMoreEmployees(Boolean(res?.employees?.next));
     } catch (e) {
       if (querySessionRef.current === sessionId) {
-        console.error('Failed to load more employees for bulk:', e);
+        showToast(
+          e?.response?.data?.detail || e?.message || 'Failed to load more employees.',
+          'danger'
+        );
       }
     } finally {
       if (querySessionRef.current === sessionId) {
@@ -277,7 +298,7 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
             >
               1
             </div>
-            <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Filter Employees</h6>
+            <h6 className="mb-0 fw-bold text-body fs-14 ms-2">Filter Employees</h6>
           </div>
 
           <Row className="g-3">
@@ -288,7 +309,7 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
               required={false}
               autoHideIfSingle={false}
               autoSelectSingle={true}
-              resetFieldsOnChange={['location_id', 'department_id', 'designation_id']}
+              resetFieldsOnChange={['location_id', 'department_id', 'designation_id', 'employees']}
             />
 
             <Col md={6}>
@@ -348,8 +369,14 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
             >
               2
             </div>
-            <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Select Employees</h6>
+            <h6 className="mb-0 fw-bold text-body fs-14 ms-2">Select Employees</h6>
           </div>
+
+          {employeeFetchError && (
+            <Alert variant="danger" className="py-2 px-3 fs-13 mb-3">
+              {employeeFetchError}
+            </Alert>
+          )}
 
           <SearchableCheckboxList
             items={checkboxListItems}
@@ -382,7 +409,7 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
             >
               3
             </div>
-            <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Define Holiday Days</h6>
+            <h6 className="mb-0 fw-bold text-body fs-14 ms-2">Define Holiday Days</h6>
           </div>
 
           <Row className="g-2">
@@ -391,10 +418,19 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
               return (
                 <Col key={day.value} xs={6} sm={4} md={3}>
                   <div
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={isChecked}
                     onClick={() => handleBulkDayToggle(day.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleBulkDayToggle(day.value);
+                      }
+                    }}
                     className={`d-flex align-items-center justify-content-between rounded-3 border list-item-interactive h-100 ${isChecked
                       ? 'border-primary bg-primary bg-opacity-10 text-primary fw-semibold'
-                      : 'border-light-subtle bg-white text-dark'
+                      : 'border-secondary-subtle bg-body text-body'
                       }`}
                     style={{
                       cursor: 'pointer',

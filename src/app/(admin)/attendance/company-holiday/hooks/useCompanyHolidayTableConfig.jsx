@@ -17,7 +17,7 @@ export function useCompanyHolidayTableConfig() {
         whiteSpace: 'normal',
         render: (_, record) => (
           <div>
-            <span className="text-dark fw-medium fs-15 d-block">
+            <span className="text-body fw-medium fs-15 d-block">
               {record?.name || '—'}
             </span>
             {record?.non_working_days && (
@@ -34,7 +34,7 @@ export function useCompanyHolidayTableConfig() {
         width: 150,
         whiteSpace: 'normal',
         render: (value) => (
-          <span className="fs-13 text-dark">
+          <span className="fs-13 text-body">
             {value?.name || '—'}
           </span>
         ),
@@ -44,9 +44,9 @@ export function useCompanyHolidayTableConfig() {
         label: 'Location',
         width: 150,
         whiteSpace: 'normal',
-        render: (value) => (
+        render: (value, record) => (
           <span className="fs-13 text-muted">
-            {value?.name || 'All Locations'}
+            {record?.location_info?.name || value?.name || 'All Locations'}
           </span>
         ),
       },
@@ -69,10 +69,10 @@ export function useCompanyHolidayTableConfig() {
         width: 180,
         render: (_, record) => (
           <div className="d-flex flex-column">
-            <span className="fs-13 text-dark font-monospace">
-              {record?.date ? formatDate(record.date) : 'N/A'}
+            <span className="fs-13 text-body font-monospace">
+              {record?.date ? formatDate(record.date) : '—'}
             </span>
-            {record?.end_date && (
+            {record?.end_date && record.end_date !== record.date && (
               <span className="fs-12 text-muted font-monospace">
                 to {formatDate(record.end_date)}
               </span>

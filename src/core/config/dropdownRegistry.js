@@ -259,6 +259,7 @@ export const DROPDOWN_REGISTRY = {
     optionalDependencies: {
       locationId: 'location_id',
       departmentId: 'department_id',
+      designationId: 'designation_id',
     },
     valueKey: (emp) => String(emp.employee_code || emp.employee_id || emp.employee || emp.id || ''),
     labelKey: (emp) => {

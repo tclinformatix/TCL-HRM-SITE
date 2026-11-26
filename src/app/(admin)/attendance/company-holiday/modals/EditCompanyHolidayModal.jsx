@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
@@ -12,6 +12,7 @@ import {
   RHFTextarea,
   zodResolver,
   subAnchor,
+  showToast,
 } from '@/core';
 import { companyHolidayApi } from '../utils/companyHolidayApi';
 import {
@@ -76,6 +77,7 @@ export default function EditCompanyHolidayModal({
     watch,
     setValue,
     reset,
+    clearErrors,
     formState: { errors },
   } = form;
 
@@ -85,10 +87,26 @@ export default function EditCompanyHolidayModal({
   const watchedYearly = watch('is_recurring_yearly');
   const watchedNonWorkingDays = watch('non_working_days');
   const watchedDate = watch('date');
+  const wasOpenRef = useRef(false);
+  const lastRecordIdRef = useRef(null);
 
   useEffect(() => {
-    if (!show || !record) return;
+    if (!show) {
+      wasOpenRef.current = false;
+      lastRecordIdRef.current = null;
+      setLoadingDetails(false);
+      return;
+    }
 
+    if (!record) return;
+
+    const recordId = record.id ?? null;
+    if (wasOpenRef.current && recordId !== null && lastRecordIdRef.current === recordId) {
+      return;
+    }
+
+    wasOpenRef.current = true;
+    lastRecordIdRef.current = recordId;
     setActiveRecord(record);
     reset(toFormValues(record));
 
@@ -103,7 +121,9 @@ export default function EditCompanyHolidayModal({
           reset(toFormValues(details));
         })
         .catch(() => {
-          // Keep initial row snapshot if details fetch fails
+          if (!cancelled) {
+            showToast('Could not load full holiday details; showing table summary.', 'warning');
+          }
         })
         .finally(() => {
           if (!cancelled) setLoadingDetails(false);
@@ -122,6 +142,7 @@ export default function EditCompanyHolidayModal({
       if (field !== 'is_recurring_monthly') setValue('is_recurring_monthly', false);
       if (field !== 'is_recurring_yearly') setValue('is_recurring_yearly', false);
     }
+    clearErrors(['date', 'end_date', 'non_working_days']);
   };
 
   const handleToggleDay = (day) => {
@@ -171,6 +192,7 @@ export default function EditCompanyHolidayModal({
             placeholder="All Locations"
             utilsApi={companyHolidayApi.getUtils}
             companyId={watchedCompany}
+            disabled={!watchedCompany}
             isClearable
           />
         </Col>

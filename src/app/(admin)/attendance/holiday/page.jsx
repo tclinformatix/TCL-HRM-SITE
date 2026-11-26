@@ -27,6 +27,7 @@ export default function HolidayManagementPage() {
         tabs={HOLIDAY_TABS}
         tabKey="tab"
         defaultTab="company-holiday"
+        preserveParams={['company_id', 'company']}
         can={can}
         cardWrapper={false}
         bodyClassName="pt-3"

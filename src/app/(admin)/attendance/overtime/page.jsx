@@ -27,6 +27,7 @@ export default function OvertimeManagementPage() {
         tabs={OVERTIME_TABS}
         tabKey="tab"
         defaultTab="overtime-type"
+        preserveParams={['company_id', 'company']}
         can={can}
         cardWrapper={false}
         bodyClassName="pt-3"

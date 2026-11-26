@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { CrudModal, zodResolver, subAnchor } from '@/core';
@@ -39,14 +39,28 @@ export default function EditEmployeeSpecificHolidayModal({
   } = form;
 
   const watchedDays = watch('holiday_days') || [];
+  const wasOpenRef = useRef(false);
+  const lastRecordIdRef = useRef(null);
 
   useEffect(() => {
-    if (show && record) {
-      reset({
-        employee: record.employee || '',
-        holiday_days: Array.isArray(record.holiday_days) ? record.holiday_days : [],
-      });
+    if (!show) {
+      wasOpenRef.current = false;
+      lastRecordIdRef.current = null;
+      return;
     }
+    if (!record) return;
+
+    const recordId = record.id ?? record.employee ?? null;
+    if (wasOpenRef.current && recordId !== null && lastRecordIdRef.current === recordId) {
+      return;
+    }
+
+    wasOpenRef.current = true;
+    lastRecordIdRef.current = recordId;
+    reset({
+      employee: record.employee || '',
+      holiday_days: Array.isArray(record.holiday_days) ? record.holiday_days : [],
+    });
   }, [show, record, reset]);
 
   const handleToggleDay = (day) => {

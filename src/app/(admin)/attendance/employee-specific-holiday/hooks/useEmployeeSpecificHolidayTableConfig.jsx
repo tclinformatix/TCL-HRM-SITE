@@ -17,7 +17,7 @@ export function useEmployeeSpecificHolidayTableConfig() {
         whiteSpace: 'normal',
         render: (_, record) => (
           <div>
-            <span className="text-dark fw-medium fs-15 d-block">
+            <span className="text-body fw-medium fs-15 d-block">
               {record?.employee_details?.employee_name || '—'}
             </span>
             <small className="text-muted font-monospace">

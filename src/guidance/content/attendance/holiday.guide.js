@@ -45,7 +45,7 @@ export default defineGuide({
     {
       anchor: 'holiday.company.filter.company',
       label: 'Company filter',
-      does: 'Chooses the company whose holidays are listed. Add Holiday stays hidden until one is chosen.',
+      does: 'Chooses the company whose holidays are listed.',
     },
     {
       anchor: 'holiday.company.filter.location',
@@ -136,7 +136,7 @@ export default defineGuide({
       group: 'Add New Company Holiday',
       label: 'Company',
       required: true,
-      meaning: 'The company the holiday belongs to. It is filled from the page and cannot be changed here.',
+      meaning: 'The company the holiday belongs to. Pre-filled from the selected company on the page and hidden automatically if you only have access to one company.',
     },
     {
       anchor: 'holiday.company.create.field.location',
@@ -379,7 +379,7 @@ export default defineGuide({
   faqs: [
     {
       q: 'Why is there no Add Holiday button?',
-      a: 'Either no company is chosen, or you do not have the create permission. Choose a company first.',
+      a: 'Either you do not have the create permission, or on Employee Specific Holiday no company is chosen yet (open More Actions after selecting a company).',
     },
     {
       q: 'Why was an employee marked absent on a day I expected to be a holiday?',

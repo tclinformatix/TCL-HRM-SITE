@@ -234,6 +234,24 @@ describe('Company Holiday Module Contracts (Archetype A Tab)', () => {
       'date',
       'description',
     ]);
+
+    const nameCol = result.columns.find((c) => c.key === 'name');
+    const locCol = result.columns.find((c) => c.key === 'location');
+    const dateCol = result.columns.find((c) => c.key === 'date');
+
+    const nameHtml = renderToStaticMarkup(nameCol.render(null, { name: 'Victory Day' }));
+    expect(nameHtml).toContain('text-body');
+    expect(nameHtml).not.toContain('text-dark');
+
+    const locHtml = renderToStaticMarkup(
+      locCol.render(null, { location_info: { name: 'Dhaka HQ' } })
+    );
+    expect(locHtml).toContain('Dhaka HQ');
+
+    const singleDayHtml = renderToStaticMarkup(
+      dateCol.render(null, { date: '2026-03-26', end_date: '2026-03-26' })
+    );
+    expect(singleDayHtml).not.toContain('to ');
   });
 
   // 5. Component Exports Contract

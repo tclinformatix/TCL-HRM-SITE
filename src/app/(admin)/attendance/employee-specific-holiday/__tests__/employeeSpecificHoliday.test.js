@@ -5,6 +5,7 @@ import { http } from '@/utils/httpClient';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
+import { getDropdownConfig } from '@/core/config/dropdownRegistry';
 
 import { EMPLOYEE_SPECIFIC_HOLIDAY_CONFIG } from '../config/module.config';
 import {
@@ -219,6 +220,22 @@ describe('Employee Specific Holiday Module Contracts (Archetype A Tab)', () => {
       'designation',
       'holiday_days',
     ]);
+
+    const empCol = result.columns.find((c) => c.key === 'employee');
+    const empHtml = renderToStaticMarkup(
+      empCol.render(null, { employee: 'TCL1001', employee_details: { employee_name: 'Jane Doe' } })
+    );
+    expect(empHtml).toContain('text-body');
+    expect(empHtml).not.toContain('text-dark');
+  });
+
+  it('wires designation_id into DROPDOWN_REGISTRY.employee.optionalDependencies for cascading filters', () => {
+    const employeeDropdown = getDropdownConfig('employee');
+    expect(employeeDropdown.optionalDependencies).toMatchObject({
+      locationId: 'location_id',
+      departmentId: 'department_id',
+      designationId: 'designation_id',
+    });
   });
 
   // 5. Component Exports Contract

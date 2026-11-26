@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
@@ -47,11 +47,13 @@ export default function CreateEmployeeSpecificHolidayModal({
 
   const watchedCompany = watch('company');
   const watchedDays = watch('holiday_days') || [];
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (show) {
+    if (show && !wasOpenRef.current) {
       reset(DEFAULT_VALUES);
     }
+    wasOpenRef.current = Boolean(show);
   }, [show, reset]);
 
   const handleToggleDay = (day) => {

@@ -63,6 +63,7 @@ export const checkTabPermission = (tab, can = {}, record = null, permissionStore
  * @param {object} [options.can={}] - Current user RBAC permissions object
  * @param {object} [options.record=null] - Optional entity record for dynamic visibility/badge evaluation
  * @param {string} [options.defaultTab] - Optional explicit default tab key (falls back to 1st permitted tab)
+ * @param {string[]} [options.preserveParams] - Optional allowlist of query param keys to preserve across tab switches (e.g. ['company_id', 'company']). When omitted, all query params are preserved.
  * @param {Function} [options.onTabChange] - Optional callback triggered when active tab transitions
  * @returns {{
  *   activeTab: string,
@@ -79,6 +80,7 @@ export function useTabNavigation({
   can = {},
   record = null,
   defaultTab = '',
+  preserveParams,
   onTabChange,
 } = {}) {
   const pathname = usePathname();
@@ -126,14 +128,26 @@ export function useTabNavigation({
     setActiveTabState(resolvedActiveTab);
   }, [resolvedActiveTab]);
 
-  // 5. Non-Destructive URL Updater Function
+  // 5. URL Updater Function (preserves all params by default, or only allowlisted preserveParams when provided)
   const updateUrl = useCallback(
     (nextTabKey) => {
-      // Non-destructive: preserve all existing query parameters
-      const currentParams =
+      const existingParams =
         typeof window !== 'undefined'
           ? new URLSearchParams(window.location.search)
           : new URLSearchParams(searchParams ? searchParams.toString() : '');
+
+      let currentParams;
+      if (Array.isArray(preserveParams)) {
+        currentParams = new URLSearchParams();
+        preserveParams.forEach((key) => {
+          const val = existingParams.get(key);
+          if (val !== null && val !== '') {
+            currentParams.set(key, val);
+          }
+        });
+      } else {
+        currentParams = existingParams;
+      }
 
       if (nextTabKey) {
         currentParams.set(tabKey, nextTabKey);
@@ -148,7 +162,7 @@ export function useTabNavigation({
         router.replace(nextUrl, { scroll: false });
       });
     },
-    [pathname, router, searchParams, tabKey]
+    [pathname, router, searchParams, tabKey, preserveParams]
   );
 
   // 6. Security & Typo Guard: If URL tab is invalid or forbidden, auto-redirect to permitted fallback
