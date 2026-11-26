@@ -116,6 +116,18 @@ describe('Overtime Record Module Contracts (Archetype A Tab + Details)', () => {
         { params: {} }
       );
       expect(res.can_edit).toBe(true);
+      expect(res.can_delete).toBe(true);
+
+      // Falls back consistently with listActions when backend omits explicit capability flags
+      vi.spyOn(http, 'get').mockResolvedValueOnce({ id: 20, status: 'PENDING' });
+      const pendingFallback = await overtimeRecordApi.getById(20);
+      expect(pendingFallback.can_edit).toBe(true);
+      expect(pendingFallback.can_delete).toBe(true);
+
+      vi.spyOn(http, 'get').mockResolvedValueOnce({ id: 21, status: 'PAID' });
+      const paidFallback = await overtimeRecordApi.getById(21);
+      expect(paidFallback.can_edit).toBe(false);
+      expect(paidFallback.can_delete).toBe(false);
     });
 
     it('calls /delete/ with DELETE and /history/ + /model-history/ for audit trails', async () => {
@@ -202,7 +214,55 @@ describe('Overtime Record Module Contracts (Archetype A Tab + Details)', () => {
         },
         expectedPath: 'pay_period',
       },
+      {
+        description: 'blank hourly rate string (must not coerce to 0)',
+        payload: {
+          employee: '42',
+          overtime_type: '3',
+          pay_period: '12',
+          overtime_date: '2026-10-15',
+          hours_worked: 2,
+          hourly_rate: '',
+        },
+        expectedPath: 'hourly_rate',
+      },
+      {
+        description: 'blank hours worked string',
+        payload: {
+          employee: '42',
+          overtime_type: '3',
+          pay_period: '12',
+          overtime_date: '2026-10-15',
+          hours_worked: '',
+          hourly_rate: 100,
+        },
+        expectedPath: 'hours_worked',
+      },
     ],
+  });
+
+  it('rejects blank hourly_rate with clear Zod v4 message while still allowing explicit 0', () => {
+    const blankRate = createOvertimeRecordSchema.safeParse({
+      employee: '42',
+      overtime_type: '3',
+      pay_period: '12',
+      overtime_date: '2026-10-15',
+      hours_worked: '2',
+      hourly_rate: '',
+    });
+    expect(blankRate.success).toBe(false);
+    expect(blankRate.error.issues[0].message).toBe('Hourly rate is required');
+
+    const zeroRate = createOvertimeRecordSchema.safeParse({
+      employee: '42',
+      overtime_type: '3',
+      pay_period: '12',
+      overtime_date: '2026-10-15',
+      hours_worked: '2',
+      hourly_rate: '0',
+    });
+    expect(zeroRate.success).toBe(true);
+    expect(zeroRate.data.hourly_rate).toBe(0);
   });
 
   it('allows zero hourly rate and enforces mandatory remarks on REJECTED approval only', () => {
@@ -253,10 +313,13 @@ describe('Overtime Record Module Contracts (Archetype A Tab + Details)', () => {
     ]);
   });
 
-  it('returns only { columns } from useOvertimeRecordTableConfig (Actions Inheritance Protocol)', () => {
+  it('returns only { columns } from useOvertimeRecordTableConfig and preserves company_id + dark-mode tokens', () => {
     let result;
     function Harness() {
-      result = useOvertimeRecordTableConfig({ basePath: OVERTIME_RECORD_CONFIG.basePath });
+      result = useOvertimeRecordTableConfig({
+        basePath: OVERTIME_RECORD_CONFIG.basePath,
+        companyId: '9',
+      });
       return null;
     }
     renderToStaticMarkup(<Harness />);
@@ -271,6 +334,17 @@ describe('Overtime Record Module Contracts (Archetype A Tab + Details)', () => {
       'total_amount',
       'status',
     ]);
+
+    const empHtml = renderToStaticMarkup(
+      result.columns[0].render(null, {
+        id: 77,
+        employee_name: 'Alice Rahman',
+        employee_id_display: 'TCL077',
+      })
+    );
+    expect(empHtml).toContain('/attendance/overtime-record/77?company_id=9');
+    expect(empHtml).toContain('text-body');
+    expect(empHtml).not.toContain('text-dark');
   });
 
   // 5. Component Exports Contract

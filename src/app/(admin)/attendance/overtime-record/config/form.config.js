@@ -1,5 +1,14 @@
 import { z } from 'zod';
 
+const preprocessNumber = (val) => {
+  if (val === '' || val === null || val === undefined) return undefined;
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    return trimmed === '' ? undefined : Number(trimmed);
+  }
+  return typeof val === 'number' ? val : Number(val);
+};
+
 const baseOvertimeRecordFields = {
   company: z.union([z.string(), z.number()]).optional().default(''),
   overtime_type: z.union([z.string(), z.number()]).refine((v) => String(v ?? '').trim() !== '', {
@@ -9,13 +18,29 @@ const baseOvertimeRecordFields = {
     message: 'Pay period is required',
   }),
   overtime_date: z.string().trim().min(1, 'Overtime date is required'),
-  hours_worked: z.coerce
-    .number({ invalid_type_error: 'Hours worked must be a valid number' })
-    .gt(0, 'Hours worked must be greater than 0')
-    .max(24, 'Hours worked cannot exceed 24'),
-  hourly_rate: z.coerce
-    .number({ invalid_type_error: 'Hourly rate must be a valid number' })
-    .min(0, 'Hourly rate cannot be negative'),
+  hours_worked: z.preprocess(
+    preprocessNumber,
+    z
+      .number({
+        error: (issue) =>
+          issue.input === undefined
+            ? 'Hours worked is required'
+            : 'Hours worked must be a valid number',
+      })
+      .gt(0, 'Hours worked must be greater than 0')
+      .max(24, 'Hours worked cannot exceed 24')
+  ),
+  hourly_rate: z.preprocess(
+    preprocessNumber,
+    z
+      .number({
+        error: (issue) =>
+          issue.input === undefined
+            ? 'Hourly rate is required'
+            : 'Hourly rate must be a valid number',
+      })
+      .min(0, 'Hourly rate cannot be negative')
+  ),
 };
 
 /**

@@ -15,6 +15,7 @@ export function OvertimeRecordTab({ isTab = true }) {
   const crud = useCrudList(OVERTIME_RECORD_CONFIG, overtimeRecordApi);
   const { columns } = useOvertimeRecordTableConfig({
     basePath: OVERTIME_RECORD_CONFIG.basePath,
+    companyId: crud.company,
   });
 
   return (
@@ -25,6 +26,8 @@ export function OvertimeRecordTab({ isTab = true }) {
       viewportLocked={!isTab}
       CreateModal={CreateEditOvertimeRecordModal}
       EditModal={CreateEditOvertimeRecordModal}
+      createModalProps={{ preselectedCompany: crud.company }}
+      editModalProps={{ preselectedCompany: crud.company }}
     />
   );
 }

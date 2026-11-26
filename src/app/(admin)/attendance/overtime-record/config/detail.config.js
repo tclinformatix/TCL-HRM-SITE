@@ -37,7 +37,10 @@ export const overtimeRecordDetailConfig = {
     {
       label: 'Hours Worked',
       icon: 'solar:clock-circle-broken',
-      value: (record) => (record?.hours_worked ? `${record.hours_worked} hrs` : '—'),
+      value: (record) =>
+        record?.hours_worked != null && record.hours_worked !== ''
+          ? `${record.hours_worked} hrs`
+          : '—',
       variant: 'info',
     },
     {
@@ -108,7 +111,7 @@ export const overtimeRecordDetailConfig = {
           label: 'Hours Worked',
           key: 'hours_worked',
           fontMonospace: true,
-          render: (val) => (val ? `${val} hrs` : '—'),
+          render: (val) => (val != null && val !== '' ? `${val} hrs` : '—'),
           xl: 6,
           lg: 6,
           md: 12,
@@ -154,7 +157,7 @@ export const overtimeRecordDetailConfig = {
           label: 'Action Done At',
           key: 'approved_at',
           hidden: (record) => !record?.approved_at,
-          render: (val) => formatDate(val, '—'),
+          render: (val) => (val ? formatDate(val, '—', true) : '—'),
           xl: 6,
           lg: 6,
           md: 12,

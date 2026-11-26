@@ -72,8 +72,10 @@ export default function ViewOvertimeTypeModal({
             <Col xs={4} className="fw-semibold">
               Rate Multiplier:
             </Col>
-            <Col xs={8} className="text-dark font-monospace fw-semibold">
-              {record.rate_multiplier ? `${record.rate_multiplier}x` : '—'}
+            <Col xs={8} className="text-body font-monospace fw-semibold">
+              {record.rate_multiplier != null && record.rate_multiplier !== ''
+                ? `${record.rate_multiplier}x`
+                : '—'}
             </Col>
           </Row>
           <Row className="mb-3">

@@ -12,6 +12,15 @@ export const CALCULATION_TYPE_META = {
   MULTIPLIER: { label: 'Salary Multiplier', variant: 'warning' },
 };
 
+const preprocessNumber = (val) => {
+  if (val === '' || val === null || val === undefined) return undefined;
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    return trimmed === '' ? undefined : Number(trimmed);
+  }
+  return typeof val === 'number' ? val : Number(val);
+};
+
 /**
  * Mode B Validation Schema — Create / Edit Overtime Type
  */
@@ -25,12 +34,20 @@ export const overtimeTypeSchema = z.object({
     .min(1, 'Overtime name is required')
     .max(150, 'Overtime name cannot exceed 150 characters'),
   calculation_type: z.enum(['HOURLY', 'DAILY', 'MULTIPLIER'], {
-    errorMap: () => ({ message: 'Calculation type is required' }),
+    error: 'Calculation type is required',
   }),
-  rate_multiplier: z.coerce
-    .number({ invalid_type_error: 'Rate multiplier must be a valid number' })
-    .gt(0, 'Rate multiplier must be greater than 0')
-    .max(10, 'Rate multiplier cannot exceed 10'),
+  rate_multiplier: z.preprocess(
+    preprocessNumber,
+    z
+      .number({
+        error: (issue) =>
+          issue.input === undefined
+            ? 'Rate multiplier is required'
+            : 'Rate multiplier must be a valid number',
+      })
+      .gt(0, 'Rate multiplier must be greater than 0')
+      .max(10, 'Rate multiplier cannot exceed 10')
+  ),
   is_active: z.boolean().default(true),
   description: z
     .string()

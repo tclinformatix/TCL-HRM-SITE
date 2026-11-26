@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import { useSearchParams } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
@@ -30,11 +30,14 @@ export default function CreateEditOvertimeRecordModal({
   onHide,
   onSubmit,
   record = null,
+  preselectedCompany = '',
   submitting = false,
   guideId = 'overtime.record.form',
 }) {
   const isEdit = Boolean(record);
   const searchParams = useSearchParams();
+  const wasOpenRef = useRef(false);
+  const lastRecordIdRef = useRef(null);
 
   const form = useForm({
     resolver: zodResolver(isEdit ? editOvertimeRecordSchema : createOvertimeRecordSchema),
@@ -49,12 +52,23 @@ export default function CreateEditOvertimeRecordModal({
     },
   });
 
-  const { reset, setValue, control } = form;
+  const { reset, setValue, clearErrors, control } = form;
   const watchedCompany = useWatch({ control, name: 'company' });
 
   useEffect(() => {
-    if (!show) return;
-    const urlCompany =
+    if (!show) {
+      wasOpenRef.current = false;
+      lastRecordIdRef.current = null;
+      return;
+    }
+
+    const recordKey = isEdit ? (record?.id ?? '__edit__') : '__create__';
+    if (wasOpenRef.current && lastRecordIdRef.current === recordKey) {
+      return;
+    }
+
+    const resolvedCompany =
+      preselectedCompany ||
       searchParams?.get('company_id') ||
       searchParams?.get('company') ||
       record?.employee_details?.company_id ||
@@ -64,7 +78,7 @@ export default function CreateEditOvertimeRecordModal({
 
     if (isEdit && record) {
       reset({
-        company: urlCompany ? String(urlCompany) : '',
+        company: resolvedCompany ? String(resolvedCompany) : '',
         employee: record.employee != null ? String(record.employee) : '',
         overtime_type: record.overtime_type != null ? String(record.overtime_type) : '',
         pay_period: record.pay_period != null ? String(record.pay_period) : '',
@@ -74,7 +88,7 @@ export default function CreateEditOvertimeRecordModal({
       });
     } else {
       reset({
-        company: urlCompany ? String(urlCompany) : '',
+        company: resolvedCompany ? String(resolvedCompany) : '',
         employee: '',
         overtime_type: '',
         pay_period: '',
@@ -83,17 +97,22 @@ export default function CreateEditOvertimeRecordModal({
         hourly_rate: '',
       });
     }
-  }, [show, isEdit, record, searchParams, reset]);
+    wasOpenRef.current = true;
+    lastRecordIdRef.current = recordKey;
+  }, [show, isEdit, record, preselectedCompany, searchParams, reset]);
 
   const handleCompanyChange = () => {
     setValue('employee', '');
     setValue('overtime_type', '');
     setValue('pay_period', '');
+    clearErrors(['employee', 'overtime_type', 'pay_period']);
   };
 
   const handlePayPeriodChange = (val, opt) => {
     const startDate = opt?.raw?.start_date;
-    setValue('overtime_date', startDate || todayDhaka(), { shouldValidate: true });
+    if (startDate) {
+      setValue('overtime_date', startDate, { shouldValidate: true });
+    }
   };
 
   const handleFormSubmit = (values) => {

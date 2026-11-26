@@ -4,11 +4,18 @@ const BASE_PATH = '/api/service_attendance/overtime-record';
 
 const normalizeDetailRecord = (data) => {
   if (!data || typeof data !== 'object') return data;
+  const resolvedCanEdit =
+    data.can_edit !== undefined
+      ? Boolean(data.can_edit)
+      : data.can_update !== undefined
+        ? Boolean(data.can_update)
+        : data.status !== 'PAID';
+  const resolvedCanDelete =
+    data.can_delete !== undefined ? Boolean(data.can_delete) : data.status === 'PENDING';
   return {
     ...data,
-    ...(data.can_update !== undefined && data.can_edit === undefined
-      ? { can_edit: Boolean(data.can_update) }
-      : {}),
+    can_edit: resolvedCanEdit,
+    can_delete: resolvedCanDelete,
   };
 };
 

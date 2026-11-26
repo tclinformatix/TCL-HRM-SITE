@@ -41,7 +41,7 @@ export default defineGuide({
     {
       anchor: 'overtime.type.filter.company',
       label: 'Company filter (types)',
-      does: 'Chooses the company whose overtime types are listed. Add Overtime Type stays hidden until one is chosen.',
+      does: 'Filters the listed overtime types by company and pre-fills the company when adding a new type.',
     },
     {
       anchor: 'overtime.type.filters.create',
@@ -304,7 +304,7 @@ export default defineGuide({
   faqs: [
     {
       q: 'Why is there no Add button?',
-      a: 'No company is chosen yet, or you do not have the create permission. Choose a company first.',
+      a: 'Your account does not have the create permission for this tab. Ask an administrator to grant it if you need to add entries.',
     },
     {
       q: 'The attendance record shows overtime hours but there is no overtime record.',

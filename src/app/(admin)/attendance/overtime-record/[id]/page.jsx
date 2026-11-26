@@ -2,7 +2,8 @@
 
 import React, { useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CrudDetailsPage, AppButton, showToast, guideAnchor } from '@/core';
+import { useQueryClient } from '@tanstack/react-query';
+import { CrudDetailsPage, AppButton, showToast, applyServerErrors, guideAnchor } from '@/core';
 import { OVERTIME_RECORD_CONFIG } from '../config/module.config';
 import { overtimeRecordDetailConfig } from '../config/detail.config';
 import { overtimeRecordApi } from '../utils/overtimeRecordApi';
@@ -16,6 +17,7 @@ import OvertimeApprovalModal from '../modals/OvertimeApprovalModal';
 export default function OvertimeRecordDetailsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
 
   const [approvalModal, setApprovalModal] = useState({ open: false, type: 'APPROVED' });
   const [actionLoading, setActionLoading] = useState(false);
@@ -33,25 +35,38 @@ export default function OvertimeRecordDetailsPage() {
     setApprovalModal({ open: true, type });
   }, []);
 
-  const handleApprovalSubmit = useCallback(async (values, { recordId, reload }) => {
-    setActionLoading(true);
-    try {
-      await overtimeRecordApi.approveReject(recordId, values.status, values.remarks);
-      showToast(
-        `Overtime record ${values.status === 'APPROVED' ? 'approved' : 'rejected'} successfully.`,
-        'success'
-      );
-      setApprovalModal((prev) => ({ ...prev, open: false }));
-      await reload?.();
-    } catch (err) {
-      showToast(
-        err?.message || `Failed to ${String(values.status || '').toLowerCase()} overtime record.`,
-        'danger'
-      );
-    } finally {
-      setActionLoading(false);
-    }
-  }, []);
+  const handleApprovalSubmit = useCallback(
+    async (values, formArg, { recordId, reload }) => {
+      setActionLoading(true);
+      try {
+        await overtimeRecordApi.approveReject(recordId, values.status, values.remarks);
+        showToast(
+          `Overtime record ${values.status === 'APPROVED' ? 'approved' : 'rejected'} successfully.`,
+          'success'
+        );
+        setApprovalModal((prev) => ({ ...prev, open: false }));
+        queryClient.invalidateQueries({ queryKey: [OVERTIME_RECORD_CONFIG.featureName] });
+        await reload?.();
+      } catch (err) {
+        const mapped =
+          formArg && typeof formArg.setError === 'function'
+            ? applyServerErrors(err, formArg.setError)
+            : false;
+        if (!mapped) {
+          const msg =
+            err?.response?.data?.detail ||
+            err?.response?.data?.error ||
+            err?.detail ||
+            err?.message ||
+            `Failed to ${String(values.status || '').toLowerCase()} overtime record.`;
+          showToast(msg, 'danger');
+        }
+      } finally {
+        setActionLoading(false);
+      }
+    },
+    [queryClient]
+  );
 
   return (
     <CrudDetailsPage
@@ -92,7 +107,7 @@ export default function OvertimeRecordDetailsPage() {
           onHide={() => !actionLoading && setApprovalModal((prev) => ({ ...prev, open: false }))}
           approvalType={approvalModal.type}
           submitting={actionLoading}
-          onSubmit={(values) => handleApprovalSubmit(values, { recordId: id, reload })}
+          onSubmit={(values, form) => handleApprovalSubmit(values, form, { recordId: id, reload })}
         />
       )}
     />

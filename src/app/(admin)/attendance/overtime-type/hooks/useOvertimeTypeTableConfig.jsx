@@ -16,7 +16,7 @@ export function useOvertimeTypeTableConfig() {
         width: 220,
         whiteSpace: 'normal',
         render: (_, record) => (
-          <span className="text-dark fw-medium fs-14">{record.overtime_name || '—'}</span>
+          <span className="text-body fw-medium fs-14">{record.overtime_name || '—'}</span>
         ),
       },
       {
@@ -24,7 +24,7 @@ export function useOvertimeTypeTableConfig() {
         label: 'Company',
         width: 200,
         whiteSpace: 'normal',
-        render: (value) => <span className="fs-13 text-dark">{value || '—'}</span>,
+        render: (value) => <span className="fs-13 text-body">{value || '—'}</span>,
       },
       {
         key: 'calculation_type',
@@ -47,8 +47,8 @@ export function useOvertimeTypeTableConfig() {
         label: 'Rate Multiplier',
         width: 120,
         render: (value) => (
-          <span className="fs-13 fw-semibold text-dark font-monospace">
-            {value ? `${value}x` : '—'}
+          <span className="fs-13 fw-semibold text-body font-monospace">
+            {value != null && value !== '' ? `${value}x` : '—'}
           </span>
         ),
       },

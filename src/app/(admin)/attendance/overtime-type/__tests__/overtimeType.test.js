@@ -134,7 +134,37 @@ describe('Overtime Type Module Contracts (Archetype A Tab)', () => {
         },
         expectedPath: 'calculation_type',
       },
+      {
+        description: 'blank rate multiplier string',
+        payload: {
+          company: '1',
+          overtime_name: 'Regular OT',
+          calculation_type: 'HOURLY',
+          rate_multiplier: '',
+        },
+        expectedPath: 'rate_multiplier',
+      },
     ],
+  });
+
+  it('produces clean Zod v4 messages for blank rate_multiplier and invalid calculation_type', () => {
+    const blankRate = overtimeTypeSchema.safeParse({
+      company: '1',
+      overtime_name: 'Regular OT',
+      calculation_type: 'HOURLY',
+      rate_multiplier: '',
+    });
+    expect(blankRate.success).toBe(false);
+    expect(blankRate.error.issues[0].message).toBe('Rate multiplier is required');
+
+    const badCalc = overtimeTypeSchema.safeParse({
+      company: '1',
+      overtime_name: 'Regular OT',
+      calculation_type: 'WEEKLY',
+      rate_multiplier: 1.5,
+    });
+    expect(badCalc.success).toBe(false);
+    expect(badCalc.error.issues[0].message).toBe('Calculation type is required');
   });
 
   it('builds exact backend payload contract and exposes calculation choices', () => {
@@ -183,6 +213,12 @@ describe('Overtime Type Module Contracts (Archetype A Tab)', () => {
       'is_active',
       'description',
     ]);
+
+    const nameHtml = renderToStaticMarkup(
+      result.columns[0].render(null, { overtime_name: 'Holiday OT' })
+    );
+    expect(nameHtml).toContain('text-body');
+    expect(nameHtml).not.toContain('text-dark');
   });
 
   // 5. Component Exports Contract

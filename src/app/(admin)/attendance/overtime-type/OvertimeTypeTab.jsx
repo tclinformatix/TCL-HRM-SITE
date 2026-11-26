@@ -38,6 +38,8 @@ export function OvertimeTypeTab({ isTab = true }) {
       onRowClick={handleOpenView}
       CreateModal={CreateEditOvertimeTypeModal}
       EditModal={CreateEditOvertimeTypeModal}
+      createModalProps={{ preselectedCompany: crud.company }}
+      editModalProps={{ preselectedCompany: crud.company }}
     >
       <ViewOvertimeTypeModal
         show={viewModal.open}

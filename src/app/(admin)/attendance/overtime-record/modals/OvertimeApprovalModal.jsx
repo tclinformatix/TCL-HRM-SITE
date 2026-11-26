@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { CrudModal, RHFTextarea, zodResolver, guideAnchor } from '@/core';
 import { overtimeApprovalSchema } from '../config/form.config';
@@ -17,6 +17,8 @@ export default function OvertimeApprovalModal({
   submitting = false,
 }) {
   const isReject = approvalType === 'REJECTED';
+  const wasOpenRef = useRef(false);
+  const lastTypeRef = useRef(approvalType);
 
   const form = useForm({
     resolver: zodResolver(overtimeApprovalSchema),
@@ -29,11 +31,17 @@ export default function OvertimeApprovalModal({
   const { reset } = form;
 
   useEffect(() => {
-    if (show) {
+    if (!show) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (!wasOpenRef.current || lastTypeRef.current !== approvalType) {
       reset({
         status: approvalType,
         remarks: '',
       });
+      wasOpenRef.current = true;
+      lastTypeRef.current = approvalType;
     }
   }, [show, approvalType, reset]);
 

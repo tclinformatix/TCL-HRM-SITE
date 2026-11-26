@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -31,11 +31,14 @@ export default function CreateEditOvertimeTypeModal({
   onHide,
   onSubmit,
   record = null,
+  preselectedCompany = '',
   submitting = false,
   guideId = 'overtime.type.form',
 }) {
   const isEdit = Boolean(record);
   const searchParams = useSearchParams();
+  const wasOpenRef = useRef(false);
+  const lastRecordIdRef = useRef(null);
 
   const form = useForm({
     resolver: zodResolver(overtimeTypeSchema),
@@ -52,10 +55,25 @@ export default function CreateEditOvertimeTypeModal({
   const { reset } = form;
 
   useEffect(() => {
-    if (!show) return;
+    if (!show) {
+      wasOpenRef.current = false;
+      lastRecordIdRef.current = null;
+      return;
+    }
+
+    const recordKey = isEdit ? (record?.id ?? '__edit__') : '__create__';
+    if (wasOpenRef.current && lastRecordIdRef.current === recordKey) {
+      return;
+    }
+
+    const urlCompany = searchParams?.get('company_id') || searchParams?.get('company') || '';
+    const fallbackCompany = preselectedCompany || urlCompany || '';
+
     if (isEdit && record) {
+      const resolvedCompany =
+        record.company ?? record.company_id ?? record.company_details?.id ?? fallbackCompany;
       reset({
-        company: record.company != null ? String(record.company) : '',
+        company: resolvedCompany !== '' && resolvedCompany != null ? String(resolvedCompany) : '',
         overtime_name: record.overtime_name || '',
         calculation_type: record.calculation_type || 'HOURLY',
         rate_multiplier: record.rate_multiplier ?? 1.5,
@@ -63,9 +81,8 @@ export default function CreateEditOvertimeTypeModal({
         description: record.description || '',
       });
     } else {
-      const urlCompany = searchParams?.get('company_id') || searchParams?.get('company') || '';
       reset({
-        company: urlCompany,
+        company: fallbackCompany ? String(fallbackCompany) : '',
         overtime_name: '',
         calculation_type: 'HOURLY',
         rate_multiplier: 1.5,
@@ -73,7 +90,9 @@ export default function CreateEditOvertimeTypeModal({
         description: '',
       });
     }
-  }, [show, isEdit, record, searchParams, reset]);
+    wasOpenRef.current = true;
+    lastRecordIdRef.current = recordKey;
+  }, [show, isEdit, record, preselectedCompany, searchParams, reset]);
 
   const handleFormSubmit = (values) => {
     onSubmit?.(buildOvertimeTypePayload(values), form);

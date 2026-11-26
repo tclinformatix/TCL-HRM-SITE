@@ -7,9 +7,11 @@ import { StatusBadge, TableLink, formatCurrency, formatDate } from '@/core';
  */
 export function useOvertimeRecordTableConfig({
   basePath = '/attendance/overtime-record',
+  companyId = '',
 } = {}) {
-  const columns = useMemo(
-    () => [
+  const columns = useMemo(() => {
+    const querySuffix = companyId ? `?company_id=${encodeURIComponent(companyId)}` : '';
+    return [
       {
         key: 'employee_name',
         label: 'Employee Name & ID',
@@ -18,7 +20,10 @@ export function useOvertimeRecordTableConfig({
         whiteSpace: 'normal',
         render: (_, record) => (
           <div>
-            <TableLink href={`${basePath}/${record.id}`} className="text-dark fw-medium fs-14 d-block">
+            <TableLink
+              href={`${basePath}/${record.id}${querySuffix}`}
+              className="text-body fw-medium fs-14 d-block"
+            >
               {record.employee_name || '—'}
             </TableLink>
             {record.employee_id_display && (
@@ -35,7 +40,7 @@ export function useOvertimeRecordTableConfig({
         width: 180,
         whiteSpace: 'normal',
         render: (_, record) => (
-          <span className="text-dark fw-medium fs-13 d-block">
+          <span className="text-body fw-medium fs-13 d-block">
             {record.overtime_type_name || '—'}
           </span>
         ),
@@ -44,7 +49,7 @@ export function useOvertimeRecordTableConfig({
         key: 'pay_period_name',
         label: 'Pay Period',
         width: 150,
-        render: (value) => <span className="fs-13 text-dark">{value || '—'}</span>,
+        render: (value) => <span className="fs-13 text-body">{value || '—'}</span>,
       },
       {
         key: 'overtime_date',
@@ -59,8 +64,8 @@ export function useOvertimeRecordTableConfig({
         label: 'Hours Worked',
         width: 120,
         render: (value) => (
-          <span className="fs-13 text-dark font-monospace fw-semibold">
-            {value ? `${value} hrs` : '—'}
+          <span className="fs-13 text-body font-monospace fw-semibold">
+            {value != null && value !== '' ? `${value} hrs` : '—'}
           </span>
         ),
       },
@@ -80,9 +85,8 @@ export function useOvertimeRecordTableConfig({
         width: 130,
         render: (value) => <StatusBadge value={value} />,
       },
-    ],
-    [basePath]
-  );
+    ];
+  }, [basePath, companyId]);
 
   return { columns };
 }
