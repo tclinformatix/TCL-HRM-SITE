@@ -3,8 +3,7 @@
 import React, { useEffect } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { CrudModal, subAnchor } from '@/core';
+import { CrudModal, zodResolver, subAnchor } from '@/core';
 import {
   WEEKDAY_CHOICES,
   editEmployeeSpecificHolidaySchema,

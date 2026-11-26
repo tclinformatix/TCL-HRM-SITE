@@ -3,12 +3,12 @@
 import React, { useEffect } from 'react';
 import { Form, Alert, Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CrudModal,
   RHFDatePicker,
   RHFDropdown,
   IconifyIcon,
+  zodResolver,
   subAnchor,
 } from '@/core';
 import { todayDhaka } from '@/utils/dhakaDate';

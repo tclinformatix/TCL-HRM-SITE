@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CrudModal,
   RHFCompanyField,
@@ -11,6 +10,7 @@ import {
   RHFTextInput,
   RHFDatePicker,
   RHFTextarea,
+  zodResolver,
   subAnchor,
 } from '@/core';
 import { companyHolidayApi } from '../utils/companyHolidayApi';

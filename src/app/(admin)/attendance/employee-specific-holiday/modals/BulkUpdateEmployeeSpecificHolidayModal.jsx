@@ -3,13 +3,13 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import {
   CrudModal,
   RHFCompanyField,
   RHFDropdown,
   IconifyIcon,
+  zodResolver,
   subAnchor,
 } from '@/core';
 import { employeeSpecificHolidayApi } from '../utils/employeeSpecificHolidayApi';
