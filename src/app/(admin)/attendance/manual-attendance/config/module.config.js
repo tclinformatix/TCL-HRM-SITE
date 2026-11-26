@@ -30,6 +30,7 @@ export const MANUAL_ATTENDANCE_CONFIG = defineModuleConfig(
     hasDetailsPage: false,
     isNavigation: false,
     alwaysDrawer: true,
+    bulkUpload: true,
     headerActions: [MODEL_HISTORY],
     listActions: [EDIT, LIST_HISTORY],
     detailsActions: [DETAIL_HISTORY],

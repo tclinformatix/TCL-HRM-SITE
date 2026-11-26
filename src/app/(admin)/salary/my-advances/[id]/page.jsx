@@ -39,8 +39,11 @@ export default function MyAdvanceDetailsPage() {
   const router = useRouter();
   const advanceId = params?.id;
 
-  // 1. Unified RBAC Permissions Store
-  const { loading: permissionsLoading, can } = useFeaturePermissions(MY_ADVANCES_CONFIG);
+  // 1. Unified RBAC Permissions Store (Details scope)
+  const { loading: permissionsLoading, can } = useFeaturePermissions(
+    MY_ADVANCES_CONFIG,
+    MY_ADVANCES_CONFIG.detailsPermissions
+  );
 
   // 2. TanStack Query for Advance Request Details
   const {
@@ -180,7 +183,7 @@ export default function MyAdvanceDetailsPage() {
         status={details?.status}
         status_display={details?.status_display}
         fallbackUrl={LIST_URL}
-        actions={['edit', 'submit', 'delete']}
+        actions={MY_ADVANCES_CONFIG.detailsActions}
         record={details}
         can={can}
         handlers={{

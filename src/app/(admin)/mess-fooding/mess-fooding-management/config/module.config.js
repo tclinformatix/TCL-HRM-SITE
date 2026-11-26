@@ -20,17 +20,7 @@ export const MESS_FOODING_MANAGEMENT_CONFIG = defineModuleConfig(
     isNavigation: true,
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
-    listPermissions: [
-      'view',
-      'create',
-      'update',
-      'delete',
-      'audit-view',
-      'audit-view-model',
-      'submit',
-      'finalize',
-      'export',
-    ],
+    extraPermissions: ['submit', 'finalize'],
     detailsActions: [EDIT, SUBMIT, FINALIZE, EXPORT, DELETE, DETAIL_HISTORY],
     filterKeys: ['mess_fooding', 'pay_period', 'status'],
     search: {

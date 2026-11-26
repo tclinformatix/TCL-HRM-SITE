@@ -1,7 +1,16 @@
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
-import { LIST_ACTIONS } from '@/core';
+import { HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS } from '@/core';
 
+const { CREATE, EXPORT, MODEL_HISTORY } = HEADER_ACTIONS;
 const { VIEW, DELETE, HISTORY } = LIST_ACTIONS;
+const {
+  EDIT: DETAIL_EDIT,
+  SUBMIT,
+  APPROVE,
+  REJECT,
+  DELETE: DETAIL_DELETE,
+  HISTORY: DETAIL_HISTORY,
+} = DETAILS_ACTIONS;
 
 /**
  * Module Configuration: Salary Advance Management
@@ -12,6 +21,8 @@ export const SALARY_ADVANCE_MANAGEMENT_CONFIG = defineModuleConfig(
   {
     modelName: 'Salary Advance',
     apiBasePath: '/api/service_payroll/salary-advances',
+    hasDetailsPage: true,
+    headerActions: [CREATE, EXPORT, MODEL_HISTORY],
     listActions: [
       VIEW,
       {
@@ -20,6 +31,9 @@ export const SALARY_ADVANCE_MANAGEMENT_CONFIG = defineModuleConfig(
       },
       HISTORY,
     ],
+    extraPermissions: ['disburse'],
+    detailsActions: [DETAIL_EDIT, SUBMIT, APPROVE, REJECT, DETAIL_DELETE, DETAIL_HISTORY],
+    detailsExtraPermissions: ['disburse'],
     filterKeys: ['employee', 'status', 'pay_period', 'start_date', 'end_date'],
     search: {
       param: 'search',

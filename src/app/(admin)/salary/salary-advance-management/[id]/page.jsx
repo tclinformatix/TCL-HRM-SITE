@@ -69,9 +69,10 @@ export default function SalaryAdvanceDetailsPage() {
   const requestId = params?.id;
   const companyId = searchParams.get('company') || searchParams.get('company_id') || '';
 
-  // 1. RBAC Permissions via Unified Store
+  // 1. RBAC Permissions via Unified Store (Details scope)
   const { loading: permissionsLoading, can } = useFeaturePermissions(
-    SALARY_ADVANCE_MANAGEMENT_CONFIG
+    SALARY_ADVANCE_MANAGEMENT_CONFIG,
+    SALARY_ADVANCE_MANAGEMENT_CONFIG.detailsPermissions
   );
 
   // 2. Details Query via TanStack Query
@@ -306,7 +307,7 @@ export default function SalaryAdvanceDetailsPage() {
         status={details?.status}
         status_display={details?.status_display}
         fallbackUrl={fallbackUrl}
-        actions={['edit', 'submit', 'approve', 'reject', 'delete', 'history']}
+        actions={SALARY_ADVANCE_MANAGEMENT_CONFIG.detailsActions}
         record={details}
         can={can}
         actionLoading={actionLoading}

@@ -47,6 +47,7 @@ export const OVERTIME_RECORD_CONFIG = defineModuleConfig(
       LIST_HISTORY,
     ],
     detailsActions: [DETAIL_EDIT, DETAIL_DELETE, DETAIL_HISTORY],
+    detailsExtraPermissions: ['approve'],
     search: {
       param: 'search',
       placeholder: 'Search by employee name, id, overtime type, code...',

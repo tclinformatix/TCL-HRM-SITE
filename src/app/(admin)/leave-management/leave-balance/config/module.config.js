@@ -24,6 +24,7 @@ export const LEAVE_BALANCE_CONFIG = defineModuleConfig(
     filterKeys: ['year', 'leave_policy', 'employee'],
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
+    extraPermissions: ['update'],
     detailsActions: [EDIT, DETAIL_HISTORY],
     search: {
       param: 'search',

@@ -152,7 +152,7 @@ describe('Module Config RBAC Scoping (listPermissions & detailsPermissions)', ()
       expect(configWithSummary.listPermissions).toContain('export');
     });
 
-    it('only includes bulk-upload format permissions when the module explicitly specifies bulk upload', () => {
+    it('only includes bulk-upload format permissions when module.config.js explicitly opts in', () => {
       const withoutBulk = defineModuleConfig(FEATURE_KEYS.WORKSHIFTS, {
         headerActions: ['create', 'modelHistory'],
         listActions: ['view', 'delete', 'history'],
@@ -171,14 +171,160 @@ describe('Module Config RBAC Scoping (listPermissions & detailsPermissions)', ()
       expect(withBulkConfig.listPermissions).toContain('bulk-upload-csv');
       expect(withBulkConfig.listPermissions).toContain('bulk-upload-json');
 
-      const withRegistryBulk = defineModuleConfig(FEATURE_KEYS.MANUAL_ATTENDANCE, {
+      const withHeaderBulk = defineModuleConfig(FEATURE_KEYS.WORKSHIFTS, {
+        headerActions: ['create', 'bulk_upload'],
+      });
+
+      expect(withHeaderBulk.listPermissions).toContain('bulk-upload-excel');
+      expect(withHeaderBulk.listPermissions).toContain('bulk-upload-csv');
+      expect(withHeaderBulk.listPermissions).toContain('bulk-upload-json');
+      expect(withHeaderBulk.listPermissions).not.toContain('bulk_upload');
+
+      // Registry bulk-upload does NOT silently inject bulk-upload-* if module.config.js omitted bulkUpload
+      const withoutModuleBulkOptIn = defineModuleConfig(FEATURE_KEYS.MANUAL_ATTENDANCE, {
         headerActions: ['modelHistory'],
         listActions: ['edit', 'history'],
       });
 
-      expect(withRegistryBulk.listPermissions).toContain('bulk-upload-excel');
-      expect(withRegistryBulk.listPermissions).toContain('bulk-upload-csv');
-      expect(withRegistryBulk.listPermissions).toContain('bulk-upload-json');
+      expect(withoutModuleBulkOptIn.listPermissions).not.toContain('bulk-upload-excel');
+      expect(withoutModuleBulkOptIn.listPermissions).not.toContain('bulk-upload-csv');
+      expect(withoutModuleBulkOptIn.listPermissions).not.toContain('bulk-upload-json');
+    });
+
+    it('treats module.config.js as the single source of truth without silently stripping actions absent from FEATURES_REGISTRY', () => {
+      const customScoped = defineModuleConfig(FEATURE_KEYS.LOAN_MANAGEMENT, {
+        headerActions: ['create', 'modelHistory'],
+        listActions: ['view', 'history'],
+        extraPermissions: ['disburse', 'custom_list_action'],
+        detailsActions: [
+          { key: 'breakdown', permission: 'view' },
+          { key: 'edit', permission: 'update' },
+          { key: 'ui_only', permission: null },
+        ],
+        detailsExtraPermissions: ['disburse', 'export'],
+      });
+
+      expect(customScoped.listPermissions).toEqual([
+        'view',
+        'create',
+        'audit-view-model',
+        'audit-view',
+        'disburse',
+        'custom_list_action',
+      ]);
+
+      // Must read act.permission before act.key, skip permission: null, and preserve 'export' even if not in registry
+      expect(customScoped.detailsPermissions).toEqual([
+        'view',
+        'update',
+        'disburse',
+        'export',
+      ]);
+      expect(customScoped.detailsPermissions).not.toContain('breakdown');
+      expect(customScoped.detailsPermissions).not.toContain('ui_only');
+    });
+  });
+
+  describe('Real Module Configs Single-Source-of-Truth Verification', () => {
+    it('verifies fixed module configs expose exact required list and details permissions', async () => {
+      const [
+        { MANUAL_ATTENDANCE_CONFIG },
+        { OVERTIME_RECORD_CONFIG },
+        { BONUS_RECORD_CONFIG },
+        { LEAVE_BALANCE_CONFIG },
+        { LOAN_MANAGEMENT_CONFIG },
+        { SALARY_ADVANCE_MANAGEMENT_CONFIG },
+        { MY_LOANS_CONFIG },
+        { MY_ADVANCES_CONFIG },
+        { SALARY_STRUCTURE_CONFIG },
+        { MESS_FOODING_MANAGEMENT_CONFIG },
+        { COMPANY_GROUP_CONFIG },
+      ] = await Promise.all([
+        import('@/app/(admin)/attendance/manual-attendance/config/module.config'),
+        import('@/app/(admin)/attendance/overtime-record/config/module.config'),
+        import('@/app/(admin)/salary/bonus-records/config/module.config'),
+        import('@/app/(admin)/leave-management/leave-balance/config/module.config'),
+        import('@/app/(admin)/loan/loan-management/config/module.config'),
+        import('@/app/(admin)/salary/salary-advance-management/config/module.config'),
+        import('@/app/(admin)/loan/my-loans/config/module.config'),
+        import('@/app/(admin)/salary/my-advances/config/module.config'),
+        import('@/app/(admin)/salary/salary-structures/config/module.config'),
+        import('@/app/(admin)/mess-fooding/mess-fooding-management/config/module.config'),
+        import('@/app/(admin)/business-company/company-group/config/module.config'),
+      ]);
+
+      // Manual Attendance explicitly opts into bulk upload
+      expect(MANUAL_ATTENDANCE_CONFIG.listPermissions).toEqual(
+        expect.arrayContaining(['view', 'audit-view-model', 'update', 'audit-view', 'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'])
+      );
+
+      // Overtime Record details includes approve for Approve/Reject buttons
+      expect(OVERTIME_RECORD_CONFIG.detailsPermissions).toEqual(
+        expect.arrayContaining(['view', 'update', 'delete', 'audit-view', 'approve'])
+      );
+
+      // Bonus Records list includes bulk upload + bulk approve/reject
+      expect(BONUS_RECORD_CONFIG.listPermissions).toEqual(
+        expect.arrayContaining(['view', 'create', 'audit-view-model', 'audit-view', 'approve', 'reject', 'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'])
+      );
+
+      // Leave Balance list includes update for Bulk Carry Forward
+      expect(LEAVE_BALANCE_CONFIG.listPermissions).toContain('update');
+
+      // Loan Management includes disburse on list, and disburse + export on details
+      expect(LOAN_MANAGEMENT_CONFIG.listPermissions).toContain('disburse');
+      expect(LOAN_MANAGEMENT_CONFIG.detailsPermissions).toEqual(
+        expect.arrayContaining(['view', 'update', 'delete', 'audit-view', 'disburse', 'export'])
+      );
+
+      // Salary Advance Management has full list & details permissions
+      expect(SALARY_ADVANCE_MANAGEMENT_CONFIG.listPermissions).toEqual(
+        expect.arrayContaining(['view', 'create', 'export', 'audit-view-model', 'delete', 'audit-view', 'disburse'])
+      );
+      expect(SALARY_ADVANCE_MANAGEMENT_CONFIG.detailsPermissions).toEqual(
+        expect.arrayContaining(['view', 'update', 'submit', 'approve', 'reject', 'delete', 'audit-view', 'disburse'])
+      );
+
+      // My Loans & My Advances include submit on both list and details
+      expect(MY_LOANS_CONFIG.listPermissions).toEqual(
+        expect.arrayContaining(['view', 'create', 'update', 'delete', 'submit'])
+      );
+      expect(MY_LOANS_CONFIG.detailsPermissions).toEqual(
+        expect.arrayContaining(['view', 'update', 'submit', 'delete'])
+      );
+      expect(MY_ADVANCES_CONFIG.listPermissions).toEqual(
+        expect.arrayContaining(['view', 'create', 'update', 'delete', 'submit'])
+      );
+      expect(MY_ADVANCES_CONFIG.detailsPermissions).toEqual(
+        expect.arrayContaining(['view', 'update', 'submit', 'delete'])
+      );
+
+      // Salary Structures resolves custom action objects via permission (not UI keys)
+      expect(SALARY_STRUCTURE_CONFIG.detailsPermissions).toEqual([
+        'view',
+        'update',
+        'create',
+        'delete',
+        'audit-view',
+      ]);
+
+      // Mess Fooding Management list only checks list + bulk submit/finalize (not update/delete/export)
+      expect(MESS_FOODING_MANAGEMENT_CONFIG.listPermissions).toEqual([
+        'view',
+        'create',
+        'audit-view-model',
+        'audit-view',
+        'submit',
+        'finalize',
+      ]);
+
+      // Company Group explicitly declares detailsPermissions
+      expect(COMPANY_GROUP_CONFIG.detailsPermissions).toEqual([
+        'view',
+        'update',
+        'delete',
+        'audit-view',
+      ]);
     });
   });
 });

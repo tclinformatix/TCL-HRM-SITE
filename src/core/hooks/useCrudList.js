@@ -42,10 +42,16 @@ export function useCrudList(config, api, options = {}) {
   // 0. Declarative Feature Permissions (List Page)
   const listActions = config?.listPermissions || config?.actions;
   const scopedConfig = useMemo(
-    () => (config && listActions ? { ...config, actions: listActions } : config),
+    () =>
+      config && listActions
+        ? { ...config, scopedPermissions: listActions, actions: listActions }
+        : config,
     [config, listActions]
   );
-  const { loading: permissionsLoading, can: contextCan } = useFeaturePermissions(scopedConfig);
+  const { loading: permissionsLoading, can: contextCan } = useFeaturePermissions(
+    scopedConfig,
+    listActions
+  );
   const can = options.can || contextCan;
 
   // 1. Automatic Company Filter Context

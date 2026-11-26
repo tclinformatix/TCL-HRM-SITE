@@ -52,28 +52,33 @@ export function useCrudTab(config, api, options = {}) {
 
   // 2. Scoped RBAC Permissions for this Tab Sub-Module
   const featureKey = config?.featureName || config?.feature;
-  const featureConfig = useMemo(() => {
-    if (!featureKey) return null;
+  const tabActions = useMemo(() => {
+    if (!featureKey) return undefined;
     const registryEntry = FEATURES_REGISTRY[featureKey];
-    return {
-      featureName: featureKey,
-      actions: config?.listPermissions || registryEntry?.actions || config?.actions || [
+    return (
+      config?.listPermissions ||
+      config?.actions ||
+      registryEntry?.actions || [
         'view',
         'create',
         'update',
         'delete',
         'audit-view',
         'audit-view-model',
-        'bulk-upload-excel',
-        'bulk-upload-csv',
-        'bulk-upload-json',
-        'bulk-upload',
-        'export',
-      ],
-    };
+      ]
+    );
   }, [featureKey, config?.listPermissions, config?.actions]);
 
-  const { can: hookCan } = useFeaturePermissions(featureConfig);
+  const featureConfig = useMemo(() => {
+    if (!featureKey) return null;
+    return {
+      featureName: featureKey,
+      scopedPermissions: tabActions,
+      actions: tabActions,
+    };
+  }, [featureKey, tabActions]);
+
+  const { can: hookCan } = useFeaturePermissions(featureConfig, tabActions);
 
   const tabCan = useMemo(() => {
     if (options.can) return options.can;

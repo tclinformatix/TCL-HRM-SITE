@@ -55,8 +55,11 @@ export default function MyLoanDetailsPage() {
   // 1. Authenticated Employee Profile & Company ID
   const { companyId } = useCurrentEmployee();
 
-  // 2. Unified RBAC Permissions Store
-  const { loading: permissionsLoading, can } = useFeaturePermissions(MY_LOANS_CONFIG);
+  // 2. Unified RBAC Permissions Store (Details scope)
+  const { loading: permissionsLoading, can } = useFeaturePermissions(
+    MY_LOANS_CONFIG,
+    MY_LOANS_CONFIG.detailsPermissions
+  );
 
   // 2. Query Loan Details
   const {
@@ -210,7 +213,7 @@ export default function MyLoanDetailsPage() {
         }
         status={details?.status}
         fallbackUrl={MY_LOANS_CONFIG.basePath}
-        actions={['edit', 'submit', 'delete']}
+        actions={MY_LOANS_CONFIG.detailsActions}
         record={details}
         can={can}
         handlers={{

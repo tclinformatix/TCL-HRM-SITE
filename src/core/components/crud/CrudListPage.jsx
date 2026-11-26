@@ -80,12 +80,15 @@ export default function CrudListPage({
   const moduleQueryKey = config?.queryKey || config?.featureName;
   const listActions = config?.listPermissions || config?.actions;
   const scopedConfig = useMemo(
-    () => (config && listActions ? { ...config, actions: listActions } : config),
+    () =>
+      config && listActions
+        ? { ...config, scopedPermissions: listActions, actions: listActions }
+        : config,
     [config, listActions]
   );
   const { loading: permissionsLoading, can: contextCan } = useFeaturePermissions(
-    crud?.can ? null : scopedConfig
-
+    crud?.can ? null : scopedConfig,
+    crud?.can ? undefined : listActions
   );
   const can = crud?.can || contextCan;
 

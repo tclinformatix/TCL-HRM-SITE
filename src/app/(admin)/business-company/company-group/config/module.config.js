@@ -1,8 +1,9 @@
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
-import { HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
+import { HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS } from '@/core';
 
 const { CREATE, MODEL_HISTORY } = HEADER_ACTIONS;
 const { VIEW, HISTORY, DELETE } = LIST_ACTIONS;
+const { EDIT: DETAIL_EDIT, DELETE: DETAIL_DELETE, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
 
 /**
  * Module Configuration: Company Groups
@@ -18,6 +19,7 @@ export const COMPANY_GROUP_CONFIG = defineModuleConfig(
     hasDetailsPage: true,
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, HISTORY, DELETE],
+    detailsActions: [DETAIL_EDIT, DETAIL_DELETE, DETAIL_HISTORY],
     filterKeys: [],
     defaultCollapsedFilters: false,
     search: {

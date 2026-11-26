@@ -9,6 +9,7 @@ export const COLLECTION_RECORDS_TAB_CONFIG = defineTabConfig({
   recordLabel: 'employee_name',
   parentKey: 'mess_fooding_header_id',
 
+  bulkUpload: true,
   headerActions: [HEADER_ACTIONS.CREATE],
   listActions: [LIST_ACTIONS.EDIT, LIST_ACTIONS.DELETE, LIST_ACTIONS.HISTORY],
 

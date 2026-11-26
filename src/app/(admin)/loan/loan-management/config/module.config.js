@@ -24,6 +24,7 @@ export const LOAN_MANAGEMENT_CONFIG = defineModuleConfig(
       },
       LIST_HISTORY,
     ],
+    extraPermissions: ['disburse'],
     detailsActions: [
       EDIT,
       {
@@ -32,6 +33,7 @@ export const LOAN_MANAGEMENT_CONFIG = defineModuleConfig(
       },
       DETAIL_HISTORY,
     ],
+    detailsExtraPermissions: ['disburse', 'export'],
     filterKeys: ['employee', 'status', 'loan_type', 'pay_period', 'start_date', 'end_date'],
     search: {
       param: 'search',
