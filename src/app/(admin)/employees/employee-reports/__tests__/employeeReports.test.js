@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getFeature } from '@/config/featuresRegistry';
+import { isAllowedPath } from '@/app/api/pdf-preview/pdfPreviewUtils';
 import { EMPLOYEE_REPORTS_CONFIG } from '../config/module.config';
 import { employeeReportApi, REPORTS_BASE_PATH } from '../utils/employeeReportApi';
 import EmployeeReportsPage from '../page.jsx';
@@ -25,7 +26,7 @@ describe('Employee Reports Module Contracts (Archetype C: Report Hub)', () => {
       expect(EMPLOYEE_REPORTS_CONFIG.title).toBe('Employee Reports');
       expect(EMPLOYEE_REPORTS_CONFIG.subName).toBe('Employees');
       expect(EMPLOYEE_REPORTS_CONFIG.companyNameKey).toBe('name');
-      expect(EMPLOYEE_REPORTS_CONFIG.apiBasePath).toBe('/api/employees/reports');
+      expect(EMPLOYEE_REPORTS_CONFIG.apiBasePath).toBe('/api/employee/reports');
       expect(EMPLOYEE_REPORTS_CONFIG.guideId).toBe('employee-reports');
       expect(EMPLOYEE_REPORTS_CONFIG.catalogueBlurb).toContain(
         'Pick a report to set its filters'
@@ -34,10 +35,14 @@ describe('Employee Reports Module Contracts (Archetype C: Report Hub)', () => {
   });
 
   describe('Report API Client Contract', () => {
-    it('targets the correct service endpoints', () => {
-      expect(REPORTS_BASE_PATH).toBe('/api/employees/reports');
-      expect(employeeReportApi.basePath).toBe('/api/employees/reports');
+    it('targets the real HRM employee endpoint and passes pdf-preview proxy allowlist', () => {
+      expect(REPORTS_BASE_PATH).toBe('/api/employee/reports');
+      expect(employeeReportApi.basePath).toBe('/api/employee/reports');
       expect(employeeReportApi.baseUrl).toBeDefined();
+
+      const pdfPath = employeeReportApi.reportPdfPath('headcount-register');
+      expect(pdfPath).toBe('/api/employee/reports/headcount-register/pdf/');
+      expect(isAllowedPath(pdfPath)).toBe(true);
     });
 
     it('exposes all required section-spec report engine methods', () => {
@@ -47,9 +52,6 @@ describe('Employee Reports Module Contracts (Archetype C: Report Hub)', () => {
       expect(typeof employeeReportApi.getPreview).toBe('function');
       expect(typeof employeeReportApi.downloadExcel).toBe('function');
       expect(typeof employeeReportApi.reportPdfPath).toBe('function');
-      expect(employeeReportApi.reportPdfPath('headcount-register')).toBe(
-        '/api/employees/reports/headcount-register/pdf/'
-      );
     });
   });
 

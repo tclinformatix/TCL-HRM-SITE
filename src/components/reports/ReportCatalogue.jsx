@@ -54,10 +54,10 @@ const ReportCatalogue = ({ groups = [], onSelect }) => (
       <div key={group.key}>
         <div className="d-flex align-items-center gap-2 mb-1">
           <IconifyIcon icon={group.icon} className="fs-20 text-primary" />
-          <h5 className="mb-0 fw-bold text-dark" style={{ fontFamily: 'Outfit, sans-serif' }}>
+          <h5 className="mb-0 fw-bold text-body" style={{ fontFamily: 'Outfit, sans-serif' }}>
             {group.label}
           </h5>
-          <span className="badge bg-light text-dark border">{group.reports.length}</span>
+          <span className="badge bg-body-tertiary text-body border">{group.reports.length}</span>
         </div>
         <p className="text-muted fs-13 mb-2">{group.description}</p>
         <Row className="g-2">
@@ -73,7 +73,7 @@ const ReportCatalogue = ({ groups = [], onSelect }) => (
                     <IconifyIcon icon={getReportIcon(report)} className="fs-22 text-primary" />
                   </div>
                   <div>
-                    <div className="fw-bold text-dark">{report.title}</div>
+                    <div className="fw-bold text-body">{report.title}</div>
                     {report.subtitle && <div className="text-muted fs-12">{report.subtitle}</div>}
                     <div className="text-muted fs-13 mt-1">{report.description}</div>
                   </div>

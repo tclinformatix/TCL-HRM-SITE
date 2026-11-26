@@ -1,5 +1,5 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { authenticatedFetch } from '@/utils/secureTokenManager'
 
 /**
  * createReportApi — the report hub's single import surface, generalised over
@@ -9,11 +9,6 @@ import { secureTokenManager } from '@/utils/secureTokenManager'
  * `inventory_management/reports/base` and `requisition_management/reports/base`.
  */
 
-const authHeaders = () => ({
-  Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-  'Content-Type': 'application/json',
-})
-
 const handle = async (response) => {
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
@@ -22,6 +17,19 @@ const handle = async (response) => {
     throw error
   }
   return response.json()
+}
+
+const parseDownloadFilename = (disposition, fallback) => {
+  const encoded = String(disposition || '').match(/filename\*\s*=\s*UTF-8''([^;]+)/i)
+  if (encoded?.[1]) {
+    try {
+      return decodeURIComponent(encoded[1].trim().replace(/^['"]|['"]$/g, ''))
+    } catch {
+      return encoded[1].trim().replace(/^['"]|['"]$/g, '')
+    }
+  }
+  const plain = String(disposition || '').match(/filename\s*=\s*(?:"([^"]+)"|([^;]+))/i)
+  return (plain?.[1] || plain?.[2] || fallback).trim()
 }
 
 export const buildReportQuery = (companyId, filters = {}) => {
@@ -51,9 +59,7 @@ export const createReportApi = (basePath, { baseUrl = ERP_BASE_URL } = {}) => ({
 
   // ── hub metadata ─────────────────────────────────────────────────────────
   getCatalogue: async () => {
-    const response = await fetch(`${baseUrl}${basePath}/catalogue/list/`, {
-      headers: authHeaders(),
-    })
+    const response = await authenticatedFetch(`${baseUrl}${basePath}/catalogue/list/`)
     return handle(response)
   },
 
@@ -64,16 +70,17 @@ export const createReportApi = (basePath, { baseUrl = ERP_BASE_URL } = {}) => ({
     Object.entries(params).forEach(([key, value]) => {
       if (value) query.append(key, value)
     })
-    const response = await fetch(`${baseUrl}${basePath}/catalogue/utils/?${query.toString()}`, {
-      headers: authHeaders(),
-    })
+    const qs = query.toString()
+    const response = await authenticatedFetch(
+      `${baseUrl}${basePath}/catalogue/utils/${qs ? `?${qs}` : ''}`,
+    )
     return handle(response)
   },
 
   /** ``catalogue/utils/`` always includes the user's companies, company_id or not. */
   getCompanies: async () => {
     const data = await handle(
-      await fetch(`${baseUrl}${basePath}/catalogue/utils/`, { headers: authHeaders() }),
+      await authenticatedFetch(`${baseUrl}${basePath}/catalogue/utils/`),
     )
     return data?.companies || []
   },
@@ -86,34 +93,40 @@ export const createReportApi = (basePath, { baseUrl = ERP_BASE_URL } = {}) => ({
     })
     if (search) query.set('search', search)
     query.set('page', String(page || 1))
-    const response = await fetch(`${baseUrl}${basePath}/lookups/${path}/?${query.toString()}`, {
-      headers: authHeaders(),
-    })
+    const response = await authenticatedFetch(
+      `${baseUrl}${basePath}/lookups/${path}/?${query.toString()}`,
+    )
     return handle(response)
   },
 
   // ── one report ───────────────────────────────────────────────────────────
   /** `page` is omitted entirely when not given, so the response stays the full, unpaginated payload. */
   getPreview: async (slug, companyId, filters, page, pageSize) => {
-    const query = buildReportQuery(companyId, filters)
-    const pageQuery = page ? `&page=${page}&page_size=${pageSize || 25}` : ''
-    const response = await fetch(`${baseUrl}${basePath}/${slug}/preview/?${query}${pageQuery}`, {
-      headers: authHeaders(),
-    })
+    const params = new URLSearchParams(buildReportQuery(companyId, filters))
+    if (page) {
+      params.set('page', String(page))
+      params.set('page_size', String(pageSize || 25))
+    }
+    const qs = params.toString()
+    const response = await authenticatedFetch(
+      `${baseUrl}${basePath}/${slug}/preview/${qs ? `?${qs}` : ''}`,
+    )
     return handle(response)
   },
 
   downloadExcel: async (slug, companyId, filters) => {
     const query = buildReportQuery(companyId, filters)
-    const response = await fetch(`${baseUrl}${basePath}/${slug}/excel/?${query}`, {
-      headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` },
-    })
+    const response = await authenticatedFetch(
+      `${baseUrl}${basePath}/${slug}/excel/${query ? `?${query}` : ''}`,
+    )
     if (!response.ok) {
       const body = await response.json().catch(() => ({}))
-      throw new Error(body.error || 'Failed to export Excel.')
+      throw new Error(body.error || body.detail || 'Failed to export Excel.')
     }
-    const disposition = response.headers.get('content-disposition') || ''
-    const match = disposition.match(/filename\s*=\s*"?([^";]+)"?/i)
-    return { blob: await response.blob(), filename: (match?.[1] || `${slug}.xlsx`).trim() }
+    const filename = parseDownloadFilename(
+      response.headers.get('content-disposition'),
+      `${slug}.xlsx`,
+    )
+    return { blob: await response.blob(), filename }
   },
 })

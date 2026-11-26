@@ -28,10 +28,6 @@ const PAGE_SIZE = 25
 // interleave banner and subtotal markers with plain row dicts. A report that
 // never emits one renders exactly as before — every helper below degrades to
 // a no-op for a marker-free rows array.
-const GROUP_BG = ['#4E79A7', '#CFE2F3', '#F1F3F5']
-const GRAND_TOTAL_BG = '#B7C9E8'
-const SUBTOTAL_BG = '#D9E2F3'
-
 const isGroupRow = (row) => Boolean(row) && row.__kind__ === '__group__'
 const isSubtotalRow = (row) => Boolean(row) && row.__kind__ === '__subtotal__'
 const isMarkerRow = (row) => isGroupRow(row) || isSubtotalRow(row)
@@ -102,7 +98,11 @@ const formatCell = (value, fmt) => {
   }
   if (fmt === 'percent') return `${formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
   if (fmt === 'date') {
-    const parsed = new Date(value)
+    const str = String(value).trim()
+    const match = str.match(/^(\d{4})-(\d{2})-(\d{2})/)
+    const parsed = match
+      ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+      : new Date(str)
     return Number.isNaN(parsed.getTime()) ? String(value)
       : parsed.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
   }
@@ -355,11 +355,11 @@ const SectionTable = ({
             )}
           </span>
           <div className="d-flex gap-1">
-            <AppButton variant="light" size="sm" disabled={current === 1} onClick={() => setPage(current - 1)}>
+            <AppButton variant="outline-secondary" size="sm" disabled={current === 1} onClick={() => setPage(current - 1)}>
               <IconifyIcon icon="solar:alt-arrow-left-broken" />
             </AppButton>
             <span className="px-2 align-self-center fs-13">{current} / {pageCount}</span>
-            <AppButton variant="light" size="sm" disabled={current === pageCount} onClick={() => setPage(current + 1)}>
+            <AppButton variant="outline-secondary" size="sm" disabled={current === pageCount} onClick={() => setPage(current + 1)}>
               <IconifyIcon icon="solar:alt-arrow-right-broken" />
             </AppButton>
           </div>
@@ -414,7 +414,7 @@ const ReportPreview = ({ preview, onPageChange }) => {
           return (
             <Card key={sectionKey(section, index)} className="border shadow-none">
               <CardBody className="p-3">
-                <div className="fw-bold text-dark mb-2">{section.header}</div>
+                <div className="fw-bold text-body mb-2">{section.header}</div>
                 <Row className="g-2">
                   {entries.map(([key, value]) => (
                     <Col key={key} xs={12} md={6} lg={4}>
@@ -422,7 +422,7 @@ const ReportPreview = ({ preview, onPageChange }) => {
                         <span className="text-muted text-capitalize" style={{ minWidth: 130 }}>
                           {key.replace(/_/g, ' ')}
                         </span>
-                        <span className="fw-semibold text-dark">{value ?? '—'}</span>
+                        <span className="fw-semibold text-body">{value ?? '—'}</span>
                       </div>
                     </Col>
                   ))}
@@ -447,7 +447,7 @@ const ReportPreview = ({ preview, onPageChange }) => {
           return (
             <Card key={sectionKey(section, index)} className="border shadow-none">
               <CardBody className="p-3">
-                <div className="fw-bold text-dark mb-2">{section.header}</div>
+                <div className="fw-bold text-body mb-2">{section.header}</div>
                 {/* Top-aligned, not centred: a breakdown table runs far taller
                     than its chart, and centring left the chart floating in the
                     middle of a column of whitespace. */}
@@ -473,7 +473,7 @@ const ReportPreview = ({ preview, onPageChange }) => {
           return (
             <Card key={sectionKey(section, index)} className="border shadow-none">
               <CardBody className="p-0">
-                <div className="fw-bold text-dark p-3 pb-2">{section.header}</div>
+                <div className="fw-bold text-body p-3 pb-2">{section.header}</div>
                 <SectionTable
                   section={section}
                   serial={section.serial !== false}
@@ -492,10 +492,10 @@ const ReportPreview = ({ preview, onPageChange }) => {
 
         if (section.kind === 'note') {
           return (
-            <div key={sectionKey(section, index)} className="alert alert-light border d-flex gap-2 mb-0">
+            <div key={sectionKey(section, index)} className="bg-body-tertiary border rounded-3 p-3 d-flex gap-2 mb-0">
               <IconifyIcon icon="solar:info-circle-broken" className="fs-18 text-primary flex-shrink-0 mt-1" />
               <div>
-                {section.header && <div className="fw-semibold text-dark">{section.header}</div>}
+                {section.header && <div className="fw-semibold text-body">{section.header}</div>}
                 <div className="text-muted fs-13">{section.text}</div>
               </div>
             </div>

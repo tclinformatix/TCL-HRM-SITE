@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -77,12 +77,18 @@ const ReportHub = ({
   const router = useRouter()
   const pathname = usePathname()
   const patchUrl = useUrlFilter()
-  const { can, loading: permissionsLoading } = useModulePermissions(featureName, ['view', exportAction])
+  const permissionActions = useMemo(
+    () => (exportAction && exportAction !== 'view' ? ['view', exportAction] : ['view']),
+    [exportAction],
+  )
+  const { can, loading: permissionsLoading } = useModulePermissions(featureName, permissionActions)
 
   const [apiError, setApiError] = useState(null)
   const [initLoading, setInitLoading] = useState(true)
   const [companies, setCompanies] = useState([])
-  const [company, setCompany] = useState(searchParams.get('company') || '')
+  const [company, setCompany] = useState(
+    searchParams.get('company') || searchParams.get('company_id') || '',
+  )
   const [groups, setGroups] = useState([])
   const [filterOptions, setFilterOptions] = useState({})
 
@@ -91,19 +97,22 @@ const ReportHub = ({
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState('')
   const [detailPage, setDetailPage] = useState(1)
+  const previewRequestRef = useRef(0)
 
   // ── bootstrap: catalogue + companies ──────────────────────────────────────
   useEffect(() => {
+    let cancelled = false
     ;(async () => {
       try {
         const [catalogue, companyList] = await Promise.all([
           reportApi.getCatalogue(),
           reportApi.getCompanies(),
         ])
+        if (cancelled) return
         setGroups(catalogue?.groups || [])
         setCompanies(companyList)
 
-        const urlCompany = searchParams.get('company')
+        const urlCompany = searchParams.get('company') || searchParams.get('company_id')
         let target = urlCompany
         if (!target || !companyList.some((entry) => String(entry.id) === String(target))) {
           target = companyList[0]?.id != null ? String(companyList[0].id) : ''
@@ -113,12 +122,14 @@ const ReportHub = ({
           if (!urlCompany) patchUrl({ company: target })
         }
       } catch (err) {
+        if (cancelled) return
         if (err.status === 404 || err.status === 500) setApiError(err)
         else showToast(err.message || 'Failed to load the report catalogue.', 'danger')
       } finally {
-        setInitLoading(false)
+        if (!cancelled) setInitLoading(false)
       }
     })()
+    return () => { cancelled = true }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── filter option sources follow the selected company ─────────────────────
@@ -126,15 +137,18 @@ const ReportHub = ({
 
   useEffect(() => {
     if (!company) return
+    let cancelled = false
     ;(async () => {
       try {
         const params = {}
         dependentFilterKeys.forEach((key) => { params[key] = filterValues[key] })
-        setFilterOptions(await reportApi.getFilterOptions(company, params))
+        const opts = await reportApi.getFilterOptions(company, params)
+        if (!cancelled) setFilterOptions(opts)
       } catch (err) {
-        showToast(err.message || 'Failed to load report filter options.', 'danger')
+        if (!cancelled) showToast(err.message || 'Failed to load report filter options.', 'danger')
       }
     })()
+    return () => { cancelled = true }
   }, [company, dependentSignature]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const companyOptions = useOpt(companies, 'id', companyNameKey)
@@ -164,8 +178,14 @@ const ReportHub = ({
   }, [reportSlug, allGroups])
 
   const handleCompanyChange = (id) => {
+    previewRequestRef.current += 1
     setCompany(id)
     patchUrl({ company: id })
+    if (activeReport) {
+      setFilterValues(defaultFilterValues(activeReport))
+      setPreview(null)
+      setPreviewError('')
+    }
     setDetailPage(1)
   }
 
@@ -212,21 +232,36 @@ const ReportHub = ({
 
   // ── preview load ──────────────────────────────────────────────────────────
   const loadPreview = useCallback(async () => {
-    if (!activeReport || activeReport.interactive || !company || missingRequired) return
+    if (!activeReport || activeReport.interactive || !company || missingRequired) {
+      previewRequestRef.current += 1
+      setPreviewLoading(false)
+      return
+    }
+    const requestId = ++previewRequestRef.current
     setPreviewLoading(true)
     setPreviewError('')
     try {
-      setPreview(await reportApi.getPreview(
-        activeReport.slug, company, filterValues, detailPage, 25))
+      const data = await reportApi.getPreview(
+        activeReport.slug, company, filterValues, detailPage, 25)
+      if (previewRequestRef.current === requestId) {
+        setPreview(data)
+      }
     } catch (err) {
-      setPreview(null)
-      setPreviewError(err.message || 'Failed to load the report.')
+      if (previewRequestRef.current === requestId) {
+        setPreview(null)
+        setPreviewError(err.message || 'Failed to load the report.')
+      }
     } finally {
-      setPreviewLoading(false)
+      if (previewRequestRef.current === requestId) {
+        setPreviewLoading(false)
+      }
     }
   }, [activeReport, company, filterValues, detailPage, missingRequired]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { loadPreview() }, [loadPreview])
+  useEffect(() => {
+    loadPreview()
+    return () => { previewRequestRef.current += 1 }
+  }, [loadPreview])
 
   const requiredPrompt = (activeReport?.filters || [])
     .filter((filter) => filter.required && !filterValues[filter.key])
@@ -249,7 +284,7 @@ const ReportHub = ({
             {!activeReport ? (
               <>
                 <div className="mb-3">
-                  <h4 className="fw-bold text-dark mb-1" style={{ fontFamily: 'Outfit, sans-serif' }}>
+                  <h4 className="fw-bold text-body mb-1" style={{ fontFamily: 'Outfit, sans-serif' }}>
                     Report Catalogue
                   </h4>
                   <p className="text-muted mb-0 fs-13">{catalogueBlurb}</p>

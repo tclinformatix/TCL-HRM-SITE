@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
@@ -40,6 +40,10 @@ const ReportFilterPanel = ({
   // chip label can't be looked up from one — remember the label picked for
   // each, same idiom as MaterialIssueFilters' `pickedLabels`.
   const [pickedLabels, setPickedLabels] = useState({})
+
+  useEffect(() => {
+    setPickedLabels({})
+  }, [report?.slug, companyId])
 
   const applied = filters
     .filter((filter) => values[filter.key] !== undefined && values[filter.key] !== '' && values[filter.key] !== false)
