@@ -137,6 +137,8 @@ export default function CrudListPage({
     can?.['bulk-upload-csv'] ||
     can?.['bulk-upload-json'] ||
     can?.bulkUpload ||
+    can?.bulk_upload ||
+    can?.['bulk-upload'] ||
     crud?.canBulkUpload
   );
 

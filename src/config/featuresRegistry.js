@@ -750,8 +750,8 @@ const WORKFLOW_ACTIONS = new Set([
 ]);
 
 const BULK_FORMAT_ACTIONS = ['bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'];
-const BULK_ALIAS_TOKENS = new Set(['bulk-upload', 'bulk_upload']);
-const BULK_OPT_IN_TOKENS = new Set([...BULK_ALIAS_TOKENS, ...BULK_FORMAT_ACTIONS]);
+const BULK_UI_ALIAS_TOKENS = new Set(['bulk_upload']);
+const BULK_ALL_TOKENS = new Set(['bulk-upload', 'bulk_upload', ...BULK_FORMAT_ACTIONS]);
 
 function extractPermissionFromAction(act) {
   if (!act) return null;
@@ -766,6 +766,26 @@ function extractPermissionFromAction(act) {
   return null;
 }
 
+function resolveBulkUploadPermissions(bulkUploadOpt) {
+  if (!bulkUploadOpt) return [];
+  if (typeof bulkUploadOpt === 'string') {
+    return BULK_UI_ALIAS_TOKENS.has(bulkUploadOpt) ? BULK_FORMAT_ACTIONS : [bulkUploadOpt];
+  }
+  if (Array.isArray(bulkUploadOpt)) {
+    return bulkUploadOpt.filter(Boolean);
+  }
+  if (typeof bulkUploadOpt === 'object') {
+    if (Array.isArray(bulkUploadOpt.permissions)) {
+      return bulkUploadOpt.permissions.filter(Boolean);
+    }
+    if (typeof bulkUploadOpt.permission === 'string' && bulkUploadOpt.permission) {
+      return [bulkUploadOpt.permission];
+    }
+    return BULK_FORMAT_ACTIONS;
+  }
+  return BULK_FORMAT_ACTIONS;
+}
+
 function deriveListPermissions(overrides, rawActions) {
   if (Array.isArray(overrides.listPermissions)) {
     return Array.from(new Set(['view', ...overrides.listPermissions]));
@@ -778,16 +798,13 @@ function deriveListPermissions(overrides, rawActions) {
     Boolean(overrides.bulkUpload);
 
   const permissions = new Set(['view']);
-  let requestedBulkUpload = false;
+  let expandUiBulkAlias = false;
 
   const addAction = (act) => {
     const permission = extractPermissionFromAction(act);
     if (!permission) return;
-    if (BULK_OPT_IN_TOKENS.has(permission)) {
-      requestedBulkUpload = true;
-      if (!BULK_ALIAS_TOKENS.has(permission)) {
-        permissions.add(permission);
-      }
+    if (BULK_UI_ALIAS_TOKENS.has(permission)) {
+      expandUiBulkAlias = true;
       return;
     }
     permissions.add(permission);
@@ -797,20 +814,20 @@ function deriveListPermissions(overrides, rawActions) {
   if (Array.isArray(overrides.listActions)) overrides.listActions.forEach(addAction);
   if (Array.isArray(overrides.extraPermissions)) overrides.extraPermissions.forEach(addAction);
 
-  // Only derive bulk upload format permissions (Excel, CSV, JSON) when module.config.js explicitly opts in
-  const needsBulkUpload =
-    overrides.bulkUpload !== false &&
-    (Boolean(overrides.bulkUpload) || requestedBulkUpload);
-
-  if (needsBulkUpload) {
-    BULK_FORMAT_ACTIONS.forEach((act) => permissions.add(act));
+  // Only derive bulk upload permissions when module.config.js explicitly opts in
+  if (overrides.bulkUpload !== false) {
+    if (overrides.bulkUpload) {
+      resolveBulkUploadPermissions(overrides.bulkUpload).forEach((act) => permissions.add(act));
+    } else if (expandUiBulkAlias) {
+      BULK_FORMAT_ACTIONS.forEach((act) => permissions.add(act));
+    }
   }
 
   // Fallback for minimal/legacy configs that omit headerActions, listActions, extraPermissions, and bulkUpload
   if (!hasExplicitListConfig) {
     if (Array.isArray(rawActions)) {
       rawActions
-        .filter((a) => !WORKFLOW_ACTIONS.has(a) && !BULK_OPT_IN_TOKENS.has(a))
+        .filter((a) => !WORKFLOW_ACTIONS.has(a) && !BULK_ALL_TOKENS.has(a))
         .forEach((a) => permissions.add(a));
     } else {
       ['create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export'].forEach((p) => permissions.add(p));

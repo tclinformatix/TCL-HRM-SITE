@@ -49,7 +49,7 @@ describe('Manual Attendance Module Contracts (Archetype A)', () => {
     expect(MANUAL_ATTENDANCE_CONFIG.guideId).toBe('manual-attendance');
     expect(MANUAL_ATTENDANCE_CONFIG.hasDetailsPage).toBe(false);
     expect(MANUAL_ATTENDANCE_CONFIG.alwaysDrawer).toBe(true);
-    expect(MANUAL_ATTENDANCE_CONFIG.bulkUpload).toBe(true);
+    expect(MANUAL_ATTENDANCE_CONFIG.bulkUpload).toBe('bulk-upload');
     expect(MANUAL_ATTENDANCE_CONFIG.listPermissions).toEqual(
       expect.arrayContaining([
         'view',
@@ -57,11 +57,10 @@ describe('Manual Attendance Module Contracts (Archetype A)', () => {
         'update',
         'audit-view',
         'audit-view-model',
-        'bulk-upload-excel',
-        'bulk-upload-csv',
-        'bulk-upload-json',
+        'bulk-upload',
       ])
     );
+    expect(MANUAL_ATTENDANCE_CONFIG.listPermissions).not.toContain('bulk-upload-excel');
   });
 
   // 2. Validate Standard CRUD API Contract (update uses body-keyed PATCH /update/, tested below)

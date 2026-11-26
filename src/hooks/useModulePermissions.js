@@ -3,7 +3,6 @@
 import { useMemo } from 'react'
 import { useBulkPagePermissions } from './usePermissions'
 
-const BULK_FORMAT_ACTIONS = ['bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json']
 const DEFAULT_ACTIONS = [
   'view',
   'create',
@@ -11,13 +10,13 @@ const DEFAULT_ACTIONS = [
   'delete',
   'audit-view',
   'audit-view-model',
-  ...BULK_FORMAT_ACTIONS,
 ]
 
 /**
  * Custom hook to manage permissions for a given module and return standard camelCase boolean flags.
- * Format-level bulk upload permissions (Excel, CSV, JSON) are always automatically queried
- * and normalized so any module or tab can auto-render bulk upload without manual declarations.
+ * Strictly queries ONLY the actions requested (from module.config.js or explicit caller array).
+ * If an umbrella `'bulk-upload'` action is granted, unlocks format-level bulk upload flags
+ * (Excel, CSV, JSON) for the shared BulkUploadModal / BulkActionsDropdown components.
  *
  * @param {string} featureName - The feature name checked in permissions (e.g. 'item-category')
  * @param {Array<string>} [actions] - Permission actions to check
@@ -25,9 +24,7 @@ const DEFAULT_ACTIONS = [
 export function useModulePermissions(featureName, actions = DEFAULT_ACTIONS) {
   const mergedActions = useMemo(() => {
     const list = Array.isArray(actions) && actions.length > 0 ? actions : DEFAULT_ACTIONS
-    const set = new Set(list)
-    BULK_FORMAT_ACTIONS.forEach((act) => set.add(act))
-    return Array.from(set)
+    return Array.from(new Set(list))
   }, [actions])
 
   const actionsStr = JSON.stringify(mergedActions)
@@ -54,13 +51,28 @@ export function useModulePermissions(featureName, actions = DEFAULT_ACTIONS) {
       permissions[snakeKey] = allowed
     })
 
+    // If the backend grants umbrella `bulk-upload`, unlock all format flags for BulkUploadModal
+    const hasUmbrellaBulk = Boolean(
+      permissions['bulk-upload'] || permissions.bulkUpload || permissions.bulk_upload
+    )
+    if (hasUmbrellaBulk) {
+      permissions.bulkUploadExcel = true
+      permissions.bulkUploadCsv = true
+      permissions.bulkUploadJson = true
+      permissions.bulk_upload_excel = true
+      permissions.bulk_upload_csv = true
+      permissions.bulk_upload_json = true
+      permissions['bulk-upload-excel'] = true
+      permissions['bulk-upload-csv'] = true
+      permissions['bulk-upload-json'] = true
+    }
+
     // Compute unified umbrella bulk upload permission flag
     const hasBulk = Boolean(
+      hasUmbrellaBulk ||
       permissions.bulkUploadExcel ||
       permissions.bulkUploadCsv ||
-      permissions.bulkUploadJson ||
-      permissions['bulk-upload'] ||
-      permissions.bulkUpload
+      permissions.bulkUploadJson
     )
     permissions.bulkUpload = hasBulk
     permissions.bulk_upload = hasBulk

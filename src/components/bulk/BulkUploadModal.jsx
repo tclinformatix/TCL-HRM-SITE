@@ -90,11 +90,17 @@ const BulkUploadModal = ({
     const entry = activeSpec?.formats?.find((item) => item.value === fmtKey)
     if (entry) return entry
 
-    // Fallback: check UI permissions object (supporting camelCase, snake_case, and kebab-case)
+    // Fallback: check UI permissions object (supporting camelCase, snake_case, kebab-case, and umbrella bulk-upload)
     const camelKey = fmtKey === 'xlsx' ? 'bulkUploadExcel' : fmtKey === 'csv' ? 'bulkUploadCsv' : 'bulkUploadJson';
     const snakeKey = fmtKey === 'xlsx' ? 'bulk_upload_excel' : fmtKey === 'csv' ? 'bulk_upload_csv' : 'bulk_upload_json';
     const kebabKey = fmtKey === 'xlsx' ? 'bulk-upload-excel' : fmtKey === 'csv' ? 'bulk-upload-csv' : 'bulk-upload-json';
-    const permVal = can?.[camelKey] ?? can?.[snakeKey] ?? can?.[kebabKey];
+    const permVal =
+      can?.[camelKey] ??
+      can?.[snakeKey] ??
+      can?.[kebabKey] ??
+      can?.bulkUpload ??
+      can?.['bulk-upload'] ??
+      can?.bulk_upload;
     if (permVal !== undefined) {
       return {
         allowed: Boolean(permVal),

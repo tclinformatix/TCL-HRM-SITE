@@ -180,6 +180,18 @@ describe('Module Config RBAC Scoping (listPermissions & detailsPermissions)', ()
       expect(withHeaderBulk.listPermissions).toContain('bulk-upload-json');
       expect(withHeaderBulk.listPermissions).not.toContain('bulk_upload');
 
+      // Umbrella string bulkUpload checks ONLY that exact permission (not 3 format tokens)
+      const withUmbrellaBulk = defineModuleConfig(FEATURE_KEYS.MANUAL_ATTENDANCE, {
+        headerActions: ['modelHistory'],
+        listActions: ['edit', 'history'],
+        bulkUpload: 'bulk-upload',
+      });
+
+      expect(withUmbrellaBulk.listPermissions).toContain('bulk-upload');
+      expect(withUmbrellaBulk.listPermissions).not.toContain('bulk-upload-excel');
+      expect(withUmbrellaBulk.listPermissions).not.toContain('bulk-upload-csv');
+      expect(withUmbrellaBulk.listPermissions).not.toContain('bulk-upload-json');
+
       // Registry bulk-upload does NOT silently inject bulk-upload-* if module.config.js omitted bulkUpload
       const withoutModuleBulkOptIn = defineModuleConfig(FEATURE_KEYS.MANUAL_ATTENDANCE, {
         headerActions: ['modelHistory'],
@@ -253,10 +265,11 @@ describe('Module Config RBAC Scoping (listPermissions & detailsPermissions)', ()
         import('@/app/(admin)/business-company/company-group/config/module.config'),
       ]);
 
-      // Manual Attendance explicitly opts into bulk upload
+      // Manual Attendance explicitly opts into umbrella 'bulk-upload' + inline 'create'
       expect(MANUAL_ATTENDANCE_CONFIG.listPermissions).toEqual(
-        expect.arrayContaining(['view', 'audit-view-model', 'update', 'audit-view', 'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'])
+        expect.arrayContaining(['view', 'audit-view-model', 'update', 'audit-view', 'create', 'bulk-upload'])
       );
+      expect(MANUAL_ATTENDANCE_CONFIG.listPermissions).not.toContain('bulk-upload-excel');
 
       // Overtime Record details includes approve for Approve/Reject buttons
       expect(OVERTIME_RECORD_CONFIG.detailsPermissions).toEqual(
