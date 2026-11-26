@@ -767,9 +767,24 @@ function deriveListPermissions(overrides, rawActions) {
   if (Array.isArray(overrides.listActions)) overrides.listActions.forEach(addAction);
   if (Array.isArray(overrides.extraPermissions)) overrides.extraPermissions.forEach(addAction);
 
-  // Automatically derive bulk upload format permissions (Excel, CSV, JSON)
+  // Only derive bulk upload format permissions (Excel, CSV, JSON) when the module opts into bulk upload
   const BULK_FORMAT_ACTIONS = ['bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'];
-  BULK_FORMAT_ACTIONS.forEach((act) => permissions.add(act));
+  const BULK_OPT_IN_TOKENS = new Set(['bulk-upload', 'bulk_upload', ...BULK_FORMAT_ACTIONS]);
+  const hasExplicitBulkInHeader =
+    Array.isArray(overrides.headerActions) &&
+    overrides.headerActions.some((act) => {
+      const key = typeof act === 'string' ? act : act?.permission || act?.key;
+      return key && BULK_OPT_IN_TOKENS.has(key);
+    });
+  const hasBulkInRegistry =
+    Array.isArray(rawActions) && rawActions.some((act) => BULK_OPT_IN_TOKENS.has(act));
+  const needsBulkUpload =
+    overrides.bulkUpload !== false &&
+    (Boolean(overrides.bulkUpload) || hasExplicitBulkInHeader || hasBulkInRegistry);
+
+  if (needsBulkUpload) {
+    BULK_FORMAT_ACTIONS.forEach((act) => permissions.add(act));
+  }
 
   if (!overrides.headerActions && !overrides.listActions) {
     if (Array.isArray(rawActions)) {
@@ -782,7 +797,10 @@ function deriveListPermissions(overrides, rawActions) {
   if (Array.isArray(rawActions)) {
     const allowed = new Set(rawActions);
     return Array.from(permissions).filter(
-      (p) => allowed.has(p) || p === 'view' || BULK_FORMAT_ACTIONS.includes(p)
+      (p) =>
+        allowed.has(p) ||
+        p === 'view' ||
+        (needsBulkUpload && BULK_FORMAT_ACTIONS.includes(p))
     );
   }
 

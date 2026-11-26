@@ -151,6 +151,35 @@ describe('Module Config RBAC Scoping (listPermissions & detailsPermissions)', ()
 
       expect(configWithSummary.listPermissions).toContain('export');
     });
+
+    it('only includes bulk-upload format permissions when the module explicitly specifies bulk upload', () => {
+      const withoutBulk = defineModuleConfig(FEATURE_KEYS.WORKSHIFTS, {
+        headerActions: ['create', 'modelHistory'],
+        listActions: ['view', 'delete', 'history'],
+      });
+
+      expect(withoutBulk.listPermissions).not.toContain('bulk-upload-excel');
+      expect(withoutBulk.listPermissions).not.toContain('bulk-upload-csv');
+      expect(withoutBulk.listPermissions).not.toContain('bulk-upload-json');
+
+      const withBulkConfig = defineModuleConfig(FEATURE_KEYS.WORKSHIFTS, {
+        headerActions: ['create', 'modelHistory'],
+        bulkUpload: true,
+      });
+
+      expect(withBulkConfig.listPermissions).toContain('bulk-upload-excel');
+      expect(withBulkConfig.listPermissions).toContain('bulk-upload-csv');
+      expect(withBulkConfig.listPermissions).toContain('bulk-upload-json');
+
+      const withRegistryBulk = defineModuleConfig(FEATURE_KEYS.MANUAL_ATTENDANCE, {
+        headerActions: ['modelHistory'],
+        listActions: ['edit', 'history'],
+      });
+
+      expect(withRegistryBulk.listPermissions).toContain('bulk-upload-excel');
+      expect(withRegistryBulk.listPermissions).toContain('bulk-upload-csv');
+      expect(withRegistryBulk.listPermissions).toContain('bulk-upload-json');
+    });
   });
 });
 

@@ -3,8 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { CrudDetailsPage } from '@/core/components/details';
+import { CrudDetailsPage, resolveAction } from '@/core/components/details';
 import { useCrudDetails } from '@/core/hooks/useCrudDetails';
+import { useFeaturePermissions } from '@/context/PermissionsStore';
 
 // Mock next/navigation
 const mockPush = vi.fn();
@@ -46,6 +47,11 @@ vi.mock('@/core/hooks/useRecordActions', async (importOriginal) => {
 });
 
 
+
+// Mock useLayoutContext (RichActionDropdown reads theme from it)
+vi.mock('@/context/useLayoutContext', () => ({
+  useLayoutContext: () => ({ theme: 'light' }),
+}));
 
 // Mock toast
 vi.mock('@/utils/toast', () => ({
@@ -131,6 +137,30 @@ describe('useCrudDetails Hook (via Component Harness)', () => {
     await capturedHook.handlers.delete();
     expect(mockApi.delete).toHaveBeenCalledWith('123');
     expect(mockPush).toHaveBeenCalledWith('/salary/test-module');
+  });
+
+  it('requests detailsPermissions (not listPermissions) from useFeaturePermissions', () => {
+    const scopedConfig = {
+      ...mockConfig,
+      listPermissions: ['view', 'create', 'audit-view-model', 'delete', 'audit-view'],
+      detailsPermissions: ['view', 'update', 'delete', 'audit-view'],
+    };
+
+    function Harness() {
+      useCrudDetails({ config: scopedConfig, api: mockApi, recordId: '123' });
+      return null;
+    }
+
+    renderWithProviders(<Harness />);
+
+    expect(useFeaturePermissions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        featureName: 'test-module',
+        scopedPermissions: ['view', 'update', 'delete', 'audit-view'],
+        actions: ['view', 'update', 'delete', 'audit-view'],
+      }),
+      ['view', 'update', 'delete', 'audit-view']
+    );
   });
 });
 
@@ -437,6 +467,47 @@ describe('CrudDetailsPage Component', () => {
     // 4. Reversed 2-arg (payload, id) — prevents sending payload object as URL ID
     await capturedOnSubmit({ reason: 'D' }, 789);
     expect(mockApi.update).toHaveBeenLastCalledWith(789, { reason: 'D' });
+  });
+
+  it('renders Edit and Delete actions for non-workflow records without a status field, while hiding Delete for non-DRAFT workflow records', () => {
+    const statuslessRecord = { id: '43', company_name: 'Arden Long' };
+    const html = renderWithProviders(
+      <CrudDetailsPage
+        config={mockConfig}
+        api={mockApi}
+        recordId="43"
+        sections={mockSections}
+      />,
+      statuslessRecord
+    );
+
+    // RichActionDropdown renders the Actions button when Edit/Delete resolve
+    expect(html).toContain('Actions');
+
+    // Direct resolveAction checks: non-workflow record without status allows Edit and Delete
+    const statuslessEdit = resolveAction('edit', {
+      record: statuslessRecord,
+      can: { update: true },
+      handlers: { edit: vi.fn() },
+    });
+    expect(statuslessEdit).not.toBeNull();
+    expect(statuslessEdit.label).toBe('Edit Record');
+
+    const statuslessDelete = resolveAction('delete', {
+      record: statuslessRecord,
+      can: { delete: true },
+      handlers: { delete: vi.fn() },
+    });
+    expect(statuslessDelete).not.toBeNull();
+    expect(statuslessDelete.label).toBe('Delete Record');
+
+    // Workflow record with APPROVED status (and no can_delete flag) hides Delete
+    const approvedDelete = resolveAction('delete', {
+      record: { id: '44', status: 'APPROVED' },
+      can: { delete: true },
+      handlers: { delete: vi.fn() },
+    });
+    expect(approvedDelete).toBeNull();
   });
 });
 

@@ -60,10 +60,13 @@ export function useCrudDetails({
   // 2. Declarative RBAC Permissions (Details Page)
   const detailsActions = config?.detailsPermissions || config?.actions;
   const scopedConfig = useMemo(
-    () => (config && detailsActions ? { ...config, actions: detailsActions } : config),
+    () =>
+      config && detailsActions
+        ? { ...config, scopedPermissions: detailsActions, actions: detailsActions }
+        : config,
     [config, detailsActions]
   );
-  const { loading: permissionsLoading, can } = useFeaturePermissions(scopedConfig);
+  const { loading: permissionsLoading, can } = useFeaturePermissions(scopedConfig, detailsActions);
 
   // 3. TanStack Query for Record Details
   const queryKey = useMemo(

@@ -172,7 +172,7 @@ export const CANONICAL_ACTIONS = {
     variant: 'danger',
     icon: 'solar:trash-bin-trash-broken',
     label: 'Delete Record',
-    statusFallback: (s) => String(s).toUpperCase() === 'DRAFT',
+    statusFallback: (s) => !s || String(s).toUpperCase() === 'DRAFT',
     confirm: {
       title: 'Delete Record',
       message: 'Are you sure you want to delete this record? This action cannot be undone.',

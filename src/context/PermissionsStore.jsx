@@ -136,13 +136,15 @@ export function usePermissionStore() {
  * @param {object|string} configOrFeatureName
  * @returns {{ loading: boolean, can: Record<string, boolean> }}
  */
-export function useFeaturePermissions(configOrFeatureName) {
+export function useFeaturePermissions(configOrFeatureName, explicitActions) {
   const featureName = typeof configOrFeatureName === 'string'
     ? configOrFeatureName
     : (configOrFeatureName?.featureName || configOrFeatureName?.feature || configOrFeatureName?.key);
-  const actions = typeof configOrFeatureName === 'object'
-    ? (configOrFeatureName?.listPermissions || configOrFeatureName?.actions)
-    : undefined;
+  const actions = Array.isArray(explicitActions)
+    ? explicitActions
+    : typeof configOrFeatureName === 'object'
+      ? (configOrFeatureName?.scopedPermissions || configOrFeatureName?.listPermissions || configOrFeatureName?.actions)
+      : undefined;
 
   return useModulePermissions(featureName, actions);
 }
