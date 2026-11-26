@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Form, Alert, Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
@@ -33,6 +33,8 @@ export default function SyncModal({
   submitting = false,
   guideId = 'record-attendance.sync',
 }) {
+  const wasOpenRef = useRef(false);
+
   const form = useForm({
     resolver: zodResolver(syncBioTimeSchema),
     defaultValues: DEFAULT_VALUES,
@@ -45,9 +47,10 @@ export default function SyncModal({
   const todayStr = todayDhaka();
 
   useEffect(() => {
-    if (show) {
+    if (show && !wasOpenRef.current) {
       reset(DEFAULT_VALUES);
     }
+    wasOpenRef.current = Boolean(show);
   }, [show, reset]);
 
   const handleFormSubmit = (values) => {
@@ -77,10 +80,10 @@ export default function SyncModal({
         </p>
       </div>
 
-      <div className="d-flex align-items-center justify-content-between p-3 bg-light rounded-3 mb-4 border border-opacity-10">
+      <div className="d-flex align-items-center justify-content-between p-3 bg-body-tertiary rounded-3 mb-4 border border-opacity-10">
         <div className="d-flex align-items-center gap-2">
           <IconifyIcon icon="solar:library-broken" className="fs-20 text-primary" />
-          <span className="fw-semibold text-dark fs-13">Target Company</span>
+          <span className="fw-semibold text-body fs-13">Target Company</span>
         </div>
         <span className="badge bg-soft-primary text-primary px-3 py-2 rounded fw-bold fs-12">
           {companyName || 'Selected Company'}
@@ -131,7 +134,7 @@ export default function SyncModal({
           icon="solar:info-square-broken"
           className="text-info fs-20 flex-shrink-0 mt-0.5"
         />
-        <div className="small text-dark-emphasis" style={{ lineHeight: '1.4' }}>
+        <div className="small text-body" style={{ lineHeight: '1.4' }}>
           <strong>Sync Details:</strong> This process will fetch raw attendance logs from BioTime.
           {watchedLocation
             ? ' Only employees belonging to the selected location will be synced.'

@@ -13,6 +13,9 @@ import {
 } from '../config/detail.config';
 import {
   normalizeAttendanceDate,
+  clampAttendanceDate,
+  safeHref,
+  parseLocalDate,
   normalizeAttendanceRecord,
   capitalizeStatus,
   formatAttendanceTime,
@@ -22,6 +25,8 @@ import {
   buildSyncPayload,
   buildLockPayload,
 } from '../config/form.config';
+import { todayDhaka } from '@/utils/dhakaDate';
+import { links as analyticsLinks } from '../components/analytics/attendanceAnalyticsConfig';
 import { attendanceRecordApi } from '../utils/attendanceRecordApi';
 import { useAttendanceRecordTableConfig } from '../hooks/useAttendanceRecordTableConfig';
 import { useDetailedAttendanceTableConfig } from '../hooks/useDetailedAttendanceTableConfig';
@@ -310,6 +315,22 @@ describe('Attendance Records Module Contracts (Archetype A)', () => {
       endDate: '2026-10-02',
       action: 'unlock',
     });
+
+    // Future date clamping, safeHref protocol guard, local date parsing, and analytics deep-links
+    expect(clampAttendanceDate('2099-01-01')).toBe(todayDhaka());
+    expect(clampAttendanceDate('2026-10-05')).toBe('2026-10-05');
+    expect(safeHref('/attendance/my-regularization-request/4')).toBe('/attendance/my-regularization-request/4');
+    expect(safeHref('https://example.com/report')).toBe('https://example.com/report');
+    expect(safeHref('javascript:alert(1)')).toBeNull();
+    expect(safeHref('//evil.com/phish')).toBeNull();
+
+    const localDate = parseLocalDate('2026-10-05');
+    expect(localDate.getFullYear()).toBe(2026);
+    expect(localDate.getMonth()).toBe(9);
+    expect(localDate.getDate()).toBe(5);
+
+    expect(analyticsLinks.overtime({ companyId: 7 })).toBe('/attendance/overtime?tab=overtime-record&company_id=7');
+    expect(analyticsLinks.regularization({ companyId: 7 })).toBe('/attendance/employee-regularization?company_id=7');
   });
 
   // 4. Detail Config SSOT & Table Hooks Contracts
@@ -343,6 +364,37 @@ describe('Attendance Records Module Contracts (Archetype A)', () => {
     ]);
     expect(Object.keys(detailResult)).toEqual(['columns']);
     expect(Object.keys(punchResult)).toEqual(['columns']);
+
+    // Verify workhours rounding carry (1.999 -> "2 hours", not "1 hour 60 mins"), dark-mode tokens, and safeHref
+    const hoursCol = mainResult.columns.find((c) => c.key === 'workhours');
+    const hoursHtml = renderToStaticMarkup(hoursCol.render(1.999));
+    expect(hoursHtml).toContain('2 hours');
+    expect(hoursHtml).not.toContain('60 mins');
+
+    const empCol = mainResult.columns.find((c) => c.key === 'employee_name');
+    const empHtml = renderToStaticMarkup(empCol.render(null, { employee_name: 'Bob', employee: 'E-1' }));
+    expect(empHtml).toContain('text-body');
+    expect(empHtml).not.toContain('text-dark');
+
+    const statusCol = mainResult.columns.find((c) => c.key === 'status');
+    const statusHtml = renderToStaticMarkup(
+      statusCol.render('present', {
+        leave_details: { applied_for_leave: true, link: 'javascript:alert(1)' },
+        regularization_details: { applied_for_regularization: true, link: '/attendance/employee-regularization/5' },
+      })
+    );
+    expect(statusHtml).not.toContain('javascript:');
+    expect(statusHtml).toContain('/attendance/employee-regularization/5');
+
+    const punchTimeHtml = renderToStaticMarkup(punchResult.columns[0].render('09:00 AM'));
+    expect(punchTimeHtml).toContain('text-body');
+    expect(punchTimeHtml).not.toContain('text-dark');
+
+    const detailHoursCol = detailResult.columns.find((c) => c.key === 'total_worked_hours');
+    const detailHoursHtml = renderToStaticMarkup(detailHoursCol.render(null, { total_worked_hours: 0.5 }));
+    expect(detailHoursHtml).toContain('30m');
+    expect(detailHoursHtml).toContain('text-body');
+    expect(detailHoursHtml).not.toContain('text-dark');
   });
 
   // 5. Component Exports Contract

@@ -9,19 +9,19 @@ export const usePunchTimesTableConfig = () => {
         key: 'time',
         label: 'Time',
         align: 'center',
-        render: (val) => <span className="text-dark">{val}</span>,
+        render: (val) => <span className="text-body">{val}</span>,
       },
       {
         key: 'location',
         label: 'Location',
         align: 'center',
-        render: (val) => <span className="text-dark">{val || '—'}</span>,
+        render: (val) => <span className="text-body">{val || '—'}</span>,
       },
       {
         key: 'terminal',
         label: 'Terminal',
         align: 'center',
-        render: (val) => <span className="text-dark">{val || '—'}</span>,
+        render: (val) => <span className="text-body">{val || '—'}</span>,
       },
     ],
     []

@@ -15,7 +15,7 @@ import {
 import { todayDhaka } from '@/utils/dhakaDate';
 
 import { RECORD_ATTENDANCE_CONFIG } from './config/module.config';
-import { normalizeAttendanceDate } from './config/form.config';
+import { clampAttendanceDate } from './config/form.config';
 import { attendanceRecordApi } from './utils/attendanceRecordApi';
 import { useAttendanceRecordTableConfig } from './hooks/useAttendanceRecordTableConfig';
 import { useAttendanceRecordWorkflows } from './hooks/useAttendanceRecordWorkflows';
@@ -43,7 +43,7 @@ export default function AttendanceRecordPage() {
   const crud = useCrudList(RECORD_ATTENDANCE_CONFIG, attendanceRecordApi);
   const { company, companies } = crud;
 
-  const selectedDate = normalizeAttendanceDate(searchParams?.get('date'));
+  const selectedDate = clampAttendanceDate(searchParams?.get('date'));
   const selectedLocation = searchParams?.get('location_id') || '';
   const selectedDepartment = searchParams?.get('department_id') || '';
   const selectedStatus = searchParams?.get('status') || '';
@@ -54,24 +54,20 @@ export default function AttendanceRecordPage() {
     [companies, company]
   );
 
-  // Ensure mandatory `date` filter always defaults to today (Dhaka time)
+  // Ensure mandatory `date` filter always defaults to today (Dhaka time) and is never in the future
   useEffect(() => {
     const raw = searchParams?.get('date');
-    if (!raw) {
-      patchUrl({ date: todayDhaka() });
-    } else {
-      const normalized = normalizeAttendanceDate(raw);
-      if (normalized !== raw) {
-        patchUrl({ date: normalized });
-      }
+    const clamped = clampAttendanceDate(raw);
+    if (!raw || clamped !== raw) {
+      patchUrl({ date: clamped });
     }
   }, [searchParams, patchUrl]);
 
-  // Preserve mandatory date on filter removal & reset
+  // Preserve mandatory non-future date on filter removal & atomic reset
   const handleFilterChangeWithDate = useCallback(
     (key, value) => {
-      if (key === 'date' && !value) {
-        crud.handleFilterChange('date', todayDhaka());
+      if (key === 'date') {
+        crud.handleFilterChange('date', clampAttendanceDate(value));
         return;
       }
       crud.handleFilterChange(key, value);
@@ -80,17 +76,30 @@ export default function AttendanceRecordPage() {
   );
 
   const handleResetFiltersWithDate = useCallback(() => {
-    crud.handleResetFilters();
-    patchUrl({ date: todayDhaka() });
-  }, [crud, patchUrl]);
+    crud.handleResetFilters({ date: todayDhaka() });
+  }, [crud]);
+
+  // Exclude default date === todayDhaka() so Reset stays disabled when no non-default filters are active
+  const effectiveActiveFilterCount = useMemo(() => {
+    const today = todayDhaka();
+    let count = 0;
+    if (selectedDate && selectedDate !== today) count += 1;
+    if (selectedLocation) count += 1;
+    if (selectedDepartment) count += 1;
+    if (selectedStatus) count += 1;
+    if (crud.searchText && String(crud.searchText).trim() !== '') count += 1;
+    return count;
+  }, [selectedDate, selectedLocation, selectedDepartment, selectedStatus, crud.searchText]);
 
   const wrappedCrud = useMemo(
     () => ({
       ...crud,
+      activeFilterCount: effectiveActiveFilterCount,
       handleFilterChange: handleFilterChangeWithDate,
       handleResetFilters: handleResetFiltersWithDate,
       filterProps: {
         ...crud.filterProps,
+        activeFilterCount: effectiveActiveFilterCount,
         filterValues: {
           ...crud.filterProps.filterValues,
           date: selectedDate,
@@ -99,7 +108,7 @@ export default function AttendanceRecordPage() {
         onResetFilters: handleResetFiltersWithDate,
       },
     }),
-    [crud, selectedDate, handleFilterChangeWithDate, handleResetFiltersWithDate]
+    [crud, effectiveActiveFilterCount, selectedDate, handleFilterChangeWithDate, handleResetFiltersWithDate]
   );
 
   const wf = useAttendanceRecordWorkflows({

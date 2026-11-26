@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Alert, Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
@@ -30,6 +30,7 @@ export default function LockModal({
 }) {
   const isLock = lockAction === 'lock';
   const todayStr = todayDhaka();
+  const wasOpenRef = useRef(false);
 
   const form = useForm({
     resolver: zodResolver(lockAttendanceSchema),
@@ -45,13 +46,14 @@ export default function LockModal({
   const watchedEndDate = watch('endDate');
 
   useEffect(() => {
-    if (show) {
+    if (show && !wasOpenRef.current) {
       reset({
         startDate: preselectedStartDate || '',
         endDate: preselectedEndDate || '',
         action: lockAction,
       });
     }
+    wasOpenRef.current = Boolean(show);
   }, [show, preselectedStartDate, preselectedEndDate, lockAction, reset]);
 
   const handleFormSubmit = (values) => {
@@ -92,7 +94,7 @@ export default function LockModal({
         </p>
       </div>
 
-      <div className="bg-light rounded p-3 mb-3">
+      <div className="bg-body-tertiary rounded p-3 mb-3">
         <Row className="text-start g-3">
           <Col xs={12}>
             <strong>Company:</strong> {companyName || 'Selected Company'}

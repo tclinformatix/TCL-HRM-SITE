@@ -17,6 +17,48 @@ export function normalizeAttendanceDate(rawDate) {
 }
 
 /**
+ * Normalizes a date param into YYYY-MM-DD and clamps future dates to today (Dhaka time).
+ */
+export function clampAttendanceDate(rawDate) {
+  const normalized = normalizeAttendanceDate(rawDate);
+  const today = todayDhaka();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(normalized) && normalized > today) {
+    return today;
+  }
+  return normalized;
+}
+
+/**
+ * Allows only relative internal paths (`/foo`) or http(s) URLs to prevent `javascript:` href XSS.
+ */
+export function safeHref(url) {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (/^\/(?!\/)/.test(trimmed) || /^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return null;
+}
+
+/**
+ * Parses a YYYY-MM-DD string as local midnight so formatting never shifts back a day in negative UTC offsets.
+ */
+export function parseLocalDate(dateStr) {
+  if (!dateStr) return null;
+  const str = String(dateStr).trim();
+  const match = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    const year = Number(match[1]);
+    const month = Number(match[2]) - 1;
+    const day = Number(match[3]);
+    const d = new Date(year, month, day);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  const d = new Date(str);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
  * Normalizes a raw attendance record row from `/list-attendance-records/`.
  */
 export function normalizeAttendanceRecord(record) {

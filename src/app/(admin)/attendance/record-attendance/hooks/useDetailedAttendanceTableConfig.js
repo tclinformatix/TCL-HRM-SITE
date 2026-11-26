@@ -4,6 +4,8 @@ import React, { useMemo } from 'react'
 import { Button, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import StatusBadge from '@/components/ui/StatusBadge'
+import { fmtDuration } from '@/components/dashboard/dashboardHelpers'
+import { safeHref } from '../config/form.config'
 
 export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
   const columns = useMemo(
@@ -12,7 +14,7 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
         key: 'date',
         label: 'Date',
         align: 'center',
-        render: (val, record) => <span className="fw-medium text-dark">{record.date}</span>,
+        render: (val, record) => <span className="fw-medium text-body">{record.date}</span>,
       },
       {
         key: 'weekday',
@@ -26,7 +28,7 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
         align: 'center',
         render: (val, record) => (
           <div>
-            <span className="text-dark">{record.clock_in}</span>
+            <span className="text-body">{record.clock_in}</span>
             {record.check_in_location && record.check_in_location !== 'N/A' && (
               <div className="fs-12 text-muted">{record.check_in_location}</div>
             )}
@@ -39,7 +41,7 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
         align: 'center',
         render: (val, record) => (
           <div>
-            <span className="text-dark">{record.clock_out}</span>
+            <span className="text-body">{record.clock_out}</span>
             {record.check_out_location && record.check_out_location !== 'N/A' && (
               <div className="fs-12 text-muted">{record.check_out_location}</div>
             )}
@@ -50,19 +52,24 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
         key: 'total_worked_hours',
         label: 'Hours',
         align: 'center',
-        render: (val, record) => <span className="text-dark">{record.total_worked_hours}h</span>,
+        render: (val, record) => (
+          <span className="text-body">{fmtDuration(record.total_worked_hours)}</span>
+        ),
       },
       {
         key: 'status',
         label: 'Status',
         align: 'start',
         minWidth: '150px',
-        render: (val, record) => (
+        render: (val, record) => {
+          const leaveUrl = safeHref(record.leave_details?.link)
+          const regUrl = safeHref(record.regularization_details?.link)
+          return (
           <div className="d-flex flex-column align-items-start gap-1 w-100">
             {record.leave_details?.applied_for_leave && (
-              record.leave_details?.link ? (
+              leaveUrl ? (
                 <a
-                  href={record.leave_details.link}
+                  href={leaveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 fw-semibold"
@@ -82,9 +89,9 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
               )
             )}
             {record.regularization_details?.applied_for_regularization && (
-              record.regularization_details?.link ? (
+              regUrl ? (
                 <a
-                  href={record.regularization_details.link}
+                  href={regUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 fw-semibold"
@@ -137,7 +144,8 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
               ) : null}
             </div>
           </div>
-        ),
+          )
+        },
       },
       {
         key: 'notes',

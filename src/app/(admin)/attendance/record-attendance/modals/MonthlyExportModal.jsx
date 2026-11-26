@@ -1,9 +1,10 @@
 'use client'
 
 import React from 'react'
-import { Card, CardBody, Alert, Dropdown, Button, Spinner } from 'react-bootstrap'
+import { Alert, Dropdown, Button, Spinner } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { parseLocalDate } from '../config/form.config'
 
 const MonthlyExportModal = ({
   show,
@@ -69,6 +70,8 @@ const MonthlyExportModal = ({
   const departmentName = departments.find((d) => d && (d.value?.toString() === selectedDepartment?.toString() || d.id?.toString() === selectedDepartment?.toString()))?.label || (selectedDepartment ? `Department #${selectedDepartment}` : 'All Departments')
   const statusLabel = selectedStatus ? (selectedStatus.charAt(0).toUpperCase() + selectedStatus.slice(1).toLowerCase()) : 'All Statuses'
 
+  const parsedDate = parseLocalDate(selectedDate)
+
   return (
     <AppModal
       show={show}
@@ -89,14 +92,18 @@ const MonthlyExportModal = ({
         </p>
 
         {/* Info panel */}
-        <div className="bg-light rounded p-3 mb-3">
+        <div className="bg-body-tertiary rounded p-3 mb-3">
           <div className="row text-start fs-13 g-2">
             <div className="col-6"><strong>Company:</strong></div>
             <div className="col-6">{companyName}</div>
             <div className="col-6"><strong>Report Type:</strong></div>
             <div className="col-6">Monthly {monthlyExportSubtype === 'summarized' ? 'Summarized' : 'Calendar'}</div>
             <div className="col-6"><strong>Month:</strong></div>
-            <div className="col-6">{new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>
+            <div className="col-6">
+              {parsedDate
+                ? parsedDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                : selectedDate || '—'}
+            </div>
             <div className="col-6"><strong>Location:</strong></div>
             <div className="col-6">{locationName}</div>
             <div className="col-6"><strong>Department:</strong></div>

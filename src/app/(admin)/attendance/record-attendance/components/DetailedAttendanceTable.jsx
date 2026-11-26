@@ -17,9 +17,9 @@ const DetailedAttendanceTable = ({
   const { columns } = useDetailedAttendanceTableConfig({ onNotesView })
 
   return (
-    <Card className="shadow-sm border border-light">
-      <CardHeader className="bg-white border-bottom border-light py-3">
-        <h6 className="mb-0 fw-semibold text-dark">{title}</h6>
+    <Card className="shadow-sm border">
+      <CardHeader className="bg-body border-bottom py-3">
+        <h6 className="mb-0 fw-semibold text-body">{title}</h6>
       </CardHeader>
       <CardBody className="p-0">
         <TableView
@@ -29,7 +29,7 @@ const DetailedAttendanceTable = ({
           striped={true}
           bordered={false}
           emptyText="No attendance details found for this period."
-          rowClassName={(record) => record.is_non_working_day ? 'bg-light text-muted opacity-75' : ''}
+          rowClassName={(record) => record.is_non_working_day ? 'bg-body-tertiary text-muted opacity-75' : ''}
         />
       </CardBody>
     </Card>

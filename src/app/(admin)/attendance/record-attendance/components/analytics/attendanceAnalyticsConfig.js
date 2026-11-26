@@ -82,11 +82,18 @@ export const links = {
       department_id: departmentId,
     }),
 
-  /** Overtime records. The page keys off its own filters, so link it plainly. */
-  overtime: () => '/attendance/overtime?tab=overtime-record',
+  /** Overtime records, preserving the active company context when available. */
+  overtime: ({ companyId } = {}) =>
+    withParams('/attendance/overtime', {
+      tab: 'overtime-record',
+      company_id: companyId,
+    }),
 
-  /** Regularization requests, for days a human has disputed. */
-  regularization: () => '/attendance/employee-regularization',
+  /** Regularization requests, preserving the active company context when available. */
+  regularization: ({ companyId } = {}) =>
+    withParams('/attendance/employee-regularization', {
+      company_id: companyId,
+    }),
 
   /** An employee's own page. Takes the primary key, not the employee code. */
   employee: (pk) => (pk ? `/employees/${pk}` : null),
@@ -155,7 +162,7 @@ export const buildKpiTiles = ({ headcount, rates, hours, companyId, date }) => [
     icon: 'solar:alarm-add-broken',
     variant: 'info',
     status: null,
-    href: links.overtime(),
+    href: links.overtime({ companyId }),
   },
 ]
 
@@ -290,6 +297,6 @@ export const buildAttentionChips = ({
       icon: 'solar:check-read-broken',
       variant: 'primary',
       title: 'Corrected through an approved regularization request.',
-      href: links.regularization(),
+      href: links.regularization({ companyId }),
     },
   ].filter((chip) => Number(chip.value) > 0)

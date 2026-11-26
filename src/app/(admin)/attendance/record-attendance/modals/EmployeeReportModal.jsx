@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Spinner, Card, CardHeader, CardBody, Badge, Button, Dropdown, Collapse } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import AppButton from '@/components/ui/AppButton'
@@ -10,7 +10,8 @@ import TableView from '@/components/table/TableView'
 import DetailedAttendanceTable from '../components/DetailedAttendanceTable'
 import SafeChart from '../components/SafeChart'
 import { usePunchTimesTableConfig } from '../hooks/usePunchTimesTableConfig'
-import { getEmployeeAttendanceChart, getStatusColor, capitalizeStatus } from '../utils/chartConfigs'
+import { getEmployeeAttendanceChart } from '../utils/chartConfigs'
+import { safeHref, parseLocalDate } from '../config/form.config'
 // Worked time arrives as decimal hours; "0.40h" is not a duration anyone reads.
 import { fmtDuration } from '@/components/dashboard/dashboardHelpers'
 
@@ -27,6 +28,10 @@ const EmployeeReportModal = ({
 }) => {
   const { columns: punchTimesColumns } = usePunchTimesTableConfig()
   const [holidaysCollapsed, setHolidaysCollapsed] = useState(true)
+
+  useEffect(() => {
+    setHolidaysCollapsed(true)
+  }, [reportData])
 
   const getModalTitle = () => {
     if (!reportData) return 'Employee Report'
@@ -88,13 +93,13 @@ const EmployeeReportModal = ({
       </Dropdown.Toggle>
       <Dropdown.Menu>
         {canExportPdf && (
-          <Dropdown.Item onClick={() => onExportReport?.(reportData.report_type, 'pdf', reportData.employee_info.employee_id, targetDate)} disabled={submitting}>
+          <Dropdown.Item onClick={() => onExportReport?.(reportData.report_type, 'pdf', reportData.employee_info?.employee_id, targetDate)} disabled={submitting}>
             <IconifyIcon icon="solar:document-bold" className="me-2 text-danger fs-16 align-middle" />
             Export PDF
           </Dropdown.Item>
         )}
         {canExportExcel && (
-          <Dropdown.Item onClick={() => onExportReport?.(reportData.report_type, 'excel', reportData.employee_info.employee_id, targetDate)} disabled={submitting}>
+          <Dropdown.Item onClick={() => onExportReport?.(reportData.report_type, 'excel', reportData.employee_info?.employee_id, targetDate)} disabled={submitting}>
             <IconifyIcon icon="solar:document-bold" className="me-2 text-success fs-16 align-middle" />
             Export Excel
           </Dropdown.Item>
@@ -209,56 +214,62 @@ const EmployeeReportModal = ({
       ) : reportData ? (
         <div>
           {/* Employee Info & Report Overview Banner */}
-          <div className="card border border-light shadow-sm mb-4">
+          <div className="card border border-secondary-subtle shadow-sm mb-4">
             <div className="card-body p-3">
               <div className="row align-items-center g-3">
                 <div className="col-md-6 d-flex align-items-center gap-3">
                   <div className="avatar-lg bg-soft-primary text-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 fw-bold fs-16" style={{ width: '56px', height: '56px', border: '1px solid rgba(var(--tz-primary-rgb), 0.12)' }}>
-                    {getInitials(reportData.employee_info.full_name)}
+                    {getInitials(reportData.employee_info?.full_name)}
                   </div>
                   <div className="text-start">
-                    <h5 className="fw-bold mb-1 text-primary">{reportData.employee_info.full_name}</h5>
+                    <h5 className="fw-bold mb-1 text-primary">{reportData.employee_info?.full_name || 'Unknown Employee'}</h5>
                     <div className="d-flex flex-wrap gap-2 align-items-center fs-13 mb-1">
-                      <span className="badge bg-soft-secondary text-secondary fw-semibold">ID: {reportData.employee_info.employee_id}</span>
+                      <span className="badge bg-soft-secondary text-secondary fw-semibold">ID: {reportData.employee_info?.employee_id || '—'}</span>
                       <span className="text-muted">•</span>
-                      <span className="text-dark fw-medium">{reportData.employee_info.department}</span>
+                      <span className="text-body fw-medium">{reportData.employee_info?.department || '—'}</span>
                     </div>
                     <div className="text-muted fs-12 d-flex align-items-center gap-1">
                       <IconifyIcon icon="solar:buildings-broken" className="fs-14" />
-                      <span>{reportData.employee_info.company}</span>
+                      <span>{reportData.employee_info?.company || '—'}</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="col-md-6 text-start ps-md-4 border-md-start">
                   <div className="py-1">
-                    <h6 className="fw-bold text-dark mb-2 d-flex align-items-center gap-1.5">
+                    <h6 className="fw-bold text-body mb-2 d-flex align-items-center gap-1.5">
                       <IconifyIcon icon="solar:document-text-broken" className="text-primary fs-16" />
                       Report Overview
                     </h6>
-                    {reportData.report_type === 'daily' && reportData.report_date && (
+                    {reportData.report_type === 'daily' && reportData.report_date && (() => {
+                      const dailyLeaveUrl = safeHref(reportData.attendance_data?.leave_details?.link)
+                      const dailyRegUrl = safeHref(reportData.attendance_data?.regularization_details?.link)
+                      const parsedReportDate = parseLocalDate(reportData.report_date.date)
+                      return (
                       <div className="row g-2 fs-13">
                         <div className="col-6">
                           <span className="text-muted d-block small">Date</span>
-                          <span className="text-dark fw-medium">
-                            {new Date(reportData.report_date.date).toLocaleDateString('en-US', {
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric',
-                            })}
+                          <span className="text-body fw-medium">
+                            {parsedReportDate
+                              ? parsedReportDate.toLocaleDateString('en-US', {
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric',
+                                })
+                              : reportData.report_date.date || '—'}
                           </span>
                         </div>
                         <div className="col-3">
                           <span className="text-muted d-block small">Day</span>
-                          <span className="text-dark fw-medium">{reportData.report_date.weekday}</span>
+                          <span className="text-body fw-medium">{reportData.report_date.weekday}</span>
                         </div>
                         <div className="col-3">
                           <span className="text-muted d-block small mb-0.5">Status</span>
                           <div className="d-flex flex-column align-items-start gap-1">
                             {reportData.attendance_data?.leave_details?.applied_for_leave && (
-                              reportData.attendance_data.leave_details.link ? (
+                              dailyLeaveUrl ? (
                                 <a
-                                  href={reportData.attendance_data.leave_details.link}
+                                  href={dailyLeaveUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 fw-semibold"
@@ -278,9 +289,9 @@ const EmployeeReportModal = ({
                               )
                             )}
                             {reportData.attendance_data?.regularization_details?.applied_for_regularization && (
-                              reportData.attendance_data.regularization_details.link ? (
+                              dailyRegUrl ? (
                                 <a
-                                  href={reportData.attendance_data.regularization_details.link}
+                                  href={dailyRegUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 fw-semibold"
@@ -303,18 +314,19 @@ const EmployeeReportModal = ({
                           </div>
                         </div>
                       </div>
-                    )}
+                      )
+                    })()}
                     {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.report_period && (
                       <div className="row g-2 fs-13">
                         <div className="col-6">
                           <span className="text-muted d-block small">Period</span>
-                          <span className="text-dark fw-medium text-truncate d-block" title={getPeriodDisplay()}>
+                          <span className="text-body fw-medium text-truncate d-block" title={getPeriodDisplay()}>
                             {getPeriodDisplay()}
                           </span>
                         </div>
                         <div className="col-3">
                           <span className="text-muted d-block small">Working Days</span>
-                          <span className="text-dark fw-medium">{reportData.report_period.working_days}</span>
+                          <span className="text-body fw-medium">{reportData.report_period.working_days}</span>
                         </div>
                         <div className="col-3">
                           <span className="text-muted d-block small">Attendance</span>
@@ -340,16 +352,16 @@ const EmployeeReportModal = ({
           {reportData.report_type === 'daily' && reportData.attendance_data && (
             <div className="row mb-4">
               <div className="col-12">
-                <Card className="shadow-sm border border-light">
-                  <CardHeader className="bg-white border-bottom border-light py-3">
+                <Card className="shadow-sm border border-secondary-subtle">
+                  <CardHeader className="bg-body border-bottom border-secondary-subtle py-3">
                     <h6 className="mb-0 fw-semibold">Daily Attendance Details</h6>
                   </CardHeader>
                   <CardBody>
                     <div className="row g-3">
                       <div className="col-md-4">
-                        <div className="p-3 bg-light rounded-3 border border-light-subtle h-100 text-start">
+                        <div className="p-3 bg-body-tertiary rounded-3 border border-secondary-subtle h-100 text-start">
                           <span className="text-muted small fw-medium d-block mb-1">Check In</span>
-                          <h4 className="fw-bold text-dark mb-1">{reportData.attendance_data.clock_in}</h4>
+                          <h4 className="fw-bold text-body mb-1">{reportData.attendance_data.clock_in}</h4>
                           <span className="text-secondary small d-flex align-items-center gap-1">
                             <IconifyIcon icon="solar:map-point-broken" className="fs-14" />
                             {reportData.attendance_data.check_in_location || 'N/A'}
@@ -357,9 +369,9 @@ const EmployeeReportModal = ({
                         </div>
                       </div>
                       <div className="col-md-4">
-                        <div className="p-3 bg-light rounded-3 border border-light-subtle h-100 text-start">
+                        <div className="p-3 bg-body-tertiary rounded-3 border border-secondary-subtle h-100 text-start">
                           <span className="text-muted small fw-medium d-block mb-1">Check Out</span>
-                          <h4 className="fw-bold text-dark mb-1">{reportData.attendance_data.clock_out}</h4>
+                          <h4 className="fw-bold text-body mb-1">{reportData.attendance_data.clock_out}</h4>
                           <span className="text-secondary small d-flex align-items-center gap-1">
                             <IconifyIcon icon="solar:map-point-broken" className="fs-14" />
                             {reportData.attendance_data.check_out_location || 'N/A'}
@@ -367,9 +379,9 @@ const EmployeeReportModal = ({
                         </div>
                       </div>
                       <div className="col-md-4">
-                        <div className="p-3 bg-light rounded-3 border border-light-subtle h-100 text-start">
+                        <div className="p-3 bg-body-tertiary rounded-3 border border-secondary-subtle h-100 text-start">
                           <span className="text-muted small fw-medium d-block mb-1">Work Summary</span>
-                          <h4 className="fw-bold text-dark mb-1">{fmtDuration(reportData.attendance_data.total_worked_hours)}</h4>
+                          <h4 className="fw-bold text-body mb-1">{fmtDuration(reportData.attendance_data.total_worked_hours)}</h4>
                           <span className="text-secondary small">
                             Regular: {fmtDuration(reportData.attendance_data.regular_hours)} | Overtime: {fmtDuration(reportData.attendance_data.overtime_hours)}
                           </span>
@@ -380,12 +392,12 @@ const EmployeeReportModal = ({
                     {/* Notes for Daily Report */}
                     {reportData.attendance_data.notes && reportData.attendance_data.notes !== 'No notes available' && (
                       <div className="mt-4 text-start">
-                        <h6 className="fw-bold text-dark mb-2 d-flex align-items-center gap-1.5">
+                        <h6 className="fw-bold text-body mb-2 d-flex align-items-center gap-1.5">
                           <IconifyIcon icon="solar:notes-broken" className="text-primary fs-16" />
                           Attendance Notes
                         </h6>
-                        <div className="bg-light rounded-3 p-3 border border-light-subtle">
-                          <pre className="mb-0 text-dark fs-13 lh-base" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                        <div className="bg-body-tertiary rounded-3 p-3 border border-secondary-subtle">
+                          <pre className="mb-0 text-body fs-13 lh-base" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
                             {reportData.attendance_data.notes}
                           </pre>
                         </div>
@@ -430,69 +442,69 @@ const EmployeeReportModal = ({
           {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.summary && (
             <div className="row g-3 mb-4">
               <div className="col-6 col-md-4 col-lg-2">
-                <div className="card h-100 border border-light shadow-none bg-white p-3 rounded-3 text-start">
+                <div className="card h-100 border border-secondary-subtle shadow-none bg-body p-3 rounded-3 text-start">
                   <div className="d-flex align-items-center justify-content-between mb-2">
                     <span className="text-muted fw-medium fs-12">Present Days</span>
                     <div className="avatar-sm bg-success bg-opacity-10 text-success rounded-circle d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
                       <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
                     </div>
                   </div>
-                  <h3 className="fw-bold text-dark mb-0">{reportData.summary.present_days || 0}</h3>
+                  <h3 className="fw-bold text-body mb-0">{reportData.summary.present_days || 0}</h3>
                 </div>
               </div>
               <div className="col-6 col-md-4 col-lg-2">
-                <div className="card h-100 border border-light shadow-none bg-white p-3 rounded-3 text-start">
+                <div className="card h-100 border border-secondary-subtle shadow-none bg-body p-3 rounded-3 text-start">
                   <div className="d-flex align-items-center justify-content-between mb-2">
                     <span className="text-muted fw-medium fs-12">Late Days</span>
                     <div className="avatar-sm bg-warning bg-opacity-10 text-warning rounded-circle d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
                       <IconifyIcon icon="solar:clock-circle-broken" className="fs-16" />
                     </div>
                   </div>
-                  <h3 className="fw-bold text-dark mb-0">{reportData.summary.late_days || 0}</h3>
+                  <h3 className="fw-bold text-body mb-0">{reportData.summary.late_days || 0}</h3>
                 </div>
               </div>
               <div className="col-6 col-md-4 col-lg-2">
-                <div className="card h-100 border border-light shadow-none bg-white p-3 rounded-3 text-start">
+                <div className="card h-100 border border-secondary-subtle shadow-none bg-body p-3 rounded-3 text-start">
                   <div className="d-flex align-items-center justify-content-between mb-2">
                     <span className="text-muted fw-medium fs-12">Absent Days</span>
                     <div className="avatar-sm bg-danger bg-opacity-10 text-danger rounded-circle d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
                       <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
                     </div>
                   </div>
-                  <h3 className="fw-bold text-dark mb-0">{reportData.summary.absent_days || 0}</h3>
+                  <h3 className="fw-bold text-body mb-0">{reportData.summary.absent_days || 0}</h3>
                 </div>
               </div>
               <div className="col-6 col-md-4 col-lg-2">
-                <div className="card h-100 border border-light shadow-none bg-white p-3 rounded-3 text-start">
+                <div className="card h-100 border border-secondary-subtle shadow-none bg-body p-3 rounded-3 text-start">
                   <div className="d-flex align-items-center justify-content-between mb-2">
                     <span className="text-muted fw-medium fs-12">Half Days</span>
                     <div className="avatar-sm bg-info bg-opacity-10 text-info rounded-circle d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
                       <IconifyIcon icon="solar:hourglass-line-broken" className="fs-16" />
                     </div>
                   </div>
-                  <h3 className="fw-bold text-dark mb-0">{reportData.summary.half_days || 0}</h3>
+                  <h3 className="fw-bold text-body mb-0">{reportData.summary.half_days || 0}</h3>
                 </div>
               </div>
               <div className="col-6 col-md-4 col-lg-2">
-                <div className="card h-100 border border-light shadow-none bg-white p-3 rounded-3 text-start">
+                <div className="card h-100 border border-secondary-subtle shadow-none bg-body p-3 rounded-3 text-start">
                   <div className="d-flex align-items-center justify-content-between mb-2">
                     <span className="text-muted fw-medium fs-12">On Leave</span>
                     <div className="avatar-sm bg-secondary bg-opacity-10 text-secondary rounded-circle d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
                       <IconifyIcon icon="solar:calendar-date-broken" className="fs-16" />
                     </div>
                   </div>
-                  <h3 className="fw-bold text-dark mb-0">{reportData.summary.on_leave_days || 0}</h3>
+                  <h3 className="fw-bold text-body mb-0">{reportData.summary.on_leave_days || 0}</h3>
                 </div>
               </div>
               <div className="col-6 col-md-4 col-lg-2">
-                <div className="card h-100 border border-light shadow-none bg-white p-3 rounded-3 text-start">
+                <div className="card h-100 border border-secondary-subtle shadow-none bg-body p-3 rounded-3 text-start">
                   <div className="d-flex align-items-center justify-content-between mb-2">
                     <span className="text-muted fw-medium fs-12">Total Hours</span>
                     <div className="avatar-sm bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
                       <IconifyIcon icon="solar:alarm-broken" className="fs-16" />
                     </div>
                   </div>
-                  <h3 className="fw-bold text-dark mb-0">{fmtDuration(reportData.time_summary?.total_worked_hours || 0)}</h3>
+                  <h3 className="fw-bold text-body mb-0">{fmtDuration(reportData.time_summary?.total_worked_hours || 0)}</h3>
                 </div>
               </div>
             </div>
@@ -502,8 +514,8 @@ const EmployeeReportModal = ({
           {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.summary && (
             <div className="row mb-4">
               <div className="col-md-12">
-                <Card className="shadow-sm border border-light">
-                  <CardHeader className="bg-white border-bottom border-light py-3">
+                <Card className="shadow-sm border border-secondary-subtle">
+                  <CardHeader className="bg-body border-bottom border-secondary-subtle py-3">
                     <h6 className="mb-0 fw-semibold">{reportData.report_type === 'weekly' ? 'Weekly' : 'Monthly'} Attendance Overview</h6>
                   </CardHeader>
                   <CardBody>
@@ -520,40 +532,40 @@ const EmployeeReportModal = ({
           {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.time_summary && (
             <div className="row g-3 mb-4">
               <div className="col-md-4">
-                <div className="card h-100 border border-light shadow-sm bg-white p-3 rounded-3 text-start">
+                <div className="card h-100 border border-secondary-subtle shadow-sm bg-body p-3 rounded-3 text-start">
                   <div className="d-flex align-items-center gap-3">
                     <div className="avatar-md bg-soft-primary text-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '48px', height: '48px' }}>
                       <IconifyIcon icon="solar:clock-square-broken" className="fs-24" />
                     </div>
                     <div>
                       <span className="text-muted d-block small mb-0.5">Total Work Hours</span>
-                      <h4 className="fw-bold text-dark mb-0">{fmtDuration(reportData.time_summary.total_worked_hours)}</h4>
+                      <h4 className="fw-bold text-body mb-0">{fmtDuration(reportData.time_summary.total_worked_hours)}</h4>
                     </div>
                   </div>
                 </div>
               </div>
               <div className="col-md-4">
-                <div className="card h-100 border border-light shadow-sm bg-white p-3 rounded-3 text-start">
+                <div className="card h-100 border border-secondary-subtle shadow-sm bg-body p-3 rounded-3 text-start">
                   <div className="d-flex align-items-center gap-3">
                     <div className="avatar-md bg-soft-success text-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '48px', height: '48px' }}>
                       <IconifyIcon icon="solar:history-broken" className="fs-24" />
                     </div>
                     <div>
                       <span className="text-muted d-block small mb-0.5">Average Daily Hours</span>
-                      <h4 className="fw-bold text-dark mb-0">{fmtDuration(reportData.time_summary.average_daily_hours)}</h4>
+                      <h4 className="fw-bold text-body mb-0">{fmtDuration(reportData.time_summary.average_daily_hours)}</h4>
                     </div>
                   </div>
                 </div>
               </div>
               <div className="col-md-4">
-                <div className="card h-100 border border-light shadow-sm bg-white p-3 rounded-3 text-start">
+                <div className="card h-100 border border-secondary-subtle shadow-sm bg-body p-3 rounded-3 text-start">
                   <div className="d-flex align-items-center gap-3">
                     <div className="avatar-md bg-soft-warning text-warning rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '48px', height: '48px' }}>
                       <IconifyIcon icon="solar:hourglass-broken" className="fs-24" />
                     </div>
                     <div>
                       <span className="text-muted d-block small mb-0.5">Overtime Hours</span>
-                      <h4 className="fw-bold text-dark mb-0">{fmtDuration(reportData.time_summary.total_overtime_hours)}</h4>
+                      <h4 className="fw-bold text-body mb-0">{fmtDuration(reportData.time_summary.total_overtime_hours)}</h4>
                     </div>
                   </div>
                 </div>
@@ -566,13 +578,13 @@ const EmployeeReportModal = ({
             reportData.holiday_details &&
             reportData.holiday_details.holiday_list &&
             reportData.holiday_details.holiday_list.length > 0 && (
-              <Card className="mb-4 shadow-sm border border-light">
+              <Card className="mb-4 shadow-sm border border-secondary-subtle">
                 <CardHeader
-                  className={`bg-white py-3 d-flex justify-content-between align-items-center cursor-pointer ${!holidaysCollapsed ? 'border-bottom border-light' : 'border-bottom-0'}`}
+                  className={`bg-body py-3 d-flex justify-content-between align-items-center cursor-pointer ${!holidaysCollapsed ? 'border-bottom border-secondary-subtle' : 'border-bottom-0'}`}
                   onClick={() => setHolidaysCollapsed(!holidaysCollapsed)}
                   style={{ cursor: 'pointer', userSelect: 'none' }}
                 >
-                  <h6 className="mb-0 fw-semibold text-dark d-flex align-items-center gap-1.5">
+                  <h6 className="mb-0 fw-semibold text-body d-flex align-items-center gap-1.5">
                     <IconifyIcon icon="solar:umbrella-broken" className="text-warning fs-18" />
                     Holidays ({reportData.holiday_details.total_holidays})
                   </h6>
@@ -587,12 +599,12 @@ const EmployeeReportModal = ({
                       <div className="row g-3">
                         {reportData.holiday_details.holiday_list.map((holiday, idx) => (
                           <div key={idx} className="col-md-6">
-                            <div className="d-flex align-items-center p-2 rounded bg-light border border-light-subtle">
+                            <div className="d-flex align-items-center p-2 rounded bg-body-tertiary border border-secondary-subtle">
                               <div className="avatar-sm bg-warning bg-opacity-10 text-warning rounded-circle me-3 d-flex align-items-center justify-content-center p-2" style={{ width: '36px', height: '36px', minWidth: '36px' }}>
                                 <IconifyIcon icon="solar:umbrella-broken" className="fs-18" />
                               </div>
                               <div className="text-start">
-                                <div className="fw-semibold fs-13 text-dark">{holiday.name}</div>
+                                <div className="fw-semibold fs-13 text-body">{holiday.name}</div>
                                 <small className="text-muted">
                                   {holiday.date} ({holiday.type})
                                 </small>

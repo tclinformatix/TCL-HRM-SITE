@@ -2,12 +2,13 @@
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 
-import React, { useState, useEffect } from 'react'
-import { Card, CardBody, Row, Col, Form, Alert, Dropdown, Button, Spinner } from 'react-bootstrap'
+import React, { useState, useEffect, useRef } from 'react'
+import { Row, Col, Form, Alert, Dropdown, Button, Spinner } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 import { todayDhaka } from '@/utils/dhakaDate'
+import { parseLocalDate } from '../config/form.config'
 const CustomRangeExportModal = ({
   show,
   onHide,
@@ -25,14 +26,16 @@ const CustomRangeExportModal = ({
   departments = [],
 }) => {
   const todayStr = todayDhaka()
+  const wasOpenRef = useRef(false)
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
 
   useEffect(() => {
-    if (show) {
+    if (show && !wasOpenRef.current) {
       setStartDate('')
       setEndDate('')
     }
+    wasOpenRef.current = Boolean(show)
   }, [show])
 
   const handleStartDateChange = (val) => {
@@ -51,7 +54,8 @@ const CustomRangeExportModal = ({
     setEndDate(val)
   }
 
-  const isInvalidRange = Boolean(startDate && endDate && startDate > endDate)
+  const isFutureDate = Boolean((startDate && startDate > todayStr) || (endDate && endDate > todayStr))
+  const isInvalidRange = Boolean(isFutureDate || (startDate && endDate && startDate > endDate))
   const canExportPdf = uiPermissions?.canExport || false
   const canExportExcel = uiPermissions?.canExportExcel || false
   const showExport = canExportPdf || canExportExcel
@@ -110,9 +114,12 @@ const CustomRangeExportModal = ({
     return employeeObj?.employee_full_name || employeeObj?.employee_name || selectedEmployeeForReport || 'Unknown'
   }
 
-  const durationDays = startDate && endDate
-    ? Math.ceil((new Date(endDate) - new Date(startDate)) / (1000 * 60 * 60 * 24)) + 1
-    : 0
+  const parsedStart = parseLocalDate(startDate)
+  const parsedEnd = parseLocalDate(endDate)
+  const durationDays =
+    parsedStart && parsedEnd
+      ? Math.round((parsedEnd - parsedStart) / (1000 * 60 * 60 * 24)) + 1
+      : 0
 
   return (
     <AppModal
@@ -133,7 +140,7 @@ const CustomRangeExportModal = ({
       </div>
 
       {/* Info panel */}
-      <div className="bg-light rounded p-3 mb-4 fs-13">
+      <div className="bg-body-tertiary rounded p-3 mb-4 fs-13">
         <div className="row text-start g-2">
           <div className="col-6"><strong>Company:</strong></div>
           <div className="col-6">{companyName}</div>
@@ -186,20 +193,28 @@ const CustomRangeExportModal = ({
 
 
 
+      {isInvalidRange && (
+        <Alert variant="warning" className="mb-3 py-2 fs-13">
+          {isFutureDate
+            ? 'Start and end dates cannot be in the future.'
+            : 'End date cannot be earlier than start date.'}
+        </Alert>
+      )}
+
       {/* Date Range Info */}
-      {startDate && endDate && (
+      {parsedStart && parsedEnd && !isInvalidRange && (
         <Alert variant="info" className="mb-0">
           <div className="d-flex fs-13">
             <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 flex-shrink-0" />
             <div>
               <strong>Selected Range: </strong>
-              {new Date(startDate).toLocaleDateString('en-US', {
+              {parsedStart.toLocaleDateString('en-US', {
                 month: 'short',
                 day: 'numeric',
                 year: 'numeric',
               })}{' '}
               to{' '}
-              {new Date(endDate).toLocaleDateString('en-US', {
+              {parsedEnd.toLocaleDateString('en-US', {
                 month: 'short',
                 day: 'numeric',
                 year: 'numeric',

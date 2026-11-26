@@ -3,15 +3,17 @@
 import React, { useMemo } from 'react';
 import { Button } from 'react-bootstrap';
 import { IconifyIcon, StatusBadge } from '@/core';
-import { capitalizeStatus, formatAttendanceTime } from '../config/form.config';
+import { capitalizeStatus, formatAttendanceTime, safeHref } from '../config/form.config';
 
 const renderTimeHoursLines = (decimalHours) => {
-  if (!decimalHours || decimalHours === 0) {
+  const numeric = Number(decimalHours);
+  if (!Number.isFinite(numeric) || numeric <= 0) {
     return <span>0 hours</span>;
   }
 
-  const hours = Math.floor(decimalHours);
-  const minutes = Math.round((decimalHours - hours) * 60);
+  const totalMinutes = Math.round(numeric * 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
 
   if (hours === 0) {
     return <span>{minutes} mins</span>;
@@ -46,7 +48,7 @@ export function useAttendanceRecordTableConfig({ handleNotesView } = {}) {
         width: '160px',
         render: (_, record) => (
           <div>
-            <div className="fw-medium text-dark text-underline-hover cursor-pointer">
+            <div className="fw-medium text-body text-underline-hover cursor-pointer">
               {record?.employee_name || 'Unknown Employee'}
             </div>
             <div className="fs-12 text-muted">ID: {record?.employee || '—'}</div>
@@ -62,7 +64,7 @@ export function useAttendanceRecordTableConfig({ handleNotesView } = {}) {
             <div className="fw-medium text-primary">
               {record?.employee_department || 'N/A'}
             </div>
-            <div className="fs-12 text-dark">{record?.employee_designation || 'N/A'}</div>
+            <div className="fs-12 text-body">{record?.employee_designation || 'N/A'}</div>
             <div className="fs-12 text-muted">{record?.employee_location || 'N/A'}</div>
           </div>
         ),
@@ -73,7 +75,7 @@ export function useAttendanceRecordTableConfig({ handleNotesView } = {}) {
         width: '130px',
         render: (_, record) => (
           <div>
-            <div className="fw-medium text-dark">
+            <div className="fw-medium text-body">
               {formatAttendanceTime(record?.check_in_time)}
             </div>
             <div className="fs-12 text-muted">
@@ -91,7 +93,7 @@ export function useAttendanceRecordTableConfig({ handleNotesView } = {}) {
         width: '130px',
         render: (_, record) => (
           <div>
-            <div className="fw-medium text-dark">
+            <div className="fw-medium text-body">
               {formatAttendanceTime(record?.check_out_time)}
             </div>
             <div className="fs-12 text-muted">
@@ -130,11 +132,14 @@ export function useAttendanceRecordTableConfig({ handleNotesView } = {}) {
         label: 'Status',
         width: '120px',
         align: 'start',
-        render: (value, record) => (
+        render: (value, record) => {
+          const leaveUrl = safeHref(record?.leave_details?.link);
+          const regUrl = safeHref(record?.regularization_details?.link);
+          return (
           <div className="d-flex flex-column align-items-start gap-1 w-100">
-            {record?.leave_details?.applied_for_leave && record?.leave_details?.link && (
+            {record?.leave_details?.applied_for_leave && leaveUrl && (
               <a
-                href={record.leave_details.link}
+                href={leaveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
@@ -145,10 +150,9 @@ export function useAttendanceRecordTableConfig({ handleNotesView } = {}) {
                 <span>Applied for Leave</span>
               </a>
             )}
-            {record?.regularization_details?.applied_for_regularization &&
-              record?.regularization_details?.link && (
+            {record?.regularization_details?.applied_for_regularization && regUrl && (
                 <a
-                  href={record.regularization_details.link}
+                  href={regUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
@@ -186,7 +190,8 @@ export function useAttendanceRecordTableConfig({ handleNotesView } = {}) {
               )}
             </div>
           </div>
-        ),
+          );
+        },
       },
       {
         key: 'display_notes',

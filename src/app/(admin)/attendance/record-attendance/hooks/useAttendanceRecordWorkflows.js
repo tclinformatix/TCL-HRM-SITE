@@ -2,8 +2,16 @@
 
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useModal, showToast } from '@/core';
+import { useModal, showToast, applyServerErrors } from '@/core';
 import { attendanceRecordApi } from '../utils/attendanceRecordApi';
+
+const extractErrorMessage = (err, fallback) =>
+  err?.response?.data?.detail ||
+  err?.response?.data?.error ||
+  err?.response?.data?.message ||
+  err?.detail ||
+  err?.message ||
+  fallback;
 
 /**
  * Domain Workflow Hook for Attendance Records:
@@ -28,7 +36,7 @@ export function useAttendanceRecordWorkflows({
       canSync: Boolean(can?.update),
       canExport: Boolean(can?.export),
       canExportExcel: Boolean(can?.excel_export || can?.excelExport),
-      canReport: Boolean(can?.export),
+      canReport: Boolean(can?.export || can?.excel_export || can?.excelExport),
       canLockUnlockAttendance: Boolean(
         can?.lock_unlock_attendance || can?.lockUnlockAttendance
       ),
@@ -116,7 +124,7 @@ export function useAttendanceRecordWorkflows({
   }, [isAttendanceLocked, lockModal]);
 
   const handleLockUnlockSubmit = useCallback(
-    async ({ startDate, endDate, action }) => {
+    async ({ startDate, endDate, action }, formArg) => {
       if (!uiPermissions.canLockUnlockAttendance) {
         showToast('You do not have permission to lock/unlock attendance.', 'warning');
         return;
@@ -138,7 +146,13 @@ export function useAttendanceRecordWorkflows({
         lockModal.hide();
         refreshAll();
       } catch (err) {
-        showToast(err?.message || `Failed to ${action} attendance.`, 'danger');
+        const mapped =
+          formArg && typeof formArg.setError === 'function'
+            ? applyServerErrors(err, formArg.setError)
+            : false;
+        if (!mapped) {
+          showToast(extractErrorMessage(err, `Failed to ${action} attendance.`), 'danger');
+        }
       } finally {
         setSyncLoading(false);
       }
@@ -156,7 +170,7 @@ export function useAttendanceRecordWorkflows({
   }, [uiPermissions.canSync, syncModal]);
 
   const handleSyncSubmit = useCallback(
-    async ({ startDate, endDate, locationId }) => {
+    async ({ startDate, endDate, locationId }, formArg) => {
       if (!uiPermissions.canSync) {
         showToast('You do not have permission to sync attendance data.', 'warning');
         return;
@@ -176,15 +190,21 @@ export function useAttendanceRecordWorkflows({
         });
         if (data?.success) {
           showToast(String(data.success), 'success');
+          syncModal.hide();
           refreshAll();
         } else {
-          showToast(`Sync failed: ${data?.error || 'Unknown error'}`, 'danger');
+          showToast(`Sync failed: ${data?.error || data?.detail || 'Unknown error'}`, 'danger');
         }
       } catch (err) {
-        showToast(err?.message || 'Failed to sync from BioTime.', 'danger');
+        const mapped =
+          formArg && typeof formArg.setError === 'function'
+            ? applyServerErrors(err, formArg.setError)
+            : false;
+        if (!mapped) {
+          showToast(extractErrorMessage(err, 'Failed to sync from BioTime.'), 'danger');
+        }
       } finally {
         setSyncLoading(false);
-        syncModal.hide();
       }
     },
     [uiPermissions.canSync, company, refreshAll, syncModal]
@@ -230,7 +250,10 @@ export function useAttendanceRecordWorkflows({
         }
       } catch (err) {
         if (reportRequestRef.current === requestId) {
-          showToast(`Failed to fetch employee ${reportType} report: ${err?.message || ''}`, 'danger');
+          showToast(
+            extractErrorMessage(err, `Failed to fetch employee ${reportType} report.`),
+            'danger'
+          );
         }
       } finally {
         if (reportRequestRef.current === requestId) {
@@ -330,7 +353,7 @@ export function useAttendanceRecordWorkflows({
         showToast(`${label} ${format.toUpperCase()} report exported successfully.`, 'success');
       } catch (err) {
         showToast(
-          err?.message || `Failed to export ${reportType} ${format.toUpperCase()} report.`,
+          extractErrorMessage(err, `Failed to export ${reportType} ${format.toUpperCase()} report.`),
           'danger'
         );
       } finally {
@@ -399,7 +422,10 @@ export function useAttendanceRecordWorkflows({
         companyExportModal.hide();
       } catch (err) {
         showToast(
-          err?.message || `Failed to export ${exportReportType} company ${format.toUpperCase()} report.`,
+          extractErrorMessage(
+            err,
+            `Failed to export ${exportReportType} company ${format.toUpperCase()} report.`
+          ),
           'danger'
         );
       } finally {
@@ -464,7 +490,10 @@ export function useAttendanceRecordWorkflows({
         monthlyExportModal.hide();
       } catch (err) {
         showToast(
-          err?.message || `Failed to export monthly ${monthlyExportSubtype} ${format.toUpperCase()} report.`,
+          extractErrorMessage(
+            err,
+            `Failed to export monthly ${monthlyExportSubtype} ${format.toUpperCase()} report.`
+          ),
           'danger'
         );
       } finally {
@@ -516,7 +545,7 @@ export function useAttendanceRecordWorkflows({
         customRangeModal.hide();
       } catch (err) {
         showToast(
-          err?.message || `Failed to export custom range ${format.toUpperCase()} report.`,
+          extractErrorMessage(err, `Failed to export custom range ${format.toUpperCase()} report.`),
           'danger'
         );
       } finally {

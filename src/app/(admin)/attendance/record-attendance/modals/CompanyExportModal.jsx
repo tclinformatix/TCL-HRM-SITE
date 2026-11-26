@@ -1,9 +1,10 @@
 'use client'
 
 import React from 'react'
-import { Card, CardBody, Alert, Dropdown, Button, Spinner } from 'react-bootstrap'
+import { Alert, Dropdown, Button, Spinner } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { parseLocalDate } from '../config/form.config'
 
 const CompanyExportModal = ({
   show,
@@ -69,6 +70,8 @@ const CompanyExportModal = ({
   const departmentName = departments.find((d) => d && (d.value?.toString() === selectedDepartment?.toString() || d.id?.toString() === selectedDepartment?.toString()))?.label || (selectedDepartment ? `Department #${selectedDepartment}` : 'All Departments')
   const statusLabel = selectedStatus ? (selectedStatus.charAt(0).toUpperCase() + selectedStatus.slice(1).toLowerCase()) : 'All Statuses'
 
+  const parsedDate = parseLocalDate(selectedDate)
+
   return (
     <AppModal
       show={show}
@@ -89,7 +92,7 @@ const CompanyExportModal = ({
         </p>
 
         {/* Info panel */}
-        <div className="bg-light rounded p-3 mb-3">
+        <div className="bg-body-tertiary rounded p-3 mb-3">
           <div className="row text-start fs-13 g-2">
             <div className="col-6"><strong>Company:</strong></div>
             <div className="col-6">{companyName}</div>
@@ -97,9 +100,11 @@ const CompanyExportModal = ({
             <div className="col-6">{exportReportType === 'daily' ? 'Daily Attendance' : 'Monthly Summary'}</div>
             <div className="col-6"><strong>Date:</strong></div>
             <div className="col-6">
-              {exportReportType === 'daily'
-                ? new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-                : new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+              {parsedDate
+                ? exportReportType === 'daily'
+                  ? parsedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+                  : parsedDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                : selectedDate || '—'}
             </div>
             <div className="col-6"><strong>Location:</strong></div>
             <div className="col-6">{locationName}</div>
