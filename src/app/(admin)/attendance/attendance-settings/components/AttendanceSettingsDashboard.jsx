@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Row, Col, Badge } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
+import { AppBadge } from '@/core';
 import SettingsCard from './SettingsCard';
 import LocationPunchWindows from './LocationPunchWindows';
 import { formatPunchLimit } from './PunchWindowFields';
@@ -12,17 +13,11 @@ export default function AttendanceSettingsDashboard({
   companyId,
   can = {},
 }) {
-  const formatBoolean = (val) => {
-    return val ? (
-      <Badge bg="success-subtle" className="text-success fs-12 px-2 py-1">
-        Enabled
-      </Badge>
-    ) : (
-      <Badge bg="secondary-subtle" className="text-secondary fs-12 px-2 py-1">
-        Disabled
-      </Badge>
-    );
-  };
+  const formatBoolean = (val) => (
+    <AppBadge variant={val ? 'success' : 'secondary'} size="md">
+      {val ? 'Enabled' : 'Disabled'}
+    </AppBadge>
+  );
 
   const formatTrackingMethods = (methods) => {
     if (!methods || methods.length === 0) return '—';

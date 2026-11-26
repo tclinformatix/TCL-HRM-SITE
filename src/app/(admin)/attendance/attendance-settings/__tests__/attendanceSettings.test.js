@@ -5,11 +5,20 @@ import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 import { http } from '@/utils/httpClient';
 
 import { ATTENDANCE_SETTINGS_CONFIG } from '../config/module.config';
-import { attendanceSettingsApi } from '../utils/attendanceSettingsApi';
+import {
+  attendanceSettingsApi,
+  locationAttendanceSettingsApi,
+} from '../utils/attendanceSettingsApi';
 import {
   attendanceSettingsSchema,
   editAttendanceSettingsSchema,
+  punchWindowSchema,
 } from '../schemas/attendanceSettingsSchema';
+import {
+  DEFAULT_PUNCH_WINDOW,
+  punchWindowFromRecord,
+  formatPunchLimit,
+} from '../components/PunchWindowFields';
 
 describe('Attendance Settings Module (Refactored)', () => {
   beforeEach(() => {
@@ -18,6 +27,10 @@ describe('Attendance Settings Module (Refactored)', () => {
 
   // 1. Generalized Config Contract Test
   testModuleConfig(ATTENDANCE_SETTINGS_CONFIG);
+
+  it('declares guideId SSOT in module config', () => {
+    expect(ATTENDANCE_SETTINGS_CONFIG.guideId).toBe('attendance-settings');
+  });
 
   // 2. Generalized API Contract Test
   testCrudApi(attendanceSettingsApi, {
@@ -84,7 +97,36 @@ describe('Attendance Settings Module (Refactored)', () => {
     });
   });
 
-  // 4. Generalized Zod Schema Validation Test
+  // 4. Location Punch Window Override API Endpoints
+  describe('Location Attendance Settings API Endpoints', () => {
+    const LOC_BASE = '/api/service_attendance/attendance-location-settings';
+
+    it('returns empty array when list is called without companyId', async () => {
+      expect(await locationAttendanceSettingsApi.list('')).toEqual([]);
+    });
+
+    it('calls list, create, update, and delete on attendance-location-settings', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValueOnce([{ location: 2 }]);
+      const postSpy = vi.spyOn(http, 'post').mockResolvedValueOnce({ id: 11 });
+      const patchSpy = vi.spyOn(http, 'patch').mockResolvedValueOnce({ id: 11 });
+      const deleteSpy = vi.spyOn(http, 'delete').mockResolvedValueOnce(null);
+
+      await locationAttendanceSettingsApi.list(3);
+      expect(getSpy).toHaveBeenCalledWith(`${LOC_BASE}/list/`, { params: { company_id: 3 } });
+
+      const payload = { company: 3, location: 2, punch_before_shift_minutes: 30, day_start_time: '04:00' };
+      await locationAttendanceSettingsApi.create(payload);
+      expect(postSpy).toHaveBeenCalledWith(`${LOC_BASE}/create/`, payload);
+
+      await locationAttendanceSettingsApi.update(11, { punch_after_shift_minutes: 90 });
+      expect(patchSpy).toHaveBeenCalledWith(`${LOC_BASE}/11/update/`, { punch_after_shift_minutes: 90 });
+
+      await locationAttendanceSettingsApi.delete(11);
+      expect(deleteSpy).toHaveBeenCalledWith(`${LOC_BASE}/11/delete/`);
+    });
+  });
+
+  // 5. Generalized Zod Schema Validation Test
   testZodSchema(attendanceSettingsSchema, {
     validPayload: {
       company: '1',
@@ -169,7 +211,7 @@ describe('Attendance Settings Module (Refactored)', () => {
     ],
   });
 
-  // 5. Edit Schema Validation Isolation
+  // 6. Edit Schema Validation Isolation
   it('allows edit schema without company selection', () => {
     const res = editAttendanceSettingsSchema.safeParse({
       standard_work_hours: 8,
@@ -178,5 +220,64 @@ describe('Attendance Settings Module (Refactored)', () => {
       auto_lock_enabled: false,
     });
     expect(res.success).toBe(true);
+  });
+
+  // 7. Punch Window Schema & Formatting Helpers
+  testZodSchema(punchWindowSchema, {
+    validPayload: {
+      punch_before_shift_minutes: 60,
+      punch_after_shift_minutes: null,
+      day_start_time: '04:00',
+    },
+    invalidCases: [
+      {
+        description: 'negative before-shift minutes',
+        payload: {
+          punch_before_shift_minutes: -5,
+          punch_after_shift_minutes: null,
+          day_start_time: '00:00',
+        },
+        expectedPath: 'punch_before_shift_minutes',
+      },
+      {
+        description: 'after-shift minutes exceeding 24 hours (1440)',
+        payload: {
+          punch_before_shift_minutes: null,
+          punch_after_shift_minutes: 1500,
+          day_start_time: '00:00',
+        },
+        expectedPath: 'punch_after_shift_minutes',
+      },
+      {
+        description: 'malformed day_start_time',
+        payload: {
+          punch_before_shift_minutes: null,
+          punch_after_shift_minutes: null,
+          day_start_time: 'invalid',
+        },
+        expectedPath: 'day_start_time',
+      },
+    ],
+  });
+
+  it('normalizes and formats punch window values cleanly', () => {
+    expect(punchWindowFromRecord(null)).toEqual(DEFAULT_PUNCH_WINDOW);
+    expect(
+      punchWindowFromRecord({
+        punch_before_shift_minutes: 90,
+        punch_after_shift_minutes: 0,
+        day_start_time: '04:30:00',
+      })
+    ).toEqual({
+      punch_before_shift_minutes: 90,
+      punch_after_shift_minutes: 0,
+      day_start_time: '04:30',
+    });
+
+    expect(formatPunchLimit(null, 'before')).toBe('Any time');
+    expect(formatPunchLimit(0, 'before')).toBe('From shift start');
+    expect(formatPunchLimit(0, 'after')).toBe('Until shift end');
+    expect(formatPunchLimit(90, 'before')).toBe('1h 30m before shift');
+    expect(formatPunchLimit(45, 'after')).toBe('45m after shift');
   });
 });

@@ -1,5 +1,27 @@
 import { z } from 'zod';
 
+const punchMinutesField = z
+  .union([
+    z.null(),
+    z.coerce
+      .number({ invalid_type_error: 'Must be a valid number of minutes.' })
+      .min(0, 'Minutes cannot be negative.')
+      .max(1440, 'Cannot exceed 1440 minutes (24 hours).'),
+  ])
+  .optional()
+  .default(null);
+
+const dayStartTimeField = z
+  .string()
+  .regex(/^\d{2}:\d{2}(:\d{2})?$/, 'Day start time must be in HH:mm format.')
+  .default('00:00');
+
+export const punchWindowSchema = z.object({
+  punch_before_shift_minutes: punchMinutesField,
+  punch_after_shift_minutes: punchMinutesField,
+  day_start_time: dayStartTimeField,
+});
+
 export const attendanceSettingsSchema = z.object({
   company: z.coerce.string().min(1, 'Company selection is required.'),
   standard_work_hours: z.coerce
@@ -25,15 +47,9 @@ export const attendanceSettingsSchema = z.object({
     .min(1, 'Lock day must be between 1 and 31.')
     .max(31, 'Lock day must be between 1 and 31.')
     .default(5),
-  punch_before_shift_minutes: z
-    .union([z.null(), z.coerce.number().min(0).max(1440)])
-    .optional()
-    .default(null),
-  punch_after_shift_minutes: z
-    .union([z.null(), z.coerce.number().min(0).max(1440)])
-    .optional()
-    .default(null),
-  day_start_time: z.string().default('00:00'),
+  punch_before_shift_minutes: punchMinutesField,
+  punch_after_shift_minutes: punchMinutesField,
+  day_start_time: dayStartTimeField,
 });
 
 export const editAttendanceSettingsSchema = attendanceSettingsSchema.extend({

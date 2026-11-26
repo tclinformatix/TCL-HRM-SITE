@@ -1,14 +1,12 @@
 'use client';
 
 import React from 'react';
-import { Row, Col, Badge } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
+import { AppButton, AppBadge, guideAnchor } from '@/core';
 import FilterContainer from '@/components/ui/FilterContainer';
 import CompanyFilter from '@/components/ui/CompanyFilter';
-import AppButton from '@/components/ui/AppButton';
 import HistoryButton from '@/components/ui/HistoryButton';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { guideAnchor } from '@/guidance/anchor';
 
 export default function AttendanceSettingsToolbar({
   companies = [],
@@ -23,6 +21,8 @@ export default function AttendanceSettingsToolbar({
   onRecordHistory,
   onModelHistory,
 }) {
+  const hasCompany = Boolean(companyId);
+
   return (
     <FilterContainer>
       <Row className="align-items-end g-2">
@@ -40,7 +40,7 @@ export default function AttendanceSettingsToolbar({
       <Row className="mt-2" data-filter-actions-row>
         <Col xs={12}>
           <div className="d-flex justify-content-end pb-1 align-items-center gap-2">
-            {settings ? (
+            {hasCompany && settings ? (
               <FilterActionButtons
                 guideId="attendance-settings.filters"
                 drawerLabel="Actions"
@@ -86,16 +86,19 @@ export default function AttendanceSettingsToolbar({
                 )}
               </FilterActionButtons>
             ) : (
-              !loading && (
+              hasCompany && !loading && (
                 <>
-                  <Badge
+                  <AppBadge
                     {...guideAnchor('attendance-settings.pending')}
-                    bg="warning-subtle"
-                    className="text-warning fs-12 px-3 py-2 fw-semibold rounded-pill d-flex align-items-center gap-1 border border-warning-subtle"
+                    variant="warning"
+                    size="md"
+                    pill
+                    icon="solar:info-circle-bold-duotone"
+                    gap="6px"
+                    className="px-3 py-2"
                   >
-                    <IconifyIcon icon="solar:info-circle-bold-duotone" className="fs-16" />
                     Pending Configuration
-                  </Badge>
+                  </AppBadge>
                   <FilterActionButtons
                     guideId="attendance-settings.filters"
                     drawerLabel="Actions"
@@ -103,6 +106,7 @@ export default function AttendanceSettingsToolbar({
                       can.create ? (
                         <AppButton
                           pill
+                          {...guideAnchor('attendance-settings.filters.create')}
                           variant="primary"
                           icon="solar:add-circle-bold"
                           onClick={onCreate}

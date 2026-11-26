@@ -1,12 +1,19 @@
 'use client';
 
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Card, CardBody } from 'react-bootstrap';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import ModuleGuard from '@/components/guards/ModuleGuard';
+import {
+  ModuleGuard,
+  IconifyIcon,
+  useFeaturePermissions,
+  useModal,
+  useRecordActions,
+  ModuleActionModals,
+  useUrlFilter,
+} from '@/core';
 import PageTitle from '@/components/ui/PageTitle';
-import { useFeaturePermissions } from '@/context/PermissionsStore';
-import { useModal } from '@/hooks/useModalView';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import useCompanyFilter from '@/hooks/useCompanyFilter';
 
 import { ATTENDANCE_SETTINGS_CONFIG } from './config/module.config';
 import { attendanceSettingsApi } from './utils/attendanceSettingsApi';
@@ -18,6 +25,8 @@ import EditAttendanceSettingsModal from './modals/EditAttendanceSettingsModal';
 
 export default function AttendanceSettingsPage() {
   const queryClient = useQueryClient();
+  const searchParams = useSearchParams();
+  const patchUrl = useUrlFilter();
 
   // 1. Declarative RBAC Permissions via Unified Store
   const { loading: permissionsLoading, can } = useFeaturePermissions(
@@ -28,28 +37,59 @@ export default function AttendanceSettingsPage() {
   const createModal = useModal();
   const editModal = useModal();
 
-  // 3. Static Utils Data via TanStack Query (Cached globally)
-  const { data: utilsData } = useQuery({
+  // 3. Single Static Utils Query via TanStack Query (drives both choices & company selector)
+  const { data: utilsData, isLoading: utilsLoading } = useQuery({
     queryKey: [ATTENDANCE_SETTINGS_CONFIG.queryKey, 'utils'],
     queryFn: () => attendanceSettingsApi.getUtils({ static: 'true' }),
     staleTime: Infinity,
+    refetchOnWindowFocus: false,
   });
 
-  const choices = {
-    tracking_methods: utilsData?.tracking_methods || {},
-    day_choices: utilsData?.day_choices || {},
-  };
+  const companies = useMemo(
+    () => (Array.isArray(utilsData?.companies) ? utilsData.companies : []),
+    [utilsData]
+  );
 
-  // 4. Company Filter Context synced with URL
-  const {
-    companies,
-    companyId,
-    loading: companyLoading,
-    handleCompanyChange,
-  } = useCompanyFilter(async () => {
-    const res = await attendanceSettingsApi.getUtils({ static: 'true' });
-    return res?.companies || [];
-  });
+  const choices = useMemo(
+    () => ({
+      tracking_methods: utilsData?.tracking_methods || {},
+      day_choices: utilsData?.day_choices || {},
+    }),
+    [utilsData]
+  );
+
+  // 4. Company Selection synced with URL (replaces deprecated useCompanyFilter)
+  const [companyId, setCompanyId] = useState('');
+  const [companyInitialized, setCompanyInitialized] = useState(false);
+
+  useEffect(() => {
+    if (utilsLoading || companyInitialized) return;
+
+    const urlId = searchParams?.get('company') || searchParams?.get('company_id');
+    const urlIsValid = Boolean(urlId && companies.some((c) => String(c.id) === String(urlId)));
+    const resolved = urlIsValid
+      ? String(urlId)
+      : companies.length > 0
+        ? String(companies[0].id)
+        : '';
+
+    if (resolved) {
+      setCompanyId(resolved);
+      if (!urlIsValid) {
+        patchUrl({ company: resolved }, ['company_id']);
+      }
+    }
+    setCompanyInitialized(true);
+  }, [utilsLoading, companyInitialized, companies, searchParams, patchUrl]);
+
+  const handleCompanyChange = useCallback(
+    (newId) => {
+      const resolved = newId ? String(newId) : '';
+      setCompanyId(resolved);
+      patchUrl({ company: resolved }, ['company_id']);
+    },
+    [patchUrl]
+  );
 
   // 5. Reactive Company Settings Query
   const {
@@ -60,6 +100,7 @@ export default function AttendanceSettingsPage() {
     queryKey: [ATTENDANCE_SETTINGS_CONFIG.queryKey, 'settings', companyId],
     queryFn: () => attendanceSettingsApi.getCompanySettings(companyId),
     enabled: Boolean(companyId && can?.view !== false),
+    refetchOnWindowFocus: false,
   });
 
   // 6. Record Actions (Auditing, Reset/Deletion)
@@ -81,27 +122,32 @@ export default function AttendanceSettingsPage() {
     },
   });
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     queryClient.invalidateQueries({
       queryKey: [ATTENDANCE_SETTINGS_CONFIG.queryKey, 'settings'],
     });
-  };
+  }, [queryClient]);
+
+  const hasCompany = Boolean(companyId);
 
   return (
     <ModuleGuard
       config={ATTENDANCE_SETTINGS_CONFIG}
       can={can}
-      loading={permissionsLoading || companyLoading}
+      loading={permissionsLoading || utilsLoading}
       apiError={apiError}
     >
-      <PageTitle title={ATTENDANCE_SETTINGS_CONFIG.title} />
+      <PageTitle
+        title={ATTENDANCE_SETTINGS_CONFIG.title}
+        guideKey={ATTENDANCE_SETTINGS_CONFIG.guideId}
+      />
 
       {/* Top Filter and Action Toolbar */}
       <AttendanceSettingsToolbar
         companies={companies}
         companyId={companyId}
         onCompanyChange={handleCompanyChange}
-        settings={settings}
+        settings={hasCompany ? settings : null}
         can={can}
         loading={settingsLoading}
         onCreate={createModal.show}
@@ -111,8 +157,28 @@ export default function AttendanceSettingsPage() {
         onModelHistory={recordActions.modelHistoryModal.show}
       />
 
-      {/* Empty State Callout when Settings do not exist */}
-      {!settingsLoading && !settings && (
+      {/* Prompt when no company is selected */}
+      {!hasCompany && !utilsLoading && (
+        <div className="d-flex justify-content-center my-5">
+          <Card className="border-0 text-center py-4 shadow-sm" style={{ maxWidth: '520px' }}>
+            <CardBody className="px-4 py-4">
+              <div
+                className="d-flex align-items-center justify-content-center mx-auto mb-3 bg-primary-subtle text-primary rounded-circle"
+                style={{ width: '56px', height: '56px' }}
+              >
+                <IconifyIcon icon="solar:buildings-2-broken" className="fs-28" />
+              </div>
+              <h5 className="fw-semibold mb-2 text-body">Select a Company</h5>
+              <p className="text-muted fs-14 mb-0">
+                Choose a company above to view or configure its attendance settings.
+              </p>
+            </CardBody>
+          </Card>
+        </div>
+      )}
+
+      {/* Empty State Callout when a company is selected but Settings do not exist */}
+      {hasCompany && !settingsLoading && !settings && (
         <EmptyAttendanceSettings
           canCreate={can.create}
           onCreateClick={createModal.show}
@@ -120,7 +186,7 @@ export default function AttendanceSettingsPage() {
       )}
 
       {/* Structured Settings Dashboard when Settings exist */}
-      {!settingsLoading && settings && (
+      {hasCompany && !settingsLoading && settings && (
         <AttendanceSettingsDashboard
           settings={settings}
           choices={choices}

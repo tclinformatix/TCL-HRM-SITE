@@ -1,7 +1,6 @@
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardBody } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { guideAnchor } from '@/guidance/anchor';
+import { IconifyIcon, guideAnchor } from '@/core';
 
 export default function SettingsCard({ title, icon, variant = 'primary', items = [], guideId }) {
   const variantClasses = {

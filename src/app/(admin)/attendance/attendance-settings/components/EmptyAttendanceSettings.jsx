@@ -2,9 +2,7 @@
 
 import React, { useState } from 'react';
 import { Card, CardBody } from 'react-bootstrap';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { guideAnchor } from '@/guidance/anchor';
+import { AppButton, IconifyIcon, guideAnchor } from '@/core';
 
 export default function EmptyAttendanceSettings({ canCreate = false, onCreateClick }) {
   const [cardHovered, setCardHovered] = useState(false);
@@ -67,4 +65,3 @@ export default function EmptyAttendanceSettings({ canCreate = false, onCreateCli
     </div>
   );
 }
-

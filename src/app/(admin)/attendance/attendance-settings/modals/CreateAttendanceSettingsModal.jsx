@@ -1,24 +1,38 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Row, Col, Tabs, Tab } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
-import CrudModal from '@/components/crud/CrudModal';
-import { guideAnchor } from '@/guidance/anchor';
 import {
-  RHFCompanyFilter,
+  CrudModal,
+  RHFCompanyField,
   RHFNumberInput,
   RHFSearchableDropdown,
   RHFCheckboxGroup,
   RHFSwitch,
-} from '@/components/form/rhf';
-import { applyServerErrors } from '@/utils/applyServerErrors';
-import { showToast } from '@/utils/toast';
+  zodResolver,
+  applyServerErrors,
+  showToast,
+  guideAnchor,
+} from '@/core';
 import PunchWindowFields, { DEFAULT_PUNCH_WINDOW } from '../components/PunchWindowFields';
-
 import { attendanceSettingsSchema } from '../schemas/attendanceSettingsSchema';
 import { attendanceSettingsApi } from '../utils/attendanceSettingsApi';
+
+const FIELD_TAB_MAP = {
+  standard_work_hours: 'general',
+  week_start_date: 'general',
+  working_days: 'days-methods',
+  tracking_methods: 'days-methods',
+  overtime_enabled: 'rules',
+  auto_lock_enabled: 'rules',
+  lock_day_of_month: 'rules',
+  strict_attendance: 'rules',
+  geolocation_required: 'rules',
+  punch_before_shift_minutes: 'punch-window',
+  punch_after_shift_minutes: 'punch-window',
+  day_start_time: 'punch-window',
+};
 
 export default function CreateAttendanceSettingsModal({
   show,
@@ -33,6 +47,16 @@ export default function CreateAttendanceSettingsModal({
 
   const trackingMethods = choices.tracking_methods || {};
   const dayChoices = choices.day_choices || {};
+
+  const dayOptions = useMemo(
+    () => Object.entries(dayChoices).map(([key, val]) => ({ value: key, label: val })),
+    [dayChoices]
+  );
+
+  const trackingOptions = useMemo(
+    () => Object.entries(trackingMethods).map(([key, val]) => ({ value: key, label: val })),
+    [trackingMethods]
+  );
 
   const form = useForm({
     resolver: zodResolver(attendanceSettingsSchema),
@@ -55,20 +79,19 @@ export default function CreateAttendanceSettingsModal({
     },
   });
 
-  const { control, reset, watch, setValue, setError } = form;
+  const {
+    control,
+    reset,
+    watch,
+    setError,
+    formState: { errors, submitCount },
+  } = form;
   const autoLockEnabled = watch('auto_lock_enabled');
-  const punchWindowValue = {
-    punch_before_shift_minutes: watch('punch_before_shift_minutes'),
-    punch_after_shift_minutes: watch('punch_after_shift_minutes'),
-    day_start_time: watch('day_start_time') || '00:00',
-  };
 
-  const handlePunchWindowChange = (field, val) => {
-    setValue(field, val, { shouldDirty: true, shouldValidate: true });
-  };
-
+  // Reset only when modal opens (prevents parent re-renders from wiping unsaved inputs)
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (show) {
+    if (show && !wasOpenRef.current) {
       const resolvedCompany = preselectedCompany
         ? String(preselectedCompany)
         : companies.length === 1
@@ -90,7 +113,39 @@ export default function CreateAttendanceSettingsModal({
       });
       setActiveTab('general');
     }
+    wasOpenRef.current = show;
   }, [show, preselectedCompany, companies, reset]);
+
+  // Switch to the first tab containing validation errors on submit
+  useEffect(() => {
+    if (submitCount === 0) return;
+    const errorKeys = Object.keys(errors || {});
+    if (errorKeys.length === 0) return;
+
+    const currentTabHasError = errorKeys.some((key) => FIELD_TAB_MAP[key] === activeTab);
+    if (!currentTabHasError) {
+      const firstTabWithError = errorKeys.map((key) => FIELD_TAB_MAP[key]).find(Boolean);
+      if (firstTabWithError) {
+        setActiveTab(firstTabWithError);
+      }
+    }
+  }, [submitCount, errors, activeTab]);
+
+  const hasTabError = (tabKey) =>
+    Object.keys(errors || {}).some((key) => FIELD_TAB_MAP[key] === tabKey);
+
+  const renderTabTitle = (label, tabKey, anchorId) => (
+    <span {...guideAnchor(anchorId)} className="d-inline-flex align-items-center gap-1">
+      {label}
+      {hasTabError(tabKey) && (
+        <span
+          className="d-inline-block rounded-circle bg-danger"
+          style={{ width: 6, height: 6 }}
+          aria-label="Has validation errors"
+        />
+      )}
+    </span>
+  );
 
   const onSubmit = async (values) => {
     setSubmitting(true);
@@ -107,7 +162,15 @@ export default function CreateAttendanceSettingsModal({
       onSuccess?.();
       onHide();
     } catch (err) {
-      applyServerErrors(err, setError, 'Failed to initialize attendance settings.');
+      const mapped = applyServerErrors(err, setError);
+      if (!mapped) {
+        showToast(err?.message || 'Failed to initialize attendance settings.', 'danger');
+      } else {
+        const errPayload = err?.data || err?.response?.data || err?.errors || {};
+        const firstTab = Object.keys(errPayload).map((k) => FIELD_TAB_MAP[k]).find(Boolean);
+        if (firstTab) setActiveTab(firstTab);
+        showToast('Please review the highlighted fields.', 'danger');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -125,24 +188,28 @@ export default function CreateAttendanceSettingsModal({
       submitLabel="Create Settings"
       size="lg"
     >
-      <div className="mb-3" {...guideAnchor('attendance-settings.create.field.company')}>
-        <RHFCompanyFilter
-          options={companies}
+      <Row className="mb-3">
+        <RHFCompanyField
+          name="company"
+          col={12}
+          companies={companies}
+          utilsApi={attendanceSettingsApi.getUtils}
           disabled={Boolean(preselectedCompany)}
-          valueKey="id"
-          labelKey={(c) => c.name || c.company_name}
+          autoHideIfSingle={false}
+          isClearable={false}
+          guideId="attendance-settings.create.field.company"
         />
-      </div>
+      </Row>
 
       <div className="attendance-modal-tabs">
         <Tabs
           activeKey={activeTab}
           onSelect={(k) => setActiveTab(k || 'general')}
-          className="mb-2"
+          className="mb-3"
         >
           <Tab
             eventKey="general"
-            title={<span {...guideAnchor('attendance-settings.create.tab.general')}>General Settings</span>}
+            title={renderTabTitle('General Settings', 'general', 'attendance-settings.create.tab.general')}
           >
             <Row className="g-3">
               <Col md={6} {...guideAnchor('attendance-settings.create.field.standard_work_hours')}>
@@ -166,10 +233,7 @@ export default function CreateAttendanceSettingsModal({
                   compact
                   isClearable={false}
                   showIcon={false}
-                  options={Object.entries(dayChoices).map(([key, val]) => ({
-                    value: key,
-                    label: val,
-                  }))}
+                  options={dayOptions}
                 />
               </Col>
             </Row>
@@ -177,7 +241,11 @@ export default function CreateAttendanceSettingsModal({
 
           <Tab
             eventKey="days-methods"
-            title={<span {...guideAnchor('attendance-settings.create.tab.days-methods')}>Working Days & Tracking</span>}
+            title={renderTabTitle(
+              'Working Days & Tracking',
+              'days-methods',
+              'attendance-settings.create.tab.days-methods'
+            )}
           >
             <Row className="g-3">
               <Col md={6} {...guideAnchor('attendance-settings.create.field.working_days')}>
@@ -186,10 +254,7 @@ export default function CreateAttendanceSettingsModal({
                   control={control}
                   label="Working Days"
                   required
-                  options={Object.entries(dayChoices).map(([key, val]) => ({
-                    value: key,
-                    label: val,
-                  }))}
+                  options={dayOptions}
                   maxHeight="250px"
                 />
               </Col>
@@ -200,10 +265,7 @@ export default function CreateAttendanceSettingsModal({
                   control={control}
                   label="Tracking Methods"
                   required
-                  options={Object.entries(trackingMethods).map(([key, val]) => ({
-                    value: key,
-                    label: val,
-                  }))}
+                  options={trackingOptions}
                   maxHeight="250px"
                 />
               </Col>
@@ -212,7 +274,7 @@ export default function CreateAttendanceSettingsModal({
 
           <Tab
             eventKey="rules"
-            title={<span {...guideAnchor('attendance-settings.create.tab.rules')}>Validation & Locking</span>}
+            title={renderTabTitle('Validation & Locking', 'rules', 'attendance-settings.create.tab.rules')}
           >
             <Row className="g-3">
               <Col md={6}>
@@ -270,28 +332,18 @@ export default function CreateAttendanceSettingsModal({
 
           <Tab
             eventKey="punch-window"
-            title={<span {...guideAnchor('attendance-settings.create.tab.punch-window')}>Punch Window</span>}
+            title={renderTabTitle(
+              'Punch Window',
+              'punch-window',
+              'attendance-settings.create.tab.punch-window'
+            )}
           >
             <PunchWindowFields
-              value={punchWindowValue}
-              onChange={handlePunchWindowChange}
               idPrefix="create"
-              guidePrefix="attendance-settings.create"
+              guideId="attendance-settings.create"
             />
           </Tab>
         </Tabs>
-        <style dangerouslySetInnerHTML={{
-          __html: `
-          .attendance-modal-tabs .tab-content {
-            padding: 0 !important;
-            margin: 0 !important;
-          }
-          .attendance-modal-tabs .tab-pane {
-            padding: 0 !important;
-            margin: 0 !important;
-          }
-        `
-        }} />
       </div>
     </CrudModal>
   );

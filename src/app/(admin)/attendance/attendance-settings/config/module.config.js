@@ -6,6 +6,7 @@ export const ATTENDANCE_SETTINGS_CONFIG = defineModuleConfig(
     modelName: 'Attendance Settings',
     apiBasePath: '/api/service_attendance/attendance-settings',
     queryKey: 'attendance-settings',
+    guideId: 'attendance-settings',
   }
 );
 
