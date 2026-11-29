@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Col, ProgressBar, Row } from 'react-bootstrap';
+import { Alert, Col, ProgressBar, Row } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableView from '@/components/table/TableView';
-import { formatCurrency } from '@/core';
+import { AppButton, formatCurrency } from '@/core';
 import useRepaymentScheduleTableConfig from './config/table.config';
 import { loanApi } from '../../utils/loanApi';
 
@@ -31,7 +31,13 @@ export default function RepaymentScheduleTab({
   const companyId = propCompanyId || activeRecord?.company_id || activeRecord?.company;
 
   // Autonomously query statistics if breakdown was not passed as a prop
-  const { data: employeeStats, isLoading: queryLoading } = useQuery({
+  const {
+    data: employeeStats,
+    isLoading: queryLoading,
+    isError: queryIsError,
+    error: queryError,
+    refetch,
+  } = useQuery({
     queryKey: ['loan-employee-stats', requestId],
     queryFn: () => loanApi.getEmployeeStatistics(requestId),
     enabled: Boolean(requestId && !propBreakdown),
@@ -66,6 +72,25 @@ export default function RepaymentScheduleTab({
       <div className="text-center py-5 text-muted">
         <div className="spinner-border spinner-border-sm me-2" /> Loading the repayment schedule…
       </div>
+    );
+  }
+
+  if (!propBreakdown && queryIsError) {
+    return (
+      <Alert variant="danger" className="d-flex align-items-center justify-content-between mb-0">
+        <div className="d-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
+          <span>{queryError?.message || 'Failed to load the repayment schedule.'}</span>
+        </div>
+        <AppButton
+          variant="outline-danger"
+          size="sm"
+          icon="solar:restart-broken"
+          onClick={() => refetch()}
+        >
+          Retry
+        </AppButton>
+      </Alert>
     );
   }
 

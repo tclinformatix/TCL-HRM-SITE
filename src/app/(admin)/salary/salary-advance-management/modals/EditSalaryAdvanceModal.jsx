@@ -23,6 +23,7 @@ import OutstandingSkipsEditor, { skipsPayload } from '@/components/payroll/advan
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import { editSalaryAdvanceSchema } from '../schemas/salaryAdvanceSchema';
 import { applyServerErrors } from '@/utils/applyServerErrors';
+import { saveEarlyPayoutDraft } from '@/components/payroll/advance/earlyPayoutDraft';
 
 export default function EditSalaryAdvanceModal({
   show,
@@ -113,17 +114,24 @@ export default function EditSalaryAdvanceModal({
     selectedPeriodInfo?.raw?.approved_payroll_run_id ||
     selectedPeriodInfo?.approved_payroll_run_id;
 
+  const earlyPayoutRunId =
+    approvedPayrollRunId || headroomState.data?.projection?.payroll_run?.id || '';
+
   const buildEarlyPayoutHref = () => {
     const params = new URLSearchParams();
     if (activeCompany) params.set('company', activeCompany);
-    params.set(
-      'early_payout_run',
-      approvedPayrollRunId || headroomState.data?.projection?.payroll_run?.id || ''
-    );
+    params.set('early_payout_run', earlyPayoutRunId);
     if (employeeId) params.set('early_payout_employee', employeeId);
-    if (watchedReason?.trim()) params.set('early_payout_reason', watchedReason.trim());
-    if (watchedRemarks?.trim()) params.set('early_payout_remarks', watchedRemarks.trim());
     return `/salary/employee-early-payouts?${params.toString()}`;
+  };
+
+  const handleEarlyPayoutClick = () => {
+    saveEarlyPayoutDraft({
+      payrollRunId: earlyPayoutRunId,
+      employeeId,
+      reason: watchedReason,
+      remarks: watchedRemarks,
+    });
   };
 
   // Reset form when record or show changes
@@ -205,6 +213,7 @@ export default function EditSalaryAdvanceModal({
             periodName={selectedPeriodInfo?.label || selectedPeriodInfo?.period_name}
             approvedPayrollRunId={approvedPayrollRunId}
             earlyPayoutHref={buildEarlyPayoutHref()}
+            onEarlyPayoutClick={handleEarlyPayoutClick}
             subject="This employee is"
           />
         }

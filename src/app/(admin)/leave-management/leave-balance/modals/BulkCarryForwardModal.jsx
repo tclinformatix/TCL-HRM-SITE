@@ -14,7 +14,7 @@ import { leaveBalanceApi } from '../utils/leaveBalanceApi';
 import { bulkCarryForwardSchema } from '../config/form.config';
 import { guideAnchor } from '@/guidance/anchor';
 
-const currentYear = new Date().getFullYear();
+const getCurrentYear = () => new Date().getFullYear();
 
 export default function BulkCarryForwardModal({
   show,
@@ -27,7 +27,7 @@ export default function BulkCarryForwardModal({
     resolver: zodResolver(bulkCarryForwardSchema),
     defaultValues: {
       company_id: '',
-      year: currentYear,
+      year: getCurrentYear(),
     },
   });
 
@@ -37,7 +37,7 @@ export default function BulkCarryForwardModal({
     if (show) {
       reset({
         company_id: '',
-        year: currentYear,
+        year: getCurrentYear(),
       });
     }
   }, [show, reset]);

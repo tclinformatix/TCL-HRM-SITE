@@ -19,6 +19,7 @@ import EmployeeEarlyPayoutsFilters from './components/EmployeeEarlyPayoutsFilter
 import CreateEarlyPayoutModal from './modals/CreateEarlyPayoutModal';
 import { earlyPayoutApi } from './utils/earlyPayoutApi';
 import { useEarlyPayoutTableConfig } from './hooks/useEarlyPayoutTableConfig';
+import { consumeEarlyPayoutDraft } from '@/components/payroll/advance/earlyPayoutDraft';
 
 const FEATURE_NAME = 'employee-payroll-payment-collection-request';
 
@@ -144,11 +145,13 @@ const EmployeeEarlyPayoutsPage = () => {
         prefillHandledRef.current = true;
 
         if (can.create) {
+            const employeeId = searchParams.get('early_payout_employee') || '';
+            const draft = consumeEarlyPayoutDraft({ payrollRunId, employeeId });
             setPrefill({
                 payrollRunId,
-                employeeId: searchParams.get('early_payout_employee') || '',
-                reason: searchParams.get('early_payout_reason') || '',
-                remarks: searchParams.get('early_payout_remarks') || '',
+                employeeId,
+                reason: draft?.reason || searchParams.get('early_payout_reason') || '',
+                remarks: draft?.remarks || searchParams.get('early_payout_remarks') || '',
             });
             createModal.show();
         } else if (can.view) {

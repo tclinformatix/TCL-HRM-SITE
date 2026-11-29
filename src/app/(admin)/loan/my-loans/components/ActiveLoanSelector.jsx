@@ -29,6 +29,7 @@ const ActiveLoanSelector = ({ items = [], selectedId, onSelect, getLabel = defau
           <button
             key={item.id}
             type="button"
+            aria-pressed={isActive}
             onClick={() => onSelect?.(item.id)}
             className={`btn text-start p-2 rounded-3 border ${isActive ? 'border-primary' : ''}`}
             style={{

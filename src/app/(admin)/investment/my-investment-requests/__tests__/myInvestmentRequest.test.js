@@ -201,12 +201,16 @@ describe('My Investment Requests Module (Core Architecture)', () => {
   });
 
   // 5. Generalized Zod Schema Validation Tests
-  const currentYear = new Date().getFullYear();
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const localTodayStr = `${currentYear}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`;
   const validPayload = {
     fiscal_year: String(currentYear),
     investment_type: 'LIFE_INSURANCE',
     investment_amount: 25000,
-    investment_date: new Date().toISOString().split('T')[0],
+    investment_date: localTodayStr,
     maturity_date: `${currentYear + 5}-12-31`,
     investment_description: 'Annual life insurance premium',
   };
@@ -255,5 +259,41 @@ describe('My Investment Requests Module (Core Architecture)', () => {
         expectedError: 'after investment date',
       },
     ],
+  });
+
+  describe('Local Calendar Date Semantics', () => {
+    it('accepts Jan 1 for its fiscal year and rejects tomorrow across local/UTC boundaries', () => {
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(new Date(2026, 10, 29, 19, 0, 0));
+
+        const janFirst = myInvestmentRequestSchema.safeParse({
+          ...validPayload,
+          fiscal_year: '2026',
+          investment_date: '2026-01-01',
+          maturity_date: '2028-01-01',
+        });
+        expect(janFirst.success).toBe(true);
+
+        const todayLocal = myInvestmentRequestSchema.safeParse({
+          ...validPayload,
+          fiscal_year: '2026',
+          investment_date: '2026-11-29',
+          maturity_date: '2028-11-29',
+        });
+        expect(todayLocal.success).toBe(true);
+
+        const tomorrowLocal = myInvestmentRequestSchema.safeParse({
+          ...validPayload,
+          fiscal_year: '2026',
+          investment_date: '2026-11-30',
+          maturity_date: '2028-11-30',
+        });
+        expect(tomorrowLocal.success).toBe(false);
+        expect(tomorrowLocal.error.issues[0].message).toContain('cannot be in the future');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

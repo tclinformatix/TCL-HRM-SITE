@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useCallback, useMemo, useState } from 'react';
-import { Row, Col, Spinner } from 'react-bootstrap';
+import React, { useEffect, useCallback, useMemo, useState, useRef } from 'react';
+import { Row, Col, Alert } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import {
   CrudModal,
@@ -32,14 +32,19 @@ export default function EditSalaryStructureModal({
   submitting = false,
 }) {
   const [utilsLoading, setUtilsLoading] = useState(false);
+  const [utilsError, setUtilsError] = useState(null);
   const [salaryGrades, setSalaryGrades] = useState([]);
   const [allowanceTypes, setAllowanceTypes] = useState([]);
   const [deductionTypes, setDeductionTypes] = useState([]);
+  const utilsRequestIdRef = useRef(0);
+  const activeSessionRef = useRef('');
 
   const companyId = useMemo(
     () => record?.company_details?.id || record?.company || record?.company_id,
     [record]
   );
+  const sessionKey = show && record ? `${record.id ?? ''}|${companyId ?? ''}` : '';
+  activeSessionRef.current = sessionKey;
 
   const defaultValues = useMemo(() => {
     if (!record) {
@@ -106,16 +111,32 @@ export default function EditSalaryStructureModal({
   const watchedDeductions = useWatch({ control, name: 'deductions' }) || [];
 
   // Fetch cascading dropdown dependencies for this record's company
-  const loadCompanyUtils = useCallback(async (cId) => {
-    if (!cId) return;
+  const loadCompanyUtils = useCallback(async (cId, expectedSessionKey) => {
+    const targetCompany = cId ? String(cId) : '';
+    setSalaryGrades([]);
+    setAllowanceTypes([]);
+    setDeductionTypes([]);
+    setUtilsError(null);
+
+    if (!targetCompany || !expectedSessionKey) {
+      utilsRequestIdRef.current += 1;
+      setUtilsLoading(false);
+      return;
+    }
+
+    const requestId = ++utilsRequestIdRef.current;
+    const isCurrent = () =>
+      utilsRequestIdRef.current === requestId &&
+      activeSessionRef.current === expectedSessionKey;
 
     setUtilsLoading(true);
     try {
       const [gradeRes, allowRes, deductRes] = await Promise.all([
-        salaryStructureApi.getUtils({ company_id: cId, salary_grade: 'true' }),
-        salaryStructureApi.getUtils({ company_id: cId, allowance_type: 'true' }),
-        salaryStructureApi.getUtils({ company_id: cId, deduction_type: 'true' }),
+        salaryStructureApi.getUtils({ company_id: targetCompany, salary_grade: 'true' }),
+        salaryStructureApi.getUtils({ company_id: targetCompany, allowance_type: 'true' }),
+        salaryStructureApi.getUtils({ company_id: targetCompany, deduction_type: 'true' }),
       ]);
+      if (!isCurrent()) return;
 
       const grades =
         gradeRes?.salary_grade?.results ||
@@ -136,10 +157,20 @@ export default function EditSalaryStructureModal({
       setSalaryGrades(grades);
       setAllowanceTypes(allowances);
       setDeductionTypes(deductions);
+      setUtilsError(null);
     } catch (err) {
+      if (!isCurrent()) return;
       console.error('Failed to load salary structure dependencies for editing:', err);
+      setSalaryGrades([]);
+      setAllowanceTypes([]);
+      setDeductionTypes([]);
+      setUtilsError(
+        err?.detail || err?.message || 'Failed to load salary grades and components for this company.'
+      );
     } finally {
-      setUtilsLoading(false);
+      if (isCurrent()) {
+        setUtilsLoading(false);
+      }
     }
   }, []);
 
@@ -148,10 +179,27 @@ export default function EditSalaryStructureModal({
     if (show && record) {
       reset(defaultValues);
       if (companyId) {
-        loadCompanyUtils(companyId);
+        loadCompanyUtils(companyId, sessionKey);
+      } else {
+        utilsRequestIdRef.current += 1;
+        setSalaryGrades([]);
+        setAllowanceTypes([]);
+        setDeductionTypes([]);
+        setUtilsError(null);
+        setUtilsLoading(false);
       }
+    } else {
+      utilsRequestIdRef.current += 1;
+      setSalaryGrades([]);
+      setAllowanceTypes([]);
+      setDeductionTypes([]);
+      setUtilsError(null);
+      setUtilsLoading(false);
     }
-  }, [show, record, companyId, defaultValues, reset, loadCompanyUtils]);
+    return () => {
+      utilsRequestIdRef.current += 1;
+    };
+  }, [show, record, companyId, sessionKey, defaultValues, reset, loadCompanyUtils]);
 
   // Salary grade options mapped for RHFSearchableDropdown
   const gradeOptions = useMemo(
@@ -229,6 +277,29 @@ export default function EditSalaryStructureModal({
       submitIcon="solar:check-circle-broken"
     >
       <Row className="g-3">
+        {utilsError && (
+          <Col md={12}>
+            <Alert
+              variant="danger"
+              className="mb-0 py-2 px-3 fs-12 d-flex align-items-center justify-content-between gap-2"
+            >
+              <div className="d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
+                <span>{utilsError}</span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-danger flex-shrink-0 d-inline-flex align-items-center gap-1"
+                onClick={() => loadCompanyUtils(companyId, sessionKey)}
+                disabled={utilsLoading}
+              >
+                <IconifyIcon icon="solar:refresh-broken" className="fs-14" />
+                Retry
+              </button>
+            </Alert>
+          </Col>
+        )}
+
         {/* 1. Structure Name */}
         <Col md={12}>
           <RHFTextInput
@@ -246,8 +317,14 @@ export default function EditSalaryStructureModal({
             name="salary_grade"
             label="Salary Grade"
             options={gradeOptions}
-            placeholder={utilsLoading ? 'Loading grades...' : 'Select Salary Grade'}
-            disabled={utilsLoading || submitting}
+            placeholder={
+              utilsLoading
+                ? 'Loading grades...'
+                : utilsError
+                ? 'Failed to load grades'
+                : 'Select Salary Grade'
+            }
+            disabled={utilsLoading || Boolean(utilsError) || submitting}
             required
           />
           {selectedGrade && (
@@ -312,10 +389,12 @@ export default function EditSalaryStructureModal({
             placeholder={
               utilsLoading
                 ? 'Loading allowances...'
+                : utilsError
+                ? 'Failed to load allowances'
                 : 'Search and select allowances...'
             }
             emptyText="No allowance types found"
-            disabled={submitting || utilsLoading}
+            disabled={submitting || utilsLoading || Boolean(utilsError)}
             loading={utilsLoading}
             maxHeight="250px"
           />
@@ -330,10 +409,12 @@ export default function EditSalaryStructureModal({
             placeholder={
               utilsLoading
                 ? 'Loading deductions...'
+                : utilsError
+                ? 'Failed to load deductions'
                 : 'Search and select deductions...'
             }
             emptyText="No deduction types found"
-            disabled={submitting || utilsLoading}
+            disabled={submitting || utilsLoading || Boolean(utilsError)}
             loading={utilsLoading}
             maxHeight="250px"
           />

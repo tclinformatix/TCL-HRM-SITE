@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/table/TableView'
 import useRecoveryScheduleTableConfig from '../hooks/useRecoveryScheduleTableConfig'
 import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan'
+import { formatCurrency } from '@/utils/numberFormatter'
 
 /**
  * RecoveryScheduleTab — the full recovery schedule for one salary advance:

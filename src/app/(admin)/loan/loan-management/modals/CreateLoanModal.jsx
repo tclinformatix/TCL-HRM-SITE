@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Row, Col, Card, Alert } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import {
@@ -95,11 +95,14 @@ export default function CreateLoanModal({
     }
   }, [formErrors, setError]);
 
+  const recoveryRequestIdRef = useRef(0);
+
   // Fetch suggestive recovery date when employee and loan type are chosen
-  const fetchSuggestiveRecovery = useCallback(async (typeId, empId) => {
+  const fetchSuggestiveRecovery = useCallback(async (typeId, empId, requestId) => {
     if (!typeId || !empId) return;
     try {
       const res = await loanApi.getSuggestiveRecovery(typeId, empId);
+      if (requestId !== recoveryRequestIdRef.current) return;
       const targetDate =
         res?.suggestive_recovery_start_date ||
         res?.repayment_start_date ||
@@ -112,15 +115,21 @@ export default function CreateLoanModal({
         });
       }
     } catch (err) {
-      console.warn('Could not fetch suggestive recovery start date:', err);
+      if (requestId === recoveryRequestIdRef.current) {
+        console.warn('Could not fetch suggestive recovery start date:', err);
+      }
     }
   }, [setValue]);
 
   useEffect(() => {
-    if (watchedLoanType && watchedEmployee) {
-      fetchSuggestiveRecovery(watchedLoanType, watchedEmployee);
+    const requestId = ++recoveryRequestIdRef.current;
+    if (show && watchedLoanType && watchedEmployee) {
+      fetchSuggestiveRecovery(watchedLoanType, watchedEmployee, requestId);
     }
-  }, [watchedLoanType, watchedEmployee, fetchSuggestiveRecovery]);
+    return () => {
+      recoveryRequestIdRef.current += 1;
+    };
+  }, [show, watchedLoanType, watchedEmployee, fetchSuggestiveRecovery]);
 
   // Handle loan type selection and meta info
   const handleLoanTypeChange = (val, opt) => {

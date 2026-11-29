@@ -1,29 +1,65 @@
 import { z } from 'zod';
 
+const DATE_ONLY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+const parseLocalCalendarDate = (value) => {
+  if (typeof value !== 'string') return null;
+  const match = DATE_ONLY_REGEX.exec(value.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+};
+
 const validateInvestmentDates = (data, ctx) => {
-  // 1. Future date check
+  // 1. Future date check (consistent local calendar-date semantics)
   if (data.investment_date) {
-    const invDate = new Date(data.investment_date);
-    const today = new Date();
-    today.setHours(23, 59, 59, 999);
-    if (invDate > today) {
+    const invDate = parseLocalCalendarDate(data.investment_date);
+    if (!invDate) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['investment_date'],
-        message: 'Investment date cannot be in the future.',
+        message: 'Enter a valid investment date.',
       });
-    }
-
-    // 2. Fiscal year alignment check
-    if (data.fiscal_year) {
-      const invYear = invDate.getFullYear();
-      const fYear = parseInt(data.fiscal_year, 10);
-      if (!isNaN(fYear) && invYear !== fYear && invYear !== fYear + 1) {
+    } else {
+      const now = new Date();
+      const todayEnd = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        23,
+        59,
+        59,
+        999
+      );
+      if (invDate > todayEnd) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['investment_date'],
-          message: `Investment date must fall in fiscal year ${fYear} or ${fYear + 1}.`,
+          message: 'Investment date cannot be in the future.',
         });
+      }
+
+      // 2. Fiscal year alignment check (same local calendar basis)
+      if (data.fiscal_year) {
+        const invYear = invDate.getFullYear();
+        const fYear = parseInt(data.fiscal_year, 10);
+        if (!isNaN(fYear) && invYear !== fYear && invYear !== fYear + 1) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['investment_date'],
+            message: `Investment date must fall in fiscal year ${fYear} or ${fYear + 1}.`,
+          });
+        }
       }
     }
   }

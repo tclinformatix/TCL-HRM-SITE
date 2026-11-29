@@ -43,6 +43,7 @@ export const AdvanceLimitAside = ({
   periodName,
   approvedPayrollRunId,
   earlyPayoutHref,
+  onEarlyPayoutClick,
   subject,
 }) => {
   if (approvedPayrollRunId && headroomState.data?.scenario !== 'BLOCKED') {
@@ -52,6 +53,7 @@ export const AdvanceLimitAside = ({
         variant="card"
         periodName={periodName}
         href={earlyPayoutHref}
+        onActionClick={onEarlyPayoutClick}
         runName={projection?.payroll_run?.name}
         net={projection?.net}
         outstanding={projection?.outstanding}
@@ -73,6 +75,7 @@ export const AdvanceLimitAside = ({
       amount={amount}
       periodName={periodName}
       earlyPayoutHref={earlyPayoutHref}
+      onEarlyPayoutClick={onEarlyPayoutClick}
       subject={subject}
     />
   )

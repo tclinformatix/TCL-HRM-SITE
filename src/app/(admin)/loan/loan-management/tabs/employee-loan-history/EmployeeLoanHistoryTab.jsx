@@ -1,12 +1,12 @@
 'use client';
 
 import React from 'react';
-import { Col, Row } from 'react-bootstrap';
+import { Alert, Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableView from '@/components/table/TableView';
-import { formatCurrency } from '@/core';
+import { AppButton, formatCurrency } from '@/core';
 import useEmployeeLoanHistoryTableConfig from './config/table.config';
 import { loanApi } from '../../utils/loanApi';
 
@@ -39,7 +39,13 @@ export default function EmployeeLoanHistoryTab({
   const companyId = propCompanyId || record?.company_id || record?.company;
 
   // Autonomously query statistics if loans were not passed as a prop
-  const { data: employeeStats, isLoading: queryLoading } = useQuery({
+  const {
+    data: employeeStats,
+    isLoading: queryLoading,
+    isError: queryIsError,
+    error: queryError,
+    refetch,
+  } = useQuery({
     queryKey: ['loan-employee-stats', requestId],
     queryFn: () => loanApi.getEmployeeStatistics(requestId),
     enabled: Boolean(requestId && !propLoans),
@@ -59,6 +65,25 @@ export default function EmployeeLoanHistoryTab({
       <div className="text-center py-5 text-muted">
         <div className="spinner-border spinner-border-sm me-2" /> Loading loan history…
       </div>
+    );
+  }
+
+  if (!propLoans && queryIsError) {
+    return (
+      <Alert variant="danger" className="d-flex align-items-center justify-content-between mb-0">
+        <div className="d-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
+          <span>{queryError?.message || 'Failed to load employee loan history.'}</span>
+        </div>
+        <AppButton
+          variant="outline-danger"
+          size="sm"
+          icon="solar:restart-broken"
+          onClick={() => refetch()}
+        >
+          Retry
+        </AppButton>
+      </Alert>
     );
   }
 

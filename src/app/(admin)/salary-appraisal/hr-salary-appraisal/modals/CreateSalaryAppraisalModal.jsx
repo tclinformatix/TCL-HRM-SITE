@@ -32,6 +32,7 @@ export default function CreateSalaryAppraisalModal({
   submitting = false,
 }) {
   const [currentSalaryData, setCurrentSalaryData] = useState(null);
+  const [loadedEmployeeId, setLoadedEmployeeId] = useState('');
   const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
   const [salaryFetchError, setSalaryFetchError] = useState('');
   const [actionTypeOptions, setActionTypeOptions] = useState(
@@ -44,8 +45,8 @@ export default function CreateSalaryAppraisalModal({
   const [initialLocation, setInitialLocation] = useState(null);
   const [initialDepartment, setInitialDepartment] = useState(null);
 
-  // Employee whose current salary was requested last; older responses are ignored
-  const latestEmpRef = useRef('');
+  // Monotonic request ID for current salary fetches; older responses are ignored
+  const salaryRequestIdRef = useRef(0);
 
   const form = useForm({
     resolver: zodResolver(createSalaryAppraisalSchema),
@@ -115,17 +116,18 @@ export default function CreateSalaryAppraisalModal({
     [setValue]
   );
 
-  // Synchronize state on modal open
+  // Synchronize state on modal open and invalidate pending requests on close/reset
   useEffect(() => {
+    salaryRequestIdRef.current += 1;
+    setCurrentSalaryData(null);
+    setLoadedEmployeeId('');
+    setLoadingCurrentSalary(false);
+    setSalaryFetchError('');
+    setInitialDesignation(null);
+    setInitialSalaryStructure(null);
+    setInitialLocation(null);
+    setInitialDepartment(null);
     if (show) {
-      latestEmpRef.current = '';
-      setCurrentSalaryData(null);
-      setLoadingCurrentSalary(false);
-      setSalaryFetchError('');
-      setInitialDesignation(null);
-      setInitialSalaryStructure(null);
-      setInitialLocation(null);
-      setInitialDepartment(null);
       reset({
         company: companyId ? String(companyId) : '',
         employee: '',
@@ -140,11 +142,15 @@ export default function CreateSalaryAppraisalModal({
         exclude: false,
       });
     }
+    return () => {
+      salaryRequestIdRef.current += 1;
+    };
   }, [show, companyId, reset]);
 
   const handleCompanyChange = () => {
-    latestEmpRef.current = '';
+    salaryRequestIdRef.current += 1;
     setCurrentSalaryData(null);
+    setLoadedEmployeeId('');
     setLoadingCurrentSalary(false);
     setSalaryFetchError('');
     applyPlacement(null);
@@ -157,27 +163,30 @@ export default function CreateSalaryAppraisalModal({
   // Fetch current salary & placement when employee is selected
   const handleEmployeeChange = (empVal) => {
     const empStr = empVal ? String(empVal) : '';
-    latestEmpRef.current = empStr;
+    const requestId = ++salaryRequestIdRef.current;
+
     setValue('employee', empStr, { shouldValidate: true });
+    setCurrentSalaryData(null);
+    setLoadedEmployeeId('');
+    setSalaryFetchError('');
+    setValue('final_salary', '', { shouldValidate: false });
+    applyPlacement(null);
 
     if (!empStr) {
-      setCurrentSalaryData(null);
-      setSalaryFetchError('');
-      setValue('final_salary', '', { shouldValidate: false });
-      applyPlacement(null);
+      setLoadingCurrentSalary(false);
       return;
     }
 
     setLoadingCurrentSalary(true);
-    setSalaryFetchError('');
     hrSalaryAppraisalApi
       .getCurrentSalary({
         employee_id: empStr,
         company_id: watchedCompany,
       })
       .then((data) => {
-        if (latestEmpRef.current !== empStr) return;
+        if (salaryRequestIdRef.current !== requestId) return;
         setCurrentSalaryData(data);
+        setLoadedEmployeeId(empStr);
 
         // Default the final salary to the current one; HR changes it only when salary moves
         const current = Number(
@@ -197,7 +206,7 @@ export default function CreateSalaryAppraisalModal({
         });
       })
       .catch((err) => {
-        if (latestEmpRef.current !== empStr) return;
+        if (salaryRequestIdRef.current !== requestId) return;
         const msg =
           err?.response?.data?.detail ||
           err?.response?.data?.message ||
@@ -205,12 +214,13 @@ export default function CreateSalaryAppraisalModal({
           'Could not load current salary details for this employee.';
         showToast(msg, 'warning');
         setCurrentSalaryData(null);
+        setLoadedEmployeeId('');
         setValue('final_salary', '', { shouldValidate: false });
         applyPlacement(null);
         setSalaryFetchError('Could not load current salary details for this employee.');
       })
       .finally(() => {
-        if (latestEmpRef.current === empStr) setLoadingCurrentSalary(false);
+        if (salaryRequestIdRef.current === requestId) setLoadingCurrentSalary(false);
       });
   };
 
@@ -269,8 +279,15 @@ export default function CreateSalaryAppraisalModal({
     return '';
   })();
 
+  const isProfileLoadedForSelection = Boolean(
+    watchedEmployee &&
+      currentSalaryData &&
+      !loadingCurrentSalary &&
+      loadedEmployeeId === String(watchedEmployee)
+  );
+
   const handleFormSubmit = (data) => {
-    if (!currentSalaryData) {
+    if (!isProfileLoadedForSelection || loadedEmployeeId !== String(data.employee || '')) {
       showToast('Please select an employee with valid salary details.', 'warning');
       return;
     }
@@ -315,7 +332,7 @@ export default function CreateSalaryAppraisalModal({
       onSubmit={handleFormSubmit}
       submitting={submitting}
       submitLabel="Create"
-      submitDisabled={Boolean(salaryError || designationError) || !currentSalaryData}
+      submitDisabled={Boolean(salaryError || designationError) || !isProfileLoadedForSelection}
     >
       <Row className="g-3">
         {/* 1. Global Company Selector via RHFCompanyField */}

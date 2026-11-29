@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useRef } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
@@ -79,16 +79,29 @@ export default function EditMessFoodingModal({
   });
 
   const { reset } = form;
+  const lastSyncedRecordRef = useRef(null);
 
-  // Sync form when record/detail changes or modal opens
+  // Sync form when modal opens or record changes (full reset) vs same-record detailData refresh (keep dirty edits)
   useEffect(() => {
-    if (show && (record || detailData)) {
-      reset({
-        company: activeCompany ? String(activeCompany) : '',
-        location: activeLocation ? String(activeLocation) : '',
-      });
+    if (!show) {
+      lastSyncedRecordRef.current = null;
+      return;
     }
-  }, [show, record, detailData, activeCompany, activeLocation, reset]);
+
+    if (record || detailData) {
+      const currentKey = recordId !== undefined && recordId !== null ? String(recordId) : '__none__';
+      const isNewSessionOrRecord = lastSyncedRecordRef.current !== currentKey;
+      lastSyncedRecordRef.current = currentKey;
+
+      reset(
+        {
+          company: activeCompany ? String(activeCompany) : '',
+          location: activeLocation ? String(activeLocation) : '',
+        },
+        isNewSessionOrRecord ? undefined : { keepDirtyValues: true }
+      );
+    }
+  }, [show, record, recordId, detailData, activeCompany, activeLocation, reset]);
 
   const handleSubmit = (values) => {
     const payload = {

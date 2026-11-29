@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Card, CardBody, Col, Row } from 'react-bootstrap';
+import { Alert, Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 
 // Architecture Components & Guards
@@ -12,6 +12,8 @@ import { DetailsGrid } from '@/components/details/DetailsCard';
 import PageTitle from '@/components/ui/PageTitle';
 import CardTabs from '@/components/ui/CardTabs';
 import KpiTile from '@/components/ui/KpiTile';
+import AppButton from '@/components/ui/AppButton';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 
@@ -88,16 +90,12 @@ export default function MyLoanDetailsPage() {
   const {
     data: amortization,
     isLoading: amortizationLoading,
+    isError: amortizationIsError,
+    error: amortizationError,
     refetch: loadAmortization,
   } = useQuery({
     queryKey: [MY_LOANS_CONFIG.queryKey, 'amortization', loanId],
-    queryFn: async () => {
-      try {
-        return await myLoanApi.getInstallmentSchedule(loanId);
-      } catch {
-        return null;
-      }
-    },
+    queryFn: () => myLoanApi.getInstallmentSchedule(loanId),
     enabled: Boolean(loanId && can?.view),
   });
 
@@ -184,9 +182,13 @@ export default function MyLoanDetailsPage() {
   }, [portfolio, loanId]);
 
   const hasAmortization = (amortization?.schedule?.length || 0) > 0;
-  const subTabs = hasAmortization
-    ? [SCHEDULE_TAB, AMORTIZATION_TAB]
-    : [SCHEDULE_TAB];
+  const subTabs =
+    hasAmortization || amortizationIsError
+      ? [SCHEDULE_TAB, AMORTIZATION_TAB]
+      : [SCHEDULE_TAB];
+  const resolvedTab = subTabs.some((tab) => tab.eventKey === activeTab)
+    ? activeTab
+    : 'schedule';
 
   const progress = details
     ? ((parseFloat(details.total_paid) || 0) / (parseFloat(details.loan_amount) || 1)) * 100
@@ -283,14 +285,37 @@ export default function MyLoanDetailsPage() {
       {/* Schedule & Amortization Sub-Tabs */}
       <Col md={12} className="mt-3">
         <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
-          <CardTabs tabs={subTabs} activeKey={activeTab} onSelect={setActiveTab} />
+          <CardTabs tabs={subTabs} activeKey={resolvedTab} onSelect={setActiveTab} />
           <CardBody className="p-3">
-            {activeTab === 'schedule' ? (
+            {resolvedTab === 'schedule' ? (
               <RepaymentScheduleTab
                 loan={details}
                 breakdown={portfolioLoan?.period_breakdown || []}
                 loading={scheduleLoading}
               />
+            ) : amortizationIsError && !amortizationLoading ? (
+              <Alert
+                variant="danger"
+                className="d-flex align-items-center justify-content-between mb-0"
+              >
+                <div className="d-flex align-items-center gap-2">
+                  <IconifyIcon
+                    icon="solar:danger-triangle-broken"
+                    className="fs-18 flex-shrink-0"
+                  />
+                  <span>
+                    {amortizationError?.message || 'Failed to load the amortization schedule.'}
+                  </span>
+                </div>
+                <AppButton
+                  variant="outline-danger"
+                  size="sm"
+                  icon="solar:restart-broken"
+                  onClick={() => loadAmortization()}
+                >
+                  Retry
+                </AppButton>
+              </Alert>
             ) : (
               <AmortizationScheduleTab
                 data={amortization}

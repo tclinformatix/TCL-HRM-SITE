@@ -151,6 +151,36 @@ describe('Employee Salary Appraisal Management (HR Salary Appraisal) Module', ()
       });
       expect(res.success).toBe(true);
     });
+
+    it('rejects non-finite final_salary values while accepting zero and finite nonnegative amounts', () => {
+      const baseEdit = {
+        final_designation: 2,
+        final_salary_structure: 1,
+        final_working_location: 1,
+        final_department: 2,
+        effective_from: '2026-12-01',
+      };
+      expect(
+        createSalaryAppraisalSchema.safeParse({
+          ...baseEdit,
+          employee: 'EMP-101',
+          final_salary: '1e309',
+        }).success
+      ).toBe(false);
+      expect(
+        editSalaryAppraisalSchema.safeParse({
+          ...baseEdit,
+          final_salary: Infinity,
+        }).success
+      ).toBe(false);
+      expect(
+        createSalaryAppraisalSchema.safeParse({
+          ...baseEdit,
+          employee: 'EMP-101',
+          final_salary: '0',
+        }).success
+      ).toBe(true);
+    });
   });
 
   // 5. Custom API Workflow Methods Verification
@@ -306,6 +336,24 @@ describe('Employee Salary Appraisal Management (HR Salary Appraisal) Module', ()
       ).toBe('applied');
       expect(
         HR_SALARY_APPRAISAL_DETAIL_CONFIG.status({ is_applied: false })
+      ).toBe('scheduled');
+      expect(
+        HR_SALARY_APPRAISAL_DETAIL_CONFIG.status({
+          is_applied: false,
+          auto_created_approval_status: 'Rejected',
+        })
+      ).toBe('Rejected');
+      expect(
+        HR_SALARY_APPRAISAL_DETAIL_CONFIG.status({
+          is_applied: false,
+          auto_created_approval_status: 'Pending',
+        })
+      ).toBe('Pending');
+      expect(
+        HR_SALARY_APPRAISAL_DETAIL_CONFIG.status({
+          is_applied: false,
+          auto_created_approval_status: 'Approved',
+        })
       ).toBe('scheduled');
       expect(
         HR_SALARY_APPRAISAL_DETAIL_CONFIG.status({ auto_created_approval_status: 'Approved' })

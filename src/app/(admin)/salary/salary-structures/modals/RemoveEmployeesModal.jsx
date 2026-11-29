@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Row, Col, Form, Alert, Badge } from 'react-bootstrap';
 import { AppModal, IconifyIcon, UniversalDatePicker, showToast } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
+
+const EMPTY_EMPLOYEES = [];
 
 const getTodayDateString = () => {
     const today = new Date();
@@ -13,12 +15,22 @@ const getTodayDateString = () => {
     return `${year}-${month}-${day}`;
 };
 
+const normalizeEmployees = (list) =>
+    (list || []).map((emp) => {
+        if (typeof emp === 'string') {
+            return { employee_id: emp, full_name: emp };
+        }
+        const id = emp.employee_code || emp.employee_id || emp.id || '';
+        const name = emp.employee_full_name || emp.full_name || id;
+        return { employee_id: id, full_name: name, designation: emp.designation_name };
+    });
+
 const RemoveEmployeesModal = ({
     show,
     onHide,
     structureId,
     structureName = '',
-    employees = [],
+    employees = EMPTY_EMPLOYEES,
     onSuccess,
 }) => {
     const [selectedEmployees, setSelectedEmployees] = useState([]);
@@ -26,26 +38,35 @@ const RemoveEmployeesModal = ({
     const [effectiveTo, setEffectiveTo] = useState('');
     const [remarks, setRemarks] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const wasOpenRef = useRef(false);
+    const excludedIdsRef = useRef(new Set());
 
     useEffect(() => {
-        if (show) {
-            // Normalize incoming employees list (can be string IDs or objects)
-            const normalized = (employees || []).map((emp) => {
-                if (typeof emp === 'string') {
-                    return { employee_id: emp, full_name: emp };
-                }
-                const id = emp.employee_code || emp.employee_id || emp.id || '';
-                const name = emp.employee_full_name || emp.full_name || id;
-                return { employee_id: id, full_name: name, designation: emp.designation_name };
-            });
+        if (!show) {
+            wasOpenRef.current = false;
+            excludedIdsRef.current = new Set();
+            return;
+        }
+
+        const normalized = normalizeEmployees(employees);
+        if (!wasOpenRef.current) {
+            // Initialize draft only when a removal session starts
+            wasOpenRef.current = true;
+            excludedIdsRef.current = new Set();
             setSelectedEmployees(normalized);
             setEffectiveFrom(getTodayDateString());
             setEffectiveTo('');
             setRemarks('');
+        } else {
+            // Source list refreshed while open: preserve exclusions and date/remarks edits
+            setSelectedEmployees(
+                normalized.filter((emp) => !excludedIdsRef.current.has(String(emp.employee_id)))
+            );
         }
     }, [show, employees]);
 
     const handleRemoveEmployeeChip = (empId) => {
+        excludedIdsRef.current.add(String(empId));
         setSelectedEmployees((prev) => prev.filter((e) => e.employee_id !== empId));
     };
 

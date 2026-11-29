@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 
@@ -25,6 +25,10 @@ export default function CreateBonusRecordModal({
 }) {
   const [breakdown, setBreakdown] = useState(null);
   const [calculatingAmount, setCalculatingAmount] = useState(false);
+  const calcRequestIdRef = useRef(0);
+  const amountEditVersionRef = useRef(0);
+  const isProgrammaticAmountRef = useRef(false);
+  const prevSelectionKeyRef = useRef('');
 
   const defaultValues = useMemo(
     () => ({
@@ -50,10 +54,40 @@ export default function CreateBonusRecordModal({
   const watchedBonusType = watch('bonus_type');
   const watchedBonusAmount = watch('bonus_amount');
 
+  const setBonusAmountProgrammatically = useCallback(
+    (value, options = {}) => {
+      isProgrammaticAmountRef.current = true;
+      try {
+        setValue('bonus_amount', value, options);
+      } finally {
+        isProgrammaticAmountRef.current = false;
+      }
+    },
+    [setValue]
+  );
+
+  // Track manual operator edits to bonus_amount so pending calculations never overwrite them
+  useEffect(() => {
+    const subscription = watch((_values, { name }) => {
+      if (name === 'bonus_amount' && !isProgrammaticAmountRef.current) {
+        amountEditVersionRef.current += 1;
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [watch]);
+
   // Reset form when modal opens
   useEffect(() => {
     if (show) {
-      reset(defaultValues);
+      calcRequestIdRef.current += 1;
+      amountEditVersionRef.current = 0;
+      prevSelectionKeyRef.current = '';
+      isProgrammaticAmountRef.current = true;
+      try {
+        reset(defaultValues);
+      } finally {
+        isProgrammaticAmountRef.current = false;
+      }
       setBreakdown(null);
       setCalculatingAmount(false);
     }
@@ -61,39 +95,68 @@ export default function CreateBonusRecordModal({
 
   // Auto-calculate bonus amount when employee and bonus_type are selected
   useEffect(() => {
-    let isMounted = true;
-    const triggerCalc = async () => {
-      if (!watchedEmployee || !watchedBonusType) {
-        setBreakdown(null);
-        return;
-      }
+    if (!show) {
+      calcRequestIdRef.current += 1;
+      setCalculatingAmount(false);
+      return undefined;
+    }
 
+    const selectionKey = `${watchedEmployee || ''}|${watchedBonusType || ''}`;
+    const selectionChanged = prevSelectionKeyRef.current !== selectionKey;
+    prevSelectionKeyRef.current = selectionKey;
+
+    if (selectionChanged) {
+      setBreakdown(null);
+      setBonusAmountProgrammatically('', { shouldValidate: false });
+    }
+
+    if (!watchedEmployee || !watchedBonusType) {
+      calcRequestIdRef.current += 1;
+      setBreakdown(null);
+      setCalculatingAmount(false);
+      return undefined;
+    }
+
+    const requestId = ++calcRequestIdRef.current;
+    const editVersionAtStart = amountEditVersionRef.current;
+
+    const triggerCalc = async () => {
       setCalculatingAmount(true);
       try {
         const res = await bonusRecordsApi.fetchBonusAmount(
           watchedEmployee,
           watchedBonusType
         );
-        if (!isMounted) return;
+        if (calcRequestIdRef.current !== requestId) return;
 
         setBreakdown(res || null);
-        if (res && res.calculated_amount !== undefined && res.calculated_amount !== null) {
-          setValue('bonus_amount', String(res.calculated_amount), { shouldValidate: true });
+        if (
+          res &&
+          res.calculated_amount !== undefined &&
+          res.calculated_amount !== null &&
+          amountEditVersionRef.current === editVersionAtStart
+        ) {
+          setBonusAmountProgrammatically(String(res.calculated_amount), {
+            shouldValidate: true,
+          });
         }
       } catch (err) {
-        if (isMounted) setBreakdown(null);
+        if (calcRequestIdRef.current !== requestId) return;
+        setBreakdown(null);
         console.warn('Failed to calculate bonus amount:', err);
       } finally {
-        if (isMounted) setCalculatingAmount(false);
+        if (calcRequestIdRef.current === requestId) {
+          setCalculatingAmount(false);
+        }
       }
     };
 
     triggerCalc();
 
     return () => {
-      isMounted = false;
+      calcRequestIdRef.current += 1;
     };
-  }, [watchedEmployee, watchedBonusType, setValue]);
+  }, [show, watchedEmployee, watchedBonusType, setBonusAmountProgrammatically]);
 
   const handleSubmit = (values) => {
     const payload = {

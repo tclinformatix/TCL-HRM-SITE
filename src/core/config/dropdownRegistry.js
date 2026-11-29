@@ -425,6 +425,91 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Loan Type...',
   },
 
+  loan: {
+    apiKey: 'loan',
+    responseKey: 'loans',
+    queryParamKey: 'loan_id',
+    searchParam: 'loan_search',
+    pageParam: 'loans_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (loan) => {
+      const name = [
+        loan?.employee__employee_first_name,
+        loan?.employee__employee_middle_name,
+        loan?.employee__employee_last_name,
+      ]
+        .filter(Boolean)
+        .join(' ') || loan?.employee_name || '';
+      const empId = loan?.employee__employee_id || loan?.employee_id || '';
+      const typeName = loan?.loan_type__loan_name || loan?.loan_type_name || '';
+      const remaining =
+        loan?.remaining_balance !== undefined && loan?.remaining_balance !== null
+          ? ` (৳${Number(loan.remaining_balance).toLocaleString('en-US', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })} remaining)`
+          : '';
+      const head = empId ? `${name} (${empId})` : name;
+      return typeName ? `${head} — ${typeName}${remaining}` : `${head}${remaining}`;
+    },
+    label: 'Loan',
+    placeholder: 'Search a disbursed or active loan...',
+  },
+
+  repayment_type: {
+    isStatic: true,
+    responseKey: 'repayment_types',
+    queryParamKey: 'repayment_type',
+    label: 'Repayment Type',
+    placeholder: 'Select Repayment Type...',
+    filterPlaceholder: 'All Repayment Types',
+    options: [
+      { value: 'MONTHLY', label: 'Monthly Installments' },
+      { value: 'QUARTERLY', label: 'Quarterly Installments' },
+      { value: 'LUMP_SUM', label: 'Lump Sum' },
+      { value: 'DEDUCTION', label: 'Salary Deduction' },
+    ],
+  },
+
+  max_loan_calculation_type: {
+    isStatic: true,
+    responseKey: 'max_loan_calculation_types',
+    queryParamKey: 'max_loan_calculation_type',
+    label: 'Limit Type',
+    placeholder: 'Select Limit Type...',
+    filterPlaceholder: 'All Limit Types',
+    options: [
+      { value: 'FIXED', label: 'Fixed Amount' },
+      { value: 'PERCENTAGE', label: 'Percentage of Salary' },
+    ],
+  },
+
+  interest_method: {
+    isStatic: true,
+    responseKey: 'interest_methods',
+    queryParamKey: 'interest_method',
+    label: 'Interest Method',
+    placeholder: 'Select Interest Method...',
+    filterPlaceholder: 'All Interest Methods',
+    options: [
+      { value: 'FLAT', label: 'Flat Rate' },
+      { value: 'REDUCING_BALANCE', label: 'Reducing Balance' },
+    ],
+  },
+
+  allow_multiple: {
+    isStatic: true,
+    queryParamKey: 'allow_multiple',
+    label: 'Multiple Loans',
+    placeholder: 'All Policies',
+    filterPlaceholder: 'All Multiple Loan Policies',
+    options: [
+      { value: 'true', label: 'Multiple Allowed' },
+      { value: 'false', label: 'Single Only' },
+    ],
+  },
+
   pay_period: {
     apiKey: 'pay_period',
     responseKey: 'payperiods',

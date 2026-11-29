@@ -67,20 +67,25 @@ const ApprovalWorkflowConfig = ({
             `}</style>
 
             {/* ---------------- Card Header (Collapsible Accordion Trigger) ---------------- */}
-            <div
-                className={`d-flex align-items-center justify-content-between gap-3 ${!isCollapsed ? 'border-bottom' : ''}`}
+            <button
+                type="button"
+                aria-expanded={!isCollapsed}
+                className="w-100 text-start d-flex align-items-center justify-content-between gap-3"
                 style={{
                     padding: '16px 24px',
                     backgroundColor: isDark ? '#1a233a' : '#f8fafc',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
+                    border: 'none',
+                    borderBottom: !isCollapsed
+                        ? `1px solid ${isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0'}`
+                        : 'none',
                     cursor: 'pointer',
                     userSelect: 'none',
                     transition: 'background-color 0.15s ease',
                 }}
                 onClick={() => setIsCollapsed((prev) => !prev)}
             >
-                <div className="d-flex align-items-center flex-grow-1 min-w-0" style={{ gap: '14px' }}>
-                    <div
+                <span className="d-flex align-items-center flex-grow-1 min-w-0" style={{ gap: '14px' }}>
+                    <span
                         className="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
                         style={{
                             width: 38,
@@ -91,8 +96,8 @@ const ApprovalWorkflowConfig = ({
                         }}
                     >
                         <IconifyIcon icon="solar:shield-check-broken" className="fs-20" />
-                    </div>
-                    <div className="min-w-0">
+                    </span>
+                    <span className="d-block min-w-0">
                         <span
                             className="d-block text-truncate"
                             style={{
@@ -109,10 +114,10 @@ const ApprovalWorkflowConfig = ({
                         >
                             Configure multi-level approval hierarchy and skip conditions for leave requests
                         </span>
-                    </div>
-                </div>
+                    </span>
+                </span>
 
-                <div className="d-flex align-items-center ms-auto flex-shrink-0" style={{ gap: '12px' }}>
+                <span className="d-flex align-items-center ms-auto flex-shrink-0" style={{ gap: '12px' }}>
                     <span
                         className="rounded-pill d-none d-sm-inline-flex align-items-center fs-11 fw-medium"
                         style={{
@@ -127,8 +132,9 @@ const ApprovalWorkflowConfig = ({
                         <span>Multi-Level Hierarchy</span>
                     </span>
 
-                    <div
+                    <span
                         className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                        aria-hidden="true"
                         style={{
                             width: 32,
                             height: 32,
@@ -139,9 +145,9 @@ const ApprovalWorkflowConfig = ({
                         }}
                     >
                         <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-16" />
-                    </div>
-                </div>
-            </div>
+                    </span>
+                </span>
+            </button>
 
             {/* ---------------- Collapsible Card Body ---------------- */}
             <Collapse in={!isCollapsed} onEntered={handleEntered}>

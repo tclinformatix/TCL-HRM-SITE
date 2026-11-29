@@ -81,6 +81,8 @@ export default function CreateManualAttendanceModal({
   const [employeesPage, setEmployeesPage] = useState(1);
   const [hasMoreEmployees, setHasMoreEmployees] = useState(false);
   const [loadingEmployees, setLoadingEmployees] = useState(false);
+  const [isResettingEmployees, setIsResettingEmployees] = useState(false);
+  const [pendingWorkshiftReq, setPendingWorkshiftReq] = useState(null);
   const [employeeFetchError, setEmployeeFetchError] = useState('');
   const allEmployeesRef = useRef(new Map());
   const wasOpenRef = useRef(false);
@@ -89,6 +91,8 @@ export default function CreateManualAttendanceModal({
   const workshiftRequestRef = useRef(0);
   const checkInDirtyRef = useRef(false);
   const checkOutDirtyRef = useRef(false);
+  const checkInFromLookupRef = useRef(false);
+  const checkOutFromLookupRef = useRef(false);
   const searchTimerRef = useRef(null);
 
   const deptDependencies = useMemo(
@@ -123,7 +127,14 @@ export default function CreateManualAttendanceModal({
       workshiftRequestRef.current += 1;
       checkInDirtyRef.current = false;
       checkOutDirtyRef.current = false;
+      checkInFromLookupRef.current = false;
+      checkOutFromLookupRef.current = false;
+      allEmployeesRef.current.clear();
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+      setPendingWorkshiftReq(null);
+      setIsResettingEmployees(false);
+      setEmployeeList([]);
+      setHasMoreEmployees(false);
       setEmployeeFetchError('');
       return;
     }
@@ -134,6 +145,10 @@ export default function CreateManualAttendanceModal({
       workshiftRequestRef.current += 1;
       checkInDirtyRef.current = false;
       checkOutDirtyRef.current = false;
+      checkInFromLookupRef.current = false;
+      checkOutFromLookupRef.current = false;
+      allEmployeesRef.current.clear();
+      setPendingWorkshiftReq(null);
       const urlCompany = searchParams?.get('company_id') || searchParams?.get('company') || '';
       const urlDate = searchParams?.get('date') || todayDhaka();
       const urlLocation = searchParams?.get('location_id') || '';
@@ -175,13 +190,20 @@ export default function CreateManualAttendanceModal({
         querySessionRef.current += 1;
         setEmployeeList([]);
         setHasMoreEmployees(false);
+        setLoadingEmployees(false);
+        setIsResettingEmployees(false);
         setEmployeeFetchError('');
         return;
       }
 
       const sessionId = resetList ? ++querySessionRef.current : querySessionRef.current;
       setLoadingEmployees(true);
-      if (resetList) setEmployeeFetchError('');
+      if (resetList) {
+        setIsResettingEmployees(true);
+        setEmployeeList([]);
+        setHasMoreEmployees(false);
+        setEmployeeFetchError('');
+      }
       try {
         const params = {
           company_id: watchedCompany,
@@ -235,6 +257,7 @@ export default function CreateManualAttendanceModal({
       } finally {
         if (querySessionRef.current === sessionId) {
           setLoadingEmployees(false);
+          if (resetList) setIsResettingEmployees(false);
         }
       }
     },
@@ -251,6 +274,8 @@ export default function CreateManualAttendanceModal({
       querySessionRef.current += 1;
       setEmployeeList([]);
       setHasMoreEmployees(false);
+      setLoadingEmployees(false);
+      setIsResettingEmployees(false);
       setEmployeeFetchError('');
     }
   }, [show, watchedCompany, watchedLocation, watchedDepartment, watchedStartDate, loadEmployeesList]);
@@ -297,24 +322,114 @@ export default function CreateManualAttendanceModal({
     return list;
   }, [employeeList, watchedEmployeeIds]);
 
-  const toggleEmployee = (empId) => {
+  const invalidateWorkshiftLookup = useCallback(() => {
     workshiftRequestRef.current += 1;
+    setPendingWorkshiftReq(null);
+  }, []);
+
+  const fetchEmployeeWorkshift = useCallback(
+    async (empId, companyId, capturedWorkshiftReq) => {
+      const capturedModalSession = modalSessionRef.current;
+      setPendingWorkshiftReq(capturedWorkshiftReq);
+      try {
+        const res = await manualAttendanceApi.getUtils({
+          company_id: companyId,
+          employee_id: empId,
+          workshift: 'true',
+        });
+        if (
+          !wasOpenRef.current ||
+          modalSessionRef.current !== capturedModalSession ||
+          workshiftRequestRef.current !== capturedWorkshiftReq
+        ) {
+          return;
+        }
+        const currentCompany = String(getValues('company') || '');
+        const currentIds = (getValues('employee_ids') || []).map(String);
+        if (
+          currentCompany !== companyId ||
+          currentIds.length !== 1 ||
+          currentIds[0] !== empId ||
+          NO_TIME_STATUSES.includes(getValues('status'))
+        ) {
+          return;
+        }
+        const item = res?.workshift?.results?.[0];
+        if (item) {
+          const sTime = parseTimeHHmm(
+            item.workshift__start_time || item.start_time || item.workshift_start_time
+          );
+          const eTime = parseTimeHHmm(
+            item.workshift__end_time || item.end_time || item.workshift_end_time
+          );
+          if (sTime && !checkInDirtyRef.current) {
+            setValue('check_in_time', sTime);
+            checkInFromLookupRef.current = true;
+          }
+          if (eTime && !checkOutDirtyRef.current) {
+            setValue('check_out_time', eTime);
+            checkOutFromLookupRef.current = true;
+          }
+        }
+      } catch (err) {
+        console.error('Error fetching workshift on status change:', err);
+      } finally {
+        setPendingWorkshiftReq((curr) => (curr === capturedWorkshiftReq ? null : curr));
+      }
+    },
+    [getValues, setValue]
+  );
+
+  // Clears lookup-populated punches when selection changes while preserving manual edits,
+  // and recomputes shift punches if the new selection is a single employee on a timed status.
+  const reconcileLookupPunchesForSelection = useCallback(
+    (nextSelectedIds) => {
+      const hadLookupPunch = checkInFromLookupRef.current || checkOutFromLookupRef.current;
+      invalidateWorkshiftLookup();
+
+      if (checkInFromLookupRef.current && !checkInDirtyRef.current) {
+        setValue('check_in_time', '');
+        checkInFromLookupRef.current = false;
+      }
+      if (checkOutFromLookupRef.current && !checkOutDirtyRef.current) {
+        setValue('check_out_time', '');
+        checkOutFromLookupRef.current = false;
+      }
+
+      const activeCompany = String(getValues('company') || '');
+      const activeStatus = getValues('status');
+      if (
+        hadLookupPunch &&
+        activeCompany &&
+        nextSelectedIds.length === 1 &&
+        !NO_TIME_STATUSES.includes(activeStatus) &&
+        (!checkInDirtyRef.current || !checkOutDirtyRef.current)
+      ) {
+        const reqId = ++workshiftRequestRef.current;
+        fetchEmployeeWorkshift(nextSelectedIds[0], activeCompany, reqId);
+      }
+    },
+    [invalidateWorkshiftLookup, getValues, setValue, fetchEmployeeWorkshift]
+  );
+
+  const toggleEmployee = (empId) => {
     const strId = String(empId);
     const current = (getValues('employee_ids') || []).map(String);
     const next = current.includes(strId)
       ? current.filter((item) => item !== strId)
       : [...current, strId];
     setValue('employee_ids', next, { shouldValidate: true });
+    reconcileLookupPunchesForSelection(next);
   };
 
   const handleSelectAll = (targetIds, select) => {
-    workshiftRequestRef.current += 1;
     const stringIds = targetIds.map(String);
     const current = (getValues('employee_ids') || []).map(String);
     const next = select
       ? Array.from(new Set([...current, ...stringIds]))
       : current.filter((id) => !stringIds.includes(id));
     setValue('employee_ids', next, { shouldValidate: true });
+    reconcileLookupPunchesForSelection(next);
   };
 
   const handleEmployeeSearch = (query) => {
@@ -329,8 +444,24 @@ export default function CreateManualAttendanceModal({
     loadEmployeesList(false, employeeSearchQuery, employeesPage);
   };
 
-  const handleCompanyChange = () => {
-    workshiftRequestRef.current += 1;
+  const handleCompanyChange = (nextCompany) => {
+    const nextCompanyStr = String(nextCompany || '');
+    if (nextCompanyStr === String(watchedCompany || '')) return;
+    querySessionRef.current += 1;
+    invalidateWorkshiftLookup();
+    allEmployeesRef.current.clear();
+    setEmployeeList([]);
+    setHasMoreEmployees(false);
+    setEmployeeFetchError('');
+    setIsResettingEmployees(Boolean(nextCompanyStr));
+    if (checkInFromLookupRef.current && !checkInDirtyRef.current) {
+      setValue('check_in_time', '');
+      checkInFromLookupRef.current = false;
+    }
+    if (checkOutFromLookupRef.current && !checkOutDirtyRef.current) {
+      setValue('check_out_time', '');
+      checkOutFromLookupRef.current = false;
+    }
     setValue('location', '');
     setValue('department', '');
     setValue('employee_ids', []);
@@ -349,12 +480,15 @@ export default function CreateManualAttendanceModal({
   const handleStatusChange = async (status) => {
     const wasAbsent = prevStatusRef.current === 'absent';
     const isNoTime = NO_TIME_STATUSES.includes(status);
+    invalidateWorkshiftLookup();
     const capturedWorkshiftReq = ++workshiftRequestRef.current;
     clearErrors(['check_in_time', 'check_out_time', 'leave_id']);
 
     if (isNoTime) {
       checkInDirtyRef.current = false;
       checkOutDirtyRef.current = false;
+      checkInFromLookupRef.current = false;
+      checkOutFromLookupRef.current = false;
       setValue('check_in_time', '');
       setValue('check_out_time', '');
       setValue('check_in_location', '');
@@ -380,44 +514,7 @@ export default function CreateManualAttendanceModal({
       wasAbsent &&
       (!checkInDirtyRef.current || !checkOutDirtyRef.current)
     ) {
-      const capturedModalSession = modalSessionRef.current;
-      try {
-        const res = await manualAttendanceApi.getUtils({
-          company_id: capturedCompany,
-          employee_id: singleEmpId,
-          workshift: 'true',
-        });
-        if (
-          !wasOpenRef.current ||
-          modalSessionRef.current !== capturedModalSession ||
-          workshiftRequestRef.current !== capturedWorkshiftReq
-        ) {
-          return;
-        }
-        const currentCompany = String(getValues('company') || '');
-        const currentIds = (getValues('employee_ids') || []).map(String);
-        if (
-          currentCompany !== capturedCompany ||
-          currentIds.length !== 1 ||
-          currentIds[0] !== singleEmpId ||
-          NO_TIME_STATUSES.includes(getValues('status'))
-        ) {
-          return;
-        }
-        const item = res?.workshift?.results?.[0];
-        if (item) {
-          const sTime = parseTimeHHmm(
-            item.workshift__start_time || item.start_time || item.workshift_start_time
-          );
-          const eTime = parseTimeHHmm(
-            item.workshift__end_time || item.end_time || item.workshift_end_time
-          );
-          if (sTime && !checkInDirtyRef.current) setValue('check_in_time', sTime);
-          if (eTime && !checkOutDirtyRef.current) setValue('check_out_time', eTime);
-        }
-      } catch (err) {
-        console.error('Error fetching workshift on status change:', err);
-      }
+      await fetchEmployeeWorkshift(singleEmpId, capturedCompany, capturedWorkshiftReq);
     }
   };
 
@@ -425,8 +522,12 @@ export default function CreateManualAttendanceModal({
     onSubmit?.(buildBulkManualAttendancePayload(values), form);
   };
 
+  const isWorkshiftLookupPending =
+    pendingWorkshiftReq !== null && pendingWorkshiftReq === workshiftRequestRef.current;
   const isTimeFieldsRequired = !NO_TIME_STATUSES.includes(watchedStatus);
   const submitDisabled =
+    isResettingEmployees ||
+    isWorkshiftLookupPending ||
     !watchedCompany ||
     !watchedStartDate ||
     !watchedEndDate ||
@@ -516,7 +617,7 @@ export default function CreateManualAttendanceModal({
             onSelectAll={handleSelectAll}
             onSearchChange={handleEmployeeSearch}
             placeholder="Search by name or ID…"
-            disabled={submitting || !watchedCompany}
+            disabled={submitting || !watchedCompany || isResettingEmployees}
             maxHeight="240px"
             hasMore={hasMoreEmployees}
             onLoadMore={handleLoadMoreEmployees}
@@ -563,6 +664,7 @@ export default function CreateManualAttendanceModal({
                 className="mb-0"
                 onChange={() => {
                   checkInDirtyRef.current = true;
+                  checkInFromLookupRef.current = false;
                 }}
                 required
               />
@@ -575,6 +677,7 @@ export default function CreateManualAttendanceModal({
                 className="mb-0"
                 onChange={() => {
                   checkOutDirtyRef.current = true;
+                  checkOutFromLookupRef.current = false;
                 }}
                 required
               />

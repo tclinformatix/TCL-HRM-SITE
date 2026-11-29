@@ -19,23 +19,28 @@ const getFormattedDate = (date) => {
 }
 
 const getInitialDisbursementDate = (period) => {
-  const today = new Date()
-  const todayStr = getFormattedDate(today)
+  const todayStr = getFormattedDate(new Date())
 
   if (period?.start_date && period?.end_date) {
-    const startDate = new Date(period.start_date)
-    const endDate = new Date(period.end_date)
-    if (today >= startDate && today <= endDate) {
+    if (todayStr >= period.start_date && todayStr <= period.end_date) {
       return todayStr
     }
-    // If current month matches the period's month and year
-    if (today.getFullYear() === startDate.getFullYear() && today.getMonth() === startDate.getMonth()) {
-      return todayStr
-    }
-    // Not current month: auto-select 1st day of that month (start_date)
     return period.start_date
   }
+  if (period?.start_date && todayStr < period.start_date) {
+    return period.start_date
+  }
+  if (period?.end_date && todayStr > period.end_date) {
+    return period.end_date
+  }
   return todayStr
+}
+
+const isValidDisbursementAmount = (value) => {
+  const str = String(value ?? '').trim()
+  if (str === '') return false
+  const num = Number(str)
+  return Number.isFinite(num) && num >= 0
 }
 
 const INITIAL_FORM = {
@@ -71,9 +76,10 @@ const CreateMessFoodingDisbursementModal = ({
     end_date: activeHeaderObj?.pay_period__end_date || activeHeaderObj?.pay_period_end_date,
   })
 
+  // Initialize full form only when modal opens or its initial context changes
   useEffect(() => {
     if (show) {
-      const defaultDate = initialDate || getInitialDisbursementDate(effectivePayPeriod)
+      const defaultDate = initialDate || getInitialDisbursementDate(payPeriod)
       setFormData({
         company: preselectedCompany ? String(preselectedCompany) : '',
         mess_fooding_header: initialHeader ? String(initialHeader) : '',
@@ -82,7 +88,28 @@ const CreateMessFoodingDisbursementModal = ({
       })
       setValidated(false)
     }
-  }, [show, preselectedCompany, initialHeader, initialDate, effectivePayPeriod?.start_date, effectivePayPeriod?.end_date])
+  }, [show, preselectedCompany, initialHeader, initialDate, payPeriod?.start_date, payPeriod?.end_date])
+
+  // When selecting a header supplies period bounds, align date inside the period without resetting other fields
+  useEffect(() => {
+    if (!show) return
+    const periodStart = effectivePayPeriod?.start_date
+    const periodEnd = effectivePayPeriod?.end_date
+    if (!periodStart && !periodEnd) return
+
+    setFormData((prev) => {
+      const outOfBounds =
+        !prev.date ||
+        (periodStart && prev.date < periodStart) ||
+        (periodEnd && prev.date > periodEnd)
+      if (!outOfBounds) return prev
+      const boundedDate = getInitialDisbursementDate({
+        start_date: periodStart,
+        end_date: periodEnd,
+      })
+      return boundedDate === prev.date ? prev : { ...prev, date: boundedDate }
+    })
+  }, [show, effectivePayPeriod?.start_date, effectivePayPeriod?.end_date])
 
   // Load Mess Fooding Headers for selected company
   useEffect(() => {
@@ -145,11 +172,13 @@ const CreateMessFoodingDisbursementModal = ({
     }
   })
 
+  const amountValid = isValidDisbursementAmount(formData.amount)
+
   const handleSubmit = (e) => {
     e.preventDefault()
     setValidated(true)
 
-    if (!formData.company || !formData.mess_fooding_header || !formData.date || !formData.amount) {
+    if (!formData.company || !formData.mess_fooding_header || !formData.date || !amountValid) {
       return
     }
 
@@ -166,7 +195,7 @@ const CreateMessFoodingDisbursementModal = ({
     onSubmit({
       mess_fooding_header: Number(formData.mess_fooding_header),
       date: formData.date,
-      amount: String(formData.amount),
+      amount: String(formData.amount).trim(),
     })
   }
 
@@ -245,6 +274,7 @@ const CreateMessFoodingDisbursementModal = ({
                 placeholder="0.00"
                 value={formData.amount}
                 onChange={(e) => handleChange('amount', e.target.value)}
+                isInvalid={validated && !amountValid}
                 required
               />
               <Form.Control.Feedback type="invalid">

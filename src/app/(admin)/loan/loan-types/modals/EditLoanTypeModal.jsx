@@ -1,68 +1,79 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import AppModal from '@/components/ui/AppModal';
-import { showToast } from '@/utils/toast';
-import LoanTypeFormFields, { EMPTY_LOAN_TYPE_FORM, validateLoanTypeForm } from '../components/LoanTypeFormFields';
+import React, { useEffect } from 'react';
+import { Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { CrudModal, RHFCompanyField, zodResolver } from '@/core';
+import { editLoanTypeSchema, buildLoanTypePayload } from '../schemas/loanTypeSchema';
+import { loanTypeApi } from '../utils/loanTypeApi';
+import LoanTypeFormFields, { EMPTY_LOAN_TYPE_DEFAULTS } from '../components/LoanTypeFormFields';
 
-const toInput = (val) => (val !== undefined && val !== null ? String(val) : '');
+const toFormValue = (val) => (val !== undefined && val !== null ? String(val) : '');
 
-const EditLoanTypeModal = ({
-    show,
-    onHide,
-    onSubmit,
-    record = null,
-    submitting = false,
-}) => {
-    const [formData, setFormData] = useState(EMPTY_LOAN_TYPE_FORM);
+export default function EditLoanTypeModal({
+  show,
+  onHide,
+  onSubmit,
+  record = null,
+  submitting = false,
+  guideId,
+}) {
+  const form = useForm({
+    resolver: zodResolver(editLoanTypeSchema),
+    defaultValues: EMPTY_LOAN_TYPE_DEFAULTS,
+  });
 
-    useEffect(() => {
-        if (show && record) {
-            setFormData({
-                loan_name: record.loan_name || '',
-                max_loan_calculation_type: record.max_loan_calculation_type || 'FIXED',
-                max_loan_amount: toInput(record.max_loan_amount),
-                max_loan_percentage: toInput(record.max_loan_percentage),
-                interest_rate: toInput(record.interest_rate) || '0',
-                interest_method: record.interest_method || 'FLAT',
-                max_repayment_period_months: toInput(record.max_repayment_period_months),
-                repayment_type: record.repayment_type || 'MONTHLY',
-                allow_multiple: Boolean(record.allow_multiple),
-                is_active: record.is_active !== undefined ? Boolean(record.is_active) : true,
-                description: record.description || '',
-            });
-        }
-    }, [show, record]);
+  const { reset } = form;
 
-    const handleChange = (field, value) => {
-        setFormData((prev) => ({ ...prev, [field]: value }));
-    };
+  useEffect(() => {
+    if (show && record) {
+      reset({
+        company: record.company != null ? String(record.company) : '',
+        loan_name: record.loan_name || '',
+        max_loan_calculation_type: record.max_loan_calculation_type || 'FIXED',
+        max_loan_amount: toFormValue(record.max_loan_amount),
+        max_loan_percentage: toFormValue(record.max_loan_percentage),
+        interest_rate: record.interest_rate != null ? Number(record.interest_rate) : 0,
+        interest_method: record.interest_method || 'FLAT',
+        max_repayment_period_months:
+          record.max_repayment_period_months != null
+            ? Number(record.max_repayment_period_months)
+            : 12,
+        repayment_type: record.repayment_type || 'MONTHLY',
+        allow_multiple: Boolean(record.allow_multiple),
+        is_active: record.is_active !== undefined ? Boolean(record.is_active) : true,
+        description: record.description || '',
+      });
+    }
+  }, [show, record, reset]);
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
-        const error = validateLoanTypeForm(formData);
-        if (error) {
-            showToast(error, 'danger');
-            return;
-        }
-        onSubmit(formData);
-    };
+  const handleValidSubmit = (values) => {
+    const payload = buildLoanTypePayload(values, { includeCompany: false });
+    onSubmit(payload, form);
+  };
 
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Edit Loan Type"
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Save Changes"
-            submitIcon="solar:check-circle-broken"
-            submitting={submitting}
-            submitDisabled={!formData.loan_name.trim() || submitting}
-        >
-            <LoanTypeFormFields formData={formData} onChange={handleChange} idPrefix="edit-loan-type" />
-        </AppModal>
-    );
-};
-
-export default EditLoanTypeModal;
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Edit Loan Type"
+      titleIcon="solar:pen-new-square-broken"
+      size="lg"
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel="Save Changes"
+      guideId={guideId}
+    >
+      <Row className="g-3 mb-2">
+        <RHFCompanyField
+          name="company"
+          isEdit
+          record={record}
+          utilsApi={loanTypeApi.getUtils}
+        />
+      </Row>
+      <LoanTypeFormFields idPrefix="edit-loan-type" />
+    </CrudModal>
+  );
+}

@@ -11,13 +11,16 @@ import { leaveManagementApi } from '../utils/leaveManagementApi';
 import { showToast } from '@/utils/toast';
 import { guideAnchor } from '@/guidance/anchor';
 
+const EMPTY_COMPANIES = [];
+
 const ExportLeaveSummaryModal = ({
     show,
     onHide,
-    companies = [],
+    companies = EMPTY_COMPANIES,
     selectedCompany = '',
 }) => {
-    const [company, setCompany] = useState(selectedCompany || (companies[0]?.id ? String(companies[0].id) : ''));
+    const defaultCompanyId = selectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
+    const [company, setCompany] = useState(defaultCompanyId);
     const [selectedDate, setSelectedDate] = useState('');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
@@ -32,14 +35,14 @@ const ExportLeaveSummaryModal = ({
     // Initialize or reset when modal opens
     useEffect(() => {
         if (show) {
-            setCompany(selectedCompany || (companies[0]?.id ? String(companies[0].id) : ''));
+            setCompany(defaultCompanyId);
             setSelectedDate('');
             setStartDate('');
             setEndDate('');
             setLeaveStatus('');
             setSelectedLocations([]);
         }
-    }, [show, selectedCompany, companies]);
+    }, [show, defaultCompanyId]);
 
     // Fetch utils (locations and status) for company
     const fetchUtils = useCallback(async (companyId) => {

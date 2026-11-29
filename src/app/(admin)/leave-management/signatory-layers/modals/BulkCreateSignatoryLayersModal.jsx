@@ -45,7 +45,7 @@ export default function BulkCreateSignatoryLayersModal({
   const watchedCompany = useWatch({ control, name: 'company' });
   const watchedLocation = useWatch({ control, name: 'signatory_location' });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control,
     name: 'layers',
   });
@@ -66,7 +66,7 @@ export default function BulkCreateSignatoryLayersModal({
     setValue('signatory_location', '');
     setValue('signatory_department', '');
     setValue('leave_policies', []);
-    setValue('layers', [{ signatories: [] }]);
+    replace([{ signatories: [] }]);
   };
 
   const handleLocationChange = () => {

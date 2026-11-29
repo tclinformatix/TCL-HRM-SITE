@@ -63,25 +63,38 @@ export default function AutomatedAppraisalTransitionCard({
 
   const cardElement = (
     <Card className="border h-auto mb-0 shadow-none details-card-animated">
-      <Card.Header
-        className={`py-2 ${headerBorderClass} d-flex align-items-center justify-content-between gap-2 ${
-          collapsible ? 'cursor-pointer select-none' : ''
-        }`}
-        onClick={collapsible ? () => setIsCollapsed((prev) => !prev) : undefined}
-      >
-        <div className="d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:transfer-horizontal-broken" className="text-primary fs-18" />
-          <h6 className="mb-0 fw-bold text-dark">Position & Structure Transition Comparison</h6>
-        </div>
-        <div className="d-flex align-items-center gap-2">
-          <span className="text-muted fs-11">Current vs Proposed</span>
-          {collapsible && (
-            <IconifyIcon
-              icon={isCollapsed ? 'solar:alt-arrow-down-broken' : 'solar:alt-arrow-up-broken'}
-              className="text-muted fs-18 transition-transform"
-            />
-          )}
-        </div>
+      <Card.Header className={`py-2 ${headerBorderClass}`}>
+        {collapsible ? (
+          <button
+            type="button"
+            aria-expanded={!isCollapsed}
+            onClick={() => setIsCollapsed((prev) => !prev)}
+            className="w-100 border-0 bg-transparent p-0 text-start d-flex align-items-center justify-content-between gap-2 cursor-pointer select-none"
+          >
+            <span className="d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:transfer-horizontal-broken" className="text-primary fs-18" />
+              <span className="h6 mb-0 fw-bold text-dark">Position & Structure Transition Comparison</span>
+            </span>
+            <span className="d-flex align-items-center gap-2">
+              <span className="text-muted fs-11">Current vs Proposed</span>
+              <IconifyIcon
+                icon={isCollapsed ? 'solar:alt-arrow-down-broken' : 'solar:alt-arrow-up-broken'}
+                className="text-muted fs-18 transition-transform"
+                aria-hidden="true"
+              />
+            </span>
+          </button>
+        ) : (
+          <div className="d-flex align-items-center justify-content-between gap-2">
+            <div className="d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:transfer-horizontal-broken" className="text-primary fs-18" />
+              <h6 className="mb-0 fw-bold text-dark">Position & Structure Transition Comparison</h6>
+            </div>
+            <div className="d-flex align-items-center gap-2">
+              <span className="text-muted fs-11">Current vs Proposed</span>
+            </div>
+          </div>
+        )}
       </Card.Header>
       <Collapse in={!isCollapsed}>
         <div>

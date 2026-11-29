@@ -71,6 +71,8 @@ const CreateMessFoodingDebitedModal = ({
 
   // Table rows for batch/line-by-line entry
   const [rows, setRows] = useState([])
+  const rowsRef = useRef(rows)
+  rowsRef.current = rows
   const [validated, setValidated] = useState(false)
 
   // API option utils
@@ -80,7 +82,7 @@ const CreateMessFoodingDebitedModal = ({
   const [employeesLoading, setEmployeesLoading] = useState(false)
   const [employeesHasMore, setEmployeesHasMore] = useState(false)
   const [employeesNext, setEmployeesNext] = useState(null)
-  const [savingRowIdx, setSavingRowIdx] = useState(null)
+  const [savingRowId, setSavingRowId] = useState(null)
   const [savedCount, setSavedCount] = useState(0)
 
   // Find active pay period object
@@ -126,7 +128,7 @@ const CreateMessFoodingDebitedModal = ({
       ])
       setValidated(false)
       setSavedCount(0)
-      setSavingRowIdx(null)
+      setSavingRowId(null)
       setEmployees([])
       setEmployeesNext(null)
       setEmployeesHasMore(false)
@@ -314,15 +316,16 @@ const CreateMessFoodingDebitedModal = ({
     ])
   }
 
-  const handleRemoveRow = (index) => {
+  const handleRemoveRow = (rowId) => {
+    if (savingRowId === rowId) return
     setRows((prev) => {
       const unsavedRows = prev.filter((r) => !r.saved)
       const defaultDate = getDefaultDateForPeriod(activePayPeriod)
 
       // If this is the only row OR the only unsaved row in the table, reset it to clean
       if (prev.length === 1 || unsavedRows.length <= 1) {
-        return prev.map((r, idx) =>
-          idx === index
+        return prev.map((r) =>
+          r.id === rowId
             ? {
                 id: Date.now() + Math.random(),
                 employee: '',
@@ -337,52 +340,51 @@ const CreateMessFoodingDebitedModal = ({
             : r,
         )
       }
-      return prev.filter((_, idx) => idx !== index)
+      return prev.filter((r) => r.id !== rowId)
     })
   }
 
-  const handleEditRow = (index) => {
+  const handleEditRow = (rowId) => {
+    setRows((prev) =>
+      prev.map((r) => (r.id === rowId ? { ...r, isEditing: true } : r)),
+    )
+  }
+
+  const handleCancelEditRow = (rowId) => {
+    if (savingRowId === rowId) return
     setRows((prev) => {
-      const next = [...prev]
-      next[index] = {
-        ...next[index],
-        isEditing: true,
+      const target = prev.find((r) => r.id === rowId)
+      if (!target) return prev
+      if (target.saved && target.savedValues) {
+        return prev.map((r) =>
+          r.id === rowId
+            ? {
+                ...r,
+                employee: r.savedValues.employee,
+                date: r.savedValues.date,
+                amount: r.savedValues.amount,
+                isEditing: false,
+                error: '',
+              }
+            : r,
+        )
       }
-      return next
+      return prev.filter((r) => r.id !== rowId)
     })
   }
 
-  const handleCancelEditRow = (index) => {
-    setRows((prev) => {
-      const next = [...prev]
-      const row = next[index]
-      if (row.saved && row.savedValues) {
-        next[index] = {
-          ...row,
-          employee: row.savedValues.employee,
-          date: row.savedValues.date,
-          amount: row.savedValues.amount,
-          isEditing: false,
-          error: '',
-        }
-      } else {
-        return prev.filter((_, idx) => idx !== index)
-      }
-      return next
-    })
+  const handleRowChange = (rowId, field, value) => {
+    if (savingRowId === rowId) return
+    setRows((prev) =>
+      prev.map((r) => (r.id === rowId ? { ...r, [field]: value, error: '' } : r)),
+    )
   }
 
-  const handleRowChange = (index, field, value) => {
-    setRows((prev) => {
-      const next = [...prev]
-      next[index] = { ...next[index], [field]: value, error: '' }
-      return next
-    })
-  }
+  // Save single row by stable row identity
+  const handleSaveRow = async (rowId) => {
+    const row = rowsRef.current.find((r) => r.id === rowId)
+    if (!row) return
 
-  // Save single row
-  const handleSaveRow = async (index) => {
-    const row = rows[index]
     if (!context.company || !context.pay_period || !context.mess_fooding_header) {
       setValidated(true)
       showToast('Please select company, pay period, and mess fooding header.', 'warning')
@@ -399,72 +401,77 @@ const CreateMessFoodingDebitedModal = ({
       return
     }
 
-    if (!row.amount || Number(row.amount) <= 0) {
+    const parsedAmount = Number(row.amount)
+    if (row.amount === '' || !Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       showToast('Please enter a valid amount greater than 0.', 'warning')
       return
     }
 
-    setSavingRowIdx(index)
+    const targetRowId = row.id
+    const submittedValues = {
+      employee: row.employee,
+      date: row.date,
+      amount: row.amount,
+    }
+
+    setSavingRowId(targetRowId)
     try {
       if (row.saved && row.recordId) {
         // Updating previously saved record (only date and amount are editable)
         await messFoodingDebitedApi.update(row.recordId, {
-          date: row.date,
-          amount: String(row.amount),
+          date: submittedValues.date,
+          amount: String(submittedValues.amount),
         })
         showToast('Record updated successfully.', 'success')
 
-        setRows((prev) => {
-          const next = [...prev]
-          next[index] = {
-            ...next[index],
-            saved: true,
-            isEditing: false,
-            savedValues: {
-              employee: row.employee,
-              date: row.date,
-              amount: row.amount,
-            },
-            error: '',
-          }
-          return next
-        })
+        setRows((prev) =>
+          prev.map((r) =>
+            r.id === targetRowId
+              ? {
+                  ...r,
+                  employee: submittedValues.employee,
+                  date: submittedValues.date,
+                  amount: submittedValues.amount,
+                  saved: true,
+                  isEditing: false,
+                  savedValues: submittedValues,
+                  error: '',
+                }
+              : r,
+          ),
+        )
       } else {
         // Creating new record
         const res = await onSubmit({
           mess_fooding_header: Number(context.mess_fooding_header),
-          employee: row.employee,
-          date: row.date,
-          amount: String(row.amount),
+          employee: submittedValues.employee,
+          date: submittedValues.date,
+          amount: String(submittedValues.amount),
         })
 
         const recordId = res?.id || res?.pk || res?.data?.id || res?.data?.pk || null
 
         setRows((prev) => {
-          const next = [...prev]
-          next[index] = {
-            ...next[index],
-            saved: true,
-            isEditing: false,
-            recordId,
-            savedValues: {
-              employee: row.employee,
-              date: row.date,
-              amount: row.amount,
-            },
-            error: '',
-          }
-          return next
-        })
-        setSavedCount((c) => c + 1)
-
-        // Automatically append a fresh row if no other unsaved row exists
-        setRows((prev) => {
-          const hasUnsaved = prev.some((r, i) => i !== index && !r.saved)
+          const updated = prev.map((r) =>
+            r.id === targetRowId
+              ? {
+                  ...r,
+                  employee: submittedValues.employee,
+                  date: submittedValues.date,
+                  amount: submittedValues.amount,
+                  saved: true,
+                  isEditing: false,
+                  recordId,
+                  savedValues: submittedValues,
+                  error: '',
+                }
+              : r,
+          )
+          const hasUnsaved = updated.some((r) => !r.saved)
           if (!hasUnsaved) {
             const defaultDate = getDefaultDateForPeriod(activePayPeriod)
             return [
-              ...prev,
+              ...updated,
               {
                 id: Date.now() + Math.random(),
                 employee: '',
@@ -478,13 +485,14 @@ const CreateMessFoodingDebitedModal = ({
               },
             ]
           }
-          return prev
+          return updated
         })
+        setSavedCount((c) => c + 1)
       }
     } catch (err) {
       // Error toast is already displayed
     } finally {
-      setSavingRowIdx(null)
+      setSavingRowId((current) => (current === targetRowId ? null : current))
     }
   }
 
@@ -495,17 +503,17 @@ const CreateMessFoodingDebitedModal = ({
       return
     }
 
-    const unsavedIndices = rows
-      .map((r, idx) => ({ ...r, idx }))
+    const unsavedRowIds = rowsRef.current
       .filter((r) => !r.saved && (r.employee || r.amount))
+      .map((r) => r.id)
 
-    if (unsavedIndices.length === 0) {
+    if (unsavedRowIds.length === 0) {
       onHide()
       return
     }
 
-    for (const item of unsavedIndices) {
-      await handleSaveRow(item.idx)
+    for (const id of unsavedRowIds) {
+      await handleSaveRow(id)
     }
   }
 
@@ -606,7 +614,9 @@ const CreateMessFoodingDebitedModal = ({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, idx) => (
+            {rows.map((row, idx) => {
+              const isRowSaving = savingRowId === row.id
+              return (
               <tr
                 key={row.id}
                 style={{
@@ -649,13 +659,13 @@ const CreateMessFoodingDebitedModal = ({
                         value={row.employee}
                         onChange={(e) =>
                           handleRowChange(
-                            idx,
+                            row.id,
                             'employee',
                             e?.target?.value !== undefined ? e.target.value : e,
                           )
                         }
                         placeholder={employeesLoading ? 'Loading employees...' : 'Select Employee...'}
-                        disabled={row.saved || !context.company || employeesLoading}
+                        disabled={row.saved || isRowSaving || !context.company || employeesLoading}
                         showIcon={false}
                         searchable={true}
                         size="sm"
@@ -678,8 +688,8 @@ const CreateMessFoodingDebitedModal = ({
                     value={row.date}
                     min={activePayPeriod?.start_date || ''}
                     max={activePayPeriod?.end_date || ''}
-                    onChange={(e) => handleRowChange(idx, 'date', e.target.value)}
-                    disabled={(row.saved && !row.isEditing) || !context.company}
+                    onChange={(e) => handleRowChange(row.id, 'date', e.target.value)}
+                    disabled={(row.saved && !row.isEditing) || isRowSaving || !context.company}
                     size="sm"
                   />
                 </td>
@@ -694,8 +704,8 @@ const CreateMessFoodingDebitedModal = ({
                     placeholder="0.00"
                     required
                     value={row.amount}
-                    onChange={(e) => handleRowChange(idx, 'amount', e.target.value)}
-                    disabled={row.saved && !row.isEditing}
+                    onChange={(e) => handleRowChange(row.id, 'amount', e.target.value)}
+                    disabled={(row.saved && !row.isEditing) || isRowSaving}
                     className={row.isEditing ? 'border-warning-subtle' : ''}
                     isInvalid={Boolean(row.amount !== '' && (isNaN(Number(row.amount)) || Number(row.amount) <= 0))}
                   />
@@ -710,7 +720,7 @@ const CreateMessFoodingDebitedModal = ({
                         size="sm"
                         className="d-inline-flex align-items-center justify-content-center p-0"
                         style={{ width: '30px', height: '30px' }}
-                        onClick={() => handleEditRow(idx)}
+                        onClick={() => handleEditRow(row.id)}
                         title="Edit Record"
                       >
                         <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
@@ -722,11 +732,11 @@ const CreateMessFoodingDebitedModal = ({
                           size="sm"
                           className="d-inline-flex align-items-center justify-content-center p-0"
                           style={{ width: '30px', height: '30px' }}
-                          onClick={() => handleSaveRow(idx)}
-                          disabled={savingRowIdx === idx || submitting || !context.mess_fooding_header}
+                          onClick={() => handleSaveRow(row.id)}
+                          disabled={isRowSaving || submitting || !context.mess_fooding_header}
                           title="Update Record"
                         >
-                          {savingRowIdx === idx ? (
+                          {isRowSaving ? (
                             <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
                           ) : (
                             <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
@@ -737,8 +747,8 @@ const CreateMessFoodingDebitedModal = ({
                           size="sm"
                           className="d-inline-flex align-items-center justify-content-center p-0"
                           style={{ width: '30px', height: '30px' }}
-                          onClick={() => handleCancelEditRow(idx)}
-                          disabled={savingRowIdx === idx}
+                          onClick={() => handleCancelEditRow(row.id)}
+                          disabled={isRowSaving}
                           title="Cancel Edit"
                         >
                           <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
@@ -751,11 +761,11 @@ const CreateMessFoodingDebitedModal = ({
                           size="sm"
                           className="d-inline-flex align-items-center justify-content-center p-0"
                           style={{ width: '30px', height: '30px' }}
-                          onClick={() => handleSaveRow(idx)}
-                          disabled={savingRowIdx === idx || submitting || !context.mess_fooding_header}
+                          onClick={() => handleSaveRow(row.id)}
+                          disabled={isRowSaving || submitting || !context.mess_fooding_header}
                           title="Save Record"
                         >
-                          {savingRowIdx === idx ? (
+                          {isRowSaving ? (
                             <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
                           ) : (
                             <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
@@ -766,8 +776,8 @@ const CreateMessFoodingDebitedModal = ({
                           size="sm"
                           className="d-inline-flex align-items-center justify-content-center p-0"
                           style={{ width: '30px', height: '30px' }}
-                          onClick={() => handleRemoveRow(idx)}
-                          disabled={savingRowIdx === idx}
+                          onClick={() => handleRemoveRow(row.id)}
+                          disabled={isRowSaving}
                           title="Remove Row"
                         >
                           <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
@@ -777,7 +787,8 @@ const CreateMessFoodingDebitedModal = ({
                   </div>
                 </td>
               </tr>
-            ))}
+              )
+            })}
           </tbody>
         </Table>
       </div>

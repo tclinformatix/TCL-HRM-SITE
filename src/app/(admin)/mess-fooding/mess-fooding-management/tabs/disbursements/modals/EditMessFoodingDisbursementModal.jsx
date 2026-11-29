@@ -54,7 +54,10 @@ const EditMessFoodingDisbursementModal = ({
     if (show && record) {
       setFormData({
         date: record.date || '',
-        amount: record.amount ? String(record.amount) : '',
+        amount:
+          record.amount !== null && record.amount !== undefined && record.amount !== ''
+            ? String(record.amount)
+            : '',
       })
       setValidated(false)
     }
@@ -65,12 +68,15 @@ const EditMessFoodingDisbursementModal = ({
   }
 
   const effectivePayPeriod = payPeriod || record?.pay_period_information || record?.pay_period
+  const amountStr = String(formData.amount ?? '').trim()
+  const parsedAmount = Number(amountStr)
+  const amountValid = amountStr !== '' && Number.isFinite(parsedAmount) && parsedAmount >= 0
 
   const handleSubmit = (e) => {
     e.preventDefault()
     setValidated(true)
 
-    if (!formData.date || !formData.amount) {
+    if (!formData.date || !amountValid) {
       return
     }
 
@@ -86,7 +92,7 @@ const EditMessFoodingDisbursementModal = ({
 
     onSubmit({
       date: formData.date,
-      amount: String(formData.amount),
+      amount: amountStr,
     })
   }
 
@@ -163,6 +169,7 @@ const EditMessFoodingDisbursementModal = ({
                 placeholder="0.00"
                 value={formData.amount}
                 onChange={(e) => handleChange('amount', e.target.value)}
+                isInvalid={validated && !amountValid}
                 required
               />
               <Form.Control.Feedback type="invalid">

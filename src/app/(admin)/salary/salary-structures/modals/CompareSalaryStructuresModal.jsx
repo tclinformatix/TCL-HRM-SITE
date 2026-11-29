@@ -1,21 +1,53 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Row, Col, Table, Badge, Form, InputGroup, Spinner, Alert, Card } from 'react-bootstrap';
 import { AppModal, UniversalMultiSelectDropdown, formatCurrency, showToast, IconifyIcon } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
+const EMPTY_STRUCTURES = [];
+const EMPTY_SELECTED_IDS = [];
+
 const CompareSalaryStructuresModal = ({
     show,
     onHide,
-    availableStructures = [],
-    initialSelectedIds = [],
+    availableStructures = EMPTY_STRUCTURES,
+    initialSelectedIds = EMPTY_SELECTED_IDS,
     prefillBaseSalary = '',
 }) => {
     const [selectedIds, setSelectedIds] = useState([]);
     const [baseSalaryInput, setBaseSalaryInput] = useState('');
     const [loading, setLoading] = useState(false);
     const [compareResult, setCompareResult] = useState(null);
+    const compareRequestIdRef = useRef(0);
+
+    const runComparison = useCallback(async (idsToCompare, customBase) => {
+        if (!Array.isArray(idsToCompare) || idsToCompare.length < 2) {
+            showToast('Please select at least 2 structures to compare.', 'warning');
+            return;
+        }
+
+        const requestId = ++compareRequestIdRef.current;
+        setLoading(true);
+        try {
+            const payload = {
+                structures: idsToCompare,
+            };
+            if (customBase && !isNaN(Number(customBase))) {
+                payload.base_salary = String(Number(customBase));
+            }
+            const res = await salaryStructureApi.compare(payload);
+            if (compareRequestIdRef.current !== requestId) return;
+            setCompareResult(res);
+        } catch (err) {
+            if (compareRequestIdRef.current !== requestId) return;
+            showToast(err.message || 'Failed to compare salary structures.', 'danger');
+        } finally {
+            if (compareRequestIdRef.current === requestId) {
+                setLoading(false);
+            }
+        }
+    }, []);
 
     // Initialize or reset when modal opens
     useEffect(() => {
@@ -29,36 +61,21 @@ const CompareSalaryStructuresModal = ({
 
             if (initialIds.length >= 2) {
                 runComparison(initialIds, prefillBaseSalary || '');
+            } else {
+                compareRequestIdRef.current += 1;
+                setLoading(false);
             }
         } else {
+            compareRequestIdRef.current += 1;
+            setLoading(false);
             setCompareResult(null);
-            setSelectedIds([]);
+            setSelectedIds((prev) => (prev.length === 0 ? prev : []));
             setBaseSalaryInput('');
         }
-    }, [show, initialSelectedIds, availableStructures, prefillBaseSalary]);
-
-    const runComparison = async (idsToCompare, customBase) => {
-        if (!Array.isArray(idsToCompare) || idsToCompare.length < 2) {
-            showToast('Please select at least 2 structures to compare.', 'warning');
-            return;
-        }
-
-        setLoading(true);
-        try {
-            const payload = {
-                structures: idsToCompare,
-            };
-            if (customBase && !isNaN(Number(customBase))) {
-                payload.base_salary = String(Number(customBase));
-            }
-            const res = await salaryStructureApi.compare(payload);
-            setCompareResult(res);
-        } catch (err) {
-            showToast(err.message || 'Failed to compare salary structures.', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    };
+        return () => {
+            compareRequestIdRef.current += 1;
+        };
+    }, [show, initialSelectedIds, availableStructures, prefillBaseSalary, runComparison]);
 
     const handleApplyCompare = (e) => {
         if (e?.preventDefault) e.preventDefault();

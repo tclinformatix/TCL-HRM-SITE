@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Row, Col, Card, CardBody } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 
@@ -26,6 +26,10 @@ export default function EditBonusRecordModal({
 }) {
   const [breakdown, setBreakdown] = useState(null);
   const [calculatingAmount, setCalculatingAmount] = useState(false);
+  const calcRequestIdRef = useRef(0);
+  const amountEditVersionRef = useRef(0);
+  const isProgrammaticAmountRef = useRef(false);
+  const prevBonusTypeRef = useRef('');
 
   // Directly extract company_id from record
   const resolvedCompanyId = record?.company_id;
@@ -33,16 +37,25 @@ export default function EditBonusRecordModal({
   const employee = record?.employee_details || {};
   const employeeId = employee.employee_id || record?.employee;
   const employeeName = employee.employee_full_name || record?.employee_full_name;
+  const originalBonusTypeId = record?.bonus_type_details?.id
+    ? String(record.bonus_type_details.id)
+    : record?.bonus_type
+    ? String(record.bonus_type)
+    : '';
+  const originalBonusAmount =
+    record?.bonus_amount !== undefined && record?.bonus_amount !== null
+      ? String(record.bonus_amount)
+      : '';
 
   const defaultValues = useMemo(
     () => ({
-      bonus_type: record?.bonus_type_details?.id ? String(record.bonus_type_details.id) : (record?.bonus_type ? String(record.bonus_type) : ''),
+      bonus_type: originalBonusTypeId,
       pay_period: record?.pay_period_details?.id ? String(record.pay_period_details.id) : (record?.pay_period ? String(record.pay_period) : ''),
-      bonus_amount: record?.bonus_amount ? String(record.bonus_amount) : '',
+      bonus_amount: originalBonusAmount,
       bonus_date: record?.bonus_date || '',
       remarks: record?.remarks || '',
     }),
-    [record]
+    [record, originalBonusTypeId, originalBonusAmount]
   );
 
   const form = useForm({
@@ -54,59 +67,136 @@ export default function EditBonusRecordModal({
   const watchedBonusType = watch('bonus_type');
   const watchedBonusAmount = watch('bonus_amount');
 
+  const setBonusAmountProgrammatically = useCallback(
+    (value, options = {}) => {
+      isProgrammaticAmountRef.current = true;
+      try {
+        setValue('bonus_amount', value, options);
+      } finally {
+        isProgrammaticAmountRef.current = false;
+      }
+    },
+    [setValue]
+  );
+
+  // Track manual operator edits to bonus_amount so pending recalculations never overwrite them
+  useEffect(() => {
+    const subscription = watch((_values, { name }) => {
+      if (name === 'bonus_amount' && !isProgrammaticAmountRef.current) {
+        amountEditVersionRef.current += 1;
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [watch]);
+
   // Reset form with record values on open
   useEffect(() => {
     if (show && record) {
-      reset({
-        bonus_type: record.bonus_type_details?.id ? String(record.bonus_type_details.id) : (record.bonus_type ? String(record.bonus_type) : ''),
-        pay_period: record.pay_period_details?.id ? String(record.pay_period_details.id) : (record.pay_period ? String(record.pay_period) : ''),
-        bonus_amount: record.bonus_amount ? String(record.bonus_amount) : '',
-        bonus_date: record.bonus_date || '',
-        remarks: record.remarks || '',
-      });
+      calcRequestIdRef.current += 1;
+      amountEditVersionRef.current = 0;
+      prevBonusTypeRef.current = originalBonusTypeId;
+      isProgrammaticAmountRef.current = true;
+      try {
+        reset({
+          bonus_type: originalBonusTypeId,
+          pay_period: record.pay_period_details?.id ? String(record.pay_period_details.id) : (record.pay_period ? String(record.pay_period) : ''),
+          bonus_amount: originalBonusAmount,
+          bonus_date: record.bonus_date || '',
+          remarks: record.remarks || '',
+        });
+      } finally {
+        isProgrammaticAmountRef.current = false;
+      }
       setBreakdown(null);
       setCalculatingAmount(false);
     }
-  }, [show, record, reset]);
+  }, [show, record, reset, originalBonusTypeId, originalBonusAmount]);
 
-  // Recalculate amount if bonus type changes
+  // Recalculate amount only when employeeId or watchedBonusType changes (never driven by breakdown)
   useEffect(() => {
-    let isMounted = true;
+    if (!show || !record) {
+      calcRequestIdRef.current += 1;
+      setCalculatingAmount(false);
+      return undefined;
+    }
+
+    const currentType = String(watchedBonusType || '');
+    const previousType = prevBonusTypeRef.current;
+    const typeChanged = previousType !== currentType;
+    prevBonusTypeRef.current = currentType;
+
+    if (!employeeId || !currentType) {
+      calcRequestIdRef.current += 1;
+      setBreakdown(null);
+      setCalculatingAmount(false);
+      if (typeChanged) {
+        setBonusAmountProgrammatically('', { shouldValidate: false });
+      }
+      return undefined;
+    }
+
+    // Preserve the saved amount when bonus type matches the record's original bonus type
+    if (currentType === originalBonusTypeId) {
+      calcRequestIdRef.current += 1;
+      setBreakdown(null);
+      setCalculatingAmount(false);
+      if (typeChanged) {
+        setBonusAmountProgrammatically(originalBonusAmount, { shouldValidate: true });
+      }
+      return undefined;
+    }
+
+    // Bonus type changed to a different type: clear the prior type's amount so it cannot be submitted for the new type
+    if (typeChanged) {
+      setBreakdown(null);
+      setBonusAmountProgrammatically('', { shouldValidate: false });
+    }
+
+    const requestId = ++calcRequestIdRef.current;
+    const editVersionAtStart = amountEditVersionRef.current;
+
     const triggerCalc = async () => {
-      if (!employeeId || !watchedBonusType) {
-        setBreakdown(null);
-        return;
-      }
-
-      // If matches original bonus type and record already has calculation, don't refetch unless changed
-      const originalBtId = String(record?.bonus_type_details?.id || record?.bonus_type || '');
-      if (watchedBonusType === originalBtId && !breakdown) {
-        return;
-      }
-
       setCalculatingAmount(true);
       try {
-        const res = await bonusRecordsApi.fetchBonusAmount(employeeId, watchedBonusType);
-        if (!isMounted) return;
+        const res = await bonusRecordsApi.fetchBonusAmount(employeeId, currentType);
+        if (calcRequestIdRef.current !== requestId) return;
 
         setBreakdown(res || null);
-        if (res && res.calculated_amount !== undefined && res.calculated_amount !== null) {
-          setValue('bonus_amount', String(res.calculated_amount), { shouldValidate: true });
+        if (
+          res &&
+          res.calculated_amount !== undefined &&
+          res.calculated_amount !== null &&
+          amountEditVersionRef.current === editVersionAtStart
+        ) {
+          setBonusAmountProgrammatically(String(res.calculated_amount), {
+            shouldValidate: true,
+          });
         }
       } catch (err) {
-        if (isMounted) setBreakdown(null);
+        if (calcRequestIdRef.current !== requestId) return;
+        setBreakdown(null);
         console.warn('Failed to calculate bonus amount:', err);
       } finally {
-        if (isMounted) setCalculatingAmount(false);
+        if (calcRequestIdRef.current === requestId) {
+          setCalculatingAmount(false);
+        }
       }
     };
 
     triggerCalc();
 
     return () => {
-      isMounted = false;
+      calcRequestIdRef.current += 1;
     };
-  }, [watchedBonusType, employeeId, record, setValue, breakdown]);
+  }, [
+    show,
+    record,
+    employeeId,
+    watchedBonusType,
+    originalBonusTypeId,
+    originalBonusAmount,
+    setBonusAmountProgrammatically,
+  ]);
 
   const handleSubmit = (values) => {
     const payload = {

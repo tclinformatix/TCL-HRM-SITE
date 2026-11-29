@@ -67,30 +67,42 @@ export default function CreateSalaryIncrementRequestModal({
 
   // Fetch current salary details and init form on modal open
   useEffect(() => {
-    if (show) {
-      setLoadingCurrentSalary(true);
-      employeeSalaryIncrementRequestApi
-        .getCurrentSalary()
-        .then((data) => {
-          setCurrentSalaryData(data);
-          reset({
-            increment_percentage: '',
-            final_amount: '',
-            final_designation: data?.designation?.id ? Number(data.designation.id) : '',
-            final_salary_structure: data?.salary_structure?.id ? Number(data.salary_structure.id) : '',
-            final_working_location: data?.working_location?.id ? Number(data.working_location.id) : '',
-            final_department: data?.department?.id ? Number(data.department.id) : '',
-            effective_from: '',
-            remarks: '',
-          });
-        })
-        .catch((err) => {
-          showToast(err?.detail || err?.message || err?.msg || 'Failed to fetch current salary details.', 'warning');
-        })
-        .finally(() => {
-          setLoadingCurrentSalary(false);
-        });
+    if (!show) {
+      setLoadingCurrentSalary(false);
+      return undefined;
     }
+
+    let isActive = true;
+    setLoadingCurrentSalary(true);
+    employeeSalaryIncrementRequestApi
+      .getCurrentSalary()
+      .then((data) => {
+        if (!isActive) return;
+        setCurrentSalaryData(data);
+        reset({
+          increment_percentage: '',
+          final_amount: '',
+          final_designation: data?.designation?.id ? Number(data.designation.id) : '',
+          final_salary_structure: data?.salary_structure?.id ? Number(data.salary_structure.id) : '',
+          final_working_location: data?.working_location?.id ? Number(data.working_location.id) : '',
+          final_department: data?.department?.id ? Number(data.department.id) : '',
+          effective_from: '',
+          remarks: '',
+        });
+      })
+      .catch((err) => {
+        if (!isActive) return;
+        showToast(err?.detail || err?.message || err?.msg || 'Failed to fetch current salary details.', 'warning');
+      })
+      .finally(() => {
+        if (isActive) {
+          setLoadingCurrentSalary(false);
+        }
+      });
+
+    return () => {
+      isActive = false;
+    };
   }, [show, reset]);
 
   // Bi-directional calculation: Final Amount change -> Percentage

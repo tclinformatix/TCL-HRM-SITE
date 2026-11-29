@@ -25,6 +25,23 @@ export const CALCULATION_TYPES = [
   { value: 'PERCENTAGE', label: 'Percentage of Gross Salary' },
 ];
 
+const optionalMaxDeductionAmount = z.preprocess(
+  (val) => {
+    if (val === undefined) return undefined;
+    if (val === null) return null;
+    if (typeof val === 'string' && val.trim() === '') return null;
+    return val;
+  },
+  z.coerce
+    .number({ invalid_type_error: 'Maximum deduction amount must be a valid number.' })
+    .refine((val) => Number.isFinite(val), {
+      message: 'Maximum deduction amount must be a valid number.',
+    })
+    .min(0, 'Maximum deduction amount cannot be negative.')
+    .nullable()
+    .optional()
+);
+
 export const salaryDeductionSchema = z
   .object({
     company: z
@@ -44,12 +61,7 @@ export const salaryDeductionSchema = z
     default_amount: z.coerce
       .number({ invalid_type_error: 'Default amount must be a valid number.' })
       .min(0, 'Default amount cannot be negative.'),
-    max_deduction_amount: z.coerce
-      .number({ invalid_type_error: 'Maximum deduction amount must be a valid number.' })
-      .min(0, 'Maximum deduction amount cannot be negative.')
-      .optional()
-      .nullable()
-      .or(z.literal('')),
+    max_deduction_amount: optionalMaxDeductionAmount,
     is_mandatory: z.boolean().default(false),
     is_active: z.boolean().default(true),
     description: z.string().optional().or(z.literal('')),
@@ -79,12 +91,7 @@ export const editSalaryDeductionSchema = z
     default_amount: z.coerce
       .number({ invalid_type_error: 'Default amount must be a valid number.' })
       .min(0, 'Default amount cannot be negative.'),
-    max_deduction_amount: z.coerce
-      .number({ invalid_type_error: 'Maximum deduction amount must be a valid number.' })
-      .min(0, 'Maximum deduction amount cannot be negative.')
-      .optional()
-      .nullable()
-      .or(z.literal('')),
+    max_deduction_amount: optionalMaxDeductionAmount,
     is_mandatory: z.boolean().default(false),
     is_active: z.boolean().default(true),
     description: z.string().optional().or(z.literal('')),

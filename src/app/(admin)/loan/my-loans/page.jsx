@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { Card, CardBody, Col, Row } from 'react-bootstrap';
+import { Alert, Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 
@@ -47,6 +47,8 @@ export default function MyLoansPage() {
   const {
     data: portfolio,
     isLoading: loading,
+    isError: portfolioIsError,
+    error: portfolioError,
     refetch: loadPortfolio,
   } = useQuery({
     queryKey: [MY_LOANS_CONFIG.queryKey, 'portfolio'],
@@ -278,68 +280,87 @@ export default function MyLoansPage() {
       <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
         <CardTabs tabs={TABS} activeKey={activeTab} onSelect={setActiveTab} />
         <CardBody className="p-3">
-          {activeTab === 'active' &&
-            (loading ? (
-              <div className="text-center py-5 text-muted">
-                <div className="spinner-border spinner-border-sm me-2" /> Loading your loans…
+          {portfolioIsError && !loading ? (
+            <Alert variant="danger" className="d-flex align-items-center justify-content-between mb-0">
+              <div className="d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
+                <span>{portfolioError?.message || 'Failed to load your loan portfolio.'}</span>
               </div>
-            ) : selectedLoan ? (
-              <>
-                <ActiveLoanSelector
-                  items={active}
-                  selectedId={selectedLoan.id}
-                  onSelect={setSelectedLoanId}
-                />
-                <div className="d-flex justify-content-end mb-2">
-                  <AppButton
-                    variant="soft-secondary"
-                    size="sm"
-                    icon="solar:eye-broken"
-                    onClick={() => openDetails(selectedLoan.id)}
-                  >
-                    View Loan Details
-                  </AppButton>
-                </div>
-                <RepaymentScheduleTab
-                  loan={{ ...selectedLoan, total_paid: selectedLoan.recovered_amount }}
-                  breakdown={selectedLoan.period_breakdown || []}
-                />
-              </>
-            ) : (
-              <div className="text-center py-5 text-muted fs-13">
-                <IconifyIcon
-                  icon="solar:check-circle-broken"
-                  className="fs-32 text-success d-block mx-auto mb-2"
-                />
-                You have no active loans. Nothing is being deducted from your salary.
-              </div>
-            ))}
+              <AppButton
+                variant="outline-danger"
+                size="sm"
+                icon="solar:restart-broken"
+                onClick={() => loadPortfolio()}
+              >
+                Retry
+              </AppButton>
+            </Alert>
+          ) : (
+            <>
+              {activeTab === 'active' &&
+                (loading ? (
+                  <div className="text-center py-5 text-muted">
+                    <div className="spinner-border spinner-border-sm me-2" /> Loading your loans…
+                  </div>
+                ) : selectedLoan ? (
+                  <>
+                    <ActiveLoanSelector
+                      items={active}
+                      selectedId={selectedLoan.id}
+                      onSelect={setSelectedLoanId}
+                    />
+                    <div className="d-flex justify-content-end mb-2">
+                      <AppButton
+                        variant="soft-secondary"
+                        size="sm"
+                        icon="solar:eye-broken"
+                        onClick={() => openDetails(selectedLoan.id)}
+                      >
+                        View Loan Details
+                      </AppButton>
+                    </div>
+                    <RepaymentScheduleTab
+                      loan={{ ...selectedLoan, total_paid: selectedLoan.recovered_amount }}
+                      breakdown={selectedLoan.period_breakdown || []}
+                    />
+                  </>
+                ) : (
+                  <div className="text-center py-5 text-muted fs-13">
+                    <IconifyIcon
+                      icon="solar:check-circle-broken"
+                      className="fs-32 text-success d-block mx-auto mb-2"
+                    />
+                    You have no active loans. Nothing is being deducted from your salary.
+                  </div>
+                ))}
 
-          {activeTab === 'pending' && (
-            <PendingRequestsTab
-              rows={pending}
-              loading={loading}
-              busyId={busyId}
-              onEdit={handleEditOpen}
-              onSubmit={handleSubmitForApproval}
-              onDelete={handleDelete}
-              onView={(row) => openDetails(row.id)}
-              canUpdate={can?.update}
-              canSubmit={can?.submit}
-              canDelete={can?.delete}
-            />
-          )}
+              {activeTab === 'pending' && (
+                <PendingRequestsTab
+                  rows={pending}
+                  loading={loading}
+                  busyId={busyId}
+                  onEdit={handleEditOpen}
+                  onSubmit={handleSubmitForApproval}
+                  onDelete={handleDelete}
+                  onView={(row) => openDetails(row.id)}
+                  canUpdate={can?.update}
+                  canSubmit={can?.submit}
+                  canDelete={can?.delete}
+                />
+              )}
 
-          {activeTab === 'history' && (
-            <EmployeeLoanHistoryTab
-              loans={history}
-              summary={summary}
-              loading={loading}
-              title="My Loan History"
-              caption="Loans that are settled, rejected or cancelled"
-              emptyMessage="No closed loans yet."
-              onRowClick={(row) => openDetails(row?.id || row?.loan_id)}
-            />
+              {activeTab === 'history' && (
+                <EmployeeLoanHistoryTab
+                  loans={history}
+                  summary={summary}
+                  loading={loading}
+                  title="My Loan History"
+                  caption="Loans that are settled, rejected or cancelled"
+                  emptyMessage="No closed loans yet."
+                  onRowClick={(row) => openDetails(row?.id || row?.loan_id)}
+                />
+              )}
+            </>
           )}
         </CardBody>
       </Card>

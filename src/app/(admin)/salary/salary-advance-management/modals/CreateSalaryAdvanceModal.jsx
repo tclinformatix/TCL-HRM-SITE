@@ -20,6 +20,7 @@ import OutstandingSkipsEditor from '@/components/payroll/advance/OutstandingSkip
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import { salaryAdvanceSchema } from '../schemas/salaryAdvanceSchema';
 import { applyServerErrors } from '@/utils/applyServerErrors';
+import { saveEarlyPayoutDraft } from '@/components/payroll/advance/earlyPayoutDraft';
 
 export default function CreateSalaryAdvanceModal({
   show,
@@ -119,17 +120,24 @@ export default function CreateSalaryAdvanceModal({
     selectedPeriodInfo?.raw?.approved_payroll_run_id ||
     selectedPeriodInfo?.approved_payroll_run_id;
 
+  const earlyPayoutRunId =
+    approvedPayrollRunId || headroomState.data?.projection?.payroll_run?.id || '';
+
   const buildEarlyPayoutHref = () => {
     const params = new URLSearchParams();
     if (activeCompany) params.set('company', activeCompany);
-    params.set(
-      'early_payout_run',
-      approvedPayrollRunId || headroomState.data?.projection?.payroll_run?.id || ''
-    );
+    params.set('early_payout_run', earlyPayoutRunId);
     if (watchedEmployee) params.set('early_payout_employee', watchedEmployee);
-    if (watchedReason?.trim()) params.set('early_payout_reason', watchedReason.trim());
-    if (watchedRemarks?.trim()) params.set('early_payout_remarks', watchedRemarks.trim());
     return `/salary/employee-early-payouts?${params.toString()}`;
+  };
+
+  const handleEarlyPayoutClick = () => {
+    saveEarlyPayoutDraft({
+      payrollRunId: earlyPayoutRunId,
+      employeeId: watchedEmployee,
+      reason: watchedReason,
+      remarks: watchedRemarks,
+    });
   };
 
   // Reset form when modal opens
@@ -203,6 +211,7 @@ export default function CreateSalaryAdvanceModal({
             periodName={selectedPeriodInfo?.label || selectedPeriodInfo?.period_name}
             approvedPayrollRunId={approvedPayrollRunId}
             earlyPayoutHref={buildEarlyPayoutHref()}
+            onEarlyPayoutClick={handleEarlyPayoutClick}
             subject="This employee is"
           />
         }

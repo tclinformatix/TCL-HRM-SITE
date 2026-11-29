@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useCrudList, CrudListPage, useModal, AppButton } from '@/core';
 import SmoothCollapse from '@/components/ui/SmoothCollapse';
 import AnalyticsButton from '@/components/ui/AnalyticsButton';
@@ -26,44 +26,78 @@ import CompareSalaryStructuresModal from './modals/CompareSalaryStructuresModal'
  * - SmartTableSection with row click to details, clone, and audit history actions
  * - Integrated CreateModal, CloneModal, BreakdownModal, ValidateModal, and CompareModal
  */
+const EMPTY_RECORDS = [];
+
 export default function SalaryStructuresPage() {
-  // Financial Analytics & Summary Statistics state
+  // Financial Analytics & Summary Statistics state (keyed by company)
   const [showSummary, setShowSummary] = useState(false);
-  const [summaryData, setSummaryData] = useState(null);
+  const [summaryState, setSummaryState] = useState({ companyId: null, data: null });
   const [summaryLoading, setSummaryLoading] = useState(false);
+  const summaryRequestIdRef = useRef(0);
+  const activeCompanyRef = useRef('');
 
   const reloadSummary = useCallback((companyId) => {
-    if (!companyId) return;
+    const targetCompany = companyId ? String(companyId) : '';
+    if (!targetCompany) {
+      summaryRequestIdRef.current += 1;
+      setSummaryState({ companyId: null, data: null });
+      setSummaryLoading(false);
+      return;
+    }
+
+    const requestId = ++summaryRequestIdRef.current;
+    const isCurrent = () =>
+      summaryRequestIdRef.current === requestId &&
+      String(activeCompanyRef.current || '') === targetCompany;
+
     setSummaryLoading(true);
     salaryStructureApi
-      .getSummary({ company_id: companyId, include_inactive: 'true' })
+      .getSummary({ company_id: targetCompany, include_inactive: 'true' })
       .then((res) => {
-        setSummaryData(res);
+        if (!isCurrent()) return;
+        setSummaryState({ companyId: targetCompany, data: res });
       })
       .catch((err) => {
+        if (!isCurrent()) return;
         console.error('Failed to prefetch salary structures summary:', err);
+        setSummaryState({ companyId: targetCompany, data: null });
       })
       .finally(() => {
-        setSummaryLoading(false);
+        if (isCurrent()) {
+          setSummaryLoading(false);
+        }
       });
   }, []);
 
   // Standardized CRUD List Hook
   const crud = useCrudList(SALARY_STRUCTURE_CONFIG, salaryStructureApi, {
     recordLabel: (row) => row?.structure_name,
-    onDeleteSuccess: () => reloadSummary(crud.company),
+    onDeleteSuccess: () => reloadSummary(activeCompanyRef.current),
   });
 
   const { company, records } = crud;
+  activeCompanyRef.current = company ? String(company) : '';
 
   // Eagerly prefetch analytics summary data when active company changes
   useEffect(() => {
-    if (!company) {
-      setSummaryData(null);
-      return;
+    const activeCompany = company ? String(company) : '';
+    if (!activeCompany) {
+      summaryRequestIdRef.current += 1;
+      setSummaryState({ companyId: null, data: null });
+      setSummaryLoading(false);
+      return undefined;
     }
-    reloadSummary(company);
+    setSummaryState({ companyId: activeCompany, data: null });
+    reloadSummary(activeCompany);
+    return () => {
+      summaryRequestIdRef.current += 1;
+    };
   }, [company, reloadSummary]);
+
+  const activeSummaryData =
+    company && String(summaryState.companyId || '') === String(company)
+      ? summaryState.data
+      : null;
 
   // Modal State Management
   const cloneModal = useModal();
@@ -76,20 +110,43 @@ export default function SalaryStructuresPage() {
   const [selectedStructureForValidation, setSelectedStructureForValidation] = useState(null);
   const [initialCompareIds, setInitialCompareIds] = useState([]);
 
-  const handleCloneClick = (row) => {
+  const handleCloneClick = useCallback((row) => {
     setSelectedStructureToClone(row);
     cloneModal.show();
-  };
+  }, [cloneModal]);
 
-  const handleBreakdownClick = (row) => {
+  const handleBreakdownClick = useCallback((row) => {
     setSelectedStructureForBreakdown(row);
     breakdownModal.show();
-  };
+  }, [breakdownModal]);
 
-  const handleValidateClick = (row) => {
+  const handleValidateClick = useCallback((row) => {
     setSelectedStructureForValidation(row);
     validateModal.show();
-  };
+  }, [validateModal]);
+
+  const rowActions = useMemo(
+    () => [
+      ...(SALARY_STRUCTURE_CONFIG.listActions || []),
+      {
+        key: 'breakdown',
+        label: 'Salary Breakdown',
+        icon: 'solar:calculator-minimalistic-broken',
+        variant: 'primary',
+        permission: 'view',
+        onClick: handleBreakdownClick,
+      },
+      {
+        key: 'validate',
+        label: 'Validate Structure',
+        icon: 'solar:shield-check-broken',
+        variant: 'info',
+        permission: 'view',
+        onClick: handleValidateClick,
+      },
+    ],
+    [handleBreakdownClick, handleValidateClick]
+  );
 
   const handleCompareClick = (row = null) => {
     if (row?.id) {
@@ -109,6 +166,7 @@ export default function SalaryStructuresPage() {
       config={SALARY_STRUCTURE_CONFIG}
       crud={crud}
       columns={columns}
+      actions={rowActions}
       onClone={handleCloneClick}
       preActions={
         <AnalyticsButton
@@ -137,7 +195,7 @@ export default function SalaryStructuresPage() {
           <div className="pt-2">
             <SalaryStructureSummaryCards
               companyId={company}
-              summaryData={summaryData}
+              summaryData={activeSummaryData}
               loading={summaryLoading}
             />
           </div>
@@ -189,7 +247,7 @@ export default function SalaryStructuresPage() {
           compareModal.hide();
           setInitialCompareIds([]);
         }}
-        availableStructures={records || []}
+        availableStructures={records || EMPTY_RECORDS}
         initialSelectedIds={initialCompareIds}
       />
     </CrudListPage>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Row, Col, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
@@ -30,6 +30,8 @@ export default function CreateSalaryIncrementModal({
 }) {
   const [currentSalaryData, setCurrentSalaryData] = useState(null);
   const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
+  const [loadedEmployeeId, setLoadedEmployeeId] = useState('');
+  const salaryRequestIdRef = useRef(0);
 
   const form = useForm({
     resolver: zodResolver(createSalaryIncrementSchema),
@@ -65,10 +67,24 @@ export default function CreateSalaryIncrementModal({
     );
   }, [currentSalaryData]);
 
-  // Synchronize company state on modal open
+  const clearEmployeeProposal = useCallback(() => {
+    setCurrentSalaryData(null);
+    setLoadedEmployeeId('');
+    setValue('final_amount', '', { shouldValidate: false });
+    setValue('increment_percentage', '', { shouldValidate: false });
+    setValue('final_designation', '', { shouldValidate: false });
+    setValue('final_salary_structure', '', { shouldValidate: false });
+    setValue('final_working_location', '', { shouldValidate: false });
+    setValue('final_department', '', { shouldValidate: false });
+  }, [setValue]);
+
+  // Synchronize company state on modal open and invalidate pending requests on close/reset
   useEffect(() => {
+    salaryRequestIdRef.current += 1;
+    setLoadingCurrentSalary(false);
+    setCurrentSalaryData(null);
+    setLoadedEmployeeId('');
     if (show) {
-      setCurrentSalaryData(null);
       reset({
         company: companyId ? String(companyId) : '',
         employee: '',
@@ -83,17 +99,16 @@ export default function CreateSalaryIncrementModal({
         remarks: '',
       });
     }
+    return () => {
+      salaryRequestIdRef.current += 1;
+    };
   }, [show, companyId, reset]);
 
   const handleCompanyChange = () => {
-    setCurrentSalaryData(null);
+    salaryRequestIdRef.current += 1;
+    setLoadingCurrentSalary(false);
+    clearEmployeeProposal();
     setValue('employee', '', { shouldValidate: false });
-    setValue('final_amount', '', { shouldValidate: false });
-    setValue('increment_percentage', '', { shouldValidate: false });
-    setValue('final_designation', '', { shouldValidate: false });
-    setValue('final_salary_structure', '', { shouldValidate: false });
-    setValue('final_working_location', '', { shouldValidate: false });
-    setValue('final_department', '', { shouldValidate: false });
     setValue('effective_from', '', { shouldValidate: false });
     setValue('effective_to', '', { shouldValidate: false });
     setValue('remarks', '', { shouldValidate: false });
@@ -101,22 +116,30 @@ export default function CreateSalaryIncrementModal({
 
   // Fetch current salary details when an employee is selected
   const handleEmployeeChange = (empVal) => {
-    setValue('employee', empVal ? String(empVal) : '', { shouldValidate: true });
-    if (!empVal) {
-      setCurrentSalaryData(null);
+    const empStr = empVal ? String(empVal) : '';
+    const requestId = ++salaryRequestIdRef.current;
+
+    setValue('employee', empStr, { shouldValidate: true });
+    clearEmployeeProposal();
+
+    if (!empStr) {
+      setLoadingCurrentSalary(false);
       return;
     }
+
     setLoadingCurrentSalary(true);
     salaryIncrementManagementApi
       .getCurrentSalary({
-        employee_id: empVal,
-        employee: empVal,
+        employee_id: empStr,
+        employee: empStr,
         company_id: watchedCompany,
       })
       .then((data) => {
+        if (salaryRequestIdRef.current !== requestId) return;
         setCurrentSalaryData(data);
-        setValue('final_amount', '');
-        setValue('increment_percentage', '');
+        setLoadedEmployeeId(empStr);
+        setValue('final_amount', '', { shouldValidate: false });
+        setValue('increment_percentage', '', { shouldValidate: false });
         if (data?.designation?.id) {
           setValue('final_designation', Number(data.designation.id), { shouldValidate: true });
         }
@@ -131,11 +154,15 @@ export default function CreateSalaryIncrementModal({
         }
       })
       .catch((err) => {
+        if (salaryRequestIdRef.current !== requestId) return;
         showToast(err?.detail || err?.message || 'Failed to fetch employee salary details', 'warning');
         setCurrentSalaryData(null);
+        setLoadedEmployeeId('');
       })
       .finally(() => {
-        setLoadingCurrentSalary(false);
+        if (salaryRequestIdRef.current === requestId) {
+          setLoadingCurrentSalary(false);
+        }
       });
   };
 
@@ -183,7 +210,18 @@ export default function CreateSalaryIncrementModal({
     };
   }, [baseSalary, watchedFinalAmount, watchedIncrementPct]);
 
+  const isEmployeeLookupReady = Boolean(
+    watchedEmployee &&
+      currentSalaryData &&
+      !loadingCurrentSalary &&
+      loadedEmployeeId === String(watchedEmployee)
+  );
+
   const handleFormSubmit = (data) => {
+    if (!isEmployeeLookupReady) {
+      showToast('Please wait until the selected employee salary profile has loaded.', 'warning');
+      return;
+    }
     const payload = {
       employee: String(data.employee),
       increment_percentage: String(parseFloat(data.increment_percentage).toFixed(2)),
@@ -209,6 +247,7 @@ export default function CreateSalaryIncrementModal({
       form={form}
       onSubmit={handleFormSubmit}
       submitting={submitting}
+      submitDisabled={submitting || !isEmployeeLookupReady}
       submitLabel="Submit Request"
     >
       <Row className="g-3">
@@ -343,7 +382,7 @@ export default function CreateSalaryIncrementModal({
             label="Increment Percentage"
             placeholder="e.g. 10.00"
             onChangeCapture={(e) => handlePercentageChange(e.target.value)}
-            disabled={!watchedEmployee}
+            disabled={!isEmployeeLookupReady}
             required
           />
         </Col>
@@ -354,7 +393,7 @@ export default function CreateSalaryIncrementModal({
             label="Proposed Final Salary"
             placeholder="e.g. 55,000"
             onChangeCapture={(e) => handleFinalAmountChange(e.target.value)}
-            disabled={!watchedEmployee}
+            disabled={!isEmployeeLookupReady}
           />
         </Col>
 

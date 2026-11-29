@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   CrudListPage,
@@ -49,8 +49,11 @@ export default function LoanManagementPage() {
   const can = crud.can;
   const hasPayPeriod = Boolean(crud.filterValues?.pay_period_id);
 
+  const statsRequestIdRef = useRef(0);
+
   const fetchStatistics = useCallback(async () => {
     if (!company) return;
+    const requestId = ++statsRequestIdRef.current;
     setStatsLoading(true);
     try {
       const data = await loanApi.getCompanyStatistics({
@@ -59,18 +62,30 @@ export default function LoanManagementPage() {
         end_date: crud.filterValues?.end_date || undefined,
         pay_period_id: crud.filterValues?.pay_period_id || undefined,
       });
-      setStatistics(data);
+      if (requestId === statsRequestIdRef.current) {
+        setStatistics(data);
+      }
     } catch (err) {
-      console.error('Failed to fetch loan statistics:', err);
+      if (requestId === statsRequestIdRef.current) {
+        console.error('Failed to fetch loan statistics:', err);
+      }
     } finally {
-      setStatsLoading(false);
+      if (requestId === statsRequestIdRef.current) {
+        setStatsLoading(false);
+      }
     }
   }, [company, crud.filterValues?.start_date, crud.filterValues?.end_date, crud.filterValues?.pay_period_id]);
 
   useEffect(() => {
     if (showStats && hasPayPeriod) {
       fetchStatistics();
+    } else {
+      statsRequestIdRef.current += 1;
+      setStatsLoading(false);
     }
+    return () => {
+      statsRequestIdRef.current += 1;
+    };
   }, [showStats, hasPayPeriod, fetchStatistics]);
 
   // 3. Table Configuration Hook

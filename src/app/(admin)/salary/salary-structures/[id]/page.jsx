@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   CrudDetailsPage,
@@ -26,6 +26,16 @@ import RemoveEmployeesModal from '../modals/RemoveEmployeesModal';
 import AssignEmployeesModal from '../modals/AssignEmployeesModal';
 import ManageStructureComponentsModal from '../modals/ManageStructureComponentsModal';
 import SalaryStructureComponentsCard from '../components/SalaryStructureComponentsCard';
+
+function CompanyLookupsLoader({ companyId, onLoad }) {
+  useEffect(() => {
+    if (companyId) {
+      onLoad(companyId);
+    }
+  }, [companyId, onLoad]);
+
+  return null;
+}
 
 /**
  * Salary Structure Details Page
@@ -55,9 +65,12 @@ export default function SalaryStructureDetailsPage() {
   const confirmRemoveModal = useModal();
 
   const [componentLookup, setComponentLookup] = useState({ allowances: [], deductions: [] });
+  const [lookupsLoading, setLookupsLoading] = useState(false);
   const [peerStructures, setPeerStructures] = useState([]);
   const [componentToRemove, setComponentToRemove] = useState(null);
   const [removingComponentId, setRemovingComponentId] = useState(null);
+  const loadedLookupCompanyRef = useRef(null);
+  const lookupRequestIdRef = useRef(0);
 
   // Assigned Employees State
   const [assignedEmployees, setAssignedEmployees] = useState([]);
@@ -97,15 +110,21 @@ export default function SalaryStructureDetailsPage() {
     fetchAssignedEmployees();
   }, [fetchAssignedEmployees]);
 
-  // Fetch cascading dropdown lookups and peer structures when company is known
+  // Fetch cascading dropdown lookups and peer structures once per company
   const loadLookupsForCompany = useCallback(async (companyId) => {
-    if (!companyId) return;
+    const companyKey = companyId ? String(companyId) : '';
+    if (!companyKey || loadedLookupCompanyRef.current === companyKey) return;
+
+    loadedLookupCompanyRef.current = companyKey;
+    const requestId = ++lookupRequestIdRef.current;
+    setLookupsLoading(true);
     try {
       const [allowRes, deductRes, peerRes] = await Promise.all([
-        salaryStructureApi.getUtils({ company_id: companyId, allowance_type: 'true' }),
-        salaryStructureApi.getUtils({ company_id: companyId, deduction_type: 'true' }),
-        salaryStructureApi.get({ company_id: companyId, page_size: 50 }).catch(() => null),
+        salaryStructureApi.getUtils({ company_id: companyKey, allowance_type: 'true' }),
+        salaryStructureApi.getUtils({ company_id: companyKey, deduction_type: 'true' }),
+        salaryStructureApi.get({ company_id: companyKey, page_size: 50 }).catch(() => null),
       ]);
+      if (lookupRequestIdRef.current !== requestId) return;
 
       const allowances =
         allowRes?.allowance_type?.results ||
@@ -122,8 +141,20 @@ export default function SalaryStructureDetailsPage() {
       const peers = peerRes?.results || peerRes?.data?.results || [];
       setPeerStructures(peers);
     } catch (e) {
+      if (lookupRequestIdRef.current !== requestId) return;
+      loadedLookupCompanyRef.current = null;
       console.warn('Failed to load lookup components:', e);
+    } finally {
+      if (lookupRequestIdRef.current === requestId) {
+        setLookupsLoading(false);
+      }
     }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      lookupRequestIdRef.current += 1;
+    };
   }, []);
 
   const handleOpenRemoveModal = (empList = null) => {
@@ -301,7 +332,7 @@ export default function SalaryStructureDetailsPage() {
               type="allowances"
               structure={record}
               availableOptions={componentLookup.allowances}
-              optionsLoading={false}
+              optionsLoading={lookupsLoading}
               onSuccess={() => reload()}
             />
 
@@ -312,7 +343,7 @@ export default function SalaryStructureDetailsPage() {
               type="deductions"
               structure={record}
               availableOptions={componentLookup.deductions}
-              optionsLoading={false}
+              optionsLoading={lookupsLoading}
               onSuccess={() => reload()}
             />
 
@@ -353,11 +384,6 @@ export default function SalaryStructureDetailsPage() {
         const isHourly = record?.salary_type === 'HOURLY';
         const companyId = record?.company_details?.id || record?.company;
 
-        // Trigger loading lookups whenever company ID becomes available
-        if (companyId && componentLookup.allowances.length === 0 && componentLookup.deductions.length === 0) {
-          loadLookupsForCompany(companyId);
-        }
-
         // Resolve allowances list for display
         const resolvedAllowances = Array.isArray(record?.allowances)
           ? record.allowances.map((item) => {
@@ -391,6 +417,11 @@ export default function SalaryStructureDetailsPage() {
 
         return (
           <>
+            <CompanyLookupsLoader
+              companyId={companyId}
+              onLoad={loadLookupsForCompany}
+            />
+
             {/* Components Card: Allowances and Deductions Breakdown */}
             <SalaryStructureComponentsCard
               allowances={resolvedAllowances}

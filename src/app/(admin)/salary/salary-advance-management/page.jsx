@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 
@@ -48,6 +48,9 @@ export default function SalaryAdvanceManagementPage() {
   const [showStats, setShowStats] = useState(false);
   const [statsLoading, setStatsLoading] = useState(false);
   const [statistics, setStatistics] = useState(null);
+  const [statsError, setStatsError] = useState(null);
+  const statsRequestIdRef = useRef(0);
+  const fetchStatisticsRef = useRef(null);
 
   // 3. Standardized Crud List Engine (handles company, URL filters, pagination, TanStack Query, record actions)
   const crud = useCrudList(SALARY_ADVANCE_MANAGEMENT_CONFIG, salaryAdvanceApi, {
@@ -57,7 +60,7 @@ export default function SalaryAdvanceManagementPage() {
       row?.employee_name ||
       'Salary Advance',
     onDeleteSuccess: () => {
-      if (showStats) fetchStatistics();
+      if (showStats) fetchStatisticsRef.current?.();
     },
   });
 
@@ -65,10 +68,20 @@ export default function SalaryAdvanceManagementPage() {
   const company = crud.company;
 
   const hasPayPeriod = Boolean(crud.filterValues?.pay_period_id);
+  const statsScopeKey = `${company || ''}|${crud.filterValues?.pay_period_id || ''}|${crud.filterValues?.start_date || ''}|${crud.filterValues?.end_date || ''}`;
+  const statsScopeRef = useRef(statsScopeKey);
+  statsScopeRef.current = statsScopeKey;
 
   const fetchStatistics = useCallback(async () => {
-    if (!company) return;
+    if (!company || !hasPayPeriod) return;
+    const requestScope = statsScopeKey;
+    if (statsScopeRef.current !== requestScope) return;
+    const requestId = ++statsRequestIdRef.current;
+    const isCurrentRequest = () =>
+      statsRequestIdRef.current === requestId && statsScopeRef.current === requestScope;
+
     setStatsLoading(true);
+    setStatsError(null);
     try {
       const data = await salaryAdvanceApi.getCompanyStatistics({
         companyId: company,
@@ -76,18 +89,44 @@ export default function SalaryAdvanceManagementPage() {
         end_date: crud.filterValues?.end_date || undefined,
         pay_period_id: crud.filterValues?.pay_period_id || undefined,
       });
+      if (!isCurrentRequest()) return;
       setStatistics(data);
+      setStatsError(null);
     } catch (err) {
+      if (!isCurrentRequest()) return;
       console.error('Failed to fetch advance statistics:', err);
+      setStatistics(null);
+      setStatsError(err?.detail || err?.message || 'Failed to load pay period statistics.');
     } finally {
-      setStatsLoading(false);
+      if (isCurrentRequest()) {
+        setStatsLoading(false);
+      }
     }
-  }, [company, crud.filterValues?.start_date, crud.filterValues?.end_date, crud.filterValues?.pay_period_id]);
+  }, [
+    company,
+    hasPayPeriod,
+    statsScopeKey,
+    crud.filterValues?.start_date,
+    crud.filterValues?.end_date,
+    crud.filterValues?.pay_period_id,
+  ]);
+
+  fetchStatisticsRef.current = fetchStatistics;
 
   useEffect(() => {
     if (showStats && hasPayPeriod) {
+      setStatistics(null);
+      setStatsError(null);
       fetchStatistics();
+    } else {
+      statsRequestIdRef.current += 1;
+      setStatistics(null);
+      setStatsError(null);
+      setStatsLoading(false);
     }
+    return () => {
+      statsRequestIdRef.current += 1;
+    };
   }, [showStats, hasPayPeriod, fetchStatistics]);
 
   // 4. Create & Form States
@@ -231,6 +270,8 @@ export default function SalaryAdvanceManagementPage() {
               <PayPeriodStatistics
                 statistics={statistics?.pay_period}
                 loading={statsLoading}
+                error={statsError}
+                onRetry={fetchStatistics}
                 onView={handleViewRepaymentAdvance}
                 onClose={() => setShowStats(false)}
               />

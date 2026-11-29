@@ -47,6 +47,16 @@ describe('Resignation Policy Module (Refactored)', () => {
         expectedError: 'required',
       },
       {
+        description: 'whitespace-only notice period name',
+        payload: {
+          company: 1,
+          notice_period_name: '   ',
+          notice_period_days: 30,
+        },
+        expectedPath: 'notice_period_name',
+        expectedError: 'required',
+      },
+      {
         description: 'notice period days exceeds 365',
         payload: {
           company: 1,

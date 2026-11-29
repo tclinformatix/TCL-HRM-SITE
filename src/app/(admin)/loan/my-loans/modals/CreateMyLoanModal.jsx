@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Row, Col, Card } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@/utils/zodResolver';
@@ -29,7 +29,7 @@ export default function CreateMyLoanModal({
 }) {
   const [selectedLoanTypeInfo, setSelectedLoanTypeInfo] = useState(null);
 
-  const defaultValues = useMemo(
+  const buildDefaultValues = useCallback(
     () => ({
       loan_type: '',
       loan_amount: '',
@@ -45,7 +45,7 @@ export default function CreateMyLoanModal({
 
   const form = useForm({
     resolver: zodResolver(myLoanSchema),
-    defaultValues,
+    defaultValues: buildDefaultValues(),
   });
 
   const {
@@ -61,12 +61,14 @@ export default function CreateMyLoanModal({
   const watchedInstallments = useWatch({ control, name: 'total_installments' });
   const watchedInterestRate = useWatch({ control, name: 'interest_rate' });
 
+  const recoveryRequestIdRef = useRef(0);
+
   useEffect(() => {
     if (show) {
       setSelectedLoanTypeInfo(null);
-      reset(defaultValues);
+      reset(buildDefaultValues());
     }
-  }, [show, reset, defaultValues]);
+  }, [show, reset, buildDefaultValues]);
 
   useEffect(() => {
     if (formErrors && Object.keys(formErrors).length > 0) {
@@ -76,10 +78,11 @@ export default function CreateMyLoanModal({
 
   // Fetch suggestive recovery date when loan type changes
   const fetchSuggestiveRecovery = useCallback(
-    async (typeId) => {
+    async (typeId, requestId) => {
       if (!typeId) return;
       try {
         const res = await myLoanApi.getSuggestiveRecovery(typeId);
+        if (requestId !== recoveryRequestIdRef.current) return;
         const targetDate =
           res?.suggestive_recovery_start_date ||
           res?.repayment_start_date ||
@@ -92,17 +95,23 @@ export default function CreateMyLoanModal({
           });
         }
       } catch (err) {
-        console.warn('Could not fetch suggestive recovery date:', err);
+        if (requestId === recoveryRequestIdRef.current) {
+          console.warn('Could not fetch suggestive recovery date:', err);
+        }
       }
     },
     [setValue]
   );
 
   useEffect(() => {
-    if (watchedLoanType) {
-      fetchSuggestiveRecovery(watchedLoanType);
+    const requestId = ++recoveryRequestIdRef.current;
+    if (show && watchedLoanType) {
+      fetchSuggestiveRecovery(watchedLoanType, requestId);
     }
-  }, [watchedLoanType, fetchSuggestiveRecovery]);
+    return () => {
+      recoveryRequestIdRef.current += 1;
+    };
+  }, [show, watchedLoanType, fetchSuggestiveRecovery]);
 
   const handleLoanTypeChange = (val, opt) => {
     setValue('loan_type', val, { shouldValidate: true });

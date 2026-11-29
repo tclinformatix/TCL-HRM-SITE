@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Row, Col, Table, Badge, Form, InputGroup, Spinner, Alert } from 'react-bootstrap';
 import { AppModal, IconifyIcon, formatCurrency, showToast } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
@@ -15,32 +15,52 @@ const SalaryBreakdownModal = ({
     const [breakdownData, setBreakdownData] = useState(null);
     const [customBaseSalary, setCustomBaseSalary] = useState('');
     const [customHourlyRate, setCustomHourlyRate] = useState('');
-    const [activeTab, setActiveTab] = useState('structure'); // structure or simulation
+    const requestIdRef = useRef(0);
+    const activeSessionRef = useRef('');
+
+    const sessionKey = show && structureId ? String(structureId) : '';
+    activeSessionRef.current = sessionKey;
 
     const fetchBreakdown = useCallback(
         async (customParams = {}) => {
-            if (!structureId) return;
+            if (!show || !structureId) return;
+            const requestSession = String(structureId);
+            const requestId = ++requestIdRef.current;
+            const isCurrent = () =>
+                requestIdRef.current === requestId && activeSessionRef.current === requestSession;
+
             setLoading(true);
             try {
                 const res = await salaryStructureApi.getBreakdown(structureId, customParams);
+                if (!isCurrent()) return;
                 setBreakdownData(res);
             } catch (err) {
+                if (!isCurrent()) return;
+                setBreakdownData(null);
                 showToast(err.message || 'Failed to calculate salary breakdown.', 'danger');
             } finally {
-                setLoading(false);
+                if (isCurrent()) {
+                    setLoading(false);
+                }
             }
         },
-        [structureId]
+        [show, structureId]
     );
 
     useEffect(() => {
         if (show && structureId) {
+            setBreakdownData(null);
             setCustomBaseSalary(initialStructure?.base_salary || '');
             setCustomHourlyRate(initialStructure?.hourly_rate || '');
             fetchBreakdown();
         } else {
+            requestIdRef.current += 1;
             setBreakdownData(null);
+            setLoading(false);
         }
+        return () => {
+            requestIdRef.current += 1;
+        };
     }, [show, structureId, initialStructure, fetchBreakdown]);
 
     const handleApplySimulation = (e) => {

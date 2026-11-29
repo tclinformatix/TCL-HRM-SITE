@@ -141,7 +141,7 @@ export default function EditMyLoanModal({
       loan_date: values.loan_date,
       total_installments: Number(values.total_installments),
       interest_rate: Number(values.interest_rate || 0),
-      remarks: values.remarks || values.reason || '',
+      remarks: values.remarks ?? '',
       repayment_start_date: values.repayment_start_date || null,
     };
 

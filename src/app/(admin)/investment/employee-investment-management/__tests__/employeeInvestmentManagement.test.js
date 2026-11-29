@@ -203,13 +203,17 @@ describe('Employee Investment Management Module (Core Architecture)', () => {
   });
 
   // 5. Generalized Zod Schema Validation Tests
-  const currentYear = new Date().getFullYear();
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const localTodayStr = `${currentYear}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`;
   const validPayload = {
     employee: '42',
     fiscal_year: String(currentYear),
     investment_type: 'DPS',
     investment_amount: 50000,
-    investment_date: new Date().toISOString().split('T')[0],
+    investment_date: localTodayStr,
     maturity_date: `${currentYear + 2}-12-31`,
     investment_description: 'Monthly DPS plan',
   };
@@ -272,10 +276,44 @@ describe('Employee Investment Management Module (Core Architecture)', () => {
         fiscal_year: String(currentYear),
         investment_type: 'DPS',
         investment_amount: 60000,
-        investment_date: new Date().toISOString().split('T')[0],
+        investment_date: localTodayStr,
       };
       const result = editEmployeeInvestmentSchema.safeParse(editPayload);
       expect(result.success).toBe(true);
+    });
+
+    it('uses consistent local calendar-date semantics for Jan 1 and local day boundaries', () => {
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(new Date(2026, 10, 29, 19, 0, 0));
+
+        const janFirst = employeeInvestmentSchema.safeParse({
+          ...validPayload,
+          fiscal_year: '2026',
+          investment_date: '2026-01-01',
+          maturity_date: '2028-01-01',
+        });
+        expect(janFirst.success).toBe(true);
+
+        const todayLocal = employeeInvestmentSchema.safeParse({
+          ...validPayload,
+          fiscal_year: '2026',
+          investment_date: '2026-11-29',
+          maturity_date: '2028-11-29',
+        });
+        expect(todayLocal.success).toBe(true);
+
+        const tomorrowLocal = employeeInvestmentSchema.safeParse({
+          ...validPayload,
+          fiscal_year: '2026',
+          investment_date: '2026-11-30',
+          maturity_date: '2028-11-30',
+        });
+        expect(tomorrowLocal.success).toBe(false);
+        expect(tomorrowLocal.error.issues[0].message).toContain('cannot be in the future');
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });

@@ -36,7 +36,7 @@ const validateSalaryChange = (data, ctx) => {
 
   if (hasFinalSalary) {
     const num = Number(data.final_salary);
-    if (Number.isNaN(num) || num < 0) {
+    if (!Number.isFinite(num) || num < 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['final_salary'],
@@ -61,7 +61,7 @@ const validateSalaryChange = (data, ctx) => {
   }
 
   const pct = Number(data.change_by);
-  if (Number.isNaN(pct)) {
+  if (!Number.isFinite(pct)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['change_by'],

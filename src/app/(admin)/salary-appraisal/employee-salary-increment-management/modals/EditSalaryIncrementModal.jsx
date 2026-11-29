@@ -51,6 +51,7 @@ export default function EditSalaryIncrementModal({
   const watchedFinalAmount = watch('final_amount');
   const watchedIncrementPct = watch('increment_percentage');
   const selectedLocation = watch('final_working_location');
+  const watchedEffectiveFrom = watch('effective_from');
 
   // Synchronize form values when modal opens or record changes
   useEffect(() => {
@@ -146,11 +147,9 @@ export default function EditSalaryIncrementModal({
       final_working_location: Number(data.final_working_location),
       final_department: Number(data.final_department),
       effective_from: data.effective_from,
+      effective_to: data.effective_to ? data.effective_to : null,
       remarks: data.remarks || '',
     };
-    if (data.effective_to) {
-      payload.effective_to = data.effective_to;
-    }
     onSubmit?.(payload);
   };
 
@@ -324,13 +323,22 @@ export default function EditSalaryIncrementModal({
           />
         </Col>
 
-        {/* 4. Effective Date */}
-        <Col md={12}>
+        {/* 4. Effective Dates */}
+        <Col md={6}>
           <RHFDatePicker
             name="effective_from"
             label="Effective From Date"
             placeholder="Select effective start date..."
             required
+          />
+        </Col>
+
+        <Col md={6}>
+          <RHFDatePicker
+            name="effective_to"
+            label="Effective To Date (Optional)"
+            placeholder="Select effective end date..."
+            min={watchedEffectiveFrom || undefined}
           />
         </Col>
 

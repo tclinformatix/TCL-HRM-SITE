@@ -1,78 +1,55 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Row, Col } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import { showToast } from '@/utils/toast';
-import LoanTypeFormFields, { EMPTY_LOAN_TYPE_FORM, validateLoanTypeForm } from '../components/LoanTypeFormFields';
+import React, { useEffect } from 'react';
+import { Row } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { CrudModal, RHFCompanyField, zodResolver } from '@/core';
+import { loanTypeSchema, buildLoanTypePayload } from '../schemas/loanTypeSchema';
+import { loanTypeApi } from '../utils/loanTypeApi';
+import LoanTypeFormFields, { EMPTY_LOAN_TYPE_DEFAULTS } from '../components/LoanTypeFormFields';
 
-const CreateLoanTypeModal = ({
-    show,
-    onHide,
-    onSubmit,
-    companies = [],
-    preselectedCompany = '',
-    submitting = false,
-}) => {
-    const [formData, setFormData] = useState({ company: '', ...EMPTY_LOAN_TYPE_FORM });
+export default function CreateLoanTypeModal({
+  show,
+  onHide,
+  onSubmit,
+  submitting = false,
+  guideId,
+}) {
+  const form = useForm({
+    resolver: zodResolver(loanTypeSchema),
+    defaultValues: EMPTY_LOAN_TYPE_DEFAULTS,
+  });
 
-    useEffect(() => {
-        if (show) {
-            setFormData({
-                company: preselectedCompany || (companies[0]?.id ? String(companies[0].id) : ''),
-                ...EMPTY_LOAN_TYPE_FORM,
-            });
-        }
-    }, [show, preselectedCompany, companies]);
+  const { reset } = form;
 
-    const handleChange = (field, value) => {
-        setFormData((prev) => ({ ...prev, [field]: value }));
-    };
+  useEffect(() => {
+    if (show) {
+      reset(EMPTY_LOAN_TYPE_DEFAULTS);
+    }
+  }, [show, reset]);
 
-    const handleSubmit = (e) => {
-        if (e?.preventDefault) e.preventDefault();
+  const handleValidSubmit = (values) => {
+    const payload = buildLoanTypePayload(values, { includeCompany: true });
+    onSubmit(payload, form);
+  };
 
-        if (!formData.company) {
-            showToast('Please select a company.', 'danger');
-            return;
-        }
-        const error = validateLoanTypeForm(formData);
-        if (error) {
-            showToast(error, 'danger');
-            return;
-        }
-        onSubmit(formData);
-    };
-
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Create Loan Type"
-            size="lg"
-            onSubmit={handleSubmit}
-            submitLabel="Create Loan Type"
-            submitIcon="solar:add-circle-broken"
-            submitting={submitting}
-            submitDisabled={!formData.company || !formData.loan_name.trim() || submitting}
-        >
-            <Row className="g-3 mb-3">
-                <Col md={12}>
-                    <CompanyFilter
-                        options={companies}
-                        value={formData.company}
-                        onChange={(e) => handleChange('company', e.target.value)}
-                        disabled={Boolean(preselectedCompany) && companies.length <= 1}
-                        required
-                        valueKey="id"
-                        labelKey="name"
-                    />
-                </Col>
-            </Row>
-            <LoanTypeFormFields formData={formData} onChange={handleChange} idPrefix="create-loan-type" />
-        </AppModal>
-    );
-};
-
-export default CreateLoanTypeModal;
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Create Loan Type"
+      titleIcon="solar:add-circle-broken"
+      size="lg"
+      form={form}
+      onSubmit={handleValidSubmit}
+      submitting={submitting}
+      submitLabel="Create Loan Type"
+      guideId={guideId}
+    >
+      <Row className="g-3 mb-2">
+        <RHFCompanyField name="company" utilsApi={loanTypeApi.getUtils} required />
+      </Row>
+      <LoanTypeFormFields idPrefix="create-loan-type" />
+    </CrudModal>
+  );
+}

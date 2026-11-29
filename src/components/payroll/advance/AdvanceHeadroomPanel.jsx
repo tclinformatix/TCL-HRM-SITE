@@ -144,6 +144,7 @@ const AdvanceHeadroomPanel = ({
   amount,
   periodName,
   earlyPayoutHref,
+  onEarlyPayoutClick,
   subject = 'You are',
 }) => {
   const [showBreakdown, setShowBreakdown] = useState(false)
@@ -202,6 +203,7 @@ const AdvanceHeadroomPanel = ({
         variant="card"
         periodName={name}
         href={earlyPayoutHref}
+        onActionClick={onEarlyPayoutClick}
         subject={subject}
         runName={projection.payroll_run?.name}
         net={projection.net}

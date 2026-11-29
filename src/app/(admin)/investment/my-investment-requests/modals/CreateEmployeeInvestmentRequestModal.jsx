@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -20,6 +20,24 @@ import { employeeInvestmentRequestApi } from '../utils/employeeInvestmentRequest
 import { myInvestmentRequestSchema } from '../config/form.config';
 import { MY_INVESTMENT_CONFIG } from '../config/module.config';
 
+const getLocalTodayDateString = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const getDefaultValues = () => ({
+  fiscal_year: String(new Date().getFullYear()),
+  investment_type: '',
+  investment_amount: '',
+  investment_date: getLocalTodayDateString(),
+  maturity_date: '',
+  investment_description: '',
+  investment_document: null,
+});
+
 export default function CreateEmployeeInvestmentRequestModal({
   show,
   onHide,
@@ -29,31 +47,18 @@ export default function CreateEmployeeInvestmentRequestModal({
 }) {
   const queryClient = useQueryClient();
 
-  const defaultValues = useMemo(
-    () => ({
-      fiscal_year: String(new Date().getFullYear()),
-      investment_type: '',
-      investment_amount: '',
-      investment_date: new Date().toISOString().split('T')[0],
-      maturity_date: '',
-      investment_description: '',
-      investment_document: null,
-    }),
-    []
-  );
-
   const form = useForm({
     resolver: zodResolver(myInvestmentRequestSchema),
-    defaultValues,
+    defaultValues: getDefaultValues(),
   });
 
   const { reset, setError } = form;
 
   useEffect(() => {
     if (show) {
-      reset(defaultValues);
+      reset(getDefaultValues());
     }
-  }, [show, reset, defaultValues]);
+  }, [show, reset]);
 
   const mutation = useMutation({
     mutationFn: (formData) => employeeInvestmentRequestApi.create(formData),

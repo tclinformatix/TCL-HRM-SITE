@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Col, Row } from 'react-bootstrap';
+import { Alert, Col, Row } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableView from '@/components/table/TableView';
-import { formatCurrency } from '@/core';
+import { AppButton, formatCurrency } from '@/core';
 import useAmortizationScheduleTableConfig from './config/table.config';
 import { loanApi } from '../../utils/loanApi';
 
@@ -23,23 +23,26 @@ export default function AmortizationScheduleTab({
   record = null,
   data: propData = null,
   loading: propLoading = false,
+  error: propError = null,
+  onRetry: propOnRetry = null,
 }) {
   const requestId = record?.id;
 
   // Autonomously query schedule if not provided as a prop
-  const { data: scheduleData, isLoading: queryLoading } = useQuery({
+  const {
+    data: scheduleData,
+    isLoading: queryLoading,
+    isError: queryIsError,
+    error: queryError,
+    refetch,
+  } = useQuery({
     queryKey: ['loan-amortization-schedule', requestId],
-    queryFn: async () => {
-      try {
-        return await loanApi.getInstallmentSchedule(requestId);
-      } catch {
-        return null;
-      }
-    },
+    queryFn: () => loanApi.getInstallmentSchedule(requestId),
     enabled: Boolean(requestId && !propData),
   });
 
   const loading = propLoading || (queryLoading && !propData);
+  const effectiveError = propError || (!propData && queryIsError ? queryError : null);
   const data = propData || scheduleData;
   const rows = data?.schedule || [];
 
@@ -60,6 +63,25 @@ export default function AmortizationScheduleTab({
       <div className="text-center py-5 text-muted">
         <div className="spinner-border spinner-border-sm me-2" /> Loading amortization schedule…
       </div>
+    );
+  }
+
+  if (effectiveError) {
+    return (
+      <Alert variant="danger" className="d-flex align-items-center justify-content-between mb-0">
+        <div className="d-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
+          <span>{effectiveError?.message || 'Failed to load amortization schedule.'}</span>
+        </div>
+        <AppButton
+          variant="outline-danger"
+          size="sm"
+          icon="solar:restart-broken"
+          onClick={() => (propOnRetry ? propOnRetry() : refetch())}
+        >
+          Retry
+        </AppButton>
+      </Alert>
     );
   }
 

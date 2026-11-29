@@ -152,6 +152,49 @@ describe('Salary Deduction Type Module (Core Architecture)', () => {
       expect(result.success).toBe(true);
     });
 
+    it('normalizes empty max_deduction_amount to null instead of 0 in create and edit schemas', () => {
+      const createEmpty = salaryDeductionSchema.safeParse({
+        company: 1,
+        deduction_name: 'Uncapped Deduction',
+        category: 'VOLUNTARY',
+        calculation_type: 'FIXED',
+        default_amount: 500,
+        max_deduction_amount: '',
+      });
+      expect(createEmpty.success).toBe(true);
+      expect(createEmpty.data.max_deduction_amount).toBeNull();
+
+      const editEmpty = editSalaryDeductionSchema.safeParse({
+        deduction_name: 'Uncapped Deduction',
+        category: 'VOLUNTARY',
+        calculation_type: 'FIXED',
+        default_amount: 500,
+        max_deduction_amount: '   ',
+      });
+      expect(editEmpty.success).toBe(true);
+      expect(editEmpty.data.max_deduction_amount).toBeNull();
+
+      const explicitZero = salaryDeductionSchema.safeParse({
+        company: 1,
+        deduction_name: 'Zero Cap Deduction',
+        category: 'VOLUNTARY',
+        calculation_type: 'FIXED',
+        default_amount: 0,
+        max_deduction_amount: '0',
+      });
+      expect(explicitZero.success).toBe(true);
+      expect(explicitZero.data.max_deduction_amount).toBe(0);
+
+      const omitted = editSalaryDeductionSchema.safeParse({
+        deduction_name: 'Omitted Cap Deduction',
+        category: 'VOLUNTARY',
+        calculation_type: 'FIXED',
+        default_amount: 500,
+      });
+      expect(omitted.success).toBe(true);
+      expect(omitted.data.max_deduction_amount).toBeUndefined();
+    });
+
     it('rejects percentage exceeding 100% in edit mode', () => {
       const invalidEditPayload = {
         deduction_name: 'Updated Deduction',

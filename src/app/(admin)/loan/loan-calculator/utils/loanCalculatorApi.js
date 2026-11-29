@@ -1,55 +1,26 @@
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
-import { handleApiError } from '@/utils/api';
+import { http, normalizeParams } from '@/utils/httpClient';
+import { LOAN_CALCULATOR_CONFIG } from '../config/module.config';
 
-const BASE = `${BaseURL}/api/service_payroll/calculator`;
+const BASE = LOAN_CALCULATOR_CONFIG.apiBasePath;
 
-const getHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        Authorization: token ? `Bearer ${token}` : '',
-        'Content-Type': 'application/json',
-    };
-};
-
-const KEY_ALIASES = {
-    companyId: 'company_id',
-    company: 'company_id',
-};
-
-const toQueryString = (params = {}) => {
-    const queryParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, val]) => {
-        if (val === undefined || val === null || val === '') return;
-        const apiKey = KEY_ALIASES[key] || key;
-        if (!queryParams.has(apiKey)) queryParams.append(apiKey, val);
-    });
-    const qs = queryParams.toString();
-    return qs ? `?${qs}` : '';
-};
-
-const post = async (path, body) => {
-    const response = await fetch(`${BASE}/${path}`, {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(body),
-    });
-    return handleApiError(response);
+const KEY_MAP = {
+  company: 'company_id',
 };
 
 export const loanCalculatorApi = {
-    getUtils: async (params = {}) => {
-        const response = await fetch(`${BASE}/utils/${toQueryString(params)}`, { headers: getHeaders() });
-        return handleApiError(response);
-    },
+  getUtils: (params = {}) =>
+    http.get(`${BASE}/utils/`, {
+      params: normalizeParams(params, { keyMap: KEY_MAP }),
+    }),
 
-    calculateInstallment: (data) => post('calculate-installment/', data),
+  calculateInstallment: (data) => http.post(`${BASE}/calculate-installment/`, data),
 
-    generateSchedule: (data) => post('generate-schedule/', data),
+  generateSchedule: (data) => http.post(`${BASE}/generate-schedule/`, data),
 
-    checkEligibility: (data) => post('check-eligibility/', data),
+  checkEligibility: (data) => http.post(`${BASE}/check-eligibility/`, data),
 
-    earlySettlement: (loanId, data) => post(`${loanId}/early-settlement/`, data),
+  earlySettlement: (loanId, data) =>
+    http.post(`${BASE}/${loanId}/early-settlement/`, data),
 };
 
 export default loanCalculatorApi;

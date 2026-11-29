@@ -9,6 +9,7 @@ export const resignationPolicySchema = z.object({
     .min(1, 'Company selection is required.'),
   notice_period_name: z
     .string()
+    .trim()
     .min(1, 'Notice period name is required.')
     .max(100, 'Notice period name cannot exceed 100 characters.'),
   notice_period_days: z.coerce

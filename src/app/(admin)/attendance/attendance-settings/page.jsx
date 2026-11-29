@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useMemo, useCallback } from 'react';
-import { Card, CardBody } from 'react-bootstrap';
+import { Alert, Card, CardBody } from 'react-bootstrap';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AppButton,
   ModuleGuard,
   IconifyIcon,
   useFeaturePermissions,
@@ -35,12 +36,21 @@ export default function AttendanceSettingsPage() {
   const editModal = useModal();
 
   // 3. Single Static Utils Query via TanStack Query (drives both choices & company solver)
-  const { data: utilsData, isLoading: utilsLoading } = useQuery({
+  const {
+    data: utilsData,
+    isLoading: utilsLoading,
+    isError: utilsIsError,
+    error: utilsError,
+    refetch: refetchUtils,
+  } = useQuery({
     queryKey: [ATTENDANCE_SETTINGS_CONFIG.queryKey, 'utils'],
     queryFn: () => attendanceSettingsApi.getUtils({ static: 'true' }),
+    enabled: Boolean(can?.view),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
+
+  const utilsReady = Boolean(!utilsLoading && !utilsIsError && utilsData);
 
   const utilsCompanies = useMemo(
     () => (Array.isArray(utilsData?.companies) ? utilsData.companies : []),
@@ -60,7 +70,7 @@ export default function AttendanceSettingsPage() {
     companies: utilsCompanies,
     syncUrl: true,
     autoSelectFirst: true,
-    enabled: !utilsLoading,
+    enabled: utilsReady,
   });
 
   // 5. Reactive Company Settings Query
@@ -71,7 +81,7 @@ export default function AttendanceSettingsPage() {
   } = useQuery({
     queryKey: [ATTENDANCE_SETTINGS_CONFIG.queryKey, 'settings', companyId],
     queryFn: () => attendanceSettingsApi.getCompanySettings(companyId),
-    enabled: Boolean(companyId && can?.view !== false),
+    enabled: Boolean(utilsReady && companyId && can?.view !== false),
     refetchOnWindowFocus: false,
   });
 
@@ -100,13 +110,23 @@ export default function AttendanceSettingsPage() {
     });
   }, [queryClient]);
 
-  const hasCompany = Boolean(companyId);
+  const handleOpenCreate = useCallback(() => {
+    if (!utilsReady) return;
+    createModal.show();
+  }, [utilsReady, createModal]);
+
+  const handleOpenEdit = useCallback(() => {
+    if (!utilsReady) return;
+    editModal.show();
+  }, [utilsReady, editModal]);
+
+  const hasCompany = Boolean(utilsReady && companyId);
 
   return (
     <ModuleGuard
       config={ATTENDANCE_SETTINGS_CONFIG}
       can={can}
-      loading={permissionsLoading || utilsLoading}
+      loading={permissionsLoading || (can?.view && utilsLoading)}
       apiError={apiError}
     >
       <PageTitle
@@ -114,80 +134,112 @@ export default function AttendanceSettingsPage() {
         guideKey={ATTENDANCE_SETTINGS_CONFIG.guideId}
       />
 
-      {/* Top Filter and Action Toolbar */}
-      <AttendanceSettingsToolbar
-        companies={companies}
-        companyId={companyId}
-        onCompanyChange={handleCompanyChange}
-        settings={hasCompany ? settings : null}
-        can={can}
-        loading={settingsLoading}
-        onCreate={createModal.show}
-        onEdit={editModal.show}
-        onReset={() => recordActions.deleteConfirmModal.show(settings)}
-        onRecordHistory={() => recordActions.recordHistoryModal.show(settings)}
-        onModelHistory={recordActions.modelHistoryModal.show}
-      />
-
-      {/* Prompt when no company is selected */}
-      {!hasCompany && !utilsLoading && (
-        <div className="d-flex justify-content-center my-5">
-          <Card className="border-0 text-center py-4 shadow-sm" style={{ maxWidth: '520px' }}>
-            <CardBody className="px-4 py-4">
-              <div
-                className="d-flex align-items-center justify-content-center mx-auto mb-3 bg-primary-subtle text-primary rounded-circle"
-                style={{ width: '56px', height: '56px' }}
-              >
-                <IconifyIcon icon="solar:buildings-2-broken" className="fs-28" />
+      {utilsIsError ? (
+        <Card className="border-0 shadow-sm">
+          <CardBody className="py-4">
+            <Alert
+              variant="danger"
+              className="d-flex align-items-center justify-content-between mb-0"
+            >
+              <div className="d-flex align-items-center gap-2">
+                <IconifyIcon
+                  icon="solar:danger-triangle-broken"
+                  className="fs-18 flex-shrink-0"
+                />
+                <span>
+                  {utilsError?.message ||
+                    'Failed to load attendance configuration options and company list.'}
+                </span>
               </div>
-              <h5 className="fw-semibold mb-2 text-body">Select a Company</h5>
-              <p className="text-muted fs-14 mb-0">
-                Choose a company above to view or configure its attendance settings.
-              </p>
-            </CardBody>
-          </Card>
-        </div>
+              <AppButton
+                variant="outline-danger"
+                size="sm"
+                icon="solar:restart-broken"
+                onClick={() => refetchUtils()}
+              >
+                Retry
+              </AppButton>
+            </Alert>
+          </CardBody>
+        </Card>
+      ) : (
+        <>
+          {/* Top Filter and Action Toolbar */}
+          <AttendanceSettingsToolbar
+            companies={companies}
+            companyId={companyId}
+            onCompanyChange={handleCompanyChange}
+            settings={hasCompany ? settings : null}
+            can={can}
+            loading={settingsLoading || !utilsReady}
+            onCreate={handleOpenCreate}
+            onEdit={handleOpenEdit}
+            onReset={() => recordActions.deleteConfirmModal.show(settings)}
+            onRecordHistory={() => recordActions.recordHistoryModal.show(settings)}
+            onModelHistory={recordActions.modelHistoryModal.show}
+          />
+
+          {/* Prompt when no company is selected */}
+          {!hasCompany && utilsReady && (
+            <div className="d-flex justify-content-center my-5">
+              <Card className="border-0 text-center py-4 shadow-sm" style={{ maxWidth: '520px' }}>
+                <CardBody className="px-4 py-4">
+                  <div
+                    className="d-flex align-items-center justify-content-center mx-auto mb-3 bg-primary-subtle text-primary rounded-circle"
+                    style={{ width: '56px', height: '56px' }}
+                  >
+                    <IconifyIcon icon="solar:buildings-2-broken" className="fs-28" />
+                  </div>
+                  <h5 className="fw-semibold mb-2 text-body">Select a Company</h5>
+                  <p className="text-muted fs-14 mb-0">
+                    Choose a company above to view or configure its attendance settings.
+                  </p>
+                </CardBody>
+              </Card>
+            </div>
+          )}
+
+          {/* Empty State Callout when a company is selected but Settings do not exist */}
+          {hasCompany && !settingsLoading && !settings && (
+            <EmptyAttendanceSettings
+              canCreate={can.create && utilsReady}
+              onCreateClick={handleOpenCreate}
+            />
+          )}
+
+          {/* Structured Settings Dashboard when Settings exist */}
+          {hasCompany && !settingsLoading && settings && (
+            <AttendanceSettingsDashboard
+              settings={settings}
+              choices={choices}
+              companyId={companyId}
+              can={can}
+            />
+          )}
+
+          {/* Create & Edit Settings Overlay Modals (mounted/open only once required choices have loaded) */}
+          <CreateAttendanceSettingsModal
+            show={utilsReady && createModal.open}
+            onHide={createModal.hide}
+            companies={companies}
+            preselectedCompany={companyId}
+            choices={choices}
+            onSuccess={handleRefresh}
+          />
+
+          <EditAttendanceSettingsModal
+            show={utilsReady && editModal.open}
+            onHide={editModal.hide}
+            record={settings}
+            companies={companies}
+            choices={choices}
+            onSuccess={handleRefresh}
+          />
+
+          {/* Audit & Reset Action Dialogs */}
+          <ModuleActionModals recordActions={recordActions} />
+        </>
       )}
-
-      {/* Empty State Callout when a company is selected but Settings do not exist */}
-      {hasCompany && !settingsLoading && !settings && (
-        <EmptyAttendanceSettings
-          canCreate={can.create}
-          onCreateClick={createModal.show}
-        />
-      )}
-
-      {/* Structured Settings Dashboard when Settings exist */}
-      {hasCompany && !settingsLoading && settings && (
-        <AttendanceSettingsDashboard
-          settings={settings}
-          choices={choices}
-          companyId={companyId}
-          can={can}
-        />
-      )}
-
-      {/* Create & Edit Settings Overlay Modals */}
-      <CreateAttendanceSettingsModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        companies={companies}
-        preselectedCompany={companyId}
-        choices={choices}
-        onSuccess={handleRefresh}
-      />
-
-      <EditAttendanceSettingsModal
-        show={editModal.open}
-        onHide={editModal.hide}
-        record={settings}
-        companies={companies}
-        choices={choices}
-        onSuccess={handleRefresh}
-      />
-
-      {/* Audit & Reset Action Dialogs */}
-      <ModuleActionModals recordActions={recordActions} />
     </ModuleGuard>
   );
 }

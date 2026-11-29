@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
@@ -22,9 +22,27 @@ import {
 } from '@/core';
 import { terminationApi } from '../utils/terminationApi';
 import { terminationSchema } from '../config/form.config';
-import { exitDateFor } from '@/utils/dhakaDate';
+import { exitDateFor, todayDhaka } from '@/utils/dhakaDate';
 
 const MUTUAL_TYPES = ['mutual_agreement', 'early_retirement', 'voluntary_redundancy'];
+
+const getDefaultValues = () => ({
+  company: '',
+  employee: '',
+  termination_type: 'termination_by_company',
+  termination_reason: 'performance_issues',
+  reason_details: '',
+  initiated_by: 'hr_department',
+  notice_period_type: '',
+  actual_notice_period_days: 30,
+  notice_period_start_date: todayDhaka(),
+  payment_in_lieu_amount: '',
+  settlement_amount: '',
+  employee_agreement: false,
+  employee_comments: '',
+  termination_letter: null,
+  supporting_documents: null,
+});
 
 export default function CreateTerminationModal({
   show,
@@ -32,30 +50,9 @@ export default function CreateTerminationModal({
   onSubmit,
   submitting = false,
 }) {
-  const defaultValues = useMemo(
-    () => ({
-      company: '',
-      employee: '',
-      termination_type: 'termination_by_company',
-      termination_reason: 'performance_issues',
-      reason_details: '',
-      initiated_by: 'hr_department',
-      notice_period_type: '',
-      actual_notice_period_days: 30,
-      notice_period_start_date: new Date().toISOString().split('T')[0],
-      payment_in_lieu_amount: '',
-      settlement_amount: '',
-      employee_agreement: false,
-      employee_comments: '',
-      termination_letter: null,
-      supporting_documents: null,
-    }),
-    []
-  );
-
   const form = useForm({
     resolver: zodResolver(terminationSchema),
-    defaultValues,
+    defaultValues: getDefaultValues(),
   });
 
   const { watch, reset, setError } = form;
@@ -65,12 +62,12 @@ export default function CreateTerminationModal({
   const watchedStartDate = watch('notice_period_start_date');
   const watchedDays = watch('actual_notice_period_days');
 
-  // Reset form when modal opens
+  // Reset form with a fresh current date whenever modal opens
   useEffect(() => {
     if (show) {
-      reset(defaultValues);
+      reset(getDefaultValues());
     }
-  }, [show, reset, defaultValues]);
+  }, [show, reset]);
 
   // Dynamic conditions
   const isOtherReason = String(watchedReason || '').toLowerCase() === 'other';

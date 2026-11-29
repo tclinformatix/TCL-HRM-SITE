@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useCallback, useMemo, useState } from 'react';
+import React, { useEffect, useCallback, useMemo, useState, useRef } from 'react';
 import { Row, Col, Spinner } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import {
@@ -37,6 +37,8 @@ export default function CreateSalaryStructureModal({
   const [salaryGrades, setSalaryGrades] = useState([]);
   const [allowanceTypes, setAllowanceTypes] = useState([]);
   const [deductionTypes, setDeductionTypes] = useState([]);
+  const utilsRequestIdRef = useRef(0);
+  const activeCompanyRef = useRef('');
 
   const defaultValues = useMemo(
     () => ({
@@ -66,30 +68,43 @@ export default function CreateSalaryStructureModal({
   const watchedSalaryGrade = useWatch({ control, name: 'salary_grade' });
   const watchedAllowances = useWatch({ control, name: 'allowances' }) || [];
   const watchedDeductions = useWatch({ control, name: 'deductions' }) || [];
+  activeCompanyRef.current = show && watchedCompany ? String(watchedCompany) : '';
 
   // Reset form when modal opens
   useEffect(() => {
     if (show) {
       reset(defaultValues);
+      setSalaryGrades([]);
+      setAllowanceTypes([]);
+      setDeductionTypes([]);
     }
   }, [show, reset, defaultValues]);
 
   // Load cascading dropdown options when company changes
   const loadCompanyUtils = useCallback(async (cId) => {
-    if (!cId) {
-      setSalaryGrades([]);
-      setAllowanceTypes([]);
-      setDeductionTypes([]);
+    const targetCompany = cId ? String(cId) : '';
+    setSalaryGrades([]);
+    setAllowanceTypes([]);
+    setDeductionTypes([]);
+
+    if (!targetCompany) {
+      utilsRequestIdRef.current += 1;
+      setUtilsLoading(false);
       return;
     }
+
+    const requestId = ++utilsRequestIdRef.current;
+    const isCurrent = () =>
+      utilsRequestIdRef.current === requestId && activeCompanyRef.current === targetCompany;
 
     setUtilsLoading(true);
     try {
       const [gradeRes, allowRes, deductRes] = await Promise.all([
-        salaryStructureApi.getUtils({ company_id: cId, salary_grade: 'true' }),
-        salaryStructureApi.getUtils({ company_id: cId, allowance_type: 'true' }),
-        salaryStructureApi.getUtils({ company_id: cId, deduction_type: 'true' }),
+        salaryStructureApi.getUtils({ company_id: targetCompany, salary_grade: 'true' }),
+        salaryStructureApi.getUtils({ company_id: targetCompany, allowance_type: 'true' }),
+        salaryStructureApi.getUtils({ company_id: targetCompany, deduction_type: 'true' }),
       ]);
+      if (!isCurrent()) return;
 
       const grades =
         gradeRes?.salary_grade?.results ||
@@ -111,17 +126,32 @@ export default function CreateSalaryStructureModal({
       setAllowanceTypes(allowances);
       setDeductionTypes(deductions);
     } catch (err) {
+      if (!isCurrent()) return;
       console.error('Failed to load salary structure dependencies:', err);
+      setSalaryGrades([]);
+      setAllowanceTypes([]);
+      setDeductionTypes([]);
       showToast('Failed to load salary grades and components for the selected company.', 'warning');
     } finally {
-      setUtilsLoading(false);
+      if (isCurrent()) {
+        setUtilsLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     if (show && watchedCompany) {
       loadCompanyUtils(watchedCompany);
+    } else {
+      utilsRequestIdRef.current += 1;
+      setSalaryGrades([]);
+      setAllowanceTypes([]);
+      setDeductionTypes([]);
+      setUtilsLoading(false);
     }
+    return () => {
+      utilsRequestIdRef.current += 1;
+    };
   }, [show, watchedCompany, loadCompanyUtils]);
 
   // Grade options for RHFSearchableDropdown
@@ -204,11 +234,13 @@ export default function CreateSalaryStructureModal({
         <RHFCompanyField
           name="company"
           utilsApi={salaryStructureApi.getUtils}
-          onValueChange={(val) => {
+          onValueChange={() => {
             setValue('salary_grade', '');
             setValue('allowances', []);
             setValue('deductions', []);
-            if (val) loadCompanyUtils(val);
+            setSalaryGrades([]);
+            setAllowanceTypes([]);
+            setDeductionTypes([]);
           }}
           col={6}
           required

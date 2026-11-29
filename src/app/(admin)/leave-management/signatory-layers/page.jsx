@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -195,8 +195,19 @@ export default function SignatoryLayersPage() {
     [companyId, locationId, departmentId, searchText]
   );
 
+  const activeScopeKey = `${currentStep}|${companyId}|${locationId}|${searchText}|${pageNo}|${pageSize}`;
+  const activeScopeRef = useRef(activeScopeKey);
+  activeScopeRef.current = activeScopeKey;
+  const stepRequestIdRef = useRef(0);
+
   // Fetch active step data
   const fetchActiveStepData = useCallback(async () => {
+    const requestScope = activeScopeKey;
+    if (activeScopeRef.current !== requestScope) return;
+    const requestId = ++stepRequestIdRef.current;
+    const isCurrentRequest = () =>
+      stepRequestIdRef.current === requestId && activeScopeRef.current === requestScope;
+
     setTableLoading(true);
     setApiError(null);
     try {
@@ -206,6 +217,7 @@ export default function SignatoryLayersPage() {
           page_size: pageSize,
           search: searchText,
         });
+        if (!isCurrentRequest()) return;
         if (res) {
           setDataList(extractList(res));
           setPagination(extractPagination(res, pageNo));
@@ -217,6 +229,7 @@ export default function SignatoryLayersPage() {
           page_size: pageSize,
           search: searchText,
         });
+        if (!isCurrentRequest()) return;
         if (res) {
           setDataList(extractList(res));
           setPagination(extractPagination(res, pageNo));
@@ -229,22 +242,29 @@ export default function SignatoryLayersPage() {
           page_size: pageSize,
           search: searchText,
         });
+        if (!isCurrentRequest()) return;
         const rawTypes = extractList(typesRes);
         setLeaveTypesList(rawTypes);
         setPagination(extractPagination(typesRes, pageNo));
       }
     } catch (err) {
+      if (!isCurrentRequest()) return;
       console.error('Failed to load active step data:', err);
       setApiError(err);
       showToast(err?.detail || err?.message || 'Failed to fetch records.', 'danger');
     } finally {
-      setTableLoading(false);
-      setNavigatingRowId(null);
+      if (isCurrentRequest()) {
+        setTableLoading(false);
+        setNavigatingRowId(null);
+      }
     }
-  }, [currentStep, companyId, locationId, searchText, pageNo, pageSize]);
+  }, [activeScopeKey, currentStep, companyId, locationId, searchText, pageNo, pageSize]);
 
   useEffect(() => {
     fetchActiveStepData();
+    return () => {
+      stepRequestIdRef.current += 1;
+    };
   }, [fetchActiveStepData]);
 
   // 4. Step Navigation Handlers

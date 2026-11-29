@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Row, Col, Form, Card, Alert, Collapse } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
@@ -54,6 +54,7 @@ export default function CreateLeaveModal({
   const [eligiblePolicies, setEligiblePolicies] = useState([]);
   const [loadingPolicies, setLoadingPolicies] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
+  const policyRequestIdRef = useRef(0);
 
   // Employee dropdown is powered declaratively by @/core RHFDropdown (type="employee")
 
@@ -76,8 +77,10 @@ export default function CreateLeaveModal({
 
   // Fetch eligible leave policies when employee changes
   const fetchEligiblePolicies = useCallback(async (employeeId, companyId) => {
+    const requestId = ++policyRequestIdRef.current;
     if (!employeeId) {
       setEligiblePolicies([]);
+      setLoadingPolicies(false);
       return;
     }
     setLoadingPolicies(true);
@@ -86,13 +89,17 @@ export default function CreateLeaveModal({
         company_id: companyId || undefined,
         employee_id: employeeId,
       });
+      if (policyRequestIdRef.current !== requestId) return;
       const policyResults = res?.leave?.results || res?.leave || [];
       setEligiblePolicies(Array.isArray(policyResults) ? policyResults : []);
     } catch (err) {
+      if (policyRequestIdRef.current !== requestId) return;
       console.error('Failed to load eligible leave policies:', err);
       setEligiblePolicies([]);
     } finally {
-      setLoadingPolicies(false);
+      if (policyRequestIdRef.current === requestId) {
+        setLoadingPolicies(false);
+      }
     }
   }, []);
 
@@ -100,8 +107,13 @@ export default function CreateLeaveModal({
     if (show && watchedEmployee) {
       fetchEligiblePolicies(watchedEmployee, watchedCompany);
     } else {
+      policyRequestIdRef.current += 1;
       setEligiblePolicies([]);
+      setLoadingPolicies(false);
     }
+    return () => {
+      policyRequestIdRef.current += 1;
+    };
   }, [show, watchedEmployee, watchedCompany, fetchEligiblePolicies]);
 
   // Balance breakdown & request preview

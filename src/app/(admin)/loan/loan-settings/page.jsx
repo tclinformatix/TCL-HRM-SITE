@@ -1,14 +1,20 @@
-'use client'
+'use client';
 
-import ModuleSettingsPage from '@/components/application-templates/ModuleSettingsPage'
-import { MODULE_CONFIG, MODULE_LOAN } from '@/utils/applicationTemplateApi'
+import React from 'react';
+import ModuleSettingsPage from '@/components/application-templates/ModuleSettingsPage';
+import { MODULE_CONFIG, MODULE_LOAN } from '@/utils/applicationTemplateApi';
+import { LOAN_SETTINGS_CONFIG } from './config/module.config';
 
 /**
- * Loan Settings — approval rules and the company's loan application templates.
+ * Loan Settings — company document rules, interest toggle, and loan application templates.
  *
- * The page itself is shared with Salary Advance settings; the two modules
- * differ only in which module string they bind.
+ * Uses the standardized @/core-powered ModuleSettingsPage bound to LOAN_SETTINGS_CONFIG.
  */
-const LoanSettingsPage = () => <ModuleSettingsPage moduleConfig={MODULE_CONFIG[MODULE_LOAN]} />
-
-export default LoanSettingsPage
+export default function LoanSettingsPage() {
+  return (
+    <ModuleSettingsPage
+      config={LOAN_SETTINGS_CONFIG}
+      moduleConfig={MODULE_CONFIG[MODULE_LOAN]}
+    />
+  );
+}

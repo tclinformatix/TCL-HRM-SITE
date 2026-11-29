@@ -191,12 +191,31 @@ export const HR_SALARY_APPRAISAL_DETAIL_CONFIG = {
   },
 
   // Direct Status resolver
-  status: (record) =>
-    record?.is_applied !== undefined
-      ? record.is_applied
-        ? 'applied'
-        : 'scheduled'
-      : record?.auto_created_approval_status || record?.status,
+  status: (record) => {
+    if (record?.is_applied) return 'applied';
+
+    const approvalStatus = record?.auto_created_approval_status;
+    if (approvalStatus) {
+      const normalized = String(approvalStatus).trim().toLowerCase();
+      if (
+        normalized.includes('pending') ||
+        normalized.includes('reject') ||
+        normalized.includes('cancel')
+      ) {
+        return approvalStatus;
+      }
+      if (record?.is_applied === false) {
+        return 'scheduled';
+      }
+      return approvalStatus;
+    }
+
+    if (record?.is_applied === false) {
+      return 'scheduled';
+    }
+
+    return record?.status;
+  },
 
   // Declarative Details Sections Schema
   sections: (record) => buildHrSalaryAppraisalDetailsSections(record),

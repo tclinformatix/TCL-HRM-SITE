@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Alert, Badge, Spinner, ListGroup } from 'react-bootstrap';
 import { AppModal, IconifyIcon, showToast } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
@@ -13,26 +13,47 @@ const ValidateSalaryStructureModal = ({
 }) => {
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState(null);
+    const requestIdRef = useRef(0);
+    const activeSessionRef = useRef('');
+
+    const sessionKey = show && structureId ? String(structureId) : '';
+    activeSessionRef.current = sessionKey;
 
     const runValidation = useCallback(async () => {
-        if (!structureId) return;
+        if (!show || !structureId) return;
+        const requestSession = String(structureId);
+        const requestId = ++requestIdRef.current;
+        const isCurrent = () =>
+            requestIdRef.current === requestId && activeSessionRef.current === requestSession;
+
         setLoading(true);
         try {
             const data = await salaryStructureApi.validate(structureId);
+            if (!isCurrent()) return;
             setResult(data);
         } catch (err) {
+            if (!isCurrent()) return;
+            setResult(null);
             showToast(err.message || 'Failed to validate salary structure.', 'danger');
         } finally {
-            setLoading(false);
+            if (isCurrent()) {
+                setLoading(false);
+            }
         }
-    }, [structureId]);
+    }, [show, structureId]);
 
     useEffect(() => {
         if (show && structureId) {
+            setResult(null);
             runValidation();
         } else {
+            requestIdRef.current += 1;
             setResult(null);
+            setLoading(false);
         }
+        return () => {
+            requestIdRef.current += 1;
+        };
     }, [show, structureId, runValidation]);
 
     const title = `Validation: ${structureName || result?.structure_name || 'Salary Structure'}`;

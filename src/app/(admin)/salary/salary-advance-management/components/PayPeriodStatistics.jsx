@@ -5,7 +5,7 @@ import TableView from '@/components/table/TableView';
 import { formatCurrency, StatusBadge, GlobalDropdown, IconifyIcon } from '@/core';
 import { useRepaymentAnalyticsTableConfig } from '../hooks/useRepaymentAnalyticsTableConfig';
 
-const PayPeriodStatistics = ({ statistics, loading, onView, onClose }) => {
+const PayPeriodStatistics = ({ statistics, loading, error = null, onRetry = null, onView, onClose }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedLocation, setSelectedLocation] = useState('');
 
@@ -92,6 +92,46 @@ const PayPeriodStatistics = ({ statistics, loading, onView, onClose }) => {
                         <span className="visually-hidden">Loading...</span>
                     </div>
                     <span className="ms-2 text-muted fw-medium fs-13">Loading pay period statistics...</span>
+                </CardBody>
+            </Card>
+        );
+    }
+
+    if (error) {
+        return (
+            <Card className="border border-danger-subtle shadow-none mb-4" style={{ borderRadius: '8px' }}>
+                <CardBody className="d-flex flex-wrap justify-content-between align-items-center gap-3 py-3">
+                    <div className="d-flex align-items-center gap-2 text-danger">
+                        <IconifyIcon icon="solar:danger-triangle-broken" className="fs-20 flex-shrink-0" />
+                        <div>
+                            <div className="fw-semibold fs-13">Could not load pay period statistics</div>
+                            <small className="text-muted">
+                                {typeof error === 'string' ? error : 'Failed to load statistics for the selected filters.'}
+                            </small>
+                        </div>
+                    </div>
+                    <div className="d-flex align-items-center gap-2">
+                        {onRetry && (
+                            <button
+                                type="button"
+                                className="btn btn-sm btn-soft-danger d-inline-flex align-items-center gap-1"
+                                onClick={onRetry}
+                            >
+                                <IconifyIcon icon="solar:refresh-broken" className="fs-15" />
+                                Retry
+                            </button>
+                        )}
+                        {onClose && (
+                            <button
+                                type="button"
+                                className="btn btn-link p-1 text-muted hover-danger text-decoration-none d-flex align-items-center"
+                                onClick={onClose}
+                                title="Close Analytics"
+                            >
+                                <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+                            </button>
+                        )}
+                    </div>
                 </CardBody>
             </Card>
         );
