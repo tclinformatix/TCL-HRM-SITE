@@ -45,9 +45,13 @@ function AssetAssignmentCreateModal({
   error = '',
   companyName = '',
   assetOptions = [],
+  assetDropdown = {},
   operatorOptions = [],
+  operatorDropdown = {},
   locationOptions = [],
+  locationDropdown = {},
   projectOptions = [],
+  projectDropdown = {},
 }) {
   const [form, setForm] = useState(DEFAULT_FORM)
 
@@ -101,6 +105,7 @@ function AssetAssignmentCreateModal({
               <UniversalSearchableDropdown
                 label="Asset"
                 required
+                {...assetDropdown}
                 options={assetOptions}
                 value={form.asset}
                 onChange={(e) => handleChange('asset', e.target.value)}
@@ -113,6 +118,7 @@ function AssetAssignmentCreateModal({
               <UniversalSearchableDropdown
                 label="Operator"
                 required
+                {...operatorDropdown}
                 options={operatorOptions}
                 value={form.operator}
                 onChange={(e) => handleChange('operator', e.target.value)}
@@ -137,6 +143,7 @@ function AssetAssignmentCreateModal({
             <Col md={6} className="asset-dropdown-truncate">
               <UniversalSearchableDropdown
                 label="Location"
+                {...locationDropdown}
                 options={locationOptions}
                 value={form.location}
                 onChange={(e) => handleChange('location', e.target.value)}
@@ -148,6 +155,7 @@ function AssetAssignmentCreateModal({
             <Col md={6} className="asset-dropdown-truncate">
               <UniversalSearchableDropdown
                 label="Project"
+                {...projectDropdown}
                 options={projectOptions}
                 value={form.project}
                 onChange={(e) => handleChange('project', e.target.value)}

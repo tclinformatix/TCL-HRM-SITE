@@ -1,5 +1,6 @@
 'use client';
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
@@ -71,24 +72,43 @@ const BudgetItemModal = ({
     // Lazily load (once) the option lists the heavy Category/Item create modals need.
     const ensureCreateUtils = useCallback(async () => {
         if (!companyId) return null;
+        // Static choices only; the list pickers below page through item/item-category utils.
         const [catU, itemU] = await Promise.all([
-            itemCategoryApi.getUtils(companyId),
-            itemApi.getUtils(companyId),
+            itemCategoryApi.getUtils({ static: 'true' }),
+            itemApi.getUtils({ static: 'true' }),
         ]);
         const u = {
-            // Category modal
             valuationMethodOptions: Object.entries(catU?.valuation_method || {}).map(([value, label]) => ({ value, label })),
-            accountOptions: (catU?.accounts || []).map(a => ({ value: String(a.id), label: a.code ? `${a.name} (${a.code})` : a.name })),
-            // Item modal
-            itemCategoryOptions: (itemU?.categories || []).map(c => ({ value: String(c.id), label: c.name })),
-            uomOptions: (itemU?.uom || []).map(x => ({ value: String(x.id), label: `${x.name} (${x.symbol})` })),
-            warehouseOptions: (itemU?.warehouses || []).map(x => ({ value: String(x.id), label: x.name })),
-            taxCodeOptions: (itemU?.tax_codes || []).map(x => ({ value: String(x.id), label: x.name })),
             itemValuationMethodOptions: Object.entries(itemU?.valuation_method || {}).map(([value, label]) => ({ value, label })),
         };
         setCreateUtils(u);
         return u;
     }, [companyId]);
+
+    // Paginated, server-searchable pickers for the Category/Item create modals.
+    const wantCreateLists = !!show && !!companyId && (canCreateCategory || canCreateItem);
+    const createParams = { company_id: companyId };
+    const accountField = useUtilsOptions(itemCategoryApi.getUtils, 'accounts', {
+        params: createParams,
+enabled: wantCreateLists,
+        labelKey: (a) => (a.code ? `${a.name} (${a.code})` : a.name),
+searchParam: 'account_search',
+    });
+    const itemCategoryField = useUtilsOptions(itemApi.getUtils, 'categories', {
+        params: createParams, enabled: wantCreateLists, labelKey: 'name',
+    });
+    const uomField = useUtilsOptions(itemApi.getUtils, 'uom', {
+        params: createParams,
+enabled: wantCreateLists,
+        labelKey: (x) => `${x.name} (${x.symbol})`,
+searchParam: 'uom_search',
+    });
+    const warehouseField = useUtilsOptions(itemApi.getUtils, 'warehouse', {
+        params: createParams, enabled: wantCreateLists, labelKey: 'name',
+    });
+    const taxCodeField = useUtilsOptions(itemApi.getUtils, 'tax_codes', {
+        params: createParams, enabled: wantCreateLists, labelKey: 'name',
+    });
 
     // Prefetch the create-modal option lists when the modal opens (only if allowed).
     useEffect(() => {
@@ -399,7 +419,8 @@ const BudgetItemModal = ({
                                                     company={companyId}
                                                     parentCategoryOptions={categoryOptions}
                                                     valuationMethodOptions={createUtils?.valuationMethodOptions || []}
-                                                    accountOptions={createUtils?.accountOptions || []}
+                                                    accountOptions={accountField.options}
+                                                    accountDropdown={accountField.dropdownProps}
                                                     submitting={creatingCategory}
                                                     onSubmit={payload => handleCreateCategory(payload, onCreated)}
                                                 />
@@ -453,10 +474,14 @@ const BudgetItemModal = ({
                                                     show={showItem}
                                                     onHide={onClose}
                                                     company={companyId}
-                                                    categoryOptions={createUtils?.itemCategoryOptions || categoryOptions}
-                                                    uomOptions={createUtils?.uomOptions || unitOptions}
-                                                    warehouseOptions={createUtils?.warehouseOptions || []}
-                                                    taxCodeOptions={createUtils?.taxCodeOptions || []}
+                                                    categoryOptions={itemCategoryField.options.length ? itemCategoryField.options : categoryOptions}
+                                                    categoryDropdown={itemCategoryField.options.length ? itemCategoryField.dropdownProps : {}}
+                                                    uomOptions={uomField.options.length ? uomField.options : unitOptions}
+                                                    uomDropdown={uomField.options.length ? uomField.dropdownProps : {}}
+                                                    warehouseOptions={warehouseField.options}
+                                                    warehouseDropdown={warehouseField.dropdownProps}
+                                                    taxCodeOptions={taxCodeField.options}
+                                                    taxCodeDropdown={taxCodeField.dropdownProps}
                                                     valuationMethodOptions={createUtils?.itemValuationMethodOptions || []}
                                                     submitting={creatingItem}
                                                     initialFilters={{ category_id: selectedCategory, sub_category_id: selectedSubCategory }}

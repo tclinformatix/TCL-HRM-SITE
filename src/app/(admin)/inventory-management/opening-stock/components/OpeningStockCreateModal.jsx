@@ -46,19 +46,27 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
 
   // Paginated, server-searchable pickers (opening-stock/utils keys)
   const costCenterField = useUtilsOptions(openingStockApi.getUtils, 'cost_centers', {
-    params: { company_id: companyId }, enabled: !!show && !!companyId,
-    labelKey: 'cost_center_name', searchParam: 'cost_center_search',
+    params: { company_id: companyId },
+enabled: !!show && !!companyId,
+    labelKey: 'cost_center_name',
+searchParam: 'cost_center_search',
   })
   const projectField = useUtilsOptions(openingStockApi.getUtils, 'projects', {
-    params: { company_id: companyId }, enabled: !!show && !!companyId,
-    valueKey: 'project_code', labelKey: 'project_name', searchParam: 'project_search',
+    params: { company_id: companyId },
+enabled: !!show && !!companyId,
+    valueKey: 'project_code',
+labelKey: 'project_name',
+searchParam: 'project_search',
   })
   const accountField = useUtilsOptions(openingStockApi.getUtils, 'accounts', {
-    params: { company_id: companyId }, enabled: !!show && !!companyId,
-    labelKey: (acc) => (acc.code ? `${acc.code} - ${acc.name}` : acc.name), searchParam: 'account_search',
+    params: { company_id: companyId },
+enabled: !!show && !!companyId,
+    labelKey: (acc) => (acc.code ? `${acc.code} - ${acc.name}` : acc.name),
+searchParam: 'account_search',
   })
   const warehouseField = useUtilsOptions(openingStockApi.getUtils, 'warehouses', {
-    params: { company_id: companyId, project_code: project }, enabled: !!show && !!companyId && !!project,
+    params: { company_id: companyId, project_code: project },
+enabled: !!show && !!companyId && !!project,
     labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
   })
   const costCenterOptions = costCenterField.options

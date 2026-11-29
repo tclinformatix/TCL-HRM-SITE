@@ -13,8 +13,11 @@ const MyAssetRequestFilters = ({
   onCompanyChange,
   statusOptions = [],
   categoryOptions = [],
+  categoryDropdown = {},
   subCategoryOptions = [],
+  subCategoryDropdown = {},
   projectOptions = [],
+  projectDropdown = {},
   requestTypeOptions = [],
   filters = {},
   onFilterChange,
@@ -67,6 +70,7 @@ const MyAssetRequestFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Category"
+            {...categoryDropdown}
             options={categoryOptions}
             value={filters.category_id}
             onChange={(e) => onFilterChange('category_id', e.target.value)}
@@ -80,6 +84,7 @@ const MyAssetRequestFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Sub Category"
+            {...subCategoryDropdown}
             options={subCategoryOptions}
             value={filters.sub_category_id}
             onChange={(e) => onFilterChange('sub_category_id', e.target.value)}
@@ -119,6 +124,7 @@ const MyAssetRequestFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Project"
+            {...projectDropdown}
             options={projectOptions}
             value={filters.project_id}
             onChange={(e) => onFilterChange('project_id', e.target.value)}

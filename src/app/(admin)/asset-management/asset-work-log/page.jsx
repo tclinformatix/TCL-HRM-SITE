@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -61,41 +62,56 @@ const AssetWorkLogPage = () => {
   const [showStats, setShowStats] = useState(false)
 
   // ── Utils Loader ──────────────────────────────────────────────────────────
-  const fetchUtils = useCallback(async (companyId) => {
-    const response = await assetWorkLogApi.getUtils(companyId || null)
-    return response
-  }, [])
-
   const {
     initLoading,
     refetch,
     companies = [],
-    assets = [],
-    projects = [],
-    cost_centers: costCenters = [],
-    operators = [],
   } = useModuleUtils(
-    fetchUtils,
+    assetWorkLogApi.getUtils,
     {
       companies: [],
-      assets: { default: [], deps: [company] },
-      projects: { default: [], deps: [company] },
-      cost_centers: { default: [], deps: [company] },
-      operators: { default: [], deps: [company] },
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company',
       errorMessage: 'Failed to load options',
+      useParamsObject: true,
     }
   )
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const assetFilterOptions = useOpt(assets, 'id', (item) => `${item.name} (${item.asset_code})`)
-  const projectDropdownOptions = useOpt(projects, 'project_code', 'project_name')
-  const costCenterDropdownOptions = useOpt(costCenters, 'id', 'cost_center_name')
-  const operatorDropdownOptions = useOpt(operators, 'id', (item) => item.operator_name || `Operator ID: ${item.id}`)
+  const assetFilterOptionsField = useUtilsOptions(assetWorkLogApi.getUtils, 'assets', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'id',
+    labelKey: (item) => `${item.name} (${item.asset_code})`,
+  })
+  const assetFilterOptions = assetFilterOptionsField.options
+  const projectDropdownOptionsField = useUtilsOptions(assetWorkLogApi.getUtils, 'projects', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'project_code',
+    labelKey: 'project_name',
+    searchParam: 'project_search',
+  })
+  const projectDropdownOptions = projectDropdownOptionsField.options
+  const costCenterDropdownOptionsField = useUtilsOptions(assetWorkLogApi.getUtils, 'cost_centers', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'id',
+    labelKey: 'cost_center_name',
+    searchParam: 'cost_center_search',
+  })
+  const costCenterDropdownOptions = costCenterDropdownOptionsField.options
+  const operatorDropdownOptionsField = useUtilsOptions(assetWorkLogApi.getUtils, 'operators', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'id',
+    labelKey: (item) => item.operator_name || `Operator ID: ${item.id}`,
+    searchParam: 'employee_search',
+  })
+  const operatorDropdownOptions = operatorDropdownOptionsField.options
 
   // ── URL Filters sync ──────────────────────────────────────────────────────
   const {
@@ -195,11 +211,14 @@ const AssetWorkLogPage = () => {
   const [nestedAssetId, setNestedAssetId] = useState('')
   const [nestedMeterUtils, setNestedMeterUtils] = useState({ meter_type: {} })
   const [nestedFuelUtils, setNestedFuelUtils] = useState({ fuel_type: {}, fuel_unit: {}, suppliers: [] })
+  const nestedSupplierField = useUtilsOptions(assetFuelLogApi.getUtils, 'suppliers', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'supplier_name',
+  })
 
   const handleTriggerNestedMeter = useCallback(async (selectedAssetVal) => {
     setNestedAssetId(selectedAssetVal)
     try {
-      const utils = await assetMeterReadingApi.getUtils(company)
+      const utils = await assetMeterReadingApi.getUtils({ static: 'true' })
       setNestedMeterUtils(utils)
       setShowCreateModal(false)
       setShowNestedMeterModal(true)
@@ -211,7 +230,7 @@ const AssetWorkLogPage = () => {
   const handleTriggerNestedFuel = useCallback(async (selectedAssetVal) => {
     setNestedAssetId(selectedAssetVal)
     try {
-      const utils = await assetFuelLogApi.getUtils(company)
+      const utils = await assetFuelLogApi.getUtils({ static: 'true' })
       setNestedFuelUtils(utils)
       setShowCreateModal(false)
       setShowNestedFuelModal(true)
@@ -282,8 +301,11 @@ const AssetWorkLogPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               assetOptions={assetFilterOptions}
+              assetDropdown={assetFilterOptionsField.dropdownProps}
               projectOptions={projectDropdownOptions}
+              projectDropdown={projectDropdownOptionsField.dropdownProps}
               operatorOptions={operatorDropdownOptions}
+              operatorDropdown={operatorDropdownOptionsField.dropdownProps}
               filters={{
                 asset_id: activeFilters.asset_id || '',
                 project_id: activeFilters.project_id || '',
@@ -353,9 +375,13 @@ const AssetWorkLogPage = () => {
           show={showCreateModal}
           company={company}
           assetOptions={assetFilterOptions}
+          assetDropdown={assetFilterOptionsField.dropdownProps}
           projectOptions={projectDropdownOptions}
+          projectDropdown={projectDropdownOptionsField.dropdownProps}
           costCenterOptions={costCenterDropdownOptions}
+          costCenterDropdown={costCenterDropdownOptionsField.dropdownProps}
           operatorOptions={operatorDropdownOptions}
+          operatorDropdown={operatorDropdownOptionsField.dropdownProps}
           log={null}
           formData={workLogFormData}
           setFormData={setWorkLogFormData}
@@ -372,12 +398,8 @@ const AssetWorkLogPage = () => {
         <AssetMeterReadingModal
           show={showNestedMeterModal}
           companyName={companyName}
-          assetOptions={assets.map((item) => ({
-            value: String(item.id),
-            label: `${item.name} (${item.asset_code})`,
-            asset_code: item.asset_code,
-            name: item.name,
-          }))}
+          assetOptions={assetFilterOptions}
+          assetDropdown={assetFilterOptionsField.dropdownProps}
           meterTypeOptions={Object.entries(nestedMeterUtils?.meter_type || {}).map(([value, label]) => ({ value, label }))}
           reading={null}
           defaultAssetId={nestedAssetId}
@@ -393,15 +415,12 @@ const AssetWorkLogPage = () => {
         {/* Nested Fuel Creation Modal */}
         <AssetFuelLogModal
           show={showNestedFuelModal}
-          assetOptions={assets.map((item) => ({
-            value: String(item.id),
-            label: `${item.name} (${item.asset_code})`,
-            asset_code: item.asset_code,
-            name: item.name,
-          }))}
+          assetOptions={assetFilterOptions}
+          assetDropdown={assetFilterOptionsField.dropdownProps}
           fuelTypeOptions={Object.entries(nestedFuelUtils?.fuel_type || {}).map(([value, label]) => ({ value, label }))}
           fuelUnitOptions={Object.entries(nestedFuelUtils?.fuel_unit || {}).map(([value, label]) => ({ value, label }))}
-          supplierOptions={(nestedFuelUtils?.suppliers || []).map((item) => ({ value: String(item.id), label: item.supplier_name }))}
+          supplierOptions={nestedSupplierField.options}
+          supplierDropdown={nestedSupplierField.dropdownProps}
           log={null}
           defaultAssetId={nestedAssetId}
           onHide={() => {

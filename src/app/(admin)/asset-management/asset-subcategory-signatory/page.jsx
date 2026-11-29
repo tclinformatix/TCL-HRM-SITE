@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -55,7 +56,7 @@ const AssetSubCategorySignatoryPage = () => {
   // ── Utils Loader ──────────────────────────────────────────────────────────
   const fetchUtils = useCallback(async (companyId) => {
     if (!companyId) {
-      const data = await assetSubCategorySignatoryApi.getUtils()
+      const data = await assetSubCategorySignatoryApi.getUtils({ static: 'true' })
       return {
         companies: data.companies || [],
       }
@@ -121,31 +122,16 @@ const AssetSubCategorySignatoryPage = () => {
   )
 
   // ── Dynamic Sub Categories Dropdown Loader ────────────────────────────────
-  const [subCategories, setSubCategories] = useState([])
+  // Sub-categories of the chosen category: paginated + server-searchable.
+  const subCategoryField = useUtilsOptions(assetSubCategorySignatoryApi.getUtils, 'sub_categories', {
+    params: { company_id: company, category_id: activeFilters.category_id },
+    enabled: !!company && !!activeFilters.category_id,
+    valueKey: (item) => getItemId(item),
+labelKey: 'name',
+  })
+  const subCategories = subCategoryField.options
 
-  const loadSubCategories = useCallback(async (companyId, categoryId) => {
-    if (!companyId || !categoryId) {
-      setSubCategories([])
-      return
-    }
-    try {
-      const data = await assetSubCategorySignatoryApi.getUtils(companyId, categoryId)
-      setSubCategories(data.sub_categories || [])
-    } catch (err) {
-      setSubCategories([])
-      showToast(err.message || 'Failed to load sub categories.', 'danger')
-    }
-  }, [])
-
-  useEffect(() => {
-    if (company && activeFilters.category_id) {
-      loadSubCategories(company, activeFilters.category_id)
-    } else {
-      setSubCategories([])
-    }
-  }, [company, activeFilters.category_id, loadSubCategories])
-
-  const subCategoryOptions = useOpt(subCategories, (item) => getItemId(item), 'name')
+  const subCategoryOptions = subCategoryField.options
 
   // ── Fetch paginated list ──────────────────────────────────────────────────
   const fetchListFn = useCallback(async (companyId, size, pageNum, filters) => {
@@ -240,7 +226,8 @@ const AssetSubCategorySignatoryPage = () => {
   const selectedCompanyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.company_name, [companies, company])
   const selectedCategoryName = useMemo(() => categories.find((item) => String(item.id) === String(activeFilters.category_id))?.name, [categories, activeFilters.category_id])
   const selectedSubCategoryName = useMemo(
-    () => subCategories.find((item) => String(getItemId(item)) === String(activeFilters.sub_category_id))?.name,
+    () => (subCategories.find((item) => String(getItemId(item)) === String(activeFilters.sub_category_id))
+      || subCategoryField.optionOf(activeFilters.sub_category_id))?.name,
     [subCategories, activeFilters.sub_category_id],
   )
 
@@ -275,6 +262,7 @@ const AssetSubCategorySignatoryPage = () => {
               category={activeFilters.category_id || ''}
               onCategoryChange={handleCategoryFilterChange}
               subCategoryOptions={subCategoryOptions}
+              subCategoryDropdown={subCategoryField.dropdownProps}
               subCategory={activeFilters.sub_category_id || ''}
               onSubCategoryChange={(val) => handleFilterChange('sub_category_id', val)}
               canCreate={can.create}

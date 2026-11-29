@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Col, Form, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -70,7 +71,6 @@ const AssetRequestDetailsPage = () => {
 
   // Return request states
   const returnModal = useModal()
-  const [returnCategories, setReturnCategories] = useState([])
   const [returnSubmitting, setReturnSubmitting] = useState(false)
 
   // Form State
@@ -88,30 +88,37 @@ const AssetRequestDetailsPage = () => {
   })
 
   // Options State
-  const [categoryOptions, setCategoryOptions] = useState([])
-  const [projectOptions, setProjectOptions] = useState([])
-  const [subCategoryOptions, setSubCategoryOptions] = useState([])
 
   const searchParams = useSearchParams()
+  const [optionsCompany, setOptionsCompany] = useState('')
 
-  const loadSubCategories = useCallback(
-    async (categoryId) => {
-      const companyId = request?.company_information?.company_pk || request?.company || searchParams.get('company')
-      if (!companyId || !categoryId) {
-        setSubCategoryOptions([])
-        return
-      }
-      try {
-        const utils = await assetRequestApi.getUtils(companyId, categoryId)
-        setSubCategoryOptions(
-          Array.isArray(utils?.sub_categories) ? utils.sub_categories.map((s) => ({ value: String(s.id), label: s.sub_category_name })) : [],
-        )
-      } catch (err) {
-        setSubCategoryOptions([])
-      }
-    },
-    [request?.company_information?.company_pk, request?.company, searchParams],
-  )
+  // Paginated, server-searchable pickers (my-asset-request/utils keys)
+  const categoryField = useUtilsOptions(assetRequestApi.getUtils, 'categories', {
+    params: { company_id: optionsCompany }, enabled: !!optionsCompany, labelKey: 'name',
+  })
+  const projectField = useUtilsOptions(assetRequestApi.getUtils, 'projects', {
+    params: { company_id: optionsCompany },
+enabled: !!optionsCompany,
+    valueKey: 'project_code',
+labelKey: 'project_name',
+searchParam: 'project_search',
+  })
+  const subCategoryField = useUtilsOptions(assetRequestApi.getUtils, 'sub_categories', {
+    params: { company_id: optionsCompany, category_id: formData.category_id },
+    enabled: !!optionsCompany && !!formData.category_id,
+labelKey: 'sub_category_name',
+  })
+  // Return categories: only needed once the request has an assignment.
+  const returnCategoryField = useUtilsOptions(assetReturnRequestApi.getUtils, 'categories', {
+    params: { company_id: optionsCompany },
+enabled: !!optionsCompany && !!request?.asset_assignment,
+    labelKey: 'name',
+  })
+  const categoryOptions = categoryField.options
+  const projectOptions = projectField.options
+  const subCategoryOptions = subCategoryField.options
+  const returnCategories = returnCategoryField.options
+
 
   const loadRequest = useCallback(async () => {
     if (!requestId) return
@@ -139,31 +146,8 @@ const AssetRequestDetailsPage = () => {
       // Load Utils (Categories & Projects)
       const companyId = details?.company_information?.company_pk || details?.company || searchParams.get('company')
       if (companyId) {
-        const utils = await assetRequestApi.getUtils(companyId)
-        setCategoryOptions(Array.isArray(utils?.categories) ? utils.categories.map((c) => ({ value: String(c.id), label: c.name })) : [])
-        setProjectOptions(Array.isArray(utils?.projects) ? utils.projects.map((p) => ({ value: String(p.project_code), label: p.project_name })) : [])
-
-        const categoryId = details?.sub_category?.category?.id || details?.category
-        if (categoryId) {
-          const subUtils = await assetRequestApi.getUtils(companyId, categoryId)
-          setSubCategoryOptions(
-            Array.isArray(subUtils?.sub_categories) ? subUtils.sub_categories.map((s) => ({ value: String(s.id), label: s.sub_category_name })) : [],
-          )
-        }
-
-        // Load Return categories if there is an assignment
-        if (details?.asset_assignment) {
-          try {
-            const returnUtils = await assetReturnRequestApi.getUtils(companyId)
-            setReturnCategories(
-              Array.isArray(returnUtils?.categories)
-                ? returnUtils.categories.map((c) => ({ value: String(c.id), label: c.name }))
-                : []
-            )
-          } catch (err) {
-            console.error('Failed to load return categories', err)
-          }
-        }
+        // The pickers below page through my-asset-request / return-request utils.
+        setOptionsCompany(String(companyId))
       }
     } catch (err) {
       setError(err?.message || 'Failed to load asset request details.')
@@ -171,18 +155,13 @@ const AssetRequestDetailsPage = () => {
     } finally {
       setPageLoading(false)
     }
-  }, [requestId, searchParams, setReturnCategories, setError])
+  }, [requestId, searchParams, setError])
 
   useEffect(() => {
     loadRequest()
   }, [loadRequest])
 
   // Sync sub-categories when category changes in form
-  useEffect(() => {
-    if (isEditing && formData.category_id) {
-      loadSubCategories(formData.category_id)
-    }
-  }, [isEditing, formData.category_id, loadSubCategories])
 
   const handleFormChange = (key, value) => {
     setFormData((prev) => {
@@ -358,7 +337,9 @@ const AssetRequestDetailsPage = () => {
                     {formData.request_type === 'PROJECT' && (
                       <DetailsFormField label="Project" required >
                         <UniversalSearchableDropdown
+                          {...projectField.dropdownProps}
                           options={projectOptions}
+                          initialLabel={(request?.project?.project_name || request?.project_name) || null}
                           value={formData.project_id}
                           onChange={(e) => handleFormChange('project_id', e.target.value)}
                           placeholder="Select project..."
@@ -369,7 +350,9 @@ const AssetRequestDetailsPage = () => {
 
                     <DetailsFormField label="Category" required >
                       <UniversalSearchableDropdown
+                        {...categoryField.dropdownProps}
                         options={categoryOptions}
+                        initialLabel={(request?.sub_category?.category?.name) || null}
                         value={formData.category_id}
                         onChange={(e) => handleFormChange('category_id', e.target.value)}
                         placeholder="Select category..."
@@ -379,7 +362,9 @@ const AssetRequestDetailsPage = () => {
 
                     <DetailsFormField label="Sub Category" required>
                       <UniversalSearchableDropdown
+                        {...subCategoryField.dropdownProps}
                         options={subCategoryOptions}
+                        initialLabel={(request?.sub_category?.name) || null}
                         value={formData.sub_category_id}
                         onChange={(e) => handleFormChange('sub_category_id', e.target.value)}
                         placeholder="Select sub category..."
@@ -547,6 +532,7 @@ const AssetRequestDetailsPage = () => {
           onSave={handleReturnSave}
           company={request?.company_information?.company_pk || request?.company || searchParams.get('company')}
           categoryOptions={returnCategories}
+          categoryDropdown={returnCategoryField.dropdownProps}
           submitting={returnSubmitting}
           initialData={returnInitialData}
         />

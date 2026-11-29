@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
@@ -33,34 +34,22 @@ const AssetAssignmentPage = () => {
   // 2. Utils Loader
   const [company, setCompany] = useState('')
 
-  const fetchUtils = useCallback(async (companyId) => {
-    const response = await assetAssignmentApi.getUtils(companyId)
-    return response
-  }, [])
-
   const {
     initLoading,
     companies = [],
-    assets = [],
-    employees = [],
-    locations = [],
-    projects = [],
     status: rawStatuses = {},
   } = useModuleUtils(
-    fetchUtils,
+    assetAssignmentApi.getUtils,
     {
       companies: [],
       status: {},
-      assets: { default: [], deps: [company] },
-      employees: { default: [], deps: [company] },
-      locations: { default: [], deps: [company] },
-      projects: { default: [], deps: [company] },
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company',
       errorMessage: 'Failed to load assignment options',
+      useParamsObject: true,
     }
   )
 
@@ -68,14 +57,34 @@ const AssetAssignmentPage = () => {
   const statusOptions = useMemo(() => {
     return Object.entries(rawStatuses || {}).map(([value, label]) => ({ value, label }))
   }, [rawStatuses])
-  const assetOptions = useOpt(assets, 'asset_pk', (item) => `${item.asset_name} (${item.asset_code})`)
-  const operatorOptions = useOpt(employees, 'employee_id', (emp) => emp.employee_id ? `${emp.employee_full_name} (${emp.employee_id})` : emp.employee_full_name)
-  const locationOptions = useOpt(locations, 'id', 'location_name')
-  const projectOptions = useOpt(
-    projects,
-    'project_code',
-    (project) => `${project.project_name} (${project.project_code})`,
-  )
+  // Paginated, server-searchable pickers (asset-assignment/utils keys)
+  const assetField = useUtilsOptions(assetAssignmentApi.getUtils, 'assets', {
+    params: { company_id: company },
+enabled: !!company,
+    valueKey: 'asset_pk',
+labelKey: (item) => `${item.asset_name} (${item.asset_code})`,
+  })
+  const operatorField = useUtilsOptions(assetAssignmentApi.getUtils, 'employees', {
+    params: { company_id: company },
+enabled: !!company,
+valueKey: 'employee_id',
+    labelKey: (emp) => (emp.employee_id ? `${emp.employee_full_name} (${emp.employee_id})` : emp.employee_full_name),
+    searchParam: 'employee_search',
+  })
+  const locationField = useUtilsOptions(assetAssignmentApi.getUtils, 'locations', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'location_name',
+  })
+  const projectField = useUtilsOptions(assetAssignmentApi.getUtils, 'projects', {
+    params: { company_id: company },
+enabled: !!company,
+valueKey: 'project_code',
+    labelKey: (project) => `${project.project_name} (${project.project_code})`,
+searchParam: 'project_search',
+  })
+  const assetOptions = assetField.options
+  const operatorOptions = operatorField.options
+  const locationOptions = locationField.options
+  const projectOptions = projectField.options
 
   // 3. Filters setup
   const {
@@ -207,15 +216,19 @@ const AssetAssignmentPage = () => {
               status={activeFilters.status || ''}
               onStatusChange={(v) => handleFilterChange('status', v)}
               assetOptions={assetOptions}
+              assetDropdown={assetField.dropdownProps}
               asset={activeFilters.asset_id || ''}
               onAssetChange={(v) => handleFilterChange('asset_id', v)}
               operatorOptions={operatorOptions}
+              operatorDropdown={operatorField.dropdownProps}
               operator={activeFilters.operator_employee_id || ''}
               onOperatorChange={(v) => handleFilterChange('operator_employee_id', v)}
               locationOptions={locationOptions}
+              locationDropdown={locationField.dropdownProps}
               location={activeFilters.location_id || ''}
               onLocationChange={(v) => handleFilterChange('location_id', v)}
               projectOptions={projectOptions}
+              projectDropdown={projectField.dropdownProps}
               project={activeFilters.project_code || ''}
               onProjectChange={(v) => handleFilterChange('project_code', v)}
               assignedFrom={activeFilters.assigned_from || ''}
@@ -276,9 +289,13 @@ const AssetAssignmentPage = () => {
           error={createError}
           companyName={companyOptions.find((item) => String(item.value) === String(company))?.label || ''}
           assetOptions={assetOptions}
+          assetDropdown={assetField.dropdownProps}
           operatorOptions={operatorOptions}
+          operatorDropdown={operatorField.dropdownProps}
           locationOptions={locationOptions}
+          locationDropdown={locationField.dropdownProps}
           projectOptions={projectOptions}
+          projectDropdown={projectField.dropdownProps}
         />
 
         <ModuleActionModals recordActions={recordActions} />

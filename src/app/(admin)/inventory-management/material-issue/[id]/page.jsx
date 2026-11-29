@@ -173,11 +173,15 @@ const MaterialIssueDetailsPage = () => {
   const projectParams = { company_id: optionsCompany, project_code: formData.project_code }
   const hasProject = !!optionsCompany && !!formData.project_code
   const projectField = useUtilsOptions(materialIssueApi.getUtils, 'projects', {
-    params: { company_id: optionsCompany }, enabled: !!optionsCompany,
-    valueKey: 'project_code', labelKey: 'project_name', searchParam: 'project_search',
+    params: { company_id: optionsCompany },
+enabled: !!optionsCompany,
+    valueKey: 'project_code',
+labelKey: 'project_name',
+searchParam: 'project_search',
   })
   const warehouseField = useUtilsOptions(materialIssueApi.getUtils, 'warehouses', {
-    params: projectParams, enabled: hasProject,
+    params: projectParams,
+enabled: hasProject,
     labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
   })
   const requisitionField = useUtilsOptions(materialIssueApi.getUtils, 'requisitions', {

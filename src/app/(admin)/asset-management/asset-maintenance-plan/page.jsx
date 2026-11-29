@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
@@ -39,34 +40,34 @@ const AssetMaintenancePlanPage = () => {
   const [showStats, setShowStats] = useState(false)
 
   // ── Utils Loader ──────────────────────────────────────────────────────────
-  const fetchUtils = useCallback(async (companyId) => {
-    const response = await assetMaintenancePlanApi.getUtils(companyId || null)
-    return response
-  }, [])
-
   const {
     initLoading,
     companies = [],
-    assets = [],
     asset_maintainance_plan_status: statusOptionsMap = {},
   } = useModuleUtils(
-    fetchUtils,
+    assetMaintenancePlanApi.getUtils,
     {
       companies: [],
-      assets: { default: [], deps: [company] },
-      asset_maintainance_plan_status: { default: {}, deps: [company] },
+      asset_maintainance_plan_status: {},
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company',
       errorMessage: 'Failed to load maintenance plan options',
+      useParamsObject: true,
     }
   )
 
   // Options mapping
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const assetFilterOptions = useOpt(assets, 'id', (item) => `${item.name} (${item.asset_code})`)
+  const assetFilterOptionsField = useUtilsOptions(assetMaintenancePlanApi.getUtils, 'assets', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'id',
+    labelKey: (item) => `${item.name} (${item.asset_code})`,
+  })
+  const assetFilterOptions = assetFilterOptionsField.options
   const statusDropdownOptions = useOpt(statusOptionsMap)
 
   // ── URL Filters sync ──────────────────────────────────────────────────────
@@ -171,7 +172,7 @@ const AssetMaintenancePlanPage = () => {
 
   // Table Columns & Actions
   const { columns, actions } = useAssetMaintenancePlanTableConfig({
-    assets: assets,
+    assets: assetFilterOptions,
     router,
     company,
     onView: recordActions.handleView,
@@ -198,6 +199,7 @@ const AssetMaintenancePlanPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               assetOptions={assetFilterOptions}
+              assetDropdown={assetFilterOptionsField.dropdownProps}
               statusOptions={statusDropdownOptions}
               filters={{
                 asset_id: activeFilters.asset_id || '',
@@ -273,6 +275,7 @@ const AssetMaintenancePlanPage = () => {
         <AssetMaintenancePlanModal
           show={showFormModal}
           assetOptions={assetFilterOptions}
+          assetDropdown={assetFilterOptionsField.dropdownProps}
           log={selectedPlan}
           onHide={() => {
             setShowFormModal(false)

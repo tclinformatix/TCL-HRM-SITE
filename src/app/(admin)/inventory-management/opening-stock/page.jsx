@@ -105,11 +105,15 @@ const OpeningStockPage = () => {
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useOpt(statuses)
   const projectField = useUtilsOptions(openingStockApi.getUtils, 'projects', {
-    params: { company_id: selectedCompany }, enabled: !!selectedCompany,
-    valueKey: 'project_code', labelKey: 'project_name', searchParam: 'project_search',
+    params: { company_id: selectedCompany },
+enabled: !!selectedCompany,
+    valueKey: 'project_code',
+labelKey: 'project_name',
+searchParam: 'project_search',
   })
   const warehouseField = useUtilsOptions(openingStockApi.getUtils, 'warehouses', {
-    params: { company_id: selectedCompany, project_code: activeFilters?.project }, enabled: !!selectedCompany && !!activeFilters?.project,
+    params: { company_id: selectedCompany, project_code: activeFilters?.project },
+enabled: !!selectedCompany && !!activeFilters?.project,
     labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
   })
   const projectOptions = projectField.options

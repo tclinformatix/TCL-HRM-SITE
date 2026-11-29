@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -66,34 +67,23 @@ const AllAssetRequestsPage = () => {
   const [company, setCompany] = useState('')
   const categoryId = searchParams.get('category_id') || ''
 
-  const fetchUtils = useCallback(async (companyId) => {
-    const response = await allAssetRequestApi.getUtils(companyId, categoryId || null)
-    return response
-  }, [categoryId])
 
   const {
     initLoading,
     companies = [],
-    categories = [],
-    projects = [],
-    employees = [],
-    sub_categories = [],
     status = {},
   } = useModuleUtils(
-    fetchUtils,
+    allAssetRequestApi.getUtils,
     {
       companies: [],
       status: {},
-      categories: { default: [], deps: [company] },
-      projects: { default: [], deps: [company] },
-      employees: { default: [], deps: [company] },
-      sub_categories: { default: [], deps: [company, categoryId] },
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company',
       errorMessage: 'Failed to load asset request options',
+      useParamsObject: true,
     }
   )
 
@@ -103,10 +93,33 @@ const AllAssetRequestsPage = () => {
     () => toStatusOptionsFromUtils({ status }),
     [status],
   )
-  const filterCategoryOptions = useOpt(categories, 'id', 'name')
-  const filterSubCategoryOptions = useOpt(sub_categories, 'id', 'sub_category_name')
-  const filterProjectOptions = useOpt(projects, 'project_code', 'project_name')
-  const filterEmployeeOptions = useOpt(employees, 'employee_id', (emp) => `${emp.employee_full_name} (${emp.employee_id})`)
+  // Paginated, server-searchable pickers (asset-request/utils keys)
+  const categoryField = useUtilsOptions(allAssetRequestApi.getUtils, 'categories', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'name',
+  })
+  const subCategoryField = useUtilsOptions(allAssetRequestApi.getUtils, 'sub_categories', {
+    params: { company_id: company, category_id: categoryId },
+enabled: !!company && !!categoryId,
+    labelKey: 'sub_category_name',
+  })
+  const projectField = useUtilsOptions(allAssetRequestApi.getUtils, 'projects', {
+    params: { company_id: company },
+enabled: !!company,
+    valueKey: 'project_code',
+labelKey: 'project_name',
+searchParam: 'project_search',
+  })
+  const employeeField = useUtilsOptions(allAssetRequestApi.getUtils, 'employees', {
+    params: { company_id: company },
+enabled: !!company,
+valueKey: 'employee_id',
+    labelKey: (emp) => `${emp.employee_full_name} (${emp.employee_id})`,
+searchParam: 'employee_search',
+  })
+  const filterCategoryOptions = categoryField.options
+  const filterSubCategoryOptions = subCategoryField.options
+  const filterProjectOptions = projectField.options
+  const filterEmployeeOptions = employeeField.options
   const requestTypeOptions = [
     { value: 'PERSONAL', label: 'Personal' },
     { value: 'PROJECT', label: 'Project' },
@@ -175,8 +188,19 @@ const AllAssetRequestsPage = () => {
   })
 
   // Assign modal state & actions
-  const [assetOptions, setAssetOptions] = useState([])
-  const [locationOptions, setLocationOptions] = useState([])
+  // Assign modal pickers: available assets + locations, loaded once the modal opens.
+  const [assignOpen, setAssignOpen] = useState(false)
+  const assignAssetField = useUtilsOptions(allAssetRequestApi.getUtils, 'assets', {
+    params: { company_id: company },
+enabled: assignOpen && !!company,
+    valueKey: 'asset_pk',
+labelKey: (item) => `${item.asset_name} (${item.asset_code || 'N/A'})`,
+  })
+  const assignLocationField = useUtilsOptions(allAssetRequestApi.getUtils, 'locations', {
+    params: { company_id: company }, enabled: assignOpen && !!company, labelKey: 'location_name',
+  })
+  const assetOptions = assignAssetField.options
+  const locationOptions = assignLocationField.options
   const [assigning, setAssigning] = useState(false)
   const [assignError, setAssignError] = useTimedState('')
   const assignModal = useModal()
@@ -188,11 +212,7 @@ const AllAssetRequestsPage = () => {
 
     // Load assets and locations for the selected request's category
     try {
-      const companyId = company
-      const categoryId = row.category?.id || row.category_id
-      const utils = await allAssetRequestApi.getUtils(companyId, categoryId)
-      setAssetOptions(Array.isArray(utils?.assets) ? utils.assets : [])
-      setLocationOptions(Array.isArray(utils?.locations) ? utils.locations : [])
+      setAssignOpen(true)
     } catch (err) {
       showToast('Failed to load assignment options.', 'danger')
     }
@@ -244,9 +264,13 @@ const AllAssetRequestsPage = () => {
               onCompanyChange={handleCompanyChange}
               statusOptions={statusFilterOptions}
               categoryOptions={filterCategoryOptions}
+              categoryDropdown={categoryField.dropdownProps}
               subCategoryOptions={filterSubCategoryOptions}
+              subCategoryDropdown={subCategoryField.dropdownProps}
               projectOptions={filterProjectOptions}
+              projectDropdown={projectField.dropdownProps}
               employeeOptions={filterEmployeeOptions}
+              employeeDropdown={employeeField.dropdownProps}
               requestTypeOptions={requestTypeOptions}
               filters={activeFilters}
               onFilterChange={handleFilterChange}
@@ -290,7 +314,9 @@ const AllAssetRequestsPage = () => {
           onAssign={handleAssign}
           company={company}
           assetOptions={assetOptions}
+          assetDropdown={assignAssetField.dropdownProps}
           locationOptions={locationOptions}
+          locationDropdown={assignLocationField.dropdownProps}
           submitting={assigning}
           error={assignError}
           requiredDate={recordActions.selectedRecord?.required_date}

@@ -1,4 +1,5 @@
 'use client'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 
@@ -41,75 +42,35 @@ const AssetRequestModal = ({
   submitting = false,
 }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
-  const [categoryOptions, setCategoryOptions] = useState([])
-  const [projectOptions, setProjectOptions] = useState([])
-  const [subCategoryOptions, setSubCategoryOptions] = useState([])
-  const [loadingOptions, setLoadingOptions] = useState(false)
-  const [loadingSubCategories, setLoadingSubCategories] = useState(false)
 
   useEffect(() => {
     if (show) {
       setFormData(EMPTY_FORM)
-      setCategoryOptions([])
-      setProjectOptions([])
-      setSubCategoryOptions([])
     }
   }, [show])
 
-  // Load Categories & Projects on Open
-  useEffect(() => {
-    if (!show || !company) return
+  // Paginated, server-searchable pickers (my-asset-request/utils keys)
+  const categoryField = useUtilsOptions(assetRequestApi.getUtils, 'categories', {
+    params: { company_id: company }, enabled: !!show && !!company, labelKey: 'name',
+  })
+  const projectField = useUtilsOptions(assetRequestApi.getUtils, 'projects', {
+    params: { company_id: company },
+enabled: !!show && !!company,
+    valueKey: 'project_code',
+labelKey: 'project_name',
+searchParam: 'project_search',
+  })
+  const subCategoryField = useUtilsOptions(assetRequestApi.getUtils, 'sub_categories', {
+    params: { company_id: company, category_id: formData.category_id },
+    enabled: !!show && !!company && !!formData.category_id,
+labelKey: 'sub_category_name',
+  })
+  const categoryOptions = categoryField.options
+  const projectOptions = projectField.options
+  const subCategoryOptions = subCategoryField.options
+  const loadingOptions = categoryField.loading || projectField.loading
+  const loadingSubCategories = subCategoryField.loading
 
-    let active = true
-    ;(async () => {
-      setLoadingOptions(true)
-      try {
-        const utils = await assetRequestApi.getUtils(company)
-        if (active) {
-          setCategoryOptions(Array.isArray(utils?.categories) ? utils.categories.map((c) => ({ value: String(c.id), label: c.name })) : [])
-          setProjectOptions(Array.isArray(utils?.projects) ? utils.projects.map((p) => ({ value: String(p.project_code), label: p.project_name })) : [])
-        }
-      } catch (err) {
-        if (active) {
-          setCategoryOptions([])
-          setProjectOptions([])
-        }
-      } finally {
-        if (active) setLoadingOptions(false)
-      }
-    })()
-
-    return () => {
-      active = false
-    }
-  }, [show, company])
-
-  // Load Sub Categories when Category changes
-  useEffect(() => {
-    if (!show || !company || !formData.category_id) {
-      setSubCategoryOptions([])
-      return
-    }
-
-    let active = true
-    ;(async () => {
-      setLoadingSubCategories(true)
-      try {
-        const utils = await assetRequestApi.getUtils(company, formData.category_id)
-        if (active) {
-          setSubCategoryOptions(Array.isArray(utils?.sub_categories) ? utils.sub_categories.map((s) => ({ value: String(s.id), label: s.sub_category_name })) : [])
-        }
-      } catch (err) {
-        if (active) setSubCategoryOptions([])
-      } finally {
-        if (active) setLoadingSubCategories(false)
-      }
-    })()
-
-    return () => {
-      active = false
-    }
-  }, [show, company, formData.category_id])
 
   const handleChange = (key, value) => {
     if (key === 'category_id') {
@@ -217,6 +178,7 @@ const AssetRequestModal = ({
                 <UniversalSearchableDropdown
                   label="Project"
                   required
+                  {...projectField.dropdownProps}
                   options={projectOptions}
                   value={formData.project_id}
                   onChange={(e) => handleChange('project_id', e.target.value)}
@@ -231,6 +193,7 @@ const AssetRequestModal = ({
               <UniversalSearchableDropdown
                 label="Category"
                 required
+                {...categoryField.dropdownProps}
                 options={categoryOptions}
                 value={formData.category_id}
                 onChange={(e) => handleChange('category_id', e.target.value)}
@@ -244,6 +207,7 @@ const AssetRequestModal = ({
               <UniversalSearchableDropdown
                 label="Sub Category"
                 required
+                {...subCategoryField.dropdownProps}
                 options={subCategoryOptions}
                 value={formData.sub_category_id}
                 onChange={(e) => handleChange('sub_category_id', e.target.value)}

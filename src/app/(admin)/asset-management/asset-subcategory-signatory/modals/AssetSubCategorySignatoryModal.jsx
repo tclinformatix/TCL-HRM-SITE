@@ -1,5 +1,6 @@
 'use client'
 
+import { useUtilsList } from '@/hooks/useUtilsOptions'
 import { useEffect, useMemo, useState } from 'react'
 import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -29,14 +30,10 @@ const AssetSubCategorySignatoryModal = ({
   excludedEmployeeIds = new Set(),
 }) => {
   const [formData, setFormData] = useState(INITIAL_FORM)
-  const [employees, setEmployees] = useState([])
-  const [employeesLoading, setEmployeesLoading] = useState(false)
 
   useEffect(() => {
     if (!show) {
       setFormData(INITIAL_FORM)
-      setEmployees([])
-      setEmployeesLoading(false)
       return
     }
 
@@ -48,39 +45,15 @@ const AssetSubCategorySignatoryModal = ({
     }))
   }, [show])
 
-  useEffect(() => {
-    let active = true
-
-    const loadChoices = async () => {
-      if (!show || !companyId || !categoryId) {
-        setEmployees([])
-        setEmployeesLoading(false)
-        return
-      }
-
-      setEmployeesLoading(true)
-      try {
-        const data = await assetSubCategorySignatoryApi.getUtils(companyId, categoryId)
-        if (!active) return
-
-        setEmployees(Array.isArray(data?.employees) ? data.employees : [])
-      } catch (err) {
-        if (!active) return
-        setEmployees([])
-        showToast(err.message || 'Failed to load employees.', 'danger')
-      } finally {
-        if (active) {
-          setEmployeesLoading(false)
-        }
-      }
-    }
-
-    loadChoices()
-
-    return () => {
-      active = false
-    }
-  }, [show, companyId, categoryId])
+  // Approver choices: paginated + server-searchable (approval-level/utils `employees`)
+  const employeeList = useUtilsList(assetSubCategorySignatoryApi.getUtils, 'employees', {
+    params: { company_id: companyId, category_id: categoryId },
+    enabled: !!show && !!companyId && !!categoryId,
+    searchParam: 'employee_search',
+debounceMs: 0,
+  })
+  const employees = employeeList.rows
+  const employeesLoading = employeeList.loading
 
   const formattedEmployees = useMemo(() => {
     return employees
@@ -214,6 +187,7 @@ const AssetSubCategorySignatoryModal = ({
                   </div>
                 ) : (
                   <SearchableCheckboxList
+                    {...employeeList.listProps}
                     label="Signatory Employees"
                     required
                     items={formattedEmployees}

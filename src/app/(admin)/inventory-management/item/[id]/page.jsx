@@ -522,8 +522,10 @@ const ItemDetailsPage = () => {
     labelKey: 'name',
   })
   const uomField = useUtilsOptions(itemApi.getUtils, 'uom', {
-    params: companyParams, enabled: !!optionsCompany,
-    labelKey: (u) => `${u.name} (${u.symbol})`, searchParam: 'uom_search',
+    params: companyParams,
+enabled: !!optionsCompany,
+    labelKey: (u) => `${u.name} (${u.symbol})`,
+searchParam: 'uom_search',
   })
   const warehouseField = useUtilsOptions(itemApi.getUtils, 'warehouse', {
     params: companyParams, enabled: !!optionsCompany, labelKey: 'name',
@@ -532,7 +534,8 @@ const ItemDetailsPage = () => {
     params: companyParams, enabled: !!optionsCompany, labelKey: 'name',
   })
   const supplierField = useUtilsOptions(itemApi.getUtils, 'supplier', {
-    params: companyParams, enabled: !!optionsCompany,
+    params: companyParams,
+enabled: !!optionsCompany,
     labelKey: (sp) => sp.supplier_name || sp.name || '',
   })
   const categoryOptions = categoryField.options

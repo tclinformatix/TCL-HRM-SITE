@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Col, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -59,8 +60,19 @@ const AllAssetRequestDetailsPage = () => {
   const [, setError] = useTimedState('')
 
   // Options for Assignment
-  const [assetOptions, setAssetOptions] = useState([])
-  const [locationOptions, setLocationOptions] = useState([])
+  const [assignScope, setAssignScope] = useState({ company_id: '', category_id: '', sub_category_id: '' })
+  // Available assets of the requested sub-category, and locations: paginated pickers.
+  const assignAssetField = useUtilsOptions(allAssetRequestApi.getUtils, 'assets', {
+    params: assignScope,
+enabled: !!assignScope.company_id,
+    valueKey: 'asset_pk',
+labelKey: (item) => `${item.asset_name} (${item.asset_code || 'N/A'})`,
+  })
+  const assignLocationField = useUtilsOptions(allAssetRequestApi.getUtils, 'locations', {
+    params: { company_id: assignScope.company_id }, enabled: !!assignScope.company_id, labelKey: 'location_name',
+  })
+  const assetOptions = assignAssetField.options
+  const locationOptions = assignLocationField.options
 
   const loadRequest = useCallback(async () => {
     if (!requestId) return
@@ -72,14 +84,12 @@ const AllAssetRequestDetailsPage = () => {
       setRequest(details)
 
       // Load Assignment Utils if it's approved and not assigned
-      const companyId = details?.company_information?.company_pk || details?.company || searchParams.get('company')
-      const categoryId = details?.sub_category?.category?.id || details?.category || details?.category_id
-      const subCategoryId = details?.sub_category?.id
-      if (companyId) {
-        const utils = await allAssetRequestApi.getUtils(companyId, categoryId, subCategoryId)
-        setAssetOptions(Array.isArray(utils?.assets) ? utils.assets : [])
-        setLocationOptions(Array.isArray(utils?.locations) ? utils.locations : [])
-      }
+      // The assignment pickers below page through asset-request/utils for this request.
+      setAssignScope({
+        company_id: details?.company_information?.company_pk || details?.company || searchParams.get('company') || '',
+        category_id: details?.sub_category?.category?.id || details?.category || details?.category_id || '',
+        sub_category_id: details?.sub_category?.id || '',
+      })
     } catch (err) {
       setError(err?.message || 'Failed to load asset request details.')
       showToast(err.message || 'Failed to load asset request details.', 'danger')
@@ -271,7 +281,9 @@ const AllAssetRequestDetailsPage = () => {
           onAssign={handleAssign}
           company={request?.company_information?.company_pk}
           assetOptions={assetOptions}
+          assetDropdown={assignAssetField.dropdownProps}
           locationOptions={locationOptions}
+          locationDropdown={assignLocationField.dropdownProps}
           submitting={assigning}
           error={assignError}
           requiredDate={request?.required_date}

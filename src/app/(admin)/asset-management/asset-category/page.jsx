@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
@@ -43,11 +44,6 @@ const AssetCategoryPage = () => {
   const [company, setCompany] = useState('')
 
   // ── Utils Loader ──────────────────────────────────────────────────────────
-  const fetchUtils = useCallback(async (companyId) => {
-    const response = await assetCategoryApi.getUtils(companyId || null)
-    return response
-  }, [])
-
   const {
     initLoading,
     companies = [],
@@ -56,19 +52,20 @@ const AssetCategoryPage = () => {
     asset_field_choices: assetFieldChoices = {},
     asset_field_requirement_level: requirementLevels = {},
   } = useModuleUtils(
-    fetchUtils,
+    assetCategoryApi.getUtils,
     {
       companies: [],
-      asset_depreciation_method: { default: {}, deps: [company] },
-      asset_depreciation_convention: { default: {}, deps: [company] },
-      asset_field_choices: { default: {}, deps: [company] },
-      asset_field_requirement_level: { default: {}, deps: [company] },
+      asset_depreciation_method: {},
+      asset_depreciation_convention: {},
+      asset_field_choices: {},
+      asset_field_requirement_level: {},
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company',
       errorMessage: 'Failed to load asset category options',
+      useParamsObject: true,
     }
   )
 
@@ -164,7 +161,7 @@ const AssetCategoryPage = () => {
         let fieldChoices = assetFieldChoices
 
         if (!fieldChoices || Object.keys(fieldChoices).length === 0) {
-          const data = await assetCategoryApi.getUtils(company)
+          const data = await assetCategoryApi.getUtils({ static: 'true' })
           fieldChoices = data.asset_field_choices || {}
         }
 

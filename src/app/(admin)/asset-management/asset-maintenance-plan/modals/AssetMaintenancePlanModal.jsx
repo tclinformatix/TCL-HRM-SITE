@@ -22,6 +22,7 @@ const EMPTY_FORM = {
 const AssetMaintenancePlanModal = ({
   show,
   assetOptions = [],
+  assetDropdown = {},
   log = null, // if passed, we are editing
   defaultAssetId = '',
   onHide,
@@ -180,6 +181,7 @@ const AssetMaintenancePlanModal = ({
                 <UniversalSearchableDropdown
                   label="Asset"
                   required
+                  {...assetDropdown}
                   options={assetOptions}
                   value={formData.asset}
                   onChange={(e) => handleChange('asset', e.target.value)}

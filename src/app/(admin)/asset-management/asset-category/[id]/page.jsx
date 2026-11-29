@@ -366,7 +366,7 @@ const AssetCategoryDetailsPage = () => {
       const resolvedCompanyId = details?.company
       const companyId = parentCompanyId || resolvedCompanyId
       if (companyId) {
-        const utils = await assetCategoryApi.getUtils(companyId)
+        const utils = await assetCategoryApi.getUtils({ static: 'true' })
         const choices = Object.entries(utils.asset_field_choices || {}).map(([value, label]) => ({ value, label }))
         setDepreciationMethods(utils.asset_depreciation_method || {})
         setConventionChoices(utils.asset_depreciation_convention || {})

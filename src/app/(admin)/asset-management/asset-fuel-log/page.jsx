@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
@@ -39,41 +40,45 @@ const AssetFuelLogPage = () => {
   const [showStats, setShowStats] = useState(false)
 
   // ── Utils Loader ──────────────────────────────────────────────────────────
-  const fetchUtils = useCallback(async (companyId) => {
-    const response = await assetFuelLogApi.getUtils(companyId || null)
-    return response
-  }, [])
-
   const {
     initLoading,
     companies = [],
-    assets = [],
     fuel_type: fuelTypeOptionsMap = {},
     fuel_unit: fuelUnitOptionsMap = {},
-    suppliers = [],
   } = useModuleUtils(
-    fetchUtils,
+    assetFuelLogApi.getUtils,
     {
       companies: [],
-      assets: { default: [], deps: [company] },
-      fuel_type: { default: {}, deps: [company] },
-      fuel_unit: { default: {}, deps: [company] },
-      suppliers: { default: [], deps: [company] },
+      fuel_type: {},
+      fuel_unit: {},
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company',
       errorMessage: 'Failed to load fuel log options',
+      useParamsObject: true,
     }
   )
 
   // Options mapping
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const assetFilterOptions = useOpt(assets, 'id', (item) => `${item.name} (${item.asset_code})`)
+  const assetFilterOptionsField = useUtilsOptions(assetFuelLogApi.getUtils, 'assets', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'id',
+    labelKey: (item) => `${item.name} (${item.asset_code})`,
+  })
+  const assetFilterOptions = assetFilterOptionsField.options
   const fuelTypeDropdownOptions = useOpt(fuelTypeOptionsMap)
   const fuelUnitDropdownOptions = useOpt(fuelUnitOptionsMap)
-  const supplierDropdownOptions = useOpt(suppliers, 'id', 'supplier_name')
+  const supplierDropdownOptionsField = useUtilsOptions(assetFuelLogApi.getUtils, 'suppliers', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'id',
+    labelKey: 'supplier_name',
+  })
+  const supplierDropdownOptions = supplierDropdownOptionsField.options
 
   // ── URL Filters sync ──────────────────────────────────────────────────────
   const {
@@ -166,7 +171,7 @@ const AssetFuelLogPage = () => {
 
   // Table Columns & Actions
   const { columns, actions } = useAssetFuelLogTableConfig({
-    assets: assets,
+    assets: assetFilterOptions,
     fuelTypes: fuelTypeOptionsMap,
     router,
     company,
@@ -194,6 +199,7 @@ const AssetFuelLogPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               assetOptions={assetFilterOptions}
+              assetDropdown={assetFilterOptionsField.dropdownProps}
               fuelTypeOptions={fuelTypeDropdownOptions}
               filters={{
                 asset_id: activeFilters.asset_id || '',
@@ -263,9 +269,11 @@ const AssetFuelLogPage = () => {
         <AssetFuelLogModal
           show={showCreateModal}
           assetOptions={assetFilterOptions}
+          assetDropdown={assetFilterOptionsField.dropdownProps}
           fuelTypeOptions={fuelTypeDropdownOptions}
           fuelUnitOptions={fuelUnitDropdownOptions}
           supplierOptions={supplierDropdownOptions}
+          supplierDropdown={supplierDropdownOptionsField.dropdownProps}
           log={null}
           defaultAssetId={activeFilters.asset_id || ''}
           onHide={() => {

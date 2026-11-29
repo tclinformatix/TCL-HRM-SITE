@@ -45,8 +45,10 @@ const LineEditorModal = ({
   // Paginated pickers (stock-adjustment/utils). Only items in stock in the warehouse
   // can be adjusted, so the item list is the warehouse's `available_items`.
   const uomField = useUtilsOptions(stockAdjustmentApi.getUtils, 'uom', {
-    params: { company_id: companyId }, enabled: !!show && !!companyId,
-    labelKey: 'symbol', searchParam: 'uom_search',
+    params: { company_id: companyId },
+enabled: !!show && !!companyId,
+    labelKey: 'symbol',
+searchParam: 'uom_search',
   })
   const itemField = useUtilsOptions(stockAdjustmentApi.getUtils, 'available_items', {
     params: { company_id: companyId, warehouse_id: warehouseId },

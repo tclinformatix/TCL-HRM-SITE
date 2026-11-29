@@ -26,9 +26,11 @@ const EMPTY_FORM = {
 const AssetFuelLogModal = ({
   show,
   assetOptions = [],
+  assetDropdown = {},
   fuelTypeOptions = [],
   fuelUnitOptions = [],
   supplierOptions = [],
+  supplierDropdown = {},
   log = null, // if passed, we are editing
   defaultAssetId = '',
   onHide,
@@ -165,6 +167,7 @@ const AssetFuelLogModal = ({
                 <UniversalSearchableDropdown
                   label="Asset"
                   required
+                  {...assetDropdown}
                   options={assetOptions}
                   value={formData.asset}
                   onChange={(e) => handleChange('asset', e.target.value)}
@@ -258,6 +261,7 @@ const AssetFuelLogModal = ({
               <UniversalSearchableDropdown
                 label="Supplier"
                 required
+                {...supplierDropdown}
                 options={supplierOptions}
                 value={formData.supplier}
                 onChange={(e) => handleChange('supplier', e.target.value)}

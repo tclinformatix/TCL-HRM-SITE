@@ -20,6 +20,7 @@ const AssetMeterReadingModal = ({
   show,
   companyName = '',
   assetOptions = [],
+  assetDropdown = {},
   meterTypeOptions = [],
   reading = null, // if passed, we are editing
   defaultAssetId = '',
@@ -118,6 +119,7 @@ const AssetMeterReadingModal = ({
                 <UniversalSearchableDropdown
                   label="Asset"
                   required
+                  {...assetDropdown}
                   options={assetOptions}
                   value={formData.asset}
                   onChange={(e) => handleChange('asset', e.target.value)}

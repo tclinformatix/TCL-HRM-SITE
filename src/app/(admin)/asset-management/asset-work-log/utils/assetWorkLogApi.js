@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -27,13 +28,8 @@ const handleApiError = async (response) => {
 }
 
 export const assetWorkLogApi = {
-  getUtils: async (companyId, assetId) => {
-    const params = new URLSearchParams()
-    if (companyId) params.set('company_id', companyId)
-    if (assetId) params.set('asset_id', assetId)
-    const query = params.toString()
-
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/asset-work-log/utils/${query ? `?${query}` : ''}`, {
+  getUtils: async (params = {}) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/asset-work-log/utils/${utilsQueryString(utilsQuery(params))}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)

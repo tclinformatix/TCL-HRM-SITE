@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Col, Dropdown, Form, Modal, Row, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -234,9 +235,7 @@ const AssetDetailsPage = () => {
   const [statusValue, setStatusValue] = useState('')
   const [statusOptionsFromUtils, setStatusOptionsFromUtils] = useState([])
   const [assetFieldChoices, setAssetFieldChoices] = useState({})
-  const [locationOptions, setLocationOptions] = useState([])
-  const [projectOptions, setProjectOptions] = useState([])
-  const [employeeOptions, setEmployeeOptions] = useState([])
+  const [editOptionsCompany, setEditOptionsCompany] = useState('')
   const [landAreaUnitOptions, setLandAreaUnitOptions] = useState({})
   const [statusUpdating, setStatusUpdating] = useState(false)
   const [updateForm, setUpdateForm] = useState({})
@@ -272,10 +271,6 @@ const AssetDetailsPage = () => {
   const [workLogDeleting, setWorkLogDeleting] = useState(false)
 
   // Dropdown options lists loaded from work log utils
-  const [workLogAssets, setWorkLogAssets] = useState([])
-  const [workLogProjects, setWorkLogProjects] = useState([])
-  const [workLogCostCenters, setWorkLogCostCenters] = useState([])
-  const [workLogOperators, setWorkLogOperators] = useState([])
 
   // Inline Nested Creation Modals Control
   const [showNestedMeterModal, setShowNestedMeterModal] = useState(false)
@@ -286,39 +281,38 @@ const AssetDetailsPage = () => {
   const [refreshOptionsTrigger, setRefreshOptionsTrigger] = useState(0)
 
   // Format dropdown options
-  const workLogAssetOptions = useMemo(
-    () => workLogAssets.map((item) => ({ value: String(item.id), label: `${item.name} (${item.asset_code})` })),
-    [workLogAssets],
-  )
+  // Work-log pickers: paginated + server-searchable (asset-work-log/utils keys)
+  const workLogEnabled = !!asset?.company && !!asset?.requires_work_log
+  const workLogParams = { company_id: asset?.company }
+  const workLogAssetField = useUtilsOptions(assetWorkLogApi.getUtils, 'assets', {
+    params: workLogParams,
+enabled: workLogEnabled,
+    labelKey: (item) => `${item.name} (${item.asset_code})`,
+  })
+  const workLogProjectField = useUtilsOptions(assetWorkLogApi.getUtils, 'projects', {
+    params: workLogParams,
+enabled: workLogEnabled,
+    valueKey: 'project_code',
+labelKey: 'project_name',
+searchParam: 'project_search',
+  })
+  const workLogCostCenterField = useUtilsOptions(assetWorkLogApi.getUtils, 'cost_centers', {
+    params: workLogParams,
+enabled: workLogEnabled,
+    labelKey: 'cost_center_name',
+searchParam: 'cost_center_search',
+  })
+  const workLogOperatorField = useUtilsOptions(assetWorkLogApi.getUtils, 'operators', {
+    params: workLogParams,
+enabled: workLogEnabled,
+    labelKey: (item) => item.operator_name || item.employee_full_name || `Operator ID: ${item.id}`,
+    searchParam: 'employee_search',
+  })
+  const workLogAssetOptions = workLogAssetField.options
+  const workLogProjectOptions = workLogProjectField.options
+  const workLogCostCenterOptions = workLogCostCenterField.options
+  const workLogOperatorOptions = workLogOperatorField.options
 
-  const workLogProjectOptions = useMemo(
-    () => workLogProjects.map((item) => ({ value: String(item.project_code), label: item.project_name })),
-    [workLogProjects],
-  )
-
-  const workLogCostCenterOptions = useMemo(
-    () => workLogCostCenters.map((item) => ({ value: String(item.id), label: item.cost_center_name })),
-    [workLogCostCenters],
-  )
-
-  const workLogOperatorOptions = useMemo(
-    () => workLogOperators.map((item) => ({ value: String(item.id), label: item.operator_name || `Operator ID: ${item.id}` })),
-    [workLogOperators],
-  )
-
-  // Options loader
-  const loadWorkLogOptions = useCallback(async (companyId) => {
-    if (!companyId) return
-    try {
-      const utils = await assetWorkLogApi.getUtils(companyId)
-      setWorkLogAssets(Array.isArray(utils?.assets) ? utils.assets : [])
-      setWorkLogProjects(Array.isArray(utils?.projects) ? utils.projects : [])
-      setWorkLogCostCenters(Array.isArray(utils?.cost_centers) ? utils.cost_centers : [])
-      setWorkLogOperators(Array.isArray(utils?.operators) ? utils.operators : [])
-    } catch (err) {
-      console.error('Failed to load work log options:', err)
-    }
-  }, [])
 
   // Fetch logic for work logs
   const fetchWorkLogs = useCallback(
@@ -361,12 +355,6 @@ const AssetDetailsPage = () => {
     return () => clearTimeout(delayDebounce)
   }, [asset, workLogsPage, workLogsPageSize, workLogsSearch, fetchWorkLogs])
 
-  // Load work log options when company is loaded
-  useEffect(() => {
-    if (asset?.company && asset?.requires_work_log) {
-      loadWorkLogOptions(asset.company)
-    }
-  }, [asset?.company, asset?.requires_work_log, loadWorkLogOptions])
 
   // Modal actions
   const handleOpenCreateModal = () => {
@@ -419,7 +407,7 @@ const AssetDetailsPage = () => {
     setNestedAssetId(selectedAssetVal)
     if (!asset) return
     try {
-      const utils = await assetMeterReadingApi.getUtils(asset.company)
+      const utils = await assetMeterReadingApi.getUtils({ static: 'true' })
       setNestedMeterUtils(utils)
       setShowWorkLogCreateModal(false)
       setShowNestedMeterModal(true)
@@ -432,7 +420,7 @@ const AssetDetailsPage = () => {
     setNestedAssetId(selectedAssetVal)
     if (!asset) return
     try {
-      const utils = await assetFuelLogApi.getUtils(asset.company)
+      const utils = await assetFuelLogApi.getUtils({ static: 'true' })
       setNestedFuelUtils(utils)
       setShowWorkLogCreateModal(false)
       setShowNestedFuelModal(true)
@@ -526,7 +514,7 @@ const AssetDetailsPage = () => {
   const loadMeterOptions = useCallback(async (companyId) => {
     if (!companyId) return
     try {
-      const utils = await assetMeterReadingApi.getUtils(companyId)
+      const utils = await assetMeterReadingApi.getUtils({ static: 'true' })
       setMeterUtils(utils)
     } catch (err) {
       console.error('Failed to load meter options:', err)
@@ -693,10 +681,16 @@ const AssetDetailsPage = () => {
     [asset],
   )
 
+  // Fuel-log suppliers: paginated + server-searchable (asset-fuel-log/utils `suppliers`)
+  const supplierField = useUtilsOptions(assetFuelLogApi.getUtils, 'suppliers', {
+    params: { company_id: asset?.company },
+    enabled: !!asset?.company && (!!asset?.requires_fuel_log || !!asset?.requires_work_log),
+    labelKey: 'supplier_name',
+  })
   const loadFuelOptions = useCallback(async (companyId) => {
     if (!companyId) return
     try {
-      const utils = await assetFuelLogApi.getUtils(companyId)
+      const utils = await assetFuelLogApi.getUtils({ static: 'true' })
       setFuelUtils(utils)
     } catch (err) {
       console.error('Failed to load fuel options:', err)
@@ -1006,28 +1000,22 @@ const AssetDetailsPage = () => {
       const companyId = details?.company
       const categoryId = details?.category
       if (companyId && categoryId) {
-        const utils = await assetApi.getUtils(companyId, categoryId)
+        const utils = await assetApi.getUtils({ static: 'true' })
         setStatusOptionsFromUtils(toStatusOptionsFromUtils(utils))
         setAssetFieldChoices(utils?.asset_field_choices && typeof utils.asset_field_choices === 'object' ? utils.asset_field_choices : {})
-        setLocationOptions(Array.isArray(utils?.locations) ? utils.locations : [])
-        setProjectOptions(Array.isArray(utils?.projects) ? utils.projects : [])
-        setEmployeeOptions(Array.isArray(utils?.employees) ? utils.employees : [])
+        setEditOptionsCompany(companyId)
         setLandAreaUnitOptions(utils && typeof utils?.land_area_units === 'object' && utils.land_area_units !== null ? utils.land_area_units : {})
       } else {
         setStatusOptionsFromUtils([])
         setAssetFieldChoices({})
-        setLocationOptions([])
-        setProjectOptions([])
-        setEmployeeOptions([])
+        setEditOptionsCompany('')
         setLandAreaUnitOptions({})
       }
       setStatusValue(String(details?.status || ''))
     } catch (err) {
       setError(err?.message || 'Failed to load asset details.')
       showToast(err.message || 'Failed to load asset details.', 'danger')
-      setLocationOptions([])
-      setProjectOptions([])
-      setEmployeeOptions([])
+      setEditOptionsCompany('')
       setLandAreaUnitOptions({})
     } finally {
       setPageLoading(false)
@@ -1037,21 +1025,44 @@ const AssetDetailsPage = () => {
 
   const landAreaUnitDropdownOptions = useOpt(landAreaUnitOptions)
 
-  const locationDropdownOptions = useOpt(locationOptions, 'id', (item) =>
-    String(item?.location_name || item?.reference_id || item?.id || ''),
-  )
-
-  const projectDropdownOptions = useOpt(projectOptions, 'code', (item) => {
-    const code = String(item?.code || '').trim()
-    const name = String(item?.name || '').trim()
-    return name && code ? `${name} (${code})` : name || code
+  // Edit-mode pickers: paginated + server-searchable (asset/utils keys)
+  const editFieldEnabled = !!editOptionsCompany
+  const locationField = useUtilsOptions(assetApi.getUtils, 'locations', {
+    params: { company_id: editOptionsCompany },
+enabled: editFieldEnabled,
+    labelKey: (item) => String(item?.location_name || item?.reference_id || item?.id || ''),
   })
-
-  const employeeDropdownOptions = useOpt(employeeOptions, 'employee_id', (item) => {
-    const employeeId = String(item?.employee_id || '').trim()
-    const fullName = String(item?.employee_full_name || '').trim()
-    return fullName && employeeId ? `${fullName} (${employeeId})` : fullName || employeeId
+  const projectField = useUtilsOptions(assetApi.getUtils, 'projects', {
+    params: { company_id: editOptionsCompany },
+enabled: editFieldEnabled,
+valueKey: 'code',
+    labelKey: (item) => {
+      const code = String(item?.code || '').trim()
+      const name = String(item?.name || '').trim()
+      return name && code ? `${name} (${code})` : name || code
+    },
+    searchParam: 'project_search',
   })
+  const employeeField = useUtilsOptions(assetApi.getUtils, 'employees', {
+    params: { company_id: editOptionsCompany },
+enabled: editFieldEnabled,
+valueKey: 'employee_id',
+    labelKey: (item) => {
+      const employeeId = String(item?.employee_id || '').trim()
+      const fullName = String(item?.employee_full_name || '').trim()
+      return fullName && employeeId ? `${fullName} (${employeeId})` : fullName || employeeId
+    },
+    searchParam: 'employee_search',
+  })
+  const locationDropdownOptions = locationField.options
+  const projectDropdownOptions = projectField.options
+  const employeeDropdownOptions = employeeField.options
+  // Paging props + the saved value's label for each paginated edit field.
+  const fieldPicker = {
+    current_location: { ...locationField.dropdownProps, initialLabel: asset?.current_location_name || null },
+    project: { ...projectField.dropdownProps, initialLabel: asset?.project_name || null },
+    custodian: { ...employeeField.dropdownProps, initialLabel: asset?.custodian_name || null },
+  }
 
   useEffect(() => {
     loadAsset()
@@ -1447,10 +1458,11 @@ const AssetDetailsPage = () => {
                       const value = updateForm[field.key] ?? ''
 
                       const dropdownOptions = getFieldDropdownOptions(field.key)
-                      if (dropdownOptions.length > 0) {
+                      if (dropdownOptions.length > 0 || fieldPicker[field.key]) {
                         return (
                           <DetailsFormField label={field.label} required={isRequired} key={field.key} md={6}>
                             <UniversalSearchableDropdown
+                              {...(fieldPicker[field.key] || {})}
                               options={dropdownOptions}
                               value={String(value)}
                               onChange={(e) => handleUpdateFormChange(field.key, e.target.value)}
@@ -1874,9 +1886,13 @@ const AssetDetailsPage = () => {
             show={showWorkLogCreateModal}
             company={asset.company}
             assetOptions={workLogAssetOptions}
+            assetDropdown={workLogAssetField.dropdownProps}
             projectOptions={workLogProjectOptions}
+            projectDropdown={workLogProjectField.dropdownProps}
             costCenterOptions={workLogCostCenterOptions}
+            costCenterDropdown={workLogCostCenterField.dropdownProps}
             operatorOptions={workLogOperatorOptions}
+            operatorDropdown={workLogOperatorField.dropdownProps}
             log={null}
             formData={workLogFormData}
             setFormData={setWorkLogFormData}
@@ -1897,6 +1913,7 @@ const AssetDetailsPage = () => {
             show={showNestedMeterModal}
             companyName={asset.company_name}
             assetOptions={workLogAssetOptions}
+            assetDropdown={workLogAssetField.dropdownProps}
             meterTypeOptions={nestedMeterUtils?.meter_type ? Object.entries(nestedMeterUtils.meter_type).map(([value, label]) => ({ value, label })) : []}
             reading={null}
             defaultAssetId={nestedAssetId}
@@ -1914,9 +1931,11 @@ const AssetDetailsPage = () => {
           <AssetFuelLogModal
             show={showNestedFuelModal}
             assetOptions={workLogAssetOptions}
+            assetDropdown={workLogAssetField.dropdownProps}
             fuelTypeOptions={nestedFuelUtils?.fuel_type ? Object.entries(nestedFuelUtils.fuel_type).map(([value, label]) => ({ value, label })) : []}
             fuelUnitOptions={nestedFuelUtils?.fuel_unit ? Object.entries(nestedFuelUtils.fuel_unit).map(([value, label]) => ({ value, label })) : []}
-            supplierOptions={nestedFuelUtils?.suppliers ? nestedFuelUtils.suppliers.map((item) => ({ value: String(item.id), label: item.supplier_name })) : []}
+            supplierOptions={supplierField.options}
+            supplierDropdown={supplierField.dropdownProps}
             log={null}
             defaultAssetId={nestedAssetId}
             onHide={() => {
@@ -2010,7 +2029,8 @@ const AssetDetailsPage = () => {
             assetOptions={fuelAssetOptions}
             fuelTypeOptions={fuelUtils?.fuel_type ? Object.entries(fuelUtils.fuel_type).map(([value, label]) => ({ value, label })) : []}
             fuelUnitOptions={fuelUtils?.fuel_unit ? Object.entries(fuelUtils.fuel_unit).map(([value, label]) => ({ value, label })) : []}
-            supplierOptions={fuelUtils?.suppliers ? fuelUtils.suppliers.map((item) => ({ value: String(item.id), label: item.supplier_name })) : []}
+            supplierOptions={supplierField.options}
+            supplierDropdown={supplierField.dropdownProps}
             log={null}
             defaultAssetId={String(asset.id)}
             onHide={() => {

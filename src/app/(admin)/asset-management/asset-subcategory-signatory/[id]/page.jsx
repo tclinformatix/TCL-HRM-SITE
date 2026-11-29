@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 'use client'
 
+import { useUtilsList } from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Card, CardBody, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -61,31 +62,22 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const [editMode, setEditMode] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
   const [editForm, setEditForm] = useState({ level_number: '', name: '', signatory_employee_ids: [] })
-  const [employeeOptions, setEmployeeOptions] = useState([])
-  const [loadingChoices, setLoadingChoices] = useState(false)
   const [excludedEmployeeIds, setExcludedEmployeeIds] = useState(new Set())
 
   const { columns: signatoryColumns } = useSignatoriesTableConfig()
 
+  // Approver choices: paginated + server-searchable (approval-level/utils `employees`)
+  const [choiceScope, setChoiceScope] = useState({ company_id: '', category_id: '' })
+  const employeeList = useUtilsList(assetSubCategorySignatoryApi.getUtils, 'employees', {
+    params: choiceScope,
+enabled: !!choiceScope.company_id && !!choiceScope.category_id,
+    searchParam: 'employee_search',
+debounceMs: 0,
+  })
+  const employeeOptions = employeeList.rows
+  const loadingChoices = employeeList.loading
   const loadEmployeeChoices = useCallback(async (companyId, categoryId) => {
-    if (!companyId || !categoryId) {
-      setEmployeeOptions([])
-      return []
-    }
-
-    setLoadingChoices(true)
-    try {
-      const utils = await assetSubCategorySignatoryApi.getUtils(companyId, categoryId)
-      const employees = Array.isArray(utils?.employees) ? utils.employees : []
-
-      setEmployeeOptions(employees)
-      return employees
-    } catch (err) {
-      setEmployeeOptions([])
-      throw err
-    } finally {
-      setLoadingChoices(false)
-    }
+    setChoiceScope({ company_id: companyId || '', category_id: categoryId || '' })
   }, [])
 
   const gatherExcludedEmployeeIds = useCallback(async (companyId, categoryId, subCategoryId, currentRecordId) => {
@@ -154,7 +146,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
           await gatherExcludedEmployeeIds(companyId, categoryId, subCategoryId, recordId)
         }
       } else {
-        setEmployeeOptions([])
+        setChoiceScope({ company_id: '', category_id: '' })
         setExcludedEmployeeIds(new Set())
       }
     } catch (err) {
@@ -368,6 +360,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                           </div>
                         ) : (
                           <SearchableCheckboxList
+                            {...employeeList.listProps}
                             label="Signatory Employees"
                             required
                             items={formattedEmployees}

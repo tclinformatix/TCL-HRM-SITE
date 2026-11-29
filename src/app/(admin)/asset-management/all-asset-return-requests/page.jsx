@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -31,28 +32,15 @@ const AllAssetReturnRequestsPage = () => {
   const searchParams = useMemo(() => new URLSearchParams(typeof window !== 'undefined' ? window.location.search : ''), [])
   const catIdFromUrl = searchParams.get('category_id') || ''
 
-  const fetchUtils = useCallback(async (companyId) => {
-    const response = await assetReturnRequestApi.getUtils({
-      company_id: companyId,
-      category_id: catIdFromUrl || null
-    })
-    return response
-  }, [catIdFromUrl])
 
   const {
     initLoading,
     companies = [],
-    categories = [],
-    sub_categories = [],
-    assignments = [],
     status: rawStatuses = {},
   } = useModuleUtils(
-    fetchUtils,
+    assetReturnRequestApi.getUtils,
     {
       companies: [],
-      categories: { default: [], deps: [company] },
-      sub_categories: { default: [], deps: [company, catIdFromUrl] },
-      assignments: { default: [], deps: [company, catIdFromUrl] },
       status: {},
     },
     {
@@ -60,6 +48,7 @@ const AllAssetReturnRequestsPage = () => {
       setCompanyId: setCompany,
       urlKey: 'company',
       errorMessage: 'Failed to load asset return request options',
+      useParamsObject: true,
     }
   )
 
@@ -68,14 +57,23 @@ const AllAssetReturnRequestsPage = () => {
   const statusFilterOptions = useMemo(() => {
     return Object.entries(rawStatuses || {}).map(([id, name]) => ({ value: id, label: name }))
   }, [rawStatuses])
-  const filterCategoryOptions = useOpt(categories, 'id', 'name')
-  const filterSubCategoryOptions = useOpt(sub_categories, 'id', 'name')
-  const filterAssignmentOptions = useMemo(() => {
-    return (assignments || []).map((item) => ({
-      value: String(item.pk),
-      label: `${item.asset_name} (${item.asset_code})`,
-    }))
-  }, [assignments])
+  // Paginated, server-searchable pickers (asset-return-request/utils keys)
+  const categoryField = useUtilsOptions(assetReturnRequestApi.getUtils, 'categories', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'name',
+  })
+  const subCategoryField = useUtilsOptions(assetReturnRequestApi.getUtils, 'sub_categories', {
+    params: { company_id: company, category_id: catIdFromUrl }, enabled: !!company && !!catIdFromUrl, labelKey: 'name',
+  })
+  const filterCategoryOptions = categoryField.options
+  const filterSubCategoryOptions = subCategoryField.options
+  // Assignments are the signed-in operator's own, filtered by category + sub-category.
+  const assignmentField = useUtilsOptions(assetReturnRequestApi.getUtils, 'assignments', {
+    params: { company_id: company, category_id: catIdFromUrl, sub_category_id: searchParams.get('sub_category_id') || '' },
+    enabled: !!company && !!catIdFromUrl && !!searchParams.get('sub_category_id'),
+    valueKey: 'pk',
+labelKey: (item) => `${item.asset_name} (${item.asset_code})`,
+  })
+  const filterAssignmentOptions = assignmentField.options
 
   // 3. Filters setup
   const {
@@ -182,8 +180,11 @@ const AllAssetReturnRequestsPage = () => {
               onCompanyChange={handleCompanyChange}
               statusOptions={statusFilterOptions}
               categoryOptions={filterCategoryOptions}
+              categoryDropdown={categoryField.dropdownProps}
               subCategoryOptions={filterSubCategoryOptions}
+              subCategoryDropdown={subCategoryField.dropdownProps}
               assignmentOptions={filterAssignmentOptions}
+              assignmentDropdown={assignmentField.dropdownProps}
               filters={activeFilters}
               onFilterChange={handleFilterChange}
               onResetFilter={handleClearFilters}

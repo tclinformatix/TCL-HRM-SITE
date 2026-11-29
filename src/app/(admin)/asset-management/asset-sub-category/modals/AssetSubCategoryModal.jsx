@@ -13,7 +13,7 @@ const EMPTY_FORM = {
   description: '',
 }
 
-const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCategoryId = '', onHide, onSave, submitting }) => {
+const AssetSubCategoryModal = ({ show, mode, item, categories = [], categoryDropdown = {}, initialCategoryId = '', onHide, onSave, submitting }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
   const [loading, setLoading] = useState(false)
 
@@ -113,6 +113,7 @@ const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCateg
               <UniversalSearchableDropdown
                 label="Asset Category"
                 required={isCreate}
+                {...categoryDropdown}
                 options={categoryOptions}
                 value={formData.category}
                 onChange={(e) => setFormData((f) => ({ ...f, category: e.target.value }))}

@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
@@ -35,24 +36,15 @@ const MyAssetRequestsPage = () => {
   const [company, setCompany] = useState('')
 
   // ── Utils Loader ──────────────────────────────────────────────────────────
-  const fetchUtils = useCallback(async (companyId) => {
-    const response = await assetRequestApi.getUtils(companyId || null)
-    return response
-  }, [])
-
   const {
     initLoading,
     companies = [],
-    categories = [],
-    projects = [],
     asset_status = {},
     request_type = {},
   } = useModuleUtils(
-    fetchUtils,
+    assetRequestApi.getUtils,
     {
       companies: [],
-      categories: { default: [], deps: [company] },
-      projects: { default: [], deps: [company] },
       asset_status: {},
       request_type: {},
     },
@@ -61,26 +53,13 @@ const MyAssetRequestsPage = () => {
       setCompanyId: setCompany,
       urlKey: 'company',
       errorMessage: 'Failed to load options',
+      useParamsObject: true,
     }
   )
 
   const statusFilterOptions = useOpt(asset_status)
 
   // ── Dynamic Sub Categories Dropdown Loader ────────────────────────────────
-  const [subCategories, setSubCategories] = useState([])
-
-  const loadSubCategories = useCallback(async (companyId, catId) => {
-    if (!companyId || !catId) {
-      setSubCategories([])
-      return
-    }
-    try {
-      const utils = await assetRequestApi.getUtils(companyId, catId)
-      setSubCategories(utils?.sub_categories || [])
-    } catch (err) {
-      setSubCategories([])
-    }
-  }, [])
 
   // ── URL Filters sync ──────────────────────────────────────────────────────
   const {
@@ -101,18 +80,29 @@ const MyAssetRequestsPage = () => {
     urlCompanyKey: 'company',
   })
 
-  useEffect(() => {
-    if (company && activeFilters.category_id) {
-      loadSubCategories(company, activeFilters.category_id)
-    } else {
-      setSubCategories([])
-    }
-  }, [company, activeFilters.category_id, loadSubCategories])
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const filterCategoryOptions = useOpt(categories, 'id', 'name')
-  const filterSubCategoryOptions = useOpt(subCategories, 'id', 'sub_category_name')
-  const filterProjectOptions = useOpt(projects, 'project_code', 'project_name')
+  const filterCategoryOptionsField = useUtilsOptions(assetRequestApi.getUtils, 'categories', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'id',
+    labelKey: 'name',
+  })
+  const filterCategoryOptions = filterCategoryOptionsField.options
+  const filterSubCategoryOptionsField = useUtilsOptions(assetRequestApi.getUtils, 'sub_categories', {
+    params: { company_id: company, category_id: activeFilters.category_id },
+    enabled: !!company && !!activeFilters.category_id,
+    labelKey: 'sub_category_name',
+  })
+  const filterSubCategoryOptions = filterSubCategoryOptionsField.options
+  const filterProjectOptionsField = useUtilsOptions(assetRequestApi.getUtils, 'projects', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'project_code',
+    labelKey: 'project_name',
+    searchParam: 'project_search',
+  })
+  const filterProjectOptions = filterProjectOptionsField.options
   const requestTypeOptions = useOpt(request_type)
 
   const handleCategoryFilterChange = useCallback(
@@ -211,8 +201,11 @@ const MyAssetRequestsPage = () => {
               onCompanyChange={handleCompanyChange}
               statusOptions={statusFilterOptions}
               categoryOptions={filterCategoryOptions}
+              categoryDropdown={filterCategoryOptionsField.dropdownProps}
               subCategoryOptions={filterSubCategoryOptions}
+              subCategoryDropdown={filterSubCategoryOptionsField.dropdownProps}
               projectOptions={filterProjectOptions}
+              projectDropdown={filterProjectOptionsField.dropdownProps}
               requestTypeOptions={requestTypeOptions}
               filters={{
                 status: activeFilters.status || '',
@@ -264,7 +257,9 @@ const MyAssetRequestsPage = () => {
           onSave={handleSave}
           company={company}
           categoryOptions={filterCategoryOptions}
+          categoryDropdown={filterCategoryOptionsField.dropdownProps}
           projectOptions={filterProjectOptions}
+          projectDropdown={filterProjectOptionsField.dropdownProps}
           submitting={submitting}
         />
 

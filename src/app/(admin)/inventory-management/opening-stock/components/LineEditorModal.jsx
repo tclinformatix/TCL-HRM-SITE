@@ -30,12 +30,14 @@ const LineEditorModal = ({
 
   // Paginated, server-searchable pickers (opening-stock/utils keys)
   const itemField = useUtilsOptions(openingStockApi.getUtils, 'item', {
-    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    params: { company_id: companyId },
+enabled: !!show && !!companyId,
     labelKey: (item) => `${item.name || item.item_name || ''} (${item.sku || item.item_sku || ''})`,
     searchParam: 'item_search',
   })
   const uomField = useUtilsOptions(openingStockApi.getUtils, 'uom', {
-    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    params: { company_id: companyId },
+enabled: !!show && !!companyId,
     labelKey: (u) => {
       const sym = u.symbol || ''
       const nm = u.name || ''
@@ -45,11 +47,13 @@ const LineEditorModal = ({
     searchParam: 'uom_search',
   })
   const binField = useUtilsOptions(openingStockApi.getUtils, 'bins', {
-    params: { company_id: companyId, warehouse_id: warehouseId }, enabled: !!show && !!companyId && !!warehouseId,
+    params: { company_id: companyId, warehouse_id: warehouseId },
+enabled: !!show && !!companyId && !!warehouseId,
     labelKey: (b) => (b.code ? `${b.code} - ${b.name}` : b.name),
   })
   const batchField = useUtilsOptions(openingStockApi.getUtils, 'batch', {
-    params: { company_id: companyId, item_id: itemId }, enabled: !!show && !!companyId && !!itemId,
+    params: { company_id: companyId, item_id: itemId },
+enabled: !!show && !!companyId && !!itemId,
     labelKey: 'batch_number',
   })
   const items = itemField.options

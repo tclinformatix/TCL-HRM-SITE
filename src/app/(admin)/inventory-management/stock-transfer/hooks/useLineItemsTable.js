@@ -16,9 +16,13 @@ export const useLineItemsTable = ({
   editingAtpLimit,
   editingHasAtpData,
   uomOptions,
+  uomDropdown = {},
   sourceBinOptions,
+  sourceBinDropdown = {},
   destinationBinOptions,
+  destinationBinDropdown = {},
   editingBatchOptions,
+  batchDropdown = {},
   submittingId,
   deletingId,
   canAuditView = false,
@@ -109,6 +113,7 @@ export const useLineItemsTable = ({
               <div style={{ minWidth: '100px' }}>
                 <UniversalSearchableDropdown
                   size="sm"
+                  {...uomDropdown}
                   options={uomOptions}
                   value={editingData.entered_uom_id}
                   onChange={(e) => setEditingData((prev) => ({ ...prev, entered_uom_id: e.target.value }))}
@@ -137,6 +142,7 @@ export const useLineItemsTable = ({
               <div style={{ minWidth: '140px' }}>
                 <UniversalSearchableDropdown
                   size="sm"
+                  {...sourceBinDropdown}
                   options={sourceBinOptions}
                   value={editingData.source_bin_id}
                   onChange={(e) => setEditingData((prev) => ({ ...prev, source_bin_id: e.target.value }))}
@@ -166,6 +172,7 @@ export const useLineItemsTable = ({
               <div style={{ minWidth: '140px' }}>
                 <UniversalSearchableDropdown
                   size="sm"
+                  {...destinationBinDropdown}
                   options={destinationBinOptions}
                   value={editingData.destination_bin_id}
                   onChange={(e) => setEditingData((prev) => ({ ...prev, destination_bin_id: e.target.value }))}
@@ -195,6 +202,7 @@ export const useLineItemsTable = ({
               <div style={{ minWidth: '110px' }}>
                 <UniversalSearchableDropdown
                   size="sm"
+                  {...batchDropdown}
                   options={editingBatchOptions}
                   value={editingData.batch_id}
                   onChange={(e) => setEditingData((prev) => ({ ...prev, batch_id: e.target.value }))}
@@ -313,9 +321,13 @@ export const useLineItemsTable = ({
     editingData,
     editingHasAtpData,
     uomOptions,
+    uomDropdown,
     sourceBinOptions,
+    sourceBinDropdown,
     destinationBinOptions,
+    destinationBinDropdown,
     editingBatchOptions,
+    batchDropdown,
     setEditingData,
   ])
 

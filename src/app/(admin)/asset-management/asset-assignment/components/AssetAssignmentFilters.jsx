@@ -17,15 +17,19 @@ function AssetAssignmentFilters({
   status = '',
   onStatusChange,
   assetOptions = [],
+  assetDropdown = {},
   asset = '',
   onAssetChange,
   operatorOptions = [],
+  operatorDropdown = {},
   operator = '',
   onOperatorChange,
   locationOptions = [],
+  locationDropdown = {},
   location = '',
   onLocationChange,
   projectOptions = [],
+  projectDropdown = {},
   project = '',
   onProjectChange,
   assignedFrom = '',
@@ -101,6 +105,7 @@ function AssetAssignmentFilters({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Asset"
+            {...assetDropdown}
             options={assetOptions}
             value={asset}
             onChange={(e) => onAssetChange(e.target.value)}
@@ -116,6 +121,7 @@ function AssetAssignmentFilters({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Operator"
+            {...operatorDropdown}
             options={operatorOptions}
             value={operator}
             onChange={(e) => onOperatorChange(e.target.value)}
@@ -131,6 +137,7 @@ function AssetAssignmentFilters({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Location"
+            {...locationDropdown}
             options={locationOptions}
             value={location}
             onChange={(e) => onLocationChange(e.target.value)}
@@ -146,6 +153,7 @@ function AssetAssignmentFilters({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Project"
+            {...projectDropdown}
             options={projectOptions}
             value={project}
             onChange={(e) => onProjectChange(e.target.value)}

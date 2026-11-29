@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Form, Row, Col } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -23,6 +24,27 @@ const AssetWorkLogDetailsPage = () => {
   const searchParams = useSearchParams()
   const logId = params?.id
   const companyQueryId = searchParams.get('company') || ''
+  // Paginated, server-searchable pickers (asset-work-log/utils keys)
+  const pickerParams = { company_id: companyQueryId }
+  const projectField = useUtilsOptions(assetWorkLogApi.getUtils, 'projects', {
+    params: pickerParams,
+enabled: !!companyQueryId,
+    valueKey: 'project_code',
+labelKey: 'project_name',
+searchParam: 'project_search',
+  })
+  const costCenterField = useUtilsOptions(assetWorkLogApi.getUtils, 'cost_centers', {
+    params: pickerParams,
+enabled: !!companyQueryId,
+    labelKey: 'cost_center_name',
+searchParam: 'cost_center_search',
+  })
+  const operatorField = useUtilsOptions(assetWorkLogApi.getUtils, 'operators', {
+    params: pickerParams,
+enabled: !!companyQueryId,
+    labelKey: (item) => item.operator_name || item.employee_full_name || `Operator ID: ${item.id}`,
+    searchParam: 'employee_search',
+  })
 
   const { loading: permissionsLoading, can } = useModulePermissions('asset-work-log')
 
@@ -34,9 +56,6 @@ const AssetWorkLogDetailsPage = () => {
   const [updating, setUpdating] = useState(false)
 
   // Dropdown options loaded dynamically from utils for edit mode
-  const [projects, setProjects] = useState([])
-  const [costCenters, setCostCenters] = useState([])
-  const [operators, setOperators] = useState([])
 
   // Form State
   const [formData, setFormData] = useState({
@@ -96,12 +115,6 @@ const AssetWorkLogDetailsPage = () => {
       }
 
       // Fetch dynamic lookup drop-downs from utils
-      if (companyQueryId) {
-        const utils = await assetWorkLogApi.getUtils(companyQueryId)
-        setProjects(utils.projects || [])
-        setCostCenters(utils.cost_centers || [])
-        setOperators(utils.operators || [])
-      }
     } catch (err) {
       showToast(err.message || 'Failed to load details.', 'danger')
     } finally {
@@ -205,20 +218,9 @@ const AssetWorkLogDetailsPage = () => {
     router.push(`/asset-management/asset-work-log?company=${companyQueryId}`)
   }, [companyQueryId, router])
 
-  const projectDropdownOptions = useMemo(
-    () => projects.map((item) => ({ value: String(item.project_code), label: item.project_name })),
-    [projects],
-  )
-
-  const costCenterDropdownOptions = useMemo(
-    () => costCenters.map((item) => ({ value: String(item.id), label: item.cost_center_name })),
-    [costCenters],
-  )
-
-  const operatorDropdownOptions = useMemo(
-    () => operators.map((item) => ({ value: String(item.id), label: item.operator_name || `Operator ID: ${item.id}` })),
-    [operators],
-  )
+  const projectDropdownOptions = projectField.options
+  const costCenterDropdownOptions = costCenterField.options
+  const operatorDropdownOptions = operatorField.options
 
   if (permissionsLoading || pageLoading) {
     return (
@@ -321,7 +323,9 @@ const AssetWorkLogDetailsPage = () => {
               />
               <DetailsFormField label="Project" xl={3} lg={4} md={6} sm={12}>
                 <UniversalSearchableDropdown
+                  {...projectField.dropdownProps}
                   options={projectDropdownOptions}
+                  initialLabel={(log?.project_name) || null}
                   value={formData.project}
                   onChange={(e) => handleChange('project', e.target.value)}
                   placeholder="Select project..."
@@ -331,7 +335,9 @@ const AssetWorkLogDetailsPage = () => {
               </DetailsFormField>
               <DetailsFormField label="Cost Center" xl={3} lg={4} md={6} sm={12}>
                 <UniversalSearchableDropdown
+                  {...costCenterField.dropdownProps}
                   options={costCenterDropdownOptions}
+                  initialLabel={(log?.cost_center_name) || null}
                   value={formData.cost_center}
                   onChange={(e) => handleChange('cost_center', e.target.value)}
                   placeholder="Select cost center..."
@@ -341,6 +347,7 @@ const AssetWorkLogDetailsPage = () => {
               </DetailsFormField>
               <DetailsFormField label="Operator" xl={3} lg={4} md={6} sm={12}>
                 <UniversalSearchableDropdown
+                  {...operatorField.dropdownProps}
                   options={operatorDropdownOptions}
                   value={formData.operator}
                   onChange={(e) => handleChange('operator', e.target.value)}

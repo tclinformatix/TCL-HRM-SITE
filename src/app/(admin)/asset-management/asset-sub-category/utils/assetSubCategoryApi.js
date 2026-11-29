@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -27,11 +28,10 @@ const handleApiError = async (response) => {
 }
 
 export const assetSubCategoryApi = {
-  getUtils: async (companyId) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/asset-management/utils/sub-category/utils/${companyId ? `?company_id=${companyId}` : ''}`,
-      { headers: getHeaders() },
-    )
+  getUtils: async (params = {}) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/sub-category/utils/${utilsQueryString(utilsQuery(params))}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 

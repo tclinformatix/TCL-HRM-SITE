@@ -45,19 +45,25 @@ export const CreateFreeFormModal = ({ show, onHide, companyId }) => {
   // cost centers and requisitions are scoped to the chosen project.
   const projectParams = { company_id: companyId, project_code: formProject }
   const projectField = useUtilsOptions(materialIssueApi.getUtils, 'projects', {
-    params: { company_id: companyId }, enabled: !!show && !!companyId,
-    valueKey: 'project_code', labelKey: 'project_name', searchParam: 'project_search',
+    params: { company_id: companyId },
+enabled: !!show && !!companyId,
+    valueKey: 'project_code',
+labelKey: 'project_name',
+searchParam: 'project_search',
   })
   const warehouseField = useUtilsOptions(materialIssueApi.getUtils, 'warehouses', {
-    params: projectParams, enabled: !!show && !!companyId && !!formProject,
+    params: projectParams,
+enabled: !!show && !!companyId && !!formProject,
     labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
   })
   const requisitionField = useUtilsOptions(materialIssueApi.getUtils, 'requisitions', {
     params: projectParams, enabled: !!show && !!companyId && !!formProject, labelKey: 'requisition_no',
   })
   const costCenterField = useUtilsOptions(materialIssueApi.getUtils, 'cost_centers', {
-    params: projectParams, enabled: !!show && !!companyId && !!formProject,
-    labelKey: 'cost_center_name', searchParam: 'cost_center_search',
+    params: projectParams,
+enabled: !!show && !!companyId && !!formProject,
+    labelKey: 'cost_center_name',
+searchParam: 'cost_center_search',
   })
   const projectOptions = projectField.options
   const warehouseOptions = warehouseField.options
@@ -269,12 +275,16 @@ export const CreateFromRequisitionModal = ({ show, onHide, companyId }) => {
 
 
   const projectField = useUtilsOptions(materialIssueApi.getUtils, 'projects', {
-    params: { company_id: companyId }, enabled: !!show && !!companyId,
-    valueKey: 'project_code', labelKey: 'project_name', searchParam: 'project_search',
+    params: { company_id: companyId },
+enabled: !!show && !!companyId,
+    valueKey: 'project_code',
+labelKey: 'project_name',
+searchParam: 'project_search',
   })
   const requisitionField = useUtilsOptions(materialIssueApi.getUtils, 'requisitions', {
     params: { company_id: companyId, project_code: formProject },
-    enabled: !!show && !!companyId && !!formProject, labelKey: 'requisition_no',
+    enabled: !!show && !!companyId && !!formProject,
+labelKey: 'requisition_no',
   })
   const projectOptions = projectField.options
   const requisitionOptions = requisitionField.options

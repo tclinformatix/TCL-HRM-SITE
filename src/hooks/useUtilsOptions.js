@@ -140,3 +140,89 @@ export default function useUtilsOptions(fetchUtils, key, opts = {}) {
     dropdownProps,
   }
 }
+
+/**
+ * An accumulating, server-searchable list over one MetadataBuilder `utils` key — for
+ * list pickers (e.g. SearchableCheckboxList) that show rows and a "load more" button
+ * rather than a dropdown. Spread `listProps` on SearchableCheckboxList.
+ */
+export function useUtilsList(fetchUtils, key, opts = {}) {
+  const {
+    params = {},
+    enabled = true,
+    flag = key,
+    searchParam = `${key}_search`,
+    pageParam = `${key}_page`,
+    debounceMs = 300,
+  } = opts
+  const paramsKey = JSON.stringify(params)
+  const fetchRef = useRef(fetchUtils)
+  fetchRef.current = fetchUtils
+
+  const [rows, setRows] = useState([])
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(false)
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+  const reload = useCallback(() => setReloadKey((k) => k + 1), [])
+
+  const request = useCallback(
+    async (term, pageNo) => {
+      const res = await fetchRef.current({
+        [flag]: 'true',
+        ...JSON.parse(paramsKey),
+        ...(term ? { [searchParam]: term } : {}),
+        [pageParam]: pageNo,
+      })
+      return { results: pageResults(res?.[key]), next: res?.[key]?.next || null }
+    },
+    [flag, key, pageParam, paramsKey, searchParam],
+  )
+
+  useEffect(() => {
+    let active = true
+    if (!enabled) {
+      setRows([])
+      setHasMore(false)
+      return undefined
+    }
+    setLoading(true)
+    const timer = setTimeout(() => {
+      request(search, 1)
+        .then((res) => {
+          if (!active) return
+          setRows(res.results)
+          setPage(1)
+          setHasMore(Boolean(res.next))
+        })
+        .catch(() => active && setRows([]))
+        .finally(() => active && setLoading(false))
+    }, search ? debounceMs : 0)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [enabled, request, search, debounceMs, reloadKey])
+
+  const loadMore = useCallback(async () => {
+    if (!hasMore || loadingMore) return
+    setLoadingMore(true)
+    try {
+      const res = await request(search, page + 1)
+      setRows((prev) => [...prev, ...res.results])
+      setPage(page + 1)
+      setHasMore(Boolean(res.next))
+    } finally {
+      setLoadingMore(false)
+    }
+  }, [hasMore, loadingMore, request, search, page])
+
+  const listProps = useMemo(
+    () => ({ hasMore, onLoadMore: loadMore, loadMoreLoading: loadingMore, onSearchChange: setSearch }),
+    [hasMore, loadMore, loadingMore],
+  )
+
+  return { rows, hasMore, loading, loadingMore, loadMore, search, setSearch, reload, listProps }
+}

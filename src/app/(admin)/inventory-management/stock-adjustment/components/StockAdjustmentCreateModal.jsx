@@ -55,12 +55,15 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
 
   // Paginated, server-searchable pickers (stock-adjustment/utils keys)
   const warehouseField = useUtilsOptions(stockAdjustmentApi.getUtils, 'warehouses', {
-    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    params: { company_id: companyId },
+enabled: !!show && !!companyId,
     labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
   })
   const costCenterField = useUtilsOptions(stockAdjustmentApi.getUtils, 'cost_centers', {
-    params: { company_id: companyId }, enabled: !!show && !!companyId,
-    labelKey: 'cost_center_name', searchParam: 'cost_center_search',
+    params: { company_id: companyId },
+enabled: !!show && !!companyId,
+    labelKey: 'cost_center_name',
+searchParam: 'cost_center_search',
   })
   const warehouseOptions = warehouseField.options
   const costCenterOptions = costCenterField.options

@@ -15,6 +15,7 @@ const AssetSubCategorySignatoryFilters = ({
   category = '',
   onCategoryChange,
   subCategoryOptions = [],
+  subCategoryDropdown = {},
   subCategory = '',
   onSubCategoryChange,
   canCreate = false,
@@ -81,6 +82,7 @@ const AssetSubCategorySignatoryFilters = ({
             className="h-100 w-100 d-flex flex-column"
             label="Sub Category"
             required
+            {...subCategoryDropdown}
             options={subCategoryOptions}
             value={subCategory}
             onChange={(e) => onSubCategoryChange(e.target.value)}

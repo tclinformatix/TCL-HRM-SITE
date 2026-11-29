@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
@@ -38,38 +39,39 @@ const AssetSubCategoryPage = () => {
   const [company, setCompany] = useState('')
 
   // ── Utils Loader ──────────────────────────────────────────────────────────
-  const fetchUtils = useCallback(async (companyId) => {
-    const response = await assetSubCategoryApi.getUtils(companyId)
-    return response
-  }, [])
-
   const {
     initLoading,
     companies = [],
-    categories = [],
   } = useModuleUtils(
-    fetchUtils,
+    assetSubCategoryApi.getUtils,
     {
       companies: [],
-      categories: { default: [], deps: [company] },
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company',
       errorMessage: 'Failed to load sub-category options',
+      useParamsObject: true,
     }
   )
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const categoryOptions = useOpt(categories, 'id', 'name')
+  const categoryOptionsField = useUtilsOptions(assetSubCategoryApi.getUtils, 'categories', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'id',
+    labelKey: 'name',
+  })
+  const categoryOptions = categoryOptionsField.options
+  // Fallback names for the table (rows carry category_name themselves).
   const categoryMap = useMemo(() => {
     const map = {}
-    categories.forEach((c) => {
+    categoryOptions.forEach((c) => {
       map[c.id] = c.name
     })
     return map
-  }, [categories])
+  }, [categoryOptions])
 
   // ── URL Filters sync ──────────────────────────────────────────────────────
   const {
@@ -224,6 +226,7 @@ const AssetSubCategoryPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               categoryOptions={categoryOptions}
+              categoryDropdown={categoryOptionsField.dropdownProps}
               category={activeFilters.category_id || ''}
               onCategoryChange={(val) => handleFilterChange('category_id', val)}
               canCreate={can.create}
@@ -270,7 +273,8 @@ const AssetSubCategoryPage = () => {
           show={showCreateModal}
           mode={modalMode}
           item={selectedSubCategory}
-          categories={categories}
+          categories={categoryOptions}
+          categoryDropdown={categoryOptionsField.dropdownProps}
           initialCategoryId={createPrefillCategoryId}
           onHide={() => {
             setShowCreateModal(false)

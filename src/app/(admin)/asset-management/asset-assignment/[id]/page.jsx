@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useState } from 'react'
 import { Badge, Col, Form, Row } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -70,48 +71,44 @@ const AssetAssignmentDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [detail, setDetail] = useState(null)
 
-  const [assets, setAssets] = useState([])
-  const [locations, setLocations] = useState([])
-  const [projects, setProjects] = useState([])
-  const [employees, setEmployees] = useState([])
+  const [optionsCompany, setOptionsCompany] = useState('')
 
   const [isEditing, setIsEditing] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
   const [editForm, setEditForm] = useState(buildEditForm(null))
-  const assetOptions = useOpt(
-    detail?.asset_information ? [detail.asset_information, ...assets] : assets,
-    'asset_pk',
-    (item) => `${item.asset_name} (${item.asset_code})`,
-  )
-  const locationOptions = useOpt(locations, 'id', 'location_name')
-  const projectOptions = useOpt(projects, 'project_code', 'project_name')
-  const operatorOptions = useOpt(
-    detail?.operator_information ? [detail.operator_information, ...employees] : employees,
-    'employee_id',
-    'employee_full_name',
-  )
+  // Paginated, server-searchable pickers (asset-assignment/utils keys)
+  const pickerParams = { company_id: optionsCompany }
+  const assetField = useUtilsOptions(assetAssignmentApi.getUtils, 'assets', {
+    params: pickerParams,
+enabled: !!optionsCompany,
+    valueKey: 'asset_pk',
+labelKey: (item) => `${item.asset_name} (${item.asset_code})`,
+  })
+  const locationField = useUtilsOptions(assetAssignmentApi.getUtils, 'locations', {
+    params: pickerParams, enabled: !!optionsCompany, labelKey: 'location_name',
+  })
+  const projectField = useUtilsOptions(assetAssignmentApi.getUtils, 'projects', {
+    params: pickerParams,
+enabled: !!optionsCompany,
+    valueKey: 'project_code',
+labelKey: 'project_name',
+searchParam: 'project_search',
+  })
+  const operatorField = useUtilsOptions(assetAssignmentApi.getUtils, 'employees', {
+    params: pickerParams,
+enabled: !!optionsCompany,
+    valueKey: 'employee_id',
+labelKey: 'employee_full_name',
+searchParam: 'employee_search',
+  })
+  const assetOptions = assetField.options
+  const locationOptions = locationField.options
+  const projectOptions = projectField.options
+  const operatorOptions = operatorField.options
 
   const loadUtils = useCallback(async (nextCompanyId) => {
-    if (!nextCompanyId) {
-      setAssets([])
-      setLocations([])
-      setProjects([])
-      setEmployees([])
-      return
-    }
-
-    try {
-      const utils = await assetAssignmentApi.getUtils(nextCompanyId)
-      setAssets(Array.isArray(utils?.assets) ? utils.assets : [])
-      setLocations(Array.isArray(utils?.locations) ? utils.locations : [])
-      setProjects(Array.isArray(utils?.projects) ? utils.projects : [])
-      setEmployees(Array.isArray(utils?.employees) ? utils.employees : [])
-    } catch {
-      setAssets([])
-      setLocations([])
-      setProjects([])
-      setEmployees([])
-    }
+    // The pickers below page through asset-assignment/utils for this company.
+    setOptionsCompany(nextCompanyId || '')
   }, [])
 
   const loadDetail = useCallback(async () => {
@@ -240,7 +237,9 @@ const AssetAssignmentDetailsPage = () => {
                     <Row className="g-3">
                       <DetailsFormField label="Asset" required xl={3} lg={4} md={6} sm={12}>
                         <UniversalSearchableDropdown
+                          {...assetField.dropdownProps}
                           options={assetOptions}
+                          initialLabel={(detail?.asset_information?.asset_name || detail?.asset_name) || null}
                           value={editForm.asset}
                           onChange={(e) => setEditForm((prev) => ({ ...prev, asset: e.target.value }))}
                           placeholder="Select asset..."
@@ -251,7 +250,9 @@ const AssetAssignmentDetailsPage = () => {
 
                       <DetailsFormField label="Operator" required xl={3} lg={4} md={6} sm={12}>
                         <UniversalSearchableDropdown
+                          {...operatorField.dropdownProps}
                           options={operatorOptions}
+                          initialLabel={(detail?.operator_information?.employee_full_name) || null}
                           value={editForm.operator}
                           onChange={(e) => setEditForm((prev) => ({ ...prev, operator: e.target.value }))}
                           placeholder="Select operator..."
@@ -280,7 +281,9 @@ const AssetAssignmentDetailsPage = () => {
 
                       <DetailsFormField label="Location" xl={3} lg={4} md={6} sm={12}>
                         <UniversalSearchableDropdown
+                          {...locationField.dropdownProps}
                           options={locationOptions}
+                          initialLabel={(detail?.location_information?.location_name) || null}
                           value={editForm.location}
                           onChange={(e) => setEditForm((prev) => ({ ...prev, location: e.target.value }))}
                           placeholder="Select location..."
@@ -291,7 +294,9 @@ const AssetAssignmentDetailsPage = () => {
 
                       <DetailsFormField label="Project" xl={3} lg={4} md={6} sm={12}>
                         <UniversalSearchableDropdown
+                          {...projectField.dropdownProps}
                           options={projectOptions}
+                          initialLabel={(detail?.project_information?.project_name) || null}
                           value={editForm.project}
                           onChange={(e) => setEditForm((prev) => ({ ...prev, project: e.target.value }))}
                           placeholder="Select project..."

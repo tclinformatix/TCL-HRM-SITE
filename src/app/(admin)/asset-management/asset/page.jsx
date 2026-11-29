@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
@@ -66,38 +67,52 @@ const AssetPage = () => {
   const [company, setCompany] = useState('')
   const categoryId = searchParams.get('category_id') || ''
 
-  const fetchUtils = useCallback(async (companyId) => {
-    const response = await assetApi.getUtils(companyId, categoryId || undefined)
-    return response
-  }, [categoryId])
-
+  // Static choices + companies on mount
   const {
     initLoading,
     companies = [],
-    asset_categories = [],
-    asset_sub_categories = [],
-    locations = [],
-    projects = [],
-    employees = [],
     asset_status = {},
   } = useModuleUtils(
-    fetchUtils,
+    assetApi.getUtils,
     {
       companies: [],
       asset_status: {},
-      asset_categories: { default: [], deps: [company] },
-      asset_sub_categories: { default: [], deps: [company, categoryId] },
-      locations: { default: [], deps: [company] },
-      projects: { default: [], deps: [company] },
-      employees: { default: [], deps: [company] },
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company',
       errorMessage: 'Failed to load asset options',
+      useParamsObject: true,
     }
   )
+
+  // Paginated, server-searchable pickers (asset/utils keys)
+  const categoryField = useUtilsOptions(assetApi.getUtils, 'asset_categories', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'name',
+  })
+  const subCategoryField = useUtilsOptions(assetApi.getUtils, 'asset_sub_categories', {
+    params: { company_id: company, category_id: categoryId }, enabled: !!company && !!categoryId, labelKey: 'name',
+  })
+  const locationField = useUtilsOptions(assetApi.getUtils, 'locations', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'location_name',
+  })
+  const projectField = useUtilsOptions(assetApi.getUtils, 'projects', {
+    params: { company_id: company },
+enabled: !!company,
+valueKey: 'code',
+    labelKey: (item) => `${item.name} (${item.code})`,
+searchParam: 'project_search',
+  })
+  const employeeField = useUtilsOptions(assetApi.getUtils, 'employees', {
+    params: { company_id: company },
+enabled: !!company,
+valueKey: 'employee_id',
+    labelKey: (item) => `${item.employee_full_name} (${item.employee_id})`,
+searchParam: 'employee_search',
+  })
+  const asset_categories = categoryField.options
+  const asset_sub_categories = subCategoryField.options
 
   const companyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.company_name ?? '', [companies, company])
 
@@ -107,29 +122,11 @@ const AssetPage = () => {
     () => toStatusOptionsFromUtils({ asset_status }),
     [asset_status],
   )
-  const filterCategoryOptions = useMemo(() => asset_categories.map((item) => ({ value: String(item.id), label: item.name })), [asset_categories])
-
-  const filterSubCategoryOptions = useMemo(() => {
-    if (!categoryId) {
-      return asset_sub_categories.map((item) => ({ value: String(item.id), label: item.name }))
-    }
-
-    return asset_sub_categories
-      .filter((item) => String(item.category_id ?? item.category) === String(categoryId))
-      .map((item) => ({ value: String(item.id), label: item.name }))
-  }, [asset_sub_categories, categoryId])
-
-  const locationFilterOptions = useMemo(() => {
-    return locations.map((item) => ({ value: String(item.id), label: item.location_name }))
-  }, [locations])
-  
-  const projectFilterOptions = useMemo(() => {
-    return projects.map((item) => ({ value: String(item.code), label: `${item.name} (${item.code})` }))
-  }, [projects])
-
-  const employeeFilterOptions = useMemo(() => {
-    return employees.map((item) => ({ value: String(item.employee_id), label: `${item.employee_full_name} (${item.employee_id})` }))
-  }, [employees])
+  const filterCategoryOptions = categoryField.options
+  const filterSubCategoryOptions = subCategoryField.options
+  const locationFilterOptions = locationField.options
+  const projectFilterOptions = projectField.options
+  const employeeFilterOptions = employeeField.options
 
   // 3. Filters setup
   const {
@@ -276,10 +273,15 @@ const AssetPage = () => {
               onCompanyChange={handleCompanyChange}
               statusOptions={statusFilterOptions}
               categoryOptions={filterCategoryOptions}
+              categoryDropdown={categoryField.dropdownProps}
               subCategoryOptions={filterSubCategoryOptions}
+              subCategoryDropdown={subCategoryField.dropdownProps}
               locationOptions={locationFilterOptions}
+              locationDropdown={locationField.dropdownProps}
               projectOptions={projectFilterOptions}
+              projectDropdown={projectField.dropdownProps}
               custodianOptions={employeeFilterOptions}
+              custodianDropdown={employeeField.dropdownProps}
               filters={activeFilters}
               onFilterChange={handleFilterChange}
               onResetFilter={handleClearFilters}
@@ -329,6 +331,7 @@ const AssetPage = () => {
           company={company}
           companyName={companyName}
           categoryOptions={asset_categories}
+          categoryDropdown={categoryField.dropdownProps}
           subCategoryOptions={asset_sub_categories}
           initialCategoryId={createModalCategoryId}
           initialSubCategoryId={createModalSubCategoryId}

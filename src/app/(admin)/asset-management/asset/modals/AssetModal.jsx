@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useEffect, useMemo, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -165,6 +166,7 @@ const AssetModal = ({
   company,
   companyName = '',
   categoryOptions = [],
+  categoryDropdown = {},
   subCategoryOptions = [],
   initialCategoryId = '',
   initialCategoryName = '',
@@ -179,10 +181,6 @@ const AssetModal = ({
   const [dynamicValues, setDynamicValues] = useState({})
   const [requirementsLoading, setRequirementsLoading] = useState(false)
   const [assetUtilsLoading, setAssetUtilsLoading] = useState(false)
-  const [assetUtilsSubCategories, setAssetUtilsSubCategories] = useState([])
-  const [locationOptions, setLocationOptions] = useState([])
-  const [projectOptions, setProjectOptions] = useState([])
-  const [employeeOptions, setEmployeeOptions] = useState([])
   const [landAreaUnitOptions, setLandAreaUnitOptions] = useState({})
   const [categoryDefaultsLoading, setCategoryDefaultsLoading] = useState(false)
 
@@ -197,59 +195,57 @@ const AssetModal = ({
     setDynamicValues({})
     setRequirementsLoading(false)
     setAssetUtilsLoading(false)
-    setAssetUtilsSubCategories([])
-    setLocationOptions([])
-    setProjectOptions([])
-    setEmployeeOptions([])
     setLandAreaUnitOptions({})
     setCategoryDefaultsLoading(false)
   }, [show, company, initialCategoryId, initialSubCategoryId])
+
+  // Paginated, server-searchable pickers (asset/utils keys); they load once a category is picked.
+  const categoryPicked = !!show && !!company && !!formData.category
+  const subCategoryField = useUtilsOptions(assetApi.getUtils, 'asset_sub_categories', {
+    params: { company_id: company, category_id: formData.category },
+enabled: categoryPicked,
+    labelKey: 'name',
+  })
+  const locationField = useUtilsOptions(assetApi.getUtils, 'locations', {
+    params: { company_id: company },
+enabled: categoryPicked,
+    labelKey: (item) => String(item?.location_name || item?.reference_id || item?.id || ''),
+  })
+  const projectField = useUtilsOptions(assetApi.getUtils, 'projects', {
+    params: { company_id: company },
+enabled: categoryPicked,
+valueKey: 'code',
+    labelKey: (item) => {
+      const code = String(item?.code || '').trim()
+      const name = String(item?.name || '').trim()
+      return name && code ? `${name} (${code})` : name || code
+    },
+    searchParam: 'project_search',
+  })
+  const employeeField = useUtilsOptions(assetApi.getUtils, 'employees', {
+    params: { company_id: company },
+enabled: categoryPicked,
+valueKey: 'employee_id',
+    labelKey: (item) => {
+      const employeeId = String(item?.employee_id || '').trim()
+      const fullName = String(item?.employee_full_name || '').trim()
+      return fullName && employeeId ? `${fullName} (${employeeId})` : fullName || employeeId
+    },
+    searchParam: 'employee_search',
+  })
+  const assetUtilsSubCategories = subCategoryField.options
+
+  const locationDropdownOptions = locationField.options
+  const projectDropdownOptions = projectField.options
+  const employeeDropdownOptions = employeeField.options
 
   const landAreaUnitDropdownOptions = useMemo(
     () => Object.entries(landAreaUnitOptions || {}).map(([value, label]) => ({ value, label: String(label) })),
     [landAreaUnitOptions],
   )
 
-  const locationDropdownOptions = useMemo(
-    () =>
-      locationOptions
-        .map((item) => ({
-          value: String(item?.id || ''),
-          label: String(item?.location_name || item?.reference_id || item?.id || ''),
-        }))
-        .filter((item) => item.value),
-    [locationOptions],
-  )
 
-  const projectDropdownOptions = useMemo(
-    () =>
-      projectOptions
-        .map((item) => {
-          const code = String(item?.code || '').trim()
-          const name = String(item?.name || '').trim()
-          return {
-            value: code,
-            label: name && code ? `${name} (${code})` : name || code,
-          }
-        })
-        .filter((item) => item.value),
-    [projectOptions],
-  )
 
-  const employeeDropdownOptions = useMemo(
-    () =>
-      employeeOptions
-        .map((item) => {
-          const employeeId = String(item?.employee_id || '').trim()
-          const fullName = String(item?.employee_full_name || '').trim()
-          return {
-            value: employeeId,
-            label: fullName && employeeId ? `${fullName} (${employeeId})` : fullName || employeeId,
-          }
-        })
-        .filter((item) => item.value),
-    [employeeOptions],
-  )
 
   const finalCategoryOptions = useMemo(() => {
     const list = [...categoryOptions]
@@ -286,13 +282,16 @@ const AssetModal = ({
   }, [filteredSubCategoryOptions, initialSubCategoryId, initialSubCategoryName])
 
   const selectedSubCategoryDetails = useMemo(
-    () => finalSubCategoryOptions.find((item) => String(item.id) === String(formData.sub_category)),
-    [finalSubCategoryOptions, formData.sub_category],
+    () => finalSubCategoryOptions.find((item) => String(item.id) === String(formData.sub_category))
+      || subCategoryField.optionOf(formData.sub_category) || undefined,
+    [finalSubCategoryOptions, formData.sub_category], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   useEffect(() => {
     if (!formData.sub_category) return
+    const picked = subCategoryField.optionOf(formData.sub_category)
     const stillVisible = finalSubCategoryOptions.some((item) => String(item.id) === String(formData.sub_category))
+      || (picked && String(picked.category_id) === categoryValue)
     if (!stillVisible) {
       setFormData((prev) => ({ ...prev, sub_category: '' }))
       setDynamicRequirements([])
@@ -302,50 +301,33 @@ const AssetModal = ({
 
   useEffect(() => {
     if (!formData.category) {
-      setAssetUtilsLoading(false)
-      setAssetUtilsSubCategories([])
-      setLocationOptions([])
-      setProjectOptions([])
-      setEmployeeOptions([])
       setLandAreaUnitOptions({})
-      setCategoryDefaultsLoading(false)
       return
     }
-
     let active = true
-
     ;(async () => {
-      setAssetUtilsLoading(true)
-      setCategoryDefaultsLoading(true)
       try {
-        const utils = await assetApi.getUtils(company, formData.category)
-        if (!active) return
-
-        setAssetUtilsSubCategories(Array.isArray(utils?.asset_sub_categories) ? utils.asset_sub_categories : [])
-        setLocationOptions(Array.isArray(utils?.locations) ? utils.locations : [])
-        setProjectOptions(Array.isArray(utils?.projects) ? utils.projects : [])
-        setEmployeeOptions(Array.isArray(utils?.employees) ? utils.employees : [])
-        setLandAreaUnitOptions(utils && typeof utils.land_area_units === 'object' && utils.land_area_units !== null ? utils.land_area_units : {})
-      } catch (err) {
-        if (!active) return
-        setAssetUtilsSubCategories([])
-        setLocationOptions([])
-        setProjectOptions([])
-        setEmployeeOptions([])
-        setLandAreaUnitOptions({})
-        showToast(err.message || 'Failed to load asset options.', 'danger')
-      } finally {
+        const utils = await assetApi.getUtils({ static: 'true' })
         if (active) {
-          setAssetUtilsLoading(false)
-          setCategoryDefaultsLoading(false)
+          setLandAreaUnitOptions(utils && typeof utils.land_area_units === 'object' && utils.land_area_units !== null ? utils.land_area_units : {})
+        }
+      } catch (err) {
+        if (active) {
+          setLandAreaUnitOptions({})
+          showToast(err.message || 'Failed to load asset options.', 'danger')
         }
       }
     })()
-
     return () => {
       active = false
     }
   }, [formData.category, company])
+
+  // The pickers' first pages stand in for the old one-shot load.
+  useEffect(() => {
+    setAssetUtilsLoading(subCategoryField.loading)
+    setCategoryDefaultsLoading(subCategoryField.loading)
+  }, [subCategoryField.loading])
 
   useEffect(() => {
     if (!selectedSubCategoryDetails) {
@@ -548,6 +530,7 @@ const AssetModal = ({
               <UniversalSearchableDropdown
                 label="Category"
                 required
+                {...categoryDropdown}
                 options={finalCategoryOptions.map((item) => ({ value: String(item.id), label: item.name }))}
                 value={formData.category}
                 onChange={(e) => handleChange('category', e.target.value)}
@@ -561,6 +544,7 @@ const AssetModal = ({
               <UniversalSearchableDropdown
                 label="Sub Category"
                 required
+                {...subCategoryField.dropdownProps}
                 options={finalSubCategoryOptions.map((item) => ({ value: String(item.id), label: item.name }))}
                 value={formData.sub_category}
                 onChange={(e) => handleChange('sub_category', e.target.value)}
@@ -587,6 +571,7 @@ const AssetModal = ({
               <UniversalSearchableDropdown
                 label="Current Location"
                 required
+                {...locationField.dropdownProps}
                 options={locationDropdownOptions}
                 value={formData.current_location}
                 onChange={(e) => handleChange('current_location', e.target.value)}
@@ -599,6 +584,7 @@ const AssetModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 label="Project"
+                {...projectField.dropdownProps}
                 options={projectDropdownOptions}
                 value={formData.project}
                 onChange={(e) => handleChange('project', e.target.value)}
@@ -613,6 +599,7 @@ const AssetModal = ({
               <UniversalSearchableDropdown
                 label="Custodian"
                 required
+                {...employeeField.dropdownProps}
                 options={employeeDropdownOptions}
                 value={formData.custodian}
                 onChange={(e) => handleChange('custodian', e.target.value)}

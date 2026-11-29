@@ -16,6 +16,7 @@ const AssetSubCategoryFilters = ({
   onCreateSubCategory,
   onOpenHistory,
   categoryOptions = [],
+  categoryDropdown = {},
   category = '',
   onCategoryChange,
 }) => {
@@ -54,6 +55,7 @@ const AssetSubCategoryFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Category"
+            {...categoryDropdown}
             options={categoryOptions}
             value={category}
             onChange={(e) => onCategoryChange(e.target.value)}

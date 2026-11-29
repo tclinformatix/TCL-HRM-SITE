@@ -14,6 +14,7 @@ const AssetMeterReadingFilters = ({
   company = '',
   onCompanyChange,
   assetOptions = [],
+  assetDropdown = {},
   meterTypeOptions = [],
   filters = {},
   onFilterChange,
@@ -67,6 +68,7 @@ const AssetMeterReadingFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Asset"
+            {...assetDropdown}
             options={assetOptions}
             value={filters.asset_id}
             onChange={(e) => onFilterChange('asset_id', e.target.value)}

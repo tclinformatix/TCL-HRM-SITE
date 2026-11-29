@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
@@ -36,34 +37,34 @@ const AssetMeterReadingPage = () => {
   const [company, setCompany] = useState('')
 
   // ── Utils Loader ──────────────────────────────────────────────────────────
-  const fetchUtils = useCallback(async (companyId) => {
-    const response = await assetMeterReadingApi.getUtils(companyId || null)
-    return response
-  }, [])
-
   const {
     initLoading,
     companies = [],
-    assets = [],
     meter_type: meterTypeOptionsMap = {},
   } = useModuleUtils(
-    fetchUtils,
+    assetMeterReadingApi.getUtils,
     {
       companies: [],
-      assets: { default: [], deps: [company] },
-      meter_type: { default: {}, deps: [company] },
+      meter_type: {},
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company',
       errorMessage: 'Failed to load meter reading options',
+      useParamsObject: true,
     }
   )
 
   // Options mapping
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const assetFilterOptions = useOpt(assets, 'id', (item) => `${item.name} (${item.asset_code})`)
+  const assetFilterOptionsField = useUtilsOptions(assetMeterReadingApi.getUtils, 'assets', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'id',
+    labelKey: (item) => `${item.name} (${item.asset_code})`,
+  })
+  const assetFilterOptions = assetFilterOptionsField.options
   const meterTypeDropdownOptions = useOpt(meterTypeOptionsMap)
 
   // ── URL Filters sync ──────────────────────────────────────────────────────
@@ -154,7 +155,7 @@ const AssetMeterReadingPage = () => {
 
   // Table Columns & Actions
   const { columns, actions } = useAssetMeterReadingTableConfig({
-    assets: assets,
+    assets: assetFilterOptions,
     router,
     company,
     onView: recordActions.handleView,
@@ -181,6 +182,7 @@ const AssetMeterReadingPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               assetOptions={assetFilterOptions}
+              assetDropdown={assetFilterOptionsField.dropdownProps}
               meterTypeOptions={meterTypeDropdownOptions}
               filters={{
                 asset_id: activeFilters.asset_id || '',
@@ -235,6 +237,7 @@ const AssetMeterReadingPage = () => {
           show={showCreateModal}
           companyName={companyName}
           assetOptions={assetFilterOptions}
+          assetDropdown={assetFilterOptionsField.dropdownProps}
           meterTypeOptions={meterTypeDropdownOptions}
           reading={null}
           onHide={() => {

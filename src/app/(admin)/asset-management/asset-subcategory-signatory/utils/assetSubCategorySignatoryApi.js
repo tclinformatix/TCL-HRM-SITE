@@ -1,6 +1,7 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 import { isValidId } from '@/utils/query'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -28,16 +29,8 @@ const handleApiError = async (response) => {
 }
 
 export const assetSubCategorySignatoryApi = {
-  getUtils: async (companyId, categoryId) => {
-    const params = new URLSearchParams()
-    if (companyId !== undefined && companyId !== null && companyId !== '') {
-      params.set('company_id', String(companyId))
-    }
-    if (categoryId !== undefined && categoryId !== null && categoryId !== '') {
-      params.set('category_id', String(categoryId))
-    }
-
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/asset-sub-category-approval-level/utils?${params.toString()}`, {
+  getUtils: async (params = {}) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/asset-sub-category-approval-level/utils${utilsQueryString(utilsQuery(params))}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)

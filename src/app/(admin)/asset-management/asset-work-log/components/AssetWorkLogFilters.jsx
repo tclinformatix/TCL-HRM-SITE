@@ -14,8 +14,11 @@ const AssetWorkLogFilters = ({
   company = '',
   onCompanyChange,
   assetOptions = [],
+  assetDropdown = {},
   projectOptions = [],
+  projectDropdown = {},
   operatorOptions = [],
+  operatorDropdown = {},
   filters = {},
   onFilterChange,
   onResetFilter,
@@ -70,6 +73,7 @@ const AssetWorkLogFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Asset"
+            {...assetDropdown}
             options={assetOptions}
             value={filters.asset_id}
             onChange={(e) => onFilterChange('asset_id', e.target.value)}
@@ -84,6 +88,7 @@ const AssetWorkLogFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Project"
+            {...projectDropdown}
             options={projectOptions}
             value={filters.project_id}
             onChange={(e) => onFilterChange('project_id', e.target.value)}
@@ -98,6 +103,7 @@ const AssetWorkLogFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Operator"
+            {...operatorDropdown}
             options={operatorOptions}
             value={filters.operator_id}
             onChange={(e) => onFilterChange('operator_id', e.target.value)}

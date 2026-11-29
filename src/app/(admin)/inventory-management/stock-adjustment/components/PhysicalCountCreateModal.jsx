@@ -37,7 +37,8 @@ export const PhysicalCountCreateModal = ({ show, onHide, companyId, onSubmitSucc
   // Paginated pickers (physical-count/utils). Only items in stock in the selected
   // warehouse can be counted, so items come from that warehouse's `available_items`.
   const warehouseField = useUtilsOptions(physicalCountApi.getUtils, 'warehouses', {
-    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    params: { company_id: companyId },
+enabled: !!show && !!companyId,
     labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
   })
   const itemField = useUtilsOptions(physicalCountApi.getUtils, 'available_items', {

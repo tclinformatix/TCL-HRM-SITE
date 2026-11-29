@@ -13,10 +13,15 @@ const AssetFilters = ({
   onCompanyChange,
   statusOptions = [],
   categoryOptions = [],
+  categoryDropdown = {},
   subCategoryOptions = [],
+  subCategoryDropdown = {},
   locationOptions = [],
+  locationDropdown = {},
   projectOptions = [],
+  projectDropdown = {},
   custodianOptions = [],
+  custodianDropdown = {},
   filters = {},
   onFilterChange,
   searchText = '',
@@ -71,6 +76,7 @@ const AssetFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Category"
+            {...categoryDropdown}
             options={categoryOptions}
             value={filters.category_id}
             onChange={(e) => onFilterChange('category_id', e.target.value)}
@@ -84,6 +90,7 @@ const AssetFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Sub Category"
+            {...subCategoryDropdown}
             options={subCategoryOptions}
             value={filters.sub_category_id}
             onChange={(e) => onFilterChange('sub_category_id', e.target.value)}
@@ -97,6 +104,7 @@ const AssetFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Current Location"
+            {...locationDropdown}
             options={locationOptions}
             value={filters.current_location_id}
             onChange={(e) => onFilterChange('current_location_id', e.target.value)}
@@ -110,6 +118,7 @@ const AssetFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Project"
+            {...projectDropdown}
             options={projectOptions}
             value={filters.project_code}
             onChange={(e) => onFilterChange('project_code', e.target.value)}
@@ -123,6 +132,7 @@ const AssetFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Custodian"
+            {...custodianDropdown}
             options={custodianOptions}
             value={filters.custodian_employee_id}
             onChange={(e) => onFilterChange('custodian_employee_id', e.target.value)}

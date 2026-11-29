@@ -65,9 +65,13 @@ const AssetWorkLogModal = ({
   show,
   company = '',
   assetOptions = [],
+  assetDropdown = {},
   projectOptions = [],
+  projectDropdown = {},
   costCenterOptions = [],
+  costCenterDropdown = {},
   operatorOptions = [],
+  operatorDropdown = {},
   log = null, // if passed, we are editing
   formData,
   setFormData,
@@ -99,7 +103,13 @@ const AssetWorkLogModal = ({
       setLoadingOptions(true)
       try {
         // Fetch utils for the selected asset
-        const utilsData = await assetWorkLogApi.getUtils(company, selectedAsset)
+        // The asset's own meter readings / fuel logs (history, not a picker): unpaged.
+        const utilsData = await assetWorkLogApi.getUtils({
+          company_id: company,
+          asset_id: selectedAsset,
+          asset_meter_reading: 'true',
+          asset_fuel_log: 'true',
+        })
         setMeterReadings(utilsData.asset_meter_reading || [])
         setFuelReadings(utilsData.asset_fuel_log || [])
       } catch (err) {
@@ -272,6 +282,7 @@ const AssetWorkLogModal = ({
                 <UniversalSearchableDropdown
                   label="Asset"
                   required
+                  {...assetDropdown}
                   options={assetOptions}
                   value={formData.asset}
                   onChange={(e) => handleChange('asset', e.target.value)}
@@ -476,6 +487,7 @@ const AssetWorkLogModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 label="Project"
+                {...projectDropdown}
                 options={projectOptions}
                 value={formData.project}
                 onChange={(e) => handleChange('project', e.target.value)}
@@ -488,6 +500,7 @@ const AssetWorkLogModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 label="Cost Center"
+                {...costCenterDropdown}
                 options={costCenterOptions}
                 value={formData.cost_center}
                 onChange={(e) => handleChange('cost_center', e.target.value)}
@@ -500,6 +513,7 @@ const AssetWorkLogModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 label="Operator"
+                {...operatorDropdown}
                 options={operatorOptions}
                 value={formData.operator}
                 onChange={(e) => handleChange('operator', e.target.value)}

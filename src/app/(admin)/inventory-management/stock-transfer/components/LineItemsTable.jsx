@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { Card, CardHeader, CardBody, Form, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -22,6 +23,9 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import { toPositiveInt } from '@/utils/query'
 import PaginationBar from '@/components/table/PaginationBar'
 import { EMPTY_PAGINATION } from '@/utils/pagination'
+
+// The company-wide item list carried no per-warehouse ATP, so the edit row never had any.
+const EMPTY_ITEMS = []
 
 const LineItemsTable = ({
   data = [],
@@ -55,14 +59,10 @@ const LineItemsTable = ({
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [tableLoading, setTableLoading] = useState(false)
 
-  const [items, setItems] = useState([])
-  const [sourceBins, setSourceBins] = useState([])
-  const [destinationBins, setDestinationBins] = useState([])
-  const [uoms, setUoms] = useState([])
+  const items = EMPTY_ITEMS
 
   const [editingLineId, setEditingLineId] = useState(null)
   const [editingData, setEditingData] = useState(null)
-  const [editingBatches, setEditingBatches] = useState([])
 
   const [submittingId, setSubmittingId] = useState(null)
 
@@ -115,61 +115,28 @@ const LineItemsTable = ({
     }
   }, [transferId, pageNo, pageSize, searchTextFromUrl, refreshLinesOnly])
 
-  // Fetch base utils: items and uoms
-  useEffect(() => {
-    if (!companyId || !editingLineId) return
-    ;(async () => {
-      try {
-        const itemData = await stockTransferApi.getUtils(companyId)
-        setItems(itemData?.items || [])
-        setUoms(itemData?.uom || itemData?.uoms || [])
-      } catch (err) {
-        console.error('Failed to fetch items/uoms utils', err)
-      }
-    })()
-  }, [companyId, editingLineId])
-
-  // Fetch source bins
-  useEffect(() => {
-    if (!companyId || !sourceWarehouseId || !editingLineId) return
-    ;(async () => {
-      try {
-        const binData = await stockTransferApi.getUtils(companyId, sourceWarehouseId)
-        setSourceBins(binData?.bin_location || binData?.bin_locations || binData?.bins || [])
-      } catch (err) {
-        console.error('Failed to fetch source bins', err)
-      }
-    })()
-  }, [companyId, sourceWarehouseId, editingLineId])
-
-  // Fetch destination bins
-  useEffect(() => {
-    if (!companyId || !destinationWarehouseId || !editingLineId) return
-    ;(async () => {
-      try {
-        const binData = await stockTransferApi.getUtils(companyId, destinationWarehouseId)
-        setDestinationBins(binData?.bin_location || binData?.bin_locations || binData?.bins || [])
-      } catch (err) {
-        console.error('Failed to fetch destination bins', err)
-      }
-    })()
-  }, [companyId, destinationWarehouseId, editingLineId])
-
-  // Fetch batches for editing line
-  useEffect(() => {
-    if (!editingData?.item_id) {
-      setEditingBatches([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await stockTransferApi.getUtils(companyId, '', editingData.item_id)
-        setEditingBatches(utils?.batch || utils?.batches || [])
-      } catch (err) {
-        console.error('Failed to load batches for editing line', err)
-      }
-    })()
-  }, [editingData?.item_id, companyId])
+  // UOMs, source/destination bins and the edited line's batches: paginated pickers.
+  const uomField = useUtilsOptions(stockTransferApi.getUtils, 'uom', {
+    params: { company_id: companyId },
+enabled: !!companyId && !!editingLineId,
+    labelKey: (u) => u.symbol || u.name || '',
+searchParam: 'uom_search',
+  })
+  const sourceBinField = useUtilsOptions(stockTransferApi.getUtils, 'bin_location', {
+    params: { company_id: companyId, warehouse_id: sourceWarehouseId },
+    enabled: !!companyId && !!sourceWarehouseId && !!editingLineId,
+    labelKey: (b) => (b.code ? `${b.code} - ${b.name}` : b.name),
+  })
+  const destinationBinField = useUtilsOptions(stockTransferApi.getUtils, 'bin_location', {
+    params: { company_id: companyId, warehouse_id: destinationWarehouseId },
+    enabled: !!companyId && !!destinationWarehouseId && !!editingLineId,
+    labelKey: (b) => (b.code ? `${b.code} - ${b.name}` : b.name),
+  })
+  const batchField = useUtilsOptions(stockTransferApi.getUtils, 'batch', {
+    params: { company_id: companyId, item_id: editingData?.item_id },
+    enabled: !!companyId && !!editingData?.item_id,
+    labelKey: (b) => b.batch_number || '',
+  })
 
   // ATP stock logic for edit row
   const selectedEditingItemData = useMemo(() => {
@@ -188,10 +155,10 @@ const LineItemsTable = ({
   }, [selectedEditingItemData, editingHasAtpData])
 
   // Options mapping
-  const uomOptions = useOpt(uoms, 'id', (u) => u.symbol || u.name || '')
-  const sourceBinOptions = useOpt(sourceBins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
-  const destinationBinOptions = useOpt(destinationBins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
-  const editingBatchOptions = useOpt(editingBatches, 'id', (b) => b.batch_number || '')
+  const uomOptions = uomField.options
+  const sourceBinOptions = sourceBinField.options
+  const destinationBinOptions = destinationBinField.options
+  const editingBatchOptions = batchField.options
 
   // Edit action handlers
   const handleStartEdit = (line) => {
@@ -320,9 +287,13 @@ const LineItemsTable = ({
     editingAtpLimit,
     editingHasAtpData,
     uomOptions,
+    uomDropdown: uomField.dropdownProps,
     sourceBinOptions,
+    sourceBinDropdown: sourceBinField.dropdownProps,
     destinationBinOptions,
+    destinationBinDropdown: destinationBinField.dropdownProps,
     editingBatchOptions,
+    batchDropdown: batchField.dropdownProps,
     submittingId,
     deletingId,
     canAuditView,

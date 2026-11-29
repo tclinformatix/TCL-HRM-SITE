@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useEffect, useMemo, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -24,14 +25,27 @@ const AssetReturnRequestModal = ({
   onSave,
   company,
   categoryOptions = [],
+  categoryDropdown = {},
   submitting = false,
   initialData = null,
 }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
-  const [assignmentOptions, setAssignmentOptions] = useState([])
-  const [subCategoryOptions, setSubCategoryOptions] = useState([])
-  const [loadingAssignments, setLoadingAssignments] = useState(false)
-  const [loadingSubCategories, setLoadingSubCategories] = useState(false)
+  // Paginated, server-searchable pickers (my-asset-return-request/utils keys)
+  const subCategoryField = useUtilsOptions(assetReturnRequestApi.getUtils, 'sub_categories', {
+    params: { company_id: company, category_id: formData.category_id },
+    enabled: !!show && !!company && !!formData.category_id,
+labelKey: 'name',
+  })
+  const assignmentField = useUtilsOptions(assetReturnRequestApi.getUtils, 'assignments', {
+    params: { company_id: company, category_id: formData.category_id, sub_category_id: formData.sub_category_id },
+    enabled: !!show && !!company && !!formData.category_id && !!formData.sub_category_id,
+    valueKey: 'pk',
+labelKey: (a) => `${a.asset_name} (${a.asset_code})`,
+  })
+  const subCategoryOptions = subCategoryField.options
+  const assignmentOptions = assignmentField.options
+  const loadingSubCategories = subCategoryField.loading
+  const loadingAssignments = assignmentField.loading
 
   const isCategoryDisabled = Boolean(initialData?.category_id) || !company
   const isSubCategoryDisabled = Boolean(initialData?.sub_category_id) || !formData.category_id || loadingSubCategories
@@ -40,86 +54,9 @@ const AssetReturnRequestModal = ({
   useEffect(() => {
     if (show) {
       setFormData(initialData || EMPTY_FORM)
-      setAssignmentOptions([])
-      setSubCategoryOptions([])
     }
   }, [show, initialData])
 
-  // Load Sub Categories when Category changes
-  useEffect(() => {
-    if (!show || !company || !formData.category_id) {
-      setSubCategoryOptions([])
-      return
-    }
-
-    let active = true
-    ;(async () => {
-      setLoadingSubCategories(true)
-      try {
-        const utils = await assetReturnRequestApi.getUtils(company, formData.category_id)
-        if (active) {
-          setSubCategoryOptions(
-            Array.isArray(utils?.sub_categories) 
-              ? utils.sub_categories.map((s) => ({ 
-                  value: String(s.id), 
-                  label: s.name 
-                })) 
-              : []
-          )
-        }
-      } catch (err) {
-        if (active) {
-          setSubCategoryOptions([])
-        }
-      } finally {
-        if (active) setLoadingSubCategories(false)
-      }
-    })()
-
-    return () => {
-      active = false
-    }
-  }, [show, company, formData.category_id])
-
-  // Load Assignments when Category or Sub Category changes
-  useEffect(() => {
-    if (!show || !company || !formData.category_id || !formData.sub_category_id) {
-      setAssignmentOptions([])
-      return
-    }
-
-    let active = true
-    ;(async () => {
-      setLoadingAssignments(true)
-      try {
-        const utils = await assetReturnRequestApi.getUtils(
-          company, 
-          formData.category_id, 
-          formData.sub_category_id
-        )
-        if (active) {
-          setAssignmentOptions(
-            Array.isArray(utils?.assignments) 
-              ? utils.assignments.map((a) => ({ 
-                  value: String(a.pk), 
-                  label: `${a.asset_name} (${a.asset_code})` 
-                })) 
-              : []
-          )
-        }
-      } catch (err) {
-        if (active) {
-          setAssignmentOptions([])
-        }
-      } finally {
-        if (active) setLoadingAssignments(false)
-      }
-    })()
-
-    return () => {
-      active = false
-    }
-  }, [show, company, formData.category_id, formData.sub_category_id])
 
   const handleChange = (key, value) => {
     if (key === 'category_id') {
@@ -182,6 +119,7 @@ const AssetReturnRequestModal = ({
               <UniversalSearchableDropdown
                 label="Category"
                 required
+                {...categoryDropdown}
                 options={categoryOptions}
                 value={formData.category_id}
                 onChange={(e) => handleChange('category_id', e.target.value)}
@@ -194,6 +132,7 @@ const AssetReturnRequestModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 label="Sub Category"
+                {...subCategoryField.dropdownProps}
                 options={subCategoryOptions}
                 value={formData.sub_category_id}
                 onChange={(e) => handleChange('sub_category_id', e.target.value)}
@@ -207,6 +146,7 @@ const AssetReturnRequestModal = ({
               <UniversalSearchableDropdown
                 label="Assignment"
                 required
+                {...assignmentField.dropdownProps}
                 options={assignmentOptions}
                 value={formData.assignment}
                 onChange={(e) => handleChange('assignment', e.target.value)}

@@ -1,6 +1,7 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 import { isValidId } from '@/utils/query'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -35,13 +36,8 @@ export const assetAssignmentApi = {
     return handleApiError(response)
   },
 
-  getUtils: async (companyId) => {
-    const params = new URLSearchParams()
-    if (isValidId(companyId)) {
-      params.set('company_id', String(companyId))
-    }
-
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/asset-assignment/utils?${params.toString()}`, {
+  getUtils: async (params = {}) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/asset-assignment/utils${utilsQueryString(utilsQuery(params))}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)

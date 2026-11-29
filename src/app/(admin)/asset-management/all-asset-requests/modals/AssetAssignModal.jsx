@@ -14,7 +14,9 @@ const AssetAssignModal = ({
   onAssign,
   company,
   assetOptions = [],
+  assetDropdown = {},
   locationOptions = [],
+  locationDropdown = {},
   submitting = false,
   error = '',
   requiredDate,
@@ -71,6 +73,7 @@ const AssetAssignModal = ({
               <UniversalSearchableDropdown
                 label="Select Asset"
                 required
+                {...assetDropdown}
                 options={formattedAssetOptions}
                 value={formData.asset}
                 onChange={(e) => handleChange('asset', e.target.value)}
@@ -83,6 +86,7 @@ const AssetAssignModal = ({
               <UniversalSearchableDropdown
                 label="Location"
                 required
+                {...locationDropdown}
                 options={formattedLocationOptions}
                 value={formData.location}
                 onChange={(e) => handleChange('location', e.target.value)}

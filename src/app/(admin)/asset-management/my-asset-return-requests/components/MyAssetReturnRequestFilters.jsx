@@ -13,8 +13,11 @@ const MyAssetReturnRequestFilters = ({
   onCompanyChange,
   statusOptions = [],
   categoryOptions = [],
+  categoryDropdown = {},
   subCategoryOptions = [],
+  subCategoryDropdown = {},
   assignmentOptions = [],
+  assignmentDropdown = {},
   filters = {},
   onFilterChange,
   onResetFilter,
@@ -65,6 +68,7 @@ const MyAssetReturnRequestFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Category"
+            {...categoryDropdown}
             options={categoryOptions}
             value={filters.category_id}
             onChange={(e) => onFilterChange('category_id', e.target.value)}
@@ -78,6 +82,7 @@ const MyAssetReturnRequestFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Sub Category"
+            {...subCategoryDropdown}
             options={subCategoryOptions}
             value={filters.sub_category_id}
             onChange={(e) => onFilterChange('sub_category_id', e.target.value)}
@@ -91,6 +96,7 @@ const MyAssetReturnRequestFilters = ({
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Assignment"
+            {...assignmentDropdown}
             options={assignmentOptions}
             value={filters.assignment_id}
             onChange={(e) => onFilterChange('assignment_id', e.target.value)}

@@ -1,5 +1,6 @@
 'use client'
 
+import { pageResults } from '@/utils/utilsFetcher'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -344,10 +345,13 @@ const AssetSubCategoryDetailsPage = (props) => {
 
       for (const companyId of utilsCandidates) {
         try {
-          const utils = await assetSubCategoryApi.getUtils(companyId)
+          // Static choices; the category list is only a name/company fallback here, so page 1 will do.
+          const utils = await assetSubCategoryApi.getUtils(
+            companyId ? { static: 'true', categories: 'true', company_id: companyId } : { static: 'true' },
+          )
           const choices = normalizeChoices(utils)
           const levels = normalizeRequirementLevels(utils)
-          const categories = Array.isArray(utils?.categories) ? utils.categories : []
+          const categories = pageResults(utils?.categories)
 
           if (Array.isArray(utils?.companies) && utils.companies.length > 0) {
             setDefaultCompanyId(utils.companies[0].id)

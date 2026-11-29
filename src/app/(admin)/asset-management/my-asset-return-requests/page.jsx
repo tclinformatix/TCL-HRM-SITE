@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
@@ -35,21 +36,14 @@ const MyAssetReturnRequestsPage = () => {
   const [company, setCompany] = useState('')
 
   // ── Utils Loader ──────────────────────────────────────────────────────────
-  const fetchUtils = useCallback(async (companyId) => {
-    const response = await assetReturnRequestApi.getUtils(companyId || null)
-    return response
-  }, [])
-
   const {
     initLoading,
     companies = [],
-    categories = [],
     status: assetStatus = {},
   } = useModuleUtils(
-    fetchUtils,
+    assetReturnRequestApi.getUtils,
     {
       companies: [],
-      categories: { default: [], deps: [company] },
       status: {},
     },
     {
@@ -57,41 +51,13 @@ const MyAssetReturnRequestsPage = () => {
       setCompanyId: setCompany,
       urlKey: 'company',
       errorMessage: 'Failed to load options',
+      useParamsObject: true,
     }
   )
 
   const statusFilterOptions = useOpt(assetStatus)
 
   // ── Dynamic Sub Categories & Assignments Loader ───────────────────────────
-  const [subCategories, setSubCategories] = useState([])
-  const [assignments, setAssignments] = useState([])
-
-  const loadSubCategories = useCallback(async (companyId, catId) => {
-    if (!companyId || !catId) {
-      setSubCategories([])
-      return
-    }
-    try {
-      const utils = await assetReturnRequestApi.getUtils(companyId, catId)
-      setSubCategories(utils?.sub_categories || [])
-    } catch (err) {
-      setSubCategories([])
-    }
-  }, [])
-
-  const loadAssignments = useCallback(async (companyId, catId, subCatId) => {
-    if (!companyId || !catId || !subCatId) {
-      setAssignments([])
-      return
-    }
-    try {
-      const utils = await assetReturnRequestApi.getUtils(companyId, catId, subCatId)
-      setAssignments(utils?.assignments || [])
-    } catch (err) {
-      setAssignments([])
-    }
-  }, [])
-
   // ── URL Filters sync ──────────────────────────────────────────────────────
   const {
     pageNo,
@@ -111,26 +77,29 @@ const MyAssetReturnRequestsPage = () => {
     urlCompanyKey: 'company',
   })
 
-  useEffect(() => {
-    if (company && activeFilters.category_id) {
-      loadSubCategories(company, activeFilters.category_id)
-    } else {
-      setSubCategories([])
-    }
-  }, [company, activeFilters.category_id, loadSubCategories])
 
-  useEffect(() => {
-    if (company && activeFilters.category_id && activeFilters.sub_category_id) {
-      loadAssignments(company, activeFilters.category_id, activeFilters.sub_category_id)
-    } else {
-      setAssignments([])
-    }
-  }, [company, activeFilters.category_id, activeFilters.sub_category_id, loadAssignments])
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const filterCategoryOptions = useOpt(categories, 'id', 'name')
-  const filterSubCategoryOptions = useOpt(subCategories, 'id', 'name')
-  const filterAssignmentOptions = useOpt(assignments, 'pk', (item) => `${item.asset_name} (${item.asset_code})`)
+  const filterCategoryOptionsField = useUtilsOptions(assetReturnRequestApi.getUtils, 'categories', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'id',
+    labelKey: 'name',
+  })
+  const filterCategoryOptions = filterCategoryOptionsField.options
+  const subCategoryField = useUtilsOptions(assetReturnRequestApi.getUtils, 'sub_categories', {
+    params: { company_id: company, category_id: activeFilters.category_id },
+    enabled: !!company && !!activeFilters.category_id,
+labelKey: 'name',
+  })
+  const assignmentField = useUtilsOptions(assetReturnRequestApi.getUtils, 'assignments', {
+    params: { company_id: company, category_id: activeFilters.category_id, sub_category_id: activeFilters.sub_category_id },
+    enabled: !!company && !!activeFilters.category_id && !!activeFilters.sub_category_id,
+    valueKey: 'pk',
+labelKey: (item) => `${item.asset_name} (${item.asset_code})`,
+  })
+  const filterSubCategoryOptions = subCategoryField.options
+  const filterAssignmentOptions = assignmentField.options
 
   const handleCategoryFilterChange = useCallback(
     (value) => {
@@ -242,8 +211,11 @@ const MyAssetReturnRequestsPage = () => {
               onCompanyChange={handleCompanyChange}
               statusOptions={statusFilterOptions}
               categoryOptions={filterCategoryOptions}
+              categoryDropdown={filterCategoryOptionsField.dropdownProps}
               subCategoryOptions={filterSubCategoryOptions}
+              subCategoryDropdown={subCategoryField.dropdownProps}
               assignmentOptions={filterAssignmentOptions}
+              assignmentDropdown={assignmentField.dropdownProps}
               filters={{
                 status: activeFilters.status || '',
                 category_id: activeFilters.category_id || '',
@@ -295,6 +267,7 @@ const MyAssetReturnRequestsPage = () => {
           onSave={handleSave}
           company={company}
           categoryOptions={filterCategoryOptions}
+          categoryDropdown={filterCategoryOptionsField.dropdownProps}
           submitting={submitting}
         />
 

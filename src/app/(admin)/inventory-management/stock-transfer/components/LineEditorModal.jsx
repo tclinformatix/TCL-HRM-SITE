@@ -82,8 +82,10 @@ const LineEditorModal = ({
   })
   const items = requisitionId ? reqItems : sourceItemField.options
   const uomField = useUtilsOptions(stockTransferApi.getUtils, 'uom', {
-    params: { company_id: companyId }, enabled: !!show && !!companyId,
-    labelKey: 'symbol', searchParam: 'uom_search',
+    params: { company_id: companyId },
+enabled: !!show && !!companyId,
+    labelKey: 'symbol',
+searchParam: 'uom_search',
   })
   const sourceBinField = useUtilsOptions(stockTransferApi.getUtils, 'bin_location', {
     params: { company_id: companyId, warehouse_id: sourceWarehouseId },

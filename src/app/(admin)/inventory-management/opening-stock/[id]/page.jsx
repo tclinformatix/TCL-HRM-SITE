@@ -157,16 +157,23 @@ const OpeningStockDetailsPage = () => {
   // Form option lists
   // Paginated, server-searchable pickers (opening-stock/utils keys)
   const costCenterField = useUtilsOptions(openingStockApi.getUtils, 'cost_centers', {
-    params: { company_id: optionsCompany }, enabled: !!optionsCompany,
-    labelKey: 'cost_center_name', searchParam: 'cost_center_search',
+    params: { company_id: optionsCompany },
+enabled: !!optionsCompany,
+    labelKey: 'cost_center_name',
+searchParam: 'cost_center_search',
   })
   const projectField = useUtilsOptions(openingStockApi.getUtils, 'projects', {
-    params: { company_id: optionsCompany }, enabled: !!optionsCompany,
-    valueKey: 'project_code', labelKey: 'project_name', searchParam: 'project_search',
+    params: { company_id: optionsCompany },
+enabled: !!optionsCompany,
+    valueKey: 'project_code',
+labelKey: 'project_name',
+searchParam: 'project_search',
   })
   const accountField = useUtilsOptions(openingStockApi.getUtils, 'accounts', {
-    params: { company_id: optionsCompany }, enabled: !!optionsCompany,
-    labelKey: (acc) => (acc.code ? `${acc.code} - ${acc.name}` : acc.name), searchParam: 'account_search',
+    params: { company_id: optionsCompany },
+enabled: !!optionsCompany,
+    labelKey: (acc) => (acc.code ? `${acc.code} - ${acc.name}` : acc.name),
+searchParam: 'account_search',
   })
   const warehouseField = useUtilsOptions(openingStockApi.getUtils, 'warehouses', {
     params: { company_id: optionsCompany, project_code: formData.project },
