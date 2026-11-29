@@ -19,6 +19,7 @@ import ComparativeStatementFilters from './components/ComparativeStatementFilter
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useComparativeStatementTableConfig } from './hooks/useComparativeStatementTableConfig'
 import CreateComparativeStatementModal from './components/CreateComparativeStatementModal'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 
 const FEATURE_NAME = 'comparative-statement'
 
@@ -33,35 +34,34 @@ const ComparativeStatementsPage = () => {
   // 2. Utils Loader
   const [company, setCompany] = useState('')
 
-  const fetchCsUtils = useCallback(async (companyId) => {
-    const response = await comparativeStatementApi.getUtils({ company_id: companyId })
-    return response
-  }, [])
-
   const {
     initLoading,
     companies = [],
     status: rawStatuses = {},
-    request_for_quotations: rawRfqs = [],
   } = useModuleUtils(
-    fetchCsUtils,
+    comparativeStatementApi.getUtils,
     {
       companies: [],
       status: {},
-      request_for_quotations: { default: [], deps: [company] },
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company_id',
       errorMessage: 'Failed to load Comparative Statement options',
+      useParamsObject: true,
     }
   )
+
+  // Paginated, server-searchable RFQ filter (comparision-cs/utils `request_for_quotations`)
+  const rfqField = useUtilsOptions(comparativeStatementApi.getUtils, 'request_for_quotations', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'rfq_no',
+  })
 
   // Options mapping
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useOpt(rawStatuses)
-  const rfqOptions = useOpt(rawRfqs, 'id', 'rfq_no')
+  const rfqOptions = rfqField.options
 
   // 3. Filters setup
   const {
@@ -161,6 +161,7 @@ const ComparativeStatementsPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               rfqOptions={rfqOptions}
+              rfqDropdown={rfqField.dropdownProps}
               statusOptions={statusOptions}
               filters={activeFilters}
               onFilterChange={handleFilterChange}

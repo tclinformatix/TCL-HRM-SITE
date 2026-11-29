@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -54,16 +55,9 @@ export const rfqApi = {
    * Supports: company_id
    */
   getUtils: async (params = {}) => {
-    const queryParams = new URLSearchParams()
-    const companyId = params.companyId || params.company_id
-    if (companyId) queryParams.set('company_id', companyId)
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/utils/rfq/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/utils/rfq/utils/${utilsQueryString(utilsQuery(params))}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 

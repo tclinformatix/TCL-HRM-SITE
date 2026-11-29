@@ -22,7 +22,9 @@ const SupplierQuotationFilters = ({
   company = '',
   onCompanyChange = () => {},
   rfqOptions = [],
+  rfqDropdown = {},
   supplierOptions = [],
+  supplierDropdown = {},
   statusOptions = [],
   canAuditViewModel = false,
   onOpenHistory = () => {},
@@ -89,6 +91,7 @@ const SupplierQuotationFilters = ({
         <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...rfqDropdown}
             options={rfqOptions}
             value={filters.rfq || ''}
             label="RFQ"
@@ -103,6 +106,7 @@ const SupplierQuotationFilters = ({
         <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...supplierDropdown}
             options={supplierOptions}
             value={filters.supplier || ''}
             label="Supplier"

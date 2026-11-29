@@ -8,35 +8,31 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import { showToast } from '@/utils/toast'
 import { comparativeStatementApi } from '../utils/comparativeStatementApi'
+import useUtilsOptions, { useUtilsList } from '@/hooks/useUtilsOptions'
 
 const CreateComparativeStatementModal = ({ show = false, onHide = () => {}, companyId = '', onSuccess = () => {} }) => {
   const [submitting, setSubmitting] = useState(false)
-  const [loadingOptions, setLoadingOptions] = useState(false)
-  const [loadingQuotations, setLoadingQuotations] = useState(false)
-
-  // Options from API
-  const [rfqs, setRfqs] = useState([])
-  const [supplierQuotations, setSupplierQuotations] = useState([])
-
   // Form Fields
   const [rfqId, setRfqId] = useState('')
   const [selectedQuotationIds, setSelectedQuotationIds] = useState([])
   const [recommendationNotes, setRecommendationNotes] = useState('')
 
-  // Load options for company
-  const loadOptions = useCallback(async () => {
-    if (!companyId) return
-    setLoadingOptions(true)
-    try {
-      const data = await comparativeStatementApi.getUtils({ company_id: companyId })
-      setRfqs(data?.request_for_quotations || [])
-      setSupplierQuotations([])
-    } catch (err) {
-      showToast(err.message || 'Failed to load options for company.', 'danger')
-    } finally {
-      setLoadingOptions(false)
-    }
-  }, [companyId])
+  // Published RFQs: paginated + server-searchable (comparision-cs/utils `request_for_quotations`)
+  const rfqField = useUtilsOptions(comparativeStatementApi.getUtils, 'request_for_quotations', {
+    params: { company_id: companyId },
+    enabled: !!show && !!companyId,
+    labelKey: 'rfq_no',
+  })
+  const rfqOptions = rfqField.options
+  const loadingOptions = rfqField.loading && rfqOptions.length === 0
+
+  // Submitted quotations of the chosen RFQ (comparision-cs/utils `supplier_quotations`)
+  const quotationList = useUtilsList(comparativeStatementApi.getUtils, 'supplier_quotations', {
+    params: { company_id: companyId, rfq_id: rfqId },
+    enabled: !!show && !!companyId && !!rfqId,
+  })
+  const supplierQuotations = quotationList.rows
+  const loadingQuotations = quotationList.loading && supplierQuotations.length === 0
 
   // Reset form when modal opens/closes
   useEffect(() => {
@@ -44,45 +40,8 @@ const CreateComparativeStatementModal = ({ show = false, onHide = () => {}, comp
       setRfqId('')
       setSelectedQuotationIds([])
       setRecommendationNotes('')
-      setRfqs([])
-      setSupplierQuotations([])
-      if (companyId) {
-        loadOptions()
-      }
     }
-  }, [show, companyId, loadOptions])
-
-  // Format RFQs for dropdown
-  const rfqOptions = useMemo(() => {
-    return rfqs.map((r) => ({
-      value: String(r.id),
-      label: r.rfq_no,
-    }))
-  }, [rfqs])
-
-  // Fetch quotations for the selected RFQ
-  const fetchQuotationsForRfq = useCallback(
-    async (selectedRfqId) => {
-      if (!companyId || !selectedRfqId) {
-        setSupplierQuotations([])
-        return
-      }
-      setLoadingQuotations(true)
-      try {
-        const data = await comparativeStatementApi.getUtils({
-          company_id: companyId,
-          rfq_id: selectedRfqId,
-        })
-        setSupplierQuotations(data?.supplier_quotations || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load supplier quotations for selected RFQ.', 'danger')
-        setSupplierQuotations([])
-      } finally {
-        setLoadingQuotations(false)
-      }
-    },
-    [companyId],
-  )
+  }, [show, companyId])
 
   // Map to SearchableCheckboxList format
   const quotationItems = useMemo(() => {
@@ -99,7 +58,6 @@ const CreateComparativeStatementModal = ({ show = false, onHide = () => {}, comp
   const handleRfqChange = (val) => {
     setRfqId(val)
     setSelectedQuotationIds([])
-    fetchQuotationsForRfq(val)
   }
 
   // Toggle quotation selection
@@ -183,7 +141,7 @@ const CreateComparativeStatementModal = ({ show = false, onHide = () => {}, comp
               <Col md={12}>
                 <Form.Group>
                   <UniversalSearchableDropdown
-                    options={rfqOptions}
+                    {...rfqField.dropdownProps}
                     value={rfqId}
                     onChange={(e) => handleRfqChange(e.target.value)}
                     label="Select RFQ"
@@ -205,6 +163,7 @@ const CreateComparativeStatementModal = ({ show = false, onHide = () => {}, comp
                     </div>
                   ) : (
                     <SearchableCheckboxList
+                      {...quotationList.listProps}
                       items={quotationItems}
                       selectedIds={selectedQuotationIds}
                       onToggle={toggleQuotation}

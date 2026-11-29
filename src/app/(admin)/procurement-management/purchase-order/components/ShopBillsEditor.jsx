@@ -169,6 +169,7 @@ const ShopBillCard = ({
   bill,
   position,
   shopOptions,
+  shopDropdown,
   itemCount,
   subtotal,
   currencySymbol,
@@ -207,12 +208,14 @@ const ShopBillCard = ({
         <Row className="g-2">
           <Col lg={4}>
             <UniversalSearchableDropdown
+              {...shopDropdown}
               options={shopOptions}
               value={bill.supplier_id}
+              initialLabel={bill.supplier_name || null}
               label="Shop"
-              onChange={(event) => {
+              onChange={(event, selectedOption) => {
                 const value = event.target.value
-                const matched = shopOptions.find((option) => option.value === String(value))
+                const matched = selectedOption || shopOptions.find((option) => option.value === String(value))
                 onChange({ supplier_id: value, supplier_name: matched?.label || '' })
               }}
               placeholder="Select or add a shop..."
@@ -298,6 +301,7 @@ const ShopBillsEditor = ({
   bills = [],
   onChange = () => {},
   shopOptions = [],
+  shopDropdown = {},
   onShopCreated = () => {},
   lineItems = [],
   currencySymbol = '',
@@ -345,6 +349,7 @@ const ShopBillsEditor = ({
           bill={bill}
           position={index + 1}
           shopOptions={shopOptions}
+          shopDropdown={shopDropdown}
           itemCount={counts[bill.ref] || 0}
           subtotal={subtotals[bill.ref] || 0}
           currencySymbol={currencySymbol}

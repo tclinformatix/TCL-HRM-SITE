@@ -13,6 +13,7 @@ const RaiseRequisitionModal = ({
   onSave = () => {},
   companyId = '',
   requisitionOptions = [],
+  requisitionDropdown = {},
   submitting = false,
   error = '',
 }) => {
@@ -51,6 +52,7 @@ const RaiseRequisitionModal = ({
     setLinesError('')
     try {
       const utils = await raisedRequisitionApi.getUtils({
+        requisition_lines: 'true',
         company_id: companyId,
         requisition_id: reqId,
       })
@@ -193,6 +195,7 @@ const RaiseRequisitionModal = ({
 
           <Form.Group className="mb-3">
             <UniversalSearchableDropdown
+              {...requisitionDropdown}
               options={requisitionOptions}
               value={requisitionId}
               label="Approved Requisition"

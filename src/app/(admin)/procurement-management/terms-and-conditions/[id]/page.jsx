@@ -20,6 +20,7 @@ import DetailsCard, { DetailsField, DetailsFormField } from '@/components/detail
 import { formatLongDate } from 'react-calendar/dist/shared/dateFormatter.js'
 import { fmtDate } from '@/app/(admin)/requisition-management/requisition-list/utils/helper'
 import { sanitizeHtml } from '@/utils/sanitizeHtml'
+import { useUtilsList } from '@/hooks/useUtilsOptions'
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
 
@@ -54,9 +55,15 @@ const TermsAndConditionsDetailsPage = () => {
     is_active: true,
   })
 
-  const [suppliers, setSuppliers] = useState([])
-  const [loadingSuppliers, setLoadingSuppliers] = useState(false)
   const [selectedSupplierIds, setSelectedSupplierIds] = useState([])
+  const [supplierCompanyId, setSupplierCompanyId] = useState('')
+
+  // Suppliers for the edit form: paginated + server-searchable (utility-informations `suppliers`)
+  const supplierList = useUtilsList(termsAndConditionsApi.getUtils, 'suppliers', {
+    params: { company_id: supplierCompanyId },
+    enabled: isEditing && !!supplierCompanyId,
+  })
+  const loadingSuppliers = supplierList.loading && supplierList.rows.length === 0
 
   const loadDetails = useCallback(async () => {
     if (!termsId) return
@@ -130,16 +137,8 @@ const TermsAndConditionsDetailsPage = () => {
       }
     }
 
-    if (activeCompanyId && suppliers.length === 0) {
-      setLoadingSuppliers(true)
-      try {
-        const utilsData = await termsAndConditionsApi.getUtils(activeCompanyId)
-        setSuppliers(utilsData.suppliers || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load suppliers for editing.', 'danger')
-      } finally {
-        setLoadingSuppliers(false)
-      }
+    if (activeCompanyId) {
+      setSupplierCompanyId(String(activeCompanyId))
     }
   }
 
@@ -178,13 +177,18 @@ const TermsAndConditionsDetailsPage = () => {
     })
   }
 
+  // Already-assigned suppliers stay listed (and checked) even when they are not on a loaded page.
   const supplierItems = useMemo(() => {
-    return suppliers.map((sup) => ({
+    const rows = supplierList.rows
+    const assigned = (details?.for_supplier || []).filter(
+      (sup) => sup?.id && !rows.some((r) => String(r.id) === String(sup.id)),
+    )
+    return [...assigned, ...rows].map((sup) => ({
       id: String(sup.id),
       name: sup.supplier_name,
       subtitle: sup.supplier_code ? `Code: ${sup.supplier_code}` : 'Supplier',
     }))
-  }, [suppliers])
+  }, [supplierList.rows, details])
 
   const handleSubmitEdit = async (e) => {
     if (e && e.preventDefault) e.preventDefault()
@@ -325,6 +329,7 @@ const TermsAndConditionsDetailsPage = () => {
                           </div>
                         ) : (
                           <SearchableCheckboxList
+                            {...supplierList.listProps}
                             items={supplierItems}
                             selectedIds={selectedSupplierIds}
                             onToggle={toggleSupplier}

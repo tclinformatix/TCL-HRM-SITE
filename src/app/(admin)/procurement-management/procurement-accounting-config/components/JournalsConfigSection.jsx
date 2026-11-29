@@ -2,12 +2,14 @@ import React from 'react'
 import { Col, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { savedLabel } from '../utils/savedLabel'
 
 const JournalsConfigSection = ({
   isEditing,
   formData,
   config,
   journalOptions,
+  journalDropdown = {},
   onFormChange,
 }) => {
   return (
@@ -26,8 +28,10 @@ const JournalsConfigSection = ({
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
+              {...journalDropdown}
               options={journalOptions}
               value={formData.default_grn_journal}
+              initialLabel={savedLabel(config, formData, 'default_grn_journal')}
               onChange={(e) => onFormChange('default_grn_journal', e.target.value)}
               placeholder="Select GRN Journal"
               showIcon={false}
@@ -50,8 +54,10 @@ const JournalsConfigSection = ({
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
+              {...journalDropdown}
               options={journalOptions}
               value={formData.debit_note_journal}
+              initialLabel={savedLabel(config, formData, 'debit_note_journal')}
               onChange={(e) => onFormChange('debit_note_journal', e.target.value)}
               placeholder="Select Debit Note Journal"
               showIcon={false}
@@ -74,8 +80,10 @@ const JournalsConfigSection = ({
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
+              {...journalDropdown}
               options={journalOptions}
               value={formData.vendor_bill_journal}
+              initialLabel={savedLabel(config, formData, 'vendor_bill_journal')}
               onChange={(e) => onFormChange('vendor_bill_journal', e.target.value)}
               placeholder="Select Vendor Bill Journal"
               showIcon={false}

@@ -1,6 +1,7 @@
 import { getDownloadFilename } from '@/utils/downloadBlob'
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -55,23 +56,11 @@ export const purchaseOrderApi = {
   pdfPreviewSource: 'purchase-order',
 
   /**
-   * Fetch utilities for dropdowns and filters
-   * Supports: company_id, po_creation_type, raised_for_po_id
+   * MetadataBuilder utils: `{ static: 'true' }` for choices, or `{ <key>: 'true', company_id, <key>_page, <key>_search }`
    */
   getUtils: async (params = {}) => {
-    const queryParams = new URLSearchParams()
-    const companyId = params.companyId || params.company_id
-    const poCreationType = params.poCreationType || params.po_creation_type
-    const raisedForPoId = params.raisedForPoId || params.raised_for_po_id
-    const requisitionPk = params.requisitionPk || params.requisition_pk || params.requisitionId || params.requisition_id
-
-    if (companyId) queryParams.set('company_id', companyId)
-    if (poCreationType) queryParams.set('po_creation_type', poCreationType)
-    if (raisedForPoId) queryParams.set('raised_for_po_id', raisedForPoId)
-    if (requisitionPk) queryParams.set('requisition_pk', requisitionPk)
-
     const response = await fetch(
-      `${API_BASE_URL}/api/procurement/utils/po/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
+      `${API_BASE_URL}/api/procurement/utils/po/utils/${utilsQueryString(utilsQuery(params))}`,
       {
         headers: getHeaders(),
       }

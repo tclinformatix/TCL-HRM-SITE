@@ -20,6 +20,7 @@ import { buildSupplierItems, buildPlainSupplierItems } from '../utils/vendorMatc
 import { useRfqDetailTableConfig } from '../hooks/useRfqDetailTableConfig'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import useUtilsOptions, { useUtilsList } from '@/hooks/useUtilsOptions'
 
 const DetailCodeLink = ({ href, children, title }) => {
   if (!href) {
@@ -82,17 +83,9 @@ const RfqDetailsPage = () => {
   const [editTermsAndConditionsId, setEditTermsAndConditionsId] = useState('')
   const [editSelectedSupplierIds, setEditSelectedSupplierIds] = useState([])
 
-  // Options states for dropdowns
-  const [suppliers, setSuppliers] = useState([])
-  const [termsOptions, setTermsOptions] = useState([])
-
   // Vendors ranked by what they can deliver for THIS RFQ's line items.
   const [matchedSuppliers, setMatchedSuppliers] = useState(null)
 
-  const supplierItems = useMemo(() => {
-    if (matchedSuppliers) return buildSupplierItems(matchedSuppliers)
-    return buildPlainSupplierItems(suppliers)
-  }, [matchedSuppliers, suppliers])
 
   const [submitting, setSubmitting] = useState(false)
 
@@ -131,6 +124,25 @@ const RfqDetailsPage = () => {
   // Active company ID derived from props or record
   const activeCompanyId = companyId || record?.company_id || record?.company || ''
 
+  // Edit-form pickers: paginated + server-searchable (rfq/utils keys), loaded only while editing
+  const editUtilsEnabled = !!editMode && !!activeCompanyId
+  const supplierList = useUtilsList(rfqApi.getUtils, 'suppliers', {
+    params: { company_id: activeCompanyId },
+    enabled: editUtilsEnabled,
+  })
+  const suppliers = supplierList.rows
+
+  const supplierItems = useMemo(() => {
+    if (matchedSuppliers) return buildSupplierItems(matchedSuppliers)
+    return buildPlainSupplierItems(suppliers)
+  }, [matchedSuppliers, suppliers])
+  const termsField = useUtilsOptions(rfqApi.getUtils, 'terms_and_conditions', {
+    params: { company_id: activeCompanyId },
+    enabled: editUtilsEnabled,
+    labelKey: (t) => t.title || t.name,
+  })
+
+
   // Toggle edit mode and load current values dynamically
   useEffect(() => {
     if (editMode && record) {
@@ -153,28 +165,6 @@ const RfqDetailsPage = () => {
           .catch(() => setMatchedSuppliers(null)) // non-fatal: fall back to the plain list
       }
 
-      // Lazily fetch edit configurations only when starting edit
-      if (activeCompanyId) {
-        rfqApi
-          .getUtils({ company_id: activeCompanyId })
-          .then((data) => {
-            // Map suppliers
-            const rawSuppliers = data?.suppliers || []
-            setSuppliers(rawSuppliers)
-
-            // Map terms and conditions
-            const rawTerms = data?.terms_and_conditions || []
-            setTermsOptions(
-              rawTerms.map((t) => ({
-                value: String(t.id),
-                label: t.title || t.name,
-              }))
-            )
-          })
-          .catch((err) => {
-            console.error('Failed to load edit configurations:', err)
-          })
-      }
     }
   }, [editMode, record, activeCompanyId])
 
@@ -449,7 +439,7 @@ const RfqDetailsPage = () => {
                           sm={6}
                         >
                           <UniversalSearchableDropdown
-                            options={termsOptions}
+                            {...termsField.dropdownProps}
                             value={editTermsAndConditionsId}
                             onChange={(e) => setEditTermsAndConditionsId(e.target.value)}
                             placeholder="Select Template..."
@@ -472,6 +462,7 @@ const RfqDetailsPage = () => {
 
                     <Col md={6}>
                       <SearchableCheckboxList
+                        {...(matchedSuppliers ? {} : supplierList.listProps)}
                         items={supplierItems}
                         selectedIds={editSelectedSupplierIds}
                         onToggle={toggleSupplier}

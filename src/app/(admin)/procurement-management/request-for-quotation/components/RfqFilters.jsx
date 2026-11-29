@@ -22,8 +22,11 @@ const RfqFilters = ({
   onCompanyChange = () => {},
   statusOptions = [],
   supplierOptions = [],
+  supplierDropdown = {},
   raisedRequisitionOptions = [],
+  raisedRequisitionDropdown = {},
   purchaseOrderOptions = [],
+  purchaseOrderDropdown = {},
   canCreate = false,
   onCreateClick = () => {},
   canAuditViewModel = false,
@@ -112,6 +115,7 @@ const RfqFilters = ({
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...supplierDropdown}
             options={supplierOptions}
             value={filters.supplier || ''}
             label="Supplier"
@@ -127,6 +131,7 @@ const RfqFilters = ({
         <Col xs={12} sm={6} md={3} lg={3} xl={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...raisedRequisitionDropdown}
             options={raisedRequisitionOptions}
             value={filters.raised_requisition_for_po || ''}
             label="Raised Requisition"
@@ -141,6 +146,7 @@ const RfqFilters = ({
         <Col xs={12} sm={6} md={3} xl={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...purchaseOrderDropdown}
             options={purchaseOrderOptions}
             value={filters.po || ''}
             label="Purchase Order"

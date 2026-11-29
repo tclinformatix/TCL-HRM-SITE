@@ -10,6 +10,7 @@ import Button from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'
 import { computeLine, computePoTotals, formatPct, sameRate } from '../utils/poCalculations'
@@ -86,14 +87,8 @@ const CreatePurchaseOrderModal = ({
   }
   const [loadingOptions, setLoadingOptions] = useState(false)
 
-  // Dropdown Options
-  const [supplierOptions, setSupplierOptions] = useState([])
-  const [currencyOptions, setCurrencyOptions] = useState([])
-  const [employeeOptions, setEmployeeOptions] = useState([])
-  const [itemOptions, setItemOptions] = useState([])
-  const [uomOptions, setUomOptions] = useState([])
-  const [raisedForPoOptions, setRaisedForPoOptions] = useState([])
-  const [termsAndConditionsList, setTermsAndConditionsList] = useState([])
+  // Shops quick-added from a shop bill, shown ahead of the paged supplier list
+  const [createdShops, setCreatedShops] = useState([])
 
   // Parent PO Form Fields
   const [creationType, setCreationType] = useState('')
@@ -124,6 +119,73 @@ const CreatePurchaseOrderModal = ({
   // { item_id, order_unit_id, ordered_quantity, unit_price, description, value_added_tax_percentage, advance_income_tax_percentage, discount_amount }
   const [lineItems, setLineItems] = useState([])
 
+  // Paginated, server-searchable pickers (po/utils keys), loaded once a creation mode is chosen
+  const utilsEnabled = !!show && !!companyId && !!creationType
+  const isDirectMode = creationType === 'direct'
+  const supplierField = useUtilsOptions(purchaseOrderApi.getUtils, 'suppliers', {
+    params: { company_id: companyId },
+    enabled: utilsEnabled,
+    labelKey: 'supplier_name',
+  })
+  const currencyField = useUtilsOptions(purchaseOrderApi.getUtils, 'currencies', {
+    params: { company_id: companyId },
+    enabled: utilsEnabled,
+    labelKey: (c) => `${c.code} (${c.symbol})`,
+  })
+  const employeeField = useUtilsOptions(purchaseOrderApi.getUtils, 'employees', {
+    params: { company_id: companyId },
+    enabled: utilsEnabled,
+    valueKey: 'employee_id',
+    labelKey: (e) => `${e.employee_full_name} (${e.employee_id})`,
+  })
+  const termsField = useUtilsOptions(purchaseOrderApi.getUtils, 'terms_and_conditions', {
+    params: { company_id: companyId },
+    enabled: utilsEnabled,
+    labelKey: 'title',
+  })
+  const itemField = useUtilsOptions(purchaseOrderApi.getUtils, 'items', {
+    params: { company_id: companyId },
+    enabled: utilsEnabled && isDirectMode,
+    labelKey: (item) => (item.sku ? `${item.name} (${item.sku})` : item.name),
+    searchParam: 'item_search',
+  })
+  const uomField = useUtilsOptions(purchaseOrderApi.getUtils, 'uom', {
+    params: { company_id: companyId },
+    enabled: utilsEnabled && isDirectMode,
+    labelKey: (u) => (u.symbol ? `${u.name} (${u.symbol})` : u.name),
+  })
+  const raisedSourceField = useUtilsOptions(purchaseOrderApi.getUtils, 'raised_for_po', {
+    params: { company_id: companyId },
+    enabled: !!show && !!companyId && creationType === 'from_raised_po',
+    labelKey: (r) => sourceOption(r).label,
+  })
+  const requisitionSourceField = useUtilsOptions(purchaseOrderApi.getUtils, 'requisitions', {
+    params: { company_id: companyId },
+    enabled: !!show && !!companyId && creationType === 'from_requisition',
+    labelKey: (r) => sourceOption(r).label,
+  })
+  const sourceField = creationType === 'from_raised_po' ? raisedSourceField : requisitionSourceField
+
+  const supplierOptions = useMemo(() => {
+    const paged = supplierField.options
+    const extra = createdShops.filter((o) => !paged.some((p) => p.value === String(o.value)))
+    return [...extra, ...paged]
+  }, [createdShops, supplierField.options])
+  const currencyOptions = currencyField.options
+  const employeeOptions = employeeField.options
+  const itemOptions = itemField.options
+  const uomOptions = uomField.options
+
+  // Default both currencies to BDT (else the first) once the currency list arrives
+  useEffect(() => {
+    const currencies = currencyField.options
+    if (!currencies.length) return
+    const bdtCurrency = currencies.find((c) => c.code === 'BDT')
+    const defaultId = bdtCurrency ? bdtCurrency.value : currencies[0].value
+    setPurchaseCurrencyId((prev) => prev || defaultId)
+    setExchangeCurrencyId((prev) => prev || defaultId)
+  }, [currencyField.options])
+
   // Only a Direct Purchase can be employee-settled, so the flag follows the mode.
   const isEmployeeSettled = creationType === 'direct' && settlementMode === SETTLE_EMPLOYEE
 
@@ -137,175 +199,14 @@ const CreatePurchaseOrderModal = ({
     }
   }, [])
 
-  const searchTimeoutRef = useRef(null)
-  const searchSeqRef = useRef(0)
-  const initialRaisedForPoOptionsRef = useRef([])
   const selectedSourceOptionRef = useRef(null)
 
-  // Replacing the options must not drop the source that is already selected.
-  const setSourceOptions = useCallback((options) => {
-    const selected = selectedSourceOptionRef.current
-    if (selected && !options.some((o) => o.value === selected.value)) {
-      setRaisedForPoOptions([selected, ...options])
-    } else {
-      setRaisedForPoOptions(options)
-    }
-  }, [])
-
-  // Fetch requisition list on search change
-  const handleRequisitionSearch = useCallback(async (searchKeyword) => {
-    if (!companyId) return
-    const seq = ++searchSeqRef.current
-    if (!searchKeyword || !searchKeyword.trim()) {
-      if (creationType === 'from_raised_po') {
-        setSourceOptions(initialRaisedForPoOptionsRef.current || [])
-      } else {
-        setSourceOptions([])
-      }
-      return
-    }
-
-    try {
-      const response = await purchaseOrderApi.getRequisitionList({
-        company_id: companyId,
-        search: searchKeyword.trim(),
-        po_creation_type: creationType,
-      })
-      // A slower, older search must not overwrite the results of a newer one.
-      if (seq !== searchSeqRef.current) return
-
-      const list = Array.isArray(response)
-        ? response
-        : (response?.requisition || response?.raised_for_po || response?.results || [])
-
-      setSourceOptions(list.map(sourceOption))
-    } catch (err) {
-      console.error('Failed to search options:', err)
-    }
-  }, [companyId, creationType, setSourceOptions])
-
-  const handleRequisitionSearchDebounced = useCallback((searchKeyword) => {
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current)
-    }
-    searchTimeoutRef.current = setTimeout(() => {
-      handleRequisitionSearch(searchKeyword)
-    }, 400)
-  }, [handleRequisitionSearch])
-
-  // Cleanup timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (searchTimeoutRef.current) {
-        clearTimeout(searchTimeoutRef.current)
-      }
-    }
-  }, [])
-
-
-
-  // Memoized options for Terms and Conditions dropdown
-  const termsOptions = useMemo(() => {
-    return termsAndConditionsList.map((t) => ({
-      value: String(t.id),
-      label: t.title,
-    }))
-  }, [termsAndConditionsList])
-
   // Change handler for Terms and Conditions dropdown selection
-  const handleTermsChange = (id) => {
+  const handleTermsChange = (id, selectedOption) => {
     setTermsAndConditionsId(id)
-    const matched = termsAndConditionsList.find((t) => String(t.id) === String(id))
-    if (matched) {
-      setTermsAndConditionsText(matched.terms_and_conditions || '')
-    } else {
-      setTermsAndConditionsText('')
-    }
+    const matched = selectedOption || termsField.optionOf(id)
+    setTermsAndConditionsText(matched?.terms_and_conditions || '')
   }
-
-  // Load dropdown options based on creation type
-  const loadOptions = useCallback(async (mode) => {
-    if (!companyId) return
-    setLoadingOptions(true)
-    setError('')
-    try {
-      const data = await purchaseOrderApi.getUtils(
-        mode === 'from_raised_po'
-          ? { company_id: companyId }
-          : { company_id: companyId, po_creation_type: mode }
-      )
-
-      // Map suppliers
-      const rawSuppliers = data?.suppliers || []
-      setSupplierOptions(
-        rawSuppliers.map((s) => ({
-          value: String(s.id),
-          label: s.supplier_name,
-        }))
-      )
-
-      // Map currencies
-      const rawCurrencies = data?.currencies || []
-      const currencies = rawCurrencies.map((c) => ({
-        value: String(c.id),
-        label: `${c.code} (${c.symbol})`,
-        code: c.code,
-      }))
-      setCurrencyOptions(currencies)
-
-      // Set default currencies if BDT exists
-      if (currencies.length > 0) {
-        const bdtCurrency = currencies.find((c) => c.code === 'BDT')
-        const defaultId = bdtCurrency ? bdtCurrency.value : currencies[0].value
-        setPurchaseCurrencyId((prev) => prev || defaultId)
-        setExchangeCurrencyId((prev) => prev || defaultId)
-      }
-
-      // Map employees for delivery contact person
-      const rawEmployees = data?.employees || []
-      setEmployeeOptions(
-        rawEmployees.map((e) => ({
-          value: e.employee_id,
-          label: `${e.employee_full_name} (${e.employee_id})`,
-        }))
-      )
-
-      // Map items (returned in direct mode)
-      const rawItems = data?.items || []
-      setItemOptions(
-        rawItems.map((item) => ({
-          value: String(item.id),
-          label: item.sku ? `${item.name} (${item.sku})` : item.name,
-        }))
-      )
-
-      // Map UOMs (returned in direct mode)
-      const rawUoms = data?.uom || []
-      setUomOptions(
-        rawUoms.map((u) => ({
-          value: String(u.id),
-          label: u.symbol ? `${u.name} (${u.symbol})` : u.name,
-        }))
-      )
-
-      // Populate raised_for_po options from utils if from_raised_po
-      if (mode === 'from_raised_po') {
-        const mapped = (data?.raised_for_po || []).map(sourceOption)
-        initialRaisedForPoOptionsRef.current = mapped
-        setSourceOptions(mapped)
-      } else {
-        initialRaisedForPoOptionsRef.current = []
-        setSourceOptions([])
-      }
-
-      // Map terms and conditions
-      setTermsAndConditionsList(data?.terms_and_conditions || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to load configuration options.', 'danger')
-    } finally {
-      setLoadingOptions(false)
-    }
-  }, [companyId, setSourceOptions])
 
   // Fetch requisition lines when a Requisition No is selected
   const handleRaisedForPoChange = useCallback(async (val, overrideMode) => {
@@ -313,7 +214,7 @@ const CreatePurchaseOrderModal = ({
     if (!val) {
       selectedSourceOptionRef.current = null
     } else if (selectedSourceOptionRef.current?.value !== String(val)) {
-      selectedSourceOptionRef.current = raisedForPoOptions.find((o) => o.value === String(val)) || null
+      selectedSourceOptionRef.current = sourceField.optionOf(val)
     }
     if (!val) {
       setLineItems([])
@@ -325,6 +226,7 @@ const CreatePurchaseOrderModal = ({
     try {
       const data = await purchaseOrderApi.getUtils({
         company_id: companyId,
+        requisition_lines: 'true',
         po_creation_type: mode,
         raised_for_po_id: mode === 'from_requisition' ? undefined : val,
         requisition_pk: mode === 'from_requisition' ? val : undefined,
@@ -392,7 +294,7 @@ const CreatePurchaseOrderModal = ({
     } finally {
       setLoadingOptions(false)
     }
-  }, [companyId, creationType, defaultVatPercent, defaultAitPercent, raisedForPoOptions])
+  }, [companyId, creationType, defaultVatPercent, defaultAitPercent, sourceField])
 
   // Reset form when modal opens/closes
   useEffect(() => {
@@ -403,15 +305,10 @@ const CreatePurchaseOrderModal = ({
 
       setCreationType(mode)
       setRaisedForPoId(sourceId)
-      searchSeqRef.current += 1
-
-      if (sourceId && sourceLabel) {
-        selectedSourceOptionRef.current = { value: String(sourceId), label: sourceLabel }
-        setRaisedForPoOptions([selectedSourceOptionRef.current])
-      } else {
-        selectedSourceOptionRef.current = null
-        setRaisedForPoOptions([])
-      }
+      selectedSourceOptionRef.current = sourceId && sourceLabel
+        ? { value: String(sourceId), label: sourceLabel }
+        : null
+      setCreatedShops([])
 
       setSupplierId('')
       setPurchaseCurrencyId('')
@@ -430,7 +327,6 @@ const CreatePurchaseOrderModal = ({
       setSettlementMode(SETTLE_SUPPLIER)
       setSettlementEmployeeId('')
       setShopBills([])
-      setTermsAndConditionsList([])
       setTermsAndConditionsId('')
       setTermsAndConditionsText('')
 
@@ -453,11 +349,8 @@ const CreatePurchaseOrderModal = ({
 
       setError('')
 
-      if (mode) {
-        loadOptions(mode)
-        if (sourceId) {
-          handleRaisedForPoChange(sourceId, mode)
-        }
+      if (mode && sourceId) {
+        handleRaisedForPoChange(sourceId, mode)
       }
     }
   }, [show, initialCreationType, initialRaisedForPoId, initialRaisedForPoLabel]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -554,10 +447,10 @@ const CreatePurchaseOrderModal = ({
     () => shopBills.filter((b) => (b.challan_no || '').trim() || (b.invoice_no || '').trim()).length,
     [shopBills]
   )
-  const settlementEmployeeName = useMemo(() => {
-    const matched = employeeOptions.find((o) => String(o.value) === String(settlementEmployeeId))
-    return matched?.label || 'the buyer'
-  }, [employeeOptions, settlementEmployeeId])
+  const settlementEmployeeName = useMemo(
+    () => employeeField.labelOf(settlementEmployeeId) || 'the buyer',
+    [employeeField, settlementEmployeeId],
+  )
 
   // Submit Handler
   const handleSubmit = async (e) => {
@@ -796,7 +689,6 @@ const CreatePurchaseOrderModal = ({
                       setCreationType(mode)
                       setRaisedForPoId('')
                       selectedSourceOptionRef.current = null
-                      searchSeqRef.current += 1
                       if (mode === 'direct') {
                         setLineItems([
                           {
@@ -813,9 +705,6 @@ const CreatePurchaseOrderModal = ({
                       } else {
                         setLineItems([])
                       }
-                      if (mode) {
-                        loadOptions(mode)
-                      }
                     }}
                     label="PO Creation Mode"
                     placeholder="Select PO Creation Mode..."
@@ -830,20 +719,20 @@ const CreatePurchaseOrderModal = ({
                 <Col md={6}>
                   <Form.Group className="mb-0">
                     <UniversalSearchableDropdown
-                      options={raisedForPoOptions}
+                      key={creationType}
+                      {...sourceField.dropdownProps}
                       value={raisedForPoId}
+                      initialLabel={selectedSourceOptionRef.current?.label || null}
                       label={creationType === 'from_requisition' ? 'Requisition No' : 'Raised Requisition No'}
-                      onChange={(e) => handleRaisedForPoChange(e.target.value)}
+                      onChange={(e, opt) => {
+                        if (opt) selectedSourceOptionRef.current = opt
+                        handleRaisedForPoChange(e.target.value)
+                      }}
                       placeholder={
-                        creationType === 'from_requisition' ? 'Type search term to load Requisitions...' : 'Search raised requisitions...'
+                        creationType === 'from_requisition' ? 'Search requisitions...' : 'Search raised requisitions...'
                       }
                       emptyPlaceholder={
-                        creationType === 'from_requisition' ? 'Type search term to load Requisitions...' : 'No matching raised requisitions found.'
-                      }
-                      onSearchChange={
-                        ['from_requisition', 'from_raised_po'].includes(creationType)
-                          ? handleRequisitionSearchDebounced
-                          : undefined
+                        creationType === 'from_requisition' ? 'No matching requisitions found.' : 'No matching raised requisitions found.'
                       }
                       showIcon={false}
                       required
@@ -948,6 +837,7 @@ const CreatePurchaseOrderModal = ({
                         {isEmployeeSettled ? (
                           <>
                             <UniversalSearchableDropdown
+                              {...employeeField.dropdownProps}
                               options={employeeOptions}
                               value={settlementEmployeeId}
                               label="Purchased by"
@@ -964,6 +854,7 @@ const CreatePurchaseOrderModal = ({
                           </>
                         ) : (
                           <UniversalSearchableDropdown
+                            {...supplierField.dropdownProps}
                             options={supplierOptions}
                             value={supplierId}
                             label="Supplier"
@@ -995,6 +886,7 @@ const CreatePurchaseOrderModal = ({
                     <Col lg={6} xl={3}>
                       <Form.Group>
                         <UniversalSearchableDropdown
+                          {...employeeField.dropdownProps}
                           options={employeeOptions}
                           value={deliveryContactPerson}
                           label="Delivery Contact Person"
@@ -1044,6 +936,7 @@ const CreatePurchaseOrderModal = ({
                     <Col lg={4}>
                       <Form.Group>
                         <UniversalSearchableDropdown
+                          {...currencyField.dropdownProps}
                           options={currencyOptions}
                           value={purchaseCurrencyId}
                           label="Purchase Currency"
@@ -1059,6 +952,7 @@ const CreatePurchaseOrderModal = ({
                     <Col lg={4}>
                       <Form.Group>
                         <UniversalSearchableDropdown
+                          {...currencyField.dropdownProps}
                           options={currencyOptions}
                           value={exchangeCurrencyId}
                           label="Exchange Currency"
@@ -1203,9 +1097,9 @@ const CreatePurchaseOrderModal = ({
                   <Col md={12}>
                     <Form.Group>
                       <UniversalSearchableDropdown
-                        options={termsOptions}
+                        {...termsField.dropdownProps}
                         value={termsAndConditionsId}
-                        onChange={(e) => handleTermsChange(e.target.value)}
+                        onChange={(e, opt) => handleTermsChange(e.target.value, opt)}
                         label="Terms & Conditions Template"
                         placeholder="Select Terms & Conditions template..."
                         showIcon={false}
@@ -1250,8 +1144,9 @@ const CreatePurchaseOrderModal = ({
                     bills={shopBills}
                     onChange={setShopBills}
                     shopOptions={supplierOptions}
+                    shopDropdown={supplierField.dropdownProps}
                     onShopCreated={(option) => {
-                      setSupplierOptions((prev) => (
+                      setCreatedShops((prev) => (
                         prev.some((o) => String(o.value) === String(option.value))
                           ? prev
                           : [option, ...prev]
@@ -1373,6 +1268,7 @@ const CreatePurchaseOrderModal = ({
                                     </div>
                                   ) : (
                                     <UniversalSearchableDropdown
+                                      {...itemField.dropdownProps}
                                       options={itemOptions}
                                       value={item.item_id}
                                       onChange={(e) => updateLineItem(index, 'item_id', e.target.value)}
@@ -1420,6 +1316,7 @@ const CreatePurchaseOrderModal = ({
                                     ) : (
                                       <div style={{ flex: 1 }}>
                                         <UniversalSearchableDropdown
+                                          {...uomField.dropdownProps}
                                           options={uomOptions}
                                           value={item.order_unit_id}
                                           onChange={(e) => updateLineItem(index, 'order_unit_id', e.target.value)}

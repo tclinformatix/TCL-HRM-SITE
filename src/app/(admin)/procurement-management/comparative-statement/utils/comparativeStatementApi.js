@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -54,19 +55,9 @@ export const comparativeStatementApi = {
    * Supports: company_id
    */
   getUtils: async (params = {}) => {
-    const queryParams = new URLSearchParams()
-    const companyId = params.companyId || params.company_id
-    const rfqId = params.rfqId || params.rfq_id
-
-    if (companyId) queryParams.set('company_id', companyId)
-    if (rfqId) queryParams.set('rfq_id', rfqId)
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/utils/comparision-cs/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
-      {
-        headers: getHeaders(),
-      },
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/utils/comparision-cs/utils/${utilsQueryString(utilsQuery(params))}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 

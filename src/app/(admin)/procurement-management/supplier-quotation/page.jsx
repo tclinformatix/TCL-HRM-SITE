@@ -17,6 +17,7 @@ import { supplierQuotationApi } from './utils/supplierQuotationApi'
 import SupplierQuotationFilters from './components/SupplierQuotationFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useSupplierQuotationTableConfig } from './hooks/useSupplierQuotationTableConfig'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 
 const FEATURE_NAME = 'supplier-quotation'
 
@@ -39,38 +40,38 @@ const SupplierQuotationsPage = () => {
   // 2. Utils Loader
   const [company, setCompany] = useState('')
 
-  const fetchSqUtils = useCallback(async (companyId) => {
-    const response = await supplierQuotationApi.getUtils({ company_id: companyId })
-    return response
-  }, [])
-
   const {
     initLoading,
     companies = [],
     status: rawStatuses = {},
-    rfqs: rawRfqs = [],
-    suppliers: rawSuppliers = [],
   } = useModuleUtils(
-    fetchSqUtils,
+    supplierQuotationApi.getUtils,
     {
       companies: [],
       status: {},
-      rfqs: { default: [], deps: [company] },
-      suppliers: { default: [], deps: [company] },
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company_id',
       errorMessage: 'Failed to load Supplier Quotation options',
+      useParamsObject: true,
     }
   )
+
+  // Paginated, server-searchable filter pickers (supplier-quotation/utils keys)
+  const rfqField = useUtilsOptions(supplierQuotationApi.getUtils, 'rfqs', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'rfq_no',
+  })
+  const supplierField = useUtilsOptions(supplierQuotationApi.getUtils, 'suppliers', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'supplier_name',
+  })
 
   // Options mapping
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useOpt(rawStatuses)
-  const rfqOptions = useOpt(rawRfqs, 'id', 'rfq_no')
-  const supplierOptions = useOpt(rawSuppliers, 'id', 'supplier_name')
+  const rfqOptions = rfqField.options
+  const supplierOptions = supplierField.options
 
   // 3. Filters setup
   const {
@@ -158,7 +159,9 @@ const SupplierQuotationsPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               rfqOptions={rfqOptions}
+              rfqDropdown={rfqField.dropdownProps}
               supplierOptions={supplierOptions}
+              supplierDropdown={supplierField.dropdownProps}
               statusOptions={statusOptions}
               filters={activeFilters}
               onFilterChange={handleFilterChange}

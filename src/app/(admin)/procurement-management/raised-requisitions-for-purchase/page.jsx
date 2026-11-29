@@ -23,6 +23,7 @@ import RaiseRequisitionModal from './modals/RaiseRequisitionModal'
 import { useRaisedRequisitionTableConfig } from './hooks/useRaisedRequisitionTableConfig'
 import RaisedRequisitionStats from './components/RaisedRequisitionStats'
 import AnalyticsButton from '@/components/ui/AnalyticsButton'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 
 const FEATURE_NAME = 'raised-requisitions-for-purchase'
 
@@ -48,34 +49,33 @@ const RaisedRequisitionsPage = () => {
   // 2. Utils Loader
   const [company, setCompany] = useState('')
 
-  const fetchRaisedUtils = useCallback(async (companyId) => {
-    const response = await raisedRequisitionApi.getUtils({ company_id: companyId })
-    return response
-  }, [])
-
   const {
     initLoading,
     companies = [],
-    requisitions: rawRequisitions = [],
     raised_for_po_status: rawStatuses = {},
   } = useModuleUtils(
-    fetchRaisedUtils,
+    raisedRequisitionApi.getUtils,
     {
       companies: [],
-      requisitions: { default: [], deps: [company] },
-      raised_for_po_status: { default: {}, deps: [company] },
+      raised_for_po_status: {},
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company_id',
       errorMessage: 'Failed to load Raised Requisition options',
+      useParamsObject: true,
     }
   )
 
+  // Approved requisitions: paginated + server-searchable (requisition-raised-for-po/utils `requisitions`)
+  const requisitionField = useUtilsOptions(raisedRequisitionApi.getUtils, 'requisitions', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'requisition_no',
+  })
+
   // Options mapping
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const requisitionOptions = useOpt(rawRequisitions, 'id', 'requisition_no')
+  const requisitionOptions = requisitionField.options
   const statusOptions = useOpt(rawStatuses)
 
   // 3. Filters setup
@@ -226,6 +226,7 @@ const RaisedRequisitionsPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               requisitionOptions={requisitionOptions}
+              requisitionDropdown={requisitionField.dropdownProps}
               statusOptions={statusOptions}
               filters={activeFilters}
               onFilterChange={handleFilterChange}
@@ -285,6 +286,7 @@ const RaisedRequisitionsPage = () => {
           onSave={handleRaiseRequisition}
           companyId={company}
           requisitionOptions={requisitionOptions}
+          requisitionDropdown={requisitionField.dropdownProps}
           submitting={raising}
           error={raiseError}
         />

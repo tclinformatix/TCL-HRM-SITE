@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -54,16 +55,9 @@ export const supplierQuotationApi = {
    * Supports: company_id
    */
   getUtils: async (params = {}) => {
-    const queryParams = new URLSearchParams()
-    const companyId = params.companyId || params.company_id
-    if (companyId) queryParams.set('company_id', companyId)
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/utils/supplier-quotation/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
-      {
-        headers: getHeaders(),
-      },
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/utils/supplier-quotation/utils/${utilsQueryString(utilsQuery(params))}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -72,16 +66,7 @@ export const supplierQuotationApi = {
    * Supports: company_id, rfq_id, supplier_quotation_id
    */
   getLineItemUtils: async (params = {}) => {
-    const queryParams = new URLSearchParams()
-    const companyId = params.companyId || params.company_id
-    const rfqId = params.rfqId || params.rfq_id
-    const supplierQuotationId = params.supplierQuotationId || params.supplier_quotation_id
-
-    if (companyId) queryParams.set('company_id', companyId)
-    if (rfqId) queryParams.set('rfq_id', rfqId)
-    if (supplierQuotationId) queryParams.set('supplier_quotation_id', supplierQuotationId)
-
-    const response = await fetch(`${API_BASE_URL}/api/procurement/utils/supplier-quotation-line-item/utils/?${queryParams.toString()}`, {
+    const response = await fetch(`${API_BASE_URL}/api/procurement/utils/supplier-quotation-line-item/utils/${utilsQueryString(utilsQuery(params))}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)

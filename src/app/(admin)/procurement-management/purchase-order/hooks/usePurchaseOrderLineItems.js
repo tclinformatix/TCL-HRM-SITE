@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { ceilTo3Decimals } from '@/utils/numberFormatter'
 
 export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) => {
@@ -27,38 +28,24 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
   // Shop bill the line was bought under — employee-settled purchases only.
   const [lineChallanId, setLineChallanId] = useState('')
 
-  const [itemOptions, setItemOptions] = useState([])
-  const [uomOptions, setUomOptions] = useState([])
+  // Paginated, server-searchable item / UOM pickers (po/utils keys)
+  const itemField = useUtilsOptions(purchaseOrderApi.getUtils, 'items', {
+    params: { company_id: companyId },
+    enabled: !!companyId,
+    labelKey: (item) => (item.sku ? `${item.name} (${item.sku})` : item.name),
+    searchParam: 'item_search',
+  })
+  const uomField = useUtilsOptions(purchaseOrderApi.getUtils, 'uom', {
+    params: { company_id: companyId },
+    enabled: !!companyId,
+    labelKey: (u) => (u.symbol ? `${u.name} (${u.symbol})` : u.name),
+  })
+  const itemOptions = itemField.options
+  const uomOptions = uomField.options
 
   const [submitting, setSubmitting] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
   const [actionError, setActionError] = useState('')
-
-  // Fetch items and UOMs for line item CRUD
-  useEffect(() => {
-    if (!companyId) return
-    purchaseOrderApi
-      .getUtils({ company_id: companyId, po_creation_type: 'direct' })
-      .then((data) => {
-        const rawItems = data?.items || []
-        setItemOptions(
-          rawItems.map((item) => ({
-            value: String(item.id),
-            label: item.sku ? `${item.name} (${item.sku})` : item.name,
-          }))
-        )
-        const rawUoms = data?.uom || []
-        setUomOptions(
-          rawUoms.map((u) => ({
-            value: String(u.id),
-            label: u.symbol ? `${u.name} (${u.symbol})` : u.name,
-          }))
-        )
-      })
-      .catch((err) => {
-        console.error('Failed to load item/uom utils:', err)
-      })
-  }, [companyId])
 
   const isEmployeeSettled = record?.settlement_mode === 'EMPLOYEE'
   const shopBills = record?.shop_bills || []
@@ -266,9 +253,9 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
     setLineChallanId,
     shopBills,
     itemOptions,
-    setItemOptions,
+    itemDropdown: itemField.dropdownProps,
     uomOptions,
-    setUomOptions,
+    uomDropdown: uomField.dropdownProps,
     submitting,
     actionLoading,
     actionError,

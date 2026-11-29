@@ -12,6 +12,7 @@ import { toPositiveInt } from '@/utils/query'
 import { debitNoteApi } from '../utils/debitNoteApi'
 import DebitNoteFilters from './DebitNoteFilters'
 import DebitNoteTable from './DebitNoteTable'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 
 const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAlert, uiPermissions = {} }) => {
   const searchParams = useSearchParams()
@@ -24,14 +25,20 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
   const {
     statuses,
     reasons,
-    grns,
-    suppliers,
   } = useModuleUtils(debitNoteApi.getUtils, {
-    statuses: { default: {}, key: 'debit_note_status', deps: [company] },
-    reasons: { default: {}, key: 'debit_note_reason_type', deps: [company] },
-    grns: { default: [], key: 'grn', deps: [company] },
-    suppliers: { default: [], deps: [company] },
-  }, { skipMount: true })
+    statuses: { default: {}, key: 'debit_note_status', deps: ['static'] },
+    reasons: { default: {}, key: 'debit_note_reason_type', deps: ['static'] },
+  }, { skipMount: true, useParamsObject: true })
+
+  // Paginated, server-searchable filter pickers (debit-note/utils keys)
+  const grnField = useUtilsOptions(debitNoteApi.getUtils, 'grn', {
+    params: { company_id: company },
+    enabled: !!company,
+    labelKey: (g) => (g.grn_no ? `${g.grn_no} (Challan: ${g.challan_no || 'N/A'})` : 'N/A'),
+  })
+  const supplierField = useUtilsOptions(debitNoteApi.getUtils, 'suppliers', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'supplier_name',
+  })
 
   // Data List, Pagination, Loading & Fetch using global hook
   const {
@@ -87,8 +94,8 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
   // Map dropdown values using useOpt hook
   const statusOptions = useOpt(statuses)
   const reasonOptions = useOpt(reasons)
-  const grnOptions = useOpt(grns, 'id', (g) => g.grn_no ? `${g.grn_no} (Challan: ${g.challan_no || 'N/A'})` : 'N/A')
-  const supplierOptions = useOpt(suppliers, 'id', 'supplier_name')
+  const grnOptions = grnField.options
+  const supplierOptions = supplierField.options
 
   return (
     <div>
@@ -98,8 +105,10 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
         onCompanyChange={handleCompanyChange}
         grn={activeFilters.grn || ''}
         grnOptions={grnOptions}
+        grnDropdown={grnField.dropdownProps}
         supplier={activeFilters.supplier || ''}
         supplierOptions={supplierOptions}
+        supplierDropdown={supplierField.dropdownProps}
         reasonType={activeFilters.reason_type || ''}
         reasonOptions={reasonOptions}
         status={activeFilters.status || ''}

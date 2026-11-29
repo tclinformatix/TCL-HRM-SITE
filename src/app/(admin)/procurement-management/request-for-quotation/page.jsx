@@ -19,6 +19,7 @@ import RfqFilters from './components/RfqFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useRfqTableConfig } from './hooks/useRfqTableConfig'
 import CreateRfqModal from './components/CreateRfqModal'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 
 const FEATURE_NAME = 'request-for-quotation'
 
@@ -45,41 +46,42 @@ const RfqsPage = () => {
   // 2. Utils Loader
   const [company, setCompany] = useState('')
 
-  const fetchRfqUtils = useCallback(async (companyId) => {
-    const response = await rfqApi.getUtils({ company_id: companyId })
-    return response
-  }, [])
-
   const {
     initLoading,
     companies = [],
     status: rawStatuses = {},
-    suppliers: rawSuppliers = [],
-    raised_requisitions_for_po: rawRequisitions = [],
-    purchase_orders: rawPOs = [],
   } = useModuleUtils(
-    fetchRfqUtils,
+    rfqApi.getUtils,
     {
       companies: [],
       status: {},
-      suppliers: { default: [], deps: [company] },
-      raised_requisitions_for_po: { default: [], deps: [company] },
-      purchase_orders: { default: [], deps: [company] },
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company_id',
       errorMessage: 'Failed to load RFQ options',
+      useParamsObject: true,
     }
   )
+
+  // Paginated, server-searchable filter pickers (rfq/utils keys)
+  const supplierField = useUtilsOptions(rfqApi.getUtils, 'suppliers', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'supplier_name',
+  })
+  const raisedRequisitionField = useUtilsOptions(rfqApi.getUtils, 'raised_requisitions_for_po', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'raised_no',
+  })
+  const purchaseOrderField = useUtilsOptions(rfqApi.getUtils, 'purchase_orders', {
+    params: { company_id: company }, enabled: !!company, labelKey: (p) => p.po_no || String(p.id),
+  })
 
   // Options mapping
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useOpt(rawStatuses)
-  const supplierOptions = useOpt(rawSuppliers, 'id', 'supplier_name')
-  const raisedRequisitionOptions = useOpt(rawRequisitions, 'id', 'raised_no')
-  const purchaseOrderOptions = useOpt(rawPOs, 'id', (p) => p.po_no || p.po_number || String(p.id))
+  const supplierOptions = supplierField.options
+  const raisedRequisitionOptions = raisedRequisitionField.options
+  const purchaseOrderOptions = purchaseOrderField.options
 
   // 3. Filters setup
   const {
@@ -169,8 +171,11 @@ const RfqsPage = () => {
               onCompanyChange={handleCompanyChange}
               statusOptions={statusOptions}
               supplierOptions={supplierOptions}
+              supplierDropdown={supplierField.dropdownProps}
               raisedRequisitionOptions={raisedRequisitionOptions}
+              raisedRequisitionDropdown={raisedRequisitionField.dropdownProps}
               purchaseOrderOptions={purchaseOrderOptions}
+              purchaseOrderDropdown={purchaseOrderField.dropdownProps}
               filters={activeFilters}
               onFilterChange={handleFilterChange}
               onResetFilter={handleClearFilters}

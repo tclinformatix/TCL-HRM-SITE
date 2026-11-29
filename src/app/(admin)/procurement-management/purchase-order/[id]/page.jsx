@@ -20,6 +20,7 @@ import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewF
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import IntercompanyLinkField from '@/components/sales/IntercompanyLinkField'
@@ -190,11 +191,6 @@ const PurchaseOrderDetailsPage = () => {
   } = usePurchaseOrderOverviewForm()
 
   // Options states for dropdowns
-  const [supplierOptions, setSupplierOptions] = useState([])
-  const [currencyOptions, setCurrencyOptions] = useState([])
-  const [employeeOptions, setEmployeeOptions] = useState([])
-  const [termsOptions, setTermsOptions] = useState([])
-  const [termsTemplatesList, setTermsTemplatesList] = useState([])
 
   const [submitting, setSubmitting] = useState(false)
   const [applyVatToLines, setApplyVatToLines] = useState(false)
@@ -244,54 +240,34 @@ const PurchaseOrderDetailsPage = () => {
   // Fetch dropdown utility options (suppliers, currencies, templates)
   const activeCompanyId = companyId || record?.company_id || record?.company || ''
 
-  const loadUtils = useCallback(async () => {
-    if (!activeCompanyId) return []
-    try {
-      const data = await purchaseOrderApi.getUtils({ company_id: activeCompanyId })
-
-      const rawSuppliers = data?.suppliers || []
-      setSupplierOptions(
-        rawSuppliers.map((s) => ({
-          value: String(s.id),
-          label: s.supplier_name,
-        }))
-      )
-
-      const rawCurrencies = data?.currencies || []
-      setCurrencyOptions(
-        rawCurrencies.map((c) => ({
-          value: String(c.value),
-          label: c.code ? `${c.name} (${c.code})` : c.name,
-        }))
-      )
-
-      // Delivery contact person — keyed by employee_id, matching the create modal.
-      const rawEmployees = data?.employees || []
-      setEmployeeOptions(
-        rawEmployees.map((e) => ({
-          value: e.employee_id,
-          label: `${e.employee_full_name} (${e.employee_id})`,
-        }))
-      )
-
-      const rawTerms = data?.terms_and_conditions || []
-      setTermsTemplatesList(rawTerms)
-      setTermsOptions(
-        rawTerms.map((t) => ({
-          value: String(t.id),
-          label: t.title || t.name,
-        }))
-      )
-      return rawTerms
-    } catch (err) {
-      console.error('Failed to load edit configurations:', err)
-      return []
-    }
-  }, [activeCompanyId])
-
-  useEffect(() => {
-    loadUtils()
-  }, [loadUtils])
+  // Paginated, server-searchable pickers for the edit form (po/utils keys)
+  const editUtilsEnabled = !!activeCompanyId && !!editMode
+  const supplierField = useUtilsOptions(purchaseOrderApi.getUtils, 'suppliers', {
+    params: { company_id: activeCompanyId },
+    enabled: editUtilsEnabled,
+    labelKey: 'supplier_name',
+  })
+  const currencyField = useUtilsOptions(purchaseOrderApi.getUtils, 'currencies', {
+    params: { company_id: activeCompanyId },
+    enabled: editUtilsEnabled,
+    labelKey: (c) => (c.code ? `${c.name} (${c.code})` : c.name),
+  })
+  // Delivery contact person — keyed by employee_id, matching the create modal.
+  const employeeField = useUtilsOptions(purchaseOrderApi.getUtils, 'employees', {
+    params: { company_id: activeCompanyId },
+    enabled: editUtilsEnabled,
+    valueKey: 'employee_id',
+    labelKey: (e) => `${e.employee_full_name} (${e.employee_id})`,
+  })
+  const termsField = useUtilsOptions(purchaseOrderApi.getUtils, 'terms_and_conditions', {
+    params: { company_id: activeCompanyId },
+    enabled: editUtilsEnabled,
+    labelKey: (t) => t.title || t.name,
+  })
+  const reloadTerms = useCallback(async () => {
+    termsField.reload()
+    return []
+  }, [termsField])
 
   // Toggle edit mode and load current values dynamically
   useEffect(() => {
@@ -582,8 +558,9 @@ const PurchaseOrderDetailsPage = () => {
                       label="Supplier"
                     >
                       <UniversalSearchableDropdown
-                        options={supplierOptions}
+                        {...supplierField.dropdownProps}
                         value={editSupplierId}
+                        initialLabel={String(editSupplierId) === String(record?.supplier ?? '') ? record?.supplier_name : null}
                         onChange={(e) => setEditSupplierId(e.target.value)}
                         placeholder="Select Supplier..."
                         showIcon={false}
@@ -603,8 +580,9 @@ const PurchaseOrderDetailsPage = () => {
                       label="Purchase Currency"
                     >
                       <UniversalSearchableDropdown
-                        options={currencyOptions}
+                        {...currencyField.dropdownProps}
                         value={editPurchaseCurrencyId}
+                        initialLabel={String(editPurchaseCurrencyId) === String(record?.purchase_currency ?? '') ? record?.purchase_currency_code : null}
                         onChange={(e) => setEditPurchaseCurrencyId(e.target.value)}
                         placeholder="Select Currency..."
                         showIcon={false}
@@ -615,8 +593,9 @@ const PurchaseOrderDetailsPage = () => {
                       label="Exchange Currency"
                     >
                       <UniversalSearchableDropdown
-                        options={currencyOptions}
+                        {...currencyField.dropdownProps}
                         value={editExchangeCurrencyId}
+                        initialLabel={String(editExchangeCurrencyId) === String(record?.exchange_currency ?? '') ? record?.exchange_currency_code : null}
                         onChange={(e) => setEditExchangeCurrencyId(e.target.value)}
                         placeholder="Select Currency..."
                         showIcon={false}
@@ -658,8 +637,9 @@ const PurchaseOrderDetailsPage = () => {
 
                     <DetailsFormField label="Delivery Contact Person">
                       <UniversalSearchableDropdown
-                        options={employeeOptions}
+                        {...employeeField.dropdownProps}
                         value={editDeliveryContactPerson}
+                        initialLabel={record?.delivery_contact_person_name || null}
                         onChange={(e) => setEditDeliveryContactPerson(e.target.value)}
                         placeholder="Select contact person..."
                         showIcon={false}
@@ -878,13 +858,14 @@ const PurchaseOrderDetailsPage = () => {
                   isEditing={editMode}
                   submitting={submitting}
                   companyId={activeCompanyId}
-                  termsOptions={termsOptions}
-                  termsTemplatesList={termsTemplatesList}
+                  termsOptions={termsField.options}
+                  termsDropdown={termsField.dropdownProps}
+                  termsTemplatesList={termsField.options}
                   editTermsId={editTermsId}
                   setEditTermsId={setEditTermsId}
                   editTermsText={editTermsText}
                   setEditTermsText={setEditTermsText}
-                  onTemplateCreated={loadUtils}
+                  onTemplateCreated={reloadTerms}
                 />
               </Col>
             )}

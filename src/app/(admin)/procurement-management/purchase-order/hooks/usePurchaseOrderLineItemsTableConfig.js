@@ -80,9 +80,11 @@ export const usePurchaseOrderLineItemsTableConfig = ({
   lineItemIdVal,
   setLineItemIdVal,
   itemOptions,
+  itemDropdown = {},
   lineQty,
   setLineQty,
   uomOptions,
+  uomDropdown = {},
   lineUnitIdVal,
   setLineUnitIdVal,
   lineUnitPrice,
@@ -184,8 +186,10 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           return (
             <div style={{ minWidth: '170px' }}>
               <UniversalSearchableDropdown
+                {...itemDropdown}
                 options={itemOptions}
                 value={lineItemIdVal}
+                initialLabel={row.item_name ? (row.item_sku ? `${row.item_name} (${row.item_sku})` : row.item_name) : null}
                 onChange={(e) => setLineItemIdVal(e.target.value)}
                 placeholder="Select item..."
                 showIcon={false}
@@ -223,8 +227,10 @@ export const usePurchaseOrderLineItemsTableConfig = ({
               <div className="mt-1">
                 {canChangeItem(row, creationMode) ? (
                   <UniversalSearchableDropdown
+                    {...uomDropdown}
                     options={uomOptions}
                     value={lineUnitIdVal}
+                    initialLabel={row.unit_name ? (row.unit_symbol ? `${row.unit_name} (${row.unit_symbol})` : row.unit_name) : null}
                     onChange={(e) => setLineUnitIdVal(e.target.value)}
                     placeholder="Unit"
                     showIcon={false}
@@ -451,12 +457,14 @@ export const usePurchaseOrderLineItemsTableConfig = ({
     setLineChallanId,
     editingLineItemId,
     itemOptions,
+    itemDropdown,
     lineItemIdVal,
     setLineItemIdVal,
     submitting,
     lineQty,
     setLineQty,
     uomOptions,
+    uomDropdown,
     lineUnitIdVal,
     setLineUnitIdVal,
     lineUnitPrice,

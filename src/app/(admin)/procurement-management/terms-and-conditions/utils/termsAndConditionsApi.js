@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -49,12 +50,8 @@ const handleApiError = async (response) => {
 }
 
 export const termsAndConditionsApi = {
-  getUtils: async (companyId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    const response = await fetch(`${API_BASE_URL}/api/procurement/terms-and-conditions/utility-informations/${params.toString() ? `?${params.toString()}` : ''}`, {
+  getUtils: async (params = {}) => {
+    const response = await fetch(`${API_BASE_URL}/api/procurement/terms-and-conditions/utility-informations/${utilsQueryString(utilsQuery(params))}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)

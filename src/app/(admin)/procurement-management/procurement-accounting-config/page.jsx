@@ -19,6 +19,7 @@ import CompanyFilter from './components/CompanyFilter'
 import LoadingState from './components/LoadingState'
 import NoCompanySelected from './components/NoCompanySelected'
 import ConfigForm from './components/ConfigForm'
+import useProcurementConfigOptions from './hooks/useProcurementConfigOptions'
 
 const ProcurementAccountingConfigPage = () => {
   const searchParams = useSearchParams()
@@ -40,13 +41,11 @@ const ProcurementAccountingConfigPage = () => {
 
   // 2. State setup
   const [initLoading, setInitLoading] = useState(true)
-  const [utilsLoading, setUtilsLoading] = useState(false)
   const [configLoading, setConfigLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   const [companies, setCompanies] = useState([])
   const [company, setCompany] = useState('')
-  const [utilsData, setUtilsData] = useState({ accounts: [], journal: [] })
   const [config, setConfig] = useState(null)
   const [isEditing, setIsEditing] = useState(false)
 
@@ -72,19 +71,9 @@ const ProcurementAccountingConfigPage = () => {
   // 3. Dropdown Options Mapping
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
-  const accountOptions = useMemo(() => {
-    return (utilsData?.accounts || []).map((acc) => ({
-      value: acc.id,
-      label: `${acc.code} - ${acc.name}`,
-    }))
-  }, [utilsData])
-
-  const journalOptions = useMemo(() => {
-    return (utilsData?.journal || []).map((j) => ({
-      value: j.id,
-      label: `${j.code} - ${j.name}`,
-    }))
-  }, [utilsData])
+  const {
+    accountOptions, accountDropdown, journalOptions, journalDropdown, loading: utilsLoading,
+  } = useProcurementConfigOptions(company)
 
   // Helper to load company configuration
   const loadConfig = useCallback(async (companyId) => {
@@ -144,24 +133,6 @@ const ProcurementAccountingConfigPage = () => {
     }
   }, [can.update])
 
-  // Helper to load accounts and journals for the selected company
-  const loadCompanyUtils = useCallback(async (companyId) => {
-    if (!companyId) return
-    setUtilsLoading(true)
-    try {
-      const data = await procurementAccountingConfigApi.getCompanyUtils(companyId)
-      setUtilsData({
-        accounts: data.accounts || [],
-        journal: data.journal || [],
-      })
-    } catch (err) {
-      showToast(err.message || 'Failed to load company dropdown values.', 'danger')
-      setUtilsData({ accounts: [], journal: [] })
-    } finally {
-      setUtilsLoading(false)
-    }
-  }, [])
-
   // Initial load of companies list
   useEffect(() => {
     ; (async () => {
@@ -198,9 +169,8 @@ const ProcurementAccountingConfigPage = () => {
   // Fetch settings and utilities when selected company changes
   useEffect(() => {
     if (!company || initLoading) return
-    loadCompanyUtils(company)
     loadConfig(company)
-  }, [company, initLoading, loadCompanyUtils, loadConfig])
+  }, [company, initLoading, loadConfig])
 
   const handleCompanyChange = useCallback(
     (id) => {
@@ -352,7 +322,9 @@ const ProcurementAccountingConfigPage = () => {
               canUpdate={can.update}
               canAudit={can.auditViewModel}
               accountOptions={accountOptions}
+              accountDropdown={accountDropdown}
               journalOptions={journalOptions}
+              journalDropdown={journalDropdown}
               onCancel={handleCancelEdit}
               onEdit={() => setIsEditing(true)}
               onSubmit={handleSubmit}

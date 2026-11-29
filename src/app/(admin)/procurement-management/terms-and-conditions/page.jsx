@@ -46,7 +46,7 @@ const TermsAndConditionsPage = () => {
   const [company, setCompany] = useState('')
 
   const fetchTcUtils = useCallback(async () => {
-    const response = await termsAndConditionsApi.getUtils()
+    const response = await termsAndConditionsApi.getUtils({ static: 'true' })
     if (response && Array.isArray(response.companies)) {
       response.companies = response.companies.flat()
     }

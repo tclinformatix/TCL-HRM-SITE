@@ -8,6 +8,7 @@ import AppButton from '@/components/ui/AppButton'
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import { termsAndConditionsApi } from '../utils/termsAndConditionsApi'
 import { showToast } from '@/utils/toast'
+import { useUtilsList } from '@/hooks/useUtilsOptions'
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
 
@@ -33,28 +34,15 @@ const CreateTermsAndConditionsModal = ({
     is_active: true,
   })
 
-  const [suppliers, setSuppliers] = useState([])
-  const [loadingSuppliers, setLoadingSuppliers] = useState(false)
   const [selectedSupplierIds, setSelectedSupplierIds] = useState([])
 
-  // Load suppliers utility information when modal opens and company is set
-  useEffect(() => {
-    if (show && company) {
-      setLoadingSuppliers(true)
-      termsAndConditionsApi.getUtils(company)
-        .then((data) => {
-          setSuppliers(data.suppliers || [])
-        })
-        .catch((err) => {
-          showToast(err.message || 'Failed to load suppliers for this company.', 'danger')
-        })
-        .finally(() => {
-          setLoadingSuppliers(false)
-        })
-    } else {
-      setSuppliers([])
-    }
-  }, [show, company])
+  // Suppliers: paginated + server-searchable (terms-and-conditions/utility-informations `suppliers`)
+  const supplierList = useUtilsList(termsAndConditionsApi.getUtils, 'suppliers', {
+    params: { company_id: company },
+    enabled: !!show && !!company,
+  })
+  const suppliers = supplierList.rows
+  const loadingSuppliers = supplierList.loading && suppliers.length === 0
 
   // Reset form state
   useEffect(() => {
@@ -179,6 +167,7 @@ const CreateTermsAndConditionsModal = ({
                 </div>
               ) : (
                 <SearchableCheckboxList
+                  {...supplierList.listProps}
                   items={supplierItems}
                   selectedIds={selectedSupplierIds}
                   onToggle={toggleSupplier}

@@ -20,6 +20,7 @@ const RaisedRequisitionFilters = ({
   company = '',
   onCompanyChange = () => {},
   requisitionOptions = [],
+  requisitionDropdown = {},
   statusOptions = [],
   canCreate = false,
   onCreateClick = () => {},
@@ -84,6 +85,7 @@ const RaisedRequisitionFilters = ({
         <Col xs={12} sm={6} md={4} xl={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...requisitionDropdown}
             options={requisitionOptions}
             value={filters.requisition || ''}
             label="Requisition"

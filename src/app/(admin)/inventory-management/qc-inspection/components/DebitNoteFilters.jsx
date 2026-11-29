@@ -15,8 +15,10 @@ const DebitNoteFilters = ({
   onCompanyChange,
   grn,
   grnOptions = [],
+  grnDropdown = {},
   supplier,
   supplierOptions = [],
+  supplierDropdown = {},
   reasonType,
   reasonOptions = [],
   status,
@@ -62,6 +64,7 @@ const DebitNoteFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...grnDropdown}
             options={grnOptions}
             value={grn}
             label="GRN"
@@ -76,6 +79,7 @@ const DebitNoteFilters = ({
         <Col xs={12} sm={6} md={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...supplierDropdown}
             options={supplierOptions}
             value={supplier}
             label="Supplier"

@@ -2,12 +2,14 @@ import React from 'react'
 import { Col, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { savedLabel } from '../utils/savedLabel'
 
 const ApPurchaseAccountsSection = ({
   isEditing,
   formData,
   config,
   accountOptions,
+  accountDropdown = {},
   onFormChange,
 }) => {
   return (
@@ -33,8 +35,10 @@ const ApPurchaseAccountsSection = ({
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
+              {...accountDropdown}
               options={accountOptions}
               value={formData.default_ap_account}
+              initialLabel={savedLabel(config, formData, 'default_ap_account')}
               onChange={(e) => onFormChange('default_ap_account', e.target.value)}
               placeholder="Select GR-IR Clearing Account"
               showIcon={false}
@@ -58,8 +62,10 @@ const ApPurchaseAccountsSection = ({
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
+              {...accountDropdown}
               options={accountOptions}
               value={formData.purchase_returns_account}
+              initialLabel={savedLabel(config, formData, 'purchase_returns_account')}
               onChange={(e) => onFormChange('purchase_returns_account', e.target.value)}
               placeholder="Not needed"
               showIcon={false}
@@ -83,8 +89,10 @@ const ApPurchaseAccountsSection = ({
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
+              {...accountDropdown}
               options={accountOptions}
               value={formData.rejected_goods_loss_account}
+              initialLabel={savedLabel(config, formData, 'rejected_goods_loss_account')}
               onChange={(e) => onFormChange('rejected_goods_loss_account', e.target.value)}
               placeholder="Select Rejected Goods Loss Account"
               showIcon={false}
@@ -105,8 +113,10 @@ const ApPurchaseAccountsSection = ({
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
+              {...accountDropdown}
               options={accountOptions}
               value={formData.grni_ap_account}
+              initialLabel={savedLabel(config, formData, 'grni_ap_account')}
               onChange={(e) => onFormChange('grni_ap_account', e.target.value)}
               placeholder="Select Accounts Payable Account"
               showIcon={false}
@@ -130,8 +140,10 @@ const ApPurchaseAccountsSection = ({
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
+              {...accountDropdown}
               options={accountOptions}
               value={formData.purchase_price_variance_account}
+              initialLabel={savedLabel(config, formData, 'purchase_price_variance_account')}
               onChange={(e) => onFormChange('purchase_price_variance_account', e.target.value)}
               placeholder="Select Purchase Price Variance Account"
               showIcon={false}
@@ -152,8 +164,10 @@ const ApPurchaseAccountsSection = ({
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
+              {...accountDropdown}
               options={accountOptions}
               value={formData.employee_purchase_account}
+              initialLabel={savedLabel(config, formData, 'employee_purchase_account')}
               onChange={(e) => onFormChange('employee_purchase_account', e.target.value)}
               placeholder="Select an asset account (optional)"
               showIcon={false}
@@ -198,8 +212,10 @@ const ApPurchaseAccountsSection = ({
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
+              {...accountDropdown}
               options={accountOptions}
               value={formData.other_po_charges_account}
+              initialLabel={savedLabel(config, formData, 'other_po_charges_account')}
               onChange={(e) => onFormChange('other_po_charges_account', e.target.value)}
               placeholder="Select an expense account (optional)"
               showIcon={false}
@@ -223,8 +239,10 @@ const ApPurchaseAccountsSection = ({
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
+              {...accountDropdown}
               options={accountOptions}
               value={formData.landed_cost_clearing_account}
+              initialLabel={savedLabel(config, formData, 'landed_cost_clearing_account')}
               onChange={(e) => onFormChange('landed_cost_clearing_account', e.target.value)}
               placeholder="Select Landed Cost Clearing Account"
               showIcon={false}

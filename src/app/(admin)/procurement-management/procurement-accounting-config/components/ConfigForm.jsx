@@ -17,7 +17,9 @@ const ConfigForm = ({
   canUpdate,
   canAudit,
   accountOptions,
+  accountDropdown,
   journalOptions,
+  journalDropdown,
   onCancel,
   onEdit,
   onSubmit,
@@ -89,6 +91,7 @@ const ConfigForm = ({
               formData={formData}
               config={config}
               accountOptions={accountOptions}
+              accountDropdown={accountDropdown}
               onFormChange={onFormChange}
             />
 
@@ -97,6 +100,7 @@ const ConfigForm = ({
               formData={formData}
               config={config}
               accountOptions={accountOptions}
+              accountDropdown={accountDropdown}
               onFormChange={onFormChange}
             />
 
@@ -105,6 +109,7 @@ const ConfigForm = ({
               formData={formData}
               config={config}
               journalOptions={journalOptions}
+              journalDropdown={journalDropdown}
               onFormChange={onFormChange}
             />
 

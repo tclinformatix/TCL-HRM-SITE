@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -49,19 +50,15 @@ const handleApiError = async (response) => {
 }
 
 export const procurementAccountingConfigApi = {
-  getCompanies: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/procurement-accounting-config/utils/`, {
+  /** MetadataBuilder utils: `{ static: 'true' }`, or `{ accounts|journal: 'true', company_id, <key>_page, <key>_search }`. */
+  getUtils: async (params = {}) => {
+    const response = await fetch(`${API_BASE_URL}/api/procurement/procurement-accounting-config/utils/${utilsQueryString(utilsQuery(params))}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
   },
 
-  getCompanyUtils: async (companyId) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/procurement-accounting-config/utils/?company_id=${companyId}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
+  getCompanies: async () => procurementAccountingConfigApi.getUtils({ static: 'true' }),
 
   getConfig: async (companyId) => {
     const response = await fetch(`${API_BASE_URL}/api/procurement/procurement-accounting-config/get-config/?company_id=${companyId}`, {

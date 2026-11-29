@@ -11,6 +11,7 @@ import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import { showToast } from '@/utils/toast'
 import { rfqApi } from '../utils/rfqApi'
 import { buildSupplierItems, buildPlainSupplierItems } from '../utils/vendorMatch'
+import useUtilsOptions, { useUtilsList } from '@/hooks/useUtilsOptions'
 
 const CreateRfqModal = ({
   show = false,
@@ -21,16 +22,10 @@ const CreateRfqModal = ({
   prefilledPoId = null,
 }) => {
   const [submitting, setSubmitting] = useState(false)
-  const [loadingOptions, setLoadingOptions] = useState(false)
 
   // Creation Mode: 'requisition' or 'po'
   const [creationMode, setCreationMode] = useState('')
 
-  // Dropdown Options
-  const [suppliers, setSuppliers] = useState([])
-  const [requisitionOptions, setRequisitionOptions] = useState([])
-  const [purchaseOrderOptions, setPurchaseOrderOptions] = useState([])
-  const [termsOptions, setTermsOptions] = useState([])
 
   // Form Fields
   const [raisedForPoId, setRaisedForPoId] = useState('')
@@ -49,48 +44,30 @@ const CreateRfqModal = ({
   const [matchLoading, setMatchLoading] = useState(false)
   const [onlyCapable, setOnlyCapable] = useState(false)
 
-  // Load dropdown options based on selected mode and company
-  const loadOptions = useCallback(async (mode) => {
-    if (!companyId || !mode) return
-    setLoadingOptions(true)
-    try {
-      const data = await rfqApi.getUtils({ company_id: companyId })
-
-      // Set suppliers list
-      setSuppliers(data?.suppliers || [])
-
-      // Map requisitions
-      const rawRequisitions = data?.raised_requisitions_for_po || []
-      setRequisitionOptions(
-        rawRequisitions.map((r) => ({
-          value: String(r.id),
-          label: r.requisition_no,
-        }))
-      )
-
-      // Map purchase orders
-      const rawPOs = data?.purchase_orders || []
-      setPurchaseOrderOptions(
-        rawPOs.map((p) => ({
-          value: String(p.id),
-          label: p.po_no || p.po_number || String(p.id),
-        }))
-      )
-
-      // Map terms and conditions
-      const rawTerms = data?.terms_and_conditions || []
-      setTermsOptions(
-        rawTerms.map((t) => ({
-          value: String(t.id),
-          label: t.title || t.name || String(t.id),
-        }))
-      )
-    } catch (err) {
-      showToast(err.message || 'Failed to load options for company.', 'danger')
-    } finally {
-      setLoadingOptions(false)
-    }
-  }, [companyId])
+  // Paginated, server-searchable pickers (rfq/utils keys), loaded once a creation mode is chosen
+  const utilsEnabled = !!show && !!companyId && !!creationMode
+  const supplierList = useUtilsList(rfqApi.getUtils, 'suppliers', {
+    params: { company_id: companyId },
+    enabled: utilsEnabled,
+  })
+  const suppliers = supplierList.rows
+  const requisitionField = useUtilsOptions(rfqApi.getUtils, 'raised_requisitions_for_po', {
+    params: { company_id: companyId },
+    enabled: utilsEnabled && creationMode === 'requisition',
+    labelKey: (r) => (r.requisition_no ? `${r.raised_no} · ${r.requisition_no}` : r.raised_no),
+  })
+  const poField = useUtilsOptions(rfqApi.getUtils, 'purchase_orders', {
+    params: { company_id: companyId },
+    enabled: utilsEnabled && creationMode === 'po',
+    labelKey: (p) => p.po_no || String(p.id),
+  })
+  const termsField = useUtilsOptions(rfqApi.getUtils, 'terms_and_conditions', {
+    params: { company_id: companyId },
+    enabled: utilsEnabled && creationMode === 'po',
+    labelKey: (t) => t.title || t.name || String(t.id),
+  })
+  const sourceField = creationMode === 'po' ? poField : requisitionField
+  const loadingOptions = sourceField.loading && sourceField.options.length === 0
 
   // Reset form states when modal opens/closes
   useEffect(() => {
@@ -98,11 +75,9 @@ const CreateRfqModal = ({
       if (prefilledRequisitionId) {
         setCreationMode('requisition')
         setRaisedForPoId(String(prefilledRequisitionId))
-        loadOptions('requisition')
       } else if (prefilledPoId) {
         setCreationMode('po')
         setPoId(String(prefilledPoId))
-        loadOptions('po')
       } else {
         setCreationMode('')
         setRaisedForPoId('')
@@ -115,12 +90,8 @@ const CreateRfqModal = ({
       setItemRequiredDeliveryDate('')
       setTermsAndConditionsId('')
       setAutoPopulateLines(true)
-      setSuppliers([])
-      setRequisitionOptions([])
-      setPurchaseOrderOptions([])
-      setTermsOptions([])
     }
-  }, [show, prefilledRequisitionId, prefilledPoId, loadOptions])
+  }, [show, prefilledRequisitionId, prefilledPoId])
 
   // Handle mode changes
   const handleModeChange = (mode) => {
@@ -134,10 +105,6 @@ const CreateRfqModal = ({
     setItemRequiredDeliveryDate('')
     setTermsAndConditionsId('')
     setAutoPopulateLines(true)
-
-    if (mode) {
-      loadOptions(mode)
-    }
   }
 
   // Toggle supplier checkbox state
@@ -368,7 +335,7 @@ const CreateRfqModal = ({
                     <Col md={12}>
                       <Form.Group>
                         <UniversalSearchableDropdown
-                          options={requisitionOptions}
+                          {...requisitionField.dropdownProps}
                           value={raisedForPoId}
                           onChange={(e) => setRaisedForPoId(e.target.value)}
                           label="Select Requisition"
@@ -384,7 +351,7 @@ const CreateRfqModal = ({
                     <Col md={6}>
                       <Form.Group>
                         <UniversalSearchableDropdown
-                          options={purchaseOrderOptions}
+                          {...poField.dropdownProps}
                           value={poId}
                           onChange={(e) => setPoId(e.target.value)}
                           label="Select Purchase Order"
@@ -402,7 +369,7 @@ const CreateRfqModal = ({
                     <Col md={6}>
                       <Form.Group>
                         <UniversalSearchableDropdown
-                          options={termsOptions}
+                          {...termsField.dropdownProps}
                           value={termsAndConditionsId}
                           onChange={(e) => setTermsAndConditionsId(e.target.value)}
                           label="Terms & Conditions Template"
@@ -453,6 +420,7 @@ const CreateRfqModal = ({
                     )}
 
                     <SearchableCheckboxList
+                      {...(matchedSuppliers ? {} : supplierList.listProps)}
                       items={supplierItems}
                       selectedIds={selectedSupplierIds}
                       onToggle={toggleSupplier}

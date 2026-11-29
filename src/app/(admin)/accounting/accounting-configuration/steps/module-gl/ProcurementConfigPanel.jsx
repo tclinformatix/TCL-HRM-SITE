@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import { useModal } from '@/hooks/useModalView';
 import { ceilTo3Decimals } from '@/utils/numberFormatter';
 import ConfigForm from '@/app/(admin)/procurement-management/procurement-accounting-config/components/ConfigForm';
 import { procurementAccountingConfigApi } from '@/app/(admin)/procurement-management/procurement-accounting-config/utils/procurementAccountingConfigApi';
 import { Spinner } from 'react-bootstrap';
+import useProcurementConfigOptions from '@/app/(admin)/procurement-management/procurement-accounting-config/hooks/useProcurementConfigOptions';
 
 const EMPTY_FORM = {
     default_ap_account: '',
@@ -50,37 +51,17 @@ const toForm = (data) => ({
  * company is driven by the hub's selected company (no in-panel company selector).
  */
 const ProcurementConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) => {
-    const [utilsLoading, setUtilsLoading] = useState(true);
     const [configLoading, setConfigLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
-    const [utilsData, setUtilsData] = useState({ accounts: [], journal: [] });
     const [config, setConfig] = useState(null);
     const [isEditing, setIsEditing] = useState(false);
     const [formData, setFormData] = useState(EMPTY_FORM);
 
     const modelHistoryModal = useModal();
 
-    const accountOptions = useMemo(
-        () => (utilsData?.accounts || []).map((a) => ({ value: String(a.id), label: `${a.code} - ${a.name}` })),
-        [utilsData],
-    );
-    const journalOptions = useMemo(
-        () => (utilsData?.journal || []).map((j) => ({ value: String(j.id), label: `${j.code} - ${j.name}` })),
-        [utilsData],
-    );
-
-    const loadUtils = useCallback(async (cid) => {
-        setUtilsLoading(true);
-        try {
-            const data = await procurementAccountingConfigApi.getCompanyUtils(cid);
-            setUtilsData({ accounts: data.accounts || [], journal: data.journal || [] });
-        } catch (e) {
-            showAlert?.(e.message || 'Failed to load procurement dropdown values.', 'danger');
-            setUtilsData({ accounts: [], journal: [] });
-        } finally {
-            setUtilsLoading(false);
-        }
-    }, [showAlert]);
+    const {
+        accountOptions, accountDropdown, journalOptions, journalDropdown, loading: utilsLoading,
+    } = useProcurementConfigOptions(companyId);
 
     const loadConfig = useCallback(async (cid) => {
         setConfigLoading(true);
@@ -104,9 +85,8 @@ const ProcurementConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged
 
     useEffect(() => {
         if (!companyId) return;
-        loadUtils(companyId);
         loadConfig(companyId);
-    }, [companyId, loadUtils, loadConfig]);
+    }, [companyId, loadConfig]);
 
     const handleFormChange = (key, value) => setFormData((p) => ({ ...p, [key]: value }));
 
@@ -185,7 +165,9 @@ const ProcurementConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged
                 canUpdate={uiPermissions.canUpdate || uiPermissions.canCreate}
                 canAudit={uiPermissions.canAuditViewModel}
                 accountOptions={accountOptions}
+                accountDropdown={accountDropdown}
                 journalOptions={journalOptions}
+                journalDropdown={journalDropdown}
                 onCancel={handleCancelEdit}
                 onEdit={() => setIsEditing(true)}
                 onSubmit={handleSubmit}

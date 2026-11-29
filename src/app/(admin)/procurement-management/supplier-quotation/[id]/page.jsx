@@ -109,6 +109,7 @@ const SupplierQuotationDetailsPage = () => {
       if (!rfqId || !companyId || !id) return
       try {
         const res = await supplierQuotationApi.getLineItemUtils({
+          rfq_lines: 'true',
           company_id: companyId,
           rfq_id: rfqId,
           supplier_quotation_id: id,

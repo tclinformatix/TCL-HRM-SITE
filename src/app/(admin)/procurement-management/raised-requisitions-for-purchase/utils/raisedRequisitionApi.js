@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -129,19 +130,9 @@ export const raisedRequisitionApi = {
    * @param {string} [params.requisitionId] - Filter by requisition UUID to get lines, suppliers, currencies, employees
    */
   getUtils: async (params = {}) => {
-    const queryParams = new URLSearchParams()
-    const companyId = params.companyId || params.company_id
-    const requisitionId = params.requisitionId || params.requisition_id
-
-    if (companyId) queryParams.set('company_id', companyId)
-    if (requisitionId) queryParams.set('requisition_id', requisitionId)
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/utils/requisition-raised-for-po/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/utils/requisition-raised-for-po/utils/${utilsQueryString(utilsQuery(params))}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 

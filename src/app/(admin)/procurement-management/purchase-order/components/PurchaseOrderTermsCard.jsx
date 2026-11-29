@@ -41,6 +41,7 @@ const PurchaseOrderTermsCard = ({
   submitting = false,
   companyId,
   termsOptions = [],
+  termsDropdown = {},
   termsTemplatesList = [],
   editTermsId,
   setEditTermsId,
@@ -52,14 +53,14 @@ const PurchaseOrderTermsCard = ({
   const createTemplateModal = useModal()
   const [creatingTemplate, setCreatingTemplate] = useState(false)
 
-  const handleTemplateChange = (e) => {
+  const handleTemplateChange = (e, selectedOption) => {
     const val = e.target.value
     setEditTermsId(val)
     if (!val) {
       setEditTermsText('')
       return
     }
-    const template = termsTemplatesList.find((t) => String(t.id) === String(val))
+    const template = selectedOption || termsTemplatesList.find((t) => String(t.id) === String(val))
     if (template) {
       // The utils endpoint returns the body under `terms_and_conditions`.
       setEditTermsText(template.terms_and_conditions || '')
@@ -124,8 +125,10 @@ const PurchaseOrderTermsCard = ({
               <div className="d-flex align-items-start gap-2">
                 <div className="flex-grow-1">
                   <UniversalSearchableDropdown
+                    {...termsDropdown}
                     options={termsOptions}
                     value={editTermsId}
+                    initialLabel={String(editTermsId) === String(record?.terms_and_conditions ?? '') ? record?.terms_and_conditions_title : null}
                     onChange={handleTemplateChange}
                     placeholder="Select template..."
                     showIcon={false}

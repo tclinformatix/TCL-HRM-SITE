@@ -2,12 +2,14 @@ import React from 'react'
 import { Col, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { savedLabel } from '../utils/savedLabel'
 
 const TaxVatAccountsSection = ({
   isEditing,
   formData,
   config,
   accountOptions,
+  accountDropdown = {},
   onFormChange,
 }) => {
   return (
@@ -26,8 +28,10 @@ const TaxVatAccountsSection = ({
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
+              {...accountDropdown}
               options={accountOptions}
               value={formData.input_vat_account}
+              initialLabel={savedLabel(config, formData, 'input_vat_account')}
               onChange={(e) => onFormChange('input_vat_account', e.target.value)}
               placeholder="Select Input VAT Account"
               showIcon={false}
@@ -48,8 +52,10 @@ const TaxVatAccountsSection = ({
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
+              {...accountDropdown}
               options={accountOptions}
               value={formData.ait_payable_account}
+              initialLabel={savedLabel(config, formData, 'ait_payable_account')}
               onChange={(e) => onFormChange('ait_payable_account', e.target.value)}
               placeholder="Select AIT Payable Account"
               showIcon={false}

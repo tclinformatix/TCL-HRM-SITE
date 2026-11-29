@@ -13,6 +13,7 @@ import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useOpt from '@/hooks/useOpt'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 
 import { purchaseOrderApi } from './utils/purchaseOrderApi'
 import PurchaseOrderFilters from './components/PurchaseOrderFilters'
@@ -48,41 +49,42 @@ const PurchaseOrdersPage = () => {
   // 2. Utils Loader
   const [company, setCompany] = useState('')
 
-  const fetchPoUtils = useCallback(async (companyId) => {
-    const response = await purchaseOrderApi.getUtils({ company_id: companyId })
-    return response
-  }, [])
-
   const {
     initLoading,
     companies = [],
     purchase_order_status: rawStatuses = {},
-    suppliers: rawSuppliers = [],
-    rfq: rawRfqs = [],
-    raised_for_po: rawRaisedForPos = [],
   } = useModuleUtils(
-    fetchPoUtils,
+    purchaseOrderApi.getUtils,
     {
       companies: [],
       purchase_order_status: {},
-      suppliers: { default: [], deps: [company] },
-      rfq: { default: [], deps: [company] },
-      raised_for_po: { default: [], deps: [company] },
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company_id',
       errorMessage: 'Failed to load Purchase Order options',
+      useParamsObject: true,
     }
   )
+
+  // Paginated, server-searchable filter pickers (po/utils keys)
+  const supplierField = useUtilsOptions(purchaseOrderApi.getUtils, 'suppliers', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'supplier_name',
+  })
+  const rfqField = useUtilsOptions(purchaseOrderApi.getUtils, 'rfq', {
+    params: { company_id: company }, enabled: !!company, labelKey: (r) => r.rfq_no || String(r.id),
+  })
+  const raisedForPoField = useUtilsOptions(purchaseOrderApi.getUtils, 'raised_for_po', {
+    params: { company_id: company }, enabled: !!company, labelKey: 'raised_no',
+  })
 
   // Options mapping
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useOpt(rawStatuses)
-  const supplierOptions = useOpt(rawSuppliers, 'id', 'supplier_name')
-  const rfqOptions = useOpt(rawRfqs, 'id', (r) => r.rfq_no || r.rfq_code || r.name || r.title || String(r.id))
-  const raisedForPoOptions = useOpt(rawRaisedForPos, 'id', 'raised_no')
+  const supplierOptions = supplierField.options
+  const rfqOptions = rfqField.options
+  const raisedForPoOptions = raisedForPoField.options
 
   // 3. Filters setup
   const {
@@ -189,8 +191,11 @@ const PurchaseOrdersPage = () => {
               onCompanyChange={handleCompanyChange}
               statusOptions={statusOptions}
               supplierOptions={supplierOptions}
+              supplierDropdown={supplierField.dropdownProps}
               rfqOptions={rfqOptions}
+              rfqDropdown={rfqField.dropdownProps}
               raisedForPoOptions={raisedForPoOptions}
+              raisedForPoDropdown={raisedForPoField.dropdownProps}
               filters={activeFilters}
               onFilterChange={handleFilterChange}
               onResetFilter={handleClearFilters}

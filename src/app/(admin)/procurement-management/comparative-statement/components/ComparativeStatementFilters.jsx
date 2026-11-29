@@ -22,6 +22,7 @@ const ComparativeStatementFilters = ({
   company = '',
   onCompanyChange = () => {},
   rfqOptions = [],
+  rfqDropdown = {},
   statusOptions = [],
   canCreate = false,
   onCreateClick = () => {},
@@ -85,6 +86,7 @@ const ComparativeStatementFilters = ({
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...rfqDropdown}
             options={rfqOptions}
             value={filters.rfq || ''}
             label="RFQ"
