@@ -57,7 +57,7 @@ const MaterialIssuePage = () => {
       companies: [],
       statuses: { default: {}, key: 'material_issue_status' },
     },
-    { companyId: selectedCompany, setCompanyId: setSelectedCompany }
+    { companyId: selectedCompany, setCompanyId: setSelectedCompany, useParamsObject: true }
   )
 
   // Filters and URL state using global hook

@@ -14,6 +14,8 @@ const CreateUomConversionModal = ({
   onSubmit,
   company,
   uomOptions = [],
+  uomDropdown = {},
+  uomLookup = () => null,
   conversionTypeOptions = [],
   submitting = false,
   initialFilters = {},
@@ -233,12 +235,12 @@ const CreateUomConversionModal = ({
   }, [testValues])
 
   const fromUomLabel = useMemo(() => {
-    const opt = uomOptions.find((o) => String(o.value) === String(formData.from_uom))
+    const opt = uomOptions.find((o) => String(o.value) === String(formData.from_uom)) || uomLookup(formData.from_uom)
     return opt ? opt.label : ''
   }, [uomOptions, formData.from_uom])
 
   const toUomLabel = useMemo(() => {
-    const opt = uomOptions.find((o) => String(o.value) === String(formData.to_uom))
+    const opt = uomOptions.find((o) => String(o.value) === String(formData.to_uom)) || uomLookup(formData.to_uom)
     return opt ? opt.label : ''
   }, [uomOptions, formData.to_uom])
 
@@ -456,6 +458,7 @@ const CreateUomConversionModal = ({
             {/* Top row selectors */}
             <Col lg={4} md={6}>
               <UniversalSearchableDropdown
+                {...uomDropdown}
                 options={uomOptions}
                 value={formData.from_uom}
                 label="From UOM"
@@ -467,6 +470,7 @@ const CreateUomConversionModal = ({
 
             <Col lg={4} md={6}>
               <UniversalSearchableDropdown
+                {...uomDropdown}
                 options={uomOptions}
                 value={formData.to_uom}
                 label="To UOM"

@@ -1,4 +1,5 @@
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
@@ -14,10 +15,6 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
   const [submitting, setSubmitting] = useState(false)
 
   // Dropdown options
-  const [costCenters, setCostCenters] = useState([])
-  const [projects, setProjects] = useState([])
-  const [accounts, setAccounts] = useState([])
-  const [warehouses, setWarehouses] = useState([])
 
   // Form states
   const [costCenter, setCostCenter] = useState('')
@@ -39,47 +36,35 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
     }
   }, [show])
 
-  // Fetch initial cost centers, projects and accounts based on companyId
-  useEffect(() => {
-    if (!show || !companyId) {
-      setCostCenters([])
-      setProjects([])
-      setAccounts([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await openingStockApi.getUtils(companyId)
-        setCostCenters(utils?.cost_centers || [])
-        setProjects(utils?.projects || [])
-        setAccounts(utils?.accounts || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load cost centers, projects and accounts.', 'danger')
-      }
-    })()
-  }, [show, companyId])
 
   // Fetch warehouses dynamically when project is selected
   useEffect(() => {
     if (!show || !companyId || !project) {
-      setWarehouses([])
       setWarehouse('')
-      return
     }
-    ;(async () => {
-      try {
-        const utils = await openingStockApi.getUtils(companyId, '', project)
-        setWarehouses(utils?.warehouses || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load warehouses.', 'danger')
-      }
-    })()
   }, [show, companyId, project])
 
-  const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
-  const projectOptions = useOpt(projects, 'project_code', 'project_name')
-  const accountOptions = useOpt(accounts, 'id', (acc) => acc.code ? `${acc.code} - ${acc.name}` : acc.name)
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
+  // Paginated, server-searchable pickers (opening-stock/utils keys)
+  const costCenterField = useUtilsOptions(openingStockApi.getUtils, 'cost_centers', {
+    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    labelKey: 'cost_center_name', searchParam: 'cost_center_search',
+  })
+  const projectField = useUtilsOptions(openingStockApi.getUtils, 'projects', {
+    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    valueKey: 'project_code', labelKey: 'project_name', searchParam: 'project_search',
+  })
+  const accountField = useUtilsOptions(openingStockApi.getUtils, 'accounts', {
+    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    labelKey: (acc) => (acc.code ? `${acc.code} - ${acc.name}` : acc.name), searchParam: 'account_search',
+  })
+  const warehouseField = useUtilsOptions(openingStockApi.getUtils, 'warehouses', {
+    params: { company_id: companyId, project_code: project }, enabled: !!show && !!companyId && !!project,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const costCenterOptions = costCenterField.options
+  const projectOptions = projectField.options
+  const accountOptions = accountField.options
+  const warehouseOptions = warehouseField.options
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -134,6 +119,7 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
           <Row className="gy-3">
             <Col xs={12}>
               <UniversalSearchableDropdown
+                {...projectField.dropdownProps}
                 options={projectOptions}
                 value={project}
                 onChange={(e) => setProject(e.target.value)}
@@ -146,6 +132,7 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
 
             <Col xs={12}>
               <UniversalSearchableDropdown
+                {...warehouseField.dropdownProps}
                 options={warehouseOptions}
                 value={warehouse}
                 onChange={(e) => setWarehouse(e.target.value)}
@@ -164,6 +151,7 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
 
             <Col xs={12}>
               <UniversalSearchableDropdown
+                {...costCenterField.dropdownProps}
                 options={costCenterOptions}
                 value={costCenter}
                 onChange={(e) => setCostCenter(e.target.value)}
@@ -176,6 +164,7 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
 
             <Col xs={12}>
               <UniversalSearchableDropdown
+                {...accountField.dropdownProps}
                 options={accountOptions}
                 value={equityAccount}
                 onChange={(e) => setEquityAccount(e.target.value)}

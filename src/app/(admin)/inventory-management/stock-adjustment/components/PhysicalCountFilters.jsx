@@ -15,6 +15,7 @@ const PhysicalCountFilters = ({
   company = '',
   onCompanyChange = () => {},
   warehouseOptions = [],
+  warehouseDropdown = {},
   statusOptions = [],
   canCreate = false,
   onCreateClick = () => {},
@@ -60,6 +61,7 @@ const PhysicalCountFilters = ({
         <Col xs={12} sm={6} md={4} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...warehouseDropdown}
             options={warehouseOptions}
             value={filters.warehouse || ''}
             label="Warehouse"

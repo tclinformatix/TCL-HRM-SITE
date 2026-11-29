@@ -1,4 +1,5 @@
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect, useMemo } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
@@ -14,8 +15,6 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
   const [submitting, setSubmitting] = useState(false)
 
   // Dropdowns options
-  const [warehouses, setWarehouses] = useState([])
-  const [requisitions, setRequisitions] = useState([])
 
   // Form states
   const [sourceWarehouse, setSourceWarehouse] = useState('')
@@ -31,60 +30,45 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
       setSourceWarehouse('')
       setDestinationWarehouse('')
       setRequisitionId('')
-      setRequisitions([])
       setTransferDate(new Date().toISOString().split('T')[0])
       setReason('')
       setRemarks('')
     }
   }, [show])
 
-  // Fetch warehouses filtered by company
-  useEffect(() => {
-    if (!show || !companyId) {
-      setWarehouses([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await stockTransferApi.getUtils(companyId)
-        setWarehouses(utils?.warehouses || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load warehouses', 'danger')
-      }
-    })()
-  }, [show, companyId])
 
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
+  // Warehouses carry project_id so a project store (needs a requisition) is told apart.
+  const warehouseField = useUtilsOptions(stockTransferApi.getUtils, 'warehouses', {
+    params: { company_id: companyId },
+    enabled: !!show && !!companyId,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const warehouses = warehouseField.options
+  const warehouseOptions = warehouses
 
   // A destination warehouse that belongs to a project requires an approved requisition.
   const destProjectId = useMemo(() => {
-    const wh = warehouses.find((w) => String(w.id) === String(destinationWarehouse))
+    const wh = warehouses.find((w) => String(w.id) === String(destinationWarehouse)) || warehouseField.optionOf(destinationWarehouse)
     return wh?.project_id || null
   }, [warehouses, destinationWarehouse])
 
-  // Load fulfillable requisitions once a project destination is chosen.
+  // Fulfillable requisitions once a project destination is chosen (paginated).
   useEffect(() => {
     setRequisitionId('')
-    setRequisitions([])
-    if (!show || !companyId || !destinationWarehouse || !destProjectId) return
-    ;(async () => {
-      try {
-        const utils = await stockTransferApi.getUtils(companyId, '', '', {
-          destinationWarehouseId: destinationWarehouse,
-        })
-        setRequisitions(utils?.requisitions || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load requisitions for the destination.', 'danger')
-      }
-    })()
-  }, [show, companyId, destinationWarehouse, destProjectId])
+  }, [destinationWarehouse])
+  const requisitionField = useUtilsOptions(stockTransferApi.getUtils, 'requisitions', {
+    params: { company_id: companyId, destination_warehouse_id: destinationWarehouse },
+    enabled: !!show && !!companyId && !!destinationWarehouse && !!destProjectId,
+    labelKey: (r) => r.requisition_no,
+  })
+  const requisitions = requisitionField.options
 
-  const requisitionOptions = useOpt(requisitions, 'id', (r) => r.requisition_no)
+  const requisitionOptions = requisitions
 
   // A picked requisition dictates the source store (its from_store).
   useEffect(() => {
     if (!requisitionId) return
-    const req = requisitions.find((r) => String(r.id) === String(requisitionId))
+    const req = requisitions.find((r) => String(r.id) === String(requisitionId)) || requisitionField.optionOf(requisitionId)
     if (req?.from_store_id) setSourceWarehouse(String(req.from_store_id))
   }, [requisitionId, requisitions])
 
@@ -156,6 +140,7 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
           <Row className="gy-3">
             <Col xs={12}>
               <UniversalSearchableDropdown
+                {...warehouseField.dropdownProps}
                 options={warehouseOptions}
                 value={destinationWarehouse}
                 onChange={(e) => setDestinationWarehouse(e.target.value)}
@@ -169,6 +154,7 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
             {destProjectId && (
               <Col xs={12}>
                 <UniversalSearchableDropdown
+                  {...requisitionField.dropdownProps}
                   options={requisitionOptions}
                   value={requisitionId}
                   onChange={(e) => setRequisitionId(e.target.value)}
@@ -186,6 +172,7 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
 
             <Col xs={12}>
               <UniversalSearchableDropdown
+                {...warehouseField.dropdownProps}
                 options={warehouseOptions}
                 value={sourceWarehouse}
                 onChange={(e) => setSourceWarehouse(e.target.value)}

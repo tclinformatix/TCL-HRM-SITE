@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -44,7 +45,6 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
 
   // Filter Dropdowns
   const [qcStatuses, setQcStatuses] = useState({})
-  const [grns, setGrns] = useState([])
   const [searchText, setSearchText] = useState(searchTextFromUrl)
 
   const [selectedQc, setSelectedQc] = useState(null)
@@ -87,14 +87,12 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
   const loadOptions = useCallback(async (companyId) => {
     if (!companyId) {
       setQcStatuses({})
-      setGrns([])
       return
     }
 
     try {
-      const utils = await qcApi.getUtils(companyId)
+      const utils = await qcApi.getUtils({ static: 'true' })
       setQcStatuses(utils?.qc_inspection_status || {})
-      setGrns(Array.isArray(utils?.grn) ? utils.grn : [])
     } catch (err) {
       showAlert(err.message || 'Failed to load options.', 'danger')
     }
@@ -218,12 +216,13 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
     }))
   }, [qcStatuses])
 
-  const grnOptions = useMemo(() => {
-    return grns.map((g) => ({
-      value: g.id,
-      label: g.grn_no ? `${g.grn_no} (Challan: ${g.challan_no || 'N/A'})` : 'N/A',
-    }))
-  }, [grns])
+  // Approved GRNs: paginated + server-searchable (qc/utils `grn`)
+  const grnField = useUtilsOptions(qcApi.getUtils, 'grn', {
+    params: { company_id: company },
+    enabled: !!company,
+    labelKey: (g) => (g.grn_no ? `${g.grn_no} (Challan: ${g.challan_no || 'N/A'})` : 'N/A'),
+  })
+  const grnOptions = grnField.options
 
   // ── Bulk submit selection ────────────────────────────────────────────────
   const isDraft = useCallback((row) => String(row?.status || '').toUpperCase() === 'DRAFT', [])
@@ -283,6 +282,7 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
         onCompanyChange={handleCompanyChange}
         statusOptions={statusOptions}
         grnOptions={grnOptions}
+        grnDropdown={grnField.dropdownProps}
         filters={{
           status,
           grn,
@@ -360,6 +360,7 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
         onHide={createModal.hide}
         onSubmit={handleCreateQc}
         grnOptions={grnOptions}
+        grnDropdown={grnField.dropdownProps}
         submitting={submitting}
         initialGrnId={grn}
       />

@@ -1,4 +1,5 @@
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect, useMemo } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
@@ -14,8 +15,6 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
   const [submitting, setSubmitting] = useState(false)
 
   // Dropdown options
-  const [warehouses, setWarehouses] = useState([])
-  const [costCenters, setCostCenters] = useState([])
   const [reasonChoices, setReasonChoices] = useState({})
 
   // Form states
@@ -41,16 +40,12 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
   // Fetch warehouses/cost centers filtered by company
   useEffect(() => {
     if (!show || !companyId) {
-      setWarehouses([])
-      setCostCenters([])
       setReasonChoices({})
       return
     }
     ;(async () => {
       try {
-        const utils = await stockAdjustmentApi.getUtils(companyId)
-        setWarehouses(utils?.warehouses || [])
-        setCostCenters(utils?.cost_centers || [])
+        const utils = await stockAdjustmentApi.getUtils({ static: 'true' })
         setReasonChoices(utils?.stock_adjustment_reason || {})
       } catch (err) {
         showToast(err.message || 'Failed to load configuration data', 'danger')
@@ -58,8 +53,17 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
     })()
   }, [show, companyId])
 
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
-  const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
+  // Paginated, server-searchable pickers (stock-adjustment/utils keys)
+  const warehouseField = useUtilsOptions(stockAdjustmentApi.getUtils, 'warehouses', {
+    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const costCenterField = useUtilsOptions(stockAdjustmentApi.getUtils, 'cost_centers', {
+    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    labelKey: 'cost_center_name', searchParam: 'cost_center_search',
+  })
+  const warehouseOptions = warehouseField.options
+  const costCenterOptions = costCenterField.options
   const reasonOptions = useMemo(
     () => Object.entries(reasonChoices).map(([value, label]) => ({ value, label })),
     [reasonChoices]
@@ -115,6 +119,7 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
           <Row className="gy-3">
             <Col xs={12}>
               <UniversalSearchableDropdown
+                {...warehouseField.dropdownProps}
                 options={warehouseOptions}
                 value={warehouse}
                 onChange={(e) => setWarehouse(e.target.value)}
@@ -126,6 +131,7 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
             </Col>
             <Col xs={12}>
               <UniversalSearchableDropdown
+                {...costCenterField.dropdownProps}
                 options={costCenterOptions}
                 value={costCenter}
                 onChange={(e) => setCostCenter(e.target.value)}

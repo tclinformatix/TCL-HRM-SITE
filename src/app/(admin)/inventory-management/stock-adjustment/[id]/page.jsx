@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row, Form, Badge, Modal } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -38,8 +39,7 @@ const StockAdjustmentDetailsPage = () => {
   const [submitting, setSubmitting] = useState(false)
 
   // Edit header states
-  const [warehouses, setWarehouses] = useState([])
-  const [costCenters, setCostCenters] = useState([])
+  const [optionsCompany, setOptionsCompany] = useState('')
   const [reasonChoices, setReasonChoices] = useState({})
 
   const [formData, setFormData] = useState({
@@ -76,9 +76,8 @@ const StockAdjustmentDetailsPage = () => {
 
       const companyId = data.company || searchParams.get('company')
       if (companyId) {
-        const utils = await stockAdjustmentApi.getUtils(companyId)
-        setWarehouses(utils?.warehouses || [])
-        setCostCenters(utils?.cost_centers || [])
+        const utils = await stockAdjustmentApi.getUtils({ static: 'true' })
+        setOptionsCompany(companyId)
         setReasonChoices(utils?.stock_adjustment_reason || {})
       }
     } catch (err) {
@@ -174,8 +173,17 @@ const StockAdjustmentDetailsPage = () => {
     router.push(`/inventory-management/stock-adjustment?company=${defaultCompany}`)
   }, [details?.company, router, searchParams])
 
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
-  const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
+  // Paginated, server-searchable pickers (stock-adjustment/utils keys)
+  const warehouseField = useUtilsOptions(stockAdjustmentApi.getUtils, 'warehouses', {
+    params: { company_id: optionsCompany }, enabled: !!optionsCompany,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const costCenterField = useUtilsOptions(stockAdjustmentApi.getUtils, 'cost_centers', {
+    params: { company_id: optionsCompany }, enabled: !!optionsCompany,
+    labelKey: 'cost_center_name', searchParam: 'cost_center_search',
+  })
+  const warehouseOptions = warehouseField.options
+  const costCenterOptions = costCenterField.options
   const reasonOptions = useMemo(
     () => Object.entries(reasonChoices).map(([value, label]) => ({ value, label })),
     [reasonChoices]
@@ -228,7 +236,9 @@ const StockAdjustmentDetailsPage = () => {
                   <Row className="g-3">
                     <DetailsFormField label="Warehouse" required xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
+                        {...warehouseField.dropdownProps}
                         options={warehouseOptions}
+                        initialLabel={(details?.warehouse_code ? `${details.warehouse_code} - ${details.warehouse_name}` : details?.warehouse_name) || null}
                         value={formData.warehouse_id}
                         onChange={(e) => handleFormChange('warehouse_id', e.target.value)}
                         placeholder="Select Warehouse"
@@ -238,7 +248,9 @@ const StockAdjustmentDetailsPage = () => {
 
                     <DetailsFormField label="Cost Center" xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
+                        {...costCenterField.dropdownProps}
                         options={costCenterOptions}
+                        initialLabel={(details?.cost_center_name) || null}
                         value={formData.cost_center_id}
                         onChange={(e) => handleFormChange('cost_center_id', e.target.value)}
                         placeholder="Select Cost Center"

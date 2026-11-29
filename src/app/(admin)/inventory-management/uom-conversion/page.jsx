@@ -20,6 +20,7 @@ import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useModuleUtils from '@/hooks/useModuleUtils'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import CreateUomConversionModal from './modals/CreateUomConversionModal'
 
 const UomConversionPage = () => {
@@ -40,7 +41,6 @@ const UomConversionPage = () => {
     initLoading,
     refetch: refetchUtils,
     companies = [],
-    uoms = [],
     conversionTypes = {},
     variableTypes = {},
     operatorTypes = {},
@@ -49,14 +49,20 @@ const UomConversionPage = () => {
     uomConversionApi.getUtils,
     {
       companies: [],
-      uoms: { default: [], deps: [company], key: 'uom' },
-      conversionTypes: { default: {}, deps: [company], key: 'conversion_type' },
-      variableTypes: { default: {}, deps: [company], key: 'variable_types' },
-      operatorTypes: { default: {}, deps: [company], key: 'operator_types' },
-      allowedFunctions: { default: {}, deps: [company], key: 'allowed_functions' },
+      conversionTypes: { default: {}, key: 'conversion_type' },
+      variableTypes: { default: {}, key: 'variable_types' },
+      operatorTypes: { default: {}, key: 'operator_types' },
+      allowedFunctions: { default: {}, key: 'allowed_functions' },
     },
-    { companyId: company, setCompanyId: setCompany }
+    { companyId: company, setCompanyId: setCompany, useParamsObject: true }
   )
+
+  // Paginated, server-searchable UOM picker (MetadataBuilder `uom` key)
+  const uomField = useUtilsOptions(uomConversionApi.getUtils, 'uom', {
+    params: { company_id: company },
+    enabled: !!company,
+    labelKey: (u) => (u.symbol ? `${u.name} (${u.symbol})` : u.name),
+  })
 
   // 3. Fetch list hook
   const {
@@ -137,7 +143,7 @@ const UomConversionPage = () => {
 
   // Options arrays constructed via useOpt
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const uomOptions = useOpt(uoms, 'id', (u) => (u.symbol ? `${u.name} (${u.symbol})` : u.name))
+  const uomOptions = uomField.options
   const conversionTypeOptions = useMemo(() => {
     return Object.entries(conversionTypes).map(([key, val]) => ({
       value: key,
@@ -177,6 +183,7 @@ const UomConversionPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               uomOptions={uomOptions}
+              uomDropdown={uomField.dropdownProps}
               filters={activeFilters}
               onFilterChange={handleFilterChange}
               onClearFilters={handleResetFilter}
@@ -210,6 +217,8 @@ const UomConversionPage = () => {
           onSubmit={handleCreateConversion}
           company={company}
           uomOptions={uomOptions}
+          uomDropdown={uomField.dropdownProps}
+          uomLookup={uomField.optionOf}
           conversionTypeOptions={conversionTypeOptions}
           variableTypes={variableTypes}
           operatorTypes={operatorTypes}

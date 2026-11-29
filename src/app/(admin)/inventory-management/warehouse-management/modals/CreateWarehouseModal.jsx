@@ -11,7 +11,9 @@ const CreateWarehouseModal = ({
   onSubmit,
   warehouseTypeOptions = [],
   projectOptions = [],
+  projectDropdown = {},
   costCenterOptions = [],
+  costCenterDropdown = {},
   submitting = false,
   initialFilters = {},
 }) => {
@@ -98,6 +100,7 @@ const CreateWarehouseModal = ({
               <UniversalSearchableDropdown
                 label="Project"
                 required
+                {...projectDropdown}
                 options={projectOptions}
                 value={formData.project}
                 onChange={(e) => handleChange('project', e.target.value)}
@@ -109,6 +112,7 @@ const CreateWarehouseModal = ({
             <Col md={12}>
               <UniversalSearchableDropdown
                 label="Cost Center"
+                {...costCenterDropdown}
                 options={costCenterOptions}
                 value={formData.cost_center}
                 onChange={(e) => handleChange('cost_center', e.target.value)}

@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -65,8 +66,7 @@ const GrnPage = () => {
 
   // Filter Dropdowns
   const [grnStatuses, setGrnStatuses] = useState({})
-  const [warehouses, setWarehouses] = useState([])
-  const [currencies, setCurrencies] = useState([])
+  const [optionsCompany, setOptionsCompany] = useState('')
   const [baseCurrencyId, setBaseCurrencyId] = useState(null)
   const [searchText, setSearchText] = useState(searchTextFromUrl)
 
@@ -126,17 +126,15 @@ const GrnPage = () => {
   const loadOptions = useCallback(async (companyId) => {
     if (!companyId) {
       setGrnStatuses({})
-      setWarehouses([])
-      setCurrencies([])
+      setOptionsCompany('')
       return
     }
 
     try {
-      const utils = await grnApi.getUtils(companyId)
+      const utils = await grnApi.getUtils({ static: 'true', base_currency_id: 'true', company_id: companyId })
       setGrnStatuses(utils?.goods_receipt_note_status || {})
-      setWarehouses(Array.isArray(utils?.warehouse) ? utils.warehouse : [])
-      setCurrencies(Array.isArray(utils?.currency) ? utils.currency : [])
       setBaseCurrencyId(utils?.base_currency_id ?? null)
+      setOptionsCompany(companyId)
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
         setApiError(err)
@@ -150,7 +148,7 @@ const GrnPage = () => {
   useEffect(() => {
     ; (async () => {
       try {
-        const data = await grnApi.getUtils()
+        const data = await grnApi.getUtils({ static: 'true' })
         const companyList = data.companies || []
         setCompanies(companyList)
 
@@ -323,19 +321,20 @@ const GrnPage = () => {
     }))
   }, [grnStatuses])
 
-  const warehouseOptions = useMemo(() => {
-    return warehouses.map((w) => ({
-      value: w.id,
-      label: `${w.code || ''} - ${w.name || ''}`,
-    }))
-  }, [warehouses])
-
-  const currencyOptions = useMemo(() => {
-    return currencies.map((cur) => ({
-      value: cur.id,
-      label: `${cur.code} - ${cur.name}`,
-    }))
-  }, [currencies])
+  // Paginated, server-searchable pickers (grn/utils `warehouse` / `currency`)
+  const warehouseField = useUtilsOptions(grnApi.getUtils, 'warehouse', {
+    params: { company_id: optionsCompany },
+    enabled: !!optionsCompany,
+    labelKey: (w) => `${w.code || ''} - ${w.name || ''}`,
+  })
+  const currencyField = useUtilsOptions(grnApi.getUtils, 'currency', {
+    params: { company_id: optionsCompany },
+    enabled: !!optionsCompany,
+    labelKey: (cur) => `${cur.code} - ${cur.name}`,
+    searchParam: 'currency_search',
+  })
+  const warehouseOptions = warehouseField.options
+  const currencyOptions = currencyField.options
 
   // ── Bulk submit selection ────────────────────────────────────────────────
   const isDraft = useCallback((row) => String(row?.status || '').toUpperCase() === 'DRAFT', [])
@@ -410,6 +409,7 @@ const GrnPage = () => {
             onCompanyChange={handleCompanyChange}
             statusOptions={statusOptions}
             warehouseOptions={warehouseOptions}
+            warehouseDropdown={warehouseField.dropdownProps}
             filters={{
               status,
               purchase_order: purchaseOrder,
@@ -496,7 +496,9 @@ const GrnPage = () => {
         onSubmit={handleCreateGrn}
         companyId={company}
         warehouseOptions={warehouseOptions}
+        warehouseDropdown={warehouseField.dropdownProps}
         currencyOptions={currencyOptions}
+        currencyDropdown={currencyField.dropdownProps}
         baseCurrencyId={baseCurrencyId}
         submitting={submitting}
       />

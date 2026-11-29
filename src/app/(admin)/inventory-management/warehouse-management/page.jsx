@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -53,8 +54,7 @@ const WarehousePage = () => {
   const [initLoading, setInitLoading] = useState(true)
 
   const [warehouseTypes, setWarehouseTypes] = useState({})
-  const [projects, setProjects] = useState([])
-  const [costCenters, setCostCenters] = useState([])
+  const [optionsCompany, setOptionsCompany] = useState('')
   const [searchText, setSearchText] = useState(searchTextFromUrl)
 
   const [selectedWarehouse, setSelectedWarehouse] = useState(null)
@@ -92,16 +92,14 @@ const WarehousePage = () => {
   const loadOptions = useCallback(async (companyId) => {
     if (!companyId) {
       setWarehouseTypes({})
-      setProjects([])
-      setCostCenters([])
+      setOptionsCompany('')
       return
     }
 
     try {
-      const utils = await warehouseApi.getUtils(companyId)
+      const utils = await warehouseApi.getUtils({ static: 'true' })
       setWarehouseTypes(utils?.warehouse_types || {})
-      setProjects(Array.isArray(utils?.projects) ? utils.projects : [])
-      setCostCenters(Array.isArray(utils?.cost_centers) ? utils.cost_centers : [])
+      setOptionsCompany(companyId)
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
         setApiError(err)
@@ -115,7 +113,7 @@ const WarehousePage = () => {
   useEffect(() => {
     ; (async () => {
       try {
-        const data = await warehouseApi.getUtils()
+        const data = await warehouseApi.getUtils({ static: 'true' })
         const companyList = data.companies || []
         setCompanies(companyList)
 
@@ -247,14 +245,22 @@ const WarehousePage = () => {
     }))
   }, [warehouseTypes])
 
-  const projectOptions = useMemo(() => {
-    return projects.map((p) => ({
-      value: p.project_code,
-      label: `${p.project_code} - ${p.project_name}`,
-    }))
-  }, [projects])
-
-  const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
+  // Paginated, server-searchable pickers (MetadataBuilder keys of warehouse/utils)
+  const projectField = useUtilsOptions(warehouseApi.getUtils, 'projects', {
+    params: { company_id: optionsCompany },
+    enabled: !!optionsCompany,
+    valueKey: 'project_code',
+    labelKey: (p) => `${p.project_code} - ${p.project_name}`,
+    searchParam: 'project_search',
+  })
+  const costCenterField = useUtilsOptions(warehouseApi.getUtils, 'cost_centers', {
+    params: { company_id: optionsCompany },
+    enabled: !!optionsCompany,
+    labelKey: 'cost_center_name',
+    searchParam: 'cost_center_search',
+  })
+  const projectOptions = projectField.options
+  const costCenterOptions = costCenterField.options
 
   const { columns, actions, searchPlaceholder } = useWarehouseTableConfig({
     onView: (row) => {
@@ -289,7 +295,9 @@ const WarehousePage = () => {
             onCompanyChange={handleCompanyChange}
             warehouseTypeOptions={warehouseTypeOptions}
             projectOptions={projectOptions}
+            projectDropdown={projectField.dropdownProps}
             costCenterOptions={costCenterOptions}
+            costCenterDropdown={costCenterField.dropdownProps}
             filters={{
               warehouse_type: warehouseType,
               project_id: projectId,
@@ -352,7 +360,9 @@ const WarehousePage = () => {
         onSubmit={handleCreateWarehouse}
         warehouseTypeOptions={warehouseTypeOptions}
         projectOptions={projectOptions}
+        projectDropdown={projectField.dropdownProps}
         costCenterOptions={costCenterOptions}
+        costCenterDropdown={costCenterField.dropdownProps}
         submitting={submitting}
         initialFilters={{
           warehouse_type: warehouseType,

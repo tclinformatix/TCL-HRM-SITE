@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useState, useEffect, useCallback } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
@@ -35,16 +36,20 @@ const StockTransferPage = () => {
     initLoading,
     companies,
     statuses,
-    warehouses,
   } = useModuleUtils(
     stockTransferApi.getUtils,
     {
       companies: [],
       statuses: { default: {}, key: 'stock_transfer_status' },
-      warehouses: { default: [], deps: [selectedCompany] },
     },
-    { companyId: selectedCompany, setCompanyId: setSelectedCompany }
+    { companyId: selectedCompany, setCompanyId: setSelectedCompany, useParamsObject: true }
   )
+
+  const warehouseField = useUtilsOptions(stockTransferApi.getUtils, 'warehouses', {
+    params: { company_id: selectedCompany },
+    enabled: !!selectedCompany,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
 
   // Filters and URL state using global hook
   const {
@@ -127,7 +132,7 @@ const StockTransferPage = () => {
   // Mapping options for dropdown components
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useOpt(statuses)
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
+  const warehouseOptions = warehouseField.options
 
 
 
@@ -163,6 +168,7 @@ const StockTransferPage = () => {
               companyOptions={companyOptions}
               onCompanyChange={handleCompanyChange}
               warehouseOptions={warehouseOptions}
+              warehouseDropdown={warehouseField.dropdownProps}
               statusOptions={statusOptions}
               canCreate={can.create}
               onCreateClick={() => setShowCreateModal(true)}

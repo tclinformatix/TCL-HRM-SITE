@@ -23,6 +23,7 @@ import StockPositionBand from '../inventory/StockPositionBand'
 import ValuationBand from '../inventory/ValuationBand'
 import { GRANTS_CONFIG } from '../inventory/inventoryActions'
 import { useInventoryData, useInventoryQuery, useWidgetMap } from '../inventory/useInventoryData'
+import { pageResults } from '@/utils/utilsFetcher'
 
 /**
  * Inventory, over ERP's stock ledger.
@@ -90,7 +91,7 @@ const InventoryTab = ({ tab, filters, queryParams, user, approvals }) => {
   const { data: lookups } = useDashboardQuery({
     endpoint: '/api/inventory-management/stock/analytics/utils/',
     service: 'erp',
-    params: { company_id: companyId },
+    params: { company_id: companyId, static: 'true', warehouses: 'true' },
     enabled: Boolean(companyId && widgets['inventory.summary']),
     refreshSeconds: 900,
   })
@@ -189,7 +190,7 @@ const InventoryTab = ({ tab, filters, queryParams, user, approvals }) => {
         grantsLoading={grantsLoading}
         onAction={setAction}
         companyId={companyId}
-        warehouses={lookups?.warehouses || []}
+        warehouses={pageResults(lookups?.warehouses)}
         warehouse={warehouse}
         onWarehouse={setWarehouse}
       />

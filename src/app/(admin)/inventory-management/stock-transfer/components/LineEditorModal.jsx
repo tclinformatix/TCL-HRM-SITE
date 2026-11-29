@@ -1,12 +1,22 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { Form, Modal, Row, Col } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { stockTransferApi } from '../utils/stockTransferApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import ModalActions from '@/components/modals/ModalActions'
+
+const itemLabel = (item) => {
+  const itemName = item.name || item.item_name || ''
+  const itemSku = item.sku || item.item_sku || ''
+  if (item.available_to_promise !== undefined) {
+    return `${itemName} (${itemSku}) - Avail: ${item.available_to_promise || 0}`
+  }
+  return `${itemName} (${itemSku})`
+}
 
 const LineEditorModal = ({
   show,
@@ -19,12 +29,8 @@ const LineEditorModal = ({
   lineItem = null,
   submitting = false,
 }) => {
-  const [items, setItems] = useState([])
-  const [sourceBins, setSourceBins] = useState([])
-  const [destinationBins, setDestinationBins] = useState([])
-  const [batches, setBatches] = useState([])
-  const [uoms, setUoms] = useState([])
 
+  const [reqItems, setReqItems] = useState([])
   const [itemId, setItemId] = useState('')
   const [quantity, setQuantity] = useState('')
   const [sourceBinId, setSourceBinId] = useState('')
@@ -40,13 +46,15 @@ const LineEditorModal = ({
     if (!show || !companyId || !sourceWarehouseId) return
     ;(async () => {
       try {
-        const utils = await stockTransferApi.getUtils(companyId, sourceWarehouseId, '',
-          requisitionId ? { requisitionId } : {})
-        setSourceBins(utils?.bin_location || utils?.bin_locations || utils?.bins || [])
-        setUoms(utils?.uom || utils?.uoms || [])
         if (requisitionId) {
+          // A requisition's own lines (with remaining transfer qty) — a document's lines, not paged.
+          const utils = await stockTransferApi.getUtils({
+            company_id: companyId,
+            requisition_id: requisitionId,
+            requisition_lines: 'true',
+          })
           const reqLines = utils?.requisition_lines || []
-          setItems(reqLines.map((l) => ({
+          setReqItems(reqLines.map((l) => ({
             id: l.requisition_line_id,           // option value = requisition line
             item_id: l.item_id,
             name: l.item_name,
@@ -56,7 +64,7 @@ const LineEditorModal = ({
             base_uom_id: l.base_uom_id,
           })))
         } else {
-          setItems(utils?.items || [])
+          setReqItems([])
         }
       } catch (err) {
         showToast(err.message || 'Failed to load source options.', 'danger')
@@ -64,46 +72,44 @@ const LineEditorModal = ({
     })()
   }, [show, companyId, sourceWarehouseId, requisitionId])
 
-  // Fetch destination bins when modal opens or destinationWarehouseId changes
+  // Paginated, server-searchable pickers (stock-transfer/utils keys). Without a
+  // requisition, the item picker pages through what is on hand in the source warehouse.
+  const sourceItemField = useUtilsOptions(stockTransferApi.getUtils, 'items', {
+    params: { company_id: companyId, warehouse_id: sourceWarehouseId },
+    enabled: !!show && !!companyId && !!sourceWarehouseId && !requisitionId,
+    labelKey: itemLabel,
+    searchParam: 'item_search',
+  })
+  const items = requisitionId ? reqItems : sourceItemField.options
+  const uomField = useUtilsOptions(stockTransferApi.getUtils, 'uom', {
+    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    labelKey: 'symbol', searchParam: 'uom_search',
+  })
+  const sourceBinField = useUtilsOptions(stockTransferApi.getUtils, 'bin_location', {
+    params: { company_id: companyId, warehouse_id: sourceWarehouseId },
+    enabled: !!show && !!companyId && !!sourceWarehouseId,
+    labelKey: (b) => (b.code ? `${b.code} - ${b.name}` : b.name),
+  })
+  const destinationBinField = useUtilsOptions(stockTransferApi.getUtils, 'bin_location', {
+    params: { company_id: companyId, warehouse_id: destinationWarehouseId },
+    enabled: !!show && !!companyId && !!destinationWarehouseId,
+    labelKey: (b) => (b.code ? `${b.code} - ${b.name}` : b.name),
+  })
+  // When requisition-scoped the item value is a requisition_line_id: resolve the real item.
+  const realItemId = requisitionId
+    ? (items.find((it) => String(it.id) === String(itemId))?.item_id || '')
+    : itemId
+  const batchField = useUtilsOptions(stockTransferApi.getUtils, 'batch', {
+    params: { company_id: companyId, item_id: realItemId },
+    enabled: !!show && !!companyId && !!realItemId,
+    labelKey: 'batch_number',
+  })
+  // A batch belongs to one item: drop the picked batch when the user switches item.
+  const prevItemRef = useRef(itemId)
   useEffect(() => {
-    if (!show || !companyId || !destinationWarehouseId) return
-    ;(async () => {
-      try {
-        const utils = await stockTransferApi.getUtils(companyId, destinationWarehouseId)
-        setDestinationBins(utils?.bin_location || utils?.bin_locations || utils?.bins || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load destination bins.', 'danger')
-      }
-    })()
-  }, [show, companyId, destinationWarehouseId])
-
-  // Fetch batches dynamically when the selected item changes. When requisition-scoped the
-  // dropdown value is a requisition_line_id, so resolve the real item id for the lookup.
-  useEffect(() => {
-    if (!show || !companyId || !itemId) {
-      setBatches([])
-      return
-    }
-    const realItemId = requisitionId
-      ? (items.find((it) => String(it.id) === String(itemId))?.item_id || '')
-      : itemId
-    if (!realItemId) {
-      setBatches([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await stockTransferApi.getUtils(companyId, '', realItemId)
-        const batchList = utils?.batch || utils?.batches || []
-        setBatches(batchList)
-        if (batchId && !batchList.some((b) => String(b.id) === String(batchId))) {
-          setBatchId('')
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load batches for the selected item.', 'danger')
-      }
-    })()
-  }, [show, companyId, itemId, requisitionId, items])
+    if (prevItemRef.current && prevItemRef.current !== itemId) setBatchId('')
+    prevItemRef.current = itemId
+  }, [itemId])
 
   // Reset form when modal opens or lineItem changes
   useEffect(() => {
@@ -130,8 +136,8 @@ const LineEditorModal = ({
 
   // Find selected item metadata
   const selectedItemData = useMemo(() => {
-    return items.find((item) => String(item.id) === String(itemId))
-  }, [items, itemId])
+    return items.find((item) => String(item.id) === String(itemId)) || (!requisitionId && sourceItemField.optionOf(itemId)) || undefined
+  }, [items, itemId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Determine if stock data (ATP) is present in the response
   const hasAtpData = useMemo(() => {
@@ -160,19 +166,11 @@ const LineEditorModal = ({
   }, [selectedItemData, lineItem])
 
   // Map options
-  const itemOptions = useOpt(items, 'id', (item) => {
-    const itemName = item.name || item.item_name || ''
-    const itemSku = item.sku || item.item_sku || ''
-    if (item.available_to_promise !== undefined) {
-      const atp = item.available_to_promise || 0
-      return `${itemName} (${itemSku}) - Avail: ${atp}`
-    }
-    return `${itemName} (${itemSku})`
-  })
-  const sourceBinOptions = useOpt(sourceBins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
-  const destinationBinOptions = useOpt(destinationBins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
-  const batchOptions = useOpt(batches, 'id', 'batch_number')
-  const uomOptions = useOpt(uoms, 'id', 'symbol')
+  const itemOptions = useOpt(items, 'id', itemLabel)
+  const sourceBinOptions = sourceBinField.options
+  const destinationBinOptions = destinationBinField.options
+  const batchOptions = batchField.options
+  const uomOptions = uomField.options
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -225,6 +223,7 @@ const LineEditorModal = ({
               <UniversalSearchableDropdown
                 label="Item"
                 required
+                {...(requisitionId ? {} : sourceItemField.dropdownProps)}
                 options={itemOptions}
                 value={itemId}
                 onChange={(e) => setItemId(e.target.value)}
@@ -275,6 +274,7 @@ const LineEditorModal = ({
             <Col xs={6}>
               <UniversalSearchableDropdown
                 label="Entered UoM"
+                {...uomField.dropdownProps}
                 options={uomOptions}
                 value={enteredUomId}
                 onChange={(e) => setEnteredUomId(e.target.value)}
@@ -286,6 +286,7 @@ const LineEditorModal = ({
             <Col xs={6}>
               <UniversalSearchableDropdown
                 label="Source Bin Location"
+                {...sourceBinField.dropdownProps}
                 options={sourceBinOptions}
                 value={sourceBinId}
                 onChange={(e) => setSourceBinId(e.target.value)}
@@ -297,6 +298,7 @@ const LineEditorModal = ({
             <Col xs={6}>
               <UniversalSearchableDropdown
                 label="Destination Bin Location"
+                {...destinationBinField.dropdownProps}
                 options={destinationBinOptions}
                 value={destinationBinId}
                 onChange={(e) => setDestinationBinId(e.target.value)}
@@ -308,6 +310,7 @@ const LineEditorModal = ({
             <Col xs={12}>
               <UniversalSearchableDropdown
                 label="Batch"
+                {...batchField.dropdownProps}
                 options={batchOptions}
                 value={batchId}
                 onChange={(e) => setBatchId(e.target.value)}

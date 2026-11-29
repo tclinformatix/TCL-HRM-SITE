@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useState, useEffect } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
@@ -50,25 +51,13 @@ const OpeningStockPage = () => {
     initLoading,
     companies,
     statuses,
-    projects,
-    warehouses,
   } = useModuleUtils(
     openingStockApi.getUtils,
     {
       companies: [],
       statuses: { default: {}, key: 'opening_stock_status' },
-      projects: { default: [], deps: [selectedCompany], key: 'projects' },
-      warehouses: {
-        default: [],
-        deps: [
-          selectedCompany && activeFilters?.project ? selectedCompany : '',
-          '',
-          activeFilters?.project || ''
-        ],
-        key: 'warehouses'
-      },
     },
-    { companyId: selectedCompany, setCompanyId: setSelectedCompany }
+    { companyId: selectedCompany, setCompanyId: setSelectedCompany, useParamsObject: true }
   )
 
   // Custom filter change to clear warehouse when project changes
@@ -115,8 +104,16 @@ const OpeningStockPage = () => {
   // Mapping options for dropdown components
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useOpt(statuses)
-  const projectOptions = useOpt(projects, 'project_code', 'project_name')
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
+  const projectField = useUtilsOptions(openingStockApi.getUtils, 'projects', {
+    params: { company_id: selectedCompany }, enabled: !!selectedCompany,
+    valueKey: 'project_code', labelKey: 'project_name', searchParam: 'project_search',
+  })
+  const warehouseField = useUtilsOptions(openingStockApi.getUtils, 'warehouses', {
+    params: { company_id: selectedCompany, project_code: activeFilters?.project }, enabled: !!selectedCompany && !!activeFilters?.project,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const projectOptions = projectField.options
+  const warehouseOptions = warehouseField.options
 
   const { columns, actions, searchPlaceholder } = useOpeningStockTableConfig({
     onView: recordActions.handleView,
@@ -147,7 +144,9 @@ const OpeningStockPage = () => {
                 companyOptions={companyOptions}
                 onCompanyChange={handleCompanyChange}
                 projectOptions={projectOptions}
+                projectDropdown={projectField.dropdownProps}
                 warehouseOptions={warehouseOptions}
+                warehouseDropdown={warehouseField.dropdownProps}
                 statusOptions={statusOptions}
                 canCreate={can.create}
                 onCreateClick={() => setShowCreateModal(true)}

@@ -13,6 +13,7 @@ import { showToast } from '@/utils/toast'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useModuleUtils from '@/hooks/useModuleUtils'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import useOpt from '@/hooks/useOpt'
 import CreateUomConversionModal from '@/app/(admin)/inventory-management/uom-conversion/modals/CreateUomConversionModal'
 import SmartTableSection from '@/components/table/SmartTableSection'
@@ -33,7 +34,6 @@ const ItemUomConversionsTab = ({ companyId, isActive = true }) => {
   // 2. Utils fetch hook for lookup dropdowns
   const {
     initLoading,
-    uoms = [],
     conversion_type: conversionTypes = {},
     variable_types: variableTypes = {},
     operator_types: operatorTypes = {},
@@ -42,14 +42,19 @@ const ItemUomConversionsTab = ({ companyId, isActive = true }) => {
     uomConversionApi.getUtils,
     {
       companies: [],
-      uoms: { default: [], deps: [companyId] },
-      conversion_type: { default: {}, deps: [companyId] },
-      variable_types: { default: {}, deps: [companyId] },
-      operator_types: { default: {}, deps: [companyId] },
-      allowed_functions: { default: [], deps: [companyId] },
+      conversion_type: {},
+      variable_types: {},
+      operator_types: {},
+      allowed_functions: {},
     },
-    { companyId: companyId, setCompanyId: () => {} }
+    { companyId: companyId, setCompanyId: () => {}, useParamsObject: true }
   )
+
+  const uomField = useUtilsOptions(uomConversionApi.getUtils, 'uom', {
+    params: { company_id: companyId },
+    enabled: !!companyId,
+    labelKey: (u) => `${u.name} (${u.symbol})`,
+  })
 
   // 3. Fetch list hook
   const {
@@ -123,7 +128,7 @@ const ItemUomConversionsTab = ({ companyId, isActive = true }) => {
   }
 
   // Option lists constructed using hooks/memos
-  const uomOptions = useOpt(uoms, 'id', (u) => `${u.name} (${u.symbol})`)
+  const uomOptions = uomField.options
   const conversionTypeOptions = useMemo(() => {
     return Object.entries(conversionTypes || {}).map(([value, label]) => ({
       value,
@@ -213,6 +218,8 @@ const ItemUomConversionsTab = ({ companyId, isActive = true }) => {
         onSubmit={handleCreateConversion}
         company={companyId}
         uomOptions={uomOptions}
+        uomDropdown={uomField.dropdownProps}
+        uomLookup={uomField.optionOf}
         conversionTypeOptions={conversionTypeOptions}
         variableTypes={variableTypes}
         operatorTypes={operatorTypes}

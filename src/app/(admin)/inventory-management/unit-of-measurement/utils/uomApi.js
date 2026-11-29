@@ -1,6 +1,7 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 import { createBulkApi } from '@/components/bulk/bulkUploadApi'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -30,13 +31,8 @@ const handleApiError = async (response) => {
 }
 
 export const uomApi = {
-  getUtils: async (companyId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    const query = params.toString()
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/uom/utils/${query ? `?${query}` : ''}`, {
+  getUtils: async (params = {}) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/uom/utils/${utilsQueryString(utilsQuery(params))}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)

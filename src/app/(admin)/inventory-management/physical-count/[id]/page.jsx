@@ -1,4 +1,5 @@
 'use client'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 
@@ -37,8 +38,6 @@ const PhysicalCountDetailPage = () => {
   const [apiError, setApiError] = useState(null)
 
   // Cost Centers list for the generation modal
-  const [costCenters, setCostCenters] = useState([])
-  const [costCentersLoaded, setCostCentersLoaded] = useState(false)
 
   // Permission settings
   const { loading: permissionsLoading, can } = useModulePermissions('physical-count', [
@@ -88,22 +87,14 @@ const PhysicalCountDetailPage = () => {
     fetchDetails()
   }, [fetchDetails])
 
-  // Load Cost Centers when the generate modal is shown and they aren't loaded yet
-  useEffect(() => {
-    if (showGenerateModal && details?.company && !costCentersLoaded) {
-      ;(async () => {
-        try {
-          const utils = await physicalCountApi.getUtils(details.company)
-          setCostCenters(utils?.cost_center || [])
-          setCostCentersLoaded(true)
-        } catch (err) {
-          showToast(err.message || 'Failed to load Cost Centers.', 'danger')
-        }
-      })()
-    }
-  }, [showGenerateModal, details?.company, costCentersLoaded])
-
-  const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
+  // Cost centers for the generate modal: paginated + server-searchable, loaded once it opens.
+  const costCenterField = useUtilsOptions(physicalCountApi.getUtils, 'cost_center', {
+    params: { company_id: details?.company },
+    enabled: !!showGenerateModal && !!details?.company,
+    labelKey: 'cost_center_name',
+    searchParam: 'cost_center_search',
+  })
+  const costCenterOptions = costCenterField.options
 
   const handleBack = useCallback(() => {
     const fallbackCompany = searchParams.get('company') || details?.company || ''
@@ -419,6 +410,7 @@ const PhysicalCountDetailPage = () => {
             <Row className="gy-3">
               <Col md={12}>
                 <UniversalSearchableDropdown
+                  {...costCenterField.dropdownProps}
                   options={costCenterOptions}
                   value={selectedCostCenter}
                   onChange={(e) => setSelectedCostCenter(e.target.value)}

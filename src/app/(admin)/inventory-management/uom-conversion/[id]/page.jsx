@@ -86,7 +86,7 @@ const UomConversionDetailsPage = () => {
       })
 
       if (data.company) {
-        const utilsData = await uomConversionApi.getUtils(data.company)
+        const utilsData = await uomConversionApi.getUtils({ static: 'true' })
         setConversionTypes(utilsData?.conversion_type || {})
         setVariableTypes(utilsData?.variable_types || {})
         setOperatorTypes(utilsData?.operator_types || {})

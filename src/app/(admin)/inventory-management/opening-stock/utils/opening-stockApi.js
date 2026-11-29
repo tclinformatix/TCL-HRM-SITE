@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -29,27 +30,10 @@ const handleApiError = async (response) => {
 }
 
 export const openingStockApi = {
-  getUtils: async (companyId = '', itemId = '', projectCode = '', warehouseId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    if (itemId) {
-      params.set('item_id', itemId)
-    }
-    if (projectCode) {
-      params.set('project_code', projectCode)
-    }
-    if (warehouseId) {
-      params.set('warehouse_id', warehouseId)
-    }
-    const query = params.toString()
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/utils/${query ? `?${query}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
+  getUtils: async (params = {}) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/opening/opening-stock/utils/${utilsQueryString(utilsQuery(params))}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 

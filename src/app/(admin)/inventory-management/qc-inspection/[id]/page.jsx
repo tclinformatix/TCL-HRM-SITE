@@ -44,7 +44,7 @@ const QcDetailsPage = () => {
   const loadDropdownOptions = useCallback(async (companyId) => {
     if (!companyId) return
     try {
-      const utils = await qcApi.getUtils(companyId)
+      const utils = await qcApi.getUtils({ static: 'true' })
       const dispOptions = Object.entries(utils?.qc_line_disposition || {}).map(([key, value]) => ({
         value: key,
         label: value,

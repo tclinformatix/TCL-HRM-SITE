@@ -1,4 +1,5 @@
 'use client'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 
@@ -52,12 +53,31 @@ const StockLedgerReport = ({ companyId, companyOptions, onCompanyChange }) => {
   const item = path[1] || null
 
   // Options
+  // Paginated warehouses: the dropdown pages on its own; the card grid shows page 1
+  // and appends further pages on demand.
+  const warehouseField = useUtilsOptions(inventoryReportApi.getLedgerUtils, 'warehouses', {
+    params: { company_id: companyId },
+    enabled: !!companyId,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const [extraWarehouses, setExtraWarehouses] = useState([])
+  const [warehousePage, setWarehousePage] = useState({ page: 1, hasMore: false })
   useEffect(() => {
-    if (!companyId) { setWarehouses([]); return }
-    inventoryReportApi.getLedgerUtils(companyId)
-      .then((u) => setWarehouses(Array.isArray(u?.warehouses) ? u.warehouses : []))
-      .catch((e) => showToast(e.message || 'Failed to load report options.', 'danger'))
-  }, [companyId])
+    setExtraWarehouses([])
+    setWarehousePage({ page: 1, hasMore: warehouseField.hasMore })
+  }, [warehouseField.options, warehouseField.hasMore])
+  useEffect(() => {
+    setWarehouses([...warehouseField.options, ...extraWarehouses])
+  }, [warehouseField.options, extraWarehouses])
+  const loadMoreWarehouses = async () => {
+    try {
+      const res = await warehouseField.fetchOptions('', warehousePage.page + 1)
+      setExtraWarehouses((prev) => [...prev, ...res.results])
+      setWarehousePage({ page: warehousePage.page + 1, hasMore: Boolean(res.next) })
+    } catch (e) {
+      showToast(e.message || 'Failed to load more warehouses.', 'danger')
+    }
+  }
 
   // Reset the drill when the company changes
   useEffect(() => { setPath([]); setPage(1) }, [companyId])
@@ -121,7 +141,7 @@ const StockLedgerReport = ({ companyId, companyOptions, onCompanyChange }) => {
     URL.revokeObjectURL(url)
   }, [rows, item])
 
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => (w.code ? `${w.code} - ${w.name}` : w.name))
+  const warehouseOptions = warehouseField.options
 
   // Columns for the item level and the ledger leaf
   const itemColumns = useMemo(() => [
@@ -222,8 +242,8 @@ const StockLedgerReport = ({ companyId, companyOptions, onCompanyChange }) => {
             <CompanyFilter className="w-100" options={companyOptions} value={companyId} onChange={(e) => onCompanyChange(e.target.value)} placeholder="Select company…" />
           </Col>
           <Col xs={12} sm={6} md={4}>
-            <UniversalSearchableDropdown className="w-100" options={warehouseOptions} value={wh?.id || ''} label="Warehouse" onChange={(e) => {
-              const w = warehouses.find((x) => String(x.id) === String(e.target.value))
+            <UniversalSearchableDropdown className="w-100" {...warehouseField.dropdownProps} options={warehouseOptions} value={wh?.id || ''} label="Warehouse" onChange={(e, picked) => {
+              const w = warehouses.find((x) => String(x.id) === String(e.target.value)) || warehouseField.optionOf(e.target.value) || picked
               setPath(w ? [{ id: w.id, code: w.code, name: w.name }] : [])
               setPage(1)
             }} placeholder="All warehouses" showIcon={false} disabled={!companyId} />
@@ -299,6 +319,13 @@ const StockLedgerReport = ({ companyId, companyOptions, onCompanyChange }) => {
               </Card>
             </Col>
           ))}
+          {warehousePage.hasMore && (
+            <Col xs={12} className="text-center">
+              <button type="button" className="btn btn-sm btn-outline-primary" onClick={loadMoreWarehouses}>
+                Load more warehouses
+              </button>
+            </Col>
+          )}
         </Row>
       ) : (
         <SmartTableSection

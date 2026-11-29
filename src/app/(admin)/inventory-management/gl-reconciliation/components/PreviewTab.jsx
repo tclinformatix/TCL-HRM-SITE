@@ -21,7 +21,7 @@ import VarianceWaterfall from './VarianceWaterfall'
  * commits to opening a period reconciliation, which is what makes the dashboard
  * banner actionable rather than merely alarming.
  */
-const PreviewTab = ({ companyId, companyOptions = [], onCompanyChange, warehouses = [], onStartReconciliation, canCreate }) => {
+const PreviewTab = ({ companyId, companyOptions = [], onCompanyChange, warehouses = [], warehouseDropdown = {}, onStartReconciliation, canCreate }) => {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [asOf, setAsOf] = useState('')
@@ -69,6 +69,7 @@ const PreviewTab = ({ companyId, companyOptions = [], onCompanyChange, warehouse
           <Col xs={12} sm={6} md={3}>
             <UniversalSearchableDropdown
               className="w-100"
+              {...warehouseDropdown}
               options={warehouseOptions}
               value={warehouse}
               label="Warehouse"

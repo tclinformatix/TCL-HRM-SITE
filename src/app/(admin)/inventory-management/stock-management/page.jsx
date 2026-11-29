@@ -89,8 +89,8 @@ const StockManagementPage = () => {
     ; (async () => {
       try {
         // Fetch analytics utils as a fallback for generic companies lookup
-        const data = await stockManagementApi.getAnalyticsUtils()
-        const list = data.comapanies || data.companies || []
+        const data = await stockManagementApi.getAnalyticsUtils({ static: 'true' })
+        const list = data.companies || []
         setCompanies(list)
 
         // Auto select first company if no company is selected

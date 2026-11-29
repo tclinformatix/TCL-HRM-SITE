@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -29,22 +30,10 @@ const handleApiError = async (response) => {
 }
 
 export const physicalCountApi = {
-  getUtils: async (companyId = '', warehouseId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    // With a warehouse, the response also lists `available_items` (in stock there).
-    if (warehouseId) {
-      params.set('warehouse_id', warehouseId)
-    }
-    const query = params.toString()
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/adjustment/physical-count/utils/${query ? `?${query}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
+  getUtils: async (params = {}) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/adjustment/physical-count/utils/${utilsQueryString(utilsQuery(params))}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 

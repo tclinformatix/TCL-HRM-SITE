@@ -17,7 +17,9 @@ const ItemFilters = ({
   company = '',
   onCompanyChange = () => { },
   categoryOptions = [],
+  categoryDropdown = {},
   subcategoryOptions = [],
+  subcategoryDropdown = {},
   canCreate = false,
   onCreateClick = () => { },
   canAuditViewModel = false,
@@ -80,6 +82,7 @@ const ItemFilters = ({
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...categoryDropdown}
             options={categoryOptions}
             value={filters.category_id || ''}
             label="Category"
@@ -95,6 +98,7 @@ const ItemFilters = ({
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...subcategoryDropdown}
             options={subcategoryOptions}
             value={filters.sub_category_id || ''}
             label="Sub Category"

@@ -14,6 +14,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useItemSubCategoryTableConfig } from '../../item-sub-category/hooks/useItemSubCategoryTableConfig'
 import { useItemTableConfig } from '../../item/hooks/useItemTableConfig'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -50,9 +51,8 @@ const ItemCategoryDetailsPage = () => {
   const [itemPageSize, setItemPageSize] = useState(10)
 
   // Options states
-  const [parentCategoryOptions, setParentCategoryOptions] = useState([])
+  const [utilsCompany, setUtilsCompany] = useState('')
   const [valuationMethodOptions, setValuationMethodOptions] = useState([])
-  const [accountOptions, setAccountOptions] = useState([])
 
   // Edit form states
   const [formData, setFormData] = useState({
@@ -92,10 +92,8 @@ const ItemCategoryDetailsPage = () => {
       // Fetch options using the category's company ID
       const companyId = data.company || searchParams.get('company')
       if (companyId) {
-        const utils = await itemCategoryApi.getUtils(companyId)
-        // Filter out this category itself from the parents dropdown to prevent circular dependencies
-        const filteredCategories = (utils?.item_categories || []).filter((cat) => String(cat.id) !== String(categoryId))
-        setParentCategoryOptions(filteredCategories)
+        const utils = await itemCategoryApi.getUtils({ static: 'true' })
+        setUtilsCompany(companyId)
 
         if (utils?.valuation_method) {
           const methods = Object.entries(utils.valuation_method).map(([value, label]) => ({
@@ -107,7 +105,6 @@ const ItemCategoryDetailsPage = () => {
           setValuationMethodOptions([])
         }
 
-        setAccountOptions(Array.isArray(utils?.accounts) ? utils.accounts : [])
       }
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
@@ -219,9 +216,32 @@ const ItemCategoryDetailsPage = () => {
   }
 
   // Option arrays for selectors
-  const parentOptions = useOpt(parentCategoryOptions, 'id', 'name')
+  // Paginated pickers; this category itself is dropped from the parents to avoid a cycle.
+  const parentField = useUtilsOptions(itemCategoryApi.getUtils, 'item_categories', {
+    params: { company_id: utilsCompany },
+    enabled: !!utilsCompany,
+    labelKey: 'name',
+  })
+  const parentDropdown = useMemo(() => {
+    const notSelf = (rows) => rows.filter((cat) => String(cat.id ?? cat.value) !== String(categoryId))
+    return {
+      ...parentField.dropdownProps,
+      options: notSelf(parentField.options),
+      fetchOptions: async (search, page) => {
+        const res = await parentField.fetchOptions(search, page)
+        return { ...res, results: notSelf(res.results) }
+      },
+    }
+  }, [parentField, categoryId])
+  const parentOptions = parentDropdown.options
   const valuationOptions = useOpt(valuationMethodOptions, 'value', 'label')
-  const accountOptionsList = useOpt(accountOptions, 'id', (acc) => `${acc.name} (${acc.code})`)
+  const accountField = useUtilsOptions(itemCategoryApi.getUtils, 'accounts', {
+    params: { company_id: utilsCompany },
+    enabled: !!utilsCompany,
+    labelKey: (acc) => `${acc.name} (${acc.code})`,
+    searchParam: 'account_search',
+  })
+  const accountOptionsList = accountField.options
 
   const filteredSubcategories = useMemo(() => {
     return subcategories.filter((sub) =>
@@ -347,7 +367,9 @@ const ItemCategoryDetailsPage = () => {
 
               <DetailsFormField label="Parent Category">
                 <UniversalSearchableDropdown
+                  {...parentDropdown}
                   options={parentOptions}
+                  initialLabel={details?.parent_name || null}
                   value={formData.parent}
                   onChange={(e) => handleFormChange('parent', e.target.value)}
                   placeholder="Select parent category (optional)..."
@@ -367,7 +389,9 @@ const ItemCategoryDetailsPage = () => {
 
               <DetailsFormField label="Inventory Account">
                 <UniversalSearchableDropdown
+                  {...accountField.dropdownProps}
                   options={accountOptionsList}
+                  initialLabel={details?.inventory_account_name || null}
                   value={formData.inventory_account}
                   onChange={(e) => handleFormChange('inventory_account', e.target.value)}
                   placeholder="Select inventory account..."
@@ -377,7 +401,9 @@ const ItemCategoryDetailsPage = () => {
 
               <DetailsFormField label="COGS Account">
                 <UniversalSearchableDropdown
+                  {...accountField.dropdownProps}
                   options={accountOptionsList}
+                  initialLabel={details?.cogs_account_name || null}
                   value={formData.cogs_account}
                   onChange={(e) => handleFormChange('cogs_account', e.target.value)}
                   placeholder="Select COGS account..."
@@ -387,7 +413,9 @@ const ItemCategoryDetailsPage = () => {
 
               <DetailsFormField label="Adjustment Account">
                 <UniversalSearchableDropdown
+                  {...accountField.dropdownProps}
                   options={accountOptionsList}
+                  initialLabel={details?.adjustment_account_name || null}
                   value={formData.adjustment_account}
                   onChange={(e) => handleFormChange('adjustment_account', e.target.value)}
                   placeholder="Select adjustment account..."
@@ -397,7 +425,9 @@ const ItemCategoryDetailsPage = () => {
 
               <DetailsFormField label="WIP Account">
                 <UniversalSearchableDropdown
+                  {...accountField.dropdownProps}
                   options={accountOptionsList}
+                  initialLabel={details?.wip_account_name || null}
                   value={formData.wip_account}
                   onChange={(e) => handleFormChange('wip_account', e.target.value)}
                   placeholder="Select WIP account..."
@@ -407,7 +437,9 @@ const ItemCategoryDetailsPage = () => {
 
               <DetailsFormField label="Direct Cost Account">
                 <UniversalSearchableDropdown
+                  {...accountField.dropdownProps}
                   options={accountOptionsList}
+                  initialLabel={details?.direct_cost_account_name || null}
                   value={formData.direct_cost_account}
                   onChange={(e) => handleFormChange('direct_cost_account', e.target.value)}
                   placeholder="Select direct cost account..."

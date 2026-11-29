@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { Card, CardHeader, CardBody, Form, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -43,12 +44,9 @@ const LineItemsTable = ({
     lineHistoryModal.show()
   }
   const [items, setItems] = useState([])
-  const [bins, setBins] = useState([])
-  const [uoms, setUoms] = useState([])
 
   const [editingLineId, setEditingLineId] = useState(null)
   const [editingData, setEditingData] = useState(null)
-  const [editingBatches, setEditingBatches] = useState([])
 
   const [submittingId, setSubmittingId] = useState(null)
 
@@ -106,8 +104,15 @@ const LineItemsTable = ({
     if (!companyId || !editingLineId) return
     ;(async () => {
       try {
-        const utils = await materialIssueApi.getUtils(companyId, projectCode || '', requisitionId || '')
-        setUoms(utils?.uom || utils?.uoms || [])
+        // Requisition lines are a document's own lines, so they come back whole (not paged).
+        const utils = requisitionId
+          ? await materialIssueApi.getUtils({
+            company_id: companyId,
+            project_code: projectCode || '',
+            requisition_id: requisitionId,
+            requisition_lines: 'true',
+          })
+          : {}
 
         let fetchedItems = []
         if (requisitionId && utils?.requisition_lines?.length > 0) {
@@ -135,8 +140,17 @@ const LineItemsTable = ({
             base_uom_symbol: r.base_uom_symbol,
             is_serial_tracked: r.is_serial_tracked || false,
           }))
-        } else {
-          fetchedItems = utils?.items || []
+        } else if (editingData?.item_id) {
+          // Only the edited item's metadata is needed: fetch that one row, not the item list.
+          const res = await materialIssueApi.lookups.items({ company_id: companyId, id: editingData.item_id })
+          fetchedItems = (res?.results || []).map((r) => ({
+            id: r.id,
+            item_name: r.name,
+            item_sku: r.sku,
+            available_to_promise: r.available_to_promise,
+            base_uom_symbol: r.base_uom_symbol,
+            is_serial_tracked: r.is_serial_tracked || false,
+          }))
         }
         setItems(fetchedItems)
       } catch (err) {
@@ -145,37 +159,23 @@ const LineItemsTable = ({
     })()
   }, [companyId, projectCode, requisitionId, sourceGrnId, warehouseId, editingLineId, editingData?.item_id, isFreeForm])
 
-  // Fetch bins when warehouse changes
-  useEffect(() => {
-    if (!companyId || !warehouseId || !editingLineId) {
-      setBins([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await materialIssueApi.getUtils(companyId, '', '', warehouseId)
-        setBins(utils?.bin_locations || utils?.bins || [])
-      } catch (err) {
-        console.error('Failed to fetch bins utils', err)
-      }
-    })()
-  }, [companyId, warehouseId, editingLineId])
-
-  // Fetch batches for editing line
-  useEffect(() => {
-    if (!editingData?.item_id) {
-      setEditingBatches([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await materialIssueApi.getUtils(companyId, '', '', '', editingData.item_id)
-        setEditingBatches(utils?.batch || utils?.batches || [])
-      } catch (err) {
-        console.error('Failed to load batches for editing line', err)
-      }
-    })()
-  }, [editingData?.item_id, companyId])
+  // UOMs, the warehouse's bins and the edited item's batches: paginated pickers.
+  const uomField = useUtilsOptions(materialIssueApi.getUtils, 'uom', {
+    params: { company_id: companyId },
+    enabled: !!companyId && !!editingLineId,
+    labelKey: (u) => u.symbol || u.name || '',
+    searchParam: 'uom_search',
+  })
+  const binField = useUtilsOptions(materialIssueApi.getUtils, 'bin_locations', {
+    params: { company_id: companyId, warehouse_id: warehouseId },
+    enabled: !!companyId && !!warehouseId && !!editingLineId,
+    labelKey: (b) => (b.code ? `${b.code} - ${b.name}` : b.name),
+  })
+  const batchField = useUtilsOptions(materialIssueApi.getUtils, 'batch', {
+    params: { company_id: companyId, item_id: editingData?.item_id },
+    enabled: !!companyId && !!editingData?.item_id,
+    labelKey: (b) => b.batch_number || '',
+  })
 
   // ATP stock logic for edit row
   const selectedEditingItemData = useMemo(() => {
@@ -194,9 +194,9 @@ const LineItemsTable = ({
   }, [selectedEditingItemData, editingHasAtpData])
 
   // Options mapping
-  const uomOptions = useOpt(uoms, 'id', (u) => u.symbol || u.name || '')
-  const binOptions = useOpt(bins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
-  const editingBatchOptions = useOpt(editingBatches, 'id', (b) => b.batch_number || '')
+  const uomOptions = uomField.options
+  const binOptions = binField.options
+  const editingBatchOptions = batchField.options
 
   // Edit action handlers
   const handleStartEdit = (line) => {
@@ -345,8 +345,11 @@ const LineItemsTable = ({
     editingAtpLimit,
     editingHasAtpData,
     uomOptions,
+    uomDropdown: uomField.dropdownProps,
     binOptions,
+    binDropdown: binField.dropdownProps,
     editingBatchOptions,
+    batchDropdown: batchField.dropdownProps,
     submittingId,
     deletingId,
     canAuditView,

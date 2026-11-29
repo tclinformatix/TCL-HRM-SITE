@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 const BASE = `${API_BASE_URL}/api/inventory-management/adjustment/reason-account`
@@ -29,9 +30,10 @@ const handleApiError = async (response) => {
 }
 
 export const reasonAccountApi = {
-  getUtils: async (companyId = '') => {
-    const query = companyId ? `?company_id=${companyId}` : ''
-    const response = await fetch(`${BASE}/utils/${query}`, { headers: getHeaders() })
+  getUtils: async (params = {}) => {
+    const response = await fetch(`${BASE}/utils/${utilsQueryString(utilsQuery(params))}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 

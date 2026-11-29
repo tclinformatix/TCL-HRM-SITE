@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 const ROOT = `${API_BASE_URL}/api/inventory-management/gl-reconciliation`
@@ -47,7 +48,7 @@ const send = async (path, body, method = 'POST') =>
   )
 
 export const glReconciliationApi = {
-  getUtils: (companyId) => get('/reconciliation/utils/', { company_id: companyId }),
+  getUtils: (params = {}) => get('/reconciliation/utils/', utilsQuery(params)),
 
   /**
    * The live decomposition, with no document behind it. Cheap enough for a dashboard

@@ -21,6 +21,7 @@ import useOpt from '@/hooks/useOpt'
 import CreateSubCategoryModal from './modals/CreateSubCategoryModal'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleUtils from '@/hooks/useModuleUtils'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 
@@ -43,14 +44,12 @@ const ItemSubCategoryPage = () => {
     initLoading,
     refetch: refetchUtils,
     companies = [],
-    item_categories: categoryOptionsList = [],
   } = useModuleUtils(
     itemSubcategoryApi.getUtils,
     {
       companies: [],
-      item_categories: { default: [], deps: [company] },
     },
-    { companyId: company, setCompanyId: setCompany }
+    { companyId: company, setCompanyId: setCompany, useParamsObject: true }
   )
 
   // Data List, Pagination, Loading & Fetch using global hook
@@ -137,7 +136,13 @@ const ItemSubCategoryPage = () => {
 
   // Options arrays constructed via useOpt
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const categoryOptions = useOpt(categoryOptionsList, 'id', (c) => c.code ? `${c.name} (${c.code})` : c.name)
+  const categoryField = useUtilsOptions(itemSubcategoryApi.getUtils, 'item_categories', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'id',
+    labelKey: (c) => c.code ? `${c.name} (${c.code})` : c.name,
+  })
+  const categoryOptions = categoryField.options
 
   const { columns, actions, searchPlaceholder } = useItemSubCategoryTableConfig({
     onView: recordActions.handleView,
@@ -163,6 +168,7 @@ const ItemSubCategoryPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               categoryOptions={categoryOptions}
+              categoryDropdown={categoryField.dropdownProps}
               filters={activeFilters}
               onFilterChange={handleFilterChange}
               onClearFilters={handleResetFilter}
@@ -217,6 +223,7 @@ const ItemSubCategoryPage = () => {
           onSubmit={handleCreateSubcategory}
           company={company}
           categoryOptions={categoryOptions}
+          categoryDropdown={categoryField.dropdownProps}
           submitting={submitting}
           initialFilters={activeFilters}
         />

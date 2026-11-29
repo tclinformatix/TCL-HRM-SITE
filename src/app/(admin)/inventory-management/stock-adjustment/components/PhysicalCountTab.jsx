@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -37,7 +38,6 @@ const PhysicalCountTab = ({ companyId, companyOptions = [], onCompanyChange, uiP
 
   // Filter Dropdowns
   const [pcStatuses, setPcStatuses] = useState({})
-  const [warehouses, setWarehouses] = useState([])
   const [searchText, setSearchText] = useState(searchTextFromUrl)
 
   const [selectedPc, setSelectedPc] = useState(null)
@@ -70,14 +70,12 @@ const PhysicalCountTab = ({ companyId, companyOptions = [], onCompanyChange, uiP
   const loadOptions = useCallback(async (companyId) => {
     if (!companyId) {
       setPcStatuses({})
-      setWarehouses([])
       return
     }
 
     try {
-      const utils = await physicalCountApi.getUtils(companyId)
+      const utils = await physicalCountApi.getUtils({ static: 'true' })
       setPcStatuses(utils?.physical_count_status || {})
-      setWarehouses(utils?.warehouses || [])
     } catch (err) {
       showAlert(err.message || 'Failed to load options.', 'danger')
     }
@@ -153,12 +151,12 @@ const PhysicalCountTab = ({ companyId, companyOptions = [], onCompanyChange, uiP
     }))
   }, [pcStatuses])
 
-  const warehouseOptions = useMemo(() => {
-    return warehouses.map((w) => ({
-      value: w.id,
-      label: w.code ? `${w.code} - ${w.name}` : w.name,
-    }))
-  }, [warehouses])
+  const warehouseField = useUtilsOptions(physicalCountApi.getUtils, 'warehouses', {
+    params: { company_id: company },
+    enabled: !!company,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const warehouseOptions = warehouseField.options
 
   const { columns, actions, searchPlaceholder } = usePhysicalCountTableConfig({
     can,
@@ -179,6 +177,7 @@ const PhysicalCountTab = ({ companyId, companyOptions = [], onCompanyChange, uiP
         onCompanyChange={handleCompanyChange}
         statusOptions={statusOptions}
         warehouseOptions={warehouseOptions}
+        warehouseDropdown={warehouseField.dropdownProps}
         filters={{
           status,
           warehouse,

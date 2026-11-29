@@ -72,7 +72,7 @@ const QcInspectionManagement = ({ uiPermissions, showAlert }) => {
   useEffect(() => {
     ;(async () => {
       try {
-        const data = await qcApi.getUtils()
+        const data = await qcApi.getUtils({ static: 'true' })
         const list = data.companies || []
         setCompanies(list)
         

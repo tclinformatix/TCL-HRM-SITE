@@ -15,6 +15,7 @@ import { useModal } from '@/hooks/useModalView'
 import { itemApi } from '../utils/itemApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import SupplierLinkModal from '../modals/SupplierLinkModal'
 import { useItemSupplierTableConfig } from '../hooks/useItemSupplierTableConfig'
 import useTabState from '@/hooks/useTabState'
@@ -126,13 +127,8 @@ const ItemDetailsPage = () => {
   ], [suppliersPagination.totalRecords, uiPermissions])
 
   // Options states
-  const [categoryOptionsList, setCategoryOptionsList] = useState([])
-  const [subCategoryOptionsList, setSubCategoryOptionsList] = useState([])
-  const [uomOptionsList, setUomOptionsList] = useState([])
   const [valuationMethodOptionsList, setValuationMethodOptionsList] = useState([])
-  const [warehouseOptionsList, setWarehouseOptionsList] = useState([])
-  const [taxCodeOptionsList, setTaxCodeOptionsList] = useState([])
-  const [supplierOptionsList, setSupplierOptionsList] = useState([])
+  const [optionsCompany, setOptionsCompany] = useState('')
 
   // Edit form states
   const [formData, setFormData] = useState({
@@ -176,13 +172,9 @@ const ItemDetailsPage = () => {
   const loadOptions = useCallback(async (companyId, categoryId = '') => {
     if (!companyId) return
     try {
-      const utils = await itemApi.getUtils(companyId, categoryId)
-      setCategoryOptionsList(utils.categories || [])
-      setSubCategoryOptionsList(utils.sub_categories || [])
-      setUomOptionsList(utils.uom || utils.uoms || [])
-      setWarehouseOptionsList(utils.warehouses || utils.warehouse || [])
-      setTaxCodeOptionsList(utils.tax_codes || utils.taxe_codes || [])
-      setSupplierOptionsList(utils.suppliers || utils.supplier || [])
+      // Static choices here; the pickers below page through the utils endpoint.
+      const utils = await itemApi.getUtils({ static: 'true' })
+      setOptionsCompany(companyId)
 
       if (utils.valuation_method) {
         const methods = Object.entries(utils.valuation_method).map(([value, label]) => ({
@@ -331,19 +323,6 @@ const ItemDetailsPage = () => {
     }
   }, [activeTab, fetchSuppliers, supplierPageNo, supplierPageSize, debouncedSupplierSearchText])
 
-  useEffect(() => {
-    if (isEditing && details?.company && formData.category) {
-      const fetchSubCategories = async () => {
-        try {
-          const utils = await itemApi.getUtils(details.company, formData.category)
-          setSubCategoryOptionsList(utils.sub_categories || [])
-        } catch (err) {
-          console.error('Failed to load sub-categories:', err)
-        }
-      }
-      fetchSubCategories()
-    }
-  }, [isEditing, details?.company, formData.category])
 
   const handleBack = () => {
     const defaultCompany = details?.company || searchParams.get('company') || ''
@@ -532,12 +511,37 @@ const ItemDetailsPage = () => {
   }, [details?.company, router, searchParams])
 
   // Option lists constructed using useOpt
-  const categoryOptions = useOpt(categoryOptionsList, 'id', 'name')
-  const subCategoryOptions = useOpt(subCategoryOptionsList, 'id', 'name')
-  const uomOptions = useOpt(uomOptionsList, 'id', (u) => `${u.name} (${u.symbol})`)
-  const warehouseOptions = useOpt(warehouseOptionsList, 'id', 'name')
-  const taxCodeOptions = useOpt(taxCodeOptionsList, 'id', 'name')
-  const supplierOptions = useOpt(supplierOptionsList, 'id', (s) => s.supplier_name || s.name || '')
+  // Paginated, server-searchable pickers (MetadataBuilder keys of item/utils)
+  const companyParams = { company_id: optionsCompany }
+  const categoryField = useUtilsOptions(itemApi.getUtils, 'categories', {
+    params: companyParams, enabled: !!optionsCompany, labelKey: 'name',
+  })
+  const subCategoryField = useUtilsOptions(itemApi.getUtils, 'sub_categories', {
+    params: { company_id: optionsCompany, category_id: formData.category },
+    enabled: !!optionsCompany && !!formData.category,
+    labelKey: 'name',
+  })
+  const uomField = useUtilsOptions(itemApi.getUtils, 'uom', {
+    params: companyParams, enabled: !!optionsCompany,
+    labelKey: (u) => `${u.name} (${u.symbol})`, searchParam: 'uom_search',
+  })
+  const warehouseField = useUtilsOptions(itemApi.getUtils, 'warehouse', {
+    params: companyParams, enabled: !!optionsCompany, labelKey: 'name',
+  })
+  const taxCodeField = useUtilsOptions(itemApi.getUtils, 'tax_codes', {
+    params: companyParams, enabled: !!optionsCompany, labelKey: 'name',
+  })
+  const supplierField = useUtilsOptions(itemApi.getUtils, 'supplier', {
+    params: companyParams, enabled: !!optionsCompany,
+    labelKey: (sp) => sp.supplier_name || sp.name || '',
+  })
+  const categoryOptions = categoryField.options
+  const subCategoryOptions = subCategoryField.options
+  const uomOptions = uomField.options
+  const warehouseOptions = warehouseField.options
+  const taxCodeOptions = taxCodeField.options
+  const supplierOptions = supplierField.options
+  const uomLabel = (d) => (d ? (d.symbol ? `${d.name} (${d.symbol})` : d.name) : null)
 
   // Table Configuration for Linked Suppliers
   const { supplierColumns, supplierActions } = useItemSupplierTableConfig({
@@ -653,7 +657,9 @@ const ItemDetailsPage = () => {
 
               <DetailsFormField label="Category" required md={4}>
                 <UniversalSearchableDropdown
+                  {...categoryField.dropdownProps}
                   options={categoryOptions}
+                  initialLabel={details?.category?.name || null}
                   value={formData.category}
                   onChange={(e) => {
                     const catId = e.target.value
@@ -667,7 +673,9 @@ const ItemDetailsPage = () => {
 
               <DetailsFormField label="Sub Category" required md={4}>
                 <UniversalSearchableDropdown
+                  {...subCategoryField.dropdownProps}
                   options={subCategoryOptions}
+                  initialLabel={details?.sub_category_detail?.name || null}
                   value={formData.sub_category}
                   onChange={(e) => handleFormChange('sub_category', e.target.value)}
                   placeholder="Select sub category..."
@@ -678,7 +686,9 @@ const ItemDetailsPage = () => {
 
               <DetailsFormField label="Base UOM" required md={4}>
                 <UniversalSearchableDropdown
+                  {...uomField.dropdownProps}
                   options={uomOptions}
+                  initialLabel={uomLabel(details?.base_uom_detail)}
                   value={formData.base_uom}
                   onChange={(e) => handleFormChange('base_uom', e.target.value)}
                   placeholder="Select base UOM..."
@@ -688,7 +698,9 @@ const ItemDetailsPage = () => {
 
               <DetailsFormField label="Purchase UOM" required md={4}>
                 <UniversalSearchableDropdown
+                  {...uomField.dropdownProps}
                   options={uomOptions}
+                  initialLabel={uomLabel(details?.purchase_uom_detail)}
                   value={formData.purchase_uom}
                   onChange={(e) => handleFormChange('purchase_uom', e.target.value)}
                   placeholder="Select purchase UOM..."
@@ -698,7 +710,9 @@ const ItemDetailsPage = () => {
 
               <DetailsFormField label="Sale UOM" required md={4}>
                 <UniversalSearchableDropdown
+                  {...uomField.dropdownProps}
                   options={uomOptions}
+                  initialLabel={uomLabel(details?.sale_uom_detail)}
                   value={formData.sale_uom}
                   onChange={(e) => handleFormChange('sale_uom', e.target.value)}
                   placeholder="Select sale UOM..."
@@ -718,6 +732,7 @@ const ItemDetailsPage = () => {
 
               <DetailsFormField label="Default Warehouse" md={4}>
                 <UniversalSearchableDropdown
+                  {...warehouseField.dropdownProps}
                   options={warehouseOptions}
                   value={formData.default_warehouse}
                   onChange={(e) => handleFormChange('default_warehouse', e.target.value)}
@@ -850,6 +865,7 @@ const ItemDetailsPage = () => {
 
               <DetailsFormField label="Default Tax Code" md={4}>
                 <UniversalSearchableDropdown
+                  {...taxCodeField.dropdownProps}
                   options={taxCodeOptions}
                   value={formData.default_tax_code}
                   onChange={(e) => handleFormChange('default_tax_code', e.target.value)}
@@ -902,6 +918,7 @@ const ItemDetailsPage = () => {
 
               <DetailsFormField label="Weight UOM" md={3}>
                 <UniversalSearchableDropdown
+                  {...uomField.dropdownProps}
                   options={uomOptions}
                   value={formData.weight_uom}
                   onChange={(e) => handleFormChange('weight_uom', e.target.value)}
@@ -1197,6 +1214,7 @@ const ItemDetailsPage = () => {
         }}
         onSubmit={handleSupplierSubmit}
         supplierOptions={supplierOptions}
+        supplierDropdown={supplierField.dropdownProps}
         editingRecord={selectedSupplierLink}
         submitting={submitting}
       />

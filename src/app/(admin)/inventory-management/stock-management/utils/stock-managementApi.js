@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -30,18 +31,10 @@ const handleApiError = async (response) => {
 
 export const stockManagementApi = {
   // Balance utils
-  getBalanceUtils: async (companyId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    const query = params.toString()
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/stock/balance/utils/${query ? `?${query}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
+  getBalanceUtils: async (params = {}) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/stock/balance/utils/${utilsQueryString(utilsQuery(params))}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -68,18 +61,10 @@ export const stockManagementApi = {
   },
 
   // Ledger utils
-  getLedgerUtils: async (companyId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    const query = params.toString()
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/stock/ledger/utils/${query ? `?${query}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
+  getLedgerUtils: async (params = {}) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/stock/ledger/utils/${utilsQueryString(utilsQuery(params))}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -176,18 +161,10 @@ export const stockManagementApi = {
   },
 
   // Analytics utils
-  getAnalyticsUtils: async (companyId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    const query = params.toString()
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/stock/analytics/utils/${query ? `?${query}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
+  getAnalyticsUtils: async (params = {}) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/stock/analytics/utils/${utilsQueryString(utilsQuery(params))}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 }

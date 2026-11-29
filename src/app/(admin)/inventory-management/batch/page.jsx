@@ -10,6 +10,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { batchApi } from './utils/batchApi'
 import BatchFilters from './components/BatchFilters'
 import useModuleUtils from '@/hooks/useModuleUtils'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import useOpt from '@/hooks/useOpt'
 import BatchManager from './components/BatchManager'
 
@@ -28,19 +29,24 @@ const BatchPage = () => {
   const {
     initLoading,
     companies = [],
-    items = [],
   } = useModuleUtils(
     batchApi.getUtils,
     {
       companies: [],
-      items: { default: [], deps: [company] },
     },
-    { companyId: company, setCompanyId: setCompany }
+    { companyId: company, setCompanyId: setCompany, useParamsObject: true }
   )
 
   // Format companies and items using useOpt helper hook
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const itemOptions = useOpt(items, 'id', (item) => `${item.name} (${item.sku || 'N/A'})`)
+  const itemField = useUtilsOptions(batchApi.getUtils, 'items', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'id',
+    labelKey: (item) => `${item.name} (${item.sku || 'N/A'})`,
+    searchParam: 'item_search',
+  })
+  const itemOptions = itemField.options
 
   return (
     <PageAccessGuard featureName="batch" requiredAction="view">
@@ -58,6 +64,7 @@ const BatchPage = () => {
               setCompanyId={setCompany}
               can={can}
               itemOptions={itemOptions}
+              itemDropdown={itemField.dropdownProps}
               hideItemColumn={false}
             >
               {({
@@ -73,6 +80,7 @@ const BatchPage = () => {
                   company={company}
                   onCompanyChange={handleCompanyChange}
                   itemOptions={itemOptions}
+                  itemDropdown={itemField.dropdownProps}
                   filters={activeFilters}
                   onFilterChange={handleFilterChange}
                   onClearFilters={handleResetFilter}

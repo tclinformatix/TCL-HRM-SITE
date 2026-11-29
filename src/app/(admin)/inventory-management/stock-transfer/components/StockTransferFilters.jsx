@@ -17,6 +17,7 @@ const StockTransferFilters = ({
   company = '',
   onCompanyChange = () => { },
   warehouseOptions = [],
+  warehouseDropdown = {},
   statusOptions = [],
   canCreate = false,
   onCreateClick = () => { },
@@ -71,6 +72,7 @@ const StockTransferFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...warehouseDropdown}
             options={warehouseOptions}
             value={filters.source_warehouse || ''}
             label="Source Warehouse"
@@ -85,6 +87,7 @@ const StockTransferFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...warehouseDropdown}
             options={warehouseOptions}
             value={filters.destination_warehouse || ''}
             label="Destination Warehouse"

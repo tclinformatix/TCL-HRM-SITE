@@ -15,7 +15,9 @@ const OpeningStockFilters = ({
   company = '',
   onCompanyChange = () => {},
   projectOptions = [],
+  projectDropdown = {},
   warehouseOptions = [],
+  warehouseDropdown = {},
   statusOptions = [],
   canCreate = false,
   onCreateClick = () => {},
@@ -68,6 +70,7 @@ const OpeningStockFilters = ({
         <Col className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...projectDropdown}
             options={projectOptions}
             value={filters.project || ''}
             label="Project"
@@ -82,6 +85,7 @@ const OpeningStockFilters = ({
         <Col className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...warehouseDropdown}
             options={warehouseOptions}
             value={filters.warehouse || ''}
             label="Warehouse"

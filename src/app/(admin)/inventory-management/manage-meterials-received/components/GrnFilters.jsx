@@ -21,6 +21,7 @@ const GrnFilters = ({
   onCompanyChange = () => { },
   statusOptions = [],
   warehouseOptions = [],
+  warehouseDropdown = {},
   canCreate = false,
   onCreateClick = () => { },
   onCreateGeneralClick = () => { },
@@ -179,6 +180,7 @@ const GrnFilters = ({
         <Col xs={12} sm={6} lg={4} xl={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...warehouseDropdown}
             options={warehouseOptions}
             value={filters.warehouse || ''}
             label="Warehouse"

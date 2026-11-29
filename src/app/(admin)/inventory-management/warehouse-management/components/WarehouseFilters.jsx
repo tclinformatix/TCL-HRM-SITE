@@ -17,7 +17,9 @@ const WarehouseFilters = ({
   onCompanyChange = () => {},
   warehouseTypeOptions = [],
   projectOptions = [],
+  projectDropdown = {},
   costCenterOptions = [],
+  costCenterDropdown = {},
   canCreate = false,
   onCreateClick = () => {},
   canAuditViewModel = false,
@@ -83,6 +85,7 @@ const WarehouseFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...projectDropdown}
             options={projectOptions}
             value={filters.project_id || ''}
             label="Project"
@@ -97,6 +100,7 @@ const WarehouseFilters = ({
         <Col xs={12} sm={6} md={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...costCenterDropdown}
             options={costCenterOptions}
             value={filters.cost_center_id || ''}
             label="Cost Center"

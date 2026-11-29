@@ -15,6 +15,7 @@ const SerialFilters = ({
   company = '',
   onCompanyChange = () => {},
   itemOptions = [],
+  itemDropdown = {},
   statusOptions = [],
   canCreate = false,
   onCreateClick = () => {},
@@ -62,6 +63,7 @@ const SerialFilters = ({
         <Col xs={12} sm={6} md={4} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...itemDropdown}
             options={itemOptions}
             value={filters.item_id || ''}
             label="Item"

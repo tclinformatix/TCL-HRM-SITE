@@ -74,7 +74,7 @@ const StockAdjustmentManagement = ({ uiPermissions, showAlert }) => {
   useEffect(() => {
     ;(async () => {
       try {
-        const data = await stockAdjustmentApi.getUtils()
+        const data = await stockAdjustmentApi.getUtils({ static: 'true' })
         const list = data.companies || []
         setCompanies(list)
         

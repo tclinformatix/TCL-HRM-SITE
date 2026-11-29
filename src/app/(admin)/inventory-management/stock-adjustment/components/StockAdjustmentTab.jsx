@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -29,14 +30,18 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
 
   const {
-    warehouses,
     statuses,
     reasons,
   } = useModuleUtils(stockAdjustmentApi.getUtils, {
-    statuses: { default: {}, key: 'stock_adjustment_status', deps: [selectedCompany] },
-    reasons: { default: {}, key: 'stock_adjustment_reason', deps: [selectedCompany] },
-    warehouses: { default: [], deps: [selectedCompany] },
-  }, { skipMount: true })
+    statuses: { default: {}, key: 'stock_adjustment_status', deps: ['static'] },
+    reasons: { default: {}, key: 'stock_adjustment_reason', deps: ['static'] },
+  }, { skipMount: true, useParamsObject: true })
+
+  const warehouseField = useUtilsOptions(stockAdjustmentApi.getUtils, 'warehouses', {
+    params: { company_id: selectedCompany },
+    enabled: !!selectedCompany,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
 
   // Data List, Pagination, Loading & Fetch using global hook
   const {
@@ -108,7 +113,7 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
   // Mapping options for dropdown components
   const statusOptions = useOpt(statuses)
   const reasonOptions = useOpt(reasons)
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
+  const warehouseOptions = warehouseField.options
 
 
 
@@ -132,6 +137,7 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
           companyOptions={companyOptions}
           onCompanyChange={handleCompanyChange}
           warehouseOptions={warehouseOptions}
+          warehouseDropdown={warehouseField.dropdownProps}
           statusOptions={statusOptions}
           reasonOptions={reasonOptions}
           canCreate={can.canCreate}

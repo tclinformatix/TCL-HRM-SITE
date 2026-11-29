@@ -15,6 +15,7 @@ const UomConversionFilters = ({
   company = '',
   onCompanyChange = () => {},
   uomOptions = [],
+  uomDropdown = {},
   canCreate = false,
   onCreateClick = () => {},
   canAuditViewModel = false,
@@ -59,6 +60,7 @@ const UomConversionFilters = ({
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...uomDropdown}
             options={uomOptions}
             value={filters.from_uom || ''}
             label="From UOM"
@@ -74,6 +76,7 @@ const UomConversionFilters = ({
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...uomDropdown}
             options={uomOptions}
             value={filters.to_uom || ''}
             label="To UOM"

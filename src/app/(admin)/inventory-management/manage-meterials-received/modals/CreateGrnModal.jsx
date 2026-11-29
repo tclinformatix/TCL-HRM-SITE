@@ -17,7 +17,9 @@ const CreateGrnModal = ({
   onSubmit,
   companyId,
   warehouseOptions = [],
+  warehouseDropdown = {},
   currencyOptions = [],
+  currencyDropdown = {},
   baseCurrencyId = null,
   submitting = false,
 }) => {
@@ -64,11 +66,9 @@ const CreateGrnModal = ({
     const fetchPoLines = async () => {
       setLoadingLines(true)
       try {
-        const data = await grnApi.getUtils(companyId, poId)
+        const data = await grnApi.getUtils({ company_id: companyId, po_id: poId, po_lines: 'true' })
         const poLines = data.po_lines || []
-        const selectedPo = (data.purchase_orders || []).find(
-          (row) => String(row.id) === String(poId)
-        )
+        const selectedPo = data.po_header
         setSettlementMode(selectedPo?.settlement_mode || 'SUPPLIER')
         setPurchasedBy(selectedPo?.settlement_employee__employee_full_name || '')
 
@@ -213,6 +213,7 @@ const CreateGrnModal = ({
               <UniversalSearchableDropdown
                 label="Warehouse"
                 required
+                {...warehouseDropdown}
                 options={warehouseOptions}
                 value={warehouseId}
                 onChange={(e) => setWarehouseId(e.target.value)}
@@ -267,6 +268,7 @@ const CreateGrnModal = ({
               <UniversalSearchableDropdown
                 label="Transport Cost Currency"
                 required
+                {...currencyDropdown}
                 options={currencyOptions}
                 value={currencyId}
                 onChange={(e) => setCurrencyId(e.target.value)}

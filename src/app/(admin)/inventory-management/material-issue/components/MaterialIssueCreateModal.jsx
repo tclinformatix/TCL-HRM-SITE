@@ -1,4 +1,5 @@
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import React, { useState, useEffect } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
@@ -14,10 +15,6 @@ export const CreateFreeFormModal = ({ show, onHide, companyId }) => {
   const [errors, setErrors] = useState({})
 
   // Dropdowns options
-  const [projects, setProjects] = useState([])
-  const [warehouses, setWarehouses] = useState([])
-  const [requisitions, setRequisitions] = useState([])
-  const [costCenters, setCostCenters] = useState([])
 
   // Form states
   const [formWarehouse, setFormWarehouse] = useState('')
@@ -42,48 +39,30 @@ export const CreateFreeFormModal = ({ show, onHide, companyId }) => {
     }
   }, [show])
 
-  // Fetch projects list once per company
-  useEffect(() => {
-    if (!show || !companyId) {
-      setProjects([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await materialIssueApi.getUtils(companyId)
-        setProjects(utils?.projects || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load projects', 'danger')
-      }
-    })()
-  }, [show, companyId])
 
-  // Fetch warehouses, requisitions, and cost centers dynamically
-  useEffect(() => {
-    if (!show || !companyId) {
-      setWarehouses([])
-      setRequisitions([])
-      setCostCenters([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await materialIssueApi.getUtils(companyId, formProject, formRequisition)
-        setWarehouses(utils?.warehouses || [])
-        setCostCenters(utils?.cost_centers || [])
-        if (!formRequisition) {
-          setRequisitions(utils?.requisitions || [])
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load options', 'danger')
-      }
-    })()
-  }, [show, companyId, formProject, formRequisition])
 
-  const projectOptions = useOpt(projects, 'project_code', 'project_name')
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => (w.code ? `${w.code} - ${w.name}` : w.name))
-  const requisitionOptions = useOpt(requisitions, 'id', 'requisition_no')
-  const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
+  // Paginated, server-searchable pickers (material-issue/utils keys). Warehouses,
+  // cost centers and requisitions are scoped to the chosen project.
+  const projectParams = { company_id: companyId, project_code: formProject }
+  const projectField = useUtilsOptions(materialIssueApi.getUtils, 'projects', {
+    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    valueKey: 'project_code', labelKey: 'project_name', searchParam: 'project_search',
+  })
+  const warehouseField = useUtilsOptions(materialIssueApi.getUtils, 'warehouses', {
+    params: projectParams, enabled: !!show && !!companyId && !!formProject,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const requisitionField = useUtilsOptions(materialIssueApi.getUtils, 'requisitions', {
+    params: projectParams, enabled: !!show && !!companyId && !!formProject, labelKey: 'requisition_no',
+  })
+  const costCenterField = useUtilsOptions(materialIssueApi.getUtils, 'cost_centers', {
+    params: projectParams, enabled: !!show && !!companyId && !!formProject,
+    labelKey: 'cost_center_name', searchParam: 'cost_center_search',
+  })
+  const projectOptions = projectField.options
+  const warehouseOptions = warehouseField.options
+  const requisitionOptions = requisitionField.options
+  const costCenterOptions = costCenterField.options
 
   const validateForm = () => {
     const newErrors = {}
@@ -144,6 +123,7 @@ export const CreateFreeFormModal = ({ show, onHide, companyId }) => {
           <Row className="g-3">
             <Col xs={12} md={6}>
               <UniversalSearchableDropdown
+                {...projectField.dropdownProps}
                 options={projectOptions}
                 value={formProject}
                 onChange={(e) => {
@@ -163,6 +143,7 @@ export const CreateFreeFormModal = ({ show, onHide, companyId }) => {
             </Col>
             <Col xs={12} md={6}>
               <UniversalSearchableDropdown
+                {...warehouseField.dropdownProps}
                 options={warehouseOptions}
                 value={formWarehouse}
                 onChange={(e) => {
@@ -180,6 +161,7 @@ export const CreateFreeFormModal = ({ show, onHide, companyId }) => {
             </Col>
             <Col xs={12} md={6}>
               <UniversalSearchableDropdown
+                {...costCenterField.dropdownProps}
                 options={costCenterOptions}
                 value={formCostCenter}
                 onChange={(e) => setFormCostCenter(e.target.value)}
@@ -191,6 +173,7 @@ export const CreateFreeFormModal = ({ show, onHide, companyId }) => {
             </Col>
             <Col xs={12} md={6}>
               <UniversalSearchableDropdown
+                {...requisitionField.dropdownProps}
                 options={requisitionOptions}
                 value={formRequisition}
                 onChange={(e) => setFormRequisition(e.target.value)}
@@ -265,8 +248,6 @@ export const CreateFromRequisitionModal = ({ show, onHide, companyId }) => {
   const [errors, setErrors] = useState({})
 
   // Dropdowns options
-  const [projects, setProjects] = useState([])
-  const [requisitions, setRequisitions] = useState([])
 
   // Form states
   const [formProject, setFormProject] = useState('')
@@ -285,40 +266,18 @@ export const CreateFromRequisitionModal = ({ show, onHide, companyId }) => {
     }
   }, [show])
 
-  // Fetch projects list once per company
-  useEffect(() => {
-    if (!show || !companyId) {
-      setProjects([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await materialIssueApi.getUtils(companyId)
-        setProjects(utils?.projects || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load projects', 'danger')
-      }
-    })()
-  }, [show, companyId])
 
-  // Fetch requisitions dynamically
-  useEffect(() => {
-    if (!show || !companyId) {
-      setRequisitions([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await materialIssueApi.getUtils(companyId, formProject)
-        setRequisitions(utils?.requisitions || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load options', 'danger')
-      }
-    })()
-  }, [show, companyId, formProject])
 
-  const projectOptions = useOpt(projects, 'project_code', 'project_name')
-  const requisitionOptions = useOpt(requisitions, 'id', 'requisition_no')
+  const projectField = useUtilsOptions(materialIssueApi.getUtils, 'projects', {
+    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    valueKey: 'project_code', labelKey: 'project_name', searchParam: 'project_search',
+  })
+  const requisitionField = useUtilsOptions(materialIssueApi.getUtils, 'requisitions', {
+    params: { company_id: companyId, project_code: formProject },
+    enabled: !!show && !!companyId && !!formProject, labelKey: 'requisition_no',
+  })
+  const projectOptions = projectField.options
+  const requisitionOptions = requisitionField.options
 
   const validateForm = () => {
     const newErrors = {}
@@ -374,6 +333,7 @@ export const CreateFromRequisitionModal = ({ show, onHide, companyId }) => {
           <Row className="g-3">
             <Col xs={12} md={6}>
               <UniversalSearchableDropdown
+                {...projectField.dropdownProps}
                 options={projectOptions}
                 value={formProject}
                 onChange={(e) => {
@@ -391,6 +351,7 @@ export const CreateFromRequisitionModal = ({ show, onHide, companyId }) => {
             </Col>
             <Col xs={12} md={6}>
               <UniversalSearchableDropdown
+                {...requisitionField.dropdownProps}
                 options={requisitionOptions}
                 value={formRequisition}
                 onChange={(e) => {

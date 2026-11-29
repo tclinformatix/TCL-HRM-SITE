@@ -10,6 +10,7 @@ const SupplierLinkModal = ({
   onHide,
   onSubmit,
   supplierOptions = [],
+  supplierDropdown = {},
   editingRecord = null, // if present, we are in Edit Mode
   submitting = false,
 }) => {
@@ -85,6 +86,7 @@ const SupplierLinkModal = ({
                 <UniversalSearchableDropdown
                   label="Supplier"
                   required
+                  {...supplierDropdown}
                   options={supplierOptions}
                   value={formData.supplier}
                   onChange={(e) => handleChange('supplier', e.target.value)}

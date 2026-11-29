@@ -13,6 +13,7 @@ export const useLineItemsTable = ({
   editingData,
   setEditingData,
   binOptions,
+  binDropdown = {},
   submittingId,
   deletingId,
   handleSaveEdit,
@@ -121,6 +122,7 @@ export const useLineItemsTable = ({
             <div style={{ minWidth: '110px' }}>
               <UniversalSearchableDropdown
                 size="sm"
+                {...binDropdown}
                 options={binOptions}
                 value={editingData.bin_id}
                 onChange={(e) => setEditingData((prev) => ({ ...prev, bin_id: e.target.value }))}
@@ -219,7 +221,7 @@ export const useLineItemsTable = ({
         )
       },
     },
-  ], [editingLineId, editingData, binOptions])
+  ], [editingLineId, editingData, binOptions, binDropdown])
 
   const actions = useMemo(() => {
     const showActions = isDraft && canUpdate

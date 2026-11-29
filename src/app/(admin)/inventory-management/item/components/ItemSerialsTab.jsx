@@ -35,7 +35,7 @@ const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
     {
       status: {},
     },
-    { skipMount: false }
+    { skipMount: false, useParamsObject: true }
   )
 
   const statusOptions = useMemo(() => {

@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import React, { useState, useEffect } from 'react'
 import { Form, Modal, Row, Col } from 'react-bootstrap'
 import ModalActions from '@/components/modals/ModalActions'
@@ -20,15 +21,20 @@ const CreateItemModal = ({
   onSubmit,
   company,
   categoryOptions = [],
+  categoryDropdown = {},
   uomOptions = [],
+  uomDropdown = {},
   valuationMethodOptions = [],
   warehouseOptions = [],
+  warehouseDropdown = {},
   taxCodeOptions = [],
+  taxCodeDropdown = {},
   submitting = false,
   initialFilters = {},
   canCreateCategory = false,
   canCreateSubCategory = false,
   categoryAccountOptions = [],
+  categoryAccountDropdown = {},
   onCreateCategory,
   onCreateSubCategory,
   creatingCategory = false,
@@ -67,28 +73,15 @@ const CreateItemModal = ({
   })
 
   const [subCategoryList, setSubCategoryList] = useState([])
-  const [loadingSubCategories, setLoadingSubCategories] = useState(false)
   const [createdCategoryOptions, setCreatedCategoryOptions] = useState([])
 
-  useEffect(() => {
-    const fetchSubCategories = async () => {
-      if (!company || !formData.category) {
-        setSubCategoryList([])
-        return
-      }
-      setLoadingSubCategories(true)
-      try {
-        const utils = await itemApi.getUtils(company, formData.category)
-        setSubCategoryList(Array.isArray(utils?.sub_categories) ? utils.sub_categories : [])
-      } catch (err) {
-        console.error('Failed to load sub-categories:', err)
-      } finally {
-        setLoadingSubCategories(false)
-      }
-    }
-
-    fetchSubCategories()
-  }, [company, formData.category])
+  // Sub-categories of the chosen category: paginated + server-searchable.
+  const subCategoryField = useUtilsOptions(itemApi.getUtils, 'sub_categories', {
+    params: { company_id: company, category_id: formData.category },
+    enabled: !!show && !!company && !!formData.category,
+    labelKey: 'name',
+  })
+  const loadingSubCategories = subCategoryField.loading
 
   useEffect(() => {
     if (!show) {
@@ -106,12 +99,18 @@ const CreateItemModal = ({
       return true
     })
   }, [categoryOptions, createdCategoryOptions])
+  // Sub-categories created from this modal first, then the fetched page.
   const filteredSubCategories = React.useMemo(() => {
-    return subCategoryList.map((item) => ({
-      value: String(item.id),
-      label: item.name,
-    }))
-  }, [subCategoryList])
+    const seen = new Set()
+    return [
+      ...subCategoryList.map((item) => ({ value: String(item.id), label: item.name })),
+      ...subCategoryField.options,
+    ].filter((option) => {
+      if (!option.value || seen.has(option.value)) return false
+      seen.add(option.value)
+      return true
+    })
+  }, [subCategoryList, subCategoryField.options])
 
   useEffect(() => {
     if (show) {
@@ -285,6 +284,7 @@ const CreateItemModal = ({
                 label="Category"
                 required
                 name="category"
+                {...categoryDropdown}
                 options={mergedCategoryOptions}
                 value={formData.category}
                 onChange={(e) => {
@@ -316,8 +316,10 @@ const CreateItemModal = ({
                       onSubmit={(payload) => handleCategoryCreated(payload, onCreated)}
                       company={company}
                       parentCategoryOptions={mergedCategoryOptions}
+                      parentCategoryDropdown={categoryDropdown}
                       valuationMethodOptions={valuationMethodOptions}
                       accountOptions={categoryAccountOptions}
+                      accountDropdown={categoryAccountDropdown}
                       submitting={creatingCategory}
                     />
                   </>
@@ -330,6 +332,7 @@ const CreateItemModal = ({
                 label="Sub Category"
                 required
                 name="sub_category"
+                {...subCategoryField.dropdownProps}
                 options={filteredSubCategories}
                 value={formData.sub_category}
                 onChange={(e) => {
@@ -367,6 +370,7 @@ const CreateItemModal = ({
               <UniversalSearchableDropdown
                 label="Base UOM"
                 required
+                {...uomDropdown}
                 options={uomOptions}
                 value={formData.base_uom}
                 onChange={(e) => {
@@ -385,6 +389,7 @@ const CreateItemModal = ({
               <UniversalSearchableDropdown
                 label="Purchase UOM"
                 required
+                {...uomDropdown}
                 options={uomOptions}
                 value={formData.purchase_uom}
                 onChange={(e) => handleChange('purchase_uom', e.target.value)}
@@ -397,6 +402,7 @@ const CreateItemModal = ({
               <UniversalSearchableDropdown
                 label="Sale UOM"
                 required
+                {...uomDropdown}
                 options={uomOptions}
                 value={formData.sale_uom}
                 onChange={(e) => handleChange('sale_uom', e.target.value)}
@@ -419,6 +425,7 @@ const CreateItemModal = ({
             <Col lg={4}>
               <UniversalSearchableDropdown
                 label="Default Warehouse"
+                {...warehouseDropdown}
                 options={warehouseOptions}
                 value={formData.default_warehouse}
                 onChange={(e) => handleChange('default_warehouse', e.target.value)}
@@ -555,6 +562,7 @@ const CreateItemModal = ({
             <Col lg={4}>
               <UniversalSearchableDropdown
                 label="Default Tax Code"
+                {...taxCodeDropdown}
                 options={taxCodeOptions}
                 value={formData.default_tax_code}
                 onChange={(e) => handleChange('default_tax_code', e.target.value)}
@@ -615,6 +623,7 @@ const CreateItemModal = ({
             <Col lg={4}>
               <UniversalSearchableDropdown
                 label="Weight UOM"
+                {...uomDropdown}
                 options={uomOptions}
                 value={formData.weight_uom}
                 onChange={(e) => handleChange('weight_uom', e.target.value)}

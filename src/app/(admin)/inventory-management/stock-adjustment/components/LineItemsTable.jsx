@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { Card, CardHeader, CardBody } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -40,13 +41,10 @@ const LineItemsTable = ({
     setSelectedLine(line)
     lineHistoryModal.show()
   }
-  const [bins, setBins] = useState([])
-  const [uoms, setUoms] = useState([])
   const [directions, setDirections] = useState({ IN: 'Write-on', OUT: 'Write-off' })
 
   const [editingLineId, setEditingLineId] = useState(null)
   const [editingData, setEditingData] = useState(null)
-  const [editingBatches, setEditingBatches] = useState([])
 
   const [submittingId, setSubmittingId] = useState(null)
 
@@ -98,56 +96,40 @@ const LineItemsTable = ({
     fetchLinesData(page, pageSize, searchText)
   }
 
-  // Fetch bins when warehouse changes
-  useEffect(() => {
-    if (!companyId || !warehouseId || !editingLineId) {
-      setBins([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await stockAdjustmentApi.getUtils(companyId, warehouseId)
-        setBins(utils?.bin_location || utils?.bin_locations || utils?.bins || [])
-      } catch (err) {
-        console.error('Failed to fetch bins utils', err)
-      }
-    })()
-  }, [companyId, warehouseId, editingLineId])
-
-  // Fetch batches for editing line
-  useEffect(() => {
-    if (!editingData?.item_id) {
-      setEditingBatches([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await stockAdjustmentApi.getUtils(companyId, '', editingData.item_id)
-        setEditingBatches(utils?.batch || utils?.batches || [])
-      } catch (err) {
-        console.error('Failed to load batches for editing line', err)
-      }
-    })()
-  }, [editingData?.item_id, companyId])
-
-  // Fetch base utils for directions & UOMs
+  // Bins, the edited line's batches and UOMs: paginated pickers (stock-adjustment/utils)
+  const binField = useUtilsOptions(stockAdjustmentApi.getUtils, 'bin_location', {
+    params: { company_id: companyId, warehouse_id: warehouseId },
+    enabled: !!companyId && !!warehouseId && !!editingLineId,
+    labelKey: (b) => (b.code ? `${b.code} - ${b.name}` : b.name),
+  })
+  const batchField = useUtilsOptions(stockAdjustmentApi.getUtils, 'batch', {
+    params: { company_id: companyId, item_id: editingData?.item_id },
+    enabled: !!companyId && !!editingData?.item_id,
+    labelKey: (b) => b.batch_number || '',
+  })
+  const uomField = useUtilsOptions(stockAdjustmentApi.getUtils, 'uom', {
+    params: { company_id: companyId },
+    enabled: !!companyId && !!editingLineId,
+    labelKey: (u) => u.symbol || u.name || '',
+    searchParam: 'uom_search',
+  })
+  // Directions are static choices.
   useEffect(() => {
     if (!companyId || !editingLineId) return
     ;(async () => {
       try {
-        const utils = await stockAdjustmentApi.getUtils(companyId)
-        setUoms(utils?.uom || utils?.uoms || [])
+        const utils = await stockAdjustmentApi.getUtils({ static: 'true' })
         setDirections(utils?.adjustment_direction || { IN: 'Write-on', OUT: 'Write-off' })
       } catch (err) {
-        console.error('Failed to fetch UOM/Directions utils', err)
+        console.error('Failed to fetch adjustment directions', err)
       }
     })()
   }, [companyId, editingLineId])
 
   // Options mapping
-  const uomOptions = useOpt(uoms, 'id', (u) => u.symbol || u.name || '')
-  const binOptions = useOpt(bins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
-  const editingBatchOptions = useOpt(editingBatches, 'id', (b) => b.batch_number || '')
+  const uomOptions = uomField.options
+  const binOptions = binField.options
+  const editingBatchOptions = batchField.options
   const directionOptions = useOpt(directions)
 
   // Edit action handlers
@@ -282,8 +264,11 @@ const LineItemsTable = ({
     editingData,
     setEditingData,
     uomOptions,
+    uomDropdown: uomField.dropdownProps,
     binOptions,
+    binDropdown: binField.dropdownProps,
     editingBatchOptions,
+    batchDropdown: batchField.dropdownProps,
     directionOptions,
     submittingId,
     deletingId,

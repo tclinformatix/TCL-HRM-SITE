@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useEffect, useMemo } from 'react'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
@@ -14,14 +15,11 @@ const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, onIt
   // Utility options using declaratively configured hook
   const {
     statuses,
-    warehouses,
-    items,
   } = useModuleUtils(stockManagementApi.getBalanceUtils, {
-    statuses: { default: {}, key: 'stock_statuses', deps: [companyId] },
-    warehouses: { default: [], deps: [companyId] },
-    items: { default: [], deps: [companyId] },
+    statuses: { default: {}, key: 'stock_statuses', deps: ['static'] },
   }, {
     skipMount: true,
+    useParamsObject: true,
     companyId,
     setCompanyId: onCompanyChange,
     errorMessage: 'Failed to load stock balance options.',
@@ -69,8 +67,19 @@ const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, onIt
 
   // Mapping options for dropdown components
   const statusOptions = useOpt(statuses)
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
-  const itemOptions = useOpt(items, 'id', (i) => i.sku ? `${i.sku} - ${i.name}` : i.name)
+  const warehouseField = useUtilsOptions(stockManagementApi.getBalanceUtils, 'warehouses', {
+    params: { company_id: companyId },
+    enabled: !!companyId,
+    labelKey: (w) => w.code ? `${w.code} - ${w.name}` : w.name,
+  })
+  const warehouseOptions = warehouseField.options
+  const itemField = useUtilsOptions(stockManagementApi.getBalanceUtils, 'items', {
+    params: { company_id: companyId },
+    enabled: !!companyId,
+    labelKey: (i) => i.sku ? `${i.sku} - ${i.name}` : i.name,
+    searchParam: 'item_search',
+  })
+  const itemOptions = itemField.options
 
   const { columns, actions, searchPlaceholder } = useStockBalanceTableConfig()
 
@@ -81,7 +90,9 @@ const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, onIt
         company={companyId}
         onCompanyChange={handleCompanyChange}
         warehouseOptions={warehouseOptions}
+        warehouseDropdown={warehouseField.dropdownProps}
         itemOptions={itemOptions}
+        itemDropdown={itemField.dropdownProps}
         statusOptions={statusOptions}
         filters={filters}
         onFilterChange={handleFilterChange}

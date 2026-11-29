@@ -20,6 +20,7 @@ const BatchManager = ({
   itemId = null,
   can,
   itemOptions = [],
+  itemDropdown = {},
   hideItemColumn = false,
   isActive = true,
   renderSearchActions = null,
@@ -185,6 +186,7 @@ const BatchManager = ({
         onHide={createModal.hide}
         onSubmit={handleCreateBatch}
         itemOptions={itemOptions}
+        itemDropdown={itemDropdown}
         submitting={submitting}
         fixedItemId={itemId}
         initialFilters={itemId ? {} : activeFilters}

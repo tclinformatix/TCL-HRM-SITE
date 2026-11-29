@@ -1,4 +1,5 @@
 'use client'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 
@@ -86,7 +87,6 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
   const [loading, setLoading] = useState(false)
 
   // Options
-  const [warehouses, setWarehouses] = useState([])
   const [statuses, setStatuses] = useState({})
 
   useEffect(() => {
@@ -152,8 +152,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
   const loadOptions = useCallback(async (companyId) => {
     if (!companyId) return
     try {
-      const utils = await stockManagementApi.getAnalyticsUtils(companyId)
-      setWarehouses(Array.isArray(utils?.warehouses) ? utils.warehouses : [])
+      const utils = await stockManagementApi.getAnalyticsUtils({ static: 'true' })
       setStatuses(utils?.stock_statuses || {})
     } catch (err) {
       showAlert(err.message || 'Failed to load options.', 'danger')
@@ -172,7 +171,12 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     setValuationSearch('')
   }, [company])
 
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
+  const warehouseField = useUtilsOptions(stockManagementApi.getAnalyticsUtils, 'warehouses', {
+    params: { company_id: company },
+    enabled: !!company,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const warehouseOptions = warehouseField.options
   const statusOptions = useMemo(() => {
     return Object.entries(statuses || {}).map(([key, value]) => ({
       value: key,
@@ -289,7 +293,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
       applied.push({
         key: 'warehouse',
         label: 'Warehouse',
-        value: warehouseOptions.find((o) => String(o.value) === String(warehouse))?.label ?? warehouse,
+        value: warehouseOptions.find((o) => String(o.value) === String(warehouse))?.label || warehouseField.labelOf(warehouse) || warehouse,
       })
     }
     if (subTab === 'valuation') {
@@ -828,6 +832,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
           <Col xs={12} sm={6} md={3}>
             <UniversalSearchableDropdown
               className="w-100"
+              {...warehouseField.dropdownProps}
               options={warehouseOptions}
               value={warehouse}
               label="Warehouse"

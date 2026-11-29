@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { Card, CardHeader, CardBody } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -51,7 +52,6 @@ const LineItemsTable = ({
   const [editingLineId, setEditingLineId] = useState(null)
   const [editingData, setEditingData] = useState(null)
   const [submittingId, setSubmittingId] = useState(null)
-  const [bins, setBins] = useState([])
 
   // Local delete confirm state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
@@ -111,23 +111,14 @@ const LineItemsTable = ({
     }
   }, [openingStockId, pageNo, pageSize, searchTextFromUrl, refreshLinesOnly])
 
-  // Fetch bins based on companyId and warehouseId (bins live under a warehouse, not a cost center)
-  useEffect(() => {
-    if (!companyId || !warehouseId) {
-      setBins([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await openingStockApi.getUtils(companyId, '', '', warehouseId)
-        setBins(utils?.bins || [])
-      } catch (err) {
-        console.error('Failed to load bin locations:', err)
-      }
-    })()
-  }, [companyId, warehouseId])
+  // Bins live under a warehouse: paginated + server-searchable (opening-stock/utils `bins`)
+  const binField = useUtilsOptions(openingStockApi.getUtils, 'bins', {
+    params: { company_id: companyId, warehouse_id: warehouseId },
+    enabled: !!companyId && !!warehouseId,
+    labelKey: (b) => (b.code ? `${b.code} - ${b.name}` : b.name),
+  })
 
-  const binOptions = useOpt(bins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
+  const binOptions = binField.options
 
   const handleStartAdd = () => {
     setShowEditorModal(true)
@@ -235,6 +226,7 @@ const LineItemsTable = ({
     editingData,
     setEditingData,
     binOptions,
+    binDropdown: binField.dropdownProps,
     submittingId,
     deletingId,
     handleSaveEdit,

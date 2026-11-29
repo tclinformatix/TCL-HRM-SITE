@@ -11,8 +11,10 @@ const CreateCategoryModal = ({
   onSubmit,
   company,
   parentCategoryOptions = [],
+  parentCategoryDropdown = {},
   valuationMethodOptions = [],
   accountOptions = [],
+  accountDropdown = {},
   submitting = false,
   initialFilters = {},
 }) => {
@@ -94,6 +96,7 @@ const CreateCategoryModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 label="Parent Category"
+                {...parentCategoryDropdown}
                 options={parentCategoryOptions}
                 value={formData.parent}
                 onChange={(e) => handleChange('parent', e.target.value)}
@@ -117,6 +120,7 @@ const CreateCategoryModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 label="Inventory Account"
+                {...accountDropdown}
                 options={accountOptions}
                 value={formData.inventory_account}
                 onChange={(e) => handleChange('inventory_account', e.target.value)}
@@ -128,6 +132,7 @@ const CreateCategoryModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 label="COGS Account"
+                {...accountDropdown}
                 options={accountOptions}
                 value={formData.cogs_account}
                 onChange={(e) => handleChange('cogs_account', e.target.value)}
@@ -139,6 +144,7 @@ const CreateCategoryModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 label="Adjustment Account"
+                {...accountDropdown}
                 options={accountOptions}
                 value={formData.adjustment_account}
                 onChange={(e) => handleChange('adjustment_account', e.target.value)}
@@ -150,6 +156,7 @@ const CreateCategoryModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 label="WIP Account"
+                {...accountDropdown}
                 options={accountOptions}
                 value={formData.wip_account}
                 onChange={(e) => handleChange('wip_account', e.target.value)}
@@ -161,6 +168,7 @@ const CreateCategoryModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 label="Direct Cost Account"
+                {...accountDropdown}
                 options={accountOptions}
                 value={formData.direct_cost_account}
                 onChange={(e) => handleChange('direct_cost_account', e.target.value)}

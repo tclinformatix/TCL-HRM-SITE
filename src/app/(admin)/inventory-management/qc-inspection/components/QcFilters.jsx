@@ -19,6 +19,7 @@ const QcFilters = ({
   onCompanyChange = () => { },
   statusOptions = [],
   grnOptions = [],
+  grnDropdown = {},
   canCreate = false,
   onCreateClick = () => { },
   canAuditViewModel = false,
@@ -70,6 +71,7 @@ const QcFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...grnDropdown}
             options={grnOptions}
             value={filters.grn || ''}
             label="GRN"

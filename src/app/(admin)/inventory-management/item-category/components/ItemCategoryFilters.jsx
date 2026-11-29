@@ -17,6 +17,7 @@ const ItemCategoryFilters = ({
   company = '',
   onCompanyChange = () => {},
   parentCategoryOptions = [],
+  parentCategoryDropdown = {},
   valuationMethodOptions = [],
   statusOptions = [
     { value: 'true', label: 'Active' },
@@ -70,6 +71,7 @@ const ItemCategoryFilters = ({
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...parentCategoryDropdown}
             options={parentCategoryOptions}
             value={filters.parent_id || ''}
             label="Parent Category"

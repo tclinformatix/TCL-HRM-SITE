@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useState } from 'react'
 import { Col, Row, Form, Badge, Modal } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -38,10 +39,7 @@ const MaterialIssueDetailsPage = () => {
   const [submitting, setSubmitting] = useState(false)
 
   // Edit header states
-  const [projects, setProjects] = useState([])
-  const [warehouses, setWarehouses] = useState([])
-  const [requisitions, setRequisitions] = useState([])
-  const [costCenters, setCostCenters] = useState([])
+  const [optionsCompany, setOptionsCompany] = useState('')
 
   const [formData, setFormData] = useState({
     issue_date: '',
@@ -55,24 +53,6 @@ const MaterialIssueDetailsPage = () => {
 
   // Loading and form states
 
-  // Load dynamic dropdowns from utils
-  const loadDropdownOptions = useCallback(async (companyId, projectCode = '', requisitionId = '') => {
-    if (!companyId) return
-    try {
-      const utils = await materialIssueApi.getUtils(companyId, projectCode, requisitionId)
-      setWarehouses(utils?.warehouses || [])
-      setCostCenters(utils?.cost_centers || [])
-      if (!requisitionId) {
-        setRequisitions(utils?.requisitions || [])
-      }
-    } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to load options.', 'danger')
-      }
-    }
-  }, [])
 
   // Load details payload
   const loadDetails = useCallback(async () => {
@@ -96,11 +76,8 @@ const MaterialIssueDetailsPage = () => {
 
       const companyId = data.company || searchParams.get('company')
       if (companyId) {
-        // Load base projects first
-        const baseUtils = await materialIssueApi.getUtils(companyId)
-        setProjects(baseUtils?.projects || [])
-        // Load other options filtered by project/requisition
-        await loadDropdownOptions(companyId, data.project || '', data.requisition || '')
+        // Pickers below page through material-issue/utils scoped to this company/project.
+        setOptionsCompany(companyId)
       }
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
@@ -111,7 +88,7 @@ const MaterialIssueDetailsPage = () => {
     } finally {
       setPageLoading(false)
     }
-  }, [issueId, searchParams, loadDropdownOptions])
+  }, [issueId, searchParams])
 
   useEffect(() => {
     loadDetails()
@@ -120,19 +97,11 @@ const MaterialIssueDetailsPage = () => {
   // Watch project code in header form and update child filters
   const handleProjectChange = async (projCode) => {
     setFormData((prev) => ({ ...prev, project_code: projCode, requisition_id: '' }))
-    const companyId = details?.company || searchParams.get('company')
-    if (companyId) {
-      await loadDropdownOptions(companyId, projCode, '')
-    }
   }
 
   // Watch requisition ID in header form and update dropdown options
   const handleRequisitionChange = async (reqId) => {
     setFormData((prev) => ({ ...prev, requisition_id: reqId }))
-    const companyId = details?.company || searchParams.get('company')
-    if (companyId) {
-      await loadDropdownOptions(companyId, formData.project_code || '', reqId)
-    }
   }
 
   const handleBack = () => {
@@ -200,10 +169,27 @@ const MaterialIssueDetailsPage = () => {
     router.push(`/inventory-management/material-issue?company=${defaultCompany}`)
   }, [details?.company, router, searchParams])
 
-  const projectOptions = useOpt(projects, 'project_code', 'project_name')
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
-  const requisitionOptions = useOpt(requisitions, 'id', 'requisition_no')
-  const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
+  // Paginated, server-searchable pickers (material-issue/utils keys)
+  const projectParams = { company_id: optionsCompany, project_code: formData.project_code }
+  const hasProject = !!optionsCompany && !!formData.project_code
+  const projectField = useUtilsOptions(materialIssueApi.getUtils, 'projects', {
+    params: { company_id: optionsCompany }, enabled: !!optionsCompany,
+    valueKey: 'project_code', labelKey: 'project_name', searchParam: 'project_search',
+  })
+  const warehouseField = useUtilsOptions(materialIssueApi.getUtils, 'warehouses', {
+    params: projectParams, enabled: hasProject,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const requisitionField = useUtilsOptions(materialIssueApi.getUtils, 'requisitions', {
+    params: projectParams, enabled: hasProject, labelKey: 'requisition_no',
+  })
+  const costCenterField = useUtilsOptions(materialIssueApi.getUtils, 'cost_centers', {
+    params: projectParams, enabled: hasProject, labelKey: 'cost_center_name', searchParam: 'cost_center_search',
+  })
+  const projectOptions = projectField.options
+  const warehouseOptions = warehouseField.options
+  const requisitionOptions = requisitionField.options
+  const costCenterOptions = costCenterField.options
 
   const statusLabel = details?.status_display || details?.status
   const isDraft = details?.status === 'DRAFT'
@@ -252,7 +238,9 @@ const MaterialIssueDetailsPage = () => {
                   <Row className="g-3">
                     <DetailsFormField label="Project" xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
+                        {...projectField.dropdownProps}
                         options={projectOptions}
+                        initialLabel={(details?.project_name) || null}
                         value={formData.project_code}
                         onChange={(e) => handleProjectChange(e.target.value)}
                         placeholder="Select Project"
@@ -262,7 +250,9 @@ const MaterialIssueDetailsPage = () => {
 
                     <DetailsFormField label="Warehouse" required xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
+                        {...warehouseField.dropdownProps}
                         options={warehouseOptions}
+                        initialLabel={(details?.warehouse_code ? `${details.warehouse_code} - ${details.warehouse_name}` : details?.warehouse_name) || null}
                         value={formData.warehouse_id}
                         onChange={(e) => handleFormChange('warehouse_id', e.target.value)}
                         placeholder="Select Warehouse"
@@ -273,7 +263,9 @@ const MaterialIssueDetailsPage = () => {
 
                     <DetailsFormField label="Cost Center" xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
+                        {...costCenterField.dropdownProps}
                         options={costCenterOptions}
+                        initialLabel={(details?.cost_center_name) || null}
                         value={formData.cost_center_id}
                         onChange={(e) => handleFormChange('cost_center_id', e.target.value)}
                         placeholder="Select Cost Center"
@@ -284,7 +276,9 @@ const MaterialIssueDetailsPage = () => {
 
                     <DetailsFormField label="Requisition Seed" xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
+                        {...requisitionField.dropdownProps}
                         options={requisitionOptions}
+                        initialLabel={(details?.requisition_no) || null}
                         value={formData.requisition_id}
                         onChange={(e) => handleRequisitionChange(e.target.value)}
                         placeholder="Select Requisition"

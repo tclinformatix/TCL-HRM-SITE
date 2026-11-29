@@ -1,8 +1,9 @@
 'use client'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Form, Modal, Row, Col, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -16,8 +17,6 @@ export const PhysicalCountCreateModal = ({ show, onHide, companyId, onSubmitSucc
   const [submitting, setSubmitting] = useState(false)
 
   // Dropdown options
-  const [warehouses, setWarehouses] = useState([])
-  const [items, setItems] = useState([])
 
   // Form states
   const [warehouse, setWarehouse] = useState('')
@@ -35,53 +34,33 @@ export const PhysicalCountCreateModal = ({ show, onHide, companyId, onSubmitSucc
     }
   }, [show])
 
-  // Fetch warehouses filtered by company
-  useEffect(() => {
-    if (!show || !companyId) {
-      setWarehouses([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await physicalCountApi.getUtils(companyId)
-        setWarehouses(utils?.warehouses || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load configuration data', 'danger')
-      }
-    })()
-  }, [show, companyId])
+  // Paginated pickers (physical-count/utils). Only items in stock in the selected
+  // warehouse can be counted, so items come from that warehouse's `available_items`.
+  const warehouseField = useUtilsOptions(physicalCountApi.getUtils, 'warehouses', {
+    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const itemField = useUtilsOptions(physicalCountApi.getUtils, 'available_items', {
+    params: { company_id: companyId, warehouse_id: warehouse },
+    enabled: !!show && !!companyId && !!warehouse,
+    labelKey: (i) => `${i.sku} - ${i.name}`,
+  })
+  const warehouseOptions = warehouseField.options
+  const itemOptions = itemField.options
 
-  // Only items in stock in the selected warehouse can be counted.
+  // Lines picked for one warehouse don't carry over to another (its stock differs).
+  const prevWarehouseRef = useRef(warehouse)
   useEffect(() => {
-    if (!show || !companyId || !warehouse) {
-      setItems([])
-      return
+    if (prevWarehouseRef.current && prevWarehouseRef.current !== warehouse) {
+      setLines([{ item_id: '', counted_quantity: '', remarks: '' }])
     }
-    let cancelled = false
-    ;(async () => {
-      try {
-        const utils = await physicalCountApi.getUtils(companyId, warehouse)
-        if (cancelled) return
-        const available = utils?.available_items || []
-        setItems(available)
-        const availableIds = new Set(available.map((i) => String(i.id)))
-        // Drop items picked for a previous warehouse that have no stock in this one.
-        setLines((prev) => {
-          const kept = prev.filter((l) => !l.item_id || availableIds.has(String(l.item_id)))
-          return kept.length > 0 ? kept : [{ item_id: '', counted_quantity: '', remarks: '' }]
-        })
-        if (available.length === 0) {
-          showToast('This warehouse has no items in stock to count.', 'warning')
-        }
-      } catch (err) {
-        if (!cancelled) showToast(err.message || 'Failed to load items for the selected warehouse', 'danger')
-      }
-    })()
-    return () => { cancelled = true }
-  }, [show, companyId, warehouse])
-
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
-  const itemOptions = useOpt(items, 'id', (i) => `${i.sku} - ${i.name}`)
+    prevWarehouseRef.current = warehouse
+  }, [warehouse])
+  useEffect(() => {
+    if (show && warehouse && !itemField.loading && itemField.count === 0 && itemField.options.length === 0) {
+      showToast('This warehouse has no items in stock to count.', 'warning')
+    }
+  }, [itemField.loading]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleAddLine = () => {
     setLines([...lines, { item_id: '', counted_quantity: '', remarks: '' }])
@@ -178,6 +157,7 @@ export const PhysicalCountCreateModal = ({ show, onHide, companyId, onSubmitSucc
           <Row className="gy-3">
             <Col md={6}>
               <UniversalSearchableDropdown
+                {...warehouseField.dropdownProps}
                 options={warehouseOptions}
                 value={warehouse}
                 onChange={(e) => setWarehouse(e.target.value)}
@@ -241,6 +221,7 @@ export const PhysicalCountCreateModal = ({ show, onHide, companyId, onSubmitSucc
                       <tr key={index}>
                         <td className="ps-3 py-2" style={{ overflow: 'visible' }}>
                           <UniversalSearchableDropdown
+                            {...itemField.dropdownProps}
                             options={itemOptions}
                             value={line.item_id}
                             onChange={(e) => handleLineChange(index, 'item_id', e.target.value)}

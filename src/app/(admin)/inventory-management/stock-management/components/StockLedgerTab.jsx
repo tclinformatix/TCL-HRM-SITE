@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useEffect, useMemo } from 'react'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
@@ -15,17 +16,12 @@ const StockLedgerTab = ({ companyId, companyOptions = [], onCompanyChange, onIte
   const {
     statuses,
     movementTypes,
-    warehouses,
-    items,
-    grns,
   } = useModuleUtils(stockManagementApi.getLedgerUtils, {
-    statuses: { default: {}, key: 'stock_statuses', deps: [companyId] },
-    movementTypes: { default: {}, key: 'movement_types', deps: [companyId] },
-    warehouses: { default: [], deps: [companyId] },
-    items: { default: [], deps: [companyId] },
-    grns: { default: [], deps: [companyId] },
+    statuses: { default: {}, key: 'stock_statuses', deps: ['static'] },
+    movementTypes: { default: {}, key: 'movement_types', deps: ['static'] },
   }, {
     skipMount: true,
+    useParamsObject: true,
     companyId,
     setCompanyId: onCompanyChange,
     errorMessage: 'Failed to load stock ledger options.',
@@ -77,9 +73,25 @@ const StockLedgerTab = ({ companyId, companyOptions = [], onCompanyChange, onIte
   // Mapping options for dropdown components
   const statusOptions = useOpt(statuses)
   const movementTypeOptions = useOpt(movementTypes)
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
-  const itemOptions = useOpt(items, 'id', (i) => i.sku ? `${i.sku} - ${i.name}` : i.name)
-  const grnOptions = useOpt(grns, 'id', 'grn_no')
+  const warehouseField = useUtilsOptions(stockManagementApi.getLedgerUtils, 'warehouses', {
+    params: { company_id: companyId },
+    enabled: !!companyId,
+    labelKey: (w) => w.code ? `${w.code} - ${w.name}` : w.name,
+  })
+  const warehouseOptions = warehouseField.options
+  const itemField = useUtilsOptions(stockManagementApi.getLedgerUtils, 'items', {
+    params: { company_id: companyId },
+    enabled: !!companyId,
+    labelKey: (i) => i.sku ? `${i.sku} - ${i.name}` : i.name,
+    searchParam: 'item_search',
+  })
+  const itemOptions = itemField.options
+  const grnField = useUtilsOptions(stockManagementApi.getLedgerUtils, 'grns', {
+    params: { company_id: companyId },
+    enabled: !!companyId,
+    labelKey: 'grn_no',
+  })
+  const grnOptions = grnField.options
 
   const { columns, actions, searchPlaceholder } = useStockLedgerTableConfig()
 
@@ -90,10 +102,13 @@ const StockLedgerTab = ({ companyId, companyOptions = [], onCompanyChange, onIte
         company={companyId}
         onCompanyChange={handleCompanyChange}
         warehouseOptions={warehouseOptions}
+        warehouseDropdown={warehouseField.dropdownProps}
         itemOptions={itemOptions}
+        itemDropdown={itemField.dropdownProps}
         statusOptions={statusOptions}
         movementTypeOptions={movementTypeOptions}
         grnOptions={grnOptions}
+        grnDropdown={grnField.dropdownProps}
         filters={activeFilters}
         onFilterChange={handleFilterChange}
         onClearFilters={handleClearFilters}

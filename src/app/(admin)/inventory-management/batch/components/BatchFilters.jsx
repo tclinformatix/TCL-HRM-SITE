@@ -15,6 +15,7 @@ const BatchFilters = ({
   company = '',
   onCompanyChange = () => {},
   itemOptions = [],
+  itemDropdown = {},
   canCreate = false,
   onCreateClick = () => {},
   canAuditViewModel = false,
@@ -54,6 +55,7 @@ const BatchFilters = ({
         <Col xs={12} sm={6} md={6} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...itemDropdown}
             options={itemOptions}
             value={filters.item_id || ''}
             label="Item"

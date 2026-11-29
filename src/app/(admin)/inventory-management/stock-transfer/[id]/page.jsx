@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useState } from 'react'
 import { Col, Row, Form, Badge, Modal } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -40,7 +41,7 @@ const StockTransferDetailsPage = () => {
   const [submitting, setSubmitting] = useState(false)
 
   // Edit header states
-  const [warehouses, setWarehouses] = useState([])
+  const [optionsCompany, setOptionsCompany] = useState('')
 
   const [formData, setFormData] = useState({
     transfer_date: '',
@@ -72,8 +73,7 @@ const StockTransferDetailsPage = () => {
 
       const companyId = data.company || searchParams.get('company')
       if (companyId) {
-        const utils = await stockTransferApi.getUtils(companyId)
-        setWarehouses(utils?.warehouses || [])
+        setOptionsCompany(companyId)
       }
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
@@ -155,7 +155,12 @@ const StockTransferDetailsPage = () => {
     router.push(`/inventory-management/stock-transfer?company=${defaultCompany}`)
   }, [details?.company, router, searchParams])
 
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
+  const warehouseField = useUtilsOptions(stockTransferApi.getUtils, 'warehouses', {
+    params: { company_id: optionsCompany },
+    enabled: !!optionsCompany,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const warehouseOptions = warehouseField.options
 
   const statusLabel = details?.status_display || details?.status
   const isDraft = details?.status === 'DRAFT'
@@ -206,7 +211,9 @@ const StockTransferDetailsPage = () => {
                   <Row className="g-3">
                     <DetailsFormField label="Source Warehouse" required xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
+                        {...warehouseField.dropdownProps}
                         options={warehouseOptions}
+                        initialLabel={details?.source_warehouse_name || null}
                         value={formData.source_warehouse_id}
                         onChange={(e) => handleFormChange('source_warehouse_id', e.target.value)}
                         placeholder="Select Source Warehouse"
@@ -216,7 +223,9 @@ const StockTransferDetailsPage = () => {
 
                     <DetailsFormField label="Destination Warehouse" required xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
+                        {...warehouseField.dropdownProps}
                         options={warehouseOptions}
+                        initialLabel={details?.destination_warehouse_name || null}
                         value={formData.destination_warehouse_id}
                         onChange={(e) => handleFormChange('destination_warehouse_id', e.target.value)}
                         placeholder="Select Destination Warehouse"

@@ -11,6 +11,7 @@ const CreateQcModal = ({
   onHide,
   onSubmit,
   grnOptions = [],
+  grnDropdown = {},
   submitting = false,
   initialGrnId = '',
 }) => {
@@ -46,6 +47,7 @@ const CreateQcModal = ({
               <UniversalSearchableDropdown
                 label="Goods Receipt Note (GRN)"
                 required
+                {...grnDropdown}
                 options={grnOptions}
                 value={grnId}
                 onChange={(e) => setGrnId(e.target.value)}

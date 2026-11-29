@@ -49,7 +49,7 @@ const UomPage = () => {
     {
       companies: [],
     },
-    { companyId: company, setCompanyId: setCompany }
+    { companyId: company, setCompanyId: setCompany, useParamsObject: true }
   )
 
   // 3. Fetch list hook

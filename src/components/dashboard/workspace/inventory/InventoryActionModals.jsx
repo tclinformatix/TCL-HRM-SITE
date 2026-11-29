@@ -6,6 +6,11 @@ import { useRouter } from 'next/navigation'
 import { revalidateDashboard } from '@/hooks/useDashboardQuery'
 import { showToast } from '@/utils/toast'
 import GoodsReceiptAction from '../actions/GoodsReceiptAction'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
+
+const lazyQcUtils = (params) =>
+  import('@/app/(admin)/inventory-management/qc-inspection/utils/qcApi')
+    .then(({ qcApi }) => qcApi.getUtils(params))
 
 /**
  * The inventory modules' own create modals, opened from the dashboard.
@@ -58,22 +63,15 @@ const asArray = (value) => (Array.isArray(value) ? value : [])
 /** The QC tab loads receipt options and owns the create call; so does this. */
 const QualityInspection = ({ companyId, onClose }) => {
   const router = useRouter()
-  const [grns, setGrns] = useState([])
   const [submitting, setSubmitting] = useState(false)
 
-  useEffect(() => {
-    let live = true
-    import('@/app/(admin)/inventory-management/qc-inspection/utils/qcApi')
-      .then(({ qcApi }) => qcApi.getUtils(companyId))
-      .then((utils) => { if (live) setGrns(asArray(utils?.grn)) })
-      .catch((err) => showToast(err.message || 'Failed to load options.', 'danger'))
-    return () => { live = false }
-  }, [companyId])
-
-  const grnOptions = useMemo(() => grns.map((g) => ({
-    value: g.id,
-    label: g.grn_no ? `${g.grn_no} (Challan: ${g.challan_no || 'N/A'})` : 'N/A',
-  })), [grns])
+  // Approved GRNs: paginated + server-searchable (qc/utils `grn`)
+  const grnField = useUtilsOptions(lazyQcUtils, 'grn', {
+    params: { company_id: companyId },
+    enabled: !!companyId,
+    labelKey: (g) => (g.grn_no ? `${g.grn_no} (Challan: ${g.challan_no || 'N/A'})` : 'N/A'),
+  })
+  const grnOptions = grnField.options
 
   const onSubmit = async (grnId) => {
     setSubmitting(true)
@@ -93,7 +91,7 @@ const QualityInspection = ({ companyId, onClose }) => {
   }
 
   return (
-    <CreateQcModal show onHide={onClose} onSubmit={onSubmit} grnOptions={grnOptions}
+    <CreateQcModal show onHide={onClose} onSubmit={onSubmit} grnOptions={grnOptions} grnDropdown={grnField.dropdownProps}
                    submitting={submitting} />
   )
 }

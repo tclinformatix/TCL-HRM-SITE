@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, Nav, Tab } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
@@ -49,9 +50,9 @@ const GLReconciliationPage = () => {
   useEffect(() => {
     ;(async () => {
       try {
-        const res = await glReconciliationApi.getUtils(searchParams.get('company') || '')
+        const res = await glReconciliationApi.getUtils({ static: 'true' })
         setUtils(res)
-        const list = res?.comapanies || []
+        const list = res?.companies || []
         const urlCompany = searchParams.get('company')
         let target = urlCompany
         if (!target || !list.some((c) => String(c.id) === String(target))) {
@@ -70,18 +71,17 @@ const GLReconciliationPage = () => {
     })()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Periods and warehouses are company-scoped, so they reload when the company changes.
-  useEffect(() => {
-    if (!company) return
-    ;(async () => {
-      try {
-        const next = await glReconciliationApi.getUtils(company)
-        setUtils((prev) => ({ ...(prev || {}), ...next }))
-      } catch {
-        /* the page still works without the lookups */
-      }
-    })()
-  }, [company])
+  // Periods and warehouses are company-scoped and paginated: they reload when the company changes.
+  const warehouseField = useUtilsOptions(glReconciliationApi.getUtils, 'warehouses', {
+    params: { company_id: company },
+    enabled: !!company,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const periodField = useUtilsOptions(glReconciliationApi.getUtils, 'periods', {
+    params: { company_id: company },
+    enabled: !!company,
+    labelKey: 'name',
+  })
 
   const handleCompanyChange = useCallback(
     (id) => {
@@ -99,7 +99,7 @@ const GLReconciliationPage = () => {
     [patchUrl],
   )
 
-  const companyOptions = useOpt(utils?.comapanies || [], 'id', 'company_name')
+  const companyOptions = useOpt(utils?.companies || [], 'id', 'company_name')
 
   const tabs = useMemo(
     () => [
@@ -145,7 +145,8 @@ const GLReconciliationPage = () => {
                     companyId={company}
                     companyOptions={companyOptions}
                     onCompanyChange={handleCompanyChange}
-                    warehouses={utils?.warehouses || []}
+                    warehouses={warehouseField.options}
+                    warehouseDropdown={warehouseField.dropdownProps}
                     canCreate={uiPermissions.create}
                     onStartReconciliation={() => {
                       setPendingCreate(true)
@@ -158,7 +159,8 @@ const GLReconciliationPage = () => {
                     companyId={company}
                     companyOptions={companyOptions}
                     onCompanyChange={handleCompanyChange}
-                    periods={utils?.periods || []}
+                    periods={periodField.options}
+                    periodDropdown={periodField.dropdownProps}
                     statuses={utils?.statuses || {}}
                     uiPermissions={uiPermissions}
                     showCreate={pendingCreate}

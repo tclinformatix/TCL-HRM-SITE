@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, Col, Row } from 'react-bootstrap'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -37,7 +38,6 @@ const AdjustmentReasonAccountsPage = () => {
     'view', 'create', 'update', 'delete',
   ])
 
-  const [accounts, setAccounts] = useState([])
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [activeRow, setActiveRow] = useState(null)
@@ -55,7 +55,7 @@ const AdjustmentReasonAccountsPage = () => {
     loading: initLoading,
     handleCompanyChange,
   } = useCompanyFilter(
-    () => reasonAccountApi.getUtils().then((r) => r?.companies || []),
+    () => reasonAccountApi.getUtils({ static: 'true' }).then((r) => r?.companies || []),
     {
       onError: (err) => {
         if (err.status === 404 || err.status === 500) setApiError(err)
@@ -65,24 +65,22 @@ const AdjustmentReasonAccountsPage = () => {
   )
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const accountOptions = useMemo(
-    () => accounts.map((a) => ({ value: a.id, label: `${a.code} - ${a.name}` })),
-    [accounts]
-  )
+  // Paginated, server-searchable GL account picker (reason-account/utils `accounts`)
+  const accountField = useUtilsOptions(reasonAccountApi.getUtils, 'accounts', {
+    params: { company_id: company },
+    enabled: !!company,
+    labelKey: (a) => `${a.code} - ${a.name}`,
+  })
+  const accountOptions = accountField.options
 
   const loadRows = useCallback(async (companyId) => {
     if (!companyId) {
       setRows([])
-      setAccounts([])
       return
     }
     setLoading(true)
     try {
-      const [utils, list] = await Promise.all([
-        reasonAccountApi.getUtils(companyId),
-        reasonAccountApi.list(companyId),
-      ])
-      setAccounts(utils?.accounts || [])
+      const list = await reasonAccountApi.list(companyId)
       setRows(list?.results || [])
     } catch (err) {
       showToast(err.message || 'Failed to load reason mappings.', 'danger')
@@ -191,6 +189,7 @@ const AdjustmentReasonAccountsPage = () => {
           row={activeRow}
           companyId={company}
           accountOptions={accountOptions}
+          accountDropdown={accountField.dropdownProps}
           onSaved={() => loadRows(company)}
         />
 

@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useState } from 'react'
 import { Col, Row, Form, Badge, Modal } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -38,10 +39,7 @@ const OpeningStockDetailsPage = () => {
   const [submitting, setSubmitting] = useState(false)
 
   // Edit header states
-  const [costCenters, setCostCenters] = useState([])
-  const [projects, setProjects] = useState([])
-  const [accounts, setAccounts] = useState([])
-  const [warehouses, setWarehouses] = useState([])
+  const [optionsCompany, setOptionsCompany] = useState('')
 
   const [formData, setFormData] = useState({
     opening_date: '',
@@ -75,11 +73,8 @@ const OpeningStockDetailsPage = () => {
 
       const companyId = data.company || searchParams.get('company')
       if (companyId) {
-        // Fetch static utilities (cost centers, projects, accounts)
-        const utils = await openingStockApi.getUtils(companyId)
-        setCostCenters(utils?.cost_centers || [])
-        setProjects(utils?.projects || [])
-        setAccounts(utils?.accounts || [])
+        // The pickers below page through opening-stock/utils for this company.
+        setOptionsCompany(companyId)
       }
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
@@ -96,22 +91,6 @@ const OpeningStockDetailsPage = () => {
     loadDetails()
   }, [loadDetails])
 
-  // Fetch warehouses dynamically when project changes
-  useEffect(() => {
-    const companyId = details?.company || searchParams.get('company')
-    if (!companyId || !formData.project) {
-      setWarehouses([])
-      return
-    }
-    ; (async () => {
-      try {
-        const utils = await openingStockApi.getUtils(companyId, '', formData.project)
-        setWarehouses(utils?.warehouses || [])
-      } catch (err) {
-        console.error('Failed to load warehouses', err)
-      }
-    })()
-  }, [details?.company, searchParams, formData.project])
 
   const handleBack = () => {
     const defaultCompany = details?.company || searchParams.get('company') || ''
@@ -176,10 +155,28 @@ const OpeningStockDetailsPage = () => {
   }
 
   // Form option lists
-  const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
-  const projectOptions = useOpt(projects, 'project_code', 'project_name')
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
-  const accountOptions = useOpt(accounts, 'id', (acc) => acc.code ? `${acc.code} - ${acc.name}` : acc.name)
+  // Paginated, server-searchable pickers (opening-stock/utils keys)
+  const costCenterField = useUtilsOptions(openingStockApi.getUtils, 'cost_centers', {
+    params: { company_id: optionsCompany }, enabled: !!optionsCompany,
+    labelKey: 'cost_center_name', searchParam: 'cost_center_search',
+  })
+  const projectField = useUtilsOptions(openingStockApi.getUtils, 'projects', {
+    params: { company_id: optionsCompany }, enabled: !!optionsCompany,
+    valueKey: 'project_code', labelKey: 'project_name', searchParam: 'project_search',
+  })
+  const accountField = useUtilsOptions(openingStockApi.getUtils, 'accounts', {
+    params: { company_id: optionsCompany }, enabled: !!optionsCompany,
+    labelKey: (acc) => (acc.code ? `${acc.code} - ${acc.name}` : acc.name), searchParam: 'account_search',
+  })
+  const warehouseField = useUtilsOptions(openingStockApi.getUtils, 'warehouses', {
+    params: { company_id: optionsCompany, project_code: formData.project },
+    enabled: !!optionsCompany && !!formData.project,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const costCenterOptions = costCenterField.options
+  const projectOptions = projectField.options
+  const warehouseOptions = warehouseField.options
+  const accountOptions = accountField.options
 
   const statusLabel = details?.status_display || details?.status
   const isDraft = details?.status === 'DRAFT'
@@ -240,7 +237,9 @@ const OpeningStockDetailsPage = () => {
 
                       <DetailsFormField label="Project" required >
                         <UniversalSearchableDropdown
+                          {...projectField.dropdownProps}
                           options={projectOptions}
+                          initialLabel={(details?.warehouse_project_name) || null}
                           value={formData.project}
                           onChange={(e) => handleFormChange('project', e.target.value)}
                           placeholder="Select Project"
@@ -250,7 +249,9 @@ const OpeningStockDetailsPage = () => {
 
                       <DetailsFormField label="Warehouse" required >
                         <UniversalSearchableDropdown
+                          {...warehouseField.dropdownProps}
                           options={warehouseOptions}
+                          initialLabel={(details?.warehouse_code ? `${details.warehouse_code} - ${details.warehouse_name}` : details?.warehouse_name) || null}
                           value={formData.warehouse_id}
                           onChange={(e) => handleFormChange('warehouse_id', e.target.value)}
                           placeholder={formData.project ? 'Select Warehouse' : 'Select Project First'}
@@ -261,7 +262,9 @@ const OpeningStockDetailsPage = () => {
 
                       <DetailsFormField label="Cost Center" required >
                         <UniversalSearchableDropdown
+                          {...costCenterField.dropdownProps}
                           options={costCenterOptions}
+                          initialLabel={(details?.cost_center_name) || null}
                           value={formData.cost_center_id}
                           onChange={(e) => handleFormChange('cost_center_id', e.target.value)}
                           placeholder="Select Cost Center"
@@ -271,6 +274,7 @@ const OpeningStockDetailsPage = () => {
 
                       <DetailsFormField label="Equity Account" required >
                         <UniversalSearchableDropdown
+                          {...accountField.dropdownProps}
                           options={accountOptions}
                           value={formData.equity_account_id}
                           onChange={(e) => handleFormChange('equity_account_id', e.target.value)}

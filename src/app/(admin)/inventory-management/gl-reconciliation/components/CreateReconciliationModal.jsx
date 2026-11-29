@@ -16,7 +16,7 @@ import { glReconciliationApi } from '../utils/glReconciliationApi'
  * END, not today — a month-end reconciliation must keep reporting the same position
  * when it is re-opened three weeks later.
  */
-const CreateReconciliationModal = ({ show, onHide, companyId, periods = [], onCreated }) => {
+const CreateReconciliationModal = ({ show, onHide, companyId, periods = [], periodDropdown = {}, onCreated }) => {
   const [periodId, setPeriodId] = useState('')
   const [asOf, setAsOf] = useState('')
   const [remarks, setRemarks] = useState('')
@@ -82,6 +82,7 @@ const CreateReconciliationModal = ({ show, onHide, companyId, periods = [], onCr
               className="w-100"
               label="Fiscal Period"
               required
+              {...periodDropdown}
               options={periodOptions}
               value={periodId}
               onChange={(e) => setPeriodId(e.target.value)}

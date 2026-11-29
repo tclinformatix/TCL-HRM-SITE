@@ -19,6 +19,7 @@ import { showToast } from '@/utils/toast'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useModuleUtils from '@/hooks/useModuleUtils'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import useOpt from '@/hooks/useOpt'
 import CreateSerialModal from './modals/CreateSerialModal'
 import UpdateSerialModal from './modals/UpdateSerialModal'
@@ -40,21 +41,26 @@ const SerialPage = () => {
     initLoading,
     companies = [],
     status = {},
-    items = [],
   } = useModuleUtils(
     serialApi.getUtils,
     {
       companies: [],
       status: {},
-      items: { default: [], deps: [company] },
     },
-    { companyId: company, setCompanyId: setCompany }
+    { companyId: company, setCompanyId: setCompany, useParamsObject: true }
   )
 
   // Format companies, statuses and items using useOpt helper hook
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useOpt(status)
-  const itemOptions = useOpt(items, 'id', (item) => `${item.name} (${item.sku || 'N/A'})`)
+  const itemField = useUtilsOptions(serialApi.getUtils, 'items', {
+    params: { company_id: company },
+    enabled: !!company,
+    valueKey: 'id',
+    labelKey: (item) => `${item.name} (${item.sku || 'N/A'})`,
+    searchParam: 'item_search',
+  })
+  const itemOptions = itemField.options
 
   // 3. Fetch list hook
   const {
@@ -224,6 +230,7 @@ const SerialPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               itemOptions={itemOptions}
+              itemDropdown={itemField.dropdownProps}
               statusOptions={statusOptions}
               filters={activeFilters}
               onFilterChange={handleFilterChange}
@@ -259,6 +266,7 @@ const SerialPage = () => {
           onHide={createModal.hide}
           onSubmit={handleCreateSerial}
           itemOptions={itemOptions}
+          itemDropdown={itemField.dropdownProps}
           submitting={submitting}
           initialFilters={activeFilters}
         />

@@ -10,6 +10,7 @@ const CreateSerialModal = ({
   onHide,
   onSubmit,
   itemOptions = [],
+  itemDropdown = {},
   fixedItemId = null,
   submitting = false,
   initialFilters = {},
@@ -64,6 +65,7 @@ const CreateSerialModal = ({
                 <UniversalSearchableDropdown
                   label="Item"
                   required
+                  {...itemDropdown}
                   options={itemOptions}
                   value={formData.item}
                   onChange={(e) => handleChange('item', e.target.value)}

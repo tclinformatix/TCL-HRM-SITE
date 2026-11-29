@@ -17,6 +17,7 @@ const ItemSubCategoryFilters = ({
   company = '',
   onCompanyChange = () => {},
   categoryOptions = [],
+  categoryDropdown = {},
   canCreate = false,
   onCreateClick = () => {},
   canAuditViewModel = false,
@@ -61,6 +62,7 @@ const ItemSubCategoryFilters = ({
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
+            {...categoryDropdown}
             options={categoryOptions}
             value={filters.category_id || ''}
             label="Category"

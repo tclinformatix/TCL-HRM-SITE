@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardBody, Row, Col, Badge, Button, Alert, Modal, Form } from 'react-bootstrap'
@@ -107,7 +108,6 @@ const ReconciliationDetail = () => {
   const [recon, setRecon] = useState(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [utils, setUtils] = useState(null)
   const [routeBucket, setRouteBucket] = useState(null)
   const [modal, setModal] = useState(null)
 
@@ -126,13 +126,17 @@ const ReconciliationDetail = () => {
   useEffect(() => {
     load()
   }, [load])
-  useEffect(() => {
-    if (!company) return
-    glReconciliationApi
-      .getUtils(company)
-      .then(setUtils)
-      .catch(() => {})
-  }, [company])
+  const warehouseField = useUtilsOptions(glReconciliationApi.getUtils, 'warehouses', {
+    params: { company_id: company },
+    enabled: !!company,
+    labelKey: (w) => (w.code ? `${w.code} - ${w.name}` : w.name),
+  })
+  const costCenterField = useUtilsOptions(glReconciliationApi.getUtils, 'cost_centers', {
+    params: { company_id: company },
+    enabled: !!company,
+    labelKey: 'cost_center_name',
+    searchParam: 'cost_center_search',
+  })
 
   const act = useCallback(
     async (fn, successMessage) => {
@@ -355,8 +359,10 @@ const ReconciliationDetail = () => {
         reconciliation={recon}
         bucket={routeBucket}
         lines={routeLines}
-        warehouses={utils?.warehouses || []}
-        costCenters={utils?.cost_centers || []}
+        warehouses={warehouseField.options}
+        warehouseDropdown={warehouseField.dropdownProps}
+        costCenters={costCenterField.options}
+        costCenterDropdown={costCenterField.dropdownProps}
         onRouted={load}
       />
 

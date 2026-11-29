@@ -20,7 +20,7 @@ const ReconciliationListTab = ({
   companyId,
   companyOptions = [],
   onCompanyChange,
-  periods = [],
+  periods = [], periodDropdown = {},
   statuses = {},
   uiPermissions = {},
   showCreate,
@@ -102,6 +102,7 @@ const ReconciliationListTab = ({
             <Col xs={12} sm={6} md={3}>
               <UniversalSearchableDropdown
                 className="w-100"
+                {...periodDropdown}
                 options={periodOptions}
                 value={activeFilters?.period || ''}
                 label="Period"
@@ -153,6 +154,7 @@ const ReconciliationListTab = ({
         onHide={() => setShowModal(false)}
         companyId={companyId}
         periods={periods}
+        periodDropdown={periodDropdown}
         onCreated={(created) => {
           refresh()
           if (created?.id) openDetail(created)

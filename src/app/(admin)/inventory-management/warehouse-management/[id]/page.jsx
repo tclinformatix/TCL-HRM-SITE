@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row, Form, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -38,8 +39,7 @@ const WarehouseDetailsPage = () => {
 
   // Options arrays for edit dropdowns
   const [warehouseTypes, setWarehouseTypes] = useState({})
-  const [projects, setProjects] = useState([])
-  const [costCenters, setCostCenters] = useState([])
+  const [optionsCompany, setOptionsCompany] = useState('')
 
   // Edit form states
   const [formData, setFormData] = useState({
@@ -54,10 +54,9 @@ const WarehouseDetailsPage = () => {
   const loadDropdownOptions = useCallback(async (companyId) => {
     if (!companyId) return
     try {
-      const utils = await warehouseApi.getUtils(companyId)
+      const utils = await warehouseApi.getUtils({ static: 'true' })
       setWarehouseTypes(utils?.warehouse_types || {})
-      setProjects(Array.isArray(utils?.projects) ? utils.projects : [])
-      setCostCenters(Array.isArray(utils?.cost_centers) ? utils.cost_centers : [])
+      setOptionsCompany(companyId)
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
         setApiError(err)
@@ -171,14 +170,22 @@ const WarehouseDetailsPage = () => {
     }))
   }, [warehouseTypes])
 
-  const projectOptions = useMemo(() => {
-    return projects.map((p) => ({
-      value: p.project_code,
-      label: `${p.project_code} - ${p.project_name}`,
-    }))
-  }, [projects])
-
-  const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
+  // Paginated, server-searchable pickers (MetadataBuilder keys of warehouse/utils)
+  const projectField = useUtilsOptions(warehouseApi.getUtils, 'projects', {
+    params: { company_id: optionsCompany },
+    enabled: !!optionsCompany,
+    valueKey: 'project_code',
+    labelKey: (p) => `${p.project_code} - ${p.project_name}`,
+    searchParam: 'project_search',
+  })
+  const costCenterField = useUtilsOptions(warehouseApi.getUtils, 'cost_centers', {
+    params: { company_id: optionsCompany },
+    enabled: !!optionsCompany,
+    labelKey: 'cost_center_name',
+    searchParam: 'cost_center_search',
+  })
+  const projectOptions = projectField.options
+  const costCenterOptions = costCenterField.options
 
   return (
     <PageAccessGuard featureName="warehouse-management" requiredAction="view">
@@ -243,7 +250,9 @@ const WarehouseDetailsPage = () => {
 
                 <DetailsFormField label="Project" required xl={4} lg={6} sm={12}>
                   <UniversalSearchableDropdown
+                    {...projectField.dropdownProps}
                     options={projectOptions}
+                    initialLabel={details?.project_code ? `${details.project_code} - ${details.project_name}` : null}
                     value={formData.project}
                     onChange={(e) => handleFormChange('project', e.target.value)}
                     placeholder="Select Project"
@@ -253,7 +262,9 @@ const WarehouseDetailsPage = () => {
 
                 <DetailsFormField label="Cost Center" xl={4} lg={6} sm={12}>
                   <UniversalSearchableDropdown
+                    {...costCenterField.dropdownProps}
                     options={costCenterOptions}
+                    initialLabel={details?.cost_center_name || null}
                     value={formData.cost_center}
                     onChange={(e) => handleFormChange('cost_center', e.target.value)}
                     placeholder="Select Cost Center"

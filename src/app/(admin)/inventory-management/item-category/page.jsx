@@ -20,6 +20,7 @@ import useOpt from '@/hooks/useOpt'
 import CreateCategoryModal from './modals/CreateCategoryModal'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleUtils from '@/hooks/useModuleUtils'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -43,19 +44,28 @@ const ItemCategoryPage = () => {
     initLoading,
     refetch: refetchUtils,
     companies = [],
-    item_categories: parentCategoryOptions = [],
     valuation_method: valuationMethodOptions = {},
-    accounts: accountOptions = [],
   } = useModuleUtils(
     itemCategoryApi.getUtils,
     {
       companies: [],
-      item_categories: { default: [], deps: [company] },
-      valuation_method: { default: {}, deps: [company] },
-      accounts: { default: [], deps: [company] },
+      valuation_method: {},
     },
-    { companyId: company, setCompanyId: setCompany }
+    { companyId: company, setCompanyId: setCompany, useParamsObject: true }
   )
+
+  // Paginated, server-searchable pickers (MetadataBuilder keys)
+  const parentField = useUtilsOptions(itemCategoryApi.getUtils, 'item_categories', {
+    params: { company_id: company },
+    enabled: !!company,
+    labelKey: 'name',
+  })
+  const accountField = useUtilsOptions(itemCategoryApi.getUtils, 'accounts', {
+    params: { company_id: company },
+    enabled: !!company,
+    labelKey: (acc) => `${acc.name} (${acc.code})`,
+    searchParam: 'account_search',
+  })
 
   // Data List, Pagination, Loading & Fetch using global hook
   const {
@@ -133,9 +143,9 @@ const ItemCategoryPage = () => {
 
   // Options arrays constructed via useOpt
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const parentOptions = useOpt(parentCategoryOptions, 'id', 'name')
+  const parentOptions = parentField.options
   const valuationOptions = useOpt(valuationMethodOptions)
-  const accountOptionsList = useOpt(accountOptions, 'id', (acc) => `${acc.name} (${acc.code})`)
+  const accountOptionsList = accountField.options
 
   const { columns, actions, searchPlaceholder } = useItemCategoryTableConfig({
     onView: recordActions.handleView,
@@ -161,6 +171,7 @@ const ItemCategoryPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               parentCategoryOptions={parentOptions}
+              parentCategoryDropdown={parentField.dropdownProps}
               valuationMethodOptions={valuationOptions}
               filters={activeFilters}
               onFilterChange={handleFilterChange}
@@ -217,8 +228,10 @@ const ItemCategoryPage = () => {
           onSubmit={handleCreateCategory}
           company={company}
           parentCategoryOptions={parentOptions}
+          parentCategoryDropdown={parentField.dropdownProps}
           valuationMethodOptions={valuationOptions}
           accountOptions={accountOptionsList}
+          accountDropdown={accountField.dropdownProps}
           submitting={submitting}
           initialFilters={activeFilters}
         />

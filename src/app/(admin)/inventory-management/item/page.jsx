@@ -24,6 +24,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleUtils from '@/hooks/useModuleUtils'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
@@ -47,64 +48,49 @@ const ItemsPage = () => {
   // Selected company state
   const [company, setCompany] = useState(() => searchParams.get('company') || '')
   const categoryId = searchParams.get('category_id') || ''
-  const [categoryAccountList, setCategoryAccountList] = useState([])
   const [creatingCategory, setCreatingCategory] = useState(false)
 
-  const fetchUtils = useCallback((companyId, selectedCategoryId) => {
-    return itemApi.getUtils(companyId, selectedCategoryId)
-  }, [])
-
-  // Utils fetch for initial mount and options lookup
+  // Static choices + companies on mount
   const {
     initLoading,
     refetch: refetchUtils,
     companies = [],
-    categories = [],
-    sub_categories = [],
-    uoms = [],
-    warehouses = [],
-    tax_codes = [],
     valuation_method = {},
   } = useModuleUtils(
-    fetchUtils,
+    itemApi.getUtils,
     {
       companies: [],
-      categories: { default: [], deps: [company] },
-      sub_categories: { default: [], deps: [company, categoryId] },
-      uoms: { default: [], key: 'uom', deps: [company] },
-      warehouses: { default: [], deps: [company] },
-      tax_codes: { default: [], deps: [company] },
-      valuation_method: { default: {}, deps: [company] },
+      valuation_method: {},
     },
-    { companyId: company, setCompanyId: setCompany },
+    { companyId: company, setCompanyId: setCompany, useParamsObject: true },
   )
 
-  useEffect(() => {
-    if (!company || !categoryCan.create) {
-      setCategoryAccountList([])
-      return
-    }
-
-    let cancelled = false
-    const fetchCategoryAccounts = async () => {
-      try {
-        const utils = await itemCategoryApi.getUtils(company)
-        if (!cancelled) {
-          setCategoryAccountList(Array.isArray(utils?.accounts) ? utils.accounts : [])
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setCategoryAccountList([])
-          showToast(err.message || 'Failed to load item category account options.', 'danger')
-        }
-      }
-    }
-
-    fetchCategoryAccounts()
-    return () => {
-      cancelled = true
-    }
-  }, [company, categoryCan.create])
+  // Paginated, server-searchable pickers (MetadataBuilder keys)
+  const companyParams = { company_id: company }
+  const categoryField = useUtilsOptions(itemApi.getUtils, 'categories', {
+    params: companyParams, enabled: !!company, labelKey: 'name',
+  })
+  const subCategoryField = useUtilsOptions(itemApi.getUtils, 'sub_categories', {
+    params: { company_id: company, category_id: categoryId },
+    enabled: !!company && !!categoryId,
+    labelKey: 'name',
+  })
+  const uomField = useUtilsOptions(itemApi.getUtils, 'uom', {
+    params: companyParams, enabled: !!company,
+    labelKey: (u) => `${u.name} (${u.symbol})`, searchParam: 'uom_search',
+  })
+  const warehouseField = useUtilsOptions(itemApi.getUtils, 'warehouse', {
+    params: companyParams, enabled: !!company, labelKey: 'name',
+  })
+  const taxCodeField = useUtilsOptions(itemApi.getUtils, 'tax_codes', {
+    params: companyParams, enabled: !!company, labelKey: 'name',
+  })
+  const categoryAccountField = useUtilsOptions(itemCategoryApi.getUtils, 'accounts', {
+    params: companyParams,
+    enabled: !!company && !!categoryCan.create,
+    labelKey: (account) => (account.code ? `${account.name} (${account.code})` : account.name),
+    searchParam: 'account_search',
+  })
 
   // Data List, Pagination, Loading & Fetch using global hook
   const {
@@ -223,7 +209,7 @@ const ItemsPage = () => {
     setCreatingCategory(true)
     try {
       const created = await itemCategoryApi.create(payload)
-      refetchUtils()
+      categoryField.reload()
       return created
     } catch (err) {
       showToast(err.message || 'Failed to create item category.', 'danger')
@@ -237,7 +223,7 @@ const ItemsPage = () => {
     if (!subCategoryCan.create) return null
     try {
       const created = await itemSubcategoryApi.create(payload)
-      refetchUtils()
+      subCategoryField.reload()
       return created
     } catch (err) {
       showToast(err.message || 'Failed to create item subcategory.', 'danger')
@@ -316,12 +302,12 @@ const ItemsPage = () => {
 
   // Option Mappings via useOpt
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const categoryOptions = useOpt(categories, 'id', 'name')
-  const subCategoryOptions = useOpt(sub_categories, 'id', 'name')
-  const uomOptions = useOpt(uoms, 'id', (u) => `${u.name} (${u.symbol})`)
-  const warehouseOptions = useOpt(warehouses, 'id', 'name')
-  const taxCodeOptions = useOpt(tax_codes, 'id', 'name')
-  const categoryAccountOptions = useOpt(categoryAccountList, 'id', (account) => (account.code ? `${account.name} (${account.code})` : account.name))
+  const categoryOptions = categoryField.options
+  const subCategoryOptions = subCategoryField.options
+  const uomOptions = uomField.options
+  const warehouseOptions = warehouseField.options
+  const taxCodeOptions = taxCodeField.options
+  const categoryAccountOptions = categoryAccountField.options
 
   // Valuation Methods array mapped dynamically
   const valuationMethodOptionsList = useMemo(() => {
@@ -403,7 +389,9 @@ const ItemsPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               categoryOptions={categoryOptions}
+              categoryDropdown={categoryField.dropdownProps}
               subcategoryOptions={subCategoryOptions}
+              subcategoryDropdown={subCategoryField.dropdownProps}
               filters={activeFilters}
               onFilterChange={handleFilterChange}
               onClearFilters={handleResetFilter}
@@ -470,14 +458,19 @@ const ItemsPage = () => {
           onSubmit={handleCreateItem}
           company={company}
           categoryOptions={categoryOptions}
+          categoryDropdown={categoryField.dropdownProps}
           uomOptions={uomOptions}
+          uomDropdown={uomField.dropdownProps}
           valuationMethodOptions={valuationMethodOptionsList}
           warehouseOptions={warehouseOptions}
+          warehouseDropdown={warehouseField.dropdownProps}
           taxCodeOptions={taxCodeOptions}
+          taxCodeDropdown={taxCodeField.dropdownProps}
           submitting={submitting}
           canCreateCategory={categoryCan.create}
           canCreateSubCategory={subCategoryCan.create}
           categoryAccountOptions={categoryAccountOptions}
+          categoryAccountDropdown={categoryAccountField.dropdownProps}
           onCreateCategory={handleCreateCategoryFromItemModal}
           onCreateSubCategory={handleCreateSubCategoryFromItemModal}
           creatingCategory={creatingCategory}

@@ -16,9 +16,12 @@ const StockLedgerFilters = ({
   company = '',
   onCompanyChange = () => { },
   warehouseOptions = [],
+  warehouseDropdown = {},
   itemOptions = [],
+  itemDropdown = {},
   statusOptions = [],
   grnOptions = [],
+  grnDropdown = {},
   movementTypeOptions = [],
 }) => {
   const filterMeta = useMemo(
@@ -74,6 +77,7 @@ const StockLedgerFilters = ({
         <Col xs={12} sm={6} md={3}>
           <UniversalSearchableDropdown
             className="w-100"
+            {...itemDropdown}
             options={itemOptions}
             value={filters.item || ''}
             label="Item"
@@ -88,6 +92,7 @@ const StockLedgerFilters = ({
         <Col xs={12} sm={6} md={2}>
           <UniversalSearchableDropdown
             className="w-100"
+            {...warehouseDropdown}
             options={warehouseOptions}
             value={filters.warehouse || ''}
             label="Warehouse"
@@ -130,6 +135,7 @@ const StockLedgerFilters = ({
         <Col xs={12} sm={6} md={3}>
           <UniversalSearchableDropdown
             className="w-100"
+            {...grnDropdown}
             options={grnOptions}
             value={filters.grn || ''}
             label="GRN"

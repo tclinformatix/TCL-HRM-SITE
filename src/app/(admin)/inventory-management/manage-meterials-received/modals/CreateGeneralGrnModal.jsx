@@ -1,4 +1,5 @@
 'use client'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 
@@ -29,7 +30,12 @@ const CreateGeneralGrnModal = ({
   const [receiveDate, setReceiveDate] = useState('')
   const [remarks, setRemarks] = useState('')
 
-  const [warehouseOptions, setWarehouseOptions] = useState([])
+  const warehouseField = useUtilsOptions(grnApi.getUtils, 'warehouse', {
+    params: { company_id: companyId },
+    enabled: !!show && !!companyId,
+    labelKey: (w) => `${w.code || ''} - ${w.name || ''}`,
+  })
+  const warehouseOptions = warehouseField.options
   const [lines, setLines] = useState([])
   const [loadingLines, setLoadingLines] = useState(false)
 
@@ -43,17 +49,6 @@ const CreateGeneralGrnModal = ({
     setRemarks('')
     setLines([])
 
-    if (!companyId) return
-    ;(async () => {
-      try {
-        const data = await grnApi.getUtils(companyId)
-        setWarehouseOptions(
-          (data.warehouse || []).map((w) => ({ value: w.id, label: `${w.code || ''} - ${w.name || ''}` }))
-        )
-      } catch (err) {
-        showToast(err.message || 'Failed to load warehouses.', 'danger')
-      }
-    })()
   }, [show, companyId])
 
   // Load the requisition's open general lines (with default unit cost per chosen warehouse).
@@ -65,7 +60,12 @@ const CreateGeneralGrnModal = ({
     ;(async () => {
       setLoadingLines(true)
       try {
-        const data = await grnApi.getUtils(companyId, '', { requisitionId, warehouseId })
+        const data = await grnApi.getUtils({
+          company_id: companyId,
+          requisition_general_lines: 'true',
+          requisition_id: requisitionId,
+          warehouse_id: warehouseId,
+        })
         setLines(
           (data.requisition_general_lines || []).map((l) => {
             const pending = Number(l.pending_receive || 0)
@@ -169,6 +169,7 @@ const CreateGeneralGrnModal = ({
               <UniversalSearchableDropdown
                 label="Warehouse"
                 required
+                {...warehouseField.dropdownProps}
                 options={warehouseOptions}
                 value={warehouseId}
                 onChange={(e) => setWarehouseId(e.target.value)}

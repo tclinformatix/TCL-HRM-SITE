@@ -57,7 +57,7 @@ const DEFAULT_ROUTE = {
   PERIOD_CUTOFF: 'EXISTING_VOUCHER',
 }
 
-const RouteLineModal = ({ show, onHide, reconciliation, bucket, lines = [], warehouses = [], costCenters = [], onRouted }) => {
+const RouteLineModal = ({ show, onHide, reconciliation, bucket, lines = [], warehouses = [], warehouseDropdown = {}, costCenters = [], costCenterDropdown = {}, onRouted }) => {
   const [lineId, setLineId] = useState('')
   const [documentType, setDocumentType] = useState('')
   const [warehouseId, setWarehouseId] = useState('')
@@ -226,6 +226,7 @@ const RouteLineModal = ({ show, onHide, reconciliation, bucket, lines = [], ware
                       className="w-100"
                       label="Warehouse"
                       required
+                      {...warehouseDropdown}
                       options={warehouseOptions}
                       value={warehouseId}
                       onChange={(e) => setWarehouseId(e.target.value)}
@@ -237,6 +238,7 @@ const RouteLineModal = ({ show, onHide, reconciliation, bucket, lines = [], ware
                     <UniversalSearchableDropdown
                       className="w-100"
                       label="Cost Center"
+                      {...costCenterDropdown}
                       options={costCenterOptions}
                       value={costCenterId}
                       onChange={(e) => setCostCenterId(e.target.value)}

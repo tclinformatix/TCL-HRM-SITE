@@ -31,10 +31,10 @@ export const inventoryReportApi = {
 
   // ── legacy interactive views (unchanged services) ────────────────────────
   getCompanies: async () => {
-    const data = await warehouseApi.getUtils()
+    const data = await warehouseApi.getUtils({ static: 'true' })
     return data?.companies || []
   },
-  getLedgerUtils: (companyId) => stockManagementApi.getLedgerUtils(companyId),
+  getLedgerUtils: (params) => stockManagementApi.getLedgerUtils(params),
   fetchBalance: (companyId, pageSize, page, filters) =>
     stockManagementApi.fetchBalance(companyId, pageSize, page, filters),
   fetchLedger: (companyId, pageSize, page, filters) =>

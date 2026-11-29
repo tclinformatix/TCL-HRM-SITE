@@ -1,6 +1,7 @@
 import { getDownloadFilename } from '@/utils/downloadBlob'
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { utilsQuery, utilsQueryString } from '@/utils/utilsFetcher'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -61,24 +62,10 @@ export const stockAdjustmentApi = {
     }
   },
 
-  getUtils: async (companyId = '', warehouseId = '', itemId = '') => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', companyId)
-    }
-    if (warehouseId) {
-      params.set('warehouse_id', warehouseId)
-    }
-    if (itemId) {
-      params.set('item_id', itemId)
-    }
-    const query = params.toString()
-    const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/adjustment/stock-adjustment/utils/${query ? `?${query}` : ''}`,
-      {
-        headers: getHeaders(),
-      }
-    )
+  getUtils: async (params = {}) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/adjustment/stock-adjustment/utils/${utilsQueryString(utilsQuery(params))}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 

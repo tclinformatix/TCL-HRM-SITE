@@ -1,6 +1,7 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import useUtilsOptions from '@/hooks/useUtilsOptions'
+import React, { useState, useEffect, useRef } from 'react'
 import { Form, Modal, Row, Col } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import ModalActions from '@/components/modals/ModalActions'
@@ -18,10 +19,6 @@ const LineEditorModal = ({
   lineItem = null,
   submitting = false,
 }) => {
-  const [items, setItems] = useState([])
-  const [bins, setBins] = useState([])
-  const [batches, setBatches] = useState([])
-  const [uoms, setUoms] = useState([])
 
   const [itemId, setItemId] = useState('')
   const [quantity, setQuantity] = useState('')
@@ -31,56 +28,37 @@ const LineEditorModal = ({
   const [enteredUomId, setEnteredUomId] = useState('')
   const [remarks, setRemarks] = useState('')
 
-  // Fetch items, bins, and UOMs when modal opens
+  // Paginated, server-searchable pickers (opening-stock/utils keys)
+  const itemField = useUtilsOptions(openingStockApi.getUtils, 'item', {
+    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    labelKey: (item) => `${item.name || item.item_name || ''} (${item.sku || item.item_sku || ''})`,
+    searchParam: 'item_search',
+  })
+  const uomField = useUtilsOptions(openingStockApi.getUtils, 'uom', {
+    params: { company_id: companyId }, enabled: !!show && !!companyId,
+    labelKey: (u) => {
+      const sym = u.symbol || ''
+      const nm = u.name || ''
+      if (sym && nm && sym !== nm) return `${sym} (${nm})`
+      return sym || nm
+    },
+    searchParam: 'uom_search',
+  })
+  const binField = useUtilsOptions(openingStockApi.getUtils, 'bins', {
+    params: { company_id: companyId, warehouse_id: warehouseId }, enabled: !!show && !!companyId && !!warehouseId,
+    labelKey: (b) => (b.code ? `${b.code} - ${b.name}` : b.name),
+  })
+  const batchField = useUtilsOptions(openingStockApi.getUtils, 'batch', {
+    params: { company_id: companyId, item_id: itemId }, enabled: !!show && !!companyId && !!itemId,
+    labelKey: 'batch_number',
+  })
+  const items = itemField.options
+  // A batch belongs to one item: drop the picked batch when the user switches item.
+  const prevItemRef = useRef(itemId)
   useEffect(() => {
-    if (!show || !companyId) return
-    ;(async () => {
-      try {
-        // Fetch items and UOMs
-        const utils = await openingStockApi.getUtils(companyId)
-        setItems(utils?.item || utils?.items || [])
-        setUoms(utils?.uom || utils?.uoms || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load options.', 'danger')
-      }
-    })()
-  }, [show, companyId])
-
-  // Fetch bins based on companyId and warehouseId (bins live under a warehouse, not a cost center)
-  useEffect(() => {
-    if (!show || !companyId || !warehouseId) {
-      setBins([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await openingStockApi.getUtils(companyId, '', '', warehouseId)
-        setBins(utils?.bins || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load bin locations.', 'danger')
-      }
-    })()
-  }, [show, companyId, warehouseId])
-
-  // Fetch batches dynamically when itemId changes
-  useEffect(() => {
-    if (!show || !companyId || !itemId) {
-      setBatches([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await openingStockApi.getUtils(companyId, itemId)
-        const batchList = utils?.batch || utils?.batches || []
-        setBatches(batchList)
-        if (batchId && !batchList.some((b) => String(b.id) === String(batchId))) {
-          setBatchId('')
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load batches for the selected item.', 'danger')
-      }
-    })()
-  }, [show, companyId, itemId])
+    if (prevItemRef.current && prevItemRef.current !== itemId) setBatchId('')
+    prevItemRef.current = itemId
+  }, [itemId])
 
   // Reset form when modal opens or lineItem changes
   useEffect(() => {
@@ -108,7 +86,7 @@ const LineEditorModal = ({
   // Auto-fill the entered UoM with the item's base UoM when an item is selected (in add mode)
   useEffect(() => {
     if (!lineItem && itemId && items.length > 0) {
-      const selectedItem = items.find((i) => String(i.id) === String(itemId))
+      const selectedItem = items.find((i) => String(i.id) === String(itemId)) || itemField.optionOf(itemId)
       const baseUomId = selectedItem?.base_uom__id || selectedItem?.base_uom_id || selectedItem?.base_uom
       if (baseUomId) {
         setEnteredUomId(String(baseUomId))
@@ -117,19 +95,10 @@ const LineEditorModal = ({
   }, [itemId, items, lineItem])
 
   // Map options
-  const itemOptions = useOpt(items, 'id', (item) => {
-    const itemName = item.name || item.item_name || ''
-    const itemSku = item.sku || item.item_sku || ''
-    return `${itemName} (${itemSku})`
-  })
-  const binOptions = useOpt(bins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
-  const batchOptions = useOpt(batches, 'id', 'batch_number')
-  const uomOptions = useOpt(uoms, 'id', (u) => {
-    const sym = u.symbol || ''
-    const nm = u.name || ''
-    if (sym && nm && sym !== nm) return `${sym} (${nm})`
-    return sym || nm
-  })
+  const itemOptions = itemField.options
+  const binOptions = binField.options
+  const batchOptions = batchField.options
+  const uomOptions = uomField.options
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -180,6 +149,7 @@ const LineEditorModal = ({
               <UniversalSearchableDropdown
                 label="Item"
                 required
+                {...itemField.dropdownProps}
                 options={itemOptions}
                 value={itemId}
                 onChange={(e) => setItemId(e.target.value)}
@@ -208,6 +178,7 @@ const LineEditorModal = ({
             <Col xs={6}>
               <UniversalSearchableDropdown
                 label="Entered UoM"
+                {...uomField.dropdownProps}
                 options={uomOptions}
                 value={enteredUomId}
                 onChange={(e) => setEnteredUomId(e.target.value)}
@@ -236,6 +207,7 @@ const LineEditorModal = ({
             <Col xs={6}>
               <UniversalSearchableDropdown
                 label="Bin Location"
+                {...binField.dropdownProps}
                 options={binOptions}
                 value={binId}
                 onChange={(e) => setBinId(e.target.value)}
@@ -247,6 +219,7 @@ const LineEditorModal = ({
             <Col xs={12}>
               <UniversalSearchableDropdown
                 label="Batch"
+                {...batchField.dropdownProps}
                 options={batchOptions}
                 value={batchId}
                 onChange={(e) => setBatchId(e.target.value)}

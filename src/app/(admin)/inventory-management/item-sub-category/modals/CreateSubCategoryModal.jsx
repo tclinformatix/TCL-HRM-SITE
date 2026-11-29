@@ -10,6 +10,7 @@ const CreateSubCategoryModal = ({
   onHide,
   onSubmit,
   categoryOptions = [],
+  categoryDropdown = {},
   submitting = false,
   initialFilters = {},
 }) => {
@@ -67,6 +68,7 @@ const CreateSubCategoryModal = ({
               <UniversalSearchableDropdown
                 label="Category"
                 required
+                {...categoryDropdown}
                 options={categoryOptions}
                 value={formData.category}
                 onChange={(e) => handleChange('category', e.target.value)}

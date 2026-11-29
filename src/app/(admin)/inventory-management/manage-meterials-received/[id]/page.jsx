@@ -1,5 +1,6 @@
 'use client'
 
+import useUtilsOptions from '@/hooks/useUtilsOptions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -39,8 +40,7 @@ const GrnDetailsPage = () => {
 
   // Options arrays for edit dropdowns
 
-  const [warehouses, setWarehouses] = useState([])
-  const [currencies, setCurrencies] = useState([])
+  const [optionsCompany, setOptionsCompany] = useState('')
 
   // Edit form states
   const [formData, setFormData] = useState({
@@ -59,9 +59,7 @@ const GrnDetailsPage = () => {
   const loadDropdownOptions = useCallback(async (companyId) => {
     if (!companyId) return
     try {
-      const utils = await grnApi.getUtils(companyId)
-      setWarehouses(Array.isArray(utils?.warehouse) ? utils.warehouse : [])
-      setCurrencies(Array.isArray(utils?.currency) ? utils.currency : [])
+      setOptionsCompany(companyId)
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
         setApiError(err)
@@ -175,29 +173,30 @@ const GrnDetailsPage = () => {
     }
   }
 
-  const warehouseOptions = useMemo(() => {
-    return warehouses.map((w) => ({
-      value: w.id,
-      label: `${w.code || ''} - ${w.name || ''}`,
-    }))
-  }, [warehouses])
-
-  const currencyOptions = useMemo(() => {
-    return currencies.map((cur) => ({
-      value: cur.id,
-      label: `${cur.code} - ${cur.name}`,
-    }))
-  }, [currencies])
+  // Paginated, server-searchable pickers (grn/utils `warehouse` / `currency`)
+  const warehouseField = useUtilsOptions(grnApi.getUtils, 'warehouse', {
+    params: { company_id: optionsCompany },
+    enabled: !!optionsCompany,
+    labelKey: (w) => `${w.code || ''} - ${w.name || ''}`,
+  })
+  const currencyField = useUtilsOptions(grnApi.getUtils, 'currency', {
+    params: { company_id: optionsCompany },
+    enabled: !!optionsCompany,
+    labelKey: (cur) => `${cur.code} - ${cur.name}`,
+    searchParam: 'currency_search',
+  })
+  const warehouseOptions = warehouseField.options
+  const currencyOptions = currencyField.options
 
   const displayCurrency = useMemo(() => {
     if (!details?.transport_cost_currency) return '—'
     if (typeof details.transport_cost_currency === 'object') {
       return details.transport_cost_currency.code || details.transport_cost_currency.name || '—'
     }
-    const found = currencies.find((c) => String(c.id) === String(details.transport_cost_currency))
+    const found = currencyField.optionOf(details.transport_cost_currency)
     if (found) return found.code
     return details.transport_cost_currency
-  }, [details?.transport_cost_currency, currencies])
+  }, [details?.transport_cost_currency, currencyOptions]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const isDraft = details?.status === 'DRAFT'
   // An employee-paid purchase has no header challan: one receipt covers all its
@@ -277,6 +276,7 @@ const GrnDetailsPage = () => {
 
                     <DetailsFormField label="Warehouse" required xl={3} lg={4} sm={6}>
                       <UniversalSearchableDropdown
+                        {...warehouseField.dropdownProps}
                         options={warehouseOptions}
                         value={formData.warehouse_id}
                         onChange={(e) => handleFormChange('warehouse_id', e.target.value)}
@@ -287,6 +287,7 @@ const GrnDetailsPage = () => {
 
                     <DetailsFormField label="Currency" xl={3} lg={4} sm={6}>
                       <UniversalSearchableDropdown
+                        {...currencyField.dropdownProps}
                         options={currencyOptions}
                         value={formData.transport_cost_currency_id}
                         onChange={(e) => handleFormChange('transport_cost_currency_id', e.target.value)}

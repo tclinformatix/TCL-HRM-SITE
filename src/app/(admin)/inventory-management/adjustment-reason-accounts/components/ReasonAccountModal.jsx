@@ -12,7 +12,7 @@ import { reasonAccountApi } from '../utils/reasonAccountApi'
  * it carries an `id` when a mapping already exists, and null when this reason is still
  * falling back to the item category account.
  */
-const ReasonAccountModal = ({ show, onHide, row, companyId, accountOptions = [], onSaved }) => {
+const ReasonAccountModal = ({ show, onHide, row, companyId, accountOptions = [], accountDropdown = {}, onSaved }) => {
   const [submitting, setSubmitting] = useState(false)
   const [glAccount, setGlAccount] = useState('')
   const [isActive, setIsActive] = useState(true)
@@ -66,7 +66,9 @@ const ReasonAccountModal = ({ show, onHide, row, companyId, accountOptions = [],
           <Row className="gy-3">
             <Col xs={12}>
               <UniversalSearchableDropdown
+                {...accountDropdown}
                 options={accountOptions}
+                initialLabel={row?.gl_account_code ? `${row.gl_account_code} - ${row.gl_account_name}` : null}
                 value={glAccount}
                 onChange={(e) => setGlAccount(e.target.value)}
                 label="Gain / Loss Account"
