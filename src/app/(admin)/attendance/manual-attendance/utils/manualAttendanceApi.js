@@ -99,6 +99,29 @@ export const manualAttendanceApi = {
     return handleApiError(response)
   },
 
+  // Several days of ONE employee, each with its own values, saved all-or-nothing.
+  // On a 400 the thrown error carries `rowErrors` ([{ date, error }]) so the
+  // editor can point at the failing days.
+  employeeBulkSave: async (data) => {
+    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/employee-bulk-save/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    const body = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      const rowErrors = Array.isArray(body.errors) ? body.errors : []
+      const err = new Error(
+        body.error || body.detail ||
+        (rowErrors.length ? `${rowErrors.length} day(s) could not be saved` : 'Failed to save attendance')
+      )
+      err.status = response.status
+      err.rowErrors = rowErrors
+      throw err
+    }
+    return body
+  },
+
   getHistory: async (pk) => {
     const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/${pk}/history/`, {
       headers: getHeaders(),
