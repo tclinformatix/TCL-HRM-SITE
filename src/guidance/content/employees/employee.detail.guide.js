@@ -68,7 +68,7 @@ export default defineGuide({
     {
       anchor: 'employee/detail.tab.nationality',
       label: 'Nationality & ID',
-      does: 'Nationality, National ID, Passport and SSN, with scanned copies.',
+      does: 'Nationality, National ID, Passport, SSN and Birth Certificate Number, with scanned copies.',
     },
     {
       anchor: 'employee/detail.tab.contact',

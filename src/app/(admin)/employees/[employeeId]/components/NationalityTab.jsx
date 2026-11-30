@@ -69,7 +69,8 @@ const NationalityTab = ({ employee, onRefresh }) => {
         employee_nationality: '',
         employee_national_id: '',
         employee_passport_number: '',
-        employe_ssn: ''
+        employe_ssn: '',
+        employee_birth_certificate_number: ''
     });
 
     const [documentFiles, setDocumentFiles] = useState({
@@ -86,7 +87,8 @@ const NationalityTab = ({ employee, onRefresh }) => {
             employee_nationality: info.employee_nationality || nationalityOptions[0]?.value || '',
             employee_national_id: info.employee_national_id || '',
             employee_passport_number: info.employee_passport_number || '',
-            employe_ssn: info.employe_ssn || ''
+            employe_ssn: info.employe_ssn || '',
+            employee_birth_certificate_number: info.employee_birth_certificate_number || ''
         });
         setDocumentFiles({
             employee_national_id_scanned_copy: null,
@@ -116,10 +118,11 @@ const NationalityTab = ({ employee, onRefresh }) => {
             
             const hasIdent = nationalityForm.employee_national_id?.trim() ||
                              nationalityForm.employee_passport_number?.trim() ||
-                             nationalityForm.employe_ssn?.trim();
+                             nationalityForm.employe_ssn?.trim() ||
+                             nationalityForm.employee_birth_certificate_number?.trim();
 
             if (!hasIdent) {
-                throw new Error('At least one identifier (National ID, Passport, or SSN) is required.');
+                throw new Error('At least one identifier (National ID, Passport, SSN, or Birth Certificate Number) is required.');
             }
 
             // Bangladeshi National ID validation
@@ -155,6 +158,7 @@ const NationalityTab = ({ employee, onRefresh }) => {
             formData.append('employee_national_id', nationalityForm.employee_national_id || '');
             formData.append('employee_passport_number', nationalityForm.employee_passport_number?.toUpperCase() || '');
             formData.append('employe_ssn', nationalityForm.employe_ssn || '');
+            formData.append('employee_birth_certificate_number', nationalityForm.employee_birth_certificate_number?.trim() || '');
 
             // Append document files
             Object.entries(documentFiles).forEach(([key, file]) => {
@@ -294,6 +298,20 @@ const NationalityTab = ({ employee, onRefresh }) => {
                         </Form.Group>
                     </Col>
 
+                    <Col md={6}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark fs-13">Birth Certificate Number</Form.Label>
+                            <Form.Control
+                                type="text"
+                                placeholder="Enter Birth Certificate Number"
+                                maxLength={30}
+                                value={nationalityForm.employee_birth_certificate_number}
+                                onChange={(e) => setNationalityForm(prev => ({ ...prev, employee_birth_certificate_number: e.target.value }))}
+                                disabled={submittingNationality}
+                            />
+                        </Form.Group>
+                    </Col>
+
                     <Col md={12}>
                         <div className="mt-3">
                             <h6 className="fw-semibold text-primary mb-2 fs-13 d-flex align-items-center">
@@ -408,7 +426,8 @@ const NationalityTab = ({ employee, onRefresh }) => {
                                 { label: 'Nationality', value: natInfo.employee_nationality_display || natInfo.employee_nationality },
                                 { label: 'National ID', value: natInfo.employee_national_id, mono: true },
                                 { label: 'Passport Number', value: natInfo.employee_passport_number, mono: true },
-                                { label: 'SSN', value: natInfo.employe_ssn, mono: true }
+                                { label: 'SSN', value: natInfo.employe_ssn, mono: true },
+                                { label: 'Birth Certificate Number', value: natInfo.employee_birth_certificate_number, mono: true }
                             ].map((f, i) => (
                                 <div key={i}>
                                     <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>

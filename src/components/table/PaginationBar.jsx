@@ -5,7 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 import { scrollTableToTop } from '@/utils/scrollUtils'
 
-const PAGE_SIZE_OPTIONS = [5, 10, 20, 50, 100]
+const PAGE_SIZE_OPTIONS = [5, 10, 20, 50, 100, 500, 1000, 2000]
 
 const PaginationBar = ({
   info,

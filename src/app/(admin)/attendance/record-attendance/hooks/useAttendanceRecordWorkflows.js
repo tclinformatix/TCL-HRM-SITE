@@ -345,7 +345,9 @@ export function useAttendanceRecordWorkflows({
     const reportType = reportData.report_type;
     let activeDate = selectedDate;
     if (reportType === 'daily') activeDate = reportData.report_date?.date || selectedDate;
-    else if (reportType === 'weekly') activeDate = reportData.report_period?.week_start || selectedDate;
+    // The weekly API takes the LAST day of the 7-day window (date-6 .. date);
+    // passing week_start shifted the report back by six days on every refresh.
+    else if (reportType === 'weekly') activeDate = reportData.report_period?.week_end || selectedDate;
     else if (reportType === 'monthly') activeDate = reportData.report_period?.start_date || selectedDate;
 
     const param = reportType === 'monthly' ? activeDate.slice(0, 7) : activeDate;

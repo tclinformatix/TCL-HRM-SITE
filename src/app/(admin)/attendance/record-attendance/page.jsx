@@ -12,6 +12,7 @@ import {
   IconifyIcon,
   guideAnchor,
 } from '@/core';
+import { useModulePermissions } from '@/hooks/useModulePermissions';
 import { todayDhaka } from '@/utils/dhakaDate';
 
 import { RECORD_ATTENDANCE_CONFIG } from './config/module.config';
@@ -91,6 +92,10 @@ export default function AttendanceRecordPage() {
     return count;
   }, [selectedDate, selectedLocation, selectedDepartment, selectedStatus, crud.searchText]);
 
+  // Editing days from the Weekly/Monthly report goes through manual attendance,
+  // so it is gated by that module's permissions, not record-attendance's.
+  const { can: manualAttendanceCan } = useModulePermissions('manual-attendance', ['create', 'update']);
+
   const wrappedCrud = useMemo(
     () => ({
       ...crud,
@@ -118,6 +123,13 @@ export default function AttendanceRecordPage() {
     selectedDepartment,
     selectedStatus,
   });
+
+  // After a bulk edit in the Weekly/Monthly report: reload the report and the
+  // day list behind it so both show the recalculated hours and statuses.
+  const handleAttendanceSavedFromReport = useCallback(() => {
+    wf.handlers.handleRefreshEmployeeReport();
+    crud.refetch?.();
+  }, [wf.handlers, crud]);
 
   const { columns } = useAttendanceRecordTableConfig({
     handleNotesView: wf.handlers.handleOpenNotesFromTable,
@@ -317,6 +329,10 @@ export default function AttendanceRecordPage() {
           onExportReport={wf.handlers.handleExportEmployeeReport}
           uiPermissions={wf.uiPermissions}
           onRefresh={wf.handlers.handleRefreshEmployeeReport}
+          canEditAttendance={Boolean(manualAttendanceCan.update || manualAttendanceCan.create)}
+          manualAttendanceCan={manualAttendanceCan}
+          companyId={company}
+          onAttendanceSaved={handleAttendanceSavedFromReport}
         />
 
         <SyncModal

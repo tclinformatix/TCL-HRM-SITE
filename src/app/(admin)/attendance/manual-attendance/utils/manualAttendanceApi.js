@@ -127,6 +127,33 @@ export const manualAttendanceApi = {
   getHistory: (pk = null) =>
     http.get(pk ? `${BASE_PATH}/${pk}/history/` : `${BASE_PATH}/model-history/`),
 
+  // Several days of ONE employee, each with its own values, saved all-or-nothing.
+  // On a 400 the thrown error carries `rowErrors` ([{ date, error }]) so the
+  // editor can point at the failing days.
+  employeeBulkSave: async (data) => {
+    try {
+      return await http.patch(`${BASE_PATH}/employee-bulk-save/`, data);
+    } catch (err) {
+      let body = null;
+      try {
+        body = JSON.parse(err.message);
+      } catch {
+        // non-JSON error message, rethrow as-is
+      }
+      if (body && typeof body === 'object') {
+        const rowErrors = Array.isArray(body.errors) ? body.errors : [];
+        const wrapped = new Error(
+          body.error ||
+            body.detail ||
+            (rowErrors.length ? `${rowErrors.length} day(s) could not be saved` : 'Failed to save attendance')
+        );
+        wrapped.rowErrors = rowErrors;
+        throw wrapped;
+      }
+      throw err;
+    }
+  },
+
   getModelHistory: () => http.get(`${BASE_PATH}/model-history/`),
 };
 

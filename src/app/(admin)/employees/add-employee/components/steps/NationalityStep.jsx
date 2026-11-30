@@ -122,6 +122,19 @@ const NationalityStep = ({
           />
         </div>
       </Col>
+      <Col lg={6} {...guideAnchor('add-employee.field.employee_birth_certificate_number')}>
+        <div className="mb-2">
+          <TextFormInput
+            control={control}
+            name="employee_birth_certificate_number"
+            placeholder="Birth Certificate Number"
+            label="Birth Certificate Number"
+            maxLength={30}
+            error={errors.employee_birth_certificate_number?.message}
+            disabled={uiPermissions.isReadOnly}
+          />
+        </div>
+      </Col>
 
       {/* Identity Documents Upload */}
       <Col lg={12} className="mt-4 mb-2">
