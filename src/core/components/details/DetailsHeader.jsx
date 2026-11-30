@@ -8,6 +8,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard';
+import GuideButton from '@/guidance/components/GuideButton';
 import { guideAnchor } from '@/guidance/anchor';
 import { partitionActions } from './resolveAction';
 
@@ -63,6 +64,7 @@ export default function DetailsHeader({
   showSignatory = true,
   onSignatorySuccess,
   api,
+  guideKey,
   guideId,
   children,
 }) {
@@ -189,6 +191,7 @@ export default function DetailsHeader({
           <div>
             <div className="d-flex align-items-center gap-2 flex-wrap">
               <h4 className="mb-0 fw-bold">{title}</h4>
+              {guideKey && <GuideButton guideKey={guideKey} />}
               {(status || status_display) && (
                 <StatusBadge
                   value={status || record?.status || status_display}

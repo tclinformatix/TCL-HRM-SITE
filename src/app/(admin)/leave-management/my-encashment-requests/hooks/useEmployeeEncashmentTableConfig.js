@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { TableLink, StatusBadge, formatDateText, formatCurrency } from '@/core';
+import { AppBadge, TableLink, StatusBadge, formatDateText, formatCurrency } from '@/core';
 
 /**
  * Pure column definition factory for My Encashment Requests listing.
@@ -26,9 +26,9 @@ export function buildEmployeeEncashmentColumns({ basePath } = {}) {
       render: (val) => {
         const days = Number(val || 0);
         return (
-          <span className="badge bg-light text-dark border fs-12 font-monospace">
+          <AppBadge variant="secondary" soft className="fs-12 font-monospace">
             {days} {days === 1 ? 'Day' : 'Days'}
-          </span>
+          </AppBadge>
         );
       },
     },
@@ -52,13 +52,13 @@ export function buildEmployeeEncashmentColumns({ basePath } = {}) {
       className: 'text-center',
       render: (val) =>
         val ? (
-          <span className="badge bg-warning-subtle text-warning border border-warning-subtle fs-11">
+          <AppBadge variant="warning" soft className="fs-11">
             HR Initiated
-          </span>
+          </AppBadge>
         ) : (
-          <span className="badge bg-info-subtle text-info border border-info-subtle fs-11">
+          <AppBadge variant="info" soft className="fs-11">
             Self Request
-          </span>
+          </AppBadge>
         ),
     },
     {
@@ -79,7 +79,9 @@ export function buildEmployeeEncashmentColumns({ basePath } = {}) {
       align: 'center',
       headerClassName: 'text-center',
       className: 'text-center',
-      render: (val, row) => <StatusBadge value={row?.status_display || val} />,
+      render: (val, row) => (
+        <StatusBadge value={val || row?.status_display} status_display={row?.status_display} />
+      ),
     },
   ];
 }

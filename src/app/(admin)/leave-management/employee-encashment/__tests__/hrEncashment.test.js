@@ -56,7 +56,34 @@ describe('Employee Encashment Management (HR View) Module Contracts', () => {
     ],
   });
 
-  // 4. Custom Unit Tests: Edit Schema
+  // 4. Custom Unit Tests: Create & Edit Schema Regressions
+  it('rejects blank company string with friendly error, fractional days, and oversized comments', () => {
+    const blankCompany = createHREncashmentSchema.safeParse({
+      company: '',
+      employee: 'EMP-001',
+      number_of_days_requested: 5,
+    });
+    expect(blankCompany.success).toBe(false);
+    expect(blankCompany.error?.issues[0]?.message).toBe('Company is required.');
+
+    const fractionalCreate = createHREncashmentSchema.safeParse({
+      employee: 'EMP-001',
+      number_of_days_requested: 2.5,
+    });
+    expect(fractionalCreate.success).toBe(false);
+
+    const fractionalEdit = editHREncashmentSchema.safeParse({
+      number_of_days_requested: 2.5,
+    });
+    expect(fractionalEdit.success).toBe(false);
+
+    const longComment = editHREncashmentSchema.safeParse({
+      number_of_days_requested: 2,
+      employee_comments: 'a'.repeat(501),
+    });
+    expect(longComment.success).toBe(false);
+  });
+
   it('allows valid payload in edit schema without employee or company', () => {
     const res = editHREncashmentSchema.safeParse({
       number_of_days_requested: 4,
@@ -72,9 +99,11 @@ describe('Employee Encashment Management (HR View) Module Contracts', () => {
   });
 
   // 5. Details Actions Single Source of Truth
-  it('verifies details actions single source of truth matches module config', () => {
+  it('verifies details actions single source of truth matches module config and passes raw status', () => {
     expect(hrEncashmentDetailConfig.actions).toBe(HR_ENCASHMENT_CONFIG.detailsActions);
     expect(HR_ENCASHMENT_DETAILS_ACTIONS).toBe(HR_ENCASHMENT_CONFIG.detailsActions);
+    expect(hrEncashmentDetailConfig.status({ status: 'DRAFT', status_display: 'Draft' })).toBe('DRAFT');
+    expect(hrEncashmentDetailConfig.status_display({ status: 'DRAFT', status_display: 'Draft' })).toBe('Draft');
   });
 
   // 6. Table Hook Actions Inheritance Protocol

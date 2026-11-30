@@ -1,12 +1,16 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Form, Card, Badge, Alert } from 'react-bootstrap';
+import { Row, Col, Form, Card, Alert } from 'react-bootstrap';
+import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import {
   CrudModal,
-  UniversalDatePicker,
+  RHFDatePicker,
+  RHFTextarea,
+  AppBadge,
   IconifyIcon,
+  showToast,
   zodResolver,
 } from '@/core';
 import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
@@ -18,14 +22,31 @@ import { editLeaveRequestSchema } from '../config/form.config';
 import LeaveDocumentPreviewModal from './LeaveDocumentPreviewModal';
 import { inclusiveDayCount } from '@/utils/dhakaDate';
 
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+
+const resolvePolicyId = (record) => {
+  const candidates = [
+    record?.leave_policy?.id,
+    record?.leave_policy_id,
+    typeof record?.leave_policy === 'number' || typeof record?.leave_policy === 'string'
+      ? record.leave_policy
+      : null,
+  ];
+  const found = candidates.find((c) => c !== undefined && c !== null && c !== '');
+  return found !== undefined ? Number(found) : null;
+};
+
 export default function EditLeaveModal({
   show,
   onHide,
   onSubmit,
   record = null,
   submitting = false,
-  formErrors = {},
+  guideId = 'employee-leave-management/detail.edit',
 }) {
+  const searchParams = useSearchParams();
+  const urlCompanyId = searchParams?.get('company_id') || searchParams?.get('company') || '';
+
   const form = useForm({
     resolver: zodResolver(editLeaveRequestSchema),
     defaultValues: {
@@ -59,17 +80,26 @@ export default function EditLeaveModal({
       setExistingDocs(Array.isArray(record?.documents) ? record.documents : []);
       setRemovedDocs([]);
       setNewDocs([]);
+      setPreviewDoc(null);
+      setPreviewSavedDoc(null);
+    } else if (!show) {
+      setPreviewDoc(null);
+      setPreviewSavedDoc(null);
     }
   }, [show, record, reset]);
 
-  const policyId =
-    policy.id ||
-    record?.leave_policy_id ||
-    (typeof record?.leave_policy === 'number' ? record.leave_policy : null);
+  const policyId = resolvePolicyId(record);
   const employeeId =
     employee.employee_id ||
     record?.employee_id ||
     (typeof record?.employee === 'string' ? record.employee : null);
+  const companyId =
+    record?.company_id ||
+    record?.company?.id ||
+    (typeof record?.company === 'string' || typeof record?.company === 'number'
+      ? record.company
+      : '') ||
+    urlCompanyId;
 
   const {
     breakdown,
@@ -83,6 +113,7 @@ export default function EditLeaveModal({
     api: leaveManagementApi,
     policyId,
     employeeId,
+    companyId,
     startDate: watchedStartDate,
     endDate: watchedEndDate,
     leaveRequestId: record?.id,
@@ -96,12 +127,27 @@ export default function EditLeaveModal({
   }, [previewLeaveDays, watchedStartDate, watchedEndDate]);
 
   const isExceedingUsable = !previewAllowsSubmit;
+  const allowDocumentUpload = policy?.allow_document_upload !== false;
+  const isMissingRequiredDocs = Boolean(
+    allowDocumentUpload &&
+      policy?.is_document_mandatory &&
+      existingDocs.length + newDocs.length === 0
+  );
 
   const handleNewFileChange = (e) => {
     if (e.target.files && e.target.files.length > 0) {
-      const files = Array.from(e.target.files);
-      setNewDocs((prev) => [...prev, ...files]);
+      const selected = Array.from(e.target.files);
+      const validFiles = selected.filter((file) => file.size <= MAX_ATTACHMENT_BYTES);
+      const oversizedFiles = selected.filter((file) => file.size > MAX_ATTACHMENT_BYTES);
+      if (oversizedFiles.length > 0) {
+        const names = oversizedFiles.map((f) => f.name).join(', ');
+        showToast(`File(s) exceed the 5MB limit and were skipped: ${names}`, 'danger');
+      }
+      if (validFiles.length > 0) {
+        setNewDocs((prev) => [...prev, ...validFiles]);
+      }
     }
+    e.target.value = '';
   };
 
   const handleRemoveNewFile = (index) => {
@@ -134,50 +180,42 @@ export default function EditLeaveModal({
     setExistingDocs((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleFormSubmit = () => {
-    if (
-      !watchedStartDate ||
-      !watchedEndDate ||
-      !watchedReason.trim() ||
-      isExceedingUsable ||
-      hasZeroUsable
-    ) {
-      return;
-    }
+  const handleFormSubmit = (values) => {
+    if (isExceedingUsable || hasZeroUsable || isMissingRequiredDocs) return;
 
     const empId =
       employee.employee_id ||
       record?.employee_id ||
       (typeof record?.employee === 'string' ? record.employee : '');
-    const polId =
-      policy.id ||
-      record?.leave_policy_id ||
-      (typeof record?.leave_policy === 'number' ? record.leave_policy : 1);
+    if (!policyId || Number.isNaN(policyId)) {
+      showToast('Leave policy reference is missing on this record.', 'danger');
+      return;
+    }
+
+    const trimmedReason = String(values.leave_reason || '').trim();
     const cleanRemovedDocs = removedDocs.map((docId) => Number(docId) || docId);
 
     if (newDocs.length === 0) {
       const jsonPayload = {
         id: record?.id,
         employee: empId,
-        leave_policy: Number(polId),
-        leave_start_date: watchedStartDate,
-        leave_end_date: watchedEndDate,
-        leave_reason: watchedReason,
+        leave_policy: policyId,
+        leave_start_date: values.leave_start_date,
+        leave_end_date: values.leave_end_date,
+        leave_reason: trimmedReason,
         removed_docs: cleanRemovedDocs,
       };
-      if (typeof onSubmit === 'function') {
-        onSubmit(jsonPayload);
-      }
+      onSubmit?.(jsonPayload, form);
       return;
     }
 
     const payload = new FormData();
     payload.append('id', String(record?.id));
     payload.append('employee', empId);
-    payload.append('leave_policy', String(polId));
-    payload.append('leave_start_date', watchedStartDate);
-    payload.append('leave_end_date', watchedEndDate);
-    payload.append('leave_reason', watchedReason);
+    payload.append('leave_policy', String(policyId));
+    payload.append('leave_start_date', values.leave_start_date);
+    payload.append('leave_end_date', values.leave_end_date);
+    payload.append('leave_reason', trimmedReason);
 
     cleanRemovedDocs.forEach((docId) => {
       payload.append('removed_docs', docId);
@@ -187,18 +225,18 @@ export default function EditLeaveModal({
       payload.append('documents', file);
     });
 
-    if (typeof onSubmit === 'function') {
-      onSubmit(payload);
-    }
+    onSubmit?.(payload, form);
   };
 
   const isSubmitDisabled =
     submitting ||
+    !policyId ||
     !watchedStartDate ||
     !watchedEndDate ||
-    !watchedReason.trim() ||
+    !String(watchedReason || '').trim() ||
     isExceedingUsable ||
     hasZeroUsable ||
+    isMissingRequiredDocs ||
     (watchedStartDate && watchedEndDate && watchedEndDate < watchedStartDate);
 
   return (
@@ -214,6 +252,7 @@ export default function EditLeaveModal({
         submitDisabled={isSubmitDisabled}
         submitLabel="Save Changes"
         submitIcon="solar:disk-broken"
+        guideId={guideId}
       >
         <Row className="g-3">
           {/* Policy & Employee Summary */}
@@ -229,13 +268,9 @@ export default function EditLeaveModal({
                   </div>
                   <div>
                     <span className="text-muted fs-11 text-uppercase fw-semibold d-block">Leave Type</span>
-                    <Badge
-                      bg="primary-subtle"
-                      text="primary"
-                      className="border border-primary-subtle px-2 py-1 fs-12"
-                    >
+                    <AppBadge variant="primary" soft className="fs-12">
                       {policy.leave_type || '—'}
-                    </Badge>
+                    </AppBadge>
                   </div>
                 </div>
 
@@ -275,47 +310,28 @@ export default function EditLeaveModal({
 
           {/* Start Date */}
           <Col md={6}>
-            <UniversalDatePicker
+            <RHFDatePicker
+              name="leave_start_date"
               label="Start Date"
               required
-              value={watchedStartDate}
               disabled={loadingBreakdown || hasZeroUsable}
-              onChange={(e) => {
-                const newStart = e.target.value;
-                setValue('leave_start_date', newStart, { shouldValidate: true });
-                if (watchedEndDate && watchedEndDate < newStart) {
+              onChange={(newStart) => {
+                if (newStart && watchedEndDate && watchedEndDate < newStart) {
                   setValue('leave_end_date', newStart, { shouldValidate: true });
                 }
               }}
-              isInvalid={!!formErrors.leave_start_date}
             />
-            {formErrors.leave_start_date && (
-              <div className="text-danger mt-1 small fw-semibold">
-                {Array.isArray(formErrors.leave_start_date)
-                  ? formErrors.leave_start_date.join(', ')
-                  : formErrors.leave_start_date}
-              </div>
-            )}
           </Col>
 
           {/* End Date */}
           <Col md={6}>
-            <UniversalDatePicker
+            <RHFDatePicker
+              name="leave_end_date"
               label="End Date"
               required
-              value={watchedEndDate}
               min={watchedStartDate || undefined}
               disabled={!watchedStartDate || loadingBreakdown || hasZeroUsable}
-              onChange={(e) => setValue('leave_end_date', e.target.value, { shouldValidate: true })}
-              isInvalid={!!formErrors.leave_end_date}
             />
-            {formErrors.leave_end_date && (
-              <div className="text-danger mt-1 small fw-semibold">
-                {Array.isArray(formErrors.leave_end_date)
-                  ? formErrors.leave_end_date.join(', ')
-                  : formErrors.leave_end_date}
-              </div>
-            )}
           </Col>
 
           {/* Calculated Duration Indicator */}
@@ -345,28 +361,14 @@ export default function EditLeaveModal({
 
           {/* Reason Textarea */}
           <Col md={12}>
-            <Form.Group>
-              <Form.Label className="fw-semibold">
-                Reason for Leave <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={3}
-                placeholder="Provide clear justification for this leave request..."
-                value={watchedReason}
-                disabled={loadingBreakdown || hasZeroUsable}
-                onChange={(e) => setValue('leave_reason', e.target.value, { shouldValidate: true })}
-                isInvalid={!!formErrors.leave_reason}
-                required
-              />
-              {formErrors.leave_reason && (
-                <Form.Control.Feedback type="invalid">
-                  {Array.isArray(formErrors.leave_reason)
-                    ? formErrors.leave_reason.join(', ')
-                    : formErrors.leave_reason}
-                </Form.Control.Feedback>
-              )}
-            </Form.Group>
+            <RHFTextarea
+              name="leave_reason"
+              label="Reason for Leave"
+              rows={3}
+              required
+              placeholder="Provide clear justification for this leave request..."
+              disabled={loadingBreakdown || hasZeroUsable}
+            />
           </Col>
 
           {/* Existing Documents */}
@@ -409,31 +411,42 @@ export default function EditLeaveModal({
             </Col>
           )}
 
-          {/* New Document Attachments */}
-          <Col md={12}>
-            <Form.Group>
-              <Form.Label className="fw-semibold d-flex align-items-center justify-content-between">
-                <span>Attach Additional Documents</span>
-                <small className="text-muted">PDF, PNG, JPG, DOC (Max 5MB)</small>
-              </Form.Label>
-              <Form.Control
-                type="file"
-                multiple
-                disabled={loadingBreakdown || hasZeroUsable}
-                onChange={handleNewFileChange}
-                accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
-              />
-
-              {newDocs.length > 0 && (
-                <FileAttachmentList
-                  files={newDocs}
-                  onRemove={handleRemoveNewFile}
-                  onPreview={setPreviewDoc}
-                  className="mt-2"
+          {/* New Document Attachments (gated by policy allow_document_upload) */}
+          {allowDocumentUpload && (
+            <Col md={12}>
+              <Form.Group>
+                <Form.Label className="fw-semibold d-flex align-items-center justify-content-between">
+                  <span>
+                    Attach Additional Documents
+                    {policy?.is_document_mandatory && <span className="text-danger ms-1">*</span>}
+                  </span>
+                  <small className="text-muted">PDF, PNG, JPG, DOC (Max 5MB)</small>
+                </Form.Label>
+                <Form.Control
+                  type="file"
+                  multiple
+                  disabled={loadingBreakdown || hasZeroUsable}
+                  onChange={handleNewFileChange}
+                  accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
                 />
-              )}
-            </Form.Group>
-          </Col>
+
+                {isMissingRequiredDocs && (
+                  <div className="text-danger mt-1 small fw-semibold">
+                    Supporting document is required for this leave policy.
+                  </div>
+                )}
+
+                {newDocs.length > 0 && (
+                  <FileAttachmentList
+                    files={newDocs}
+                    onRemove={handleRemoveNewFile}
+                    onPreview={setPreviewDoc}
+                    className="mt-2"
+                  />
+                )}
+              </Form.Group>
+            </Col>
+          )}
         </Row>
       </CrudModal>
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { Row, Col, Card, CardBody, Button } from 'react-bootstrap';
+import { Row, Col, Card, CardBody } from 'react-bootstrap';
 import { useForm, useWatch, useFieldArray } from 'react-hook-form';
 import {
   CrudModal,
@@ -10,9 +10,9 @@ import {
   RHFMultiSelectDropdown,
   AppButton,
   AppBadge,
+  IconifyIcon,
   zodResolver,
 } from '@/core';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { signatoryLayerApi } from '../utils/signatoryLayerApi';
 import { bulkCreateSignatoryLayersSchema } from '../config/form.config';
 import { guideAnchor } from '@/guidance/anchor';
@@ -79,19 +79,20 @@ export default function BulkCreateSignatoryLayersModal({
       signatory_location: parseInt(values.signatory_location, 10),
       layers: (values.layers || []).map((layer) => ({
         signatories: (layer.signatories || [])
-          .map((id) => {
-            const str = String(id).trim();
-            return /^\d+$/.test(str) ? parseInt(str, 10) : str;
-          })
+          .map((id) => String(id).trim())
           .filter(Boolean),
       })),
     };
 
-    if (values.signatory_department) {
+    if (
+      values.signatory_department !== '' &&
+      values.signatory_department !== null &&
+      values.signatory_department !== undefined
+    ) {
       payload.signatory_department = parseInt(values.signatory_department, 10);
     }
 
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -145,7 +146,7 @@ export default function BulkCreateSignatoryLayersModal({
             dependencies={{ locationId: watchedLocation }}
             utilsApi={signatoryLayerApi.getUtils}
             disabled={!watchedCompany}
-            clearable
+            isClearable
           />
         </Col>
 
@@ -157,6 +158,11 @@ export default function BulkCreateSignatoryLayersModal({
             label="Target Leave Policies"
             placeholder="Select all leave policies that will receive these signatory layers..."
             companyId={watchedCompany}
+            reloadKey={watchedCompany}
+            formatOption={(item) => ({
+              label: item?.leave_type || item?.name || `Policy #${item?.id}`,
+              badge: item?.short_code || undefined,
+            })}
             utilsApi={signatoryLayerApi.getUtils}
             required
             disabled={!watchedCompany}
@@ -178,7 +184,7 @@ export default function BulkCreateSignatoryLayersModal({
               size="sm"
               onClick={() => append({ signatories: [] })}
               icon="solar:add-circle-broken"
-              disabled={!watchedCompany}
+              disabled={!watchedCompany || submitting}
             >
               Add Layer
             </AppButton>
@@ -199,14 +205,16 @@ export default function BulkCreateSignatoryLayersModal({
                     </div>
 
                     {fields.length > 1 && (
-                      <Button
+                      <AppButton
                         variant="link"
-                        className="text-danger p-0 fs-12 text-decoration-none d-flex align-items-center gap-1"
+                        size="sm"
+                        className="text-danger p-0 fs-12 text-decoration-none d-inline-flex align-items-center gap-1"
+                        icon="solar:trash-bin-trash-broken"
+                        disabled={submitting}
                         onClick={() => remove(idx)}
                       >
-                        <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-14" />
-                        <span>Remove Layer</span>
-                      </Button>
+                        Remove Layer
+                      </AppButton>
                     )}
                   </div>
 
@@ -216,6 +224,7 @@ export default function BulkCreateSignatoryLayersModal({
                     label={`Signatories for Layer ${idx + 1}`}
                     placeholder={`Select signatories for Layer ${idx + 1}...`}
                     companyId={watchedCompany}
+                    reloadKey={watchedCompany}
                     utilsApi={signatoryLayerApi.getUtils}
                     required
                     disabled={!watchedCompany}

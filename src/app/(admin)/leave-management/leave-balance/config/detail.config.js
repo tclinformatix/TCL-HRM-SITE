@@ -15,9 +15,12 @@ export const leaveBalanceDetailConfig = {
   guideId: 'leave-balance/detail',
   title: (record) => {
     const emp = record?.employee;
-    const empName = emp?.employee_full_name || emp?.name || `Employee (${emp?.employee_id || ''})`;
+    const empName =
+      emp?.employee_full_name ||
+      emp?.name ||
+      (emp?.employee_id ? `Employee (${emp.employee_id})` : 'Leave Balance');
     const policyName = record?.leave_policy?.leave_type || 'Leave Policy';
-    return `${empName} — ${policyName} (${record?.year || ''})`;
+    return record?.year ? `${empName} — ${policyName} (${record.year})` : `${empName} — ${policyName}`;
   },
   subtitle: (record) => record?.employee?.employee_department || '',
   actions: LEAVE_BALANCE_DETAILS_ACTIONS,
@@ -87,7 +90,7 @@ export const leaveBalanceDetailConfig = {
         {
           label: 'Policy Status',
           key: 'leave_policy.is_active',
-          render: (val) => <StatusBadge value={val ?? true} />,
+          render: (val) => (val === null || val === undefined ? '—' : <StatusBadge value={val} />),
           col: 3,
         },
         {

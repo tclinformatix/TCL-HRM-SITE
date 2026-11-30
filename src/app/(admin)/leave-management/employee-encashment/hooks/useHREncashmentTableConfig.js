@@ -1,17 +1,23 @@
 import { useMemo } from 'react';
-import { TableLink, EmployeeCell, StatusBadge, formatDateText, formatCurrency } from '@/core';
+import { AppBadge, EmployeeCell, StatusBadge, formatDateText, formatCurrency } from '@/core';
 
 /**
  * Pure column definition factory for Employee Encashment Management (HR View).
  */
-export function buildHREncashmentColumns({ basePath } = {}) {
+export function buildHREncashmentColumns({ basePath, companyId } = {}) {
   return [
     {
       key: 'employee',
       label: 'Employee',
       headerClassName: 'text-start',
       className: 'text-start',
-      render: (_, row) => <EmployeeCell row={row} basePath={basePath} id={row?.id} />,
+      render: (_, row) => {
+        const href =
+          basePath && row?.id
+            ? `${basePath}/${row.id}${companyId ? `?company_id=${companyId}` : ''}`
+            : undefined;
+        return <EmployeeCell row={row} href={href} basePath={basePath} id={row?.id} />;
+      },
     },
     {
       key: 'number_of_days_requested',
@@ -22,9 +28,9 @@ export function buildHREncashmentColumns({ basePath } = {}) {
       render: (val) => {
         const days = Number(val || 0);
         return (
-          <span className="badge bg-light text-dark border fs-12 font-monospace">
+          <AppBadge variant="secondary" soft className="fs-12 font-monospace">
             {days} {days === 1 ? 'Day' : 'Days'}
-          </span>
+          </AppBadge>
         );
       },
     },
@@ -48,13 +54,13 @@ export function buildHREncashmentColumns({ basePath } = {}) {
       className: 'text-center',
       render: (val) =>
         val ? (
-          <span className="badge bg-warning-subtle text-warning border border-warning-subtle fs-11">
+          <AppBadge variant="warning" soft className="fs-11">
             HR Initiated
-          </span>
+          </AppBadge>
         ) : (
-          <span className="badge bg-info-subtle text-info border border-info-subtle fs-11">
+          <AppBadge variant="info" soft className="fs-11">
             Self Request
-          </span>
+          </AppBadge>
         ),
     },
     {
@@ -75,10 +81,12 @@ export function buildHREncashmentColumns({ basePath } = {}) {
       align: 'center',
       headerClassName: 'text-center',
       className: 'text-center',
-      render: (val, row) => {
-        const statusText = row?.status_display || val || 'Draft';
-        return <StatusBadge value={statusText} />;
-      },
+      render: (val, row) => (
+        <StatusBadge
+          value={val || row?.status_display || 'DRAFT'}
+          status_display={row?.status_display}
+        />
+      ),
     },
   ];
 }
@@ -87,8 +95,11 @@ export function buildHREncashmentColumns({ basePath } = {}) {
  * Table configuration hook for Employee Encashment Management listing.
  * Adheres strictly to the Action Inheritance Protocol: returns { columns } only.
  */
-export function useHREncashmentTableConfig({ basePath } = {}) {
-  const columns = useMemo(() => buildHREncashmentColumns({ basePath }), [basePath]);
+export function useHREncashmentTableConfig({ basePath, companyId } = {}) {
+  const columns = useMemo(
+    () => buildHREncashmentColumns({ basePath, companyId }),
+    [basePath, companyId]
+  );
   return { columns };
 }
 

@@ -6,6 +6,7 @@ import { z } from 'zod';
 export const encashmentRequestSchema = z.object({
   number_of_days_requested: z.coerce
     .number({ invalid_type_error: 'Days must be a valid number.' })
+    .int('Requested days must be a whole number.')
     .min(1, 'Requested days must be at least 1.'),
   employee_comments: z
     .string()

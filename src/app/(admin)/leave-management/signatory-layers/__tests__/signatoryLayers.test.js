@@ -245,6 +245,12 @@ describe('Leave Signatory Layers Module Contracts', () => {
     );
   });
 
+  it('calls delete endpoint with DELETE and record ID', async () => {
+    const deleteSpy = vi.spyOn(http, 'delete').mockResolvedValueOnce({ success: true });
+    await signatoryLayerApi.delete(42);
+    expect(deleteSpy).toHaveBeenCalledWith(expect.stringContaining('/42/delete/'));
+  });
+
   it('calls history and model-history endpoints correctly', async () => {
     const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ history: [] });
     await signatoryLayerApi.getHistory(42);
@@ -252,5 +258,29 @@ describe('Leave Signatory Layers Module Contracts', () => {
 
     await signatoryLayerApi.getHistory(null);
     expect(getSpy).toHaveBeenCalledWith(expect.stringContaining('/model-history/'));
+
+    await signatoryLayerApi.getModelHistory();
+    expect(getSpy).toHaveBeenCalledWith(expect.stringContaining('/model-history/'));
+  });
+
+  it('preserves blank optional signatory_department without coercing to 0 and declares guideId', () => {
+    expect(SIGNATORY_LAYERS_CONFIG.guideId).toBe('leave-signatory-layers');
+
+    const createRes = signatoryLayerSchema.safeParse({
+      company: 1,
+      company_leave_policy: 2,
+      signatory_location: 3,
+      signatory_department: '',
+      signatories: ['00123'],
+    });
+    expect(createRes.success).toBe(true);
+    expect(createRes.data.signatory_department).toBe('');
+
+    const editRes = editSignatoryLayerSchema.safeParse({
+      signatory_department: '',
+      signatories: ['00123'],
+    });
+    expect(editRes.success).toBe(true);
+    expect(editRes.data.signatory_department).toBe('');
   });
 });

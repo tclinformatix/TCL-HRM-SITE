@@ -139,7 +139,7 @@ export const leavePolicyDetailConfig = {
     {
       title: 'Terms and Conditions',
       icon: 'solar:notes-broken',
-      condition: (record) => Boolean(record?.terms_and_conditions),
+      hidden: (record) => !Boolean(record?.terms_and_conditions),
       fields: [
         {
           label: 'Terms and Conditions',
@@ -156,7 +156,7 @@ export const leavePolicyDetailConfig = {
     {
       title: 'Earned Leave & Encashment Settings',
       icon: 'solar:star-broken',
-      condition: (record) => Boolean(record?.include_earned_leave),
+      hidden: (record) => !Boolean(record?.include_earned_leave),
       fields: [
         {
           label: 'Earned Leave Enabled',
@@ -174,37 +174,37 @@ export const leavePolicyDetailConfig = {
           label: 'Employee Eligibility',
           key: 'employee_eligibilty',
           col: 3,
-          render: (val) => (val ? `${val} months` : '—'),
+          render: (val) => (val !== null && val !== undefined && val !== '' ? `${val} months` : '—'),
         },
         {
           label: 'Max Earned Leave Balance',
           key: 'max_earned_leave_balance',
           col: 3,
-          render: (val) => (val ? `${val} days` : 'No Limit'),
+          render: (val) => (val !== null && val !== undefined && val !== '' ? `${val} days` : 'No Limit'),
         },
         {
           label: 'Max Encashment Requests / Year',
           key: 'encashment_requests_per_year',
           col: 3,
-          render: (val) => (val !== null && val !== undefined ? `${val} requests` : '—'),
+          render: (val) => (val !== null && val !== undefined && val !== '' ? `${val} requests` : '—'),
         },
         {
           label: 'Encashment Policy',
           key: 'encashment_policy',
           col: 3,
-          render: (val) => (val ? `${val}%` : '—'),
+          render: (val) => (val !== null && val !== undefined && val !== '' ? `${val}%` : '—'),
         },
         {
           label: 'Accrual Ratio',
-          key: 'number_of_days',
+          value: (record) => record,
           col: 12,
-          render: (_val, record) => (
+          render: (record) => (
             <div className="p-2.5 rounded bg-info bg-opacity-10 border border-info border-opacity-25 d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-18 flex-shrink-0" />
               <span className="fs-13 text-dark">
                 <strong>Accrual Ratio: </strong>
-                Earns <strong>{record?.leave_earned_for_number_of_days || 1} day</strong> of leave for every{' '}
-                <strong>{record?.number_of_days || 0} working days</strong>.
+                Earns <strong>{record?.leave_earned_for_number_of_days ?? 1} day</strong> of leave for every{' '}
+                <strong>{record?.number_of_days ?? 0} working days</strong>.
               </span>
             </div>
           ),

@@ -11,6 +11,7 @@ export const myLeaveRequestSchema = z
     leave_end_date: z.string().min(1, 'End date is required.'),
     leave_reason: z
       .string()
+      .trim()
       .min(5, 'Please provide a reason (minimum 5 characters).')
       .max(500, 'Reason cannot exceed 500 characters.'),
   })
@@ -35,6 +36,7 @@ export const editLeaveRequestSchema = z
     leave_end_date: z.string().min(1, 'End date is required.'),
     leave_reason: z
       .string()
+      .trim()
       .min(5, 'Please provide a reason (minimum 5 characters).')
       .max(500, 'Reason cannot exceed 500 characters.'),
   })

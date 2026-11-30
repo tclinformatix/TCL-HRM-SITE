@@ -1,5 +1,7 @@
 import { http, normalizeParams } from '@/utils/httpClient';
-import { saveBlob } from '@/utils/downloadBlob';
+import { authenticatedFetch } from '@/utils/secureTokenManager';
+import BaseURL from '@/components/utils/BaseURL';
+import { getDownloadFilename, downloadBlobResponse } from '@/utils/downloadBlob';
 import { MY_LEAVE_REQUESTS_CONFIG } from '../config/module.config';
 
 const BASE = MY_LEAVE_REQUESTS_CONFIG.apiBasePath;
@@ -57,16 +59,17 @@ export const myLeaveRequestApi = {
     options ? http.patch(`${BASE}/${id}/cancel/`, {}, options) : http.patch(`${BASE}/${id}/cancel/`),
 
   /**
-   * Delete leave request (contract parity)
-   */
-  delete: (id, options) =>
-    options ? http.delete(`${BASE}/${id}/`, options) : http.delete(`${BASE}/${id}/`),
-
-  /**
    * Fetch leave policy breakdown for an employee/company
    */
-  getLeavePolicyBreakdown: (params = {}) =>
-    http.get(`${BASE}/leave-policy-breakdown/`, { params: normalizeParams(params) }),
+  getLeavePolicyBreakdown: (params = {}) => {
+    const resolved = normalizeParams(params);
+    const policyId = resolved.leave_policy_id || resolved.leave_policy;
+    if (policyId) {
+      resolved.leave_policy_id = policyId;
+      resolved.leave_policy = policyId;
+    }
+    return http.get(`${BASE}/leave-policy-breakdown/`, { params: resolved });
+  },
 
   /**
    * Preview cross-year leave balance deductions for date range
@@ -81,12 +84,28 @@ export const myLeaveRequestApi = {
     http.get(`${BASE}/leave-balance/`, { params: normalizeParams(params) }),
 
   /**
-   * Export individual leave request as PDF
+   * Fetch supporting document blob through authenticated preview endpoint
+   */
+  getDocumentBlob: async (id, documentId, fallbackName = 'document') => {
+    const fullUrl = `${BaseURL}${BASE}/${id}/documents/${documentId}/preview/`;
+    const response = await authenticatedFetch(fullUrl);
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.error || error.detail || 'Failed to load document.');
+    }
+    return {
+      blob: await response.blob(),
+      filename: getDownloadFilename(response, fallbackName),
+    };
+  },
+
+  /**
+   * Export individual leave request as PDF (supports Content-Disposition & HTTP 202 queued responses)
    */
   exportPdf: async (id) => {
-    const blob = await http.blob(`${BASE}/${id}/export/`);
-    saveBlob(blob, `leave_request_${id}.pdf`);
-    return blob;
+    const fullUrl = `${BaseURL}${BASE}/${id}/export/`;
+    const response = await authenticatedFetch(fullUrl);
+    return downloadBlobResponse(response, `leave_request_${id}.pdf`);
   },
 
   /**
@@ -95,12 +114,17 @@ export const myLeaveRequestApi = {
   export: (id) => myLeaveRequestApi.exportPdf(id),
 
   /**
-   * Record History & Model History audit logs
+   * Record History audit logs
    */
   getHistory: (id = null) => {
     const url = id ? `${BASE}/${id}/history/` : `${BASE}/model-history/`;
     return http.get(url);
   },
+
+  /**
+   * Model-level Feature Audit History logs (wired by useCrudList / CrudListPage)
+   */
+  getModelHistory: () => http.get(`${BASE}/model-history/`),
 };
 
 export default myLeaveRequestApi;

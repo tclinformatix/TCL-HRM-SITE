@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
+import { http } from '@/utils/httpClient';
 
 import { MY_ENCASHMENT_REQUESTS_CONFIG } from '../config/module.config';
 import { employeeEncashmentApi } from '../utils/employeeEncashmentApi';
@@ -23,10 +24,16 @@ describe('My Encashment Requests Module Contracts', () => {
   // 1. Validate Module Config
   testModuleConfig(MY_ENCASHMENT_REQUESTS_CONFIG);
 
+  it('disables requireCompany for self-service listing and omits unsupported audit actions', () => {
+    expect(MY_ENCASHMENT_REQUESTS_CONFIG.requireCompany).toBe(false);
+    expect(MY_ENCASHMENT_REQUESTS_CONFIG.headerActions).not.toContain('modelHistory');
+    expect(MY_ENCASHMENT_REQUESTS_CONFIG.detailsActions).not.toContain('history');
+  });
+
   // 2. Validate API Contract
   testCrudApi(employeeEncashmentApi, {
     basePath: MY_ENCASHMENT_REQUESTS_CONFIG.apiBasePath,
-    methods: ['get', 'getById', 'create', 'update', 'cancel', 'submit'],
+    methods: ['get', 'getById', 'create', 'update'],
   });
 
   // 3. Validate Zod Schema
@@ -46,15 +53,22 @@ describe('My Encashment Requests Module Contracts', () => {
         payload: { number_of_days_requested: -2 },
         expectedPath: 'number_of_days_requested',
       },
+      {
+        description: 'fractional days',
+        payload: { number_of_days_requested: 2.5 },
+        expectedPath: 'number_of_days_requested',
+      },
     ],
   });
 
   // 4. Custom Unit Tests
-  it('allows valid payload in edit schema without comments', () => {
-    const res = editEncashmentRequestSchema.safeParse({
-      number_of_days_requested: 3,
-    });
-    expect(res.success).toBe(true);
+  it('allows valid payload in edit schema without comments and rejects fractional days', () => {
+    expect(
+      editEncashmentRequestSchema.safeParse({ number_of_days_requested: 3 }).success
+    ).toBe(true);
+    expect(
+      editEncashmentRequestSchema.safeParse({ number_of_days_requested: 1.5 }).success
+    ).toBe(false);
   });
 
   it('verifies details actions single source of truth matches module config', () => {
@@ -82,9 +96,28 @@ describe('My Encashment Requests Module Contracts', () => {
     expect(columnKeys).toContain('status');
   });
 
-  it('calls history endpoint correctly', async () => {
-    const getSpy = vi.spyOn(employeeEncashmentApi, 'getHistory').mockResolvedValueOnce({ history: [] });
-    await employeeEncashmentApi.getHistory(42);
-    expect(getSpy).toHaveBeenCalledWith(42);
+  it('calls cancel, submit, getEncashable, and positional get() via http', async () => {
+    const base = MY_ENCASHMENT_REQUESTS_CONFIG.apiBasePath;
+
+    const patchSpy = vi.spyOn(http, 'patch').mockResolvedValueOnce({ status: 'CANCELLED' });
+    await employeeEncashmentApi.cancel(42);
+    expect(patchSpy).toHaveBeenCalledWith(`${base}/42/cancel/`, {});
+
+    const postSpy = vi.spyOn(http, 'post').mockResolvedValueOnce({ status: 'SUBMITTED' });
+    await employeeEncashmentApi.submit(42);
+    expect(postSpy).toHaveBeenCalledWith(`${base}/42/submit/`, {});
+
+    const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ encashable: {} });
+    await employeeEncashmentApi.getEncashable();
+    expect(getSpy).toHaveBeenCalledWith(
+      `${base}/utils/`,
+      { params: { encashable: 'true' } }
+    );
+
+    await employeeEncashmentApi.get(3, 15, 'test');
+    expect(getSpy).toHaveBeenCalledWith(
+      `${base}/fetch/`,
+      { params: expect.objectContaining({ page: 3, page_size: 15, search: 'test' }) }
+    );
   });
 });

@@ -71,16 +71,13 @@ export default function CreateSignatoryLayerModal({
       company_leave_policy: parseInt(values.company_leave_policy, 10),
       signatory_location: parseInt(values.signatory_location, 10),
       signatories: (values.signatories || [])
-        .map((id) => {
-          const str = String(id).trim();
-          return /^\d+$/.test(str) ? parseInt(str, 10) : str;
-        })
+        .map((id) => String(id).trim())
         .filter(Boolean),
     };
-    if (values.signatory_department) {
+    if (values.signatory_department !== '' && values.signatory_department !== null && values.signatory_department !== undefined) {
       payload.signatory_department = parseInt(values.signatory_department, 10);
     }
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -139,7 +136,7 @@ export default function CreateSignatoryLayerModal({
             dependencies={{ locationId: watchedLocation }}
             utilsApi={signatoryLayerApi.getUtils}
             disabled={!watchedCompany}
-            clearable
+            isClearable
           />
         </Col>
 
@@ -150,6 +147,7 @@ export default function CreateSignatoryLayerModal({
             label="Signatories"
             placeholder="Search and select one or more signatory employees..."
             companyId={watchedCompany}
+            reloadKey={watchedCompany}
             utilsApi={signatoryLayerApi.getUtils}
             required
             disabled={!watchedCompany}

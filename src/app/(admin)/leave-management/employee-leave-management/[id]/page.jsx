@@ -1,12 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Row, Col, Badge } from 'react-bootstrap';
+import { useParams, useSearchParams } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   CrudDetailsPage,
   useModal,
   AppButton,
   IconifyIcon,
+  showToast,
 } from '@/core';
 import { guideAnchor } from '@/guidance/anchor';
 
@@ -60,16 +63,41 @@ const getDocInfo = (doc, idx) => {
 };
 
 export default function LeaveManagementDetailsPage() {
+  const params = useParams();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+  const leaveId = params?.id;
+  const urlCompanyId = searchParams?.get('company_id') || searchParams?.get('company') || '';
+
   const signatoryModal = useModal();
   const [previewDoc, setPreviewDoc] = useState(null);
 
+  const customHandlers = useMemo(
+    () => ({
+      export: async () => {
+        if (!leaveId) return;
+        try {
+          const outcome = await leaveManagementApi.exportPdf(leaveId);
+          if (outcome?.queued) {
+            showToast(outcome.detail || 'PDF export queued. It will download shortly.', 'info');
+          } else {
+            showToast('Leave request PDF exported successfully.', 'success');
+          }
+        } catch (err) {
+          showToast(err?.message || 'Failed to export leave request to PDF.', 'danger');
+        }
+      },
+    }),
+    [leaveId]
+  );
+
   return (
-    <div {...guideAnchor('employee-leave-management/detail.header')}>
-      <CrudDetailsPage
-        config={EMPLOYEE_LEAVE_MANAGEMENT_CONFIG}
-        detailConfig={leaveManagementDetailConfig}
-        api={leaveManagementApi}
-        EditModal={EditLeaveModal}
+    <CrudDetailsPage
+      config={EMPLOYEE_LEAVE_MANAGEMENT_CONFIG}
+      detailConfig={leaveManagementDetailConfig}
+      api={leaveManagementApi}
+      EditModal={EditLeaveModal}
+      customHandlers={customHandlers}
       headerExtra={({ record }) =>
         record?.approvals?.length > 0 ? (
           <AppButton
@@ -93,7 +121,10 @@ export default function LeaveManagementDetailsPage() {
             approvals={Array.isArray(record?.approvals) ? record.approvals : []}
             leaveId={id}
             status={record?.status}
-            onActionSuccess={reload}
+            onActionSuccess={async () => {
+              queryClient.invalidateQueries({ queryKey: [EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.queryKey] });
+              await reload();
+            }}
           />
 
           <LeaveDocumentPreviewModal
@@ -107,7 +138,13 @@ export default function LeaveManagementDetailsPage() {
     >
       {({ record }) => {
         const documents = Array.isArray(record?.documents) ? record.documents : [];
-        const companyId = record?.company_id || record?.company;
+        const companyId =
+          record?.company_id ||
+          record?.company?.id ||
+          (typeof record?.company === 'string' || typeof record?.company === 'number'
+            ? record.company
+            : '') ||
+          urlCompanyId;
 
         return (
           <>
@@ -181,6 +218,5 @@ export default function LeaveManagementDetailsPage() {
         );
       }}
     </CrudDetailsPage>
-    </div>
   );
 }

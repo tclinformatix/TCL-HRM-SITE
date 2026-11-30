@@ -2,8 +2,7 @@
 
 import React from 'react';
 import { Table } from 'react-bootstrap';
-import { AppBadge } from '@/core';
-import AppModal from '@/components/ui/AppModal';
+import { AppBadge, AppModal } from '@/core';
 
 /**
  * SignatoryListModal

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Row, Col, Alert, Collapse } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
@@ -11,7 +11,7 @@ import {
   RHFTextarea,
   zodResolver,
   IconifyIcon,
-  AppButton,
+  applyServerErrors,
 } from '@/core';
 import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
 import LeaveBalanceBreakdown from '@/components/leave/LeaveBalanceBreakdown';
@@ -25,14 +25,17 @@ import { guideAnchor } from '@/guidance/anchor';
 /**
  * Modern Create Leave Request Modal.
  * Complies with Mode B (Dedicated Modals via <CrudModal /> + @/core inputs)
- * and the Autonomous Company Protocol.
+ * and the Autonomous Company Protocol, while staying backward-compatible with MyWorkspaceTab.
  */
 export default function CreateLeaveRequestModal({
   show,
   onHide,
   onSubmit,
   submitting = false,
+  companies = null,
   preselectedDate = '',
+  preselectedCompany = '',
+  formErrors = null,
   guideId = 'my-leave-requests.create',
 }) {
   const today = todayDhaka();
@@ -40,7 +43,7 @@ export default function CreateLeaveRequestModal({
   const form = useForm({
     resolver: zodResolver(myLeaveRequestSchema),
     defaultValues: {
-      company: '',
+      company: preselectedCompany ? String(preselectedCompany) : '',
       leave_policy: '',
       leave_start_date: preselectedDate || '',
       leave_end_date: preselectedDate || '',
@@ -48,7 +51,7 @@ export default function CreateLeaveRequestModal({
     },
   });
 
-  const { reset, watch, setValue } = form;
+  const { reset, watch, setValue, setError } = form;
   const watchedCompany = watch('company');
   const watchedPolicy = watch('leave_policy');
   const watchedStartDate = watch('leave_start_date');
@@ -60,11 +63,13 @@ export default function CreateLeaveRequestModal({
   const [policyLoadError, setPolicyLoadError] = useState('');
   const [loadingPolicies, setLoadingPolicies] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
+  const policyRequestIdRef = useRef(0);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (show) {
       reset({
-        company: '',
+        company: preselectedCompany ? String(preselectedCompany) : '',
         leave_policy: '',
         leave_start_date: preselectedDate || '',
         leave_end_date: preselectedDate || '',
@@ -72,37 +77,61 @@ export default function CreateLeaveRequestModal({
       });
       setDocuments([]);
       setShowTerms(false);
+      setPreviewDoc(null);
+    } else {
+      setPreviewDoc(null);
     }
-  }, [show, preselectedDate, reset]);
+  }, [show, preselectedDate, preselectedCompany, reset]);
 
-  // Fetch policies when company changes
+  // Support external callers (e.g. MyWorkspaceTab) passing parsed server errors via formErrors prop
+  useEffect(() => {
+    if (show && formErrors && typeof formErrors === 'object' && Object.keys(formErrors).length > 0) {
+      applyServerErrors(formErrors, setError);
+    }
+  }, [show, formErrors, setError]);
+
+  // Fetch policy metadata (terms, allow_previous_date, allow_document_upload, is_document_mandatory)
   const fetchPolicies = useCallback(async (companyId) => {
+    const requestId = ++policyRequestIdRef.current;
     if (!companyId) {
       setPolicies([]);
+      setPolicyLoadError('');
+      setLoadingPolicies(false);
       return;
     }
     setLoadingPolicies(true);
     setPolicyLoadError('');
     try {
       const res = await myLeaveRequestApi.getUtils({ leave: 'true', company_id: companyId });
+      if (policyRequestIdRef.current !== requestId) return;
       const policyResults = res?.leave?.results || res?.leave || [];
       setPolicies(Array.isArray(policyResults) ? policyResults : []);
     } catch (err) {
+      if (policyRequestIdRef.current !== requestId) return;
       setPolicies([]);
       setPolicyLoadError(err?.message || 'Could not load leave types.');
     } finally {
-      setLoadingPolicies(false);
+      if (policyRequestIdRef.current === requestId) {
+        setLoadingPolicies(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    if (watchedCompany) {
+    if (show && watchedCompany) {
       fetchPolicies(watchedCompany);
       setValue('leave_policy', '');
+      setDocuments([]);
     } else {
+      policyRequestIdRef.current += 1;
       setPolicies([]);
+      setPolicyLoadError('');
+      setLoadingPolicies(false);
     }
-  }, [watchedCompany, fetchPolicies, setValue]);
+    return () => {
+      policyRequestIdRef.current += 1;
+    };
+  }, [show, watchedCompany, fetchPolicies, setValue]);
 
   const {
     breakdown,
@@ -132,17 +161,24 @@ export default function CreateLeaveRequestModal({
   }, [previewLeaveDays, watchedStartDate, watchedEndDate]);
 
   const isExceedingUsable = !previewAllowsSubmit;
-
-  const isPastDateInvalid =
-    !selectedPolicy?.allow_previous_date &&
-    watchedStartDate &&
-    watchedStartDate < today;
+  const isPastDateInvalid = Boolean(
+    selectedPolicy &&
+      !selectedPolicy.allow_previous_date &&
+      watchedStartDate &&
+      watchedStartDate < today
+  );
+  const isMissingRequiredDocs = Boolean(
+    selectedPolicy?.allow_document_upload &&
+      selectedPolicy?.is_document_mandatory &&
+      documents.length === 0
+  );
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files.length > 0) {
       const newFiles = Array.from(e.target.files);
       setDocuments((prev) => [...prev, ...newFiles]);
     }
+    e.target.value = '';
   };
 
   const handleRemoveFile = (index) => {
@@ -150,31 +186,32 @@ export default function CreateLeaveRequestModal({
   };
 
   const handleFormSubmit = (values) => {
-    if (isExceedingUsable || hasZeroUsable || isPastDateInvalid) {
+    if (isExceedingUsable || hasZeroUsable || isPastDateInvalid || isMissingRequiredDocs) {
       return;
     }
 
+    const trimmedReason = String(values.leave_reason || '').trim();
     if (selectedPolicy?.allow_document_upload && documents.length > 0) {
       const payload = new FormData();
       payload.append('company', values.company);
       payload.append('leave_policy', values.leave_policy);
       payload.append('leave_start_date', values.leave_start_date);
       payload.append('leave_end_date', values.leave_end_date);
-      payload.append('leave_reason', values.leave_reason);
+      payload.append('leave_reason', trimmedReason);
       documents.forEach((file) => {
         payload.append('documents', file);
       });
-      onSubmit(payload);
+      onSubmit?.(payload, form);
     } else {
       const payload = {
         company: Number(values.company),
         leave_policy: Number(values.leave_policy),
         leave_start_date: values.leave_start_date,
         leave_end_date: values.leave_end_date,
-        leave_reason: values.leave_reason,
+        leave_reason: trimmedReason,
         documents: [],
       };
-      onSubmit(payload);
+      onSubmit?.(payload, form);
     }
   };
 
@@ -185,7 +222,8 @@ export default function CreateLeaveRequestModal({
     !watchedEndDate ||
     isExceedingUsable ||
     hasZeroUsable ||
-    isPastDateInvalid;
+    isPastDateInvalid ||
+    isMissingRequiredDocs;
 
   return (
     <>
@@ -206,7 +244,9 @@ export default function CreateLeaveRequestModal({
           <RHFCompanyField
             name="company"
             label="Company"
+            companies={Array.isArray(companies) && companies.length > 0 ? companies : undefined}
             utilsApi={myLeaveRequestApi.getUtils}
+            resetFieldsOnChange={['leave_policy']}
             required
           />
 
@@ -219,6 +259,10 @@ export default function CreateLeaveRequestModal({
               companyId={watchedCompany}
               utilsApi={myLeaveRequestApi.getUtils}
               disabled={!watchedCompany || loadingPolicies}
+              onValueChange={() => {
+                setDocuments([]);
+                setShowTerms(false);
+              }}
               required
             />
             {policyLoadError && (
@@ -233,6 +277,13 @@ export default function CreateLeaveRequestModal({
             <RHFDatePicker
               name="leave_start_date"
               label="Start Date"
+              min={selectedPolicy && !selectedPolicy.allow_previous_date ? today : undefined}
+              disabled={!watchedPolicy || loadingBreakdown || hasZeroUsable}
+              onChange={(newStart) => {
+                if (newStart && watchedEndDate && watchedEndDate < newStart) {
+                  setValue('leave_end_date', newStart, { shouldValidate: true });
+                }
+              }}
               required
             />
           </Col>
@@ -241,6 +292,8 @@ export default function CreateLeaveRequestModal({
             <RHFDatePicker
               name="leave_end_date"
               label="End Date"
+              min={watchedStartDate || (selectedPolicy && !selectedPolicy.allow_previous_date ? today : undefined)}
+              disabled={!watchedPolicy || !watchedStartDate || loadingBreakdown || hasZeroUsable}
               required
             />
           </Col>
@@ -255,7 +308,10 @@ export default function CreateLeaveRequestModal({
                       {selectedPolicy.leave_type}
                     </span>
                     {calculatedDays > 0 && (
-                      <span className="badge bg-primary-subtle text-primary fs-12" {...guideAnchor('my-leave-requests.create.field.duration')}>
+                      <span
+                        className="badge bg-primary-subtle text-primary fs-12"
+                        {...guideAnchor('my-leave-requests.create.field.duration')}
+                      >
                         {calculatedDays} {calculatedDays === 1 ? 'day' : 'days'}
                       </span>
                     )}
@@ -273,7 +329,7 @@ export default function CreateLeaveRequestModal({
                 </div>
 
                 <Collapse in={showTerms}>
-                  <div className="mt-2 pt-2 border-top fs-12 text-muted">
+                  <div className="mt-2 pt-2 border-top fs-12 text-muted" style={{ whiteSpace: 'pre-line' }}>
                     {selectedPolicy.terms_and_conditions}
                   </div>
                 </Collapse>
@@ -285,17 +341,16 @@ export default function CreateLeaveRequestModal({
           {watchedPolicy && (
             <Col md={12} {...guideAnchor('my-leave-requests.create.field.preview')}>
               {watchedStartDate && watchedEndDate && preview ? (
-                <LeaveRequestPreview
-                  preview={preview}
-                  loading={loadingBreakdown}
-                  policy={selectedPolicy}
-                />
+                <LeaveRequestPreview preview={preview} loading={loadingBreakdown} />
               ) : (
-                <LeaveBalanceBreakdown
-                  breakdown={breakdown}
-                  loading={loadingBreakdown}
-                  policy={selectedPolicy}
-                />
+                <LeaveBalanceBreakdown breakdown={breakdown} loading={loadingBreakdown} />
+              )}
+              {hasZeroUsable && !loadingBreakdown && (
+                <Alert variant="danger" className="py-2 px-3 mt-2 mb-0 fs-12">
+                  <IconifyIcon icon="solar:danger-triangle-broken" className="me-1 fs-15 align-middle" />
+                  You currently have <strong>0 usable leave days</strong> available for this policy
+                  {breakdown?.pending_leave_days ? ` (${breakdown.pending_leave_days} days pending approval)` : ''}.
+                </Alert>
               )}
             </Col>
           )}
@@ -317,6 +372,7 @@ export default function CreateLeaveRequestModal({
               label="Reason for Leave"
               placeholder="State the reason or purpose of your leave..."
               rows={3}
+              disabled={!watchedPolicy || loadingBreakdown || hasZeroUsable}
               required
             />
           </Col>
@@ -332,18 +388,31 @@ export default function CreateLeaveRequestModal({
                       <span className="text-danger ms-1">*</span>
                     )}
                   </label>
-                  <label className="btn btn-sm btn-soft-primary mb-0 cursor-pointer">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-soft-primary mb-0"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
                     <IconifyIcon icon="solar:upload-track-2-broken" className="me-1" />
                     Attach Files
-                    <input
-                      type="file"
-                      className="d-none"
-                      multiple
-                      onChange={handleFileChange}
-                      accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
-                    />
-                  </label>
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    className="visually-hidden"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    multiple
+                    onChange={handleFileChange}
+                    accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                  />
                 </div>
+
+                {isMissingRequiredDocs && (
+                  <div className="text-danger mb-2 small fw-semibold">
+                    Supporting document is required for this leave policy.
+                  </div>
+                )}
 
                 {documents.length > 0 ? (
                   <FileAttachmentList

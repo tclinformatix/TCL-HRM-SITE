@@ -146,16 +146,6 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'All Statuses',
     queryParamKey: 'status',
   },
-  is_active: {
-    isStatic: true,
-    label: 'Status',
-    placeholder: 'All Statuses',
-    queryParamKey: 'is_active',
-    options: [
-      { value: 'true', label: 'Active' },
-      { value: 'false', label: 'Inactive' },
-    ],
-  },
   is_applied: {
     isStatic: true,
     label: 'Status',
@@ -213,16 +203,6 @@ export const DROPDOWN_REGISTRY = {
     options: [
       { value: 'true', label: 'Mandatory' },
       { value: 'false', label: 'Optional' },
-    ],
-  },
-  is_active: {
-    isStatic: true,
-    label: 'Status',
-    placeholder: 'All Statuses',
-    queryParamKey: 'is_active',
-    options: [
-      { value: 'true', label: 'Active' },
-      { value: 'false', label: 'Inactive' },
     ],
   },
   category: {

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
 import { StatusBadge, TableLink, formatDateText } from '@/core';
 
-export function buildLeaveManagementColumns({ basePath } = {}) {
+export function buildLeaveManagementColumns({ basePath, companyId } = {}) {
   return [
     {
       key: 'employee',
@@ -14,9 +14,13 @@ export function buildLeaveManagementColumns({ basePath } = {}) {
         const designation = emp?.employee_designation;
         const department = emp?.employee_department;
         const subInfo = [designation, department].filter(Boolean).join(' • ');
+        const href =
+          basePath && row?.id
+            ? `${basePath}/${row.id}${companyId ? `?company_id=${companyId}` : ''}`
+            : undefined;
 
         return (
-          <TableLink basePath={basePath} id={row?.id} subText={subInfo}>
+          <TableLink href={href} basePath={basePath} id={row?.id} subText={subInfo}>
             <span className="fw-semibold text-dark fs-13">
               {fullName}
               {empId && (
@@ -77,14 +81,14 @@ export function buildLeaveManagementColumns({ basePath } = {}) {
       label: 'Location',
       render: (_, row) => {
         const location = row?.employee?.employee_working_location;
-        return <span className="text-muted fs-12">{location}</span>;
+        return <span className="text-muted fs-12">{location || '—'}</span>;
       },
     },
     {
       key: 'created_at',
       label: 'Applied On',
       render: (val, row) => {
-        const formattedDate = val ? formatDateText(val) : '';
+        const formattedDate = val ? formatDateText(val) : '—';
         const creatorName = row?.created_by?.employee_full_name;
         return (
           <div className="d-flex flex-column">
@@ -107,8 +111,11 @@ export function buildLeaveManagementColumns({ basePath } = {}) {
   ];
 }
 
-export function useLeaveManagementTableConfig({ basePath } = {}) {
-  const columns = useMemo(() => buildLeaveManagementColumns({ basePath }), [basePath]);
+export function useLeaveManagementTableConfig({ basePath, companyId } = {}) {
+  const columns = useMemo(
+    () => buildLeaveManagementColumns({ basePath, companyId }),
+    [basePath, companyId]
+  );
   return { columns };
 }
 

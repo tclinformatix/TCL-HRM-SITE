@@ -5,6 +5,7 @@ import { Row, Col, Alert, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
   CrudModal,
+  AppBadge,
   RHFCompanyField,
   RHFDropdown,
   RHFNumberInput,
@@ -31,6 +32,7 @@ export default function CreateHREncashmentModal({
 }) {
   const [encashable, setEncashable] = useState(null);
   const [encashableLoading, setEncashableLoading] = useState(false);
+  const [encashableError, setEncashableError] = useState(false);
 
   const form = useForm({
     resolver: zodResolver(createHREncashmentSchema),
@@ -42,7 +44,7 @@ export default function CreateHREncashmentModal({
     },
   });
 
-  const { reset, watch } = form;
+  const { reset, watch, setValue } = form;
   const watchedCompany = watch('company');
   const watchedEmployee = watch('employee');
   const watchedDays = watch('number_of_days_requested');
@@ -57,18 +59,23 @@ export default function CreateHREncashmentModal({
         employee_comments: '',
       });
       setEncashable(null);
+      setEncashableError(false);
     }
   }, [show, reset]);
 
-  // Fetch encashable calculation whenever employee or company changes
+  // Fetch encashable calculation whenever employee and company are both selected
   useEffect(() => {
-    if (!show || !watchedEmployee) {
+    if (!show || !watchedCompany || !watchedEmployee) {
       setEncashable(null);
+      setEncashableError(false);
+      setEncashableLoading(false);
       return;
     }
 
     let isMounted = true;
+    setEncashable(null);
     setEncashableLoading(true);
+    setEncashableError(false);
 
     hrEncashmentApi
       .getEncashable({
@@ -76,14 +83,15 @@ export default function CreateHREncashmentModal({
         employee_id: watchedEmployee,
       })
       .then((res) => {
-        if (isMounted) {
-          setEncashable(res?.encashable || null);
-        }
+        if (!isMounted) return;
+        const data = res?.encashable || null;
+        setEncashable(data);
+        if (!data) setEncashableError(true);
       })
       .catch(() => {
-        if (isMounted) {
-          setEncashable(null);
-        }
+        if (!isMounted) return;
+        setEncashable(null);
+        setEncashableError(true);
       })
       .finally(() => {
         if (isMounted) {
@@ -119,17 +127,20 @@ export default function CreateHREncashmentModal({
   }, [encashable, maxDays]);
 
   const isIneligible = Boolean(encashable && policyErrorMsg);
+  const isEligibilityUnavailable =
+    !watchedCompany || !watchedEmployee || encashableLoading || !encashable;
+  const isInputsDisabled = isEligibilityUnavailable || isIneligible;
 
   const estimatedAmount = useMemo(() => {
-    if (isIneligible) return 0;
+    if (isInputsDisabled) return 0;
     const days = Number(watchedDays) || 0;
     return days * salaryPerDay;
-  }, [isIneligible, watchedDays, salaryPerDay]);
+  }, [isInputsDisabled, watchedDays, salaryPerDay]);
 
   const isExceedingLimit = maxDays > 0 && Number(watchedDays) > maxDays;
 
   const handleSubmit = (values) => {
-    if (isIneligible || isExceedingLimit) return;
+    if (isInputsDisabled || isExceedingLimit) return;
     const payload = {
       employee: values.employee,
       number_of_days_requested: Number(values.number_of_days_requested),
@@ -138,17 +149,17 @@ export default function CreateHREncashmentModal({
     if (values.company) {
       payload.company = values.company;
     }
-    onSubmit(payload);
+    onSubmit(payload, form);
   };
 
   const isSubmitDisabled =
     submitting ||
-    !watchedEmployee ||
-    encashableLoading ||
-    isIneligible ||
+    isInputsDisabled ||
     !watchedDays ||
     Number(watchedDays) <= 0 ||
     isExceedingLimit;
+
+  const usableBalance = encashable?.usable_balance ?? encashable?.earned_leave_balance;
 
   return (
     <CrudModal
@@ -168,6 +179,10 @@ export default function CreateHREncashmentModal({
         <RHFCompanyField
           name="company"
           utilsApi={hrEncashmentApi.getUtils}
+          resetFieldsOnChange={['employee']}
+          onValueChange={() => {
+            setValue('number_of_days_requested', 1, { shouldDirty: false });
+          }}
           required
         />
 
@@ -179,6 +194,9 @@ export default function CreateHREncashmentModal({
             label="Employee"
             companyId={watchedCompany}
             utilsApi={hrEncashmentApi.getUtils}
+            onValueChange={() => {
+              setValue('number_of_days_requested', 1, { shouldDirty: false });
+            }}
             required
           />
         </Col>
@@ -193,6 +211,18 @@ export default function CreateHREncashmentModal({
           </Col>
         )}
 
+        {/* Encashable Fetch Error */}
+        {!encashableLoading && encashableError && watchedCompany && watchedEmployee && (
+          <Col xs={12}>
+            <Alert variant="danger" className="py-2 px-3 fs-12 mb-0 d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
+              <span>
+                Unable to load encashment eligibility for the selected employee. Please verify company policy setup or try again.
+              </span>
+            </Alert>
+          </Col>
+        )}
+
         {/* Policy Ineligibility Warning */}
         {policyErrorMsg && (
           <Col xs={12}>
@@ -203,26 +233,39 @@ export default function CreateHREncashmentModal({
           </Col>
         )}
 
-        {/* Employee Policy Summary Card */}
-        {encashable && !encashableLoading && !isIneligible && (
+        {/* Employee Policy Summary Card (shown even when restricted so HR can see why) */}
+        {encashable && !encashableLoading && (
           <Col xs={12} {...guideAnchor('hr-encashment.create.field.policy_summary')}>
             <div className="p-3 rounded-2 bg-light border">
-              <div className="d-flex align-items-center gap-2 mb-2">
-                <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-18" />
-                <span className="fw-semibold fs-13 text-dark">
-                  Employee Encashment Eligibility & Metrics
-                </span>
+              <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <div className="d-flex align-items-center gap-2">
+                  <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-18" />
+                  <span className="fw-semibold fs-13 text-dark">
+                    Employee Encashment Eligibility & Metrics
+                  </span>
+                </div>
+                {!isIneligible ? (
+                  <AppBadge variant="success" soft className="fs-11">
+                    Eligible
+                  </AppBadge>
+                ) : (
+                  <AppBadge variant="warning" soft className="fs-11">
+                    Policy Restricted
+                  </AppBadge>
+                )}
               </div>
               <Row className="g-2">
-                <Col md={4}>
+                <Col sm={6} md={encashable.requests_remaining !== undefined ? 3 : 4}>
                   <div className="border rounded bg-white p-2">
-                    <span className="text-muted fs-11 d-block">Earned Leave Balance</span>
+                    <span className="text-muted fs-11 d-block">Usable Earned Balance</span>
                     <span className="fw-semibold fs-13 font-monospace text-dark">
-                      {encashable.earned_leave_balance ?? '—'} Days
+                      {usableBalance !== undefined && usableBalance !== null
+                        ? `${usableBalance} Days`
+                        : '—'}
                     </span>
                   </div>
                 </Col>
-                <Col md={4}>
+                <Col sm={6} md={encashable.requests_remaining !== undefined ? 3 : 4}>
                   <div className="border rounded bg-white p-2">
                     <span className="text-muted fs-11 d-block">Max Encashable Days</span>
                     <span className="fw-semibold fs-13 font-monospace text-primary">
@@ -230,7 +273,7 @@ export default function CreateHREncashmentModal({
                     </span>
                   </div>
                 </Col>
-                <Col md={4}>
+                <Col sm={6} md={encashable.requests_remaining !== undefined ? 3 : 4}>
                   <div className="border rounded bg-white p-2">
                     <span className="text-muted fs-11 d-block">Salary Rate / Day</span>
                     <span className="fw-semibold fs-13 font-monospace text-success">
@@ -238,8 +281,31 @@ export default function CreateHREncashmentModal({
                     </span>
                   </div>
                 </Col>
+                {encashable.requests_remaining !== undefined && (
+                  <Col sm={6} md={3}>
+                    <div className="border rounded bg-white p-2">
+                      <span className="text-muted fs-11 d-block">Requests Left</span>
+                      <span className="fw-semibold fs-13 font-monospace text-dark">
+                        {encashable.requests_remaining}
+                      </span>
+                    </div>
+                  </Col>
+                )}
               </Row>
             </div>
+          </Col>
+        )}
+
+        {/* Limit Exceeded Warning */}
+        {isExceedingLimit && !isInputsDisabled && (
+          <Col xs={12}>
+            <Alert variant="danger" className="py-2 px-3 fs-12 mb-0 d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:danger-triangle-bold" className="fs-18 flex-shrink-0" />
+              <span>
+                Requested days cannot exceed the employee&apos;s maximum encashable limit ({maxDays}{' '}
+                {maxDays === 1 ? 'day' : 'days'}).
+              </span>
+            </Alert>
           </Col>
         )}
 
@@ -251,8 +317,9 @@ export default function CreateHREncashmentModal({
             min={1}
             max={maxDays > 0 ? maxDays : undefined}
             step={1}
+            disabled={isInputsDisabled}
             required
-            helperText={maxDays > 0 ? `Maximum encashable: ${maxDays} days` : undefined}
+            helperText={maxDays > 0 && !isInputsDisabled ? `Maximum encashable: ${maxDays} days` : undefined}
           />
         </Col>
 
@@ -278,6 +345,7 @@ export default function CreateHREncashmentModal({
             label="Comments / Notes"
             rows={3}
             maxLength={500}
+            disabled={isInputsDisabled}
             placeholder="Add any comments or justification for HR record..."
           />
         </Col>

@@ -18,6 +18,8 @@ export default function RHFDatePicker({
   min,
   max,
   className = '',
+  onChange,
+  onValueChange,
   ...rest
 }) {
   const formContext = useFormContext();
@@ -45,6 +47,12 @@ export default function RHFDatePicker({
               onChange={(e) => {
                 const val = e && e.target ? e.target.value : e;
                 field.onChange(val);
+                if (typeof onValueChange === 'function') {
+                  onValueChange(val);
+                }
+                if (typeof onChange === 'function') {
+                  onChange(val, e);
+                }
               }}
               disabled={disabled}
               isInvalid={isInvalid}

@@ -286,6 +286,7 @@ export default function CrudDetailsPage({
           isHrm: config?.isHrm,
           onSignatorySuccess: handleSignatorySuccess,
           reload,
+          guideKey: resolvedGuideId,
           guideId: resolvedGuideId,
         })
       ) : (
@@ -303,6 +304,7 @@ export default function CrudDetailsPage({
           api={api}
           isHrm={config?.isHrm}
           onSignatorySuccess={handleSignatorySuccess}
+          guideKey={resolvedGuideId}
           guideId={resolvedGuideId ? `${resolvedGuideId}.header` : undefined}
         >
           {typeof (headerExtra || headerChildren) === 'function'

@@ -1,239 +1,206 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
+import React, { useEffect, useState } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+import {
+  CrudModal,
+  RHFCompanyField,
+  RHFDatePicker,
+  RHFDropdown,
+  RHFMultiSelectDropdown,
+  showToast,
+  zodResolver,
+} from '@/core';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
-import { showToast } from '@/utils/toast';
 import { guideAnchor } from '@/guidance/anchor';
+
+const exportSummarySchema = z
+  .object({
+    company_id: z.union([z.string(), z.number()]).optional(),
+    selected_date: z.string().optional().default(''),
+    start_date: z.string().optional().default(''),
+    end_date: z.string().optional().default(''),
+    leave_status: z.string().optional().default(''),
+    location_ids: z.array(z.union([z.string(), z.number()])).optional().default([]),
+  })
+  .refine(
+    (data) => {
+      if (data.selected_date || !data.start_date || !data.end_date) return true;
+      return data.end_date >= data.start_date;
+    },
+    {
+      message: 'End date cannot be earlier than start date.',
+      path: ['end_date'],
+    }
+  );
 
 const EMPTY_COMPANIES = [];
 
 const ExportLeaveSummaryModal = ({
-    show,
-    onHide,
-    companies = EMPTY_COMPANIES,
-    selectedCompany = '',
+  show,
+  onHide,
+  companies = EMPTY_COMPANIES,
+  selectedCompany = '',
 }) => {
-    const defaultCompanyId = selectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
-    const [company, setCompany] = useState(defaultCompanyId);
-    const [selectedDate, setSelectedDate] = useState('');
-    const [startDate, setStartDate] = useState('');
-    const [endDate, setEndDate] = useState('');
-    const [leaveStatus, setLeaveStatus] = useState('');
-    const [selectedLocations, setSelectedLocations] = useState([]);
+  const defaultCompanyId = selectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
+  const [exporting, setExporting] = useState(false);
 
-    const [statusOptions, setStatusOptions] = useState([]);
-    const [locations, setLocations] = useState([]);
-    const [loadingUtils, setLoadingUtils] = useState(false);
-    const [exporting, setExporting] = useState(false);
+  const form = useForm({
+    resolver: zodResolver(exportSummarySchema),
+    defaultValues: {
+      company_id: defaultCompanyId,
+      selected_date: '',
+      start_date: '',
+      end_date: '',
+      leave_status: '',
+      location_ids: [],
+    },
+  });
 
-    // Initialize or reset when modal opens
-    useEffect(() => {
-        if (show) {
-            setCompany(defaultCompanyId);
-            setSelectedDate('');
-            setStartDate('');
-            setEndDate('');
-            setLeaveStatus('');
-            setSelectedLocations([]);
-        }
-    }, [show, defaultCompanyId]);
+  const { reset, setValue, control } = form;
+  const watchedCompany = useWatch({ control, name: 'company_id' });
+  const watchedSelectedDate = useWatch({ control, name: 'selected_date' });
+  const watchedStartDate = useWatch({ control, name: 'start_date' });
+  const watchedEndDate = useWatch({ control, name: 'end_date' });
 
-    // Fetch utils (locations and status) for company
-    const fetchUtils = useCallback(async (companyId) => {
-        setLoadingUtils(true);
-        try {
-            const [staticRes, locRes] = await Promise.all([
-                leaveManagementApi.getUtils({ static: 'true' }),
-                leaveManagementApi.getUtils({ location: 'true', company_id: companyId || undefined }),
-            ]);
+  useEffect(() => {
+    if (show) {
+      reset({
+        company_id: defaultCompanyId,
+        selected_date: '',
+        start_date: '',
+        end_date: '',
+        leave_status: '',
+        location_ids: [],
+      });
+    }
+  }, [show, defaultCompanyId, reset]);
 
-            // Status options
-            if (staticRes?.status && typeof staticRes.status === 'object') {
-                const sOpts = Object.entries(staticRes.status).map(([key, label]) => ({
-                    value: key,
-                    label: String(label),
-                }));
-                setStatusOptions(sOpts);
-            }
+  const handleExport = async (values) => {
+    setExporting(true);
+    try {
+      const locationIdsParam =
+        Array.isArray(values.location_ids) && values.location_ids.length > 0
+          ? values.location_ids.join(',')
+          : undefined;
 
-            // Locations list for SearchableCheckboxList
-            const locList = locRes?.locations?.results || locRes?.locations || [];
-            if (Array.isArray(locList)) {
-                const formattedLocs = locList.map((loc) => ({
-                    id: loc.id,
-                    name: loc.location_code ? `${loc.name} (${loc.location_code})` : loc.name,
-                    code: loc.location_code,
-                }));
-                setLocations(formattedLocs);
-            }
-        } catch (err) {
-            console.error('Failed to load export summary utils:', err);
-        } finally {
-            setLoadingUtils(false);
-        }
-    }, []);
+      const outcome = await leaveManagementApi.downloadLeaveRequestSummary({
+        company_id: values.company_id || undefined,
+        selected_date: values.selected_date || undefined,
+        start_date: values.selected_date ? undefined : values.start_date || undefined,
+        end_date: values.selected_date ? undefined : values.end_date || undefined,
+        leave_status: values.leave_status || undefined,
+        location_ids: locationIdsParam,
+      });
 
-    useEffect(() => {
-        if (show) {
-            fetchUtils(company);
-        }
-    }, [show, company, fetchUtils]);
-
-    const handleToggleLocation = (id) => {
-        setSelectedLocations((prev) =>
-            prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      if (outcome?.queued) {
+        showToast(
+          outcome.detail || 'Summary report is being prepared and will be ready shortly.',
+          'info'
         );
-    };
+      } else {
+        showToast('Leave request summary downloaded successfully.', 'success');
+      }
+      onHide?.();
+    } catch (err) {
+      showToast(err?.message || 'Failed to download leave request summary.', 'danger');
+    } finally {
+      setExporting(false);
+    }
+  };
 
-    const handleSelectAllLocations = (allSelected) => {
-        if (allSelected) {
-            setSelectedLocations([]);
-        } else {
-            setSelectedLocations(locations.map((l) => l.id));
-        }
-    };
+  return (
+    <CrudModal
+      show={show}
+      onHide={onHide}
+      title="Export Leave Request Summary"
+      guideId="employee-leave-management.export"
+      size="lg"
+      form={form}
+      onSubmit={handleExport}
+      submitLabel="Download Summary PDF"
+      submitIcon="solar:download-minimalistic-broken"
+      submitting={exporting}
+      submitDisabled={exporting}
+    >
+      <Row className="g-3">
+        {/* Company Selection */}
+        <RHFCompanyField
+          name="company_id"
+          label="Company"
+          utilsApi={leaveManagementApi.getUtils}
+          resetFieldsOnChange={['location_ids']}
+        />
 
-    const handleExport = async (e) => {
-        if (e?.preventDefault) e.preventDefault();
+        {/* Specific Selected Date */}
+        <Col {...guideAnchor('employee-leave-management.export.field.selected_date')} md={12}>
+          <RHFDatePicker
+            name="selected_date"
+            label="Specific Date (Optional)"
+            helperText="Leave blank if filtering by date range below."
+            onChange={(val) => {
+              if (val) {
+                setValue('start_date', '');
+                setValue('end_date', '');
+              }
+            }}
+          />
+        </Col>
 
-        setExporting(true);
-        try {
-            const locationIdsParam = selectedLocations.length > 0 ? selectedLocations.join(',') : undefined;
+        {/* Date Range Filters */}
+        <Col {...guideAnchor('employee-leave-management.export.field.start_date')} md={6}>
+          <RHFDatePicker
+            name="start_date"
+            label="Start Date"
+            disabled={Boolean(watchedSelectedDate)}
+            onChange={(val) => {
+              if (val && watchedEndDate && watchedEndDate < val) {
+                setValue('end_date', val);
+              }
+            }}
+          />
+        </Col>
 
-            await leaveManagementApi.downloadLeaveRequestSummary({
-                company_id: company || undefined,
-                selected_date: selectedDate || undefined,
-                start_date: startDate || undefined,
-                end_date: endDate || undefined,
-                leave_status: leaveStatus || undefined,
-                location_ids: locationIdsParam,
-            });
+        <Col {...guideAnchor('employee-leave-management.export.field.end_date')} md={6}>
+          <RHFDatePicker
+            name="end_date"
+            label="End Date"
+            min={watchedStartDate || undefined}
+            disabled={Boolean(watchedSelectedDate)}
+          />
+        </Col>
 
-            showToast('Leave request summary downloaded successfully.', 'success');
-            onHide();
-        } catch (err) {
-            showToast(err.message || 'Failed to download leave request summary.', 'danger');
-        } finally {
-            setExporting(false);
-        }
-    };
+        {/* Leave Status */}
+        <Col {...guideAnchor('employee-leave-management.export.field.leave_status')} md={12}>
+          <RHFDropdown
+            name="leave_status"
+            type="status"
+            label="Leave Status"
+            placeholder="All Statuses (Optional)"
+            utilsApi={leaveManagementApi.getUtils}
+            isClearable
+          />
+        </Col>
 
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Export Leave Request Summary"
-            guideId="employee-leave-management.export"
-            size="lg"
-            onSubmit={handleExport}
-            submitLabel="Download Summary PDF"
-            submitIcon="solar:download-minimalistic-broken"
-            submitting={exporting}
-            submitDisabled={exporting || loadingUtils}
-        >
-            <Row className="g-3">
-                {/* Company Selection */}
-                {companies.length > 0 && (
-                    <Col md={12}>
-                        <CompanyFilter
-                            options={companies}
-                            value={company}
-                            disabled={true}
-                            valueKey="id"
-                            labelKey="name"
-                        />
-                    </Col>
-                )}
-
-                {/* Specific Selected Date */}
-                <Col {...guideAnchor('employee-leave-management.export.field.selected_date')} md={12}>
-                    <UniversalDatePicker
-                        label="Specific Date (Optional)"
-                        value={selectedDate}
-                        onChange={(e) => {
-                            setSelectedDate(e.target.value);
-                            if (e.target.value) {
-                                setStartDate('');
-                                setEndDate('');
-                            }
-                        }}
-                    />
-                    <small className="text-muted fs-11 mt-1 d-block">
-                        Leave blank if filtering by date range below.
-                    </small>
-                </Col>
-
-                {/* Date Range Filters */}
-                <Col {...guideAnchor('employee-leave-management.export.field.start_date')} md={6}>
-                    <UniversalDatePicker
-                        label="Start Date"
-                        value={startDate}
-                        disabled={Boolean(selectedDate)}
-                        onChange={(e) => {
-                            const val = e.target.value;
-                            setStartDate(val);
-                            if (endDate && endDate < val) setEndDate(val);
-                        }}
-                    />
-                </Col>
-
-                <Col {...guideAnchor('employee-leave-management.export.field.end_date')} md={6}>
-                    <UniversalDatePicker
-                        label="End Date"
-                        value={endDate}
-                        min={startDate || undefined}
-                        disabled={Boolean(selectedDate)}
-                        onChange={(e) => setEndDate(e.target.value)}
-                    />
-                </Col>
-
-                {/* Leave Status */}
-                <Col {...guideAnchor('employee-leave-management.export.field.leave_status')} md={12}>
-                    <Form.Group>
-                        <Form.Label className="fw-semibold">Leave Status</Form.Label>
-                        <UniversalSearchableDropdown
-                            options={statusOptions}
-                            value={leaveStatus}
-                            onChange={(e) => setLeaveStatus(e.target.value)}
-                            placeholder="All Statuses (Optional)"
-                            showIcon={false}
-                            isClearable={true}
-                        />
-                    </Form.Group>
-                </Col>
-
-                {/* Locations Checklist */}
-                <Col {...guideAnchor('employee-leave-management.export.field.locations')} md={12}>
-                    <Form.Group>
-                        <Form.Label className="fw-semibold d-flex align-items-center justify-content-between">
-                            <span>Locations</span>
-                            <span className="text-muted fs-11 fw-normal">
-                                {selectedLocations.length === 0
-                                    ? 'All locations included by default'
-                                    : `${selectedLocations.length} location(s) selected`}
-                            </span>
-                        </Form.Label>
-                        <SearchableCheckboxList
-                            items={locations}
-                            selectedIds={selectedLocations}
-                            onToggle={handleToggleLocation}
-                            onSelectAll={handleSelectAllLocations}
-                            placeholder="Search locations by name or code..."
-                            maxHeight="180px"
-                            showIdBadge={false}
-                            emptyText="No locations found"
-                        />
-                    </Form.Group>
-                </Col>
-            </Row>
-        </AppModal>
-    );
+        {/* Locations Multi-Select */}
+        <Col {...guideAnchor('employee-leave-management.export.field.locations')} md={12}>
+          <RHFMultiSelectDropdown
+            name="location_ids"
+            type="location"
+            label="Locations (Optional)"
+            placeholder="All locations included by default..."
+            companyId={watchedCompany}
+            reloadKey={watchedCompany}
+            utilsApi={leaveManagementApi.getUtils}
+            disabled={!watchedCompany}
+            helperText="Leave empty to include all locations."
+          />
+        </Col>
+      </Row>
+    </CrudModal>
+  );
 };
 
 export default ExportLeaveSummaryModal;

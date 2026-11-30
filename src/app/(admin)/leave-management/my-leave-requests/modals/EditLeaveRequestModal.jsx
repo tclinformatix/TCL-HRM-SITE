@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Row, Col, Alert, Collapse } from 'react-bootstrap';
+import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import {
   CrudModal,
@@ -20,6 +21,35 @@ import { todayDhaka, inclusiveDayCount } from '@/utils/dhakaDate';
 import { myLeaveRequestApi } from '../utils/myLeaveRequestApi';
 import { editLeaveRequestSchema } from '../config/form.config';
 
+const resolveRecordCompanyId = (record, urlCompanyId) => {
+  const candidates = [
+    record?.company_id,
+    record?.company?.id,
+    typeof record?.company === 'string' || typeof record?.company === 'number' ? record.company : null,
+    record?.leave_policy?.company_id,
+    record?.leave_policy?.company?.id,
+    typeof record?.leave_policy?.company === 'string' ||
+    typeof record?.leave_policy?.company === 'number'
+      ? record.leave_policy.company
+      : null,
+    urlCompanyId,
+  ];
+  const found = candidates.find((c) => c !== undefined && c !== null && c !== '');
+  return found !== undefined ? String(found) : '';
+};
+
+const resolveRecordPolicyId = (record) => {
+  const candidates = [
+    record?.leave_policy?.id,
+    record?.leave_policy_id,
+    typeof record?.leave_policy === 'string' || typeof record?.leave_policy === 'number'
+      ? record.leave_policy
+      : null,
+  ];
+  const found = candidates.find((c) => c !== undefined && c !== null && c !== '');
+  return found !== undefined ? String(found) : '';
+};
+
 /**
  * Modern Edit Leave Request Modal.
  * Complies with Mode B (Dedicated Modals via <CrudModal /> + @/core inputs).
@@ -30,12 +60,17 @@ export default function EditLeaveRequestModal({
   onSubmit,
   record,
   submitting = false,
+  guideId = 'my-leave-requests/detail.edit',
 }) {
   const today = todayDhaka();
+  const searchParams = useSearchParams();
+  const urlCompanyId = searchParams?.get('company_id') || searchParams?.get('company') || '';
+  const resolvedCompanyId = resolveRecordCompanyId(record, urlCompanyId);
 
   const form = useForm({
     resolver: zodResolver(editLeaveRequestSchema),
     defaultValues: {
+      company: resolvedCompanyId,
       leave_policy: '',
       leave_start_date: '',
       leave_end_date: '',
@@ -43,7 +78,7 @@ export default function EditLeaveRequestModal({
     },
   });
 
-  const { reset, watch } = form;
+  const { reset, watch, setValue } = form;
   const watchedPolicy = watch('leave_policy');
   const watchedStartDate = watch('leave_start_date');
   const watchedEndDate = watch('leave_end_date');
@@ -53,27 +88,41 @@ export default function EditLeaveRequestModal({
   const [newDocs, setNewDocs] = useState([]);
   const [previewDoc, setPreviewDoc] = useState(null);
   const [policies, setPolicies] = useState([]);
+  const [policyLoadError, setPolicyLoadError] = useState('');
   const [loadingPolicies, setLoadingPolicies] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
+  const policyRequestIdRef = useRef(0);
+  const fileInputRef = useRef(null);
 
-  // Fetch policies on open
-  const fetchPolicies = useCallback(async () => {
+  // Fetch policies on open (scoped by company_id when available)
+  const fetchPolicies = useCallback(async (companyId) => {
+    const requestId = ++policyRequestIdRef.current;
     setLoadingPolicies(true);
+    setPolicyLoadError('');
     try {
-      const res = await myLeaveRequestApi.getUtils({ leave: 'true' });
+      const res = await myLeaveRequestApi.getUtils({
+        leave: 'true',
+        ...(companyId ? { company_id: companyId } : {}),
+      });
+      if (policyRequestIdRef.current !== requestId) return;
       const policyResults = res?.leave?.results || res?.leave || [];
       setPolicies(Array.isArray(policyResults) ? policyResults : []);
     } catch (err) {
+      if (policyRequestIdRef.current !== requestId) return;
       setPolicies([]);
+      setPolicyLoadError(err?.message || 'Could not load leave policies.');
     } finally {
-      setLoadingPolicies(false);
+      if (policyRequestIdRef.current === requestId) {
+        setLoadingPolicies(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     if (show && record) {
       reset({
-        leave_policy: record?.leave_policy?.id ? String(record.leave_policy.id) : '',
+        company: resolvedCompanyId,
+        leave_policy: resolveRecordPolicyId(record),
         leave_start_date: record?.leave_start_date || '',
         leave_end_date: record?.leave_end_date || '',
         leave_reason: record?.leave_reason || '',
@@ -82,9 +131,16 @@ export default function EditLeaveRequestModal({
       setRemovedDocs([]);
       setNewDocs([]);
       setShowTerms(false);
-      fetchPolicies();
+      setPreviewDoc(null);
+      fetchPolicies(resolvedCompanyId);
+    } else if (!show) {
+      policyRequestIdRef.current += 1;
+      setPreviewDoc(null);
     }
-  }, [show, record, reset, fetchPolicies]);
+    return () => {
+      policyRequestIdRef.current += 1;
+    };
+  }, [show, record, resolvedCompanyId, reset, fetchPolicies]);
 
   const {
     breakdown,
@@ -97,6 +153,7 @@ export default function EditLeaveRequestModal({
     show,
     api: myLeaveRequestApi,
     policyId: watchedPolicy,
+    companyId: resolvedCompanyId,
     startDate: watchedStartDate,
     endDate: watchedEndDate,
     leaveRequestId: record?.id,
@@ -104,8 +161,33 @@ export default function EditLeaveRequestModal({
 
   const selectedPolicy = useMemo(() => {
     if (!watchedPolicy) return null;
-    return policies.find((p) => String(p.id) === String(watchedPolicy)) || null;
-  }, [policies, watchedPolicy]);
+    const matched = policies.find((p) => String(p.id) === String(watchedPolicy));
+    if (matched) return matched;
+    if (
+      record?.leave_policy &&
+      typeof record.leave_policy === 'object' &&
+      String(record.leave_policy.id) === String(watchedPolicy)
+    ) {
+      return record.leave_policy;
+    }
+    return null;
+  }, [policies, watchedPolicy, record?.leave_policy]);
+
+  const policyOptions = useMemo(() => {
+    const list = policies.map((p) => ({
+      value: String(p.id),
+      label: p.leave_type || p.name || `Policy #${p.id}`,
+    }));
+    const currentId = resolveRecordPolicyId(record);
+    if (
+      currentId &&
+      !list.some((opt) => opt.value === currentId) &&
+      record?.leave_policy?.leave_type
+    ) {
+      list.unshift({ value: currentId, label: record.leave_policy.leave_type });
+    }
+    return list;
+  }, [policies, record]);
 
   const calculatedDays = useMemo(() => {
     if (previewLeaveDays !== null) return previewLeaveDays;
@@ -115,58 +197,75 @@ export default function EditLeaveRequestModal({
 
   const isExceedingUsable = !previewAllowsSubmit;
 
-  const isPastDateInvalid =
-    !selectedPolicy?.allow_previous_date &&
-    watchedStartDate &&
-    watchedStartDate < today;
+  // Allow editing existing pending requests when start date is unchanged from original record
+  const isPastDateInvalid = Boolean(
+    selectedPolicy &&
+      !selectedPolicy.allow_previous_date &&
+      watchedStartDate &&
+      watchedStartDate < today &&
+      watchedStartDate !== record?.leave_start_date
+  );
+
+  const isMissingRequiredDocs = Boolean(
+    selectedPolicy?.allow_document_upload &&
+      selectedPolicy?.is_document_mandatory &&
+      existingDocs.length + newDocs.length === 0
+  );
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files.length > 0) {
       const newFiles = Array.from(e.target.files);
       setNewDocs((prev) => [...prev, ...newFiles]);
     }
+    e.target.value = '';
   };
 
   const handleRemoveNewFile = (index) => {
     setNewDocs((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleRemoveExistingFile = (docId) => {
-    setRemovedDocs((prev) => [...prev, docId]);
-    setExistingDocs((prev) => prev.filter((d) => d.id !== docId));
+  const handleRemoveExistingFile = (index) => {
+    const doc = existingDocs[index];
+    const docId = typeof doc === 'object' && doc !== null ? (doc.id ?? doc.document_id) : doc;
+    if (docId !== undefined && docId !== null) {
+      setRemovedDocs((prev) => (prev.includes(docId) ? prev : [...prev, docId]));
+    }
+    setExistingDocs((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleFormSubmit = (values) => {
-    if (isExceedingUsable || hasZeroUsable || isPastDateInvalid) {
+    if (isExceedingUsable || hasZeroUsable || isPastDateInvalid || isMissingRequiredDocs) {
       return;
     }
 
-    const hasFileModifications = newDocs.length > 0 || removedDocs.length > 0;
+    const trimmedReason = String(values.leave_reason || '').trim();
+    const cleanRemovedDocs = removedDocs.map((docId) => Number(docId) || docId);
 
-    if (hasFileModifications) {
+    if (newDocs.length > 0) {
       const payload = new FormData();
       payload.append('leave_policy', values.leave_policy);
       payload.append('leave_start_date', values.leave_start_date);
       payload.append('leave_end_date', values.leave_end_date);
-      payload.append('leave_reason', values.leave_reason);
+      payload.append('leave_reason', trimmedReason);
 
-      if (removedDocs.length > 0) {
-        payload.append('removed_documents', JSON.stringify(removedDocs));
-      }
+      cleanRemovedDocs.forEach((docId) => {
+        payload.append('removed_docs', docId);
+      });
 
       newDocs.forEach((file) => {
         payload.append('documents', file);
       });
 
-      onSubmit(payload);
+      onSubmit?.(payload, form);
     } else {
       const payload = {
         leave_policy: Number(values.leave_policy),
         leave_start_date: values.leave_start_date,
         leave_end_date: values.leave_end_date,
-        leave_reason: values.leave_reason,
+        leave_reason: trimmedReason,
+        ...(cleanRemovedDocs.length > 0 ? { removed_docs: cleanRemovedDocs } : {}),
       };
-      onSubmit(payload);
+      onSubmit?.(payload, form);
     }
   };
 
@@ -177,7 +276,8 @@ export default function EditLeaveRequestModal({
     !watchedEndDate ||
     isExceedingUsable ||
     hasZeroUsable ||
-    isPastDateInvalid;
+    isPastDateInvalid ||
+    isMissingRequiredDocs;
 
   return (
     <>
@@ -191,6 +291,7 @@ export default function EditLeaveRequestModal({
         submitting={submitting}
         submitLabel="Update Request"
         submitDisabled={isSubmitDisabled}
+        guideId={guideId}
       >
         <Row className="g-3">
           {/* Autonomous Immutable Company Banner in Edit Mode */}
@@ -207,10 +308,18 @@ export default function EditLeaveRequestModal({
               name="leave_policy"
               type="leave_policy"
               label="Leave Policy"
+              companyId={resolvedCompanyId}
+              requiresCompany={Boolean(resolvedCompanyId)}
+              options={policyOptions.length > 0 ? policyOptions : undefined}
               utilsApi={myLeaveRequestApi.getUtils}
               disabled={loadingPolicies}
               required
             />
+            {policyLoadError && (
+              <Alert variant="danger" className="py-1 px-2 mt-1 mb-0 fs-12">
+                {policyLoadError}
+              </Alert>
+            )}
           </Col>
 
           {/* Date Range Selectors */}
@@ -218,6 +327,12 @@ export default function EditLeaveRequestModal({
             <RHFDatePicker
               name="leave_start_date"
               label="Start Date"
+              disabled={!watchedPolicy || loadingBreakdown || hasZeroUsable}
+              onChange={(newStart) => {
+                if (newStart && watchedEndDate && watchedEndDate < newStart) {
+                  setValue('leave_end_date', newStart, { shouldValidate: true });
+                }
+              }}
               required
             />
           </Col>
@@ -226,6 +341,8 @@ export default function EditLeaveRequestModal({
             <RHFDatePicker
               name="leave_end_date"
               label="End Date"
+              min={watchedStartDate || undefined}
+              disabled={!watchedPolicy || !watchedStartDate || loadingBreakdown || hasZeroUsable}
               required
             />
           </Col>
@@ -258,7 +375,7 @@ export default function EditLeaveRequestModal({
                 </div>
 
                 <Collapse in={showTerms}>
-                  <div className="mt-2 pt-2 border-top fs-12 text-muted">
+                  <div className="mt-2 pt-2 border-top fs-12 text-muted" style={{ whiteSpace: 'pre-line' }}>
                     {selectedPolicy.terms_and_conditions}
                   </div>
                 </Collapse>
@@ -270,17 +387,15 @@ export default function EditLeaveRequestModal({
           {watchedPolicy && (
             <Col md={12}>
               {watchedStartDate && watchedEndDate && preview ? (
-                <LeaveRequestPreview
-                  preview={preview}
-                  loading={loadingBreakdown}
-                  policy={selectedPolicy}
-                />
+                <LeaveRequestPreview preview={preview} loading={loadingBreakdown} />
               ) : (
-                <LeaveBalanceBreakdown
-                  breakdown={breakdown}
-                  loading={loadingBreakdown}
-                  policy={selectedPolicy}
-                />
+                <LeaveBalanceBreakdown breakdown={breakdown} loading={loadingBreakdown} />
+              )}
+              {hasZeroUsable && !loadingBreakdown && (
+                <Alert variant="danger" className="py-2 px-3 mt-2 mb-0 fs-12">
+                  <IconifyIcon icon="solar:danger-triangle-broken" className="me-1 fs-15 align-middle" />
+                  You currently have <strong>0 usable leave days</strong> available for this policy.
+                </Alert>
               )}
             </Col>
           )}
@@ -301,6 +416,7 @@ export default function EditLeaveRequestModal({
               name="leave_reason"
               label="Reason for Leave"
               rows={3}
+              disabled={!watchedPolicy || loadingBreakdown || hasZeroUsable}
               required
             />
           </Col>
@@ -312,26 +428,42 @@ export default function EditLeaveRequestModal({
                 <div className="d-flex align-items-center justify-content-between mb-2">
                   <label className="form-label fw-semibold mb-0 fs-13">
                     Supporting Documents
+                    {selectedPolicy.is_document_mandatory && (
+                      <span className="text-danger ms-1">*</span>
+                    )}
                   </label>
-                  <label className="btn btn-sm btn-soft-primary mb-0 cursor-pointer">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-soft-primary mb-0"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
                     <IconifyIcon icon="solar:upload-track-2-broken" className="me-1" />
                     Attach Files
-                    <input
-                      type="file"
-                      className="d-none"
-                      multiple
-                      onChange={handleFileChange}
-                      accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
-                    />
-                  </label>
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    className="visually-hidden"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    multiple
+                    onChange={handleFileChange}
+                    accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                  />
                 </div>
+
+                {isMissingRequiredDocs && (
+                  <div className="text-danger mb-2 small fw-semibold">
+                    Supporting document is required for this leave policy.
+                  </div>
+                )}
 
                 {existingDocs.length > 0 && (
                   <div className="mb-2">
                     <div className="text-muted fs-11 fw-medium mb-1">Attached Documents:</div>
                     <FileAttachmentList
                       files={existingDocs}
-                      onRemove={(idx) => handleRemoveExistingFile(existingDocs[idx]?.id)}
+                      onRemove={handleRemoveExistingFile}
                       onPreview={setPreviewDoc}
                     />
                   </div>

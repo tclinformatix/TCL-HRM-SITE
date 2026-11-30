@@ -19,6 +19,7 @@ export default function HREncashmentManagementPage() {
   const crud = useCrudList(HR_ENCASHMENT_CONFIG, hrEncashmentApi);
   const { columns } = useHREncashmentTableConfig({
     basePath: HR_ENCASHMENT_CONFIG.basePath,
+    companyId: crud.company,
   });
 
   return (

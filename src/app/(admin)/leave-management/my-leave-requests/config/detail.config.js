@@ -1,4 +1,4 @@
-import { formatDateText, StatusBadge } from '@/core';
+import { DETAILS_ACTIONS, formatDateText, StatusBadge } from '@/core';
 import { MY_LEAVE_REQUESTS_CONFIG } from './module.config';
 
 // ─── Single Source of Truth for Details Actions ───
@@ -8,12 +8,17 @@ export const myLeaveRequestDetailConfig = {
   guideId: 'my-leave-requests/detail',
   statsGuideAnchor: 'my-leave-requests/detail.summary',
   title: (record) => record?.leave_policy?.leave_type || `Leave Request #${record?.id}`,
-  subtitle: (record) =>
-    record?.leave_start_date && record?.leave_end_date
-      ? `Period: ${formatDateText(record.leave_start_date)} to ${formatDateText(record.leave_end_date)} (${record.leave_days} ${record.leave_days === 1 ? 'Day' : 'Days'})`
-      : '',
+  subtitle: (record) => {
+    if (!record?.leave_start_date || !record?.leave_end_date) return '';
+    const days = record?.leave_days ?? 0;
+    return `Period: ${formatDateText(record.leave_start_date)} to ${formatDateText(record.leave_end_date)} (${days} ${days === 1 ? 'Day' : 'Days'})`;
+  },
   status: (record) => record?.status,
-  actions: MY_LEAVE_REQUESTS_DETAILS_ACTIONS,
+  actions: MY_LEAVE_REQUESTS_DETAILS_ACTIONS.map((act) =>
+    act === DETAILS_ACTIONS.EDIT
+      ? { key: DETAILS_ACTIONS.EDIT, recordKey: 'can_update' }
+      : act
+  ),
 
   stats: [
     {
@@ -53,7 +58,6 @@ export const myLeaveRequestDetailConfig = {
       title: 'Leave Specifications',
       guideAnchor: 'my-leave-requests/detail.specifications',
       icon: 'solar:document-text-broken',
-      columns: 4,
       fields: [
         { label: 'Leave Type', key: 'leave_policy.leave_type' },
         { label: 'Start Date', key: 'leave_start_date', render: (val) => formatDateText(val) },
@@ -81,16 +85,14 @@ export const myLeaveRequestDetailConfig = {
       title: 'Reason for Leave',
       guideAnchor: 'my-leave-requests/detail.reason',
       icon: 'solar:chat-round-line-broken',
-      columns: 1,
       fields: [
-        { label: 'Statement / Purpose', key: 'leave_reason' },
+        { label: 'Statement / Purpose', key: 'leave_reason', type: 'textBlock', col: 12 },
       ],
     },
     {
       title: 'Policy Terms & Guidelines',
       guideAnchor: 'my-leave-requests/detail.terms',
       icon: 'solar:notes-broken',
-      columns: 1,
       hidden: (record) => !record?.leave_policy?.terms_and_conditions,
       fields: [
         { label: 'Terms & Conditions', key: 'leave_policy.terms_and_conditions', type: 'textBlock', col: 12 },

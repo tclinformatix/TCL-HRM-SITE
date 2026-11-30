@@ -14,16 +14,16 @@ import { leaveBalanceApi } from '../utils/leaveBalanceApi';
 import { leaveBalanceSchema } from '../config/form.config';
 import { guideAnchor } from '@/guidance/anchor';
 
-const currentYear = new Date().getFullYear();
+const getCurrentYear = () => new Date().getFullYear();
 
-const INITIAL_FORM_VALUES = {
+const getInitialFormValues = () => ({
   company: '',
   employee: '',
   leave_policy: '',
-  year: currentYear,
+  year: getCurrentYear(),
   total_used_days: 0,
   carry_forward_balance: 0,
-};
+});
 
 export default function CreateLeaveBalanceModal({
   show,
@@ -34,7 +34,7 @@ export default function CreateLeaveBalanceModal({
 }) {
   const form = useForm({
     resolver: zodResolver(leaveBalanceSchema),
-    defaultValues: INITIAL_FORM_VALUES,
+    defaultValues: getInitialFormValues(),
   });
 
   const { reset, setValue, control } = form;
@@ -42,10 +42,7 @@ export default function CreateLeaveBalanceModal({
 
   useEffect(() => {
     if (show) {
-      reset({
-        ...INITIAL_FORM_VALUES,
-        year: currentYear,
-      });
+      reset(getInitialFormValues());
     }
   }, [show, reset]);
 
@@ -55,7 +52,7 @@ export default function CreateLeaveBalanceModal({
   };
 
   const handleSubmit = (values) => {
-    onSubmit?.(values);
+    onSubmit?.(values, form);
   };
 
   return (

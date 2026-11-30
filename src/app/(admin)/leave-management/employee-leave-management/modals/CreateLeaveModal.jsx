@@ -7,9 +7,11 @@ import {
   CrudModal,
   RHFCompanyField,
   RHFDropdown,
+  RHFDatePicker,
+  RHFTextarea,
   UniversalSearchableDropdown,
-  UniversalDatePicker,
   IconifyIcon,
+  showToast,
   zodResolver,
 } from '@/core';
 import { guideAnchor } from '@/guidance/anchor';
@@ -20,6 +22,8 @@ import { useLeaveRequestPreview } from '@/hooks/useLeaveRequestPreview';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 import { leaveRequestSchema } from '../config/form.config';
 import { inclusiveDayCount } from '@/utils/dhakaDate';
+
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 
 export default function CreateLeaveModal({
   show,
@@ -41,7 +45,12 @@ export default function CreateLeaveModal({
     },
   });
 
-  const { watch, setValue, reset } = form;
+  const {
+    watch,
+    setValue,
+    reset,
+    formState: { errors },
+  } = form;
   const watchedCompany = watch('company');
   const watchedEmployee = watch('employee');
   const watchedPolicyId = watch('leave_policy');
@@ -52,13 +61,12 @@ export default function CreateLeaveModal({
   const [documents, setDocuments] = useState([]);
   const [previewDoc, setPreviewDoc] = useState(null);
   const [eligiblePolicies, setEligiblePolicies] = useState([]);
+  const [policyLoadError, setPolicyLoadError] = useState('');
   const [loadingPolicies, setLoadingPolicies] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const policyRequestIdRef = useRef(0);
 
-  // Employee dropdown is powered declaratively by @/core RHFDropdown (type="employee")
-
-  // Reset form when modal opens
+  // Reset form when modal opens or closes
   useEffect(() => {
     if (show) {
       reset({
@@ -71,7 +79,11 @@ export default function CreateLeaveModal({
       });
       setDocuments([]);
       setEligiblePolicies([]);
+      setPolicyLoadError('');
       setShowTerms(false);
+      setPreviewDoc(null);
+    } else {
+      setPreviewDoc(null);
     }
   }, [show, reset]);
 
@@ -80,10 +92,12 @@ export default function CreateLeaveModal({
     const requestId = ++policyRequestIdRef.current;
     if (!employeeId) {
       setEligiblePolicies([]);
+      setPolicyLoadError('');
       setLoadingPolicies(false);
       return;
     }
     setLoadingPolicies(true);
+    setPolicyLoadError('');
     try {
       const res = await leaveManagementApi.getEligibleLeavePolicies({
         company_id: companyId || undefined,
@@ -96,6 +110,7 @@ export default function CreateLeaveModal({
       if (policyRequestIdRef.current !== requestId) return;
       console.error('Failed to load eligible leave policies:', err);
       setEligiblePolicies([]);
+      setPolicyLoadError(err?.message || 'Failed to load eligible leave policies.');
     } finally {
       if (policyRequestIdRef.current === requestId) {
         setLoadingPolicies(false);
@@ -109,6 +124,7 @@ export default function CreateLeaveModal({
     } else {
       policyRequestIdRef.current += 1;
       setEligiblePolicies([]);
+      setPolicyLoadError('');
       setLoadingPolicies(false);
     }
     return () => {
@@ -155,54 +171,61 @@ export default function CreateLeaveModal({
   }, [previewLeaveDays, watchedStartDate, watchedEndDate]);
 
   const isExceedingUsable = !previewAllowsSubmit;
+  const isMissingRequiredDocs = Boolean(
+    selectedPolicy?.allow_document_upload &&
+      selectedPolicy?.is_document_mandatory &&
+      documents.length === 0
+  );
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files.length > 0) {
-      const newFiles = Array.from(e.target.files);
-      setDocuments((prev) => [...prev, ...newFiles]);
+      const selected = Array.from(e.target.files);
+      const validFiles = selected.filter((file) => file.size <= MAX_ATTACHMENT_BYTES);
+      const oversizedFiles = selected.filter((file) => file.size > MAX_ATTACHMENT_BYTES);
+      if (oversizedFiles.length > 0) {
+        const names = oversizedFiles.map((f) => f.name).join(', ');
+        showToast(`File(s) exceed the 5MB limit and were skipped: ${names}`, 'danger');
+      }
+      if (validFiles.length > 0) {
+        setDocuments((prev) => [...prev, ...validFiles]);
+      }
     }
+    e.target.value = '';
   };
 
   const handleRemoveFile = (index) => {
     setDocuments((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleFormSubmit = () => {
-    if (
-      !watchedEmployee ||
-      !watchedPolicyId ||
-      !watchedStartDate ||
-      !watchedEndDate ||
-      !watchedReason.trim() ||
-      isExceedingUsable ||
-      hasZeroUsable
-    ) {
+  const handleFormSubmit = (values) => {
+    if (isExceedingUsable || hasZeroUsable || isMissingRequiredDocs) {
       return;
     }
 
+    const trimmedReason = String(values.leave_reason || '').trim();
     if (selectedPolicy?.allow_document_upload && documents.length > 0) {
       const payload = new FormData();
-      if (watchedCompany) payload.append('company', watchedCompany);
-      payload.append('employee', watchedEmployee);
-      payload.append('leave_policy', watchedPolicyId);
-      payload.append('leave_start_date', watchedStartDate);
-      payload.append('leave_end_date', watchedEndDate);
-      payload.append('leave_reason', watchedReason);
+      if (values.company) payload.append('company', values.company);
+      payload.append('employee', values.employee);
+      payload.append('leave_policy', values.leave_policy);
+      payload.append('leave_start_date', values.leave_start_date);
+      payload.append('leave_end_date', values.leave_end_date);
+      payload.append('leave_reason', trimmedReason);
       documents.forEach((file) => {
         payload.append('documents', file);
       });
-      onSubmit(payload);
+      onSubmit?.(payload, form);
     } else {
       const payload = {
-        ...(watchedCompany ? { company: watchedCompany } : {}),
-        employee: watchedEmployee,
-        leave_policy: Number(watchedPolicyId),
-        leave_start_date: watchedStartDate,
-        leave_end_date: watchedEndDate,
-        leave_reason: watchedReason,
+        ...(values.company ? { company: values.company } : {}),
+        employee: values.employee,
+        leave_policy: Number(values.leave_policy),
+        leave_start_date: values.leave_start_date,
+        leave_end_date: values.leave_end_date,
+        leave_reason: trimmedReason,
         documents: [],
       };
-      onSubmit(payload);
+      onSubmit?.(payload, form);
     }
   };
 
@@ -212,10 +235,13 @@ export default function CreateLeaveModal({
     !watchedPolicyId ||
     !watchedStartDate ||
     !watchedEndDate ||
-    !watchedReason.trim() ||
+    !String(watchedReason || '').trim() ||
     isExceedingUsable ||
     hasZeroUsable ||
+    isMissingRequiredDocs ||
     (watchedStartDate && watchedEndDate && watchedEndDate < watchedStartDate);
+
+  const policyError = errors?.leave_policy?.message || formErrors.leave_policy;
 
   return (
     <>
@@ -298,14 +324,17 @@ export default function CreateLeaveModal({
                 }
                 disabled={!watchedEmployee || loadingPolicies}
                 showIcon={false}
-                isInvalid={!!formErrors.leave_policy}
+                isInvalid={Boolean(policyError)}
               />
-              {formErrors.leave_policy && (
+              {policyError && (
                 <div className="text-danger mt-1 small fw-semibold">
-                  {Array.isArray(formErrors.leave_policy)
-                    ? formErrors.leave_policy.join(', ')
-                    : formErrors.leave_policy}
+                  {Array.isArray(policyError) ? policyError.join(', ') : policyError}
                 </div>
+              )}
+              {policyLoadError && (
+                <Alert variant="danger" className="py-1.5 px-2.5 mt-2 mb-0 fs-12">
+                  {policyLoadError}
+                </Alert>
               )}
             </Form.Group>
           </Col>
@@ -358,7 +387,7 @@ export default function CreateLeaveModal({
                       <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16 flex-shrink-0" />
                       <span>
                         This employee currently has <strong>0 usable leave days</strong> available for this leave
-                        policy ({breakdown.pending_leave_days || 0} days are pending approval).
+                        policy ({breakdown?.pending_leave_days || 0} days are pending approval).
                       </span>
                     </Alert>
                   )}
@@ -379,47 +408,28 @@ export default function CreateLeaveModal({
 
           {/* Start Date */}
           <Col {...guideAnchor('employee-leave-management.create.field.leave_start_date')} md={6}>
-            <UniversalDatePicker
+            <RHFDatePicker
+              name="leave_start_date"
               label="Start Date"
               required
-              value={watchedStartDate}
               disabled={!watchedPolicyId || loadingBreakdown || hasZeroUsable}
-              onChange={(e) => {
-                const newStart = e.target.value;
-                setValue('leave_start_date', newStart, { shouldValidate: true });
-                if (watchedEndDate && watchedEndDate < newStart) {
+              onChange={(newStart) => {
+                if (newStart && watchedEndDate && watchedEndDate < newStart) {
                   setValue('leave_end_date', newStart, { shouldValidate: true });
                 }
               }}
-              isInvalid={!!formErrors.leave_start_date}
             />
-            {formErrors.leave_start_date && (
-              <div className="text-danger mt-1 small fw-semibold">
-                {Array.isArray(formErrors.leave_start_date)
-                  ? formErrors.leave_start_date.join(', ')
-                  : formErrors.leave_start_date}
-              </div>
-            )}
           </Col>
 
           {/* End Date */}
           <Col {...guideAnchor('employee-leave-management.create.field.leave_end_date')} md={6}>
-            <UniversalDatePicker
+            <RHFDatePicker
+              name="leave_end_date"
               label="End Date"
               required
-              value={watchedEndDate}
               min={watchedStartDate || undefined}
               disabled={!watchedPolicyId || !watchedStartDate || loadingBreakdown || hasZeroUsable}
-              onChange={(e) => setValue('leave_end_date', e.target.value, { shouldValidate: true })}
-              isInvalid={!!formErrors.leave_end_date}
             />
-            {formErrors.leave_end_date && (
-              <div className="text-danger mt-1 small fw-semibold">
-                {Array.isArray(formErrors.leave_end_date)
-                  ? formErrors.leave_end_date.join(', ')
-                  : formErrors.leave_end_date}
-              </div>
-            )}
           </Col>
 
           {/* Calculated Duration Indicator */}
@@ -449,32 +459,18 @@ export default function CreateLeaveModal({
 
           {/* Reason Textarea */}
           <Col {...guideAnchor('employee-leave-management.create.field.leave_reason')} md={12}>
-            <Form.Group>
-              <Form.Label className="fw-semibold">
-                Reason for Leave <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={3}
-                placeholder={
-                  !watchedPolicyId
-                    ? 'Select a leave policy first...'
-                    : 'Provide clear justification for this leave request...'
-                }
-                value={watchedReason}
-                disabled={!watchedPolicyId || loadingBreakdown || hasZeroUsable}
-                onChange={(e) => setValue('leave_reason', e.target.value, { shouldValidate: true })}
-                isInvalid={!!formErrors.leave_reason}
-                required
-              />
-              {formErrors.leave_reason && (
-                <Form.Control.Feedback type="invalid">
-                  {Array.isArray(formErrors.leave_reason)
-                    ? formErrors.leave_reason.join(', ')
-                    : formErrors.leave_reason}
-                </Form.Control.Feedback>
-              )}
-            </Form.Group>
+            <RHFTextarea
+              name="leave_reason"
+              label="Reason for Leave"
+              rows={3}
+              required
+              placeholder={
+                !watchedPolicyId
+                  ? 'Select a leave policy first...'
+                  : 'Provide clear justification for this leave request...'
+              }
+              disabled={!watchedPolicyId || loadingBreakdown || hasZeroUsable}
+            />
           </Col>
 
           {/* Document Upload if allowed by policy */}
@@ -482,7 +478,10 @@ export default function CreateLeaveModal({
             <Col {...guideAnchor('employee-leave-management.create.field.documents')} md={12}>
               <Form.Group>
                 <Form.Label className="fw-semibold d-flex align-items-center justify-content-between">
-                  <span>Attach Supporting Documents</span>
+                  <span>
+                    Attach Supporting Documents
+                    {selectedPolicy?.is_document_mandatory && <span className="text-danger ms-1">*</span>}
+                  </span>
                   <small className="text-muted">PDF, PNG, JPG, DOC (Max 5MB)</small>
                 </Form.Label>
                 <Form.Control
@@ -492,6 +491,12 @@ export default function CreateLeaveModal({
                   onChange={handleFileChange}
                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
                 />
+
+                {isMissingRequiredDocs && (
+                  <div className="text-danger mt-1 small fw-semibold">
+                    Supporting document is required for this leave policy.
+                  </div>
+                )}
 
                 {documents.length > 0 && (
                   <FileAttachmentList

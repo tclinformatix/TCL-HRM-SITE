@@ -5,10 +5,11 @@ import { MY_ENCASHMENT_REQUESTS_CONFIG } from './module.config';
 export const MY_ENCASHMENT_REQUESTS_DETAILS_ACTIONS = MY_ENCASHMENT_REQUESTS_CONFIG.detailsActions;
 
 export const myEncashmentRequestDetailConfig = {
-  title: (record) => `Encashment Request #${record?.id}`,
+  title: (record) => `Encashment Request #${record?.id ?? ''}`,
   subtitle: (record) =>
     record?.created_at ? `Requested on: ${formatDateText(record.created_at)}` : '',
-  status: (record) => record?.status_display || record?.status,
+  status: (record) => record?.status,
+  status_display: (record) => record?.status_display,
   actions: MY_ENCASHMENT_REQUESTS_DETAILS_ACTIONS,
 
   stats: [
@@ -16,7 +17,7 @@ export const myEncashmentRequestDetailConfig = {
       label: 'Days Requested',
       icon: 'solar:calendar-broken',
       value: (record) =>
-        record?.number_of_days_requested !== undefined
+        record?.number_of_days_requested !== undefined && record?.number_of_days_requested !== null
           ? `${record.number_of_days_requested} ${Number(record.number_of_days_requested) === 1 ? 'Day' : 'Days'}`
           : '—',
       variant: 'primary',
@@ -36,7 +37,9 @@ export const myEncashmentRequestDetailConfig = {
     {
       label: 'Status',
       icon: 'solar:shield-check-broken',
-      render: (record) => <StatusBadge value={record?.status_display || record?.status} />,
+      render: (record) => (
+        <StatusBadge value={record?.status} status_display={record?.status_display} />
+      ),
       variant: 'warning',
     },
   ],
@@ -45,34 +48,39 @@ export const myEncashmentRequestDetailConfig = {
     {
       title: 'Request Information',
       icon: 'solar:document-text-broken',
-      columns: 3,
       fields: [
-        { label: 'Request ID', key: 'id', render: (val) => `#${val}` },
+        {
+          label: 'Request ID',
+          key: 'id',
+          render: (val) => (val !== undefined && val !== null ? `#${val}` : '—'),
+        },
         {
           label: 'Days Requested',
           key: 'number_of_days_requested',
-          render: (val) => `${val} ${Number(val) === 1 ? 'Day' : 'Days'}`,
+          render: (val) =>
+            val !== undefined && val !== null
+              ? `${val} ${Number(val) === 1 ? 'Day' : 'Days'}`
+              : '—',
         },
         {
           label: 'Total Amount',
           key: 'total_amount_encashed',
-          render: (val) => formatCurrency(val ?? 0),
+          type: 'currency',
         },
         {
           label: 'Origin',
           key: 'created_by_hr',
           render: (val) => (val ? 'HR Initiated' : 'Employee Self-Service'),
         },
-        { label: 'Created At', key: 'created_at', render: (val) => formatDateText(val) },
-        { label: 'Last Updated', key: 'updated_at', render: (val) => formatDateText(val) },
+        { label: 'Created At', key: 'created_at', type: 'date' },
+        { label: 'Last Updated', key: 'updated_at', type: 'date' },
       ],
     },
     {
       title: 'Employee Information',
       icon: 'solar:user-id-broken',
-      columns: 3,
       fields: [
-        { label: 'Employee ID', key: 'employee_details.employee_id' },
+        { label: 'Employee ID', key: 'employee_details.employee_id', fontMonospace: true },
         { label: 'Full Name', key: 'employee_details.employee_full_name' },
         { label: 'Department', key: 'employee_details.employee_department_name' },
         { label: 'Designation', key: 'employee_details.employee_designation_name' },
@@ -82,11 +90,12 @@ export const myEncashmentRequestDetailConfig = {
     {
       title: 'Employee Comments',
       icon: 'solar:chat-line-broken',
-      columns: 1,
       fields: [
         {
           label: 'Remarks / Justification',
           key: 'employee_comments',
+          type: 'textBlock',
+          placeholder: 'No comments or remarks provided.',
           col: 12,
         },
       ],

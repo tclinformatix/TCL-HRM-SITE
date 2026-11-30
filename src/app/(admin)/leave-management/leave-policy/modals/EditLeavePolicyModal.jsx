@@ -51,6 +51,7 @@ export default function EditLeavePolicyModal({
   record,
   onSubmit,
   submitting = false,
+  guideId = 'leave-policy.edit',
 }) {
   const [loadingDetail, setLoadingDetail] = useState(false);
 
@@ -62,6 +63,12 @@ export default function EditLeavePolicyModal({
   const { reset, watch, setValue } = form;
   const isSpecialLeave = watch('is_special_leave');
   const includeEarnedLeave = watch('include_earned_leave');
+  const workflowFormData = {
+    is_line_manager_first_signatory: watch('is_line_manager_first_signatory'),
+    skip_line_manager_if_in_signatory: watch('skip_line_manager_if_in_signatory'),
+    is_department_lead_first_signatory: watch('is_department_lead_first_signatory'),
+    skip_department_lead_if_in_signatory: watch('skip_department_lead_if_in_signatory'),
+  };
 
   const populateData = (data) => {
     const isEarned = Boolean(data.include_earned_leave);
@@ -86,7 +93,10 @@ export default function EditLeavePolicyModal({
       encashment_requests_per_year: data.encashment_requests_per_year ?? 2,
       number_of_days: data.number_of_days ?? '',
       leave_earned_for_number_of_days: data.leave_earned_for_number_of_days ?? '',
-      encashment_policy: data.encashment_policy ? String(data.encashment_policy) : '10.00',
+      encashment_policy:
+        data.encashment_policy !== null && data.encashment_policy !== undefined && data.encashment_policy !== ''
+          ? String(data.encashment_policy)
+          : '10.00',
       max_earned_leave_balance: data.max_earned_leave_balance ?? '',
 
       is_line_manager_first_signatory: Boolean(data.is_line_manager_first_signatory),
@@ -97,31 +107,47 @@ export default function EditLeavePolicyModal({
   };
 
   useEffect(() => {
-    if (show && record) {
-      const recordId = record.id || record.pk;
-      if (record.is_department_lead_first_signatory !== undefined) {
-        populateData(record);
-      } else if (recordId) {
-        setLoadingDetail(true);
-        leavePolicyApi
-          .getById(recordId)
-          .then((data) => {
-            populateData(data);
-          })
-          .catch(() => {
-            populateData(record);
-          })
-          .finally(() => {
-            setLoadingDetail(false);
-          });
-      } else {
-        populateData(record);
-      }
+    if (!show || !record) {
+      setLoadingDetail(false);
+      return undefined;
     }
+    let cancelled = false;
+    const recordId = record.id || record.pk;
+
+    if (record.is_department_lead_first_signatory !== undefined) {
+      setLoadingDetail(false);
+      populateData(record);
+      return undefined;
+    }
+
+    if (recordId) {
+      setLoadingDetail(true);
+      leavePolicyApi
+        .getById(recordId)
+        .then((data) => {
+          if (!cancelled) populateData(data);
+        })
+        .catch(() => {
+          if (!cancelled) populateData(record);
+        })
+        .finally(() => {
+          if (!cancelled) setLoadingDetail(false);
+        });
+    } else {
+      setLoadingDetail(false);
+      populateData(record);
+    }
+
+    return () => {
+      cancelled = true;
+    };
   }, [show, record]);
 
-  const handleEarnedLeaveToggle = (e) => {
-    const checked = e.target.checked;
+  const handleEarnedLeaveToggle = (checkedOrEvent) => {
+    const checked =
+      typeof checkedOrEvent === 'boolean'
+        ? checkedOrEvent
+        : Boolean(checkedOrEvent?.target?.checked);
     setValue('include_earned_leave', checked, { shouldValidate: true });
     if (checked) {
       setValue('leave_days_per_year', 0);
@@ -137,8 +163,11 @@ export default function EditLeavePolicyModal({
     }
   };
 
-  const handleSpecialLeaveToggle = (e) => {
-    const checked = e.target.checked;
+  const handleSpecialLeaveToggle = (checkedOrEvent) => {
+    const checked =
+      typeof checkedOrEvent === 'boolean'
+        ? checkedOrEvent
+        : Boolean(checkedOrEvent?.target?.checked);
     setValue('is_special_leave', checked, { shouldValidate: true });
     if (checked) {
       setValue('max_carry_forward_days', 0);
@@ -167,9 +196,13 @@ export default function EditLeavePolicyModal({
       is_special_leave: Boolean(data.is_special_leave),
       include_earned_leave: Boolean(data.include_earned_leave),
       is_line_manager_first_signatory: Boolean(data.is_line_manager_first_signatory),
-      skip_line_manager_if_in_signatory: Boolean(data.skip_line_manager_if_in_signatory),
+      skip_line_manager_if_in_signatory: Boolean(
+        data.is_line_manager_first_signatory && data.skip_line_manager_if_in_signatory
+      ),
       is_department_lead_first_signatory: Boolean(data.is_department_lead_first_signatory),
-      skip_department_lead_if_in_signatory: Boolean(data.skip_department_lead_if_in_signatory),
+      skip_department_lead_if_in_signatory: Boolean(
+        data.is_department_lead_first_signatory && data.skip_department_lead_if_in_signatory
+      ),
     };
 
     if (data.include_earned_leave) {
@@ -193,19 +226,20 @@ export default function EditLeavePolicyModal({
       ) {
         payload.leave_earned_for_number_of_days = Number(data.leave_earned_for_number_of_days);
       }
-      if (data.encashment_policy) {
+      if (data.encashment_policy !== '' && data.encashment_policy !== null && data.encashment_policy !== undefined) {
         payload.encashment_policy = String(data.encashment_policy);
       }
-      if (
+      payload.max_earned_leave_balance =
         data.max_earned_leave_balance !== '' &&
         data.max_earned_leave_balance !== null &&
         data.max_earned_leave_balance !== undefined
-      ) {
-        payload.max_earned_leave_balance = Number(data.max_earned_leave_balance);
-      }
+          ? Number(data.max_earned_leave_balance)
+          : null;
+    } else {
+      payload.max_earned_leave_balance = null;
     }
 
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -216,8 +250,10 @@ export default function EditLeavePolicyModal({
       size="lg"
       form={form}
       onSubmit={handleFormSubmit}
-      submitting={submitting || loadingDetail}
+      submitting={submitting}
+      loading={loadingDetail}
       submitLabel="Save Changes"
+      guideId={guideId}
     >
       <div className="d-flex flex-column gap-3">
         {/* 1. Basic Information */}
@@ -397,11 +433,11 @@ export default function EditLeavePolicyModal({
 
         {/* 5. Approval Workflow Signatories */}
         <ApprovalWorkflowConfig
-          formData={form.watch()}
+          formData={workflowFormData}
           onChange={(e) => {
             form.setValue(e.target.name, e.target.checked, { shouldValidate: true, shouldDirty: true });
           }}
-          guideId="leave-policy.edit"
+          guideId={guideId}
         />
       </div>
     </CrudModal>

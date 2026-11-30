@@ -16,7 +16,6 @@ import { EMPLOYEE_LEAVE_MANAGEMENT_CONFIG } from './config/module.config';
 import { leaveManagementApi } from './utils/leaveManagementApi';
 import { useLeaveManagementTableConfig } from './hooks/useLeaveManagementTableConfig';
 import CreateLeaveModal from './modals/CreateLeaveModal';
-import EditLeaveModal from './modals/EditLeaveModal';
 import ExportLeaveSummaryModal from './modals/ExportLeaveSummaryModal';
 import BulkLeaveActionModal from './modals/BulkLeaveActionModal';
 
@@ -27,6 +26,7 @@ export default function LeaveManagementPage() {
 
   const { columns } = useLeaveManagementTableConfig({
     basePath: EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.basePath,
+    companyId: crud.company,
   });
 
   // Bulk Action Selection
@@ -43,9 +43,12 @@ export default function LeaveManagementPage() {
   const exportSummaryModal = useModal();
   const [bulkActionType, setBulkActionType] = useState('approve');
 
-  const canApprove = crud.can?.approve !== false;
-  const canReject = crud.can?.reject !== false;
+  // Strict fail-closed RBAC (supports backend 'bulk' token as well as explicit approve/reject)
+  const canBulk = Boolean(crud.can?.bulk);
+  const canApprove = canBulk || Boolean(crud.can?.approve);
+  const canReject = canBulk || Boolean(crud.can?.reject);
   const canBulkAction = canApprove || canReject;
+  const canExportSummary = Boolean(crud.can?.export);
 
   const handleOpenBulkAction = (action) => {
     const isAllowed = action === 'approve' ? canApprove : canReject;
@@ -79,10 +82,9 @@ export default function LeaveManagementPage() {
       tableTitle="Leave Requests"
       titleIcon="solar:calendar-date-broken"
       CreateModal={CreateLeaveModal}
-      EditModal={EditLeaveModal}
       canExport={false}
       extraActions={
-        crud.can?.export !== false ? (
+        canExportSummary ? (
           <AppButton
             {...guideAnchor('employee-leave-management.filters.export_summary')}
             pill

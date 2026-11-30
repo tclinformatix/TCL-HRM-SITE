@@ -1,7 +1,10 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Row, Col, Card, CardBody, CardHeader, Badge, ProgressBar, Spinner, Form } from 'react-bootstrap';
-import { IconifyIcon, AppButton, showToast } from '@/core';
+import { useQuery } from '@tanstack/react-query';
+import { IconifyIcon, AppButton } from '@/core';
+import { todayDhaka } from '@/utils/dhakaDate';
 import { guideAnchor } from '@/guidance/anchor';
+import { MY_LEAVE_REQUESTS_CONFIG } from '../config/module.config';
 import { myLeaveRequestApi } from '../utils/myLeaveRequestApi';
 
 const getPolicyTheme = (policyName = '') => {
@@ -57,32 +60,29 @@ const getPolicyTheme = (policyName = '') => {
 };
 
 const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYearChange }) => {
-    const currentYear = new Date().getFullYear();
+    const currentYear = Number(todayDhaka().slice(0, 4)) || new Date().getFullYear();
     const [internalYear, setInternalYear] = useState(String(currentYear));
     const selectedYear = propYear || internalYear;
 
-    const [balances, setBalances] = useState([]);
-    const [loading, setLoading] = useState(true);
-
-    const fetchBalances = useCallback(async () => {
-        setLoading(true);
-        try {
+    const {
+        data: balancesData,
+        isLoading: loading,
+        isError,
+        error: fetchError,
+        refetch: fetchBalances,
+    } = useQuery({
+        queryKey: [MY_LEAVE_REQUESTS_CONFIG.queryKey, 'my-balance', selectedYear, company],
+        queryFn: async () => {
             const data = await myLeaveRequestApi.getLeaveBalance({
                 year: selectedYear,
                 company_id: company || undefined,
             });
-            setBalances(Array.isArray(data) ? data : []);
-        } catch (err) {
-            showToast(err.message || 'Failed to load leave balances.', 'danger');
-            setBalances([]);
-        } finally {
-            setLoading(false);
-        }
-    }, [selectedYear, company]);
+            return Array.isArray(data) ? data : [];
+        },
+        staleTime: 30 * 1000,
+    });
 
-    useEffect(() => {
-        fetchBalances();
-    }, [fetchBalances]);
+    const balances = balancesData || [];
 
     // Normalize each row to the figures the API now reports, so entitlement,
     // pending and usable days come from the server instead of being inferred.
@@ -93,9 +93,9 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
         const balance = Number(item.leave_balance) || 0;
         const pending = Number(item.pending_leave_days) || 0;
         const usable = Number(item.usable_leave_days) || 0;
-        // Quota is the bar's denominator; keep it consistent with the parts so a
-        // carried-over or adjusted balance never overflows the meter.
-        const quota = Math.max(entitlement + carry, used + balance, 1);
+        // True quota can be 0 (never fabricate 1 Day); use meterDenom only for percentage math.
+        const quota = Math.max(entitlement + carry, used + balance, 0);
+        const meterDenom = Math.max(quota, 1);
 
         return {
             ...item,
@@ -106,9 +106,9 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
             pending,
             usable,
             quota,
-            usedPct: (used / quota) * 100,
-            pendingPct: (Math.min(pending, balance) / quota) * 100,
-            usablePct: (Math.max(0, balance - pending) / quota) * 100,
+            usedPct: quota > 0 ? (used / meterDenom) * 100 : 0,
+            pendingPct: quota > 0 ? (Math.min(pending, balance) / meterDenom) * 100 : 0,
+            usablePct: quota > 0 ? (Math.max(0, usable) / meterDenom) * 100 : 0,
         };
     }), [balances]);
 
@@ -340,6 +340,24 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                         <div className="text-muted fs-13">Loading your leave balance records for {selectedYear}...</div>
                     </CardBody>
                 </Card>
+            ) : isError ? (
+                <Card className="border border-danger-subtle shadow-none">
+                    <CardBody className="p-5 text-center">
+                        <div
+                            className="avatar-lg rounded-circle bg-danger-subtle text-danger mx-auto d-flex align-items-center justify-content-center mb-3"
+                            style={{ width: '60px', height: '60px' }}
+                        >
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="fs-28" />
+                        </div>
+                        <h6 className="fw-semibold text-dark mb-1">Could Not Load Leave Balances</h6>
+                        <p className="text-muted fs-13 mb-3" style={{ maxWidth: '380px', margin: '0 auto' }}>
+                            {fetchError?.message || 'An error occurred while fetching your leave balance summary.'}
+                        </p>
+                        <AppButton variant="outline-primary" size="sm" icon="solar:refresh-broken" onClick={() => fetchBalances()}>
+                            Retry
+                        </AppButton>
+                    </CardBody>
+                </Card>
             ) : balances.length === 0 ? (
                 <Card className="border shadow-none">
                     <CardBody className="p-5 text-center">
@@ -362,7 +380,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                         {rows.map((item) => {
                             const theme = getPolicyTheme(item.policy_name);
                             const { balance, used, carry, pending, usable, entitlement, quota } = item;
-                            const usablePercent = (usable / quota) * 100;
+                            const usablePercent = quota > 0 ? (usable / quota) * 100 : 0;
 
                             return (
                                 <Col xs={12} md={6} xl={6} key={item.id}>

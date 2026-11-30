@@ -18,6 +18,7 @@ export const SIGNATORY_LAYERS_CONFIG = defineModuleConfig(
         ? `Layer ${row.signatory_layer} (${row?.company_leave_policy?.leave_type || 'Policy'})`
         : 'Signatory Layer',
     apiBasePath: '/api/service_leave_management/leave-signatory-layers',
+    guideId: 'leave-signatory-layers',
     hasDetailsPage: true,
     filterKeys: ['department'],
     headerActions: [CREATE, MODEL_HISTORY],

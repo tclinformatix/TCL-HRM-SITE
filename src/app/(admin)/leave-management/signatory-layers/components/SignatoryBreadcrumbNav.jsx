@@ -83,30 +83,40 @@ const SignatoryBreadcrumbNav = ({
                                             />
                                         )}
 
-                                        <div
-                                            onClick={() => isClickable && onStepSelect(item.step)}
-                                            className={`step-pill d-inline-flex align-items-center gap-2 rounded-pill transition-all ${pillClass}`}
-                                            title={
-                                                isClickable
-                                                    ? `Click to jump back to ${item.label}`
-                                                    : undefined
-                                            }
-                                        >
-                                            <IconifyIcon
-                                                icon={item.icon}
-                                                className="step-pill-icon fs-15"
-                                            />
-                                            <span className="step-pill-label text-truncate" style={{ maxWidth: '190px' }}>
-                                                {item.value || item.label}
-                                            </span>
+                                        {isClickable ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => onStepSelect?.(item.step)}
+                                                className={`step-pill d-inline-flex align-items-center gap-2 rounded-pill transition-all ${pillClass}`}
+                                                title={`Click to jump back to ${item.label}`}
+                                            >
+                                                <IconifyIcon
+                                                    icon={item.icon}
+                                                    className="step-pill-icon fs-15"
+                                                />
+                                                <span className="step-pill-label text-truncate" style={{ maxWidth: '190px' }}>
+                                                    {item.value || item.label}
+                                                </span>
 
-                                            {isCompleted && (
                                                 <IconifyIcon
                                                     icon="solar:check-circle-bold"
                                                     className="fs-13 text-primary ms-0.5 opacity-75"
                                                 />
-                                            )}
-                                        </div>
+                                            </button>
+                                        ) : (
+                                            <div
+                                                className={`step-pill d-inline-flex align-items-center gap-2 rounded-pill transition-all ${pillClass}`}
+                                                aria-current={isCurrent ? 'step' : undefined}
+                                            >
+                                                <IconifyIcon
+                                                    icon={item.icon}
+                                                    className="step-pill-icon fs-15"
+                                                />
+                                                <span className="step-pill-label text-truncate" style={{ maxWidth: '190px' }}>
+                                                    {item.value || item.label}
+                                                </span>
+                                            </div>
+                                        )}
                                     </React.Fragment>
                                 );
                             })}

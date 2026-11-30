@@ -23,18 +23,16 @@ export const employeeEncashmentApi = {
   /**
    * Fetch paginated list of encashment requests for current employee
    */
-  get: (paramsOrFirstArg = {}, page = 1, pageSize = 20, search = '', filters = {}) => {
-    let paramsObj = {};
-    if (typeof paramsOrFirstArg === 'object' && paramsOrFirstArg !== null) {
-      paramsObj = { ...paramsOrFirstArg };
-    } else {
-      paramsObj = {
-        page,
-        page_size: pageSize,
-        search,
-        ...filters,
-      };
-    }
+  get: (paramsOrPage = {}, pageSize = 20, search = '', filters = {}) => {
+    const paramsObj =
+      typeof paramsOrPage === 'object' && paramsOrPage !== null
+        ? { ...paramsOrPage }
+        : {
+            page: paramsOrPage,
+            page_size: pageSize,
+            search,
+            ...filters,
+          };
     return http.get(`${BASE}/fetch/`, { params: normalizeParams(paramsObj) });
   },
 
@@ -62,11 +60,6 @@ export const employeeEncashmentApi = {
    * Submit an encashment request for approval
    */
   submit: (id) => http.post(`${BASE}/${id}/submit/`, {}),
-
-  /**
-   * Optional audit history for a single encashment request
-   */
-  getHistory: (id) => http.get(`${BASE}/${id}/history/`),
 };
 
 export default employeeEncashmentApi;

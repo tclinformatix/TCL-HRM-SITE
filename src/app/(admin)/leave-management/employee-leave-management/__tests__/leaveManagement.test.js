@@ -18,10 +18,14 @@ describe('Employee Leave Management Module (Refactored)', () => {
   // 1. Module Config Contract Test
   testModuleConfig(EMPLOYEE_LEAVE_MANAGEMENT_CONFIG);
 
-  // 2. Standard CRUD API Contract Test
+  // 2. Standard CRUD API Contract Test (backend has no delete endpoint; uses cancel)
   testCrudApi(leaveManagementApi, {
     basePath: EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.apiBasePath,
-    methods: ['get', 'getById', 'create', 'update', 'delete'],
+    methods: ['get', 'getById', 'create', 'update'],
+  });
+
+  it('does not expose a dead delete method', () => {
+    expect(leaveManagementApi.delete).toBeUndefined();
   });
 
   // 3. Zod Validation Contract Test
@@ -81,14 +85,42 @@ describe('Employee Leave Management Module (Refactored)', () => {
     ],
   });
 
-  // 4. Specialized Workflow Endpoints
+  // 4. Specialized Workflow Endpoints & Validation Regressions
   describe('Specialized Workflow Endpoints', () => {
+    it('rejects end date earlier than start date and whitespace-only reasons', () => {
+      const badDates = leaveRequestSchema.safeParse({
+        employee: 'EMP-001',
+        leave_policy: 1,
+        leave_start_date: '2026-11-10',
+        leave_end_date: '2026-11-05',
+        leave_reason: 'Valid reason',
+      });
+      expect(badDates.success).toBe(false);
+      expect(badDates.error?.issues[0]?.path).toContain('leave_end_date');
+
+      const blankReason = editLeaveRequestSchema.safeParse({
+        leave_policy: 1,
+        leave_start_date: '2026-11-01',
+        leave_end_date: '2026-11-05',
+        leave_reason: '   ',
+      });
+      expect(blankReason.success).toBe(false);
+    });
+
+    it('normalizes location_id to location_ids without leaking location_id in get()', async () => {
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ results: [] });
+      await leaveManagementApi.get({ company_id: 1, location_id: 7 });
+      const calledParams = getSpy.mock.calls[0][1].params;
+      expect(calledParams.location_ids).toBe(7);
+      expect(calledParams.location_id).toBeUndefined();
+    });
+
     it('approves leave request via POST /{id}/approve/', async () => {
       const postSpy = vi.spyOn(http, 'post').mockResolvedValue({ success: true });
       const res = await leaveManagementApi.approve(99, 'Approved by Manager');
       expect(postSpy).toHaveBeenCalledWith(
         `${EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.apiBasePath}/99/approve/`,
-        { comments: 'Approved by Manager', comment: 'Approved by Manager', remarks: 'Approved by Manager' }
+        { comments: 'Approved by Manager' }
       );
       expect(res).toEqual({ success: true });
     });
@@ -98,9 +130,23 @@ describe('Employee Leave Management Module (Refactored)', () => {
       const res = await leaveManagementApi.reject(99, 'Not enough balance');
       expect(postSpy).toHaveBeenCalledWith(
         `${EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.apiBasePath}/99/reject/`,
-        { comments: 'Not enough balance', comment: 'Not enough balance', remarks: 'Not enough balance' }
+        { comments: 'Not enough balance' }
       );
       expect(res).toEqual({ success: true });
+    });
+
+    it('cancels leave request via PATCH /{id}/cancel/ and fetches model-history', async () => {
+      const patchSpy = vi.spyOn(http, 'patch').mockResolvedValue({ success: true });
+      await leaveManagementApi.cancel(99);
+      expect(patchSpy).toHaveBeenCalledWith(
+        `${EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.apiBasePath}/99/cancel/`
+      );
+
+      const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ history: [] });
+      await leaveManagementApi.getModelHistory();
+      expect(getSpy).toHaveBeenCalledWith(
+        `${EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.apiBasePath}/model-history/`
+      );
     });
 
     it('dispatches bulk action via POST /bulk-action/', async () => {
@@ -134,7 +180,7 @@ describe('Employee Leave Management Module (Refactored)', () => {
   // 5. Table Configuration Hook
   describe('Table Configuration', () => {
     it('builds columns cleanly and without actions leakage', () => {
-      const columns = buildLeaveManagementColumns({ basePath: '/leave' });
+      const columns = buildLeaveManagementColumns({ basePath: '/leave', companyId: 3 });
       expect(Array.isArray(columns)).toBe(true);
       expect(columns.length).toBeGreaterThanOrEqual(5);
       const keys = columns.map((c) => c.key);
@@ -146,12 +192,26 @@ describe('Employee Leave Management Module (Refactored)', () => {
     });
   });
 
-  // 6. Detail Configuration
+  // 6. Detail & RBAC Configuration
   describe('Detail Configuration', () => {
-    it('matches detailsActions with module.config.js single source of truth', () => {
-      expect(leaveManagementDetailConfig.actions).toBe(
-        EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.detailsActions
+    it('includes bulk/approve/reject/export in listPermissions and export in detailsPermissions', () => {
+      expect(EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.listPermissions).toEqual(
+        expect.arrayContaining(['view', 'create', 'export', 'bulk', 'approve', 'reject', 'audit-view-model'])
       );
+      expect(EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.detailsPermissions).toContain('export');
+    });
+
+    it('derives detailsActions from module config and maps edit to recordKey can_update', () => {
+      const actionKeys = leaveManagementDetailConfig.actions.map((a) =>
+        typeof a === 'string' ? a : a.key
+      );
+      expect(actionKeys).toEqual(EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.detailsActions);
+
+      const editAction = leaveManagementDetailConfig.actions.find(
+        (a) => typeof a === 'object' && a.key === 'edit'
+      );
+      expect(editAction).toEqual({ key: 'edit', recordKey: 'can_update' });
+      expect(leaveManagementDetailConfig.guideId).toBe('employee-leave-management/detail');
     });
 
     it('defines stats and sections', () => {

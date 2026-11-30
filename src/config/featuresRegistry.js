@@ -635,8 +635,8 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
       'view',
       'create',
       'update',
-      'delete',
       'cancel',
+      'bulk',
       'approve',
       'reject',
       'export',
@@ -662,7 +662,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     parentKey: 'leave-management',
     icon: 'solar:wallet-money-broken',
     keywords: ['encashment', 'leave encashment', 'cash out', 'earned leave', 'payout'],
-    actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
+    actions: ['view', 'create', 'update', 'cancel', 'submit'],
   },
   [FEATURE_KEYS.HR_ENCASHMENT]: {
     key: FEATURE_KEYS.HR_ENCASHMENT,

@@ -21,13 +21,15 @@ export default function BulkCarryForwardModal({
   onHide,
   onSubmit,
   submitting = false,
+  preselectedCompany = '',
+  preselectedYear = '',
   guideId = 'leave-balance.carry',
 }) {
   const form = useForm({
     resolver: zodResolver(bulkCarryForwardSchema),
     defaultValues: {
-      company_id: '',
-      year: getCurrentYear(),
+      company_id: preselectedCompany || '',
+      year: preselectedYear ? Number(preselectedYear) : getCurrentYear(),
     },
   });
 
@@ -36,17 +38,20 @@ export default function BulkCarryForwardModal({
   useEffect(() => {
     if (show) {
       reset({
-        company_id: '',
-        year: getCurrentYear(),
+        company_id: preselectedCompany || '',
+        year: preselectedYear ? Number(preselectedYear) : getCurrentYear(),
       });
     }
-  }, [show, reset]);
+  }, [show, preselectedCompany, preselectedYear, reset]);
 
   const handleSubmit = (values) => {
-    onSubmit?.({
-      company_id: Number(values.company_id),
-      year: Number(values.year),
-    });
+    onSubmit?.(
+      {
+        company_id: Number(values.company_id),
+        year: Number(values.year),
+      },
+      form
+    );
   };
 
   return (

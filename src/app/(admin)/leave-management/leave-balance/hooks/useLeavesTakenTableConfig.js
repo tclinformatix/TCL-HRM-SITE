@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import Link from 'next/link';
-import { StatusBadge, formatDateText } from '@/core';
+import { AppBadge, StatusBadge, TableLink, formatDateText } from '@/core';
 
 /**
  * Sub-table column configuration for Leave Requests under a Leave Balance.
@@ -8,14 +7,6 @@ import { StatusBadge, formatDateText } from '@/core';
 export function useLeavesTakenTableConfig({ companyId } = {}) {
   const columns = useMemo(
     () => [
-      {
-        key: 'id',
-        label: '#',
-        align: 'center',
-        headerClassName: 'text-center',
-        className: 'text-center text-muted fs-12',
-        render: (_, __, index) => index + 1,
-      },
       {
         key: 'leave_period',
         label: 'Leave Period',
@@ -29,9 +20,9 @@ export function useLeavesTakenTableConfig({ companyId } = {}) {
               : `${formatDateText(row?.leave_start_date)} – ${formatDateText(row?.leave_end_date)}`;
 
           return (
-            <Link href={href} className="fw-semibold text-primary fs-13">
+            <TableLink href={href} className="fs-13">
               {periodText}
-            </Link>
+            </TableLink>
           );
         },
       },
@@ -83,12 +74,12 @@ export function useLeavesTakenTableConfig({ companyId } = {}) {
         key: 'created_at',
         label: 'Applied On',
         render: (val, row) => (
-          <span className="text-secondary fs-13">
-            {formatDateText(val)}
+          <span className="text-secondary fs-13 d-inline-flex align-items-center gap-2">
+            <span>{formatDateText(val)}</span>
             {row?.created_by_hr && (
-              <span className="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 ms-2 fs-11">
+              <AppBadge variant="info" soft className="fs-11">
                 By HR
-              </span>
+              </AppBadge>
             )}
           </span>
         ),

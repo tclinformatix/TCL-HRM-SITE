@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useCrudList, CrudListPage } from '@/core';
 import { MY_ENCASHMENT_REQUESTS_CONFIG } from './config/module.config';
 import { employeeEncashmentApi } from './utils/employeeEncashmentApi';
@@ -11,35 +12,33 @@ import EncashableSummaryBanner from './components/EncashableSummaryBanner';
 /**
  * My Encashment Requests List Page
  * Implemented with universal CrudListPage (Archetype A):
- * - Declarative RBAC permission gating and TanStack Query integration
- * - Standard filter bar with cascading status and year filters via DROPDOWN_REGISTRY
- * - Autonomous CreateModal powered by @/core inputs and live payout calculation
- * - EncashableSummaryBanner displaying current earned leave eligibility
+ * - Self-service endpoint (requireCompany: false)
+ * - Permission-gated TanStack Query for encashment eligibility summary
+ * - Shares fetched encashable summary with CreateEncashmentRequestModal via createModalProps
  */
 export default function MyEncashmentRequestsPage() {
-  const crud = useCrudList(MY_ENCASHMENT_REQUESTS_CONFIG, employeeEncashmentApi);
+  const crud = useCrudList(MY_ENCASHMENT_REQUESTS_CONFIG, employeeEncashmentApi, {
+    requireCompany: false,
+  });
   const { columns } = useEmployeeEncashmentTableConfig({
     basePath: MY_ENCASHMENT_REQUESTS_CONFIG.basePath,
   });
 
-  const [encashable, setEncashable] = useState(null);
-  const [encashableLoading, setEncashableLoading] = useState(true);
-
-  const loadEncashable = useCallback(async () => {
-    setEncashableLoading(true);
-    try {
+  const { data: encashableData, isLoading: encashableLoading } = useQuery({
+    queryKey: [MY_ENCASHMENT_REQUESTS_CONFIG.queryKey, 'encashable'],
+    queryFn: async () => {
       const res = await employeeEncashmentApi.getEncashable();
-      setEncashable(res?.encashable || null);
-    } catch (_) {
-      setEncashable(null);
-    } finally {
-      setEncashableLoading(false);
-    }
-  }, []);
+      return res?.encashable || null;
+    },
+    enabled: Boolean(crud.can?.view),
+    staleTime: 30 * 1000,
+  });
 
-  useEffect(() => {
-    loadEncashable();
-  }, [loadEncashable]);
+  const encashable = encashableData || null;
+  const createModalProps = useMemo(
+    () => ({ encashable, encashableLoading }),
+    [encashable, encashableLoading]
+  );
 
   return (
     <CrudListPage
@@ -52,6 +51,7 @@ export default function MyEncashmentRequestsPage() {
         />
       }
       CreateModal={CreateEncashmentRequestModal}
+      createModalProps={createModalProps}
     />
   );
 }

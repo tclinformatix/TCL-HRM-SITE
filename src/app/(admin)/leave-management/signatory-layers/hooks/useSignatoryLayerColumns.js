@@ -70,8 +70,9 @@ export function buildSignatoryLayerColumns({ onOpenSignatoriesModal } = {}) {
         return (
           <div className="d-flex flex-wrap align-items-center gap-2">
             {/* First Signatory Info */}
-            <div
-              className="d-inline-flex align-items-center gap-2 py-1.5 px-3 rounded-2 bg-light border fs-12 cursor-pointer"
+            <button
+              type="button"
+              className="d-inline-flex align-items-center gap-2 py-1.5 px-3 rounded-2 bg-light border fs-12 cursor-pointer text-start"
               onClick={(e) => {
                 e.stopPropagation();
                 onOpenSignatoriesModal?.(row);
@@ -87,21 +88,23 @@ export function buildSignatoryLayerColumns({ onOpenSignatoriesModal } = {}) {
                   ({firstPerson.designation})
                 </span>
               )}
-            </div>
+            </button>
 
             {/* +N More Trigger Pill */}
             {remainingCount > 0 && (
-              <AppBadge
-                variant="primary"
-                size="sm"
+              <button
+                type="button"
+                className="btn p-0 border-0 bg-transparent"
                 onClick={(e) => {
                   e.stopPropagation();
                   onOpenSignatoriesModal?.(row);
                 }}
                 title="Click to view all signatories"
               >
-                +{remainingCount} more
-              </AppBadge>
+                <AppBadge variant="primary" size="sm">
+                  +{remainingCount} more
+                </AppBadge>
+              </button>
             )}
           </div>
         );

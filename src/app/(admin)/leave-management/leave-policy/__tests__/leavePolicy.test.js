@@ -2,11 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
+import { http } from '@/utils/httpClient';
 
 import { LEAVE_POLICY_CONFIG } from '../config/module.config';
 import { leavePolicyApi } from '../utils/leavePolicyApi';
 import { leavePolicySchema, editLeavePolicySchema } from '../config/form.config';
-import { buildLeavePolicyColumns, useLeavePolicyTableConfig } from '../hooks/useLeavePolicyTableConfig';
+import { buildLeavePolicyColumns } from '../hooks/useLeavePolicyTableConfig';
 import { leavePolicyDetailConfig, LEAVE_POLICY_DETAILS_ACTIONS } from '../config/detail.config';
 
 describe('Leave Policy Module Contracts', () => {
@@ -91,12 +92,65 @@ describe('Leave Policy Module Contracts', () => {
     expect(columnKeys).toContain('leave_days_per_year');
     expect(columnKeys).toContain('is_active');
     expect(columnKeys).toContain('created_at');
+    expect(columnKeys).not.toContain('actions');
+    expect(columnKeys).not.toContain('action');
   });
 
-  // 7. Audit and History API endpoints
-  it('calls history endpoint correctly', async () => {
-    const getSpy = vi.spyOn(leavePolicyApi, 'getHistory').mockResolvedValueOnce({ history: [] });
+  // 7. Regression tests for form coercion & detail configuration
+  it('preserves blank optional numeric fields instead of coercing to 0 and validates encashment_policy percentage', () => {
+    const validBlankFixture = {
+      company: 1,
+      leave_type: 'Annual Leave',
+      leave_days_per_year: 14,
+      employee_eligibilty: '',
+      encashment_requests_per_year: '',
+      encashment_policy: '50',
+    };
+    const blankRes = leavePolicySchema.safeParse(validBlankFixture);
+    expect(blankRes.success).toBe(true);
+    expect(blankRes.data.employee_eligibilty).toBe('');
+    expect(blankRes.data.encashment_requests_per_year).toBe('');
+
+    const outOfRange = leavePolicySchema.safeParse({
+      ...validBlankFixture,
+      encashment_policy: '150',
+    });
+    expect(outOfRange.success).toBe(false);
+    expect(
+      outOfRange.error?.issues.some((issue) => issue.path.includes('encashment_policy'))
+    ).toBe(true);
+  });
+
+  it('uses hidden predicates on conditional detail sections and resolves Accrual Ratio from record', () => {
+    const termsSection = leavePolicyDetailConfig.sections.find(
+      (s) => s.title === 'Terms and Conditions'
+    );
+    const earnedSection = leavePolicyDetailConfig.sections.find(
+      (s) => s.title === 'Earned Leave & Encashment Settings'
+    );
+
+    expect(typeof termsSection.hidden).toBe('function');
+    expect(termsSection.hidden({ terms_and_conditions: '' })).toBe(true);
+    expect(termsSection.hidden({ terms_and_conditions: 'Valid terms' })).toBe(false);
+
+    expect(typeof earnedSection.hidden).toBe('function');
+    expect(earnedSection.hidden({ include_earned_leave: false })).toBe(true);
+    expect(earnedSection.hidden({ include_earned_leave: true })).toBe(false);
+
+    const accrualField = earnedSection.fields.find((f) => f.label === 'Accrual Ratio');
+    const mockRecord = { earned_leave_ratio: 1, earned_leave_working_days: 18 };
+    const resolvedValue = accrualField.value(mockRecord);
+    const rendered = accrualField.render(resolvedValue, accrualField);
+    expect(JSON.stringify(rendered)).toContain('18');
+  });
+
+  // 8. Audit and History API endpoints
+  it('calls history and model-history endpoints via http.get', async () => {
+    const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ history: [] });
     await leavePolicyApi.getHistory(12);
-    expect(getSpy).toHaveBeenCalledWith(12);
+    expect(getSpy).toHaveBeenCalledWith(expect.stringContaining('/12/history/'));
+
+    await leavePolicyApi.getModelHistory();
+    expect(getSpy).toHaveBeenCalledWith(expect.stringContaining('/model-history/'));
   });
 });

@@ -1,39 +1,15 @@
-import { http } from '@/utils/httpClient';
+import { http, normalizeParams } from '@/utils/httpClient';
 import { SIGNATORY_LAYERS_CONFIG } from '../config/module.config';
 
 const BASE = SIGNATORY_LAYERS_CONFIG.apiBasePath;
 
-/**
- * Standardizes parameter names for pagination and foreign keys.
- */
-const resolveParams = (params = {}) => {
-  const resolved = { ...params };
-  if (resolved.companyId) {
-    resolved.company_id = resolved.companyId;
-    delete resolved.companyId;
-  }
-  if (resolved.locationId) {
-    resolved.location_id = resolved.locationId;
-    delete resolved.locationId;
-  }
-  if (resolved.policyId) {
-    resolved.policy_id = resolved.policyId;
-    delete resolved.policyId;
-  }
-  if (resolved.departmentId) {
-    resolved.department_id = resolved.departmentId;
-    delete resolved.departmentId;
-  }
-  if (resolved.pageSize) {
-    resolved.page_size = resolved.pageSize;
-    delete resolved.pageSize;
-  }
-  if (resolved.departmentSearch) {
-    resolved.department_search = resolved.departmentSearch;
-    delete resolved.departmentSearch;
-  }
-  return resolved;
+const SIGNATORY_PARAM_KEY_MAP = {
+  policyId: 'policy_id',
+  departmentSearch: 'department_search',
 };
+
+const resolveParams = (params = {}) =>
+  normalizeParams(params, { keyMap: SIGNATORY_PARAM_KEY_MAP });
 
 /**
  * REST API client for Leave Signatory Layers module.
@@ -120,10 +96,15 @@ export const signatoryLayerApi = {
     http.delete(`${BASE}/${id}/delete/`),
 
   /**
-   * Record History & Model History audit logs
+   * Record History audit logs
    */
   getHistory: (id = null) =>
     http.get(id ? `${BASE}/${id}/history/` : `${BASE}/model-history/`),
+
+  /**
+   * Model-level Feature Audit History logs
+   */
+  getModelHistory: () => http.get(`${BASE}/model-history/`),
 };
 
 export default signatoryLayerApi;

@@ -1,9 +1,9 @@
 import { defineModuleConfig, FEATURE_KEYS } from '@/config/featuresRegistry';
 import { HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS } from '@/core';
 
-const { CREATE, MODEL_HISTORY } = HEADER_ACTIONS;
-const { VIEW, HISTORY: LIST_HISTORY } = LIST_ACTIONS;
-const { EDIT, SUBMIT, CANCEL, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
+const { CREATE } = HEADER_ACTIONS;
+const { VIEW } = LIST_ACTIONS;
+const { EDIT, SUBMIT, CANCEL } = DETAILS_ACTIONS;
 
 /**
  * Module Configuration: My Encashment Requests
@@ -16,10 +16,11 @@ export const MY_ENCASHMENT_REQUESTS_CONFIG = defineModuleConfig(
     recordLabel: 'id',
     apiBasePath: '/api/service_leave_management/leave-encashment-requests',
     guideId: 'employee-encashment',
+    requireCompany: false,
     filterKeys: ['status', 'year'],
-    headerActions: [CREATE, MODEL_HISTORY],
-    listActions: [VIEW, LIST_HISTORY],
-    detailsActions: [SUBMIT, CANCEL, EDIT, DETAIL_HISTORY],
+    headerActions: [CREATE],
+    listActions: [VIEW],
+    detailsActions: [SUBMIT, CANCEL, EDIT],
     search: {
       param: 'search',
       placeholder: 'Search encashment requests...',

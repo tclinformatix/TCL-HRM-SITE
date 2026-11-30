@@ -1,4 +1,4 @@
-import { http, serializeParams } from '@/utils/httpClient';
+import { http, normalizeParams, serializeParams } from '@/utils/httpClient';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import BaseURL from '@/components/utils/BaseURL';
 import { getDownloadFilename, downloadBlobResponse } from '@/utils/downloadBlob';
@@ -10,14 +10,8 @@ export const leaveManagementApi = {
   /**
    * Fetch utility dropdown options (companies, status, employees, locations, leave policies)
    */
-  getUtils: (params = {}) => {
-    const resolvedParams = { ...params };
-    if (resolvedParams.companyId) {
-      resolvedParams.company_id = resolvedParams.companyId;
-      delete resolvedParams.companyId;
-    }
-    return http.get(`${BASE}/utils/`, { params: resolvedParams });
-  },
+  getUtils: (params = {}) =>
+    http.get(`${BASE}/utils/`, { params: normalizeParams(params) }),
 
   /**
    * Fetch paginated list of leave requests
@@ -36,17 +30,10 @@ export const leaveManagementApi = {
       };
     }
 
-    const resolvedParams = { ...paramsObj };
-    if (resolvedParams.companyId) {
-      resolvedParams.company_id = resolvedParams.companyId;
-      delete resolvedParams.companyId;
-    }
-    if (resolvedParams.pageSize) {
-      resolvedParams.page_size = resolvedParams.pageSize;
-      delete resolvedParams.pageSize;
-    }
+    const resolvedParams = normalizeParams(paramsObj);
     if (resolvedParams.location_id && !resolvedParams.location_ids) {
       resolvedParams.location_ids = resolvedParams.location_id;
+      delete resolvedParams.location_id;
     }
 
     return http.get(`${BASE}/fetch/`, { params: resolvedParams });
@@ -55,30 +42,20 @@ export const leaveManagementApi = {
   /**
    * Fetch eligible leave policies for creating a leave request
    */
-  getEligibleLeavePolicies: (params = {}) => {
-    const resolvedParams = { ...params };
-    if (resolvedParams.companyId) {
-      resolvedParams.company_id = resolvedParams.companyId;
-      delete resolvedParams.companyId;
-    }
-    if (resolvedParams.employeeId) {
-      resolvedParams.employee_id = resolvedParams.employeeId;
-      delete resolvedParams.employeeId;
-    }
-    return http.get(`${BASE}/eligible-leave-policies/`, { params: resolvedParams });
-  },
+  getEligibleLeavePolicies: (params = {}) =>
+    http.get(`${BASE}/eligible-leave-policies/`, { params: normalizeParams(params) }),
 
   /**
    * Fetch leave policy breakdown for an employee
    */
   getLeavePolicyBreakdown: (params = {}) =>
-    http.get(`${BASE}/leave-policy-breakdown/`, { params }),
+    http.get(`${BASE}/leave-policy-breakdown/`, { params: normalizeParams(params) }),
 
   /**
    * Preview what a leave over this date range would charge, per balance year
    */
   getLeaveRequestPreview: (params = {}) =>
-    http.get(`${BASE}/leave-request-preview/`, { params }),
+    http.get(`${BASE}/leave-request-preview/`, { params: normalizeParams(params) }),
 
   /**
    * Fetch single leave request detail
@@ -101,11 +78,6 @@ export const leaveManagementApi = {
   cancel: (id) => http.patch(`${BASE}/${id}/cancel/`),
 
   /**
-   * Delete a leave request (standard contract fallback)
-   */
-  delete: (id) => http.delete(`${BASE}/${id}/`),
-
-  /**
    * Fetch other leave requests of the same employee
    */
   getLeaveHistory: (id, { year, page = 1, pageSize = 10 } = {}) =>
@@ -124,9 +96,7 @@ export const leaveManagementApi = {
   approve: (id, comments = 'Approved') => {
     const text = typeof comments === 'string' ? comments.trim() || 'Approved' : 'Approved';
     const payload =
-      typeof comments === 'object' && comments !== null
-        ? comments
-        : { comments: text, comment: text, remarks: text };
+      typeof comments === 'object' && comments !== null ? comments : { comments: text };
     return http.post(`${BASE}/${id}/approve/`, payload);
   },
 
@@ -136,9 +106,7 @@ export const leaveManagementApi = {
   reject: (id, comments = '') => {
     const text = typeof comments === 'string' ? comments.trim() : '';
     const payload =
-      typeof comments === 'object' && comments !== null
-        ? comments
-        : { comments: text, comment: text, remarks: text };
+      typeof comments === 'object' && comments !== null ? comments : { comments: text };
     return http.post(`${BASE}/${id}/reject/`, payload);
   },
 
@@ -148,9 +116,7 @@ export const leaveManagementApi = {
   overrideApprove: (id, comments = 'Approved') => {
     const text = typeof comments === 'string' ? comments.trim() || 'Approved' : 'Approved';
     const payload =
-      typeof comments === 'object' && comments !== null
-        ? comments
-        : { comments: text, comment: text, remarks: text };
+      typeof comments === 'object' && comments !== null ? comments : { comments: text };
     return http.post(`${BASE}/${id}/override-approve/`, payload);
   },
 
@@ -160,9 +126,7 @@ export const leaveManagementApi = {
   overrideReject: (id, comments = '') => {
     const text = typeof comments === 'string' ? comments.trim() : '';
     const payload =
-      typeof comments === 'object' && comments !== null
-        ? comments
-        : { comments: text, comment: text, remarks: text };
+      typeof comments === 'object' && comments !== null ? comments : { comments: text };
     return http.post(`${BASE}/${id}/override-reject/`, payload);
   },
 
@@ -200,14 +164,7 @@ export const leaveManagementApi = {
   exportPdf: async (id) => {
     const fullUrl = `${BaseURL}${BASE}/${id}/download_leave_request_pdf/`;
     const response = await authenticatedFetch(fullUrl);
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}));
-      throw new Error(error.error || error.detail || 'Failed to export leave request to PDF.');
-    }
-    return {
-      blob: await response.blob(),
-      filename: getDownloadFilename(response, `leave_request_${id}.pdf`),
-    };
+    return downloadBlobResponse(response, `leave_request_${id}.pdf`);
   },
 
   export: (idOrParams) => {
@@ -242,10 +199,15 @@ export const leaveManagementApi = {
   },
 
   /**
-   * Record History & Model History audit logs
+   * Record History audit logs
    */
   getHistory: (id = null) =>
     http.get(id ? `${BASE}/${id}/history/` : `${BASE}/model-history/`),
+
+  /**
+   * Model-level Feature Audit History logs (wired by useCrudList / CrudListPage)
+   */
+  getModelHistory: () => http.get(`${BASE}/model-history/`),
 };
 
 export default leaveManagementApi;

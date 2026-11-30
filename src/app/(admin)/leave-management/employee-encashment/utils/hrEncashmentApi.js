@@ -1,4 +1,4 @@
-import { http } from '@/utils/httpClient';
+import { http, normalizeParams } from '@/utils/httpClient';
 import { HR_ENCASHMENT_CONFIG } from '../config/module.config';
 
 const BASE = HR_ENCASHMENT_CONFIG.apiBasePath;
@@ -13,40 +13,30 @@ export const hrEncashmentApi = {
    */
   getUtils: (params = {}) => {
     const resolvedParams = { ...params };
-    if (params.companyId) {
-      resolvedParams.company_id = params.companyId;
-      delete resolvedParams.companyId;
-    }
     if (params.employeeId) {
       resolvedParams.employee_id = params.employeeId;
       delete resolvedParams.employeeId;
     }
-    return http.get(`${BASE}/utils/`, { params: resolvedParams });
+    return http.get(`${BASE}/utils/`, { params: normalizeParams(resolvedParams) });
   },
 
   /**
    * Fetch specific employee encashable calculation and policy eligibility
    */
   getEncashable: (params = {}) => {
-    const queryParams = { encashable: 'true', ...params };
-    return http.get(`${BASE}/utils/`, { params: queryParams });
+    const resolvedParams = { encashable: 'true', ...params };
+    if (params.employeeId) {
+      resolvedParams.employee_id = params.employeeId;
+      delete resolvedParams.employeeId;
+    }
+    return http.get(`${BASE}/utils/`, { params: normalizeParams(resolvedParams) });
   },
 
   /**
    * Fetch paginated list of encashment requests across company employees
    */
-  get: (params = {}) => {
-    const resolvedParams = { ...params };
-    if (params.companyId) {
-      resolvedParams.company_id = params.companyId;
-      delete resolvedParams.companyId;
-    }
-    if (params.pageSize && !resolvedParams.page_size) {
-      resolvedParams.page_size = params.pageSize;
-      delete resolvedParams.pageSize;
-    }
-    return http.get(`${BASE}/fetch/`, { params: resolvedParams });
-  },
+  get: (params = {}) =>
+    http.get(`${BASE}/fetch/`, { params: normalizeParams(params) }),
 
   /**
    * Fetch full details for a single encashment request

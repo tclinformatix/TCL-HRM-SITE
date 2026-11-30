@@ -61,6 +61,12 @@ export default function CreateLeavePolicyModal({
   const { reset, watch, setValue } = form;
   const isSpecialLeave = watch('is_special_leave');
   const includeEarnedLeave = watch('include_earned_leave');
+  const workflowFormData = {
+    is_line_manager_first_signatory: watch('is_line_manager_first_signatory'),
+    skip_line_manager_if_in_signatory: watch('skip_line_manager_if_in_signatory'),
+    is_department_lead_first_signatory: watch('is_department_lead_first_signatory'),
+    skip_department_lead_if_in_signatory: watch('skip_department_lead_if_in_signatory'),
+  };
 
   useEffect(() => {
     if (show) {
@@ -68,8 +74,11 @@ export default function CreateLeavePolicyModal({
     }
   }, [show, reset]);
 
-  const handleEarnedLeaveToggle = (e) => {
-    const checked = e.target.checked;
+  const handleEarnedLeaveToggle = (checkedOrEvent) => {
+    const checked =
+      typeof checkedOrEvent === 'boolean'
+        ? checkedOrEvent
+        : Boolean(checkedOrEvent?.target?.checked);
     setValue('include_earned_leave', checked, { shouldValidate: true });
     if (checked) {
       setValue('leave_days_per_year', 0);
@@ -85,8 +94,11 @@ export default function CreateLeavePolicyModal({
     }
   };
 
-  const handleSpecialLeaveToggle = (e) => {
-    const checked = e.target.checked;
+  const handleSpecialLeaveToggle = (checkedOrEvent) => {
+    const checked =
+      typeof checkedOrEvent === 'boolean'
+        ? checkedOrEvent
+        : Boolean(checkedOrEvent?.target?.checked);
     setValue('is_special_leave', checked, { shouldValidate: true });
     if (checked) {
       setValue('max_carry_forward_days', 0);
@@ -116,9 +128,13 @@ export default function CreateLeavePolicyModal({
       is_special_leave: Boolean(data.is_special_leave),
       include_earned_leave: Boolean(data.include_earned_leave),
       is_line_manager_first_signatory: Boolean(data.is_line_manager_first_signatory),
-      skip_line_manager_if_in_signatory: Boolean(data.skip_line_manager_if_in_signatory),
+      skip_line_manager_if_in_signatory: Boolean(
+        data.is_line_manager_first_signatory && data.skip_line_manager_if_in_signatory
+      ),
       is_department_lead_first_signatory: Boolean(data.is_department_lead_first_signatory),
-      skip_department_lead_if_in_signatory: Boolean(data.skip_department_lead_if_in_signatory),
+      skip_department_lead_if_in_signatory: Boolean(
+        data.is_department_lead_first_signatory && data.skip_department_lead_if_in_signatory
+      ),
     };
 
     if (data.include_earned_leave) {
@@ -142,7 +158,7 @@ export default function CreateLeavePolicyModal({
       ) {
         payload.leave_earned_for_number_of_days = Number(data.leave_earned_for_number_of_days);
       }
-      if (data.encashment_policy) {
+      if (data.encashment_policy !== '' && data.encashment_policy !== null && data.encashment_policy !== undefined) {
         payload.encashment_policy = String(data.encashment_policy);
       }
       if (
@@ -154,7 +170,7 @@ export default function CreateLeavePolicyModal({
       }
     }
 
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -347,7 +363,7 @@ export default function CreateLeavePolicyModal({
 
         {/* 5. Approval Workflow Signatories */}
         <ApprovalWorkflowConfig
-          formData={form.watch()}
+          formData={workflowFormData}
           onChange={(e) => {
             form.setValue(e.target.name, e.target.checked, { shouldValidate: true, shouldDirty: true });
           }}

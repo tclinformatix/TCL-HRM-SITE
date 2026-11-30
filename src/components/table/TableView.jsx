@@ -1230,12 +1230,18 @@ const TableView = ({
           {checkboxCol && (
             <td
               key={checkboxCol.id ?? checkboxCol.key}
+              onClick={(e) => {
+                e.stopPropagation()
+                checkboxCol.onCellClick?.(record, e)
+              }}
+              onAuxClick={(e) => e.stopPropagation()}
               style={{
                 width: checkboxCol.width,
                 minWidth: checkboxCol.minWidth ?? checkboxCol.width,
                 textAlign: checkboxCol.align ?? 'start',
                 whiteSpace: 'nowrap',
                 verticalAlign: 'middle',
+                cursor: 'default',
               }}>
               {typeof checkboxCol.render === 'function' ? checkboxCol.render(record[checkboxCol.key], record) : <span className="text-body">{record[checkboxCol.key] ?? '—'}</span>}
             </td>

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
+import { http } from '@/utils/httpClient';
 
 import { MY_LEAVE_REQUESTS_CONFIG } from '../config/module.config';
 import { myLeaveRequestApi } from '../utils/myLeaveRequestApi';
@@ -13,10 +14,7 @@ import {
   myLeaveRequestDetailConfig,
   MY_LEAVE_REQUESTS_DETAILS_ACTIONS,
 } from '../config/detail.config';
-import {
-  buildMyLeaveRequestColumns,
-  useMyLeaveRequestTableConfig,
-} from '../hooks/useMyLeaveRequestTableConfig';
+import { buildMyLeaveRequestColumns } from '../hooks/useMyLeaveRequestTableConfig';
 
 describe('My Leave Requests Module Contracts', () => {
   beforeEach(() => {
@@ -26,10 +24,31 @@ describe('My Leave Requests Module Contracts', () => {
   // 1. Validate Module Config
   testModuleConfig(MY_LEAVE_REQUESTS_CONFIG);
 
-  // 2. Validate API Contract
+  // 2. Validate API Contract (backend uses cancel, not delete)
   testCrudApi(myLeaveRequestApi, {
     basePath: MY_LEAVE_REQUESTS_CONFIG.apiBasePath,
-    methods: ['get', 'getById', 'create', 'update', 'delete'],
+    methods: ['get', 'getById', 'create', 'update'],
+  });
+
+  it('does not expose a dead delete method and wires cancel, history, model-history, and breakdown', async () => {
+    expect(myLeaveRequestApi.delete).toBeUndefined();
+
+    const patchSpy = vi.spyOn(http, 'patch').mockResolvedValueOnce({ success: true });
+    await myLeaveRequestApi.cancel(42);
+    expect(patchSpy).toHaveBeenCalledWith(expect.stringContaining('/42/cancel/'));
+
+    const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ ok: true });
+    await myLeaveRequestApi.getHistory(42);
+    expect(getSpy).toHaveBeenCalledWith(expect.stringContaining('/42/history/'));
+
+    await myLeaveRequestApi.getModelHistory();
+    expect(getSpy).toHaveBeenCalledWith(expect.stringContaining('/model-history/'));
+
+    await myLeaveRequestApi.getLeavePolicyBreakdown({ leave_policy_id: 3, year: 2026 });
+    expect(getSpy).toHaveBeenCalledWith(
+      expect.stringContaining('/leave-policy-breakdown/'),
+      { params: { leave_policy_id: 3, leave_policy: 3, year: 2026 } }
+    );
   });
 
   // 3. Validate Zod Schemas
@@ -102,7 +121,7 @@ describe('My Leave Requests Module Contracts', () => {
       expect(res.error?.issues[0]?.path).toContain('leave_end_date');
     });
 
-    it('validates editLeaveRequestSchema with valid payload', () => {
+    it('validates editLeaveRequestSchema and rejects whitespace-only reasons', () => {
       const res = editLeaveRequestSchema.safeParse({
         leave_policy: 2,
         leave_start_date: '2026-11-01',
@@ -110,14 +129,31 @@ describe('My Leave Requests Module Contracts', () => {
         leave_reason: 'Adjusted dates for vacation',
       });
       expect(res.success).toBe(true);
+
+      const blankRes = editLeaveRequestSchema.safeParse({
+        leave_policy: 2,
+        leave_start_date: '2026-11-01',
+        leave_end_date: '2026-11-03',
+        leave_reason: '       ',
+      });
+      expect(blankRes.success).toBe(false);
     });
   });
 
   // 4. Validate Detail Config Contracts
   describe('Detail Config Contracts', () => {
-    it('maintains single source of truth for details actions', () => {
-      expect(myLeaveRequestDetailConfig.actions).toEqual(MY_LEAVE_REQUESTS_DETAILS_ACTIONS);
-      expect(myLeaveRequestDetailConfig.actions).toEqual(MY_LEAVE_REQUESTS_CONFIG.detailsActions);
+    it('derives details actions from module config, maps edit to can_update, and includes export', () => {
+      const actionKeys = myLeaveRequestDetailConfig.actions.map((a) =>
+        typeof a === 'string' ? a : a.key
+      );
+      expect(actionKeys).toEqual(MY_LEAVE_REQUESTS_DETAILS_ACTIONS);
+      expect(actionKeys).toEqual(MY_LEAVE_REQUESTS_CONFIG.detailsActions);
+      expect(actionKeys).toContain('export');
+
+      const editAction = myLeaveRequestDetailConfig.actions.find(
+        (a) => typeof a === 'object' && a.key === 'edit'
+      );
+      expect(editAction).toEqual({ key: 'edit', recordKey: 'can_update' });
     });
 
     it('resolves dynamic title and subtitle accurately', () => {
@@ -134,19 +170,22 @@ describe('My Leave Requests Module Contracts', () => {
       expect(myLeaveRequestDetailConfig.status(mockRecord)).toBe('Pending');
     });
 
-    it('defines expected KPI stats tiles and grid sections', () => {
+    it('defines expected KPI stats tiles, full-width Reason textBlock, and hidden Terms section', () => {
       expect(Array.isArray(myLeaveRequestDetailConfig.stats)).toBe(true);
       expect(myLeaveRequestDetailConfig.stats.length).toBe(4);
       expect(Array.isArray(myLeaveRequestDetailConfig.sections)).toBe(true);
-      expect(myLeaveRequestDetailConfig.sections.length).toBeGreaterThanOrEqual(2);
-    });
 
-    it('verifies approvals array contract for signatory workflow integration', () => {
-      const mockRecordWithApprovals = {
-        approvals: [{ id: 1, signatory_name: 'Department Head', status: 'Pending' }],
-      };
-      expect(mockRecordWithApprovals.approvals.length).toBe(1);
-      expect(mockRecordWithApprovals.approvals[0].signatory_name).toBe('Department Head');
+      const reasonSection = myLeaveRequestDetailConfig.sections.find(
+        (s) => s.title === 'Reason for Leave'
+      );
+      expect(reasonSection.fields[0].col).toBe(12);
+      expect(reasonSection.fields[0].type).toBe('textBlock');
+
+      const termsSection = myLeaveRequestDetailConfig.sections.find(
+        (s) => s.title === 'Policy Terms & Guidelines'
+      );
+      expect(termsSection.hidden({ leave_policy: {} })).toBe(true);
+      expect(termsSection.hidden({ leave_policy: { terms_and_conditions: 'Rule' } })).toBe(false);
     });
   });
 

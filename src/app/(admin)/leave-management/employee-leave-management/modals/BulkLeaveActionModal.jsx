@@ -1,16 +1,32 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Table, Badge, Form, Alert, Spinner } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import StatusBadge from '@/components/ui/StatusBadge';
+import { Row, Col, Table, Badge, Form, Alert } from 'react-bootstrap';
+import { AppModal, IconifyIcon, StatusBadge, showToast } from '@/core';
 import formatDate from '@/utils/formatDate';
 import { truncateText } from '@/utils/text';
-import { showToast } from '@/utils/toast';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 import { guideAnchor } from '@/guidance/anchor';
+
+const formatActionError = (err, fallback) => {
+    const raw = err?.detail || err?.message || fallback;
+    if (typeof raw !== 'string') return fallback;
+    if (raw.trim().startsWith('{')) {
+        try {
+            const parsed = JSON.parse(raw);
+            if (parsed?.detail) return String(parsed.detail);
+            if (parsed?.message) return String(parsed.message);
+            const firstKey = Object.keys(parsed)[0];
+            if (firstKey) {
+                const firstVal = parsed[firstKey];
+                return Array.isArray(firstVal) ? String(firstVal[0]) : String(firstVal);
+            }
+        } catch {
+            // Fall through to raw string
+        }
+    }
+    return raw;
+};
 
 const BulkLeaveActionModal = ({
     show,
@@ -71,7 +87,7 @@ const BulkLeaveActionModal = ({
                 onSuccess();
             }
         } catch (err) {
-            const errMsg = err?.message || `Failed to bulk ${action} leave requests.`;
+            const errMsg = formatActionError(err, `Failed to bulk ${action} leave requests.`);
             showToast(errMsg, 'danger');
             setCommentError(errMsg);
         } finally {
@@ -104,7 +120,14 @@ const BulkLeaveActionModal = ({
                     message: resp?.message || resp?.error || (ok ? 'Leave request processed successfully' : 'Failed'),
                 };
             }
-            const ok = Boolean((item.success || item.status === 'success' || item.status === 'Approved' || item.status === 'Rejected') && !item.error);
+            const normalizedStatus = String(item.status || '').trim().toUpperCase();
+            const ok = Boolean(
+                (item.success ||
+                    normalizedStatus === 'SUCCESS' ||
+                    normalizedStatus === 'APPROVED' ||
+                    normalizedStatus === 'REJECTED') &&
+                    !item.error
+            );
             if (ok) successCount++;
             else failCount++;
             return {
@@ -204,7 +227,7 @@ const BulkLeaveActionModal = ({
             submitVariant={isApprove ? 'success' : 'danger'}
             onSubmit={handleConfirm}
             submitting={submitting}
-            disabled={submitting || (!isApprove && !comments.trim())}
+            submitDisabled={submitting || (!isApprove && !comments.trim())}
         >
             <div className="d-flex flex-column gap-3">
                 <Alert variant={isApprove ? 'info' : 'warning'} className="mb-0 d-flex align-items-center gap-2 py-2.5">

@@ -85,7 +85,7 @@ describe('Leave Balance Module Contracts', () => {
   });
 
   // 5. Custom Unit Tests: Bulk Carry Forward Schema
-  it('validates bulk carry forward schema', () => {
+  it('validates bulk carry forward schema and rejects fractional years in both schemas', () => {
     const validRes = bulkCarryForwardSchema.safeParse({
       company_id: 1,
       year: 2026,
@@ -97,6 +97,20 @@ describe('Leave Balance Module Contracts', () => {
       year: 2026,
     });
     expect(invalidRes.success).toBe(false);
+
+    const fractionalCreate = leaveBalanceSchema.safeParse({
+      company: 1,
+      employee: 'EMP001',
+      leave_policy: 2,
+      year: 2026.5,
+    });
+    expect(fractionalCreate.success).toBe(false);
+
+    const fractionalBulk = bulkCarryForwardSchema.safeParse({
+      company_id: 1,
+      year: 2026.5,
+    });
+    expect(fractionalBulk.success).toBe(false);
   });
 
   // 6. Actions Single Source of Truth
@@ -137,11 +151,30 @@ describe('Leave Balance Module Contracts', () => {
     );
   });
 
-  it('calls history endpoint correctly', async () => {
-    const getSpy = vi.spyOn(http, 'get').mockResolvedValueOnce({ history: [] });
+  it('calls history and model-history endpoints correctly', async () => {
+    const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ history: [] });
     await leaveBalanceApi.getHistory(55);
     expect(getSpy).toHaveBeenCalledWith(
       expect.stringContaining('/55/history/')
     );
+
+    await leaveBalanceApi.getModelHistory();
+    expect(getSpy).toHaveBeenCalledWith(
+      expect.stringContaining('/model-history/')
+    );
+  });
+
+  it('handles missing employee fields and null policy status safely in detail config', () => {
+    expect(leaveBalanceDetailConfig.title({ leave_policy: { leave_type: 'Casual' }, year: 2026 }))
+      .toBe('Leave Balance — Casual (2026)');
+    expect(leaveBalanceDetailConfig.title({ leave_policy: { leave_type: 'Casual' } }))
+      .not.toContain('()');
+
+    const overviewSection = leaveBalanceDetailConfig.sections.find(
+      (s) => s.title === 'Employee & Policy Overview'
+    );
+    const statusField = overviewSection.fields.find((f) => f.key === 'leave_policy.is_active');
+    expect(statusField.render(null)).toBe('—');
+    expect(statusField.render(undefined)).toBe('—');
   });
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Row, Col, Alert } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
@@ -25,8 +26,13 @@ export default function EditHREncashmentModal({
   record = null,
   encashable: propEncashable = null,
   submitting = false,
+  guideId = 'hr-encashment.edit',
 }) {
+  const searchParams = useSearchParams();
+  const urlCompanyId = searchParams?.get('company_id') || '';
+
   const [fetchedEncashable, setFetchedEncashable] = useState(null);
+  const [encashableLoading, setEncashableLoading] = useState(false);
 
   const form = useForm({
     resolver: zodResolver(editHREncashmentSchema),
@@ -41,25 +47,57 @@ export default function EditHREncashmentModal({
 
   // Load employee's encashable metrics on show if not passed from parent
   useEffect(() => {
-    if (show && record) {
-      reset({
-        number_of_days_requested: record.number_of_days_requested || 1,
-        employee_comments: record.employee_comments || '',
+    if (!show || !record) {
+      setFetchedEncashable(null);
+      setEncashableLoading(false);
+      return;
+    }
+
+    reset({
+      number_of_days_requested: record.number_of_days_requested || 1,
+      employee_comments: record.employee_comments || '',
+    });
+
+    if (propEncashable) {
+      setEncashableLoading(false);
+      return;
+    }
+
+    const empId = record?.employee_details?.employee_id || record?.employee_id;
+    const compId =
+      record?.company_id ||
+      (typeof record?.company === 'object' ? record?.company?.id : record?.company) ||
+      record?.employee_details?.company_id ||
+      urlCompanyId ||
+      undefined;
+
+    if (!empId) return;
+
+    let isMounted = true;
+    setEncashableLoading(true);
+    setFetchedEncashable(null);
+
+    hrEncashmentApi
+      .getEncashable({ company_id: compId, employee_id: empId })
+      .then((res) => {
+        if (isMounted) setFetchedEncashable(res?.encashable || null);
+      })
+      .catch(() => {
+        if (isMounted) setFetchedEncashable(null);
+      })
+      .finally(() => {
+        if (isMounted) setEncashableLoading(false);
       });
 
-      const empId = record?.employee_details?.employee_id;
-      const compId = record?.company_id || record?.company;
-      if (empId && !propEncashable) {
-        hrEncashmentApi
-          .getEncashable({ company_id: compId, employee_id: empId })
-          .then((res) => setFetchedEncashable(res?.encashable || null))
-          .catch(() => setFetchedEncashable(null));
-      }
-    }
-  }, [show, record, propEncashable, reset]);
+    return () => {
+      isMounted = false;
+    };
+  }, [show, record, propEncashable, urlCompanyId, reset]);
 
   const encashable = propEncashable || fetchedEncashable;
-  const maxDays = encashable?.max_encashable_days ?? 0;
+  const hasMaxLimit =
+    encashable?.max_encashable_days !== undefined && encashable?.max_encashable_days !== null;
+  const maxDays = hasMaxLimit ? Number(encashable.max_encashable_days) : 0;
   const salaryPerDay = encashable?.salary_per_day ?? 0;
 
   const estimatedAmount = useMemo(() => {
@@ -67,20 +105,25 @@ export default function EditHREncashmentModal({
     return days * salaryPerDay;
   }, [watchedDays, salaryPerDay]);
 
-  const isExceedingLimit = maxDays > 0 && Number(watchedDays) > maxDays;
+  const isExceedingLimit = hasMaxLimit && Number(watchedDays) > maxDays;
+  const isDaysUnchanged = Number(watchedDays) === Number(record?.number_of_days_requested);
 
   const handleSubmit = (values) => {
-    if (isExceedingLimit) return;
-    onSubmit({
-      number_of_days_requested: Number(values.number_of_days_requested),
-      employee_comments: values.employee_comments ? values.employee_comments.trim() : '',
-    });
+    if (encashableLoading || isExceedingLimit) return;
+    onSubmit(
+      {
+        number_of_days_requested: Number(values.number_of_days_requested),
+        employee_comments: values.employee_comments ? values.employee_comments.trim() : '',
+      },
+      form
+    );
   };
 
   const emp = record?.employee_details || {};
 
   const isSubmitDisabled =
     submitting ||
+    encashableLoading ||
     !watchedDays ||
     Number(watchedDays) <= 0 ||
     isExceedingLimit;
@@ -94,8 +137,10 @@ export default function EditHREncashmentModal({
       form={form}
       onSubmit={handleSubmit}
       submitting={submitting}
+      loading={encashableLoading}
       submitLabel="Save Changes"
       submitDisabled={isSubmitDisabled}
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Employee Context Preview Banner */}
@@ -158,7 +203,11 @@ export default function EditHREncashmentModal({
             <div className="form-control bg-light border d-flex align-items-center justify-content-between">
               <span className="fs-11 text-muted">Estimated Amount:</span>
               <span className="fw-semibold font-monospace text-success fs-14">
-                {formatCurrency(estimatedAmount)}
+                {salaryPerDay > 0
+                  ? formatCurrency(estimatedAmount)
+                  : isDaysUnchanged
+                    ? formatCurrency(record?.total_amount_encashed ?? 0)
+                    : 'Unavailable'}
               </span>
             </div>
           </div>

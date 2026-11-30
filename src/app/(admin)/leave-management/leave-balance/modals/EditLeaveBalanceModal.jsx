@@ -35,13 +35,17 @@ export default function EditLeaveBalanceModal({
   }, [show, record, reset]);
 
   const handleSubmit = (values) => {
-    onSubmit?.(values);
+    onSubmit?.(values, form);
   };
 
   const emp = record?.employee;
   const empName = emp?.employee_full_name || emp?.name || '—';
   const empId = emp?.employee_id || record?.employee_id;
   const policyName = record?.leave_policy?.leave_type || '—';
+  const isEarnedLeave = Boolean(record?.leave_policy?.include_earned_leave);
+  const allocatedDays = isEarnedLeave
+    ? record?.earned_days ?? 0
+    : record?.leave_balance ?? record?.leave_policy?.leave_days_per_year ?? 0;
 
   return (
     <CrudModal
@@ -76,9 +80,11 @@ export default function EditLeaveBalanceModal({
               </span>
             </div>
             <div>
-              <span className="text-muted fs-12 d-block">Total Allocated</span>
+              <span className="text-muted fs-12 d-block">
+                {isEarnedLeave ? 'Earned Days' : 'Total Allocated'}
+              </span>
               <span className="font-monospace fs-13 fw-semibold text-primary">
-                {record?.leave_balance ?? record?.leave_policy?.leave_days_per_year ?? 0} Days
+                {allocatedDays} Days
               </span>
             </div>
           </div>

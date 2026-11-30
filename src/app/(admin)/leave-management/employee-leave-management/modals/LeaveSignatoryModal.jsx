@@ -1,15 +1,11 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Badge, Collapse, Form } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
+import { AppModal, AppButton, IconifyIcon, ActionConfirmModal, showToast } from '@/core';
 import formatDate from '@/utils/formatDate';
-import { showToast } from '@/utils/toast';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
-import { guideAnchor } from '@/guidance/anchor';
+import { subAnchor } from '@/guidance/anchor';
 
 const STATUS_MAP = {
     Pending: { bg: 'warning', text: 'white', icon: 'solar:clock-circle-broken' },
@@ -44,11 +40,11 @@ const summarizeApprovers = (signatories = []) => {
     return `${names.slice(0, 2).join(', ')}... +${names.length - 2} more`;
 };
 
-const SignatoryActionButton = ({ variant, icon, label, disabled, onClick, anchor }) => {
+const SignatoryActionButton = ({ variant, icon, label, disabled, onClick, anchorProps = {} }) => {
     const softVariant = variant === 'success' ? 'soft-success' : variant === 'danger' ? 'soft-danger' : variant;
     return (
         <AppButton
-            {...guideAnchor(anchor)}
+            {...anchorProps}
             size="sm"
             variant={softVariant}
             className="d-inline-flex align-items-center gap-1"
@@ -62,7 +58,7 @@ const SignatoryActionButton = ({ variant, icon, label, disabled, onClick, anchor
     );
 };
 
-const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
+const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading, guideId }) => {
     const [expanded, setExpanded] = useState(true);
     const seq = layer.layer_number ?? layerIdx + 1;
     const signatories = layer.all_signatories || [];
@@ -71,14 +67,16 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
 
     return (
         <div className="border rounded-3 overflow-hidden">
-            <div
-                className={`d-flex align-items-center justify-content-between gap-2 px-3 py-2 bg-${bg} bg-opacity-10 user-select-none ${
+            <button
+                type="button"
+                aria-expanded={expanded}
+                className={`w-100 border-0 text-start d-flex align-items-center justify-content-between gap-2 px-3 py-2 bg-${bg} bg-opacity-10 user-select-none ${
                     expanded ? 'border-bottom' : ''
                 }`}
                 style={{ cursor: 'pointer' }}
                 onClick={() => setExpanded((prev) => !prev)}
             >
-                <div className="d-flex align-items-center gap-2 min-w-0 flex-wrap">
+                <span className="d-flex align-items-center gap-2 min-w-0 flex-wrap">
                     <span
                         className={`rounded-circle bg-${bg} d-flex align-items-center justify-content-center fw-bold flex-shrink-0`}
                         style={{
@@ -90,7 +88,7 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
                     >
                         {seq}
                     </span>
-                    <span className="fw-semibold fs-13 flex-shrink-0">
+                    <span className="fw-semibold fs-13 flex-shrink-0 text-body">
                         {layer.layer_name || `Layer ${seq}`}
                     </span>
                     {layer.department && (
@@ -108,9 +106,9 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
                             · {summarizeApprovers(signatories)}
                         </span>
                     )}
-                </div>
+                </span>
 
-                <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                <span className="d-flex align-items-center gap-2 flex-shrink-0">
                     <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
                         <IconifyIcon icon={icon} /> {layerStatus}
                     </Badge>
@@ -122,8 +120,8 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
                             transition: 'transform 0.2s ease-in-out',
                         }}
                     />
-                </div>
-            </div>
+                </span>
+            </button>
 
             <Collapse in={expanded}>
                 <div>
@@ -166,7 +164,7 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
                                             {sig.comments && (
                                                 <div
                                                     className={`small mt-1 p-1 px-2 rounded-2 ${
-                                                        sigStatus === 'Rejected'
+                                                        String(sigStatus).toLowerCase() === 'rejected'
                                                             ? 'bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-medium'
                                                             : 'text-muted bg-light border'
                                                     }`}
@@ -174,7 +172,7 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
                                                 >
                                                     <IconifyIcon
                                                         icon={
-                                                            sigStatus === 'Rejected'
+                                                            String(sigStatus).toLowerCase() === 'rejected'
                                                                 ? 'solar:info-circle-broken'
                                                                 : 'solar:notes-broken'
                                                         }
@@ -192,7 +190,7 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
                                                     variant="success"
                                                     icon="solar:check-circle-broken"
                                                     label="Approve"
-                                                    anchor="employee-leave-management/detail.approve"
+                                                    anchorProps={subAnchor(guideId, 'approve')}
                                                     disabled={actionLoading}
                                                     onClick={() => onAction('approve', sig)}
                                                 />
@@ -202,7 +200,7 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
                                                     variant="danger"
                                                     icon="solar:close-circle-broken"
                                                     label="Reject"
-                                                    anchor="employee-leave-management/detail.reject"
+                                                    anchorProps={subAnchor(guideId, 'reject')}
                                                     disabled={actionLoading}
                                                     onClick={() => onAction('reject', sig)}
                                                 />
@@ -212,7 +210,7 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
                                                     variant="success"
                                                     icon="solar:shield-check-broken"
                                                     label="Override Approve"
-                                                    anchor="employee-leave-management/detail.override_approve"
+                                                    anchorProps={subAnchor(guideId, 'override_approve')}
                                                     disabled={actionLoading}
                                                     onClick={() => onAction('overrideApprove', sig)}
                                                 />
@@ -222,7 +220,7 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
                                                     variant="danger"
                                                     icon="solar:shield-cross-broken"
                                                     label="Override Reject"
-                                                    anchor="employee-leave-management/detail.override_reject"
+                                                    anchorProps={subAnchor(guideId, 'override_reject')}
                                                     disabled={actionLoading}
                                                     onClick={() => onAction('overrideReject', sig)}
                                                 />
@@ -256,12 +254,22 @@ const LeaveSignatoryModal = ({
     status,
     onActionSuccess,
     title = 'Signatory Approvals',
+    guideId = 'employee-leave-management/detail',
 }) => {
     const [activeActionModal, setActiveActionModal] = useState(null); // 'approve' | 'reject' | 'overrideApprove' | 'overrideReject'
     const [selectedApproval, setSelectedApproval] = useState(null);
     const [comments, setComments] = useState('');
     const [commentError, setCommentError] = useState('');
     const [submitting, setSubmitting] = useState(false);
+
+    useEffect(() => {
+        if (!show) {
+            setActiveActionModal(null);
+            setSelectedApproval(null);
+            setComments('');
+            setCommentError('');
+        }
+    }, [show]);
 
     const totalLayers = approvals.length;
     const resolvedLayers = useMemo(() => {
@@ -298,19 +306,20 @@ const LeaveSignatoryModal = ({
         setSubmitting(true);
         try {
             const targetId = selectedApproval?.approval_id || leaveId;
+            let res = null;
 
             if (activeActionModal === 'approve') {
-                await leaveManagementApi.approve(targetId, comments.trim() || 'Approved');
-                showToast('Leave request approved successfully.', 'success');
+                res = await leaveManagementApi.approve(targetId, comments.trim() || 'Approved');
+                showToast(res?.detail || res?.message || 'Leave request approved successfully.', 'success');
             } else if (activeActionModal === 'reject') {
-                await leaveManagementApi.reject(targetId, comments.trim());
-                showToast('Leave request rejected.', 'success');
+                res = await leaveManagementApi.reject(targetId, comments.trim());
+                showToast(res?.detail || res?.message || 'Leave request rejected.', 'success');
             } else if (activeActionModal === 'overrideApprove') {
-                await leaveManagementApi.overrideApprove(targetId, comments.trim() || 'Approved');
-                showToast('Leave request override approved.', 'success');
+                res = await leaveManagementApi.overrideApprove(targetId, comments.trim() || 'Approved');
+                showToast(res?.detail || res?.message || 'Leave request override approved.', 'success');
             } else if (activeActionModal === 'overrideReject') {
-                await leaveManagementApi.overrideReject(targetId, comments.trim());
-                showToast('Leave request override rejected.', 'success');
+                res = await leaveManagementApi.overrideReject(targetId, comments.trim());
+                showToast(res?.detail || res?.message || 'Leave request override rejected.', 'success');
             }
 
             handleCloseActionModal();
@@ -319,7 +328,7 @@ const LeaveSignatoryModal = ({
             }
             onHide?.();
         } catch (err) {
-            showToast(err.message || 'Failed to process approval action.', 'danger');
+            showToast(err?.detail || err?.message || 'Failed to process approval action.', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -359,12 +368,12 @@ const LeaveSignatoryModal = ({
                 show={show && !activeActionModal}
                 onHide={onHide}
                 title={title}
-                guideId="employee-leave-management/detail.signatories"
+                guideId={guideId ? `${guideId}.signatories` : undefined}
                 size="lg"
                 showSubmit={false}
                 cancelLabel="Close"
             >
-                <div className="d-flex flex-column gap-2">
+                <div className="d-flex flex-column gap-2" {...subAnchor(guideId, 'signatories')}>
                     {/* Top Status Summary */}
                     <div className="d-flex align-items-center justify-content-between p-2.5 px-3 rounded-3 bg-light border flex-wrap gap-2 mb-1">
                         <div className="d-flex align-items-center gap-2">
@@ -406,6 +415,7 @@ const LeaveSignatoryModal = ({
                                     layerIdx={layerIdx}
                                     onAction={handleOpenAction}
                                     actionLoading={submitting}
+                                    guideId={guideId}
                                 />
                             ))}
                         </div>
@@ -414,9 +424,9 @@ const LeaveSignatoryModal = ({
             </AppModal>
 
             {/* Action Confirmation Modal */}
-            {activeActionModal && (
+            {show && activeActionModal && (
                 <ActionConfirmModal
-                    show={Boolean(activeActionModal)}
+                    show={Boolean(show && activeActionModal)}
                     onHide={handleCloseActionModal}
                     actionName={getActionModalTitle()}
                     variant={getActionVariant()}
@@ -424,7 +434,7 @@ const LeaveSignatoryModal = ({
                     onConfirm={handleConfirmAction}
                     submitting={submitting}
                 >
-                    <Form.Group className="mt-2" {...guideAnchor('employee-leave-management/detail.action.comments')}>
+                    <Form.Group className="mt-2" {...subAnchor(guideId, 'action.comments')}>
                         <Form.Label className="fw-semibold fs-13">
                             Comments {activeActionModal.includes('reject') || activeActionModal.includes('Reject') ? <span className="text-danger">*</span> : <small className="text-muted">(Optional)</small>}
                         </Form.Label>

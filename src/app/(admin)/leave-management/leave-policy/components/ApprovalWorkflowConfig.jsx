@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useId } from 'react';
 import { Card, Collapse } from 'react-bootstrap';
 import { IconifyIcon } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
@@ -16,6 +16,12 @@ const ApprovalWorkflowConfig = ({
 }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
+    const uid = useId();
+
+    const step1SwitchId = `${uid}-workflow-step1-line-manager`;
+    const step1SkipId = `${uid}-workflow-skip-step1`;
+    const step2SwitchId = `${uid}-workflow-step2-dept-lead`;
+    const step2SkipId = `${uid}-workflow-skip-step2`;
 
     const cardRef = useRef(null);
     const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
@@ -25,15 +31,33 @@ const ApprovalWorkflowConfig = ({
     const isDeptLeadActive = Boolean(formData.is_department_lead_first_signatory);
     const skipDeptLead = Boolean(formData.skip_department_lead_if_in_signatory);
 
-    const handleToggle = (name, currentValue) => {
+    const handleToggle = (name, nextChecked) => {
         if (readOnly || !onChange) return;
         onChange({
             target: {
                 name,
                 type: 'checkbox',
-                checked: !currentValue,
+                checked: nextChecked,
             },
         });
+        if (name === 'is_line_manager_first_signatory' && !nextChecked && skipLineManager) {
+            onChange({
+                target: {
+                    name: 'skip_line_manager_if_in_signatory',
+                    type: 'checkbox',
+                    checked: false,
+                },
+            });
+        }
+        if (name === 'is_department_lead_first_signatory' && !nextChecked && skipDeptLead) {
+            onChange({
+                target: {
+                    name: 'skip_department_lead_if_in_signatory',
+                    type: 'checkbox',
+                    checked: false,
+                },
+            });
+        }
     };
 
     const handleEntered = () => {
@@ -228,27 +252,26 @@ const ApprovalWorkflowConfig = ({
 
                                             <div
                                                 className="d-flex align-items-center ms-auto ms-sm-0 flex-shrink-0"
-                                                style={{ gap: '12px', cursor: readOnly ? 'default' : 'pointer' }}
-                                                onClick={() => handleToggle('is_line_manager_first_signatory', isLineManagerActive)}
+                                                style={{ gap: '12px' }}
                                             >
-                                                <span
-                                                    className="fs-12 fw-medium user-select-none text-muted"
+                                                <label
+                                                    htmlFor={step1SwitchId}
+                                                    className="fs-12 fw-medium user-select-none text-muted mb-0"
                                                     style={{
                                                         cursor: readOnly ? 'default' : 'pointer',
                                                     }}
                                                 >
                                                     {isLineManagerActive ? 'Included in Flow' : 'Disabled'}
-                                                </span>
-                                                <div className="form-check form-switch mb-0 p-0 d-flex align-items-center" style={{ cursor: readOnly ? 'default' : 'pointer' }}>
+                                                </label>
+                                                <div className="form-check form-switch mb-0 p-0 d-flex align-items-center">
                                                     <input
                                                         type="checkbox"
                                                         role="switch"
-                                                        id="workflow-step1-line-manager"
+                                                        id={step1SwitchId}
                                                         {...subAnchor(guideId, 'field.is_line_manager_first_signatory')}
                                                         checked={isLineManagerActive}
                                                         onChange={(e) => {
-                                                            e.stopPropagation();
-                                                            handleToggle('is_line_manager_first_signatory', isLineManagerActive);
+                                                            handleToggle('is_line_manager_first_signatory', e.target.checked);
                                                         }}
                                                         disabled={readOnly}
                                                         className="form-check-input m-0"
@@ -308,24 +331,22 @@ const ApprovalWorkflowConfig = ({
 
                                                 <div
                                                     className="d-flex align-items-center flex-shrink-0 ms-auto ms-sm-0"
-                                                    style={{ gap: '8px', cursor: readOnly ? 'default' : 'pointer' }}
-                                                    onClick={() => handleToggle('skip_line_manager_if_in_signatory', skipLineManager)}
+                                                    style={{ gap: '8px' }}
                                                 >
                                                     <input
                                                         type="checkbox"
-                                                        id="workflow-skip-step1"
+                                                        id={step1SkipId}
                                                         {...subAnchor(guideId, 'field.skip_line_manager_if_in_signatory')}
                                                         checked={skipLineManager}
                                                         onChange={(e) => {
-                                                            e.stopPropagation();
-                                                            handleToggle('skip_line_manager_if_in_signatory', skipLineManager);
+                                                            handleToggle('skip_line_manager_if_in_signatory', e.target.checked);
                                                         }}
                                                         disabled={readOnly}
                                                         className="form-check-input m-0"
                                                         style={{ cursor: readOnly ? 'default' : 'pointer' }}
                                                     />
                                                     <label
-                                                        htmlFor="workflow-skip-step1"
+                                                        htmlFor={step1SkipId}
                                                         className="fs-12 fw-medium ms-1 user-select-none mb-0"
                                                         style={{
                                                             color: isDark ? '#cbd5e1' : '#475569',
@@ -415,27 +436,26 @@ const ApprovalWorkflowConfig = ({
 
                                             <div
                                                 className="d-flex align-items-center ms-auto ms-sm-0 flex-shrink-0"
-                                                style={{ gap: '12px', cursor: readOnly ? 'default' : 'pointer' }}
-                                                onClick={() => handleToggle('is_department_lead_first_signatory', isDeptLeadActive)}
+                                                style={{ gap: '12px' }}
                                             >
-                                                <span
-                                                    className="fs-12 fw-medium user-select-none text-muted"
+                                                <label
+                                                    htmlFor={step2SwitchId}
+                                                    className="fs-12 fw-medium user-select-none text-muted mb-0"
                                                     style={{
                                                         cursor: readOnly ? 'default' : 'pointer',
                                                     }}
                                                 >
                                                     {isDeptLeadActive ? 'Included in Flow' : 'Disabled'}
-                                                </span>
-                                                <div className="form-check form-switch mb-0 p-0 d-flex align-items-center" style={{ cursor: readOnly ? 'default' : 'pointer' }}>
+                                                </label>
+                                                <div className="form-check form-switch mb-0 p-0 d-flex align-items-center">
                                                     <input
                                                         type="checkbox"
                                                         role="switch"
-                                                        id="workflow-step2-dept-lead"
+                                                        id={step2SwitchId}
                                                         {...subAnchor(guideId, 'field.is_department_lead_first_signatory')}
                                                         checked={isDeptLeadActive}
                                                         onChange={(e) => {
-                                                            e.stopPropagation();
-                                                            handleToggle('is_department_lead_first_signatory', isDeptLeadActive);
+                                                            handleToggle('is_department_lead_first_signatory', e.target.checked);
                                                         }}
                                                         disabled={readOnly}
                                                         className="form-check-input m-0"
@@ -495,24 +515,22 @@ const ApprovalWorkflowConfig = ({
 
                                                 <div
                                                     className="d-flex align-items-center flex-shrink-0 ms-auto ms-sm-0"
-                                                    style={{ gap: '8px', cursor: readOnly ? 'default' : 'pointer' }}
-                                                    onClick={() => handleToggle('skip_department_lead_if_in_signatory', skipDeptLead)}
+                                                    style={{ gap: '8px' }}
                                                 >
                                                     <input
                                                         type="checkbox"
-                                                        id="workflow-skip-step2"
+                                                        id={step2SkipId}
                                                         {...subAnchor(guideId, 'field.skip_department_lead_if_in_signatory')}
                                                         checked={skipDeptLead}
                                                         onChange={(e) => {
-                                                            e.stopPropagation();
-                                                            handleToggle('skip_department_lead_if_in_signatory', skipDeptLead);
+                                                            handleToggle('skip_department_lead_if_in_signatory', e.target.checked);
                                                         }}
                                                         disabled={readOnly}
                                                         className="form-check-input m-0"
                                                         style={{ cursor: readOnly ? 'default' : 'pointer' }}
                                                     />
                                                     <label
-                                                        htmlFor="workflow-skip-step2"
+                                                        htmlFor={step2SkipId}
                                                         className="fs-12 fw-medium ms-1 user-select-none mb-0"
                                                         style={{
                                                             color: isDark ? '#cbd5e1' : '#475569',

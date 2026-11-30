@@ -94,12 +94,11 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "employee-contact-information": "Employee Contact Information",
   "employee-educational-information": "Employee Educational Information",
   "employee-emergency-contact-information": "Employee Emergency Contact Information",
-  "employee-encashment": "Employee Encashment Management",
+  "employee-encashment": "My Encashment Requests",
   "employee-hierarchy": "Employee Hierarchy",
   "employee-id-settings": "Employee Id Settings",
   "employee-investment-management": "Employee Investment Management",
   "employee-investment-request": "My Investment Requests",
-  "employee-leave": "Employee Leave Request",
   "employee-leave-management": "Employee Leave Management",
   "employee-list": "Employee List",
   "employee-loan-request": "Employee Loan Requests",
@@ -144,7 +143,6 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "item": "Item",
   "item-category": "Item Category",
   "item-sub-category": "Item Sub Category",
-  "leave-approval": "Leave Approval",
   "leave-balance": "Leave Balance",
   "leave-management": "Leave Management",
   "leave-policy": "Leave Policy",
@@ -169,7 +167,6 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "my-asset-requests": "My Asset Requests",
   "my-asset-return-requests": "My Asset Return Requests",
   "my-attendance-report": "My Attendance Report",
-  "my-encashment-requests": "My Encashment Requests",
   "my-investment-requests": "My Investment Requests",
   "my-leave-requests": "My Leave Requests",
   "my-loans": "My Loans",
@@ -274,7 +271,6 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "salary-structures": "Salary Structures",
   "serial": "Serial",
   "settings": "Settings",
-  "signatory-layers": "Signatory Layers",
   "site-daily-progress": "Site Daily Progress",
   "site-equipment": "Site Equipment",
   "site-norm": "Site Norm",
@@ -1314,28 +1310,6 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
   // ---------- LEAVE MANAGEMENT MODULE TABS ------------
   // ====================================================
   {
-    key: 'tab-approval-workflow',
-    label: 'Approval Workflow Configuration',
-    url: '/leave-management/leave-policy',
-    module: 'Leave Management',
-    moduleKey: 'leave-management',
-    parentKey: 'leave-policy',
-    breadcrumbs: ['Leave Management', 'Leave Policy', 'Approval Workflow'],
-    icon: 'ri:git-commit-line',
-    searchTerms: 'leave policy approval workflow signatory config hierarchy steps rules approvers'
-  },
-  {
-    key: 'tab-leave-types',
-    label: 'Leave Types & Entitlements',
-    url: '/leave-management/leave-policy',
-    module: 'Leave Management',
-    moduleKey: 'leave-management',
-    parentKey: 'leave-policy',
-    breadcrumbs: ['Leave Management', 'Leave Policy', 'Leave Types'],
-    icon: 'ri:calendar-event-line',
-    searchTerms: 'leave types quota casual medical annual earn maternity entitlements balance'
-  },
-  {
     key: 'tab-leave-requests-list',
     label: 'My Leave Requests',
     url: '/leave-management/my-leave-requests?tab=requests',
@@ -2084,7 +2058,7 @@ const PageSearch = () => {
       'record-attendance',
       'attendance-settings',
       'leave-policy',
-      'leave-application',
+      'my-leave-requests',
       'settings',
     ];
 

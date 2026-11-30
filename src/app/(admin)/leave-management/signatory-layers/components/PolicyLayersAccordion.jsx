@@ -2,10 +2,12 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Card, Table, Spinner, Collapse } from 'react-bootstrap';
-import { AppButton, AppBadge } from '@/core';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { AppButton, AppBadge, IconifyIcon, PaginationBar } from '@/core';
 import { RowActionsDropdown } from '@/components/table/TableView';
+import TableSearch from '@/components/table/TableSearch';
+import GlobalDropdown from '@/components/form/GlobalDropdown';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import { signatoryLayerApi } from '../utils/signatoryLayerApi';
 import { useSignatoryLayerColumns } from '../hooks/useSignatoryLayerColumns';
 import { guideAnchor } from '@/guidance/anchor';
 
@@ -19,10 +21,14 @@ export const PolicyLayersAccordion = ({
   policyLoadingMap = {},
   loading = false,
   can = {},
+  companyId = '',
+  locationId = '',
   pagination = null,
   pageSize = 20,
   onPageChange,
   onPageSizeChange,
+  onSearchChange,
+  onDepartmentChange,
   onViewLayer,
   onEditLayer,
   onDeleteLayer,
@@ -32,12 +38,30 @@ export const PolicyLayersAccordion = ({
   onFetchPolicyLayers,
   onBulkCreateClick,
   onOpenHistory,
-  navigatingRowId = null,
   searchText = '',
   departmentId = '',
 }) => {
   const [expandedIds, setExpandedIds] = useState(new Set());
+  const [localSearch, setLocalSearch] = useState(searchText);
   const { columns } = useSignatoryLayerColumns({ onOpenSignatoriesModal });
+
+  useEffect(() => {
+    setLocalSearch(searchText || '');
+  }, [searchText]);
+
+  useEffect(() => {
+    if (!onSearchChange) return undefined;
+    if (localSearch === (searchText || '')) return undefined;
+    const timer = setTimeout(() => {
+      onSearchChange(localSearch);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [localSearch, searchText, onSearchChange]);
+
+  // Reset expanded policies when company/location changes
+  useEffect(() => {
+    setExpandedIds(new Set());
+  }, [companyId, locationId]);
 
   // Filter leave types by search query
   const filteredLeaveTypes = useMemo(() => {
@@ -59,15 +83,16 @@ export const PolicyLayersAccordion = ({
     });
   }, [leaveTypes, layersByPolicy, searchText]);
 
-  // Auto-expand & re-fetch layers when searching or filtering by department
+  // Auto-expand & re-fetch layers when searching or filtering by department.
+  // Depends strictly on leaveTypes (NOT filteredLeaveTypes/layersByPolicy) to avoid an infinite fetch loop.
   useEffect(() => {
-    if (searchText || departmentId) {
-      setExpandedIds(new Set(filteredLeaveTypes.map((lt) => String(lt.id))));
-      filteredLeaveTypes.forEach((lt) => {
-        onFetchPolicyLayers?.(lt.id);
-      });
-    }
-  }, [searchText, departmentId, filteredLeaveTypes, onFetchPolicyLayers]);
+    if (!searchText && !departmentId) return;
+    if (!Array.isArray(leaveTypes) || leaveTypes.length === 0) return;
+    setExpandedIds(new Set(leaveTypes.map((lt) => String(lt.id))));
+    leaveTypes.forEach((lt) => {
+      onFetchPolicyLayers?.(lt.id);
+    });
+  }, [searchText, departmentId, leaveTypes, onFetchPolicyLayers]);
 
   const handleToggleExpand = (policyId) => {
     const idStr = String(policyId);
@@ -94,40 +119,13 @@ export const PolicyLayersAccordion = ({
     setExpandedIds(new Set());
   };
 
-  if (loading) {
-    return (
-      <Card className="border shadow-sm rounded-3">
-        <div className="py-5 text-center">
-          <Spinner animation="border" variant="primary" role="status" className="mb-2" />
-          <div className="text-muted fs-13 fw-medium">Loading leave types and signatory layers...</div>
-        </div>
-      </Card>
-    );
-  }
-
-  if (!leaveTypes || leaveTypes.length === 0) {
-    return (
-      <Card className="border shadow-sm rounded-3">
-        <div className="py-5 text-center">
-          <div className="avatar-md mx-auto mb-3 bg-light rounded-circle d-flex align-items-center justify-content-center">
-            <IconifyIcon icon="solar:document-text-broken" className="fs-24 text-muted" />
-          </div>
-          <h6 className="fw-semibold text-dark mb-1">No Leave Types Found</h6>
-          <p className="text-muted fs-13 mb-0">
-            There are no active leave policies available for this location.
-          </p>
-        </div>
-      </Card>
-    );
-  }
-
   const allExpanded =
     filteredLeaveTypes.length > 0 &&
     filteredLeaveTypes.every((lt) => expandedIds.has(String(lt.id)));
 
   return (
     <div className="d-flex flex-column">
-      {/* Header Controls: Count + Action Buttons */}
+      {/* Header Controls: Count + Search/Department Filters + Action Buttons */}
       <div
         className="d-flex flex-wrap align-items-center justify-content-between gap-2.5 px-1 mb-2.5"
         style={{ marginBottom: '12px' }}
@@ -143,11 +141,39 @@ export const PolicyLayersAccordion = ({
             Leave Policies & Approval Workflows
           </span>
           <AppBadge variant="light" size="sm" pill>
-            {filteredLeaveTypes.length} {filteredLeaveTypes.length === 1 ? 'Policy' : 'Policies'}
+            {pagination?.totalRecords ?? filteredLeaveTypes.length}{' '}
+            {(pagination?.totalRecords ?? filteredLeaveTypes.length) === 1 ? 'Policy' : 'Policies'}
           </AppBadge>
         </div>
 
-        <div className="d-flex align-items-center gap-2">
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          {onSearchChange && (
+            <TableSearch
+              value={localSearch}
+              onChange={setLocalSearch}
+              placeholder="Search policies or signatories..."
+              size="sm"
+              width={220}
+            />
+          )}
+
+          {onDepartmentChange && companyId && (
+            <div style={{ minWidth: '180px' }}>
+              <GlobalDropdown
+                type="department"
+                showLabel={false}
+                placeholder="All Departments"
+                companyId={companyId}
+                dependencies={{ locationId }}
+                utilsApi={signatoryLayerApi.getUtils}
+                value={departmentId || ''}
+                onChange={(val) => onDepartmentChange(val || '')}
+                isClearable
+                size="sm"
+              />
+            </div>
+          )}
+
           {can?.auditViewModel && onOpenHistory && (
             <ModelHistoryButton
               onClick={onOpenHistory}
@@ -187,9 +213,32 @@ export const PolicyLayersAccordion = ({
       </div>
 
       {/* Policies Accordion List with Balanced Gaps */}
+      {loading ? (
+        <Card className="border shadow-sm rounded-3">
+          <div className="py-5 text-center">
+            <Spinner animation="border" variant="primary" role="status" className="mb-2" />
+            <div className="text-muted fs-13 fw-medium">Loading leave types and signatory layers...</div>
+          </div>
+        </Card>
+      ) : filteredLeaveTypes.length === 0 ? (
+        <Card className="border shadow-sm rounded-3">
+          <div className="py-5 text-center">
+            <div className="avatar-md mx-auto mb-3 bg-light rounded-circle d-flex align-items-center justify-content-center">
+              <IconifyIcon icon="solar:document-text-broken" className="fs-24 text-muted" />
+            </div>
+            <h6 className="fw-semibold text-dark mb-1">No Leave Types Found</h6>
+            <p className="text-muted fs-13 mb-0">
+              {searchText || departmentId
+                ? 'No leave policies match your current search or department filter.'
+                : 'There are no active leave policies available for this location.'}
+            </p>
+          </div>
+        </Card>
+      ) : (
       <div className="d-flex flex-column mb-2" style={{ gap: '8px' }}>
         {filteredLeaveTypes.map((policy) => {
           const policyId = String(policy.id);
+          const panelId = `policy-layers-panel-${policyId}`;
           const policyName = policy.leave_type || policy.name || 'Leave Policy';
           const isExpanded = expandedIds.has(policyId);
           const layers = layersByPolicy[policyId] || [];
@@ -205,15 +254,18 @@ export const PolicyLayersAccordion = ({
               style={{ marginBottom: '8px' }}
             >
               {/* 1. Accordion Header Bar */}
-              <div
+              <button
+                type="button"
+                aria-expanded={isExpanded}
+                aria-controls={panelId}
                 onClick={() => handleToggleExpand(policyId)}
-                className={`py-1 px-3 d-flex align-items-center justify-content-between cursor-pointer select-none bg-card transition-all ${
+                className={`w-100 border-0 text-start py-1 px-3 d-flex align-items-center justify-content-between cursor-pointer select-none bg-card transition-all ${
                   isExpanded ? 'border-bottom border-light-subtle' : ''
                 }`}
                 style={{ cursor: 'pointer', paddingTop: '4px', paddingBottom: '4px' }}
               >
-                <div className="d-flex align-items-center gap-1" style={{ gap: '4px' }}>
-                  <div
+                <span className="d-flex align-items-center gap-1" style={{ gap: '4px' }}>
+                  <span
                     className={`avatar-xs rounded-2 border d-flex align-items-center justify-content-center flex-shrink-0 transition-all ${
                       isExpanded
                         ? 'bg-primary bg-opacity-10 text-primary border-primary border-opacity-50'
@@ -229,21 +281,21 @@ export const PolicyLayersAccordion = ({
                         transition: 'transform 0.2s ease',
                       }}
                     />
-                  </div>
+                  </span>
 
-                  <div className="d-flex align-items-center gap-2" style={{ gap: '8px' }}>
+                  <span className="d-flex align-items-center gap-2" style={{ gap: '8px' }}>
                     <span className="fw-semibold text-dark fs-14">{policyName}</span>
                     {policy.short_code && (
                       <AppBadge variant="secondary" size="sm">
                         {policy.short_code}
                       </AppBadge>
                     )}
-                  </div>
-                </div>
+                  </span>
+                </span>
 
                 {/* Right side: only show number of layers when opened */}
                 {isExpanded && (
-                  <div className="d-flex align-items-center gap-2">
+                  <span className="d-flex align-items-center gap-2">
                     {isPolicyLoading ? (
                       <AppBadge variant="secondary" size="sm">
                         <Spinner
@@ -259,13 +311,13 @@ export const PolicyLayersAccordion = ({
                         {layersCount} {layersCount === 1 ? 'Layer' : 'Layers'}
                       </AppBadge>
                     )}
-                  </div>
+                  </span>
                 )}
-              </div>
+              </button>
 
               {/* 2. Accordion Collapsible Body */}
               <Collapse in={isExpanded}>
-                <div>
+                <div id={panelId}>
                   <div className="px-3 pb-3 pt-2 bg-light bg-opacity-25">
                     {isPolicyLoading ? (
                       <div className="py-3 text-center">
@@ -344,7 +396,7 @@ export const PolicyLayersAccordion = ({
                                     label: 'View Details',
                                     icon: 'solar:eye-broken',
                                     variant: 'soft-info',
-                                    visible: can?.view !== false,
+                                    visible: Boolean(can?.view),
                                     onClick: () => onViewLayer?.(layer),
                                   },
                                   {
@@ -352,7 +404,7 @@ export const PolicyLayersAccordion = ({
                                     label: 'Edit',
                                     icon: 'solar:pen-2-broken',
                                     variant: 'soft-warning',
-                                    visible: can?.update !== false,
+                                    visible: Boolean(can?.update),
                                     onClick: () => onEditLayer?.(layer),
                                   },
                                   {
@@ -360,7 +412,7 @@ export const PolicyLayersAccordion = ({
                                     label: 'Audit History',
                                     icon: 'solar:history-broken',
                                     variant: 'soft-secondary',
-                                    visible: can?.auditView !== false || can?.auditViewModel !== false,
+                                    visible: Boolean(can?.auditView),
                                     onClick: () => onHistoryLayer?.(layer),
                                   },
                                   {
@@ -368,7 +420,7 @@ export const PolicyLayersAccordion = ({
                                     label: 'Delete',
                                     icon: 'solar:trash-bin-trash-broken',
                                     variant: 'soft-danger',
-                                    visible: can?.delete !== false,
+                                    visible: Boolean(can?.delete),
                                     onClick: () => onDeleteLayer?.(layer),
                                   },
                                 ];
@@ -387,7 +439,7 @@ export const PolicyLayersAccordion = ({
                                       );
                                     })}
                                     <td className="text-end pe-3 py-2">
-                                      <RowActionsDropdown actions={rowActions} row={layer} />
+                                      <RowActionsDropdown actions={rowActions} record={layer} can={can} />
                                     </td>
                                   </tr>
                                 );
@@ -404,6 +456,18 @@ export const PolicyLayersAccordion = ({
           );
         })}
       </div>
+      )}
+
+      {pagination && (pagination.totalPage > 1 || pagination.totalRecords > pageSize) && (
+        <div className="d-flex justify-content-end mt-2">
+          <PaginationBar
+            pagination={pagination}
+            pageSize={pageSize}
+            onPageChange={onPageChange}
+            onPageSizeChange={onPageSizeChange}
+          />
+        </div>
+      )}
 
       <style jsx global>{`
         .policy-accordion-item {

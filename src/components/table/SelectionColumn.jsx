@@ -24,6 +24,12 @@ export const makeSelectionColumn = (selection, { ineligibleTitle = '' } = {}) =>
     />
   ),
   width: 40,
+  onCellClick: (record, event) => {
+    if (event.target.tagName?.toLowerCase() === 'input') return
+    if (!selection.columnProps.isSelectable(record)) return
+    const isChecked = selection.selectedIds.includes(record.id)
+    selection.columnProps.onSelectRow(record.id, !isChecked)
+  },
   render: (value, record) =>
     selection.columnProps.isSelectable(record) ? (
       <Form.Check

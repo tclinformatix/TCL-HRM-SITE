@@ -3,25 +3,11 @@
 import React from 'react';
 import { Card, CardBody, Row, Col, Alert } from 'react-bootstrap';
 import Link from 'next/link';
-import { IconifyIcon, formatCurrency } from '@/core';
+import { AppBadge, IconifyIcon, formatCurrency } from '@/core';
+import { MY_ENCASHMENT_REQUESTS_CONFIG } from '../config/module.config';
 import { guideAnchor } from '@/guidance/anchor';
 
 const EncashableSummaryBanner = ({ encashable, loading = false }) => {
-    if (loading) {
-        return (
-            <Card className="border shadow-none mb-3">
-                <CardBody className="py-3">
-                    <div className="d-flex align-items-center gap-2 text-muted">
-                        <span className="spinner-border spinner-border-sm" role="status" />
-                        <span className="fs-13">Loading encashment eligibility details...</span>
-                    </div>
-                </CardBody>
-            </Card>
-        );
-    }
-
-    if (!encashable) return null;
-
     const {
         year,
         earned_leave_policy,
@@ -29,19 +15,30 @@ const EncashableSummaryBanner = ({ encashable, loading = false }) => {
         encashment_percentage = 0,
         max_encashable_days = 0,
         requests_allowed_per_year = 0,
-        requests_used_this_year = 0,
         requests_remaining = 0,
         open_request_id = null,
         salary_per_day = 0,
-        estimated_max_amount = 0,
         can_encash = false,
         reasons = [],
-        months_of_service,
-        eligibility_months_required,
-    } = encashable;
+    } = encashable || {};
 
     return (
-        <Card {...guideAnchor('employee-encashment.banner')} className="border shadow-none mb-3 bg-light-subtle">
+        <>
+            <div role="status" aria-live="polite" className={loading ? undefined : 'visually-hidden'}>
+                {loading && (
+                    <Card className="border shadow-none mb-3">
+                        <CardBody className="py-3">
+                            <div className="d-flex align-items-center gap-2 text-muted">
+                                <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+                                <span className="fs-13">Loading encashment eligibility details...</span>
+                            </div>
+                        </CardBody>
+                    </Card>
+                )}
+            </div>
+
+            {!loading && encashable && (
+                <Card {...guideAnchor('employee-encashment.banner')} className="border shadow-none mb-3 bg-light-subtle">
             <CardBody className="p-3">
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                     <div className="d-flex align-items-center gap-2">
@@ -60,15 +57,15 @@ const EncashableSummaryBanner = ({ encashable, loading = false }) => {
 
                     <div>
                         {can_encash ? (
-                            <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 fs-12">
+                            <AppBadge variant="success" soft className="px-2 py-1 fs-12">
                                 <IconifyIcon icon="solar:check-circle-bold" className="me-1" />
                                 Eligible for Encashment
-                            </span>
+                            </AppBadge>
                         ) : (
-                            <span className="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1 fs-12">
+                            <AppBadge variant="warning" soft className="px-2 py-1 fs-12">
                                 <IconifyIcon icon="solar:info-circle-bold" className="me-1" />
                                 Policy Ineligible
-                            </span>
+                            </AppBadge>
                         )}
                     </div>
                 </div>
@@ -128,7 +125,7 @@ const EncashableSummaryBanner = ({ encashable, loading = false }) => {
                             </span>
                         </div>
                         <Link
-                            href={`/leave-management/my-encashment-requests/${open_request_id}`}
+                            href={`${MY_ENCASHMENT_REQUESTS_CONFIG.basePath}/${open_request_id}`}
                             className="btn btn-sm btn-link p-0 text-decoration-none fw-semibold"
                         >
                             View Request →
@@ -151,6 +148,8 @@ const EncashableSummaryBanner = ({ encashable, loading = false }) => {
                 )}
             </CardBody>
         </Card>
+            )}
+        </>
     );
 };
 

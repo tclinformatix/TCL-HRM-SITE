@@ -5,7 +5,7 @@ import { HR_ENCASHMENT_CONFIG } from './module.config';
 export const HR_ENCASHMENT_DETAILS_ACTIONS = HR_ENCASHMENT_CONFIG.detailsActions;
 
 export const hrEncashmentDetailConfig = {
-  title: (record) => `Encashment Request #${record?.id}`,
+  title: (record) => (record?.id ? `Encashment Request #${record.id}` : 'Encashment Request'),
   subtitle: (record) => {
     const emp = record?.employee_details;
     const name = emp?.employee_full_name || emp?.name || '';
@@ -13,7 +13,8 @@ export const hrEncashmentDetailConfig = {
     const date = record?.created_at ? ` • Requested: ${formatDateText(record.created_at)}` : '';
     return name ? `Employee: ${name}${id}${date}` : date ? date.slice(3).trim() : '';
   },
-  status: (record) => record?.status_display || record?.status,
+  status: (record) => record?.status,
+  status_display: (record) => record?.status_display,
   actions: HR_ENCASHMENT_DETAILS_ACTIONS,
 
   stats: [
@@ -41,7 +42,12 @@ export const hrEncashmentDetailConfig = {
     {
       label: 'Status',
       icon: 'solar:shield-check-broken',
-      render: (record) => <StatusBadge value={record?.status_display || record?.status} />,
+      render: (record) => (
+        <StatusBadge
+          value={record?.status || record?.status_display}
+          status_display={record?.status_display}
+        />
+      ),
       variant: 'warning',
     },
   ],
@@ -50,9 +56,8 @@ export const hrEncashmentDetailConfig = {
     {
       title: 'Request Information',
       icon: 'solar:document-text-broken',
-      columns: 3,
       fields: [
-        { label: 'Request ID', key: 'id', render: (val) => `#${val}` },
+        { label: 'Request ID', key: 'id', render: (val) => (val !== undefined && val !== null ? `#${val}` : '—') },
         {
           label: 'Days Requested',
           key: 'number_of_days_requested',
@@ -64,21 +69,20 @@ export const hrEncashmentDetailConfig = {
         {
           label: 'Total Amount',
           key: 'total_amount_encashed',
-          render: (val) => formatCurrency(val ?? 0),
+          type: 'currency',
         },
         {
           label: 'Origin',
           key: 'created_by_hr',
           render: (val) => (val ? 'HR Initiated' : 'Employee Self-Service'),
         },
-        { label: 'Created At', key: 'created_at', render: (val) => formatDateText(val) },
-        { label: 'Last Updated', key: 'updated_at', render: (val) => formatDateText(val) },
+        { label: 'Created At', key: 'created_at', type: 'date' },
+        { label: 'Last Updated', key: 'updated_at', type: 'date' },
       ],
     },
     {
       title: 'Employee Information',
       icon: 'solar:user-id-broken',
-      columns: 3,
       fields: [
         { label: 'Employee ID', key: 'employee_details.employee_id' },
         { label: 'Full Name', key: 'employee_details.employee_full_name' },
@@ -90,12 +94,13 @@ export const hrEncashmentDetailConfig = {
     {
       title: 'Remarks & Comments',
       icon: 'solar:chat-line-broken',
-      columns: 1,
       fields: [
         {
           label: 'Comments / Notes',
           key: 'employee_comments',
+          type: 'textBlock',
           col: 12,
+          placeholder: 'No comments or remarks provided.',
         },
       ],
     },

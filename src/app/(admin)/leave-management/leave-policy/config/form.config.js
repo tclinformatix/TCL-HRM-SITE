@@ -19,14 +19,27 @@ const baseLeavePolicyFields = {
   is_special_leave: z.boolean().default(false),
   include_earned_leave: z.boolean().default(false),
 
-  // Earned Leave Configuration
-  employee_eligibilty: z.union([z.coerce.number().min(0), z.literal(''), z.null()]).optional(),
-  encashment_requests_per_year: z.union([z.coerce.number().min(0), z.literal(''), z.null()]).optional(),
-  number_of_days: z.union([z.coerce.number().min(1), z.literal(''), z.null()]).optional(),
-  leave_earned_for_number_of_days: z.union([z.coerce.number().min(1), z.literal(''), z.null()]).optional(),
-  encashment_policy: z.union([z.string(), z.number(), z.literal(''), z.null()]).optional(),
+  // Earned Leave Configuration (put literal '' and null BEFORE z.coerce.number so blank inputs are not coerced to 0)
+  employee_eligibilty: z.union([z.literal(''), z.null(), z.coerce.number().min(0, 'Eligibility months must be 0 or more.')]).optional(),
+  encashment_requests_per_year: z.union([z.literal(''), z.null(), z.coerce.number().min(0, 'Max requests per year must be 0 or more.')]).optional(),
+  number_of_days: z.union([z.literal(''), z.null(), z.coerce.number().min(1, 'Working days must be at least 1.')]).optional(),
+  leave_earned_for_number_of_days: z.union([z.literal(''), z.null(), z.coerce.number().min(1, 'Leave earned days must be at least 1.')]).optional(),
+  encashment_policy: z
+    .union([
+      z.literal(''),
+      z.null(),
+      z.coerce
+        .number({ invalid_type_error: 'Encashment policy must be a number between 0 and 100.' })
+        .min(0, 'Encashment policy must be at least 0%.')
+        .max(100, 'Encashment policy cannot exceed 100%.'),
+    ])
+    .optional(),
   max_earned_leave_balance: z
-    .union([z.coerce.number().min(1, 'Max earned leave balance must be greater than 0 if specified.'), z.literal(''), z.null()])
+    .union([
+      z.literal(''),
+      z.null(),
+      z.coerce.number().min(1, 'Max earned leave balance must be greater than 0 if specified.'),
+    ])
     .optional(),
 
   // Approval Workflow Signatories

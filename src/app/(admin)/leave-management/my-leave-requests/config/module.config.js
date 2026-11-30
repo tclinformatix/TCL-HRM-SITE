@@ -3,7 +3,7 @@ import { HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS } from '@/core';
 
 const { CREATE, MODEL_HISTORY } = HEADER_ACTIONS;
 const { VIEW, HISTORY: LIST_HISTORY } = LIST_ACTIONS;
-const { EDIT, CANCEL, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
+const { EDIT, CANCEL, EXPORT, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
 
 /**
  * Module Configuration: My Leave Requests
@@ -20,7 +20,7 @@ export const MY_LEAVE_REQUESTS_CONFIG = defineModuleConfig(
     filterKeys: ['leave_policy', 'status', 'start_date', 'end_date'],
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
-    detailsActions: [EDIT, CANCEL, DETAIL_HISTORY],
+    detailsActions: [EDIT, CANCEL, EXPORT, DETAIL_HISTORY],
     search: {
       param: 'search',
       placeholder: 'Search leave requests...',

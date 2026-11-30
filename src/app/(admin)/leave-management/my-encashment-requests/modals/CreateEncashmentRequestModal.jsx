@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { Row, Col, Alert } from 'react-bootstrap';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Row, Col, Alert, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
   CrudModal,
+  AppBadge,
   RHFNumberInput,
   RHFTextarea,
   formatCurrency,
@@ -20,21 +21,56 @@ export default function CreateEncashmentRequestModal({
   onHide,
   onSubmit,
   encashable: propEncashable = null,
+  encashableLoading = false,
   submitting = false,
   guideId = 'employee-encashment.create',
 }) {
   const [fetchedEncashable, setFetchedEncashable] = useState(null);
+  const [fetchingEncashable, setFetchingEncashable] = useState(false);
+  const [encashableError, setEncashableError] = useState(false);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (show && !propEncashable) {
-      employeeEncashmentApi
-        .getEncashable()
-        .then((res) => setFetchedEncashable(res?.encashable || null))
-        .catch(() => setFetchedEncashable(null));
+    if (!show) {
+      setFetchingEncashable(false);
+      setEncashableError(false);
+      return;
     }
-  }, [show, propEncashable]);
+    if (propEncashable || encashableLoading) {
+      setFetchingEncashable(false);
+      setEncashableError(false);
+      return;
+    }
+
+    let isMounted = true;
+    setFetchingEncashable(true);
+    setEncashableError(false);
+
+    employeeEncashmentApi
+      .getEncashable()
+      .then((res) => {
+        if (!isMounted) return;
+        const data = res?.encashable || null;
+        setFetchedEncashable(data);
+        if (!data) setEncashableError(true);
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        setFetchedEncashable(null);
+        setEncashableError(true);
+      })
+      .finally(() => {
+        if (isMounted) setFetchingEncashable(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [show, propEncashable, encashableLoading]);
 
   const encashable = propEncashable || fetchedEncashable;
+  const isLoadingEncashable = Boolean(encashableLoading || fetchingEncashable);
+  const isEligibilityUnavailable = isLoadingEncashable || !encashable;
   const maxDays = encashable?.max_encashable_days ?? 0;
   const salaryPerDay = encashable?.salary_per_day ?? 0;
 
@@ -58,6 +94,7 @@ export default function CreateEncashmentRequestModal({
   }, [encashable, maxDays]);
 
   const isIneligible = Boolean(encashable && policyErrorMsg);
+  const isFormDisabled = isEligibilityUnavailable || isIneligible;
 
   const form = useForm({
     resolver: zodResolver(encashmentRequestSchema),
@@ -71,33 +108,32 @@ export default function CreateEncashmentRequestModal({
   const watchedDays = watch('number_of_days_requested');
 
   useEffect(() => {
-    if (show) {
-      const canEncash =
-        encashable?.can_encash !== false &&
-        !encashable?.open_request_id &&
-        (encashable?.requests_remaining === undefined || encashable?.requests_remaining > 0) &&
-        maxDays > 0;
+    if (show && !wasOpenRef.current) {
       reset({
-        number_of_days_requested: canEncash ? 1 : 0,
+        number_of_days_requested: 1,
         employee_comments: '',
       });
     }
-  }, [show, encashable, maxDays, reset]);
+    wasOpenRef.current = show;
+  }, [show, reset]);
 
   const estimatedAmount = useMemo(() => {
-    if (isIneligible) return 0;
+    if (isFormDisabled) return 0;
     const days = Number(watchedDays) || 0;
     return days * salaryPerDay;
-  }, [isIneligible, watchedDays, salaryPerDay]);
+  }, [isFormDisabled, watchedDays, salaryPerDay]);
 
   const isExceedingLimit = maxDays > 0 && Number(watchedDays) > maxDays;
 
   const handleSubmit = (values) => {
-    if (isIneligible || isExceedingLimit) return;
-    onSubmit({
-      number_of_days_requested: Number(values.number_of_days_requested),
-      employee_comments: values.employee_comments ? values.employee_comments.trim() : '',
-    });
+    if (isFormDisabled || isExceedingLimit) return;
+    onSubmit(
+      {
+        number_of_days_requested: Number(values.number_of_days_requested),
+        employee_comments: values.employee_comments ? values.employee_comments.trim() : '',
+      },
+      form
+    );
   };
 
   return (
@@ -109,19 +145,41 @@ export default function CreateEncashmentRequestModal({
       form={form}
       onSubmit={handleSubmit}
       submitting={submitting}
-      submitLabel="Submit Request"
+      submitLabel="Create Request"
       guideId={guideId}
       submitDisabled={
         submitting ||
-        isIneligible ||
+        isFormDisabled ||
         isExceedingLimit ||
         !watchedDays ||
         Number(watchedDays) <= 0
       }
     >
       <Row className="g-3">
+        {isLoadingEncashable && (
+          <Col xs={12}>
+            <div className="p-3 text-center text-muted bg-light rounded-2 border">
+              <Spinner animation="border" size="sm" className="me-2" />
+              Checking your earned leave balance and encashment eligibility...
+            </div>
+          </Col>
+        )}
+
+        {!isLoadingEncashable && !encashable && (
+          <Col xs={12}>
+            <Alert variant="warning" className="py-2 px-3 fs-12 mb-0 d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
+              <span>
+                {encashableError
+                  ? 'Unable to load your encashment eligibility right now. Please close and try again.'
+                  : 'Encashment policy eligibility is currently unavailable for your profile.'}
+              </span>
+            </Alert>
+          </Col>
+        )}
+
         {/* Encashment Policy Quick Context */}
-        {encashable && (
+        {encashable && !isLoadingEncashable && (
           <Col {...guideAnchor('employee-encashment.create.field.policy_summary')} xs={12}>
             <div className="p-3 rounded-2 bg-light border">
               <div className="d-flex align-items-center justify-content-between mb-2">
@@ -129,13 +187,13 @@ export default function CreateEncashmentRequestModal({
                   Current Policy & Balance Details
                 </span>
                 {encashable.can_encash ? (
-                  <span className="badge bg-success-subtle text-success border border-success-subtle fs-11">
+                  <AppBadge variant="success" soft className="fs-11">
                     Eligible
-                  </span>
+                  </AppBadge>
                 ) : (
-                  <span className="badge bg-warning-subtle text-warning border border-warning-subtle fs-11">
+                  <AppBadge variant="warning" soft className="fs-11">
                     Policy Restricted
-                  </span>
+                  </AppBadge>
                 )}
               </div>
 
@@ -179,69 +237,42 @@ export default function CreateEncashmentRequestModal({
         {/* Number of Days Requested */}
         <Col {...guideAnchor('employee-encashment.create.field.number_of_days_requested')} md={6}>
           <div className="d-flex align-items-center justify-content-between mb-1">
-            <span className="fs-13 fw-semibold">
+            <label htmlFor="encashment-create-days" className="form-label mb-0 fs-13 fw-semibold">
               Number of Days Requested <span className="text-danger">*</span>
-            </span>
-            {maxDays > 0 && !isIneligible && (
-              <span
-                className="badge fs-11 px-2 py-1 fw-bold"
-                style={
-                  isExceedingLimit
-                    ? { backgroundColor: '#dc2626', color: '#ffffff' }
-                    : { backgroundColor: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.3)' }
-                }
-              >
+            </label>
+            {maxDays > 0 && !isFormDisabled && (
+              <AppBadge variant={isExceedingLimit ? 'danger' : 'primary'} soft={!isExceedingLimit} className="fs-11">
                 Max Allowed: {maxDays} {maxDays === 1 ? 'day' : 'days'}
-              </span>
+              </AppBadge>
             )}
           </div>
           <RHFNumberInput
+            id="encashment-create-days"
             name="number_of_days_requested"
             min={1}
             max={maxDays > 0 ? maxDays : undefined}
             step={1}
-            disabled={isIneligible}
+            disabled={isFormDisabled}
             required
           />
 
           {isIneligible ? (
-            <div
-              className="mt-1 p-1 px-2 rounded-2 d-flex align-items-center gap-1 fs-11"
-              style={{
-                backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                color: '#f87171',
-                border: '1px solid rgba(239, 68, 68, 0.25)',
-              }}
-            >
+            <div className="mt-1 p-1 px-2 rounded-2 d-flex align-items-center gap-1 fs-11 bg-danger-subtle text-danger border border-danger-subtle">
               <IconifyIcon icon="solar:forbidden-circle-bold" className="flex-shrink-0" width={14} height={14} />
               <span>You cannot request leave encashment under policy limits.</span>
             </div>
           ) : isExceedingLimit ? (
-            <div
-              className="mt-1 p-2 rounded-2 d-flex align-items-center gap-1 fs-12 fw-semibold"
-              style={{
-                backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                color: '#f87171',
-                border: '1px solid rgba(239, 68, 68, 0.35)',
-              }}
-            >
+            <div className="mt-1 p-2 rounded-2 d-flex align-items-center gap-1 fs-12 fw-semibold bg-danger-subtle text-danger border border-danger-subtle">
               <IconifyIcon icon="solar:danger-triangle-bold" className="flex-shrink-0" width={16} height={16} />
               <span>
                 Limit exceeded! You can only request up to <strong>{maxDays} {maxDays === 1 ? 'day' : 'days'}</strong>.
               </span>
             </div>
-          ) : maxDays > 0 ? (
-            <div
-              className="mt-1 p-1 px-2 rounded-2 d-flex align-items-center gap-1 fs-11"
-              style={{
-                backgroundColor: 'rgba(56, 189, 248, 0.12)',
-                color: '#38bdf8',
-                border: '1px solid rgba(56, 189, 248, 0.25)',
-              }}
-            >
+          ) : maxDays > 0 && !isFormDisabled ? (
+            <div className="mt-1 p-1 px-2 rounded-2 d-flex align-items-center gap-1 fs-11 bg-info-subtle text-info border border-info-subtle">
               <IconifyIcon icon="solar:info-circle-bold" className="flex-shrink-0" width={14} height={14} />
               <span>
-                Policy limit: You can request up to <strong>{maxDays} {maxDays === 1 ? 'day(s)' : 'days'}</strong>.
+                Policy limit: You can request up to <strong>{maxDays} {maxDays === 1 ? 'day' : 'days'}</strong>.
               </span>
             </div>
           ) : null}
@@ -271,7 +302,7 @@ export default function CreateEncashmentRequestModal({
             rows={3}
             placeholder="Add any specific comments or reason for your encashment request..."
             maxLength={500}
-            disabled={isIneligible}
+            disabled={isFormDisabled}
           />
         </Col>
       </Row>

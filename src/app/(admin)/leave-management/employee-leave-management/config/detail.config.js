@@ -1,10 +1,11 @@
-import { formatDateText, StatusBadge } from '@/core';
+import { DETAILS_ACTIONS, formatDateText, StatusBadge } from '@/core';
 import { EMPLOYEE_LEAVE_MANAGEMENT_CONFIG } from './module.config';
 
 export const EMPLOYEE_LEAVE_MANAGEMENT_DETAILS_ACTIONS =
   EMPLOYEE_LEAVE_MANAGEMENT_CONFIG.detailsActions;
 
 export const leaveManagementDetailConfig = {
+  guideId: 'employee-leave-management/detail',
   title: (record) => record?.leave_policy?.leave_type || 'Leave Request',
   subtitle: (record) => {
     if (!record?.leave_start_date) return '';
@@ -12,7 +13,11 @@ export const leaveManagementDetailConfig = {
     return `Period: ${formatDateText(record.leave_start_date)} to ${formatDateText(record.leave_end_date)} (${days} ${days === 1 ? 'Day' : 'Days'})`;
   },
   status: (record) => record?.status,
-  actions: EMPLOYEE_LEAVE_MANAGEMENT_DETAILS_ACTIONS,
+  actions: EMPLOYEE_LEAVE_MANAGEMENT_DETAILS_ACTIONS.map((act) =>
+    act === DETAILS_ACTIONS.EDIT
+      ? { key: DETAILS_ACTIONS.EDIT, recordKey: 'can_update' }
+      : act
+  ),
 
   stats: [
     {
@@ -36,7 +41,6 @@ export const leaveManagementDetailConfig = {
     {
       label: 'Status',
       icon: 'solar:check-circle-broken',
-      value: (record) => <StatusBadge value={record?.status} />,
       render: (record) => <StatusBadge value={record?.status} />,
     },
   ],
@@ -44,7 +48,6 @@ export const leaveManagementDetailConfig = {
   sections: [
     {
       title: 'Employee Details',
-      titleIcon: 'solar:user-id-broken',
       icon: 'solar:user-id-broken',
       guideAnchor: 'employee-leave-management/detail.employee',
       fields: [
@@ -57,7 +60,6 @@ export const leaveManagementDetailConfig = {
     },
     {
       title: 'Leave Details',
-      titleIcon: 'solar:calendar-broken',
       icon: 'solar:calendar-broken',
       guideAnchor: 'employee-leave-management/detail.leave',
       fields: [
@@ -70,7 +72,7 @@ export const leaveManagementDetailConfig = {
         { label: 'Leave From', key: 'leave_start_date', render: (val) => formatDateText(val) },
         { label: 'Leave To', key: 'leave_end_date', render: (val) => formatDateText(val) },
         { label: 'Applied On', key: 'created_at', render: (val) => formatDateText(val) },
-        { label: 'Reason', key: 'leave_reason', xl: 12, lg: 12, md: 12, sm: 12, col: 12 },
+        { label: 'Reason', key: 'leave_reason', type: 'textBlock', col: 12 },
       ],
     },
   ],
