@@ -259,7 +259,7 @@ export const PolicyLayersAccordion = ({
                 aria-expanded={isExpanded}
                 aria-controls={panelId}
                 onClick={() => handleToggleExpand(policyId)}
-                className={`w-100 border-0 text-start py-1 px-3 d-flex align-items-center justify-content-between cursor-pointer select-none bg-card transition-all ${
+                className={`policy-accordion-header w-100 border-0 text-start py-1 px-3 d-flex align-items-center justify-content-between cursor-pointer select-none bg-transparent transition-all ${
                   isExpanded ? 'border-bottom border-light-subtle' : ''
                 }`}
                 style={{ cursor: 'pointer', paddingTop: '4px', paddingBottom: '4px' }}
@@ -475,6 +475,9 @@ export const PolicyLayersAccordion = ({
         }
         .policy-accordion-item:last-child {
           margin-bottom: 0 !important;
+        }
+        .policy-accordion-header:hover {
+          background-color: var(--bs-tertiary-bg) !important;
         }
       `}</style>
     </div>
