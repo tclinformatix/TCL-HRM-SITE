@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useCallback, useMemo, useState } from 'react'
-import { Card, CardHeader, CardBody, Form } from 'react-bootstrap'
+import { Card, CardHeader, CardBody, CardFooter, Form } from 'react-bootstrap'
 import TableView from '@/components/table/TableView'
 import AppButton from '@/components/ui/AppButton'
 import { showToast } from '@/utils/toast'
@@ -149,55 +149,7 @@ const DetailedAttendanceTable = ({
       <CardHeader className="bg-white border-bottom border-light py-3">
         <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
           <h6 className="mb-0 fw-semibold text-dark">{title}</h6>
-          {canEdit && !editMode && (
-            <AppButton
-              variant="outline-primary"
-              icon="solar:pen-new-square-broken"
-              type="button"
-              onClick={() => setEditMode(true)}
-              disabled={!records.length}
-            >
-              Edit Attendance
-            </AppButton>
-          )}
-          {canEdit && editMode && (
-            <div className="d-flex align-items-center gap-2">
-              <span className="text-muted fs-12">
-                {dirtyRecords.length} day{dirtyRecords.length === 1 ? '' : 's'} changed
-              </span>
-              <AppButton variant="outline-secondary" type="button" onClick={resetEdit} disabled={saving}>
-                Cancel
-              </AppButton>
-              <AppButton
-                variant="primary"
-                icon="solar:diskette-broken"
-                type="button"
-                onClick={handleSave}
-                loading={saving}
-                disabled={saving || !dirtyRecords.length || missingSharedRemarks}
-              >
-                Save
-              </AppButton>
-            </div>
-          )}
         </div>
-        {canEdit && editMode && (
-          <Form.Group className="mt-3">
-            <Form.Label className="fs-12 fw-semibold mb-1">
-              Remarks <span className="text-danger">*</span>
-              <span className="text-muted fw-normal ms-1">(applies to every changed day without its own row remark)</span>
-            </Form.Label>
-            <Form.Control
-              as="textarea"
-              rows={2}
-              size="sm"
-              placeholder="Why is this attendance being changed?"
-              value={sharedRemarks}
-              isInvalid={missingSharedRemarks && dirtyRecords.length > 0}
-              onChange={(e) => setSharedRemarks(e.target.value)}
-            />
-          </Form.Group>
-        )}
       </CardHeader>
       <CardBody className="p-0">
         <TableView
@@ -214,6 +166,60 @@ const DetailedAttendanceTable = ({
           }}
         />
       </CardBody>
+      {canEdit && (
+        <CardFooter className="bg-white border-top border-light py-3">
+          {editMode && (
+            <Form.Group className="mb-3">
+              <Form.Label className="fs-12 fw-semibold mb-1">
+                Remarks <span className="text-danger">*</span>
+                <span className="text-muted fw-normal ms-1">(applies to every changed day without its own row remark)</span>
+              </Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={2}
+                size="sm"
+                placeholder="Why is this attendance being changed?"
+                value={sharedRemarks}
+                isInvalid={missingSharedRemarks && dirtyRecords.length > 0}
+                onChange={(e) => setSharedRemarks(e.target.value)}
+              />
+            </Form.Group>
+          )}
+          <div className="d-flex align-items-center justify-content-end gap-2 flex-wrap">
+            {!editMode && (
+              <AppButton
+                variant="outline-primary"
+                icon="solar:pen-new-square-broken"
+                type="button"
+                onClick={() => setEditMode(true)}
+                disabled={!records.length}
+              >
+                Edit Attendance
+              </AppButton>
+            )}
+            {editMode && (
+              <>
+                <span className="text-muted fs-12">
+                  {dirtyRecords.length} day{dirtyRecords.length === 1 ? '' : 's'} changed
+                </span>
+                <AppButton variant="outline-secondary" type="button" onClick={resetEdit} disabled={saving}>
+                  Cancel
+                </AppButton>
+                <AppButton
+                  variant="primary"
+                  icon="solar:diskette-broken"
+                  type="button"
+                  onClick={handleSave}
+                  loading={saving}
+                  disabled={saving || !dirtyRecords.length || missingSharedRemarks}
+                >
+                  Save
+                </AppButton>
+              </>
+            )}
+          </div>
+        </CardFooter>
+      )}
     </Card>
   )
 }

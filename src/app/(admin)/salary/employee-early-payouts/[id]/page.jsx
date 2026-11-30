@@ -127,6 +127,17 @@ const EmployeeEarlyPayoutDetailsPage = () => {
 
     const employeeDetails = details?.employee_details || {};
 
+    const submitAction = details?.can_submit ? (
+        <AppButton
+            variant="success"
+            icon="solar:plain-broken"
+            loading={submittingWorkflow}
+            onClick={handleSubmitForApproval}
+        >
+            Submit for Approval
+        </AppButton>
+    ) : null;
+
     const customExtraActions = (
         <>
             {details?.can_mark_as_paid && can.markAsPay && (
@@ -137,16 +148,6 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                     onClick={() => setShowMarkAsPaidConfirm(true)}
                 >
                     Mark as Paid
-                </AppButton>
-            )}
-            {details?.can_submit && (
-                <AppButton
-                    variant="success"
-                    icon="solar:plain-broken"
-                    loading={submittingWorkflow}
-                    onClick={handleSubmitForApproval}
-                >
-                    Submit for Approval
                 </AppButton>
             )}
             {details?.can_export && (
@@ -200,6 +201,7 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                             onSignatorySuccess={fetchRecord}
                             onBack={() => router.push('/salary/employee-early-payouts')}
                             onDeleteSuccess={() => router.push('/salary/employee-early-payouts')}
+                            standaloneActions={submitAction}
                             extraActions={customExtraActions}
                         />
 

@@ -108,18 +108,19 @@ const MyEarlyPayoutDetailsPage = () => {
 
     const employeeDetails = details?.employee_details || {};
 
+    const submitAction = details?.can_submit ? (
+        <AppButton
+            variant="success"
+            icon="solar:plain-broken"
+            loading={submittingWorkflow}
+            onClick={handleSubmitForApproval}
+        >
+            Submit for Approval
+        </AppButton>
+    ) : null;
+
     const customExtraActions = (
         <>
-            {details?.can_submit && (
-                <AppButton
-                    variant="success"
-                    icon="solar:plain-broken"
-                    loading={submittingWorkflow}
-                    onClick={handleSubmitForApproval}
-                >
-                    Submit for Approval
-                </AppButton>
-            )}
             {details?.can_export && (
                 <AppButton
                     variant="light"
@@ -171,6 +172,7 @@ const MyEarlyPayoutDetailsPage = () => {
                             onSignatorySuccess={fetchRecord}
                             onBack={() => router.push('/salary/my-early-payouts')}
                             onDeleteSuccess={() => router.push('/salary/my-early-payouts')}
+                            standaloneActions={submitAction}
                             extraActions={customExtraActions}
                         />
 
