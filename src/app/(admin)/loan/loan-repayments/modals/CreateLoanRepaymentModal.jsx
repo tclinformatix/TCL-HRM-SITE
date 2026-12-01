@@ -49,6 +49,7 @@ export default function CreateLoanRepaymentModal({
   payPeriodsError = null,
   onRetryPayPeriods,
   onSuccess,
+  guideId,
 }) {
   const schema = useMemo(() => createLoanRepaymentSchema(loans), [loans]);
 
@@ -77,12 +78,20 @@ export default function CreateLoanRepaymentModal({
 
   const loanOptions = useMemo(
     () =>
-      (loans || []).map((loan) => ({
-        value: String(loan.id),
-        label: `${loan.employee_name || loan.employee_id} — ${loan.loan_type_name} (${formatCurrency(
-          loan.remaining_balance
-        )} remaining)`,
-      })),
+      (loans || []).map((loan) => {
+        const displayName =
+          loan.employee_name ||
+          loan.employee_details?.employee_full_name ||
+          loan.employee_id ||
+          loan.employee_details?.employee_id ||
+          `Loan #${loan.id}`;
+        return {
+          value: String(loan.id),
+          label: `${displayName} — ${loan.loan_type_name || 'Loan'} (${formatCurrency(
+            loan.remaining_balance
+          )} remaining)`,
+        };
+      }),
     [loans]
   );
 
@@ -118,7 +127,6 @@ export default function CreateLoanRepaymentModal({
     }
 
     const latestBalance = selectedLoan.remaining_balance;
-    const latestPrincipal = selectedLoan.loan_amount;
     const prevNum = Number(watchedAmountPaid);
     const nextNum = Number(latestBalance);
 
@@ -130,7 +138,8 @@ export default function CreateLoanRepaymentModal({
       !Number.isNaN(nextNum) &&
       Math.abs(prevNum - nextNum) > 0.009
     ) {
-      setValue('principal_amount', latestPrincipal ?? '', { shouldValidate: true });
+      // Backend enforces principal_amount + interest_amount === amount_paid.
+      setValue('principal_amount', latestBalance ?? '', { shouldValidate: true });
       setValue('amount_paid', latestBalance ?? '', { shouldValidate: true });
       setBalanceUpdateNotice({ previous: prevNum, updated: nextNum });
       setBalanceConfirmed(false);
@@ -144,7 +153,8 @@ export default function CreateLoanRepaymentModal({
 
     const match = loans.find((l) => String(l.id) === String(loanId));
     if (match) {
-      setValue('principal_amount', match.loan_amount ?? '', { shouldValidate: true });
+      // Backend enforces principal_amount + interest_amount (0) === amount_paid.
+      setValue('principal_amount', match.remaining_balance ?? '', { shouldValidate: true });
       setValue('amount_paid', match.remaining_balance ?? '', { shouldValidate: true });
       setValue('interest_amount', 0);
     } else {
@@ -191,12 +201,12 @@ export default function CreateLoanRepaymentModal({
       show={show}
       onHide={onHide}
       title="Record Full Loan Repayment"
-      titleIcon="solar:add-circle-broken"
       size="lg"
       form={form}
       onSubmit={handleValidSubmit}
       submitting={createMutation.isPending}
       submitLabel="Record Final Payment & Close Loan"
+      guideId={guideId}
       submitDisabled={
         !watchedLoanId ||
         !selectedLoan ||
@@ -227,7 +237,7 @@ export default function CreateLoanRepaymentModal({
           {loansError && (
             <Alert
               variant="danger"
-              className="d-flex align-items-center justify-content-between py-2 mb-2 fs-13"
+              className="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 mb-2 fs-13"
             >
               <div className="d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16 flex-shrink-0" />
@@ -307,7 +317,7 @@ export default function CreateLoanRepaymentModal({
           {payPeriodsError && (
             <Alert
               variant="danger"
-              className="d-flex align-items-center justify-content-between py-2 mb-2 fs-12"
+              className="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 mb-2 fs-12"
             >
               <span>{payPeriodsError?.message || 'Failed to load pay periods.'}</span>
               {onRetryPayPeriods && (
@@ -343,11 +353,11 @@ export default function CreateLoanRepaymentModal({
         <Col md={6}>
           <RHFCurrencyInput
             name="principal_amount"
-            label="Original Loan Amount"
+            label="Principal Settlement Amount"
             placeholder="Select a loan first"
             readOnly
             disabled
-            helperText="This is the original loan amount."
+            helperText="Principal portion of this final payment (matches remaining balance)."
             required
           />
         </Col>

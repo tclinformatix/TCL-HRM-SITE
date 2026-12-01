@@ -5,22 +5,24 @@ import { Alert, Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 
-import ModuleGuard from '@/components/guards/ModuleGuard';
-import PageTitle from '@/components/ui/PageTitle';
+import {
+  ModuleGuard,
+  AppButton,
+  IconifyIcon,
+  ActionConfirmModal,
+  KpiTile,
+  useFeaturePermissions,
+  useModal,
+  showToast,
+  formatCurrency,
+  applyServerErrors,
+  guideAnchor,
+} from '@/core';
 import CardTabs from '@/components/ui/CardTabs';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
-import KpiTile from '@/components/ui/KpiTile';
-
-// Architecture Hooks
-import { useFeaturePermissions } from '@/context/PermissionsStore';
+import PageTitle from '@/components/ui/PageTitle';
 import useActionConfirm from '@/hooks/useActionConfirm';
 import useTabState from '@/hooks/useTabState';
-import { useModal } from '@/hooks/useModalView';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
-import { showToast } from '@/utils/toast';
-import { formatCurrency } from '@/utils/numberFormatter';
 
 // Module Config & API
 import { MY_LOANS_CONFIG } from './config/module.config';
@@ -83,7 +85,7 @@ export default function MyLoansPage() {
     [active, selectedLoanId]
   );
 
-  const handleCreate = async (formData) => {
+  const handleCreate = async (formData, modalForm) => {
     setSubmitting(true);
     setFormErrors({});
     try {
@@ -93,11 +95,13 @@ export default function MyLoansPage() {
       setActiveTab('pending');
       await loadPortfolio();
     } catch (err) {
-      showToast(err.message || 'Failed to create the loan request.', 'danger');
-      try {
-        const parsed = JSON.parse(err.message);
-        if (parsed && typeof parsed === 'object') setFormErrors(parsed);
-      } catch (e) {}
+      const mapped = modalForm?.setError
+        ? applyServerErrors(err, modalForm.setError)
+        : false;
+      if (!mapped && err?.data && typeof err.data === 'object') {
+        setFormErrors(err.data);
+      }
+      showToast(err?.message || 'Failed to create the loan request.', 'danger');
     } finally {
       setSubmitting(false);
     }
@@ -111,13 +115,13 @@ export default function MyLoansPage() {
       setFormErrors({});
       editModal.show();
     } catch (err) {
-      showToast(err.message || 'Failed to open the request.', 'danger');
+      showToast(err?.message || 'Failed to open the request.', 'danger');
     } finally {
       setBusyId(null);
     }
   };
 
-  const handleUpdate = async (formData) => {
+  const handleUpdate = async (formData, modalForm) => {
     if (!editRecord?.id) return;
     setSubmitting(true);
     setFormErrors({});
@@ -128,11 +132,13 @@ export default function MyLoansPage() {
       setEditRecord(null);
       await loadPortfolio();
     } catch (err) {
-      showToast(err.message || 'Failed to update the loan request.', 'danger');
-      try {
-        const parsed = JSON.parse(err.message);
-        if (parsed && typeof parsed === 'object') setFormErrors(parsed);
-      } catch (e) {}
+      const mapped = modalForm?.setError
+        ? applyServerErrors(err, modalForm.setError)
+        : false;
+      if (!mapped && err?.data && typeof err.data === 'object') {
+        setFormErrors(err.data);
+      }
+      showToast(err?.message || 'Failed to update the loan request.', 'danger');
     } finally {
       setSubmitting(false);
     }
@@ -207,33 +213,34 @@ export default function MyLoansPage() {
       can={can}
       loading={permissionsLoading}
     >
-      <div className="page-title-box d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <div className="min-w-0">
-          <h4 className="mb-0 fw-bold text-break">{MY_LOANS_CONFIG.title}</h4>
-          <small className="text-muted d-block text-break">
-            {portfolio?.employee?.employee_full_name
-              ? `${portfolio.employee.employee_full_name} · ${portfolio.employee.employee_id}`
-              : profile?.full_name
-              ? `${profile.full_name} · ${profile.employee_id}`
-              : 'Your loans, repayments and applications'}
-          </small>
-        </div>
-        {can?.create && (
-          <AppButton
-            variant="primary"
-            icon="solar:add-circle-broken"
-            onClick={() => {
-              setFormErrors({});
-              createModal.show();
-            }}
-          >
-            Apply for a Loan
-          </AppButton>
-        )}
-      </div>
+      <PageTitle
+        title={MY_LOANS_CONFIG.title}
+        subtitle={
+          portfolio?.employee?.employee_full_name
+            ? `${portfolio.employee.employee_full_name} · ${portfolio.employee.employee_id}`
+            : profile?.full_name
+            ? `${profile.full_name} · ${profile.employee_id}`
+            : 'Your loans, repayments and applications'
+        }
+        actions={
+          can?.create ? (
+            <AppButton
+              variant="primary"
+              icon="solar:add-circle-broken"
+              {...guideAnchor('my-loans.apply')}
+              onClick={() => {
+                setFormErrors({});
+                createModal.show();
+              }}
+            >
+              Apply for a Loan
+            </AppButton>
+          ) : null
+        }
+      />
 
       {/* KPI Overview Tiles */}
-      <Row className="g-2 mb-3">
+      <Row className="g-2 mb-3" {...guideAnchor('my-loans.kpis')}>
         <Col xs={6} lg={3}>
           <KpiTile
             label="Total Outstanding"
@@ -277,11 +284,15 @@ export default function MyLoansPage() {
       </Row>
 
       {/* Main Tabbed Portfolio Container */}
-      <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
+      <Card
+        className="border shadow-none"
+        style={{ borderRadius: '8px' }}
+        {...guideAnchor('my-loans.tabs')}
+      >
         <CardTabs tabs={TABS} activeKey={activeTab} onSelect={setActiveTab} />
         <CardBody className="p-3">
           {portfolioIsError && !loading ? (
-            <Alert variant="danger" className="d-flex align-items-center justify-content-between mb-0">
+            <Alert variant="danger" className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0">
               <div className="d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
                 <span>{portfolioError?.message || 'Failed to load your loan portfolio.'}</span>
@@ -373,6 +384,7 @@ export default function MyLoansPage() {
         companyId={companyId}
         submitting={submitting}
         formErrors={formErrors}
+        guideId="my-loans.apply-modal"
       />
 
       <EditMyLoanModal
@@ -386,6 +398,7 @@ export default function MyLoansPage() {
         companyId={companyId}
         submitting={submitting}
         formErrors={formErrors}
+        guideId="my-loans.edit-modal"
       />
 
       <ActionConfirmModal {...confirmModalProps} />

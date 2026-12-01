@@ -1,11 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import { Card, CardBody, CardHeader } from 'react-bootstrap';
+import {
+  IconifyIcon,
+  formatCurrency,
+  StatusBadge,
+  UniversalSearchableDropdown,
+} from '@/core';
 import TableSearch from '@/components/table/TableSearch';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { formatCurrency } from '@/utils/numberFormatter';
 import TableView from '@/components/table/TableView';
-import StatusBadge from '@/components/ui/StatusBadge';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { useLoanRepaymentTableConfig } from '../hooks/useLoanRepaymentTableConfig';
 
 const PayPeriodStatistics = ({ statistics, loading, onView, onClose }) => {
@@ -104,14 +106,14 @@ const PayPeriodStatistics = ({ statistics, loading, onView, onClose }) => {
 
     return (
         <Card className="border shadow-none mb-4" style={{ borderRadius: '8px' }}>
-            <CardHeader className="bg-light py-2.5 d-flex align-items-center justify-content-between border-bottom-0">
-                <div className="d-flex align-items-center gap-2">
-                    <div className="bg-success bg-opacity-10 text-success rounded-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
+            <CardHeader className="bg-body-tertiary py-2.5 d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom-0">
+                <div className="d-flex align-items-center gap-2 min-w-0">
+                    <div className="bg-success bg-opacity-10 text-success rounded-2 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '28px', height: '28px' }}>
                         <IconifyIcon icon="solar:calculator-bold-duotone" className="fs-18 text-success" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                         <div className="d-flex align-items-center gap-2 flex-wrap">
-                            <h6 className="mb-0 fw-bold fs-13">
+                            <h6 className="mb-0 fw-bold fs-13 text-body-emphasis">
                                 Repayment Analytics for {pay_period?.name || 'Selected Period'}
                             </h6>
                             <StatusBadge value={is_processed ? 'processed' : 'unprocessed'} />
@@ -123,7 +125,7 @@ const PayPeriodStatistics = ({ statistics, loading, onView, onClose }) => {
                 </div>
                 <div className="d-flex align-items-center gap-2 flex-wrap w-100 w-sm-auto justify-content-start justify-content-sm-end">
                     {locationOptions.length > 0 && (
-                        <div style={{ width: '220px' }}>
+                        <div style={{ flex: '1 1 170px', minWidth: '150px', maxWidth: '240px' }}>
                             <UniversalSearchableDropdown
                                 placeholder="All Locations"
                                 options={locationOptions}

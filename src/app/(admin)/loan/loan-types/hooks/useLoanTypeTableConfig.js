@@ -15,7 +15,7 @@ export function buildLoanTypeColumns({ basePath = '/loan/loan-types' } = {}) {
       className: 'text-center',
       render: (value) =>
         value ? (
-          <span className="badge bg-light text-dark border font-monospace fs-12 px-2 py-1">
+          <span className="badge bg-body-tertiary text-body-emphasis border font-monospace fs-12 px-2 py-1">
             {value}
           </span>
         ) : (
@@ -43,7 +43,7 @@ export function buildLoanTypeColumns({ basePath = '/loan/loan-types' } = {}) {
       render: (_, row) => {
         const isPercentage = row?.max_loan_calculation_type === 'PERCENTAGE';
         return (
-          <span className="fw-semibold text-dark fs-13 font-monospace">
+          <span className="fw-semibold text-body-emphasis fs-13 font-monospace">
             <IconifyIcon
               icon={isPercentage ? 'solar:pie-chart-2-broken' : 'solar:banknote-2-broken'}
               className="me-1 fs-13 align-middle text-muted"
@@ -60,7 +60,7 @@ export function buildLoanTypeColumns({ basePath = '/loan/loan-types' } = {}) {
       className: 'text-start',
       render: (value, row) => (
         <div className="d-flex flex-column">
-          <span className="fw-semibold text-dark fs-13">
+          <span className="fw-semibold text-body-emphasis fs-13">
             {value != null ? `${Number(value)}% / year` : '—'}
           </span>
           <span className="text-muted fs-11">

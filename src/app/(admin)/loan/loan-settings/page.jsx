@@ -15,6 +15,7 @@ export default function LoanSettingsPage() {
     <ModuleSettingsPage
       config={LOAN_SETTINGS_CONFIG}
       moduleConfig={MODULE_CONFIG[MODULE_LOAN]}
+      guideId="loan-settings"
     />
   );
 }

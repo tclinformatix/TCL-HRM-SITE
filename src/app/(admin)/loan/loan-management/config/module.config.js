@@ -40,6 +40,7 @@ export const LOAN_MANAGEMENT_CONFIG = defineModuleConfig(
       placeholder: 'Search by employee name, loan type name, loan type code, employee id',
     },
     emptyText: 'No loans found.',
+    guideId: 'loan-management',
   }
 );
 

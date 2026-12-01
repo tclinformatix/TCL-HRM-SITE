@@ -5,27 +5,28 @@ import { useParams, useRouter } from 'next/navigation';
 import { Alert, Card, CardBody, Col, Row } from 'react-bootstrap';
 import { useQuery } from '@tanstack/react-query';
 
-// Architecture Components & Guards
+import {
+  DetailsHeader,
+  DetailsGrid,
+  KpiTile,
+  AppButton,
+  IconifyIcon,
+  ActionConfirmModal,
+  useFeaturePermissions,
+  useModal,
+  showToast,
+  formatCurrency,
+  formatDate,
+  applyServerErrors,
+  guideAnchor,
+} from '@/core';
 import DetailsStateGuard from '@/components/guards/DetailsStateGuard';
-import DetailsHeader from '@/components/details/DetailsHeader';
-import { DetailsGrid } from '@/components/details/DetailsCard';
 import PageTitle from '@/components/ui/PageTitle';
 import CardTabs from '@/components/ui/CardTabs';
-import KpiTile from '@/components/ui/KpiTile';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
-
-// Architecture Hooks
-import { useFeaturePermissions } from '@/context/PermissionsStore';
 import useActionConfirm from '@/hooks/useActionConfirm';
 import useTabState from '@/hooks/useTabState';
-import { useModal } from '@/hooks/useModalView';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
-import { showToast } from '@/utils/toast';
-import { formatCurrency } from '@/utils/numberFormatter';
-import formatDate from '@/utils/formatDate';
 
 // Module Config & API
 import { MY_LOANS_CONFIG } from '../config/module.config';
@@ -107,7 +108,7 @@ export default function MyLoanDetailsPage() {
   const editModal = useModal();
   const { triggerConfirm, confirmModalProps } = useActionConfirm();
 
-  const handleUpdate = async (formData) => {
+  const handleUpdate = async (formData, modalForm) => {
     setSubmitting(true);
     setFormErrors({});
     try {
@@ -116,11 +117,13 @@ export default function MyLoanDetailsPage() {
       editModal.hide();
       await Promise.all([loadDetails(), loadPortfolio(), loadAmortization()]);
     } catch (err) {
-      showToast(err.message || 'Failed to update the loan request.', 'danger');
-      try {
-        const parsed = JSON.parse(err.message);
-        if (parsed && typeof parsed === 'object') setFormErrors(parsed);
-      } catch (e) {}
+      const mapped = modalForm?.setError
+        ? applyServerErrors(err, modalForm.setError)
+        : false;
+      if (!mapped && err?.data && typeof err.data === 'object') {
+        setFormErrors(err.data);
+      }
+      showToast(err?.message || 'Failed to update the loan request.', 'danger');
     } finally {
       setSubmitting(false);
     }
@@ -203,7 +206,7 @@ export default function MyLoanDetailsPage() {
       record={details}
       error={fetchError}
     >
-      <PageTitle title="My Loan Details" />
+      <PageTitle title="My Loan Details" guideKey="my-loans/detail" />
 
       {/* Universal Declarative Details Header with Signatory Strip */}
       <DetailsHeader
@@ -228,6 +231,8 @@ export default function MyLoanDetailsPage() {
         isHrm={true}
         showSignatory={true}
         onSignatorySuccess={loadDetails}
+        guideKey="my-loans/detail"
+        guideId="my-loans/detail.header"
       >
         <DownloadApplicationButton
           basePath={MY_LOANS_CONFIG.apiBasePath}
@@ -236,7 +241,7 @@ export default function MyLoanDetailsPage() {
       </DetailsHeader>
 
       {/* KPI Overview Tiles */}
-      <Row className="g-2 mb-3">
+      <Row className="g-2 mb-3" {...guideAnchor('my-loans/detail.kpis')}>
         <Col xs={6} lg={3}>
           <KpiTile
             label="Loan Amount"
@@ -280,10 +285,12 @@ export default function MyLoanDetailsPage() {
       </Row>
 
       {/* Declarative Details Sections Grid */}
-      <DetailsGrid sections={sections} />
+      <div {...guideAnchor('my-loans/detail.sections')}>
+        <DetailsGrid sections={sections} />
+      </div>
 
       {/* Schedule & Amortization Sub-Tabs */}
-      <Col md={12} className="mt-3">
+      <div className="mt-3" {...guideAnchor('my-loans/detail.tabs')}>
         <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
           <CardTabs tabs={subTabs} activeKey={resolvedTab} onSelect={setActiveTab} />
           <CardBody className="p-3">
@@ -296,7 +303,7 @@ export default function MyLoanDetailsPage() {
             ) : amortizationIsError && !amortizationLoading ? (
               <Alert
                 variant="danger"
-                className="d-flex align-items-center justify-content-between mb-0"
+                className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
               >
                 <div className="d-flex align-items-center gap-2">
                   <IconifyIcon
@@ -324,7 +331,7 @@ export default function MyLoanDetailsPage() {
             )}
           </CardBody>
         </Card>
-      </Col>
+      </div>
 
       {/* Editing Modal */}
       <EditMyLoanModal
@@ -335,6 +342,7 @@ export default function MyLoanDetailsPage() {
         companyId={details?.company_id || companyId}
         submitting={submitting}
         formErrors={formErrors}
+        guideId="my-loans/detail.edit"
       />
 
       <ActionConfirmModal {...confirmModalProps} />

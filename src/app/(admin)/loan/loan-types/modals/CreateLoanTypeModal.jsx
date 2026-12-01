@@ -38,7 +38,6 @@ export default function CreateLoanTypeModal({
       show={show}
       onHide={onHide}
       title="Create Loan Type"
-      titleIcon="solar:add-circle-broken"
       size="lg"
       form={form}
       onSubmit={handleValidSubmit}

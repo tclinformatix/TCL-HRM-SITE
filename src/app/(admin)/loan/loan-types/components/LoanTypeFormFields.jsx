@@ -151,7 +151,7 @@ export default function LoanTypeFormFields({ idPrefix = 'loan-type' }) {
 
       {/* Policy Switches */}
       <Col md={6}>
-        <div className="border rounded p-2 bg-light bg-opacity-50 h-100">
+        <div className="border rounded p-2 bg-body-tertiary h-100">
           <RHFSwitch
             name="allow_multiple"
             id={`${idPrefix}-multiple-switch`}
@@ -163,7 +163,7 @@ export default function LoanTypeFormFields({ idPrefix = 'loan-type' }) {
       </Col>
 
       <Col md={6}>
-        <div className="border rounded p-2 bg-light bg-opacity-50 h-100">
+        <div className="border rounded p-2 bg-body-tertiary h-100">
           <RHFSwitch
             name="is_active"
             id={`${idPrefix}-active-switch`}

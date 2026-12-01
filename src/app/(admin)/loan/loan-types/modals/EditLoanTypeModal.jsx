@@ -57,7 +57,6 @@ export default function EditLoanTypeModal({
       show={show}
       onHide={onHide}
       title="Edit Loan Type"
-      titleIcon="solar:pen-new-square-broken"
       size="lg"
       form={form}
       onSubmit={handleValidSubmit}

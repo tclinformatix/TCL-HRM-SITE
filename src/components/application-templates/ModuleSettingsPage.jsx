@@ -10,6 +10,7 @@ import {
   IconifyIcon,
   useFeaturePermissions,
   useCompanySolver,
+  subAnchor,
 } from '@/core';
 import PageTitle from '@/components/ui/PageTitle';
 import CompanyFilter from '@/components/ui/CompanyFilter';
@@ -28,9 +29,10 @@ import TemplateEditor from './TemplateEditor';
  * Powered by @/core primitives (ModuleGuard, useFeaturePermissions,
  * useCompanySolver, CrudTabs) and TanStack Query.
  */
-const ModuleSettingsPage = ({ moduleConfig, config }) => {
+const ModuleSettingsPage = ({ moduleConfig, config, guideId: propGuideId }) => {
   const { featureName, module, title, subName } = moduleConfig;
   const queryClient = useQueryClient();
+  const guideId = propGuideId || config?.guideId;
 
   const guardConfig = useMemo(
     () =>
@@ -193,7 +195,7 @@ const ModuleSettingsPage = ({ moduleConfig, config }) => {
       loading={permissionsLoading || (can?.view && companiesLoading)}
       apiError={apiError}
     >
-      <PageTitle title={title} guideKey={guardConfig.guideId} />
+      <PageTitle title={title} guideKey={guideId} />
 
       {companiesError ? (
         <Card>
@@ -217,15 +219,17 @@ const ModuleSettingsPage = ({ moduleConfig, config }) => {
       ) : (
         <>
           {companies.length > 1 && (
-            <FilterContainer>
-              <div className="w-100" style={{ maxWidth: '340px' }}>
-                <CompanyFilter
-                  options={companyOptions}
-                  value={companyId}
-                  onChange={handleCompanyChange}
-                />
-              </div>
-            </FilterContainer>
+            <div {...subAnchor(guideId, 'company')}>
+              <FilterContainer>
+                <div className="w-100" style={{ maxWidth: '340px' }}>
+                  <CompanyFilter
+                    options={companyOptions}
+                    value={companyId}
+                    onChange={handleCompanyChange}
+                  />
+                </div>
+              </FilterContainer>
+            </div>
           )}
 
           {!companyId ? (
@@ -291,13 +295,15 @@ const ModuleSettingsPage = ({ moduleConfig, config }) => {
                         </AppButton>
                       </Alert>
                     ) : (
-                      <GeneralSettingsCard
-                        moduleConfig={moduleConfig}
-                        companyId={companyId}
-                        settings={settings}
-                        canUpdate={Boolean(can.update || can.create)}
-                        onSaved={handleSettingsSaved}
-                      />
+                      <div {...subAnchor(guideId, 'general')}>
+                        <GeneralSettingsCard
+                          moduleConfig={moduleConfig}
+                          companyId={companyId}
+                          settings={settings}
+                          canUpdate={Boolean(can.update || can.create)}
+                          onSaved={handleSettingsSaved}
+                        />
+                      </div>
                     )
                   ) : catalogueLoading ? (
                     <div className="text-center py-5 text-muted">
@@ -351,7 +357,7 @@ const ModuleSettingsPage = ({ moduleConfig, config }) => {
                       </AppButton>
                     </Alert>
                   ) : (
-                    <>
+                    <div {...subAnchor(guideId, 'templates')}>
                       <TemplateListTab
                         templates={templates}
                         loading={loadingTemplates}
@@ -373,7 +379,7 @@ const ModuleSettingsPage = ({ moduleConfig, config }) => {
                           .
                         </div>
                       )}
-                    </>
+                    </div>
                   )}
                 </>
               )}

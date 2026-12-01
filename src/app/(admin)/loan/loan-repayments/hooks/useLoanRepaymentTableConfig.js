@@ -20,7 +20,7 @@ export function buildLoanRepaymentColumns({ payPeriodMap = new Map() } = {}) {
             <IconifyIcon icon="solar:user-broken" className="text-primary fs-16" />
           </div>
           <div className="min-w-0">
-            <span className="text-dark fw-semibold fs-13 d-block text-truncate">
+            <span className="text-body-emphasis fw-semibold fs-13 d-block text-truncate">
               {value || row?.employee_id}
             </span>
             <small className="text-muted fs-11 d-block text-truncate">
@@ -36,9 +36,9 @@ export function buildLoanRepaymentColumns({ payPeriodMap = new Map() } = {}) {
       label: 'Pay Period',
       headerClassName: 'text-start',
       className: 'text-start',
-      render: (value) => (
-        <span className="fw-medium text-dark fs-13">
-          {value != null ? payPeriodMap.get(String(value)) || '—' : '—'}
+      render: (value, row) => (
+        <span className="fw-medium text-body-emphasis fs-13">
+          {row?.pay_period_name || (value != null ? payPeriodMap.get(String(value)) || '—' : '—')}
         </span>
       ),
     },
@@ -48,7 +48,7 @@ export function buildLoanRepaymentColumns({ payPeriodMap = new Map() } = {}) {
       headerClassName: 'text-start',
       className: 'text-start',
       render: (value) => (
-        <span className="fw-medium text-dark fs-13">{formatDateText(value)}</span>
+        <span className="fw-medium text-body-emphasis fs-13">{formatDateText(value)}</span>
       ),
     },
     {
@@ -70,7 +70,7 @@ export function buildLoanRepaymentColumns({ payPeriodMap = new Map() } = {}) {
       headerClassName: 'text-end',
       className: 'text-end',
       render: (value) => (
-        <span className="fw-medium text-dark font-monospace fs-13">
+        <span className="fw-medium text-body-emphasis font-monospace fs-13">
           {formatCurrency(value)}
         </span>
       ),

@@ -81,6 +81,16 @@ export const GUIDE_LOADERS = {
   'employee-resignation-management/detail': () => import('./content/offboarding/employee-resignation-management.detail.guide.js'),
   'employee-termination-management': () => import('./content/offboarding/employee-termination-management.guide.js'),
   'employee-termination-management/detail': () => import('./content/offboarding/employee-termination-management.detail.guide.js'),
+  'loan-settings': () => import('./content/loan/loan-settings.guide.js'),
+  'loan-types': () => import('./content/loan/loan-types.guide.js'),
+  'loan-types/detail': () => import('./content/loan/loan-types.detail.guide.js'),
+  'loan-calculator': () => import('./content/loan/loan-calculator.guide.js'),
+  'my-loans': () => import('./content/loan/my-loans.guide.js'),
+  'my-loans/detail': () => import('./content/loan/my-loans.detail.guide.js'),
+  'loan-management': () => import('./content/loan/loan-management.guide.js'),
+  'loan-management/detail': () => import('./content/loan/loan-management.detail.guide.js'),
+  'loan-repayments': () => import('./content/loan/loan-repayments.guide.js'),
+  'loan-reports': () => import('./content/loan/loan-reports.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

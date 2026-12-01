@@ -9,6 +9,7 @@ import {
   useCompanySolver,
   useModal,
   showToast,
+  guideAnchor,
   FEATURE_KEYS,
 } from '@/core';
 import PageTitle from '@/components/ui/PageTitle';
@@ -68,17 +69,26 @@ function CalculatorTabPanels({
   return (
     <>
       {isMounted('installment') && (
-        <div className={activeTab === 'installment' ? '' : 'd-none'}>
+        <div
+          className={activeTab === 'installment' ? '' : 'd-none'}
+          {...guideAnchor('loan-calculator.installment')}
+        >
           <InstallmentTab canCalculate={canCalculate} />
         </div>
       )}
       {isMounted('schedule') && (
-        <div className={activeTab === 'schedule' ? '' : 'd-none'}>
+        <div
+          className={activeTab === 'schedule' ? '' : 'd-none'}
+          {...guideAnchor('loan-calculator.schedule')}
+        >
           <ScheduleTab canCalculate={canCalculate} />
         </div>
       )}
       {isMounted('eligibility') && (
-        <div className={activeTab === 'eligibility' ? '' : 'd-none'}>
+        <div
+          className={activeTab === 'eligibility' ? '' : 'd-none'}
+          {...guideAnchor('loan-calculator.eligibility')}
+        >
           <EligibilityTab
             companyId={companyId}
             canCalculate={canCalculate}
@@ -88,7 +98,10 @@ function CalculatorTabPanels({
         </div>
       )}
       {isMounted('settlement') && (
-        <div className={activeTab === 'settlement' ? '' : 'd-none'}>
+        <div
+          className={activeTab === 'settlement' ? '' : 'd-none'}
+          {...guideAnchor('loan-calculator.settlement')}
+        >
           <SettlementTab companyId={companyId} canCalculate={canCalculate} />
         </div>
       )}
@@ -175,34 +188,38 @@ export default function LoanCalculatorPage() {
       <PageTitle title={LOAN_CALCULATOR_CONFIG.title} />
 
       {companies.length > 1 && (
-        <FilterContainer>
-          <div className="w-100" style={{ maxWidth: '340px' }}>
-            <CompanyFilter
-              options={companyOptions}
-              value={companyId}
-              onChange={handleCompanyChange}
-            />
-          </div>
-        </FilterContainer>
+        <div {...guideAnchor('loan-calculator.company')}>
+          <FilterContainer>
+            <div className="w-100" style={{ maxWidth: '340px' }}>
+              <CompanyFilter
+                options={companyOptions}
+                value={companyId}
+                onChange={handleCompanyChange}
+              />
+            </div>
+          </FilterContainer>
+        </div>
       )}
 
-      <CrudTabs
-        tabs={CALCULATOR_TABS}
-        tabKey="tab"
-        defaultTab="installment"
-        can={can}
-        cardClassName="border-0 shadow-sm mb-3"
-      >
-        {({ activeTab }) => (
-          <CalculatorTabPanels
-            activeTab={activeTab}
-            companyId={companyId}
-            canCalculate={Boolean(can?.calculate)}
-            canApply={Boolean(loanCan?.create)}
-            onApply={openApplyModal}
-          />
-        )}
-      </CrudTabs>
+      <div {...guideAnchor('loan-calculator.tabs')}>
+        <CrudTabs
+          tabs={CALCULATOR_TABS}
+          tabKey="tab"
+          defaultTab="installment"
+          can={can}
+          cardClassName="border-0 shadow-sm mb-3"
+        >
+          {({ activeTab }) => (
+            <CalculatorTabPanels
+              activeTab={activeTab}
+              companyId={companyId}
+              canCalculate={Boolean(can?.calculate)}
+              canApply={Boolean(loanCan?.create)}
+              onApply={openApplyModal}
+            />
+          )}
+        </CrudTabs>
+      </div>
 
       {/* Mounted only for users who may apply: its dropdowns load from
           loan-management's utils on mount, which would 403 for anyone else. */}

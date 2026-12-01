@@ -335,7 +335,7 @@ export default function EligibilityTab({
                 )}
 
                 {result.eligible && !canApply && (
-                  <Alert variant="light" className="mb-0 fs-13">
+                  <Alert variant="secondary" className="mb-0 fs-13">
                     This employee is eligible. You do not have permission to raise the application
                     yourself.
                   </Alert>

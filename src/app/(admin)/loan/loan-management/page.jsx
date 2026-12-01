@@ -11,6 +11,8 @@ import {
   AnalyticsButton,
   SmoothCollapse,
   AppButton,
+  showToast,
+  guideAnchor,
 } from '@/core';
 
 // Module Configuration & API
@@ -67,7 +69,7 @@ export default function LoanManagementPage() {
       }
     } catch (err) {
       if (requestId === statsRequestIdRef.current) {
-        console.error('Failed to fetch loan statistics:', err);
+        showToast(err?.message || 'Failed to load pay period loan statistics.', 'danger');
       }
     } finally {
       if (requestId === statsRequestIdRef.current) {
@@ -123,8 +125,6 @@ export default function LoanManagementPage() {
     [selection.validRows]
   );
 
-  const today = new Date().toISOString().split('T')[0];
-
   return (
     <CrudListPage
       crud={crud}
@@ -140,6 +140,7 @@ export default function LoanManagementPage() {
             onClick={() => setShowOverview((prev) => !prev)}
             label="Loan Overview"
             icon="solar:chart-square-bold"
+            {...guideAnchor('loan-management.overview')}
           />
           <AppButton
             pill
@@ -160,6 +161,7 @@ export default function LoanManagementPage() {
               onClick={() => setShowStats((prev) => !prev)}
               label="Pay Period Detail"
               icon="solar:calculator-bold-duotone"
+              {...guideAnchor('loan-management.pay-period-stats')}
             />
           )}
         </>

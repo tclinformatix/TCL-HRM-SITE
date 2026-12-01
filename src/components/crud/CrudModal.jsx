@@ -33,6 +33,7 @@ export function CrudModal({
   submitDisabled = false,
   children,
   guideId,
+  titleIcon: _titleIcon,
   ...rest
 }) {
   const handleSubmit = (e) => {
@@ -74,17 +75,9 @@ export function CrudModal({
     }
   };
 
-  const content = form ? (
-    <FormProvider {...form}>
-      <form onSubmit={handleSubmit} noValidate>
-        {children}
-      </form>
-    </FormProvider>
-  ) : (
-    <form onSubmit={handleSubmit} noValidate>
-      {children}
-    </form>
-  );
+  // AppModal already wraps modalBody + modalFooter inside a <Form onSubmit={handleSubmit} noValidate>,
+  // so avoid rendering a nested <form> inside <form>.
+  const content = form ? <FormProvider {...form}>{children}</FormProvider> : children;
 
   return (
     <AppModal

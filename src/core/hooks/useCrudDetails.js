@@ -69,6 +69,7 @@ export function useCrudDetails({
   const { loading: permissionsLoading, can } = useFeaturePermissions(scopedConfig, detailsActions);
 
   // 3. TanStack Query for Record Details
+  const [isDeleted, setIsDeleted] = useState(false);
   const queryKey = useMemo(
     () => [config?.queryKey || config?.featureName || 'module', 'details', id],
     [config?.queryKey, config?.featureName, id]
@@ -89,7 +90,12 @@ export function useCrudDetails({
       }
       return api.getById(id);
     },
-    enabled: Boolean(id && Boolean(can?.view) && (queryOptions.enabled !== undefined ? queryOptions.enabled : true)),
+    enabled: Boolean(
+      !isDeleted &&
+        id &&
+        Boolean(can?.view) &&
+        (queryOptions.enabled !== undefined ? queryOptions.enabled : true)
+    ),
     ...queryOptions,
   });
 
@@ -99,6 +105,23 @@ export function useCrudDetails({
 
   // 5. Global Record Action Modals (History, Delete)
   const moduleQueryKey = config?.queryKey || config?.featureName;
+  const finalizeDelete = useCallback(() => {
+    setIsDeleted(true);
+    queryClient.cancelQueries({ queryKey });
+    queryClient.removeQueries({ queryKey });
+    if (moduleQueryKey) {
+      queryClient.invalidateQueries({
+        queryKey: [moduleQueryKey],
+        predicate: (q) => !(q.queryKey?.[1] === 'details' && String(q.queryKey?.[2]) === String(id)),
+      });
+    }
+    if (typeof onDeleteSuccess === 'function') {
+      onDeleteSuccess();
+    } else if (config?.basePath) {
+      router.push(config.basePath);
+    }
+  }, [queryClient, queryKey, moduleQueryKey, id, onDeleteSuccess, config?.basePath, router]);
+
   const recordActions = useRecordActions({
     modelName: config?.modelName,
     basePath: config?.basePath,
@@ -107,16 +130,7 @@ export function useCrudDetails({
     modelHistoryApiFn: api?.getModelHistory,
     record,
     recordLabel: config?.recordLabel,
-    onDeleteSuccess: () => {
-      if (moduleQueryKey) {
-        queryClient.invalidateQueries({ queryKey: [moduleQueryKey] });
-      }
-      if (typeof onDeleteSuccess === 'function') {
-        onDeleteSuccess();
-      } else if (config?.basePath) {
-        router.push(config.basePath);
-      }
-    },
+    onDeleteSuccess: finalizeDelete,
   });
 
   // 6. Delete Action Execution
@@ -127,19 +141,12 @@ export function useCrudDetails({
     try {
       await api.delete(id);
       showToast(`${config?.modelName || 'Record'} deleted successfully.`, 'success');
-      if (moduleQueryKey) {
-        queryClient.invalidateQueries({ queryKey: [moduleQueryKey] });
-      }
-      if (typeof onDeleteSuccess === 'function') {
-        onDeleteSuccess();
-      } else if (config?.basePath) {
-        router.push(config.basePath);
-      }
+      finalizeDelete();
     } catch (err) {
       showToast(err.message || 'Failed to delete record.', 'danger');
       throw err;
     }
-  }, [api, id, config?.modelName, config?.basePath, moduleQueryKey, queryClient, onDeleteSuccess, router]);
+  }, [api, id, config?.modelName, finalizeDelete]);
 
   // 6b. Signatory Approval / Rejection Success Handler
   const handleSignatorySuccess = useCallback(

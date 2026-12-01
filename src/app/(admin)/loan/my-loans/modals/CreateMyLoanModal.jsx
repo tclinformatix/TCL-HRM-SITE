@@ -3,21 +3,26 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Row, Col, Card } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@/utils/zodResolver';
-
-import CrudModal from '@/components/crud/CrudModal';
 import {
+  CrudModal,
   RHFDropdown,
   RHFCurrencyInput,
   RHFDatePicker,
   RHFNumberInput,
   RHFPercentInput,
   RHFTextarea,
-} from '@/components/form/rhf';
+  formatCurrency,
+  todayDhaka,
+  applyServerErrors,
+  zodResolver,
+} from '@/core';
 import { myLoanSchema } from '../schemas/myLoanSchema';
 import { myLoanApi } from '../utils/myLoanApi';
-import { formatCurrency } from '@/utils/numberFormatter';
-import { applyServerErrors } from '@/utils/applyServerErrors';
+
+const formatPolicyLimit = (info) =>
+  info?.max_loan_calculation_type === 'PERCENTAGE'
+    ? `${Number(info.max_loan_percentage || 0)}% of salary`
+    : formatCurrency(info?.max_loan_amount);
 
 export default function CreateMyLoanModal({
   show,
@@ -26,6 +31,7 @@ export default function CreateMyLoanModal({
   companyId,
   submitting = false,
   formErrors = {},
+  guideId,
 }) {
   const [selectedLoanTypeInfo, setSelectedLoanTypeInfo] = useState(null);
 
@@ -33,7 +39,7 @@ export default function CreateMyLoanModal({
     () => ({
       loan_type: '',
       loan_amount: '',
-      loan_date: new Date().toISOString().split('T')[0],
+      loan_date: todayDhaka(),
       total_installments: '',
       interest_rate: 0,
       remarks: '',
@@ -94,10 +100,8 @@ export default function CreateMyLoanModal({
             shouldValidate: true,
           });
         }
-      } catch (err) {
-        if (requestId === recoveryRequestIdRef.current) {
-          console.warn('Could not fetch suggestive recovery date:', err);
-        }
+      } catch {
+        // Suggestive recovery date is advisory; leave field editable on failure
       }
     },
     [setValue]
@@ -122,10 +126,19 @@ export default function CreateMyLoanModal({
     setValue('interest_rate', rate, { shouldValidate: true });
   };
 
+  const handleLoanTypeResolved = useCallback((opt) => {
+    if (opt?.raw) {
+      setSelectedLoanTypeInfo((prev) => (prev?.id === opt.raw.id ? prev : opt.raw));
+    }
+  }, []);
+
   const ceilingErrors = useMemo(() => {
     const errs = {};
     if (selectedLoanTypeInfo) {
-      if (watchedLoanAmount) {
+      if (
+        watchedLoanAmount &&
+        selectedLoanTypeInfo.max_loan_calculation_type !== 'PERCENTAGE'
+      ) {
         const amt = parseFloat(watchedLoanAmount);
         const maxAmt = parseFloat(selectedLoanTypeInfo.max_loan_amount);
         if (!isNaN(amt) && !isNaN(maxAmt) && amt > maxAmt) {
@@ -174,7 +187,7 @@ export default function CreateMyLoanModal({
       repayment_start_date: values.repayment_start_date || null,
     };
 
-    onSubmit(payload);
+    onSubmit(payload, form);
   };
 
   return (
@@ -182,12 +195,12 @@ export default function CreateMyLoanModal({
       show={show}
       onHide={onHide}
       title="Apply for a Loan"
-      titleIcon="solar:hand-money-broken"
       size="lg"
       form={form}
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Submit Loan Application"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Loan Type Dropdown */}
@@ -201,35 +214,36 @@ export default function CreateMyLoanModal({
             placeholder="Select Loan Type..."
             required
             onValueChange={handleLoanTypeChange}
+            onOptionResolved={handleLoanTypeResolved}
           />
         </Col>
 
         {/* Loan Type Parameter Reference Card */}
         {selectedLoanTypeInfo && (
           <Col md={12}>
-            <Card className="border border-info bg-light bg-opacity-25 mb-1">
+            <Card className="border border-info bg-body-tertiary shadow-none mb-1">
               <Card.Body className="py-2 px-3">
                 <h6 className="text-info fw-bold mb-1 fs-12 text-uppercase">
                   Loan Policy Parameters:
                 </h6>
-                <Row className="g-2 text-dark fs-12">
-                  <Col md={3}>
-                    <strong>Max Loan Amount:</strong>
+                <Row className="g-2 text-body fs-12">
+                  <Col xs={6} md={3}>
+                    <strong className="text-body-emphasis">Max Loan Amount:</strong>
                     <br />
-                    {formatCurrency(selectedLoanTypeInfo.max_loan_amount)}
+                    {formatPolicyLimit(selectedLoanTypeInfo)}
                   </Col>
-                  <Col md={3}>
-                    <strong>Max Period:</strong>
+                  <Col xs={6} md={3}>
+                    <strong className="text-body-emphasis">Max Period:</strong>
                     <br />
                     {selectedLoanTypeInfo.max_repayment_period_months} months
                   </Col>
-                  <Col md={3}>
-                    <strong>Interest Rate:</strong>
+                  <Col xs={6} md={3}>
+                    <strong className="text-body-emphasis">Interest Rate:</strong>
                     <br />
                     {selectedLoanTypeInfo.interest_rate}%
                   </Col>
-                  <Col md={3}>
-                    <strong>Repayment:</strong>
+                  <Col xs={6} md={3}>
+                    <strong className="text-body-emphasis">Repayment:</strong>
                     <br />
                     {selectedLoanTypeInfo.repayment_type || 'Monthly'}
                   </Col>
@@ -247,8 +261,10 @@ export default function CreateMyLoanModal({
             currency="৳"
             placeholder="0.00"
             required
-            helperText={ceilingErrors.loan_amount}
           />
+          {ceilingErrors.loan_amount && (
+            <div className="text-danger fs-12 mt-1">{ceilingErrors.loan_amount}</div>
+          )}
         </Col>
 
         {/* Loan Date */}
@@ -270,12 +286,14 @@ export default function CreateMyLoanModal({
             max={360}
             required
             helperText={
-              ceilingErrors.total_installments ||
-              (estimatedInstallment
-                ? `Estimated Monthly Deduction: ৳${estimatedInstallment} / month`
-                : undefined)
+              !ceilingErrors.total_installments && estimatedInstallment
+                ? `Estimated Monthly Deduction: ${formatCurrency(estimatedInstallment)} / month`
+                : undefined
             }
           />
+          {ceilingErrors.total_installments && (
+            <div className="text-danger fs-12 mt-1">{ceilingErrors.total_installments}</div>
+          )}
         </Col>
 
         {/* Repayment Start Date */}

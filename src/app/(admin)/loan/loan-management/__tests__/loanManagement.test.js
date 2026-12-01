@@ -61,13 +61,13 @@ describe('Loan Management Module (Refactored)', () => {
       expect(res).toEqual({ current_loan: {} });
     });
 
-    it('fetches suggestive recovery date via GET /employee/suggestive-recovery/', async () => {
+    it('fetches suggestive recovery date via GET /suggestive-recovery/ with employee_id', async () => {
       const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ suggestive_recovery_start_date: '2026-03-01' });
       const res = await loanApi.getSuggestiveRecovery(2, 'EMP01');
       expect(getSpy).toHaveBeenCalledWith(
-        `${LOAN_MANAGEMENT_CONFIG.apiBasePath}/employee/suggestive-recovery/`,
+        `${LOAN_MANAGEMENT_CONFIG.apiBasePath}/suggestive-recovery/`,
         expect.objectContaining({
-          params: expect.objectContaining({ loan_type: 2, employee: 'EMP01' }),
+          params: expect.objectContaining({ loan_type: 2, employee_id: 'EMP01' }),
         })
       );
       expect(res).toEqual({ suggestive_recovery_start_date: '2026-03-01' });
@@ -194,6 +194,24 @@ describe('Loan Management Module (Refactored)', () => {
         payload: { ...validPayload, interest_rate: -2 },
         expectedPath: 'interest_rate',
         expectedError: 'cannot be negative',
+      },
+      {
+        description: 'null employee selection',
+        payload: { ...validPayload, employee: null },
+        expectedPath: 'employee',
+        expectedError: 'required',
+      },
+      {
+        description: 'blank loan amount string (must not coerce to 0)',
+        payload: { ...validPayload, loan_amount: '' },
+        expectedPath: 'loan_amount',
+        expectedError: 'must be a number',
+      },
+      {
+        description: 'blank total installments string (must not coerce to 0)',
+        payload: { ...validPayload, total_installments: '' },
+        expectedPath: 'total_installments',
+        expectedError: 'must be a number',
       },
       {
         description: 'repayment start date before loan date',

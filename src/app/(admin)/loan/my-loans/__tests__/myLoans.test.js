@@ -123,6 +123,24 @@ describe('My Loans Module (Refactored)', () => {
         expectedError: 'cannot be negative',
       },
       {
+        description: 'null loan type selection',
+        payload: { ...validPayload, loan_type: null },
+        expectedPath: 'loan_type',
+        expectedError: 'required',
+      },
+      {
+        description: 'blank loan amount string (must not coerce to 0)',
+        payload: { ...validPayload, loan_amount: '' },
+        expectedPath: 'loan_amount',
+        expectedError: 'must be a number',
+      },
+      {
+        description: 'blank total installments string (must not coerce to 0)',
+        payload: { ...validPayload, total_installments: '' },
+        expectedPath: 'total_installments',
+        expectedError: 'must be a number',
+      },
+      {
         description: 'repayment start date before loan date',
         payload: {
           ...validPayload,

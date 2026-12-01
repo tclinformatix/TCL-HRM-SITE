@@ -156,7 +156,6 @@ const AppModal = ({
       backdrop={submitting ? 'static' : backdrop}
       className={['app-modal', className].filter(Boolean).join(' ')}
       dialogClassName={dialogClassName}
-      scrollbarPadding={false}
       scrollable={scrollable}
       enforceFocus={false}
     >
@@ -185,6 +184,7 @@ const AppModal = ({
         <Form
           onSubmit={handleFormSubmit}
           onKeyDown={handleKeyDown}
+          noValidate
           className="app-modal-wrapper d-flex flex-column flex-grow-1 overflow-hidden"
         >
           {modalBody}

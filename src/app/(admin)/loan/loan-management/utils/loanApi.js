@@ -87,8 +87,8 @@ export const loanApi = {
 
   getSuggestiveRecovery: (loanType, employee) => {
     const params = { loan_type: loanType };
-    if (employee) params.employee = employee;
-    return http.get(`${BASE}/employee/suggestive-recovery/`, { params });
+    if (employee) params.employee_id = employee;
+    return http.get(`${BASE}/suggestive-recovery/`, { params });
   },
 
   getDisbursements: (id) => http.get(`${BASE}/${id}/disbursements/`),

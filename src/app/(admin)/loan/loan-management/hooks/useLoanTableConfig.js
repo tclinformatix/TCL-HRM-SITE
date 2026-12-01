@@ -34,7 +34,7 @@ export const useLoanTableConfig = ({ basePath = LOAN_MANAGEMENT_CONFIG.basePath 
         label: 'Loan Type',
         render: (val, row) => (
           <div>
-            <div className="fw-medium text-dark">{row.loan_type_name}</div>
+            <div className="fw-medium text-body-emphasis">{row.loan_type_name}</div>
             <small className="text-muted">
               Interest: {row.interest_rate !== undefined ? `${row.interest_rate}%` : '0%'}
             </small>
@@ -61,7 +61,7 @@ export const useLoanTableConfig = ({ basePath = LOAN_MANAGEMENT_CONFIG.basePath 
         label: 'Repayment Info',
         render: (val, row) => (
           <div>
-            <div className="fw-medium text-dark">
+            <div className="fw-medium text-body-emphasis">
               {row.total_installments} Installments
             </div>
             <small className="text-muted">

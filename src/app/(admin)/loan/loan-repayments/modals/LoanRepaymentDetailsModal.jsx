@@ -12,17 +12,18 @@ export default function LoanRepaymentDetailsModal({
   onHide,
   repayment = null,
   payPeriodName = '—',
+  guideId,
 }) {
   return (
     <AppModal
       show={show}
       onHide={onHide}
       title="Repayment Details"
-      titleIcon="solar:eye-broken"
       size="lg"
       showFooter
-      hideSubmit
+      showSubmit={false}
       cancelLabel="Close"
+      guideId={guideId}
     >
       {repayment && (
         <Row className="g-3">

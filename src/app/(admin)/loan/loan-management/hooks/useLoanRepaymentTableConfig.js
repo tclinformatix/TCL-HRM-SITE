@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { formatCurrency } from '@/utils/numberFormatter';
+import { formatCurrency } from '@/core';
 
 export const useLoanRepaymentTableConfig = ({ is_processed, onView } = {}) => {
     const columns = useMemo(
@@ -26,7 +26,7 @@ export const useLoanRepaymentTableConfig = ({ is_processed, onView } = {}) => {
                     const emp = record.employee;
                     return (
                         <div>
-                            <span className="fw-medium text-dark-emphasis fs-12 d-block">
+                            <span className="fw-medium text-body-emphasis fs-12 d-block">
                                 {emp?.department || '—'}
                             </span>
                             <small className="text-muted fs-10">
@@ -41,7 +41,7 @@ export const useLoanRepaymentTableConfig = ({ is_processed, onView } = {}) => {
                 label: 'Location',
                 render: (_, record) => {
                     return (
-                        <span className="text-dark fs-12">
+                        <span className="text-body fs-12">
                             {record.employee?.location || '—'}
                         </span>
                     );

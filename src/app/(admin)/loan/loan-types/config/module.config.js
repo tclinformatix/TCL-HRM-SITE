@@ -32,6 +32,7 @@ export const LOAN_TYPES_CONFIG = defineModuleConfig(
     defaultPageSize: 20,
     bulkUpload: false,
     emptyText: 'No loan types found.',
+    guideId: 'loan-types',
   }
 );
 

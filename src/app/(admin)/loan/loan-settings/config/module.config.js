@@ -10,6 +10,7 @@ export const LOAN_SETTINGS_CONFIG = defineModuleConfig(
     modelName: 'Loan Settings',
     apiBasePath: '/api/service_payroll/loan/settings',
     actions: ['view', 'create', 'update', 'delete'],
+    guideId: 'loan-settings',
   }
 );
 

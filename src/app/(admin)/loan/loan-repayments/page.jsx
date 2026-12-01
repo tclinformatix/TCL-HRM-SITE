@@ -6,6 +6,7 @@ import { Alert, Col, Form, Row } from 'react-bootstrap';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ModuleGuard,
+  SmartTableSection,
   useFeaturePermissions,
   useModal,
   useUrlFilter,
@@ -15,10 +16,10 @@ import {
   UniversalDatePicker,
   UniversalSearchableDropdown,
   formatCurrency,
+  guideAnchor,
 } from '@/core';
 import PageTitle from '@/components/ui/PageTitle';
 import FilterContainer from '@/components/ui/FilterContainer';
-import SmartTableSection from '@/components/table/SmartTableSection';
 
 import { LOAN_REPAYMENTS_CONFIG } from './config/module.config';
 import { loanRepaymentApi } from './utils/loanRepaymentApi';
@@ -280,6 +281,7 @@ export default function LoanRepaymentsPage() {
               variant="primary"
               size="sm"
               icon="solar:add-circle-broken"
+              {...guideAnchor('loan-repayments.record')}
               onClick={createModal.show}
             >
               Record Full Repayment
@@ -307,7 +309,7 @@ export default function LoanRepaymentsPage() {
       </Alert>
 
       {/* Summary KPI Tiles */}
-      <Row className="g-2 mb-3">
+      <Row className="g-2 mb-3" {...guideAnchor('loan-repayments.kpis')}>
         <Col xs={6} md={4}>
           <KpiTile
             label="Total Repayments"
@@ -338,7 +340,7 @@ export default function LoanRepaymentsPage() {
       {payPeriodsError && (
         <Alert
           variant="warning"
-          className="d-flex align-items-center justify-content-between mb-3 fs-13"
+          className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 fs-13"
         >
           <div className="d-flex align-items-center gap-2">
             <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
@@ -359,74 +361,78 @@ export default function LoanRepaymentsPage() {
       )}
 
       {/* Filter Bar */}
-      <FilterContainer
-        activeFilterCount={appliedFilters.length}
-        appliedFilters={appliedFilters}
-        onRemoveFilter={handleRemoveFilter}
-        onClearFilters={handleClearFilters}
-        defaultCollapsed={false}
-      >
-        <Row className="g-2 align-items-end">
-          <Col md={4}>
-            <UniversalSearchableDropdown
-              label="Pay Period"
-              name="pay_period"
-              options={payPeriodOptions}
-              value={payPeriodFilter}
-              onChange={(e) =>
-                patchUrl({ pay_period: e?.target?.value || undefined, page: '1' })
-              }
-              placeholder="All Pay Periods"
-              isClearable
-            />
-          </Col>
-          <Col md={4}>
-            <Form.Label className="fs-12 fw-semibold mb-1">Date From</Form.Label>
-            <UniversalDatePicker
-              type="date"
-              placeholder="Date From"
-              value={dateFromFilter}
-              max={dateToFilter || undefined}
-              onChange={(e) =>
-                patchUrl({ date_from: e?.target?.value || undefined, page: '1' })
-              }
-            />
-          </Col>
-          <Col md={4}>
-            <Form.Label className="fs-12 fw-semibold mb-1">Date To</Form.Label>
-            <UniversalDatePicker
-              type="date"
-              placeholder="Date To"
-              value={dateToFilter}
-              min={dateFromFilter || undefined}
-              onChange={(e) =>
-                patchUrl({ date_to: e?.target?.value || undefined, page: '1' })
-              }
-            />
-          </Col>
-        </Row>
-      </FilterContainer>
+      <div {...guideAnchor('loan-repayments.filters')}>
+        <FilterContainer
+          activeFilterCount={appliedFilters.length}
+          appliedFilters={appliedFilters}
+          onRemoveFilter={handleRemoveFilter}
+          onClearFilters={handleClearFilters}
+          defaultCollapsed={false}
+        >
+          <Row className="g-2 align-items-end">
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                label="Pay Period"
+                name="pay_period"
+                options={payPeriodOptions}
+                value={payPeriodFilter}
+                onChange={(e) =>
+                  patchUrl({ pay_period: e?.target?.value || undefined, page: '1' })
+                }
+                placeholder="All Pay Periods"
+                isClearable
+              />
+            </Col>
+            <Col md={4}>
+              <Form.Label className="fs-12 fw-semibold mb-1">Date From</Form.Label>
+              <UniversalDatePicker
+                type="date"
+                placeholder="Date From"
+                value={dateFromFilter}
+                max={dateToFilter || undefined}
+                onChange={(e) =>
+                  patchUrl({ date_from: e?.target?.value || undefined, page: '1' })
+                }
+              />
+            </Col>
+            <Col md={4}>
+              <Form.Label className="fs-12 fw-semibold mb-1">Date To</Form.Label>
+              <UniversalDatePicker
+                type="date"
+                placeholder="Date To"
+                value={dateToFilter}
+                min={dateFromFilter || undefined}
+                onChange={(e) =>
+                  patchUrl({ date_to: e?.target?.value || undefined, page: '1' })
+                }
+              />
+            </Col>
+          </Row>
+        </FilterContainer>
+      </div>
 
       {/* Standardized Listing Table */}
-      <SmartTableSection
-        title="Loan Repayments"
-        titleIcon="solar:money-bag-broken"
-        data={paginatedRepayments}
-        columns={columns}
-        actions={actions}
-        can={can}
-        pagination={pagination}
-        tableLoading={repaymentsLoading}
-        searchText={searchText}
-        onSearchChange={(val) => patchUrl({ search: val || undefined, page: '1' })}
-        searchPlaceholder={LOAN_REPAYMENTS_CONFIG.search.placeholder}
-        pageSize={pageSize}
-        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-        onPageChange={(p) => patchUrl({ page: String(p) })}
-        isNavigation={false}
-        onRowClick={handleView}
-        emptyText={LOAN_REPAYMENTS_CONFIG.emptyText}
-      />
+      <div {...guideAnchor('loan-repayments.list')}>
+        <SmartTableSection
+          title="Loan Repayments"
+          titleIcon="solar:money-bag-broken"
+          data={paginatedRepayments}
+          columns={columns}
+          actions={actions}
+          can={can}
+          pagination={pagination}
+          tableLoading={repaymentsLoading}
+          searchText={searchText}
+          onSearchChange={(val) => patchUrl({ search: val || undefined, page: '1' })}
+          searchPlaceholder={LOAN_REPAYMENTS_CONFIG.search.placeholder}
+          pageSize={pageSize}
+          onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+          onPageChange={(p) => patchUrl({ page: String(p) })}
+          isNavigation={false}
+          onRowClick={handleView}
+          emptyText={LOAN_REPAYMENTS_CONFIG.emptyText}
+        />
+      </div>
 
       {/* Record Full Repayment Modal */}
       {can?.create && (
@@ -442,6 +448,7 @@ export default function LoanRepaymentsPage() {
           payPeriodsError={payPeriodsError}
           onRetryPayPeriods={refetchPayPeriods}
           onSuccess={handleCreated}
+          guideId="loan-repayments.record-modal"
         />
       )}
 
@@ -454,10 +461,12 @@ export default function LoanRepaymentsPage() {
         }}
         repayment={selectedRepayment}
         payPeriodName={
-          selectedRepayment?.pay_period != null
+          selectedRepayment?.pay_period_name ||
+          (selectedRepayment?.pay_period != null
             ? payPeriodMap.get(String(selectedRepayment.pay_period)) || '—'
-            : '—'
+            : '—')
         }
+        guideId="loan-repayments.details-modal"
       />
     </ModuleGuard>
   );

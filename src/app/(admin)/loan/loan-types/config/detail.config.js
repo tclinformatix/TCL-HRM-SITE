@@ -105,6 +105,8 @@ export function buildLoanTypeDetailsSections(details) {
 }
 
 export const LOAN_TYPES_DETAIL_CONFIG = {
+  guideId: 'loan-types/detail',
+  statsGuideAnchor: 'loan-types/detail.stats',
   actions: LOAN_TYPES_CONFIG.detailsActions,
 
   title: (record) => record?.loan_name || 'Loan Type',

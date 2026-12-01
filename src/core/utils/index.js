@@ -16,6 +16,7 @@ export {
 export { default as formatDate } from '@/utils/formatDate';
 export { default as formatDateText } from '@/utils/formatDateText';
 export { default as formatTime } from '@/utils/formatTime';
+export { todayDhaka } from '@/utils/dhakaDate';
 export { default as downloadBlob } from '@/utils/downloadBlob';
 export { openPdfPreview, openPdfPreview as namedOpenPdfPreview } from '@/utils/openPdfPreview';
 export {

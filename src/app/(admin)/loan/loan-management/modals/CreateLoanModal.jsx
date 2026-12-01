@@ -13,11 +13,17 @@ import {
   RHFPercentInput,
   RHFTextarea,
   formatCurrency,
+  todayDhaka,
   applyServerErrors,
   zodResolver,
 } from '@/core';
 import { loanSchema } from '../config/form.config';
 import { loanApi } from '../utils/loanApi';
+
+const formatPolicyLimit = (info) =>
+  info?.max_loan_calculation_type === 'PERCENTAGE'
+    ? `${Number(info.max_loan_percentage || 0)}% of salary`
+    : formatCurrency(info?.max_loan_amount);
 
 export default function CreateLoanModal({
   show,
@@ -26,6 +32,7 @@ export default function CreateLoanModal({
   submitting = false,
   formErrors = {},
   initialValues = null,
+  guideId,
 }) {
   const [selectedCompany, setSelectedCompany] = useState('');
   const [selectedLoanTypeInfo, setSelectedLoanTypeInfo] = useState(null);
@@ -36,7 +43,7 @@ export default function CreateLoanModal({
       employee: '',
       loan_type: '',
       loan_amount: '',
-      loan_date: new Date().toISOString().split('T')[0],
+      loan_date: todayDhaka(),
       total_installments: '',
       interest_rate: 0,
       remarks: '',
@@ -78,7 +85,7 @@ export default function CreateLoanModal({
         employee: '',
         loan_type: '',
         loan_amount: '',
-        loan_date: new Date().toISOString().split('T')[0],
+        loan_date: todayDhaka(),
         total_installments: '',
         interest_rate: 0,
         remarks: '',
@@ -114,11 +121,9 @@ export default function CreateLoanModal({
           shouldValidate: true,
         });
       }
-    } catch (err) {
-      if (requestId === recoveryRequestIdRef.current) {
-        console.warn('Could not fetch suggestive recovery start date:', err);
+      } catch {
+        // Suggestive recovery date is advisory; leave field editable on failure
       }
-    }
   }, [setValue]);
 
   useEffect(() => {
@@ -141,11 +146,20 @@ export default function CreateLoanModal({
     setValue('interest_rate', rate, { shouldValidate: true });
   };
 
+  const handleLoanTypeResolved = useCallback((opt) => {
+    if (opt?.raw) {
+      setSelectedLoanTypeInfo((prev) => (prev?.id === opt.raw.id ? prev : opt.raw));
+    }
+  }, []);
+
   // Ceiling validations based on loan type limits
   const ceilingErrors = useMemo(() => {
     const errs = {};
     if (selectedLoanTypeInfo) {
-      if (watchedLoanAmount) {
+      if (
+        watchedLoanAmount &&
+        selectedLoanTypeInfo.max_loan_calculation_type !== 'PERCENTAGE'
+      ) {
         const amt = parseFloat(watchedLoanAmount);
         const maxAmt = parseFloat(selectedLoanTypeInfo.max_loan_amount);
         if (!isNaN(amt) && !isNaN(maxAmt) && amt > maxAmt) {
@@ -197,7 +211,7 @@ export default function CreateLoanModal({
       repayment_start_date: values.repayment_start_date || null,
     };
 
-    onSubmit(payload);
+    onSubmit(payload, form);
   };
 
   return (
@@ -205,12 +219,12 @@ export default function CreateLoanModal({
       show={show}
       onHide={onHide}
       title="Create Loan Request"
-      titleIcon="solar:hand-money-broken"
       size="lg"
       form={form}
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Create Loan"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Company Selector */}
@@ -252,31 +266,32 @@ export default function CreateLoanModal({
             required
             disabled={!activeCompany}
             onValueChange={handleLoanTypeChange}
+            onOptionResolved={handleLoanTypeResolved}
           />
         </Col>
 
         {/* Loan Type Details Preview Card */}
         {selectedLoanTypeInfo && (
           <Col md={12}>
-            <Card className="border bg-light shadow-none mb-0">
+            <Card className="border bg-body-tertiary shadow-none mb-0">
               <Card.Body className="p-3">
                 <h6 className="fw-semibold text-primary mb-2">Loan Type Policy Limits</h6>
                 <Row className="g-2 fs-13">
-                  <Col md={4}>
+                  <Col xs={6} md={4}>
                     <span className="text-muted">Max Amount:</span>{' '}
-                    <strong className="text-dark">
-                      {formatCurrency(selectedLoanTypeInfo.max_loan_amount)}
+                    <strong className="text-body-emphasis">
+                      {formatPolicyLimit(selectedLoanTypeInfo)}
                     </strong>
                   </Col>
-                  <Col md={4}>
+                  <Col xs={6} md={4}>
                     <span className="text-muted">Default Interest:</span>{' '}
-                    <strong className="text-dark">
+                    <strong className="text-body-emphasis">
                       {selectedLoanTypeInfo.interest_rate !== undefined ? `${selectedLoanTypeInfo.interest_rate}%` : '0%'}
                     </strong>
                   </Col>
-                  <Col md={4}>
+                  <Col xs={12} md={4}>
                     <span className="text-muted">Max Repayment:</span>{' '}
-                    <strong className="text-dark">
+                    <strong className="text-body-emphasis">
                       {selectedLoanTypeInfo.max_repayment_period_months} months
                     </strong>
                   </Col>
@@ -293,7 +308,7 @@ export default function CreateLoanModal({
             label="Loan Amount"
             placeholder="Enter requested amount..."
             required
-            currencySymbol="৳"
+            currency="৳"
           />
           {ceilingErrors.loan_amount && (
             <div className="text-danger fs-12 mt-1">{ceilingErrors.loan_amount}</div>
@@ -339,7 +354,7 @@ export default function CreateLoanModal({
         {estimatedInstallment && (
           <Col md={12}>
             <Alert variant="info" className="py-2 px-3 mb-0 fs-13">
-              <div className="d-flex justify-content-between align-items-center">
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span>Estimated Monthly Installment (Principal + Interest):</span>
                 <span className="fw-bold font-monospace fs-14">
                   {formatCurrency(estimatedInstallment)} / month

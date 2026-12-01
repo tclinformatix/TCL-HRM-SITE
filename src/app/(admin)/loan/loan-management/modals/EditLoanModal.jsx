@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Row, Col, Card } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import {
@@ -18,6 +18,11 @@ import {
 import { editLoanSchema } from '../config/form.config';
 import { loanApi } from '../utils/loanApi';
 
+const formatPolicyLimit = (info) =>
+  info?.max_loan_calculation_type === 'PERCENTAGE'
+    ? `${Number(info.max_loan_percentage || 0)}% of salary`
+    : formatCurrency(info?.max_loan_amount);
+
 export default function EditLoanModal({
   show,
   onHide,
@@ -28,6 +33,7 @@ export default function EditLoanModal({
   submitting = false,
   formErrors = {},
   record = null,
+  guideId,
 }) {
   const activeCompany =
     record?.company_id || record?.company || companyId || preselectedCompany || '';
@@ -100,11 +106,20 @@ export default function EditLoanModal({
     setValue('interest_rate', rate, { shouldValidate: true });
   };
 
+  const handleLoanTypeResolved = useCallback((opt) => {
+    if (opt?.raw) {
+      setSelectedLoanTypeInfo((prev) => (prev?.id === opt.raw.id ? prev : opt.raw));
+    }
+  }, []);
+
   // Ceiling errors
   const ceilingErrors = useMemo(() => {
     const errs = {};
     if (selectedLoanTypeInfo) {
-      if (watchedLoanAmount) {
+      if (
+        watchedLoanAmount &&
+        selectedLoanTypeInfo.max_loan_calculation_type !== 'PERCENTAGE'
+      ) {
         const amt = parseFloat(watchedLoanAmount);
         const maxAmt = parseFloat(selectedLoanTypeInfo.max_loan_amount);
         if (!isNaN(amt) && !isNaN(maxAmt) && amt > maxAmt) {
@@ -154,7 +169,7 @@ export default function EditLoanModal({
       repayment_start_date: values.repayment_start_date || null,
     };
 
-    onSubmit(payload);
+    onSubmit(payload, form);
   };
 
   const employeeName =
@@ -167,12 +182,12 @@ export default function EditLoanModal({
       show={show}
       onHide={onHide}
       title="Edit Loan Request"
-      titleIcon="solar:pen-new-square-broken"
       size="lg"
       form={form}
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Update Loan"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Fixed Employee Display */}
@@ -182,7 +197,7 @@ export default function EditLoanModal({
             type="text"
             value={`${employeeName} (${employeeIdStr})`}
             disabled
-            className="form-control bg-light fw-medium"
+            className="form-control bg-body-tertiary fw-medium"
           />
         </Col>
 
@@ -197,35 +212,36 @@ export default function EditLoanModal({
             placeholder="Select Loan Type..."
             required
             onValueChange={handleLoanTypeChange}
+            onOptionResolved={handleLoanTypeResolved}
           />
         </Col>
 
         {/* Loan Type Parameter Reference Card */}
         {selectedLoanTypeInfo && (
           <Col md={12}>
-            <Card className="border border-info bg-light bg-opacity-25 mb-1">
+            <Card className="border border-info bg-body-tertiary shadow-none mb-1">
               <Card.Body className="py-2 px-3">
                 <h6 className="text-info fw-bold mb-1 fs-12 text-uppercase">
                   Loan Type Reference Parameters:
                 </h6>
-                <Row className="g-2 text-dark fs-12">
-                  <Col md={3}>
-                    <strong>Max Loan Amount:</strong>
+                <Row className="g-2 text-body fs-12">
+                  <Col xs={6} md={3}>
+                    <strong className="text-body-emphasis">Max Loan Amount:</strong>
                     <br />
-                    {formatCurrency(selectedLoanTypeInfo.max_loan_amount)}
+                    {formatPolicyLimit(selectedLoanTypeInfo)}
                   </Col>
-                  <Col md={3}>
-                    <strong>Max Period:</strong>
+                  <Col xs={6} md={3}>
+                    <strong className="text-body-emphasis">Max Period:</strong>
                     <br />
                     {selectedLoanTypeInfo.max_repayment_period_months} months
                   </Col>
-                  <Col md={3}>
-                    <strong>Interest Rate:</strong>
+                  <Col xs={6} md={3}>
+                    <strong className="text-body-emphasis">Interest Rate:</strong>
                     <br />
                     {selectedLoanTypeInfo.interest_rate}%
                   </Col>
-                  <Col md={3}>
-                    <strong>Repayment Type:</strong>
+                  <Col xs={6} md={3}>
+                    <strong className="text-body-emphasis">Repayment Type:</strong>
                     <br />
                     {selectedLoanTypeInfo.repayment_type || 'Monthly'}
                   </Col>
@@ -243,8 +259,10 @@ export default function EditLoanModal({
             currency="৳"
             placeholder="0.00"
             required
-            helperText={ceilingErrors.loan_amount}
           />
+          {ceilingErrors.loan_amount && (
+            <div className="text-danger fs-12 mt-1">{ceilingErrors.loan_amount}</div>
+          )}
         </Col>
 
         {/* Loan Date */}
@@ -266,10 +284,14 @@ export default function EditLoanModal({
             max={360}
             required
             helperText={
-              ceilingErrors.total_installments ||
-              (estimatedInstallment ? `Estimated Installment: ৳${estimatedInstallment} / month` : undefined)
+              !ceilingErrors.total_installments && estimatedInstallment
+                ? `Estimated Installment: ${formatCurrency(estimatedInstallment)} / month`
+                : undefined
             }
           />
+          {ceilingErrors.total_installments && (
+            <div className="text-danger fs-12 mt-1">{ceilingErrors.total_installments}</div>
+          )}
         </Col>
 
         {/* Repayment Start Date */}

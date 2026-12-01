@@ -11,6 +11,7 @@ import {
   AppButton,
   showToast,
   openPdfPreview,
+  guideAnchor,
 } from '@/core';
 
 // Module Configuration & API
@@ -125,6 +126,7 @@ export default function LoanDetailsPage() {
                 icon="solar:card-send-broken"
                 onClick={disburseModal.show}
                 disabled={disbursementsLoading || Boolean(disbursementsError)}
+                {...guideAnchor('loan-management/detail.disburse')}
                 title={
                   disbursementsError
                     ? `${disbursementsError?.message || disbursementsError} Reload the page to try again.`
@@ -140,6 +142,7 @@ export default function LoanDetailsPage() {
                 size="sm"
                 icon="solar:document-text-broken"
                 onClick={handleDownloadStatement}
+                {...guideAnchor('loan-management/detail.statement')}
               >
                 Loan Statement
               </AppButton>
@@ -152,7 +155,7 @@ export default function LoanDetailsPage() {
         );
       }}
       afterSections={({ record, can, reload }) => (
-        <Row className="g-3 mb-3">
+        <Row className="g-3 mb-3" {...guideAnchor('loan-management/detail.vouchers')}>
           <Col md={12}>
             <DisbursementVouchersCard
               data={disbursements}

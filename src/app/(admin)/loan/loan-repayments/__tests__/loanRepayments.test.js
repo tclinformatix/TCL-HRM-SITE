@@ -37,12 +37,71 @@ describe('Loan Repayments Module (Refactored)', () => {
   });
 
   describe('Loan Repayments Lookup Endpoints', () => {
-    it('fetches approved loans with status=APPROVED', async () => {
-      const getSpy = vi.spyOn(http, 'get').mockResolvedValueOnce([]);
-      await loanRepaymentApi.getApprovedLoans();
-      expect(getSpy).toHaveBeenCalledWith('/api/service_payroll/employee-loans/fetch-all/', {
-        params: { status: 'APPROVED' },
+    it('fetches recoverable DISBURSED/ACTIVE loans across accessible companies and normalizes employee fields', async () => {
+      const getSpy = vi
+        .spyOn(http, 'get')
+        .mockResolvedValueOnce({ companies: [{ id: 1, name: 'TCL' }] })
+        .mockResolvedValueOnce({
+          results: [
+            {
+              id: 10,
+              status: 'DISBURSED',
+              remaining_balance: '15000.00',
+              employee_details: { employee_full_name: 'Alice Rahman', employee_id: 'EMP-101' },
+            },
+            {
+              id: 11,
+              status: 'DISBURSED',
+              remaining_balance: '0.00',
+              employee_details: { employee_full_name: 'Zero Balance', employee_id: 'EMP-102' },
+            },
+          ],
+        })
+        .mockResolvedValueOnce({
+          results: [
+            {
+              id: 10,
+              status: 'ACTIVE',
+              remaining_balance: '15000.00',
+              employee_details: { employee_full_name: 'Alice Rahman', employee_id: 'EMP-101' },
+            },
+            {
+              id: 12,
+              status: 'ACTIVE',
+              remaining_balance: '5000.00',
+              employee_details: { employee_full_name: 'Bob Karim', employee_id: 'EMP-202' },
+            },
+          ],
+        });
+
+      const loans = await loanRepaymentApi.getApprovedLoans();
+
+      expect(getSpy).toHaveBeenNthCalledWith(1, '/api/service_payroll/loan/utils/', {
+        params: { static: true },
       });
+      expect(getSpy).toHaveBeenNthCalledWith(2, '/api/service_payroll/loan/fetch/', {
+        params: { company_id: 1, status: 'DISBURSED', page: 1, page_size: 200 },
+      });
+      expect(getSpy).toHaveBeenNthCalledWith(3, '/api/service_payroll/loan/fetch/', {
+        params: { company_id: 1, status: 'ACTIVE', page: 1, page_size: 200 },
+      });
+      expect(loans).toHaveLength(2);
+      expect(loans[0]).toMatchObject({
+        id: 10,
+        employee_name: 'Alice Rahman',
+        employee_id: 'EMP-101',
+      });
+      expect(loans[1]).toMatchObject({
+        id: 12,
+        employee_name: 'Bob Karim',
+        employee_id: 'EMP-202',
+      });
+    });
+
+    it('returns empty array when no accessible companies exist', async () => {
+      vi.spyOn(http, 'get').mockResolvedValueOnce({ companies: [] });
+      const loans = await loanRepaymentApi.getApprovedLoans();
+      expect(loans).toEqual([]);
     });
 
     it('fetches pay periods', async () => {

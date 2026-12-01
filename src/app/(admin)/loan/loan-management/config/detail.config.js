@@ -11,6 +11,8 @@ export const LOAN_MANAGEMENT_DETAILS_ACTIONS = LOAN_MANAGEMENT_CONFIG.detailsAct
  * Universal Details Page Configuration for Loan Management
  */
 export const LOAN_MANAGEMENT_DETAIL_CONFIG = {
+  guideId: 'loan-management/detail',
+  statsGuideAnchor: 'loan-management/detail.stats',
   // Single Source of Truth for Details Actions
   actions: LOAN_MANAGEMENT_DETAILS_ACTIONS,
 

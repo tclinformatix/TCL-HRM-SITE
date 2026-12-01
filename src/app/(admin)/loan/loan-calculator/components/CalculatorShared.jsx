@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AppButton, IconifyIcon, RHFDropdown } from '@/core';
+import { AppButton, IconifyIcon, RHFDropdown, todayDhaka } from '@/core';
 
 export const CALCULATION_METHODS = [
   { value: 'simple', label: 'Flat Rate (Simple Interest)' },
@@ -15,7 +15,7 @@ export const METHOD_HELP = {
   compound: 'Each installment charges interest only on the balance still outstanding.',
 };
 
-export const todayIso = () => new Date().toISOString().split('T')[0];
+export const todayIso = () => todayDhaka();
 
 export function CalculatorEmptyState({ icon, title, message }) {
   return (
@@ -51,7 +51,7 @@ export function CalculatorActionRow({
   canCalculate,
 }) {
   return (
-    <div className="d-flex gap-2 mt-3">
+    <div className="d-flex flex-wrap gap-2 mt-3">
       <AppButton
         type="submit"
         variant="primary"
@@ -63,7 +63,7 @@ export function CalculatorActionRow({
       </AppButton>
       <AppButton
         type="button"
-        variant="light"
+        variant="outline-secondary"
         onClick={onClear}
         disabled={loading}
         icon="solar:restart-broken"

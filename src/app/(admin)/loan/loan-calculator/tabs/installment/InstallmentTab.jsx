@@ -129,7 +129,7 @@ export default function InstallmentTab({ canCalculate = false }) {
                 <Row className="g-2 mb-3">
                   <Col xs={6}>
                     <KpiTile
-                      label="Monthly Installment"
+                      label="Monthly Payment"
                       value={formatCurrency(result.installment_amount)}
                       icon="solar:calendar-mark-broken"
                       variant="primary"
