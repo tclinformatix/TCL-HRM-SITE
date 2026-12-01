@@ -213,7 +213,7 @@ export default function CrudTabTable({
       : propHeaderActions;
 
     return (
-      <div className="d-flex align-items-center gap-2">
+      <div className="d-flex align-items-center flex-wrap gap-2">
         {buttons}
         {extra}
       </div>
@@ -260,6 +260,7 @@ export default function CrudTabTable({
         searchPlaceholder={crudTab.config.searchPlaceholder}
         searchKeys={crudTab.config.searchKeys}
         pagination={true}
+        defaultPageSize={crudTab.config.defaultPageSize}
         serverPagination={true}
         headerActions={resolvedHeaderActions}
         rowActions={resolvedRowActions}

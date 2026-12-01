@@ -1,7 +1,50 @@
-import { http } from '@/utils/httpClient';
+import BaseURL from '@/components/utils/BaseURL';
+import { authenticatedFetch } from '@/utils/secureTokenManager';
+import { downloadBlobResponse } from '@/utils/downloadBlob';
+import { http, serializeParams } from '@/utils/httpClient';
 import { MESS_FOODING_MANAGEMENT_CONFIG } from '../config/module.config';
 
 const BASE = MESS_FOODING_MANAGEMENT_CONFIG.apiBasePath;
+
+const fetchHeaderTotals = async (detail) => {
+  const companyId = detail?.pay_period_information?.company;
+  const messFoodingId = detail?.mess_fooding_information?.pk ?? detail?.mess_fooding_information?.id;
+  const payPeriodId = detail?.pay_period_information?.id;
+
+  if (!companyId || !messFoodingId || !payPeriodId) {
+    return detail;
+  }
+
+  try {
+    const listRes = await http.get(`${BASE}/list/`, {
+      params: {
+        company_id: companyId,
+        mess_fooding_id: messFoodingId,
+        pay_period_id: payPeriodId,
+        page: 1,
+        page_size: 1,
+      },
+    });
+    const rows = Array.isArray(listRes?.results) ? listRes.results : [];
+    const targetPk = detail?.pk ?? detail?.id;
+    const match =
+      rows.find((r) => String(r?.pk ?? r?.id) === String(targetPk)) || rows[0];
+
+    if (!match) return detail;
+
+    return {
+      ...detail,
+      total_disbursed: match.total_disbursed,
+      total_collectable: match.total_collectable,
+      total_collected: match.total_collected,
+      net_balance: match.net_balance,
+      total_credited: match.total_disbursed,
+      total_debited: match.total_collectable,
+    };
+  } catch {
+    return detail;
+  }
+};
 
 export const messFoodingManagementApi = {
   getUtils: (params = {}) => {
@@ -40,13 +83,16 @@ export const messFoodingManagementApi = {
     return http.get(`${BASE}/list/`, { params });
   },
 
-  getById: (id, params = {}) => {
+  getById: async (id, params = {}) => {
     const resolvedParams = { ...params };
-    return http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
+    const detail = await http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
+    return fetchHeaderTotals(detail);
   },
-  getDetail: (id, params = {}) => {
+
+  getDetail: async (id, params = {}) => {
     const resolvedParams = { ...params };
-    return http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
+    const detail = await http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
+    return fetchHeaderTotals(detail);
   },
 
   create: (data) => http.post(`${BASE}/create/`, data),
@@ -72,15 +118,14 @@ export const messFoodingManagementApi = {
 
   getModelHistory: (params = {}) => http.get(`${BASE}/model-history/`, { params }),
 
-  exportPdf: (paramsOrId = {}) => {
+  exportPdf: async (paramsOrId = {}) => {
     const params =
       typeof paramsOrId === 'object' && paramsOrId !== null
         ? paramsOrId
         : { mess_fooding_header_id: paramsOrId };
-    return http.get(`${BASE}/export-pdf/`, {
-      params,
-      responseType: 'blob',
-    });
+    const url = `${BaseURL}${BASE}/export-pdf/${serializeParams(params)}`;
+    const response = await authenticatedFetch(url, { method: 'GET' });
+    return downloadBlobResponse(response, 'Mess_Fooding_Adjustment.pdf');
   },
 };
 

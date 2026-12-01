@@ -13,6 +13,7 @@ import {
 import { MESS_FOODING_MANAGEMENT_CONFIG } from './config/module.config';
 import { messFoodingManagementApi } from './utils/messFoodingManagementApi';
 import { useMessFoodingManagementTableConfig } from './hooks/useMessFoodingManagementTableConfig';
+import { guideAnchor } from '@/guidance/anchor';
 import CreateMessFoodingHeaderModal from './modals/CreateMessFoodingHeaderModal';
 import BulkHeaderActionModal from './modals/BulkHeaderActionModal';
 
@@ -92,6 +93,7 @@ export default function MessFoodingManagementPage() {
         onClick={selection.toggle}
         disabled={!selection.active && !payPeriodId}
         title={!payPeriodId ? 'Filter by a pay period to select its headers' : undefined}
+        {...guideAnchor('mess-fooding-management.list.multi_select')}
       >
         {selection.active ? 'Cancel Selection' : 'Multi-Select'}
       </AppButton>
@@ -155,6 +157,7 @@ export default function MessFoodingManagementPage() {
       columns={tableColumns}
       CreateModal={CreateMessFoodingHeaderModal}
       tableProps={{
+        data: tableRows,
         searchActions,
         bulkActionsSection,
         footerCells,

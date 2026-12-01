@@ -109,6 +109,27 @@ export const CANONICAL_ACTIONS = {
     },
   },
 
+  [DETAILS_ACTIONS.FINALIZE]: {
+    key: DETAILS_ACTIONS.FINALIZE,
+    permission: PERMISSIONS.FINALIZE,
+    apiMethod: 'finalize',
+    recordKey: 'can_finalize',
+    placement: 'primary',
+    variant: 'success',
+    icon: 'solar:verified-check-broken',
+    label: 'Finalize',
+    statusFallback: (s) => String(s).toUpperCase() === 'SUBMITTED',
+    confirm: {
+      title: 'Finalize Record',
+      message:
+        'Are you sure you want to finalize this record? Finalized records are locked and cannot be edited.',
+      confirmLabel: 'Finalize',
+      variant: 'success',
+      icon: 'solar:verified-check-broken',
+      irreversible: true,
+    },
+  },
+
   // ─── 2. DROPDOWN ACTIONS (Rendered Inside "Actions ▾" Menu) ───────────────────
   [DETAILS_ACTIONS.EDIT]: {
     key: DETAILS_ACTIONS.EDIT,

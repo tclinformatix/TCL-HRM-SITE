@@ -1,20 +1,26 @@
-import { http } from '@/utils/httpClient';
 import BaseURL from '@/components/utils/BaseURL';
+import { authenticatedFetch } from '@/utils/secureTokenManager';
+import { downloadBlobResponse } from '@/utils/downloadBlob';
+import { http, serializeParams } from '@/utils/httpClient';
 import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 
 const BASE = '/api/mess-fooding/mess-fooding-debited';
 
-export const messFoodingBulkApi = createBulkApi(
-  `${BASE}/bulk`,
-  BaseURL
-);
+export const messFoodingBulkApi = createBulkApi(`${BASE}/bulk`, BaseURL);
+export const messFoodingDebitedBulkApi = messFoodingBulkApi;
 
 export const messFoodingCollectionApi = {
   bulk: messFoodingBulkApi,
+  basePath: BASE,
 
   getUtils: (params = {}) => {
+    const resolved = { ...params };
+    if (params.companyId) {
+      resolved.company_id = params.companyId;
+      delete resolved.companyId;
+    }
     return http.get('/api/mess-fooding/mess-fooding-util/mess-fooding-debited-util/', {
-      params,
+      params: resolved,
     });
   },
 
@@ -30,7 +36,8 @@ export const messFoodingCollectionApi = {
     end_date,
     search,
     page = 1,
-    page_size = 20,
+    page_size,
+    pageSize,
     ...rest
   } = {}) => {
     const params = {
@@ -44,11 +51,15 @@ export const messFoodingCollectionApi = {
       ...(end_date ? { end_date } : {}),
       ...(search ? { search } : {}),
       page,
-      page_size,
+      page_size: page_size || pageSize || 20,
       ...rest,
     };
     return http.get(`${BASE}/list/`, { params });
   },
+
+  getById: (id) => http.get(`${BASE}/${id}/details/`),
+
+  getDetail: (id) => http.get(`${BASE}/${id}/details/`),
 
   create: (data) => http.post(`${BASE}/create/`, data),
 
@@ -58,22 +69,15 @@ export const messFoodingCollectionApi = {
 
   getHistory: (id) => http.get(`${BASE}/${id}/history/`),
 
-  basePath: BASE,
+  getModelHistory: (params = {}) => http.get(`${BASE}/model-history/`, { params }),
 
-  downloadTemplate: (params = {}) =>
-    http.get(`${BASE}/bulk-download-template/`, { params, responseType: 'blob' }),
+  getDisbursementSummary: (params = {}) => http.get(`${BASE}/summary/`, { params }),
 
-  bulkDownloadTemplate: (params = {}) =>
-    http.get(`${BASE}/bulk-download-template/`, { params, responseType: 'blob' }),
-
-  bulkUpload: (formData) => {
-    return http.post(`${BASE}/bulk-upload/`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
+  exportExcel: async (params = {}) => {
+    const url = `${BaseURL}${BASE}/export-excel/${serializeParams(params)}`;
+    const response = await authenticatedFetch(url, { method: 'GET' });
+    return downloadBlobResponse(response, 'Mess_Fooding_Collection.xlsx');
   },
-
-  exportPdf: (params = {}) =>
-    http.get(`${BASE}/export-pdf/`, { params, responseType: 'blob' }),
 };
 
 export const messFoodingDebitedApi = messFoodingCollectionApi;

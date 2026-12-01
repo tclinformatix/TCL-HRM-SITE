@@ -4,6 +4,7 @@ import { HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
 
 export const COLLECTION_RECORDS_TAB_CONFIG = defineTabConfig({
   key: 'collection-records',
+  rowKey: 'pk',
   featureName: FEATURE_KEYS.MESS_FOODING_COLLECTION,
   modelName: 'Collection Record',
   recordLabel: 'employee_name',

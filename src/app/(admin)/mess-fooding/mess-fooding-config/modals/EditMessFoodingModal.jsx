@@ -21,6 +21,7 @@ export default function EditMessFoodingModal({
   record = null,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const recordId = record?.pk ?? record?.id;
 
@@ -105,12 +106,11 @@ export default function EditMessFoodingModal({
 
   const handleSubmit = (values) => {
     const payload = {
-      ...values,
-      id: recordId,
       company: values.company ?? (activeCompany ? Number(activeCompany) : undefined),
+      location: values.location,
     };
 
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -118,7 +118,6 @@ export default function EditMessFoodingModal({
       show={show}
       onHide={onHide}
       title="Edit Mess Fooding Config"
-      icon="solar:pen-2-broken"
       form={form}
       onSubmit={handleSubmit}
       submitting={submitting}
@@ -127,6 +126,7 @@ export default function EditMessFoodingModal({
       submitDisabled={loadingDetail || !activeCompany}
       submitLabel="Save Changes"
       submitIcon="solar:check-circle-broken"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Company Context (handled via RHFCompanyField in edit mode) */}

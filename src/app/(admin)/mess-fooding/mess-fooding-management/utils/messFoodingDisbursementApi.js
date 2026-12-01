@@ -4,8 +4,13 @@ const BASE = '/api/mess-fooding/mess-fooding-credited';
 
 export const messFoodingDisbursementApi = {
   getUtils: (params = {}) => {
+    const resolved = { ...params };
+    if (params.companyId) {
+      resolved.company_id = params.companyId;
+      delete resolved.companyId;
+    }
     return http.get('/api/mess-fooding/mess-fooding-util/mess-fooding-credited-util/', {
-      params,
+      params: resolved,
     });
   },
 
@@ -20,7 +25,8 @@ export const messFoodingDisbursementApi = {
     end_date,
     search,
     page = 1,
-    page_size = 20,
+    page_size,
+    pageSize,
     ...rest
   } = {}) => {
     const params = {
@@ -33,11 +39,15 @@ export const messFoodingDisbursementApi = {
       ...(end_date ? { end_date } : {}),
       ...(search ? { search } : {}),
       page,
-      page_size,
+      page_size: page_size || pageSize || 20,
       ...rest,
     };
     return http.get(`${BASE}/list/`, { params });
   },
+
+  getById: (id) => http.get(`${BASE}/${id}/details/`),
+
+  getDetail: (id) => http.get(`${BASE}/${id}/details/`),
 
   create: (data) => http.post(`${BASE}/create/`, data),
 

@@ -109,6 +109,9 @@ export const GUIDE_LOADERS = {
   'employee-salary-increment-management/detail': () => import('./content/salary-appraisal/employee-salary-increment-management.detail.guide.js'),
   'hr-salary-appraisal': () => import('./content/salary-appraisal/hr-salary-appraisal.guide.js'),
   'hr-salary-appraisal/detail': () => import('./content/salary-appraisal/hr-salary-appraisal.detail.guide.js'),
+  'mess-fooding-config': () => import('./content/mess-fooding/mess-fooding-config.guide.js'),
+  'mess-fooding-management': () => import('./content/mess-fooding/mess-fooding-management.guide.js'),
+  'mess-fooding-management/detail': () => import('./content/mess-fooding/mess-fooding-management.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

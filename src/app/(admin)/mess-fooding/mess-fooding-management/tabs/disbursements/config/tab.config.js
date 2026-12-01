@@ -4,6 +4,7 @@ import { HEADER_ACTIONS, LIST_ACTIONS } from '@/core';
 
 export const DISBURSEMENTS_TAB_CONFIG = defineTabConfig({
   key: 'disbursements',
+  rowKey: 'pk',
   featureName: FEATURE_KEYS.MESS_FOODING_DISBURSEMENT,
   modelName: 'Disbursement',
   recordLabel: 'mess_fooding_location',

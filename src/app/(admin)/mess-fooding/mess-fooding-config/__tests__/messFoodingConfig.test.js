@@ -17,11 +17,12 @@ describe('Mess Fooding Config Module (Refactored)', () => {
 
   // 2. Pure Configuration Module Settings (No Details Page)
   describe('Module Configuration Contract', () => {
-    it('declares hasDetailsPage: false and isNavigation: false', () => {
+    it('declares hasDetailsPage: false, isNavigation: false, and guideId', () => {
       expect(MESS_FOODING_CONFIG.hasDetailsPage).toBe(false);
       expect(MESS_FOODING_CONFIG.isNavigation).toBe(false);
       expect(MESS_FOODING_CONFIG.listActions).toEqual(['edit', 'history', 'delete']);
       expect(MESS_FOODING_CONFIG.recordLabel).toBe('location_name');
+      expect(MESS_FOODING_CONFIG.guideId).toBe('mess-fooding-config');
       expect(typeof MESS_FOODING_CONFIG.emptyText).toBe('string');
     });
   });
@@ -60,14 +61,28 @@ describe('Mess Fooding Config Module (Refactored)', () => {
     ],
   });
 
-  // 5. Edit Schema Validation Test
-  describe('Edit Mess Fooding Schema Validation', () => {
+  // 5. Strict Zod v4 Regression Tests
+  describe('Strict Zod v4 Validation', () => {
+    it('accepts numeric strings and parses them to numbers', () => {
+      const result = messFoodingSchema.safeParse({ company: '2', location: '15' });
+      expect(result.success).toBe(true);
+      expect(result.data).toEqual({ company: 2, location: 15 });
+    });
+
+    it('rejects empty, null, undefined, zero, negative, and non-numeric values with clear messages', () => {
+      for (const bad of ['', '   ', null, undefined, 0, -3, 'abc']) {
+        const resCompany = messFoodingSchema.safeParse({ company: bad, location: 5 });
+        expect(resCompany.success).toBe(false);
+        expect(resCompany.error.issues[0].message).toMatch(/company is required/i);
+
+        const resLocation = messFoodingSchema.safeParse({ company: 1, location: bad });
+        expect(resLocation.success).toBe(false);
+        expect(resLocation.error.issues[0].message).toMatch(/location is required/i);
+      }
+    });
+
     it('validates a valid edit payload', () => {
-      const validPayload = {
-        company: 2,
-        location: 5,
-      };
-      const result = editMessFoodingSchema.safeParse(validPayload);
+      const result = editMessFoodingSchema.safeParse({ company: 2, location: 5 });
       expect(result.success).toBe(true);
     });
   });

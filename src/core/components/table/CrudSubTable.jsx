@@ -145,7 +145,7 @@ export default function CrudSubTable({
           {/* Left: Title & Count Badge */}
           <div className="d-flex align-items-center gap-2">
             {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
-            {title && <h5 className="fs-14 fw-semibold mb-0 text-dark">{title}</h5>}
+            {title && <h5 className="fs-14 fw-semibold mb-0 text-body-emphasis">{title}</h5>}
             <AppBadge variant="primary" size="sm">
               {displayCount} {displayCount === 1 ? 'record' : 'records'}
             </AppBadge>
@@ -197,7 +197,7 @@ export default function CrudSubTable({
             {/* Responsive Table Container */}
             <div className="table-responsive border rounded">
               <Table hover className="table-sm align-middle mb-0">
-                <thead className="table-light">
+                <thead className="bg-body-tertiary">
                   <tr>
                     {/* Checkbox Select All Column */}
                     {selectable && (
@@ -346,11 +346,11 @@ export default function CrudSubTable({
                       pageSize,
                     })
                   ) : (
-                    <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
+                    <div className="bg-body-tertiary border rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
                       <span>Page</span>
                       <span className="fw-semibold text-primary font-monospace">{currentPage}</span>
                       <span className="text-muted">of</span>
-                      <span className="fw-semibold text-dark font-monospace">{totalPages}</span>
+                      <span className="fw-semibold text-body-emphasis font-monospace">{totalPages}</span>
                     </div>
                   )
                 )}

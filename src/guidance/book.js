@@ -161,6 +161,7 @@ export const BOOK = {
       chapters: [
         'mess-fooding-config',
         'mess-fooding-management',
+        'mess-fooding-management/detail',
         'loan-settings',
         'loan-types',
         'loan-types/detail',

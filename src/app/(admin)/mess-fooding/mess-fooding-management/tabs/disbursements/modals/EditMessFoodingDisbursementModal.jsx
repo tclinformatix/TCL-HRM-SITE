@@ -5,12 +5,14 @@ import { Col, Form, Row } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { showToast } from '@/utils/toast'
+import { formatDateText } from '@/core'
 
 const EditMessFoodingDisbursementModal = ({
   show,
   onHide,
   onSubmit,
   record = null,
+  parentRecord = null,
   headerRecord = null,
   payPeriod = null,
   submitting = false,
@@ -21,31 +23,33 @@ const EditMessFoodingDisbursementModal = ({
   })
   const [validated, setValidated] = useState(false)
 
+  const activeHeader = parentRecord || headerRecord || null
   const headerInfo = record?.mess_fooding_header_information || {}
 
   const companyName =
-    headerRecord?.pay_period_information?.company_name ||
-    headerRecord?.mess_fooding_information?.company_name ||
+    activeHeader?.pay_period_information?.company_name ||
+    activeHeader?.mess_fooding_information?.company_name ||
     headerInfo.mess_fooding_company ||
+    record?.mess_fooding_company ||
     record?.company_name ||
     '—'
 
   const locationName =
-    headerRecord?.mess_fooding_information?.location_name ||
+    activeHeader?.mess_fooding_information?.location_name ||
     headerInfo.mess_fooding_location ||
     record?.mess_fooding_location ||
     record?.location_name ||
     '—'
 
   const payPeriodName =
-    headerRecord?.pay_period_information?.period_name ||
+    activeHeader?.pay_period_information?.period_name ||
     payPeriod?.period_name ||
     headerInfo.pay_period_name ||
     record?.pay_period_name ||
     '—'
 
   const headerStatus =
-    headerRecord?.status ||
+    activeHeader?.status ||
     headerInfo.status ||
     record?.header_status ||
     '—'
@@ -67,13 +71,17 @@ const EditMessFoodingDisbursementModal = ({
     setFormData((prev) => ({ ...prev, [field]: value }))
   }
 
-  const effectivePayPeriod = payPeriod || record?.pay_period_information || record?.pay_period
+  const effectivePayPeriod =
+    payPeriod ||
+    activeHeader?.pay_period_information ||
+    record?.pay_period_information ||
+    record?.pay_period
   const amountStr = String(formData.amount ?? '').trim()
   const parsedAmount = Number(amountStr)
   const amountValid = amountStr !== '' && Number.isFinite(parsedAmount) && parsedAmount >= 0
 
   const handleSubmit = (e) => {
-    e.preventDefault()
+    if (e && typeof e.preventDefault === 'function') e.preventDefault()
     setValidated(true)
 
     if (!formData.date || !amountValid) {
@@ -81,12 +89,18 @@ const EditMessFoodingDisbursementModal = ({
     }
 
     if (effectivePayPeriod?.start_date && formData.date < effectivePayPeriod.start_date) {
-      showToast(`Disbursement date cannot be before ${effectivePayPeriod.start_date}.`, 'warning')
+      showToast(
+        `Disbursement date cannot be before ${formatDateText(effectivePayPeriod.start_date)}.`,
+        'warning'
+      )
       return
     }
 
     if (effectivePayPeriod?.end_date && formData.date > effectivePayPeriod.end_date) {
-      showToast(`Disbursement date cannot be after ${effectivePayPeriod.end_date}.`, 'warning')
+      showToast(
+        `Disbursement date cannot be after ${formatDateText(effectivePayPeriod.end_date)}.`,
+        'warning'
+      )
       return
     }
 
@@ -101,41 +115,33 @@ const EditMessFoodingDisbursementModal = ({
       show={show}
       onHide={onHide}
       title="Edit Mess Fooding Disbursement"
-      icon="solar:pen-2-broken"
       size="lg"
-      submitText="Update Disbursement"
+      submitLabel="Update Disbursement"
+      submitIcon="solar:check-circle-broken"
       submitting={submitting}
       onSubmit={handleSubmit}
     >
-      <Form noValidate validated={validated} onSubmit={handleSubmit}>
+      <div>
         <Row className="g-3">
           {/* Header Context Summary (Read-only) */}
           <Col md={12}>
-            <div className="p-3 bg-light rounded border">
+            <div className="p-3 bg-body-tertiary rounded border">
               <div className="d-flex flex-wrap gap-4 fs-13">
                 <div>
                   <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Company</span>
-                  <span className="fw-semibold text-body">
-                    {companyName}
-                  </span>
+                  <span className="fw-semibold text-body">{companyName}</span>
                 </div>
                 <div>
                   <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Location</span>
-                  <span className="fw-semibold text-body">
-                    {locationName}
-                  </span>
+                  <span className="fw-semibold text-body">{locationName}</span>
                 </div>
                 <div>
                   <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Pay Period</span>
-                  <span className="fw-semibold text-body">
-                    {payPeriodName}
-                  </span>
+                  <span className="fw-semibold text-body">{payPeriodName}</span>
                 </div>
                 <div>
                   <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Header Status</span>
-                  <span className="fw-semibold text-body">
-                    {headerStatus}
-                  </span>
+                  <span className="fw-semibold text-body">{headerStatus}</span>
                 </div>
               </div>
             </div>
@@ -159,8 +165,8 @@ const EditMessFoodingDisbursementModal = ({
           {/* Amount */}
           <Col md={6}>
             <Form.Group controlId="editDisbursementAmount">
-              <Form.Label className="fs-13 fw-semibold">
-                Amount <span className="text-danger">*</span>
+              <Form.Label className="fs-13 fw-semibold text-body-emphasis">
+                Amount (৳) <span className="text-danger">*</span>
               </Form.Label>
               <Form.Control
                 type="number"
@@ -178,7 +184,7 @@ const EditMessFoodingDisbursementModal = ({
             </Form.Group>
           </Col>
         </Row>
-      </Form>
+      </div>
     </AppModal>
   )
 }

@@ -33,7 +33,7 @@ export function useCollectionRecordsTableConfig() {
         key: 'date',
         label: 'Date',
         render: (val) => (
-          <span className="text-body font-monospace">
+          <span className="text-body font-monospace text-nowrap">
             {formatDateText(val)}
           </span>
         ),
@@ -41,8 +41,9 @@ export function useCollectionRecordsTableConfig() {
       {
         key: 'amount',
         label: 'Amount',
+        align: 'end',
         render: (val) => (
-          <span className="fw-bold text-danger font-monospace">
+          <span className="fw-bold text-danger font-monospace text-nowrap">
             {formatCurrency(val)}
           </span>
         ),

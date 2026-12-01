@@ -6,7 +6,7 @@ import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import StatusBadge from '@/components/ui/StatusBadge'
 import { showToast } from '@/utils/toast'
-import { messFoodingHeaderApi } from '../utils/messFoodingHeaderApi'
+import { messFoodingManagementApi } from '../utils/messFoodingManagementApi'
 
 const ACTIONS = {
   submit: {
@@ -19,7 +19,7 @@ const ACTIONS = {
     note:
       'Submitted headers can no longer be edited, and everyone who can finalize them is notified. ' +
       'A header with no collection entries cannot be submitted.',
-    run: messFoodingHeaderApi.bulkSubmit,
+    run: messFoodingManagementApi.bulkSubmit,
   },
   finalize: {
     title: 'Bulk Finalize Mess Fooding Headers',
@@ -31,7 +31,7 @@ const ACTIONS = {
     note:
       'Finalized headers are locked, and their collection amounts are charged in the next payroll ' +
       'run for the pay period. This cannot be undone from here.',
-    run: messFoodingHeaderApi.bulkFinalize,
+    run: messFoodingManagementApi.bulkFinalize,
   },
 }
 
@@ -58,7 +58,7 @@ const BulkHeaderActionModal = ({ show, onHide, action = 'submit', rows = [], com
   }, [show, action])
 
   const handleConfirm = async () => {
-    const ids = rows.map((row) => row.pk)
+    const ids = rows.map((row) => row.pk ?? row.id).filter(Boolean)
     if (!ids.length) return
 
     setSubmitting(true)
@@ -106,7 +106,7 @@ const BulkHeaderActionModal = ({ show, onHide, action = 'submit', rows = [], com
 
         <div className="table-responsive border rounded" style={{ maxHeight: 320 }}>
           <Table hover size="sm" className="mb-0 align-middle">
-            <thead className="bg-light sticky-top">
+            <thead className="bg-body-tertiary sticky-top">
               <tr>
                 <th style={{ width: 40 }}>#</th>
                 <th>Location</th>
@@ -162,7 +162,7 @@ const BulkHeaderActionModal = ({ show, onHide, action = 'submit', rows = [], com
 
       <div className="table-responsive border rounded" style={{ maxHeight: 320 }}>
         <Table hover size="sm" className="mb-0 align-middle">
-          <thead className="bg-light sticky-top">
+          <thead className="bg-body-tertiary sticky-top">
             <tr>
               <th style={{ width: 40 }}>#</th>
               <th>Location</th>
@@ -174,7 +174,7 @@ const BulkHeaderActionModal = ({ show, onHide, action = 'submit', rows = [], com
           </thead>
           <tbody>
             {rows.map((row, idx) => (
-              <tr key={row.pk}>
+              <tr key={row.pk ?? row.id ?? idx}>
                 <td>{idx + 1}</td>
                 <td className="fw-semibold">{row.mess_fooding_location || '—'}</td>
                 <td>{row.pay_period_name || '—'}</td>

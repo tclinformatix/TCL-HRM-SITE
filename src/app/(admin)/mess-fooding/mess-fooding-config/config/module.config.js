@@ -24,6 +24,7 @@ export const MESS_FOODING_CONFIG = defineModuleConfig(
       placeholder: 'Search by location name...',
     },
     emptyText: 'No mess fooding records found for the selected company.',
+    guideId: 'mess-fooding-config',
   }
 );
 

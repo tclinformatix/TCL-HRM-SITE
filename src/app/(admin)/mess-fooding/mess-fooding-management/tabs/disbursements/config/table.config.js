@@ -26,7 +26,7 @@ export function useDisbursementsTableConfig() {
         key: 'date',
         label: 'Date',
         render: (val) => (
-          <span className="text-body font-monospace">
+          <span className="text-body font-monospace text-nowrap">
             {formatDateText(val)}
           </span>
         ),
@@ -34,8 +34,9 @@ export function useDisbursementsTableConfig() {
       {
         key: 'amount',
         label: 'Amount',
+        align: 'end',
         render: (val) => (
-          <span className="fw-bold text-success font-monospace">
+          <span className="fw-bold text-success font-monospace text-nowrap">
             {formatCurrency(val)}
           </span>
         ),

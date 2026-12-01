@@ -286,7 +286,7 @@ export default function CrudListPage({
       if (typeof crud?.api?.update !== 'function') {
         throw new Error('API update method is not defined on crud.api');
       }
-      const id = explicitId || editingRecord?.id || payload?.id;
+      const id = explicitId || editingRecord?.id || editingRecord?.pk || payload?.id || payload?.pk;
       await crud.api.update(id, payload);
       showToast(`${config.modelName || 'Record'} updated successfully.`, 'success');
       editModal.hide();
@@ -529,7 +529,7 @@ export default function CrudListPage({
             setEditingRecord(null);
           }}
           record={editingRecord}
-          recordId={editingRecord?.id}
+          recordId={editingRecord?.id ?? editingRecord?.pk}
           onSubmit={handleEdit}
           submitting={submitting}
           guideId={config?.formGuideId || (resolvedGuideId ? `${resolvedGuideId}.edit` : undefined)}

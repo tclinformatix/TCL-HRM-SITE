@@ -28,7 +28,11 @@ export function buildMessFoodingManagementTableConfig({ basePath } = {}) {
       key: 'mess_fooding_location',
       label: 'Location',
       render: (val, row) => (
-        <TableLink basePath={basePath} id={row?.id || row?.pk} subText={row?.company_name}>
+        <TableLink
+          basePath={basePath}
+          id={row?.id || row?.pk}
+          subText={row?.mess_fooding_company || row?.company_name}
+        >
           {val || row?.location_name || 'Location'}
         </TableLink>
       ),
@@ -65,7 +69,7 @@ export function buildMessFoodingManagementTableConfig({ basePath } = {}) {
       align: 'end',
       render: (val, row) => {
         const vouchers = row?.payroll_collections || [];
-        if (!vouchers.length && !val) return <span className="text-muted">—</span>;
+        if (!vouchers.length && Number(val || 0) === 0) return <span className="text-muted">—</span>;
 
         const unposted = vouchers.filter((c) => c.voucher_status !== 'POSTED').length;
         const short = Number(val || 0) < Number(row?.total_collectable || 0);

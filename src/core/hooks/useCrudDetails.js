@@ -193,6 +193,7 @@ export function useCrudDetails({
       'cancel',
       'reverse',
       'publish',
+      'finalize',
       'markAsPaid',
       'mark_as_paid',
     ];

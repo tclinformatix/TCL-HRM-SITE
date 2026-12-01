@@ -17,6 +17,7 @@ export default function CreateMessFoodingHeaderModal({
   onHide,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const form = useForm({
     resolver: zodResolver(messFoodingHeaderSchema),
@@ -41,7 +42,13 @@ export default function CreateMessFoodingHeaderModal({
   }, [show, reset]);
 
   const handleSubmit = (values) => {
-    onSubmit?.(values);
+    onSubmit?.(
+      {
+        mess_fooding: values.mess_fooding,
+        pay_period: values.pay_period,
+      },
+      form
+    );
   };
 
   return (
@@ -49,12 +56,12 @@ export default function CreateMessFoodingHeaderModal({
       show={show}
       onHide={onHide}
       title="Create Mess Fooding Header"
-      icon="solar:clipboard-list-broken"
       form={form}
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Create Header"
       submitIcon="solar:add-circle-broken"
+      guideId={guideId}
     >
       <Row className="g-3">
         <RHFCompanyField

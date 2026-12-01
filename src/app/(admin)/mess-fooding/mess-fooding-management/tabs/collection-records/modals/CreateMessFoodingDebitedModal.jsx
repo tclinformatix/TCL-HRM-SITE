@@ -1,38 +1,30 @@
 'use client'
 
-import React, { useState, useEffect, useCallback, useRef } from 'react'
-import { Col, Form, Row, Table, Button, Card } from 'react-bootstrap'
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import { Col, Form, Row, Table, Button } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { showToast } from '@/utils/toast'
-import { messFoodingDebitedApi } from '../utils/messFoodingCollectionApi'
-
-const getFormattedDate = (date) => {
-  const d = new Date(date)
-  if (isNaN(d.getTime())) return ''
-  const year = d.getFullYear()
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
+import { todayDhaka, formatDateText } from '@/core'
+import { messFoodingDebitedApi } from '../../../utils/messFoodingCollectionApi'
 
 const getDefaultDateForPeriod = (period) => {
-  const today = new Date()
-  const todayStr = getFormattedDate(today)
+  const todayStr = todayDhaka()
 
   if (period?.start_date && period?.end_date) {
-    const startDate = new Date(period.start_date)
-    const endDate = new Date(period.end_date)
-    if (today >= startDate && today <= endDate) {
-      return todayStr
-    }
-    if (today.getFullYear() === startDate.getFullYear() && today.getMonth() === startDate.getMonth()) {
+    if (todayStr >= period.start_date && todayStr <= period.end_date) {
       return todayStr
     }
     return period.start_date
+  }
+  if (period?.start_date && todayStr < period.start_date) {
+    return period.start_date
+  }
+  if (period?.end_date && todayStr > period.end_date) {
+    return period.end_date
   }
   return todayStr
 }
@@ -54,6 +46,8 @@ const CreateMessFoodingDebitedModal = ({
   show,
   onHide,
   onSubmit,
+  parentRecord = null,
+  headerRecord = null,
   companies = [],
   preselectedCompany = '',
   initialHeader = '',
@@ -61,7 +55,51 @@ const CreateMessFoodingDebitedModal = ({
   payPeriodOptions = [],
   initialDate = '',
   submitting = false,
+  onSuccess,
+  reload,
 }) => {
+  const activeHeaderRecord = parentRecord || headerRecord || null
+
+  const resolvedCompany = useMemo(() => {
+    const val =
+      preselectedCompany ||
+      activeHeaderRecord?.pay_period_information?.company ||
+      activeHeaderRecord?.company_id ||
+      activeHeaderRecord?.company ||
+      ''
+    return val ? String(val) : ''
+  }, [preselectedCompany, activeHeaderRecord])
+
+  const resolvedHeaderId = useMemo(() => {
+    const val = initialHeader || activeHeaderRecord?.pk || activeHeaderRecord?.id || ''
+    return val ? String(val) : ''
+  }, [initialHeader, activeHeaderRecord])
+
+  const resolvedPayPeriodObj = useMemo(() => {
+    if (activeHeaderRecord?.pay_period_information) {
+      return activeHeaderRecord.pay_period_information
+    }
+    if (initialPayPeriod) {
+      return (
+        payPeriodOptions.find((p) => String(p.value || p.id) === String(initialPayPeriod)) || null
+      )
+    }
+    return payPeriodOptions[0] || null
+  }, [activeHeaderRecord, initialPayPeriod, payPeriodOptions])
+
+  const resolvedPayPeriodId = useMemo(() => {
+    const val =
+      initialPayPeriod ||
+      activeHeaderRecord?.pay_period_information?.id ||
+      activeHeaderRecord?.pay_period_id ||
+      resolvedPayPeriodObj?.value ||
+      resolvedPayPeriodObj?.id ||
+      ''
+    return val ? String(val) : ''
+  }, [initialPayPeriod, activeHeaderRecord, resolvedPayPeriodObj])
+
+  const isLockedToHeader = Boolean(activeHeaderRecord && resolvedCompany && resolvedHeaderId && resolvedPayPeriodId)
+
   // Context state
   const [context, setContext] = useState({
     company: '',
@@ -73,7 +111,6 @@ const CreateMessFoodingDebitedModal = ({
   const [rows, setRows] = useState([])
   const rowsRef = useRef(rows)
   rowsRef.current = rows
-  const [validated, setValidated] = useState(false)
 
   // API option utils
   const [headers, setHeaders] = useState([])
@@ -86,33 +123,28 @@ const CreateMessFoodingDebitedModal = ({
   const [savedCount, setSavedCount] = useState(0)
 
   // Find active pay period object
-  const activePayPeriod = payPeriodOptions.find(
-    (p) => String(p.value || p.id) === String(context.pay_period || initialPayPeriod),
-  )
+  const activePayPeriod = useMemo(() => {
+    if (isLockedToHeader && resolvedPayPeriodObj) return resolvedPayPeriodObj
+    return (
+      payPeriodOptions.find(
+        (p) => String(p.value || p.id) === String(context.pay_period || resolvedPayPeriodId)
+      ) || resolvedPayPeriodObj
+    )
+  }, [isLockedToHeader, resolvedPayPeriodObj, payPeriodOptions, context.pay_period, resolvedPayPeriodId])
 
   const prevShowRef = useRef(false)
 
   // Initialize on modal open
   useEffect(() => {
     if (show && !prevShowRef.current) {
-      const selectedPeriod =
-        payPeriodOptions.find((p) => String(p.value || p.id) === String(initialPayPeriod)) ||
-        payPeriodOptions[0]
-      const defaultDate = initialDate || getDefaultDateForPeriod(selectedPeriod)
-
-      const initialPayPeriodId = initialPayPeriod
-        ? String(initialPayPeriod)
-        : selectedPeriod
-          ? String(selectedPeriod.value || selectedPeriod.id)
-          : ''
+      const defaultDate = initialDate || getDefaultDateForPeriod(resolvedPayPeriodObj)
 
       setContext({
-        company: preselectedCompany ? String(preselectedCompany) : '',
-        pay_period: initialPayPeriodId,
-        mess_fooding_header: initialHeader ? String(initialHeader) : '',
+        company: resolvedCompany,
+        pay_period: resolvedPayPeriodId,
+        mess_fooding_header: resolvedHeaderId,
       })
 
-      // Default with 1 clean row
       setRows([
         {
           id: 1,
@@ -126,7 +158,6 @@ const CreateMessFoodingDebitedModal = ({
           error: '',
         },
       ])
-      setValidated(false)
       setSavedCount(0)
       setSavingRowId(null)
       setEmployees([])
@@ -134,12 +165,13 @@ const CreateMessFoodingDebitedModal = ({
       setEmployeesHasMore(false)
     }
     prevShowRef.current = show
-  }, [show, preselectedCompany, initialHeader, initialPayPeriod, payPeriodOptions, initialDate])
+  }, [show, resolvedCompany, resolvedHeaderId, resolvedPayPeriodId, resolvedPayPeriodObj, initialDate])
 
-  // Fetch Headers and Employees when Company or Pay Period changes
+  // Fetch Headers (when standalone) and Employees when Company or Pay Period changes
   useEffect(() => {
     let active = true
-    const activeCompany = context.company || preselectedCompany
+    const activeCompany = context.company || resolvedCompany
+    const activePeriod = context.pay_period || resolvedPayPeriodId
 
     if (!show || !activeCompany) {
       setHeaders([])
@@ -150,38 +182,39 @@ const CreateMessFoodingDebitedModal = ({
     }
 
     const loadUtils = async () => {
-      setHeadersLoading(true)
+      if (!isLockedToHeader) setHeadersLoading(true)
       setEmployeesLoading(true)
       try {
-        const headerParams = {
-          mess_fooding_header: 'true',
-          company_id: activeCompany,
-        }
-        // Same period as the headers, so employees who left during it are still offered.
         const employeeParams = {
           employee: 'true',
           company_id: activeCompany,
-        }
-        if (context.pay_period) {
-          headerParams.pay_period_id = context.pay_period
-          employeeParams.pay_period_id = context.pay_period
+          ...(activePeriod ? { pay_period_id: activePeriod } : {}),
         }
 
+        const headerPromise = isLockedToHeader
+          ? Promise.resolve(null)
+          : messFoodingDebitedApi.getUtils({
+              mess_fooding_header: 'true',
+              company_id: activeCompany,
+              ...(activePeriod ? { pay_period_id: activePeriod } : {}),
+            })
+
         const [headersRes, employeesRes] = await Promise.all([
-          messFoodingDebitedApi.getUtils(headerParams),
+          headerPromise,
           messFoodingDebitedApi.getUtils(employeeParams),
         ])
 
-        if (active) {
+        if (!active) return
+
+        if (headersRes) {
           const rawHeaders = Array.isArray(headersRes?.mess_fooding_header)
             ? headersRes.mess_fooding_header
             : headersRes?.mess_fooding_header?.results || []
           setHeaders(rawHeaders)
 
-          // Auto-select header if only 1 exists or if current is invalid
           setContext((prev) => {
             const exists = rawHeaders.some(
-              (h) => String(h.id || h.pk) === String(prev.mess_fooding_header),
+              (h) => String(h.id || h.pk) === String(prev.mess_fooding_header)
             )
             if (!exists) {
               return {
@@ -192,17 +225,16 @@ const CreateMessFoodingDebitedModal = ({
             }
             return prev
           })
-
-          const empData = employeesRes?.employees || employeesRes?.employee || {}
-          const rawEmployees = Array.isArray(empData) ? empData : empData?.results || []
-          setEmployees(rawEmployees.map(toEmployeeOption))
-          setEmployeesNext(empData?.next || null)
-          setEmployeesHasMore(
-            Boolean(empData?.next || (empData?.count && empData.count > rawEmployees.length)),
-          )
         }
-      } catch (err) {
-        console.error('[CreateMessFoodingDebitedModal] Error loading utils:', err)
+
+        const empData = employeesRes?.employees || employeesRes?.employee || {}
+        const rawEmployees = Array.isArray(empData) ? empData : empData?.results || []
+        setEmployees(rawEmployees.map(toEmployeeOption))
+        setEmployeesNext(empData?.next || null)
+        setEmployeesHasMore(
+          Boolean(empData?.next || (empData?.count && empData.count > rawEmployees.length))
+        )
+      } catch {
         if (active) {
           setHeaders([])
           setEmployees([])
@@ -221,27 +253,28 @@ const CreateMessFoodingDebitedModal = ({
     return () => {
       active = false
     }
-  }, [show, context.company, context.pay_period, preselectedCompany])
+  }, [show, context.company, context.pay_period, resolvedCompany, resolvedPayPeriodId, isLockedToHeader])
 
   // Server-side search & pagination for employee dropdown
   const fetchEmployeeOptions = useCallback(
     async (search, page, nextUrl) => {
-      const activeCompany = context.company || preselectedCompany
+      const activeCompany = context.company || resolvedCompany
+      const activePeriod = context.pay_period || resolvedPayPeriodId
       if (!activeCompany) return { results: [], next: null }
 
       const params = {
         employee: 'true',
         company_id: activeCompany,
       }
-      if (context.pay_period) {
-        params.pay_period_id = context.pay_period
+      if (activePeriod) {
+        params.pay_period_id = activePeriod
       }
 
       if (nextUrl) {
         try {
           const urlObj = new URL(
             nextUrl,
-            typeof window !== 'undefined' ? window.location.origin : undefined,
+            typeof window !== 'undefined' ? window.location.origin : undefined
           )
           urlObj.searchParams.forEach((val, k) => {
             params[k] = val
@@ -269,12 +302,11 @@ const CreateMessFoodingDebitedModal = ({
           results: rawList.map(toEmployeeOption),
           next: empData?.next || null,
         }
-      } catch (err) {
-        console.error('[CreateMessFoodingDebitedModal] fetchEmployeeOptions error:', err)
+      } catch {
         return { results: [], next: null }
       }
     },
-    [context.company, context.pay_period, preselectedCompany],
+    [context.company, context.pay_period, resolvedCompany, resolvedPayPeriodId]
   )
 
   const handleContextChange = (field, value) => {
@@ -288,32 +320,12 @@ const CreateMessFoodingDebitedModal = ({
         next.mess_fooding_header = ''
         const selectedPeriod = payPeriodOptions.find((p) => String(p.value || p.id) === String(value))
         const defaultDate = getDefaultDateForPeriod(selectedPeriod)
-        // Update un-saved row dates to match new period
         setRows((prevRows) =>
-          prevRows.map((r) => (!r.saved ? { ...r, date: defaultDate } : r)),
+          prevRows.map((r) => (!r.saved ? { ...r, date: defaultDate } : r))
         )
       }
       return next
     })
-  }
-
-  // Row operations
-  const handleAddRow = () => {
-    const defaultDate = getDefaultDateForPeriod(activePayPeriod)
-    setRows((prev) => [
-      ...prev,
-      {
-        id: Date.now() + Math.random(),
-        employee: '',
-        date: defaultDate,
-        amount: '',
-        saved: false,
-        isEditing: false,
-        recordId: null,
-        savedValues: null,
-        error: '',
-      },
-    ])
   }
 
   const handleRemoveRow = (rowId) => {
@@ -322,7 +334,6 @@ const CreateMessFoodingDebitedModal = ({
       const unsavedRows = prev.filter((r) => !r.saved)
       const defaultDate = getDefaultDateForPeriod(activePayPeriod)
 
-      // If this is the only row OR the only unsaved row in the table, reset it to clean
       if (prev.length === 1 || unsavedRows.length <= 1) {
         return prev.map((r) =>
           r.id === rowId
@@ -337,7 +348,7 @@ const CreateMessFoodingDebitedModal = ({
                 savedValues: null,
                 error: '',
               }
-            : r,
+            : r
         )
       }
       return prev.filter((r) => r.id !== rowId)
@@ -346,7 +357,7 @@ const CreateMessFoodingDebitedModal = ({
 
   const handleEditRow = (rowId) => {
     setRows((prev) =>
-      prev.map((r) => (r.id === rowId ? { ...r, isEditing: true } : r)),
+      prev.map((r) => (r.id === rowId ? { ...r, isEditing: true } : r))
     )
   }
 
@@ -366,7 +377,7 @@ const CreateMessFoodingDebitedModal = ({
                 isEditing: false,
                 error: '',
               }
-            : r,
+            : r
         )
       }
       return prev.filter((r) => r.id !== rowId)
@@ -376,7 +387,7 @@ const CreateMessFoodingDebitedModal = ({
   const handleRowChange = (rowId, field, value) => {
     if (savingRowId === rowId) return
     setRows((prev) =>
-      prev.map((r) => (r.id === rowId ? { ...r, [field]: value, error: '' } : r)),
+      prev.map((r) => (r.id === rowId ? { ...r, [field]: value, error: '' } : r))
     )
   }
 
@@ -385,8 +396,11 @@ const CreateMessFoodingDebitedModal = ({
     const row = rowsRef.current.find((r) => r.id === rowId)
     if (!row) return
 
-    if (!context.company || !context.pay_period || !context.mess_fooding_header) {
-      setValidated(true)
+    const activeCompany = context.company || resolvedCompany
+    const activePeriod = context.pay_period || resolvedPayPeriodId
+    const activeHeader = context.mess_fooding_header || resolvedHeaderId
+
+    if (!activeCompany || !activePeriod || !activeHeader) {
       showToast('Please select company, pay period, and mess fooding header.', 'warning')
       return
     }
@@ -398,6 +412,16 @@ const CreateMessFoodingDebitedModal = ({
 
     if (!row.date) {
       showToast('Please select a date.', 'warning')
+      return
+    }
+
+    if (activePayPeriod?.start_date && row.date < activePayPeriod.start_date) {
+      showToast(`Date cannot be before ${formatDateText(activePayPeriod.start_date)}.`, 'warning')
+      return
+    }
+
+    if (activePayPeriod?.end_date && row.date > activePayPeriod.end_date) {
+      showToast(`Date cannot be after ${formatDateText(activePayPeriod.end_date)}.`, 'warning')
       return
     }
 
@@ -417,12 +441,13 @@ const CreateMessFoodingDebitedModal = ({
     setSavingRowId(targetRowId)
     try {
       if (row.saved && row.recordId) {
-        // Updating previously saved record (only date and amount are editable)
         await messFoodingDebitedApi.update(row.recordId, {
           date: submittedValues.date,
           amount: String(submittedValues.amount),
         })
-        showToast('Record updated successfully.', 'success')
+        showToast('Collection record updated successfully.', 'success')
+        onSuccess?.()
+        reload?.()
 
         setRows((prev) =>
           prev.map((r) =>
@@ -437,13 +462,12 @@ const CreateMessFoodingDebitedModal = ({
                   savedValues: submittedValues,
                   error: '',
                 }
-              : r,
-          ),
+              : r
+          )
         )
       } else {
-        // Creating new record
         const res = await onSubmit({
-          mess_fooding_header: Number(context.mess_fooding_header),
+          mess_fooding_header: Number(activeHeader),
           employee: submittedValues.employee,
           date: submittedValues.date,
           amount: String(submittedValues.amount),
@@ -465,7 +489,7 @@ const CreateMessFoodingDebitedModal = ({
                   savedValues: submittedValues,
                   error: '',
                 }
-              : r,
+              : r
           )
           const hasUnsaved = updated.some((r) => !r.saved)
           if (!hasUnsaved) {
@@ -490,30 +514,12 @@ const CreateMessFoodingDebitedModal = ({
         setSavedCount((c) => c + 1)
       }
     } catch (err) {
-      // Error toast is already displayed
+      if (row.saved && row.recordId) {
+        showToast(err?.message || 'Failed to update collection record.', 'danger')
+      }
+      // Create errors are already surfaced by onCreateSubmit toast.
     } finally {
       setSavingRowId((current) => (current === targetRowId ? null : current))
-    }
-  }
-
-  // Save all unsaved rows at once
-  const handleSaveAll = async () => {
-    if (!context.company || !context.pay_period || !context.mess_fooding_header) {
-      setValidated(true)
-      return
-    }
-
-    const unsavedRowIds = rowsRef.current
-      .filter((r) => !r.saved && (r.employee || r.amount))
-      .map((r) => r.id)
-
-    if (unsavedRowIds.length === 0) {
-      onHide()
-      return
-    }
-
-    for (const id of unsavedRowIds) {
-      await handleSaveRow(id)
     }
   }
 
@@ -530,68 +536,103 @@ const CreateMessFoodingDebitedModal = ({
   })
 
   const totalAmount = rows.reduce((acc, r) => acc + (Number(r.amount) || 0), 0)
-  const savedAmount = rows
-    .filter((r) => r.saved)
-    .reduce((acc, r) => acc + (Number(r.amount) || 0), 0)
+  const effectiveHeaderSelected = Boolean(context.mess_fooding_header || resolvedHeaderId)
+
+  const summaryCompany =
+    activeHeaderRecord?.pay_period_information?.company_name ||
+    activeHeaderRecord?.mess_fooding_information?.company_name ||
+    '—'
+  const summaryLocation =
+    activeHeaderRecord?.mess_fooding_information?.location_name ||
+    activeHeaderRecord?.mess_fooding_location ||
+    '—'
+  const summaryPeriod =
+    activeHeaderRecord?.pay_period_information?.period_name ||
+    activeHeaderRecord?.pay_period_name ||
+    '—'
+  const summaryWindow =
+    activePayPeriod?.start_date && activePayPeriod?.end_date
+      ? `${formatDateText(activePayPeriod.start_date)} – ${formatDateText(activePayPeriod.end_date)}`
+      : '—'
 
   return (
     <AppModal
       show={show}
       onHide={onHide}
       title="Add Collection Records"
-      icon="solar:card-send-broken"
       size="xl"
       showFooter={false}
     >
       {/* 1. Context Information */}
-      <div className="p-3 mb-3 border rounded-3 bg-light-subtle">
-        <Row className="g-2 align-items-end">
-          <Col md={4} sm={12}>
-            <CompanyFilter
-              options={companies}
-              value={context.company}
-              onChange={(e) => handleContextChange('company', e.target.value)}
-              required
-              disabled={Boolean(preselectedCompany)}
-            />
-          </Col>
-          <Col md={4} sm={12}>
-            <UniversalSearchableDropdown
-              label="Pay Period"
-              required
-              options={payPeriodOptions}
-              value={context.pay_period}
-              onChange={(e) =>
-                handleContextChange(
-                  'pay_period',
-                  e?.target?.value !== undefined ? e.target.value : e,
-                )
-              }
-              placeholder="Select Pay Period..."
-              disabled={Boolean(initialPayPeriod) || !context.company}
-              showIcon={false}
-              isClearable={false}
-            />
-          </Col>
-          <Col md={4} sm={12}>
-            <UniversalSearchableDropdown
-              label="Mess Fooding Header"
-              required
-              options={headerOptions}
-              value={context.mess_fooding_header}
-              onChange={(e) =>
-                handleContextChange(
-                  'mess_fooding_header',
-                  e?.target?.value !== undefined ? e.target.value : e,
-                )
-              }
-              placeholder={headersLoading ? 'Loading headers...' : 'Select Mess Fooding Header...'}
-              disabled={Boolean(initialHeader) || !context.company || !context.pay_period || headersLoading}
-              showIcon={false}
-              isClearable={!initialHeader}
-            />
-          </Col>
-        </Row>
+      <div className="p-3 mb-3 border rounded-3 bg-body-tertiary">
+        {isLockedToHeader ? (
+          <Row className="g-2 fs-13">
+            <Col md={3} sm={6}>
+              <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Company</span>
+              <span className="fw-semibold text-body">{summaryCompany}</span>
+            </Col>
+            <Col md={3} sm={6}>
+              <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Location</span>
+              <span className="fw-semibold text-body">{summaryLocation}</span>
+            </Col>
+            <Col md={3} sm={6}>
+              <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Pay Period</span>
+              <span className="fw-semibold text-body">{summaryPeriod}</span>
+            </Col>
+            <Col md={3} sm={6}>
+              <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Allowed Dates</span>
+              <span className="fw-semibold text-body font-monospace fs-12">{summaryWindow}</span>
+            </Col>
+          </Row>
+        ) : (
+          <Row className="g-2 align-items-end">
+            <Col md={4} sm={12}>
+              <CompanyFilter
+                options={companies}
+                value={context.company}
+                onChange={(e) => handleContextChange('company', e.target.value)}
+                required
+                disabled={Boolean(resolvedCompany)}
+              />
+            </Col>
+            <Col md={4} sm={12}>
+              <UniversalSearchableDropdown
+                label="Pay Period"
+                required
+                options={payPeriodOptions}
+                value={context.pay_period}
+                onChange={(e) =>
+                  handleContextChange(
+                    'pay_period',
+                    e?.target?.value !== undefined ? e.target.value : e
+                  )
+                }
+                placeholder="Select Pay Period..."
+                disabled={Boolean(initialPayPeriod) || !context.company}
+                showIcon={false}
+                isClearable={false}
+              />
+            </Col>
+            <Col md={4} sm={12}>
+              <UniversalSearchableDropdown
+                label="Mess Fooding Header"
+                required
+                options={headerOptions}
+                value={context.mess_fooding_header}
+                onChange={(e) =>
+                  handleContextChange(
+                    'mess_fooding_header',
+                    e?.target?.value !== undefined ? e.target.value : e
+                  )
+                }
+                placeholder={headersLoading ? 'Loading headers...' : 'Select Mess Fooding Header...'}
+                disabled={Boolean(initialHeader) || !context.company || !context.pay_period || headersLoading}
+                showIcon={false}
+                isClearable={!initialHeader}
+              />
+            </Col>
+          </Row>
+        )}
       </div>
 
       {/* 2. Row by Row Header */}
@@ -604,7 +645,7 @@ const CreateMessFoodingDebitedModal = ({
       {/* Row by Row Entry Table */}
       <div className="table-responsive border rounded-3 mb-3 custom-scrollbar" style={{ maxHeight: '380px' }}>
         <Table hover className="align-middle mb-0 text-nowrap table-sm">
-          <thead className="table-light sticky-top" style={{ zIndex: 10 }}>
+          <thead className="bg-body-tertiary sticky-top" style={{ zIndex: 10 }}>
             <tr className="fs-12 text-muted text-uppercase">
               <th style={{ width: '60px' }} className="text-center">#</th>
               <th style={{ minWidth: '280px' }}>Employee *</th>
@@ -617,176 +658,186 @@ const CreateMessFoodingDebitedModal = ({
             {rows.map((row, idx) => {
               const isRowSaving = savingRowId === row.id
               return (
-              <tr
-                key={row.id}
-                style={{
-                  backgroundColor: row.isEditing ? 'rgba(245, 158, 11, 0.07)' : undefined,
-                  borderLeft: row.isEditing ? '3px solid #f59e0b' : '3px solid transparent',
-                  transition: 'background-color 0.2s ease, border-color 0.2s ease',
-                }}
-              >
-                {/* Index & Mode Badge */}
-                <td className="text-center align-middle" style={{ verticalAlign: 'middle' }}>
-                  <div className="d-flex flex-column align-items-center justify-content-center">
-                    <span className="fw-semibold text-muted fs-12">{idx + 1}</span>
-                    {row.isEditing ? (
-                      <span
-                        className="badge bg-warning-subtle text-warning border border-warning-subtle fw-bold mt-1"
-                        style={{ fontSize: '9px', padding: '1px 5px', letterSpacing: '0.3px' }}
-                      >
-                        EDIT
-                      </span>
-                    ) : !row.saved ? (
-                      <span
-                        className="badge bg-primary-subtle text-primary border border-primary-subtle fw-semibold mt-1"
-                        style={{ fontSize: '9px', padding: '1px 5px', letterSpacing: '0.3px' }}
-                      >
-                        NEW
-                      </span>
-                    ) : null}
-                  </div>
-                </td>
-
-                {/* Employee dropdown */}
-                <td>
-                  <div className="d-flex align-items-center gap-1">
-                    <div className="flex-grow-1">
-                      <UniversalSearchableDropdown
-                        options={employees}
-                        fetchOptions={fetchEmployeeOptions}
-                        hasMore={employeesHasMore}
-                        nextUrl={employeesNext}
-                        value={row.employee}
-                        onChange={(e) =>
-                          handleRowChange(
-                            row.id,
-                            'employee',
-                            e?.target?.value !== undefined ? e.target.value : e,
-                          )
-                        }
-                        placeholder={employeesLoading ? 'Loading employees...' : 'Select Employee...'}
-                        disabled={row.saved || isRowSaving || !context.company || employeesLoading}
-                        showIcon={false}
-                        searchable={true}
-                        size="sm"
-                      />
+                <tr
+                  key={row.id}
+                  style={{
+                    backgroundColor: row.isEditing ? 'rgba(245, 158, 11, 0.07)' : undefined,
+                    borderLeft: row.isEditing ? '3px solid #f59e0b' : '3px solid transparent',
+                    transition: 'background-color 0.2s ease, border-color 0.2s ease',
+                  }}
+                >
+                  {/* Index & Mode Badge */}
+                  <td className="text-center align-middle" style={{ verticalAlign: 'middle' }}>
+                    <div className="d-flex flex-column align-items-center justify-content-center">
+                      <span className="fw-semibold text-muted fs-12">{idx + 1}</span>
+                      {row.isEditing ? (
+                        <span
+                          className="badge bg-warning-subtle text-warning border border-warning-subtle fw-bold mt-1"
+                          style={{ fontSize: '9px', padding: '1px 5px', letterSpacing: '0.3px' }}
+                        >
+                          EDIT
+                        </span>
+                      ) : !row.saved ? (
+                        <span
+                          className="badge bg-primary-subtle text-primary border border-primary-subtle fw-semibold mt-1"
+                          style={{ fontSize: '9px', padding: '1px 5px', letterSpacing: '0.3px' }}
+                        >
+                          NEW
+                        </span>
+                      ) : null}
                     </div>
-                    {row.saved && (
-                      <span
-                        title="Employee is locked for saved records"
-                        className="text-muted d-inline-flex align-items-center px-1"
-                      >
-                        <IconifyIcon icon="solar:lock-broken" className="fs-15" />
-                      </span>
-                    )}
-                  </div>
-                </td>
+                  </td>
 
-                {/* Date Picker */}
-                <td>
-                  <UniversalDatePicker
-                    value={row.date}
-                    min={activePayPeriod?.start_date || ''}
-                    max={activePayPeriod?.end_date || ''}
-                    onChange={(e) => handleRowChange(row.id, 'date', e.target.value)}
-                    disabled={(row.saved && !row.isEditing) || isRowSaving || !context.company}
-                    size="sm"
-                  />
-                </td>
+                  {/* Employee dropdown */}
+                  <td>
+                    <div className="d-flex align-items-center gap-1">
+                      <div className="flex-grow-1">
+                        <UniversalSearchableDropdown
+                          options={employees}
+                          fetchOptions={fetchEmployeeOptions}
+                          hasMore={employeesHasMore}
+                          nextUrl={employeesNext}
+                          value={row.employee}
+                          onChange={(e) =>
+                            handleRowChange(
+                              row.id,
+                              'employee',
+                              e?.target?.value !== undefined ? e.target.value : e
+                            )
+                          }
+                          placeholder={employeesLoading ? 'Loading employees...' : 'Select Employee...'}
+                          disabled={row.saved || isRowSaving || !(context.company || resolvedCompany) || employeesLoading}
+                          showIcon={false}
+                          searchable={true}
+                          size="sm"
+                        />
+                      </div>
+                      {row.saved && (
+                        <span
+                          title="Employee is locked for saved records"
+                          className="text-muted d-inline-flex align-items-center px-1"
+                        >
+                          <IconifyIcon icon="solar:lock-broken" className="fs-15" />
+                        </span>
+                      )}
+                    </div>
+                  </td>
 
-                {/* Amount */}
-                <td>
-                  <Form.Control
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    size="sm"
-                    placeholder="0.00"
-                    required
-                    value={row.amount}
-                    onChange={(e) => handleRowChange(row.id, 'amount', e.target.value)}
-                    disabled={(row.saved && !row.isEditing) || isRowSaving}
-                    className={row.isEditing ? 'border-warning-subtle' : ''}
-                    isInvalid={Boolean(row.amount !== '' && (isNaN(Number(row.amount)) || Number(row.amount) <= 0))}
-                  />
-                </td>
+                  {/* Date Picker */}
+                  <td>
+                    <UniversalDatePicker
+                      value={row.date}
+                      min={activePayPeriod?.start_date || ''}
+                      max={activePayPeriod?.end_date || ''}
+                      onChange={(e) => handleRowChange(row.id, 'date', e.target.value)}
+                      disabled={(row.saved && !row.isEditing) || isRowSaving || !(context.company || resolvedCompany)}
+                      size="sm"
+                    />
+                  </td>
 
-                {/* Actions per row */}
-                <td className="text-start align-middle ps-2" style={{ verticalAlign: 'middle' }}>
-                  <div className="d-flex align-items-center justify-content-start gap-1">
-                    {row.saved && !row.isEditing ? (
-                      <Button
-                        variant="soft-warning"
-                        size="sm"
-                        className="d-inline-flex align-items-center justify-content-center p-0"
-                        style={{ width: '30px', height: '30px' }}
-                        onClick={() => handleEditRow(row.id)}
-                        title="Edit Record"
-                      >
-                        <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                      </Button>
-                    ) : row.isEditing ? (
-                      <>
+                  {/* Amount */}
+                  <td>
+                    <Form.Control
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      size="sm"
+                      placeholder="0.00"
+                      required
+                      value={row.amount}
+                      onChange={(e) => handleRowChange(row.id, 'amount', e.target.value)}
+                      disabled={(row.saved && !row.isEditing) || isRowSaving}
+                      className={row.isEditing ? 'border-warning-subtle' : ''}
+                      isInvalid={Boolean(row.amount !== '' && (isNaN(Number(row.amount)) || Number(row.amount) <= 0))}
+                    />
+                  </td>
+
+                  {/* Actions per row */}
+                  <td className="text-start align-middle ps-2" style={{ verticalAlign: 'middle' }}>
+                    <div className="d-flex align-items-center justify-content-start gap-1">
+                      {row.saved && !row.isEditing ? (
                         <Button
+                          type="button"
                           variant="soft-warning"
                           size="sm"
                           className="d-inline-flex align-items-center justify-content-center p-0"
                           style={{ width: '30px', height: '30px' }}
-                          onClick={() => handleSaveRow(row.id)}
-                          disabled={isRowSaving || submitting || !context.mess_fooding_header}
-                          title="Update Record"
+                          onClick={() => handleEditRow(row.id)}
+                          title="Edit Record"
+                          aria-label="Edit Record"
                         >
-                          {isRowSaving ? (
-                            <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
-                          ) : (
-                            <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
-                          )}
+                          <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
                         </Button>
-                        <Button
-                          variant="soft-secondary"
-                          size="sm"
-                          className="d-inline-flex align-items-center justify-content-center p-0"
-                          style={{ width: '30px', height: '30px' }}
-                          onClick={() => handleCancelEditRow(row.id)}
-                          disabled={isRowSaving}
-                          title="Cancel Edit"
-                        >
-                          <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <Button
-                          variant="soft-success"
-                          size="sm"
-                          className="d-inline-flex align-items-center justify-content-center p-0"
-                          style={{ width: '30px', height: '30px' }}
-                          onClick={() => handleSaveRow(row.id)}
-                          disabled={isRowSaving || submitting || !context.mess_fooding_header}
-                          title="Save Record"
-                        >
-                          {isRowSaving ? (
-                            <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
-                          ) : (
-                            <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
-                          )}
-                        </Button>
-                        <Button
-                          variant="soft-danger"
-                          size="sm"
-                          className="d-inline-flex align-items-center justify-content-center p-0"
-                          style={{ width: '30px', height: '30px' }}
-                          onClick={() => handleRemoveRow(row.id)}
-                          disabled={isRowSaving}
-                          title="Remove Row"
-                        >
-                          <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </td>
-              </tr>
+                      ) : row.isEditing ? (
+                        <>
+                          <Button
+                            type="button"
+                            variant="soft-warning"
+                            size="sm"
+                            className="d-inline-flex align-items-center justify-content-center p-0"
+                            style={{ width: '30px', height: '30px' }}
+                            onClick={() => handleSaveRow(row.id)}
+                            disabled={isRowSaving || submitting || !effectiveHeaderSelected}
+                            title="Update Record"
+                            aria-label="Update Record"
+                          >
+                            {isRowSaving ? (
+                              <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+                            ) : (
+                              <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
+                            )}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="soft-secondary"
+                            size="sm"
+                            className="d-inline-flex align-items-center justify-content-center p-0"
+                            style={{ width: '30px', height: '30px' }}
+                            onClick={() => handleCancelEditRow(row.id)}
+                            disabled={isRowSaving}
+                            title="Cancel Edit"
+                            aria-label="Cancel Edit"
+                          >
+                            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <Button
+                            type="button"
+                            variant="soft-success"
+                            size="sm"
+                            className="d-inline-flex align-items-center justify-content-center p-0"
+                            style={{ width: '30px', height: '30px' }}
+                            onClick={() => handleSaveRow(row.id)}
+                            disabled={isRowSaving || submitting || !effectiveHeaderSelected}
+                            title="Save Record"
+                            aria-label="Save Record"
+                          >
+                            {isRowSaving ? (
+                              <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+                            ) : (
+                              <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
+                            )}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="soft-danger"
+                            size="sm"
+                            className="d-inline-flex align-items-center justify-content-center p-0"
+                            style={{ width: '30px', height: '30px' }}
+                            onClick={() => handleRemoveRow(row.id)}
+                            disabled={isRowSaving}
+                            title="Remove Row"
+                            aria-label="Remove Row"
+                          >
+                            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
               )
             })}
           </tbody>
@@ -794,10 +845,10 @@ const CreateMessFoodingDebitedModal = ({
       </div>
 
       {/* Single Clean Bottom Bar */}
-      <div className="d-flex align-items-center justify-content-between pt-3 border-top">
+      <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-3 border-top">
         <div>
-          {!context.mess_fooding_header && (
-            <span className="text-warning fs-12">⚠ Please select Mess Fooding Header first.</span>
+          {!effectiveHeaderSelected && (
+            <span className="text-warning fs-12">Please select Mess Fooding Header first.</span>
           )}
         </div>
 
@@ -811,7 +862,7 @@ const CreateMessFoodingDebitedModal = ({
             </div>
           )}
 
-          <Button variant="light" size="sm" onClick={onHide} disabled={submitting}>
+          <Button type="button" variant="outline-secondary" size="sm" onClick={onHide} disabled={submitting || savingRowId !== null}>
             {savedCount > 0 ? 'Done' : 'Close'}
           </Button>
         </div>

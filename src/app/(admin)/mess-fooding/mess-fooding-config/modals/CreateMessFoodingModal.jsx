@@ -18,6 +18,7 @@ export default function CreateMessFoodingModal({
   onHide,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const defaultValues = useMemo(
     () => ({
@@ -43,7 +44,7 @@ export default function CreateMessFoodingModal({
   }, [show, reset, defaultValues]);
 
   const handleSubmit = (values) => {
-    onSubmit?.(values);
+    onSubmit?.(values, form);
   };
 
   return (
@@ -51,12 +52,12 @@ export default function CreateMessFoodingModal({
       show={show}
       onHide={onHide}
       title="Create Mess Fooding Config"
-      icon="solar:tuning-square-2-broken"
       form={form}
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Create Config"
       submitIcon="solar:add-circle-broken"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Company Selector (autonomously handled via RHFCompanyField) */}
