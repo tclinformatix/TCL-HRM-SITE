@@ -57,7 +57,7 @@ export const buildAssignedEmployeesTableConfig = ({
         const empName = emp.employee_full_name || emp.full_name;
         return (
           <div>
-            <span className="fw-semibold text-dark">{empName}</span>
+            <span className="fw-semibold text-body-emphasis">{empName}</span>
             {emp.company_name && emp.company_name !== details?.company_name && (
               <div className="fs-11 text-muted">{emp.company_name}</div>
             )}
@@ -100,7 +100,7 @@ export const buildAssignedEmployeesTableConfig = ({
           emp.custom_hourly_rate ||
           (isHourly ? details?.hourly_rate : details?.base_salary);
         return (
-          <span className="font-monospace fw-medium text-dark">
+          <span className="font-monospace fw-medium text-body-emphasis">
             {assignedSalary ? formatCurrency(assignedSalary) : 'Default Structure'}
           </span>
         );

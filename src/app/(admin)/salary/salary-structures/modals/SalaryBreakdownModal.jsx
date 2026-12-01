@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Row, Col, Table, Badge, Form, InputGroup, Spinner, Alert } from 'react-bootstrap';
+import { Row, Col, Table, Form, InputGroup, Spinner, Alert } from 'react-bootstrap';
 import { AppModal, IconifyIcon, formatCurrency, showToast } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
@@ -103,7 +103,7 @@ const SalaryBreakdownModal = ({
             submitting={loading}
         >
             {/* Top Interactive Simulation Bar */}
-            <div className="bg-light p-3 rounded border mb-3">
+            <div className="bg-body-tertiary p-3 rounded border mb-3">
                 <Row className="g-2 align-items-end">
                     <Col xs={12} sm={6} md={3}>
                         <Form.Label className="fs-11 fw-medium text-muted mb-1 d-flex align-items-center gap-1" style={{ minHeight: '17px' }}>
@@ -111,7 +111,7 @@ const SalaryBreakdownModal = ({
                             Calculation Base
                         </Form.Label>
                         <div
-                            className="form-control form-control-sm bg-white d-flex align-items-center justify-content-between"
+                            className="form-control form-control-sm bg-body d-flex align-items-center justify-content-between"
                             style={{ height: '31px' }}
                         >
                             <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-10 px-2 py-0.5 text-uppercase">
@@ -196,11 +196,11 @@ const SalaryBreakdownModal = ({
                     {/* Key Metrics Strip */}
                     <Row className="g-3 mb-3">
                         <Col xs={6} md={3}>
-                            <div className="p-3 rounded border bg-light-subtle text-center h-100 d-flex flex-column justify-content-center">
+                            <div className="p-3 rounded border bg-body-tertiary text-center h-100 d-flex flex-column justify-content-center">
                                 <div className="text-muted fs-11 text-uppercase fw-semibold mb-1">
                                     {isHourly ? 'Hourly Rate' : 'Monthly Base Salary'}
                                 </div>
-                                <div className="fs-16 fw-bold text-dark font-monospace">
+                                <div className="fs-16 fw-bold text-body-emphasis font-monospace">
                                     {formatCurrency(isHourly ? bData.hourly_rate : bData.monthly_salary || bData.base_salary)}
                                     {isHourly && <span className="fs-11 text-muted fw-normal"> / hr</span>}
                                 </div>
@@ -245,9 +245,9 @@ const SalaryBreakdownModal = ({
                     <Row className="g-3">
                         {/* Allowances Table */}
                         <Col md={6}>
-                            <div className="border rounded h-100 bg-white d-flex flex-column">
-                                <div className="p-2 border-bottom bg-light d-flex align-items-center justify-content-between">
-                                    <span className="fw-semibold text-dark fs-13 d-flex align-items-center gap-2">
+                            <div className="border rounded h-100 bg-body d-flex flex-column">
+                                <div className="p-2 border-bottom bg-body-tertiary d-flex align-items-center justify-content-between">
+                                    <span className="fw-semibold text-body-emphasis fs-13 d-flex align-items-center gap-2">
                                         <IconifyIcon icon="solar:wallet-money-broken" className="text-success fs-16" />
                                         Earnings & Allowances ({allowances.length})
                                     </span>
@@ -258,7 +258,7 @@ const SalaryBreakdownModal = ({
 
                                 <div className="table-responsive flex-grow-1">
                                     <Table hover className="table-sm fs-12 mb-0 align-middle">
-                                        <thead className="table-light">
+                                        <thead className="bg-body-tertiary">
                                             <tr>
                                                 <th style={{ width: '45%' }}>Component</th>
                                                 <th style={{ width: '15%' }}>Type</th>
@@ -271,7 +271,7 @@ const SalaryBreakdownModal = ({
                                                 allowances.map((item, idx) => (
                                                     <tr key={item.type_id || idx} style={{ minHeight: '44px' }}>
                                                         <td>
-                                                            <div className="fw-medium text-dark">{item.name}</div>
+                                                            <div className="fw-medium text-body-emphasis">{item.name}</div>
                                                             {item.code && (
                                                                 <small className="text-muted font-monospace fs-10">
                                                                     {item.code}
@@ -279,7 +279,7 @@ const SalaryBreakdownModal = ({
                                                             )}
                                                         </td>
                                                         <td>
-                                                            <span className="badge bg-light text-dark border fs-10 px-1 py-0.5 font-monospace">
+                                                            <span className="badge bg-body-tertiary text-body-emphasis border fs-10 px-1 py-0.5 font-monospace">
                                                                 {item.calculation_type}
                                                             </span>
                                                         </td>
@@ -304,11 +304,11 @@ const SalaryBreakdownModal = ({
                                     </Table>
                                 </div>
 
-                                <div className="p-2 border-top bg-light mt-auto d-flex align-items-center justify-content-between">
-                                    <span className="fw-semibold text-dark fs-12">
+                                <div className="p-2 border-top bg-body-tertiary mt-auto d-flex align-items-center justify-content-between">
+                                    <span className="fw-semibold text-body-emphasis fs-12">
                                         Total Gross Earnings (Base + Allowances)
                                     </span>
-                                    <span className="font-monospace fw-bold text-dark fs-13">
+                                    <span className="font-monospace fw-bold text-body-emphasis fs-13">
                                         {formatCurrency(totals.gross_salary)}
                                     </span>
                                 </div>
@@ -317,9 +317,9 @@ const SalaryBreakdownModal = ({
 
                         {/* Deductions Table */}
                         <Col md={6}>
-                            <div className="border rounded h-100 bg-white d-flex flex-column">
-                                <div className="p-2 border-bottom bg-light d-flex align-items-center justify-content-between">
-                                    <span className="fw-semibold text-dark fs-13 d-flex align-items-center gap-2">
+                            <div className="border rounded h-100 bg-body d-flex flex-column">
+                                <div className="p-2 border-bottom bg-body-tertiary d-flex align-items-center justify-content-between">
+                                    <span className="fw-semibold text-body-emphasis fs-13 d-flex align-items-center gap-2">
                                         <IconifyIcon icon="solar:hand-money-broken" className="text-danger fs-16" />
                                         Configured Deductions ({deductions.length})
                                     </span>
@@ -330,7 +330,7 @@ const SalaryBreakdownModal = ({
 
                                 <div className="table-responsive flex-grow-1">
                                     <Table hover className="table-sm fs-12 mb-0 align-middle">
-                                        <thead className="table-light">
+                                        <thead className="bg-body-tertiary">
                                             <tr>
                                                 <th style={{ width: '45%' }}>Component</th>
                                                 <th style={{ width: '15%' }}>Category</th>
@@ -343,7 +343,7 @@ const SalaryBreakdownModal = ({
                                                 deductions.map((item, idx) => (
                                                     <tr key={item.type_id || idx} style={{ minHeight: '44px' }}>
                                                         <td>
-                                                            <div className="fw-medium text-dark">{item.name}</div>
+                                                            <div className="fw-medium text-body-emphasis">{item.name}</div>
                                                             {item.code && (
                                                                 <small className="text-muted font-monospace fs-10">
                                                                     {item.code}
@@ -376,8 +376,8 @@ const SalaryBreakdownModal = ({
                                     </Table>
                                 </div>
 
-                                <div className="p-2 border-top bg-light mt-auto d-flex align-items-center justify-content-between">
-                                    <span className="fw-semibold text-dark fs-12">
+                                <div className="p-2 border-top bg-body-tertiary mt-auto d-flex align-items-center justify-content-between">
+                                    <span className="fw-semibold text-body-emphasis fs-12">
                                         Net Take-Home Pay (Gross - Deductions)
                                     </span>
                                     <span className="font-monospace fw-bold text-primary fs-13">

@@ -29,6 +29,7 @@ export default function EditSalaryAllowanceModal({
   record = null,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const form = useForm({
     resolver: zodResolver(editSalaryAllowanceSchema),
@@ -76,7 +77,7 @@ export default function EditSalaryAllowanceModal({
       description: values.description || '',
     };
 
-    onSubmit(payload);
+    onSubmit?.(payload, form);
   };
 
   const isPercentage = watchedCalcType === 'PERCENTAGE';
@@ -91,6 +92,7 @@ export default function EditSalaryAllowanceModal({
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Save Changes"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Read-only Company Context Banner */}
@@ -104,9 +106,9 @@ export default function EditSalaryAllowanceModal({
         {/* Read-only Allowance Code Info Banner */}
         {record?.allowance_code && (
           <Col md={12}>
-            <div className="p-2 px-3 rounded bg-light border d-flex align-items-center justify-content-between">
+            <div className="p-2 px-3 rounded bg-body-tertiary border d-flex align-items-center justify-content-between">
               <span className="text-muted fs-12">System Allowance Code</span>
-              <span className="font-monospace fw-semibold fs-13 text-dark">{record.allowance_code}</span>
+              <span className="font-monospace fw-semibold fs-13 text-body-emphasis">{record.allowance_code}</span>
             </div>
           </Col>
         )}
@@ -151,7 +153,7 @@ export default function EditSalaryAllowanceModal({
           <RHFSwitch
             name="is_taxable"
             label="Taxable Allowance"
-            helperText="Subject to income tax"
+            description="Subject to income tax"
           />
         </Col>
 
@@ -159,7 +161,7 @@ export default function EditSalaryAllowanceModal({
           <RHFSwitch
             name="is_mandatory"
             label="Mandatory"
-            helperText="Applies to all employees"
+            description="Applies to all employees"
           />
         </Col>
 
@@ -167,7 +169,7 @@ export default function EditSalaryAllowanceModal({
           <RHFSwitch
             name="is_active"
             label="Active Status"
-            helperText="Available for assignment"
+            description="Available for assignment"
           />
         </Col>
 

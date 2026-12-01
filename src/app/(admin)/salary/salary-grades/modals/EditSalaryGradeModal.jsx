@@ -22,6 +22,7 @@ export default function EditSalaryGradeModal({
   record = null,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const form = useForm({
     resolver: zodResolver(editSalaryGradeSchema),
@@ -59,7 +60,7 @@ export default function EditSalaryGradeModal({
       is_active: Boolean(values.is_active),
     };
 
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -72,6 +73,7 @@ export default function EditSalaryGradeModal({
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Save Changes"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Read-only Company Context Banner */}
@@ -85,9 +87,9 @@ export default function EditSalaryGradeModal({
         {/* Read-only Grade Code Info Banner */}
         {record?.grade_code && (
           <Col md={12}>
-            <div className="p-2 px-3 rounded bg-light border d-flex align-items-center justify-content-between">
+            <div className="p-2 px-3 rounded bg-body-tertiary border d-flex align-items-center justify-content-between">
               <span className="text-muted fs-12">System Grade Code</span>
-              <span className="font-monospace fw-semibold fs-13 text-dark">{record.grade_code}</span>
+              <span className="font-monospace fw-semibold fs-13 text-body-emphasis">{record.grade_code}</span>
             </div>
           </Col>
         )}

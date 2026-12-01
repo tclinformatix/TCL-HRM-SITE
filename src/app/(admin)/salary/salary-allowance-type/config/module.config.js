@@ -24,6 +24,7 @@ export const SALARY_ALLOWANCE_CONFIG = defineModuleConfig(
       placeholder: 'Search by allowance name or code...',
     },
     emptyText: 'No salary allowance types found.',
+    guideId: 'salary-allowance-type',
   }
 );
 

@@ -7,7 +7,6 @@ import { ApproveModal, RejectModal } from '@/components/modals';
 import { BONUS_RECORD_CONFIG } from '../config/module.config';
 import { bonusRecordsApi } from '../utils/bonusRecordsApi';
 import { BONUS_RECORD_DETAIL_CONFIG } from '../config/detail.config';
-import BonusRecordKpiCards from '../components/BonusRecordKpiCards';
 import EditBonusRecordModal from '../modals/EditBonusRecordModal';
 
 /**
@@ -15,8 +14,7 @@ import EditBonusRecordModal from '../modals/EditBonusRecordModal';
  *
  * Implemented with universal CrudDetailsPage:
  * - Declarative RBAC permission guard & TanStack Query lifecycle
- * - Config-driven dynamic title, subtitle, status, and details grid from detail.config.js
- * - Top KPI metrics cards rendered in beforeSections slot
+ * - Config-driven dynamic title, subtitle, status, KPI stats strip, and details grid from detail.config.js
  * - Direct EditModal component reference adhering to Autonomous Company Protocol
  * - Integrated workflow actions (Approve, Reject, Mark as Paid, Edit, Delete, History)
  */
@@ -78,7 +76,6 @@ export default function BonusRecordDetailsPage() {
       detailConfig={BONUS_RECORD_DETAIL_CONFIG}
       api={bonusRecordsApi}
       EditModal={EditBonusRecordModal}
-      beforeSections={({ record }) => <BonusRecordKpiCards details={record} />}
       customHandlers={{
         approve: () => setShowApproveModal(true),
         reject: () => setShowRejectModal(true),

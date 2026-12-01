@@ -31,8 +31,9 @@ describe('Salary Allowance Type Module (Core Architecture)', () => {
       expect(SALARY_ALLOWANCE_CONFIG.hasDetailsPage).toBe(false);
     });
 
-    it('declares filters, defaultCollapsedFilters, and search config', () => {
+    it('declares filters, guideId, defaultCollapsedFilters, and search config', () => {
       expect(SALARY_ALLOWANCE_CONFIG.defaultCollapsedFilters).toBe(true);
+      expect(SALARY_ALLOWANCE_CONFIG.guideId).toBe('salary-allowance-type');
       expect(SALARY_ALLOWANCE_CONFIG.filterKeys).toEqual([
         'calculation_type',
         'is_taxable',
@@ -117,6 +118,28 @@ describe('Salary Allowance Type Module (Core Architecture)', () => {
         },
         expectedPath: 'default_amount',
         expectedError: 'cannot exceed 100%',
+      },
+      {
+        description: 'blank default amount is rejected instead of coerced to 0',
+        payload: {
+          company: 1,
+          allowance_name: 'Medical Allowance',
+          calculation_type: 'FIXED',
+          default_amount: '',
+        },
+        expectedPath: 'default_amount',
+        expectedError: 'valid number',
+      },
+      {
+        description: 'non-numeric default amount emits custom error message',
+        payload: {
+          company: 1,
+          allowance_name: 'Medical Allowance',
+          calculation_type: 'FIXED',
+          default_amount: 'abc',
+        },
+        expectedPath: 'default_amount',
+        expectedError: 'valid number',
       },
     ],
   });

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import {
     AppModal,
@@ -9,16 +9,9 @@ import {
     UniversalDatePicker,
     formatCurrency,
     showToast,
+    todayDhaka,
 } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
-
-const getTodayDateString = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-};
 
 const AssignEmployeesModal = ({
     show,
@@ -32,7 +25,7 @@ const AssignEmployeesModal = ({
     onSuccess,
 }) => {
     const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([]);
-    const [effectiveFrom, setEffectiveFrom] = useState(getTodayDateString());
+    const [effectiveFrom, setEffectiveFrom] = useState(() => todayDhaka());
     const [effectiveTo, setEffectiveTo] = useState('');
     const [customSalary, setCustomSalary] = useState('');
     const [remarks, setRemarks] = useState('');
@@ -45,7 +38,7 @@ const AssignEmployeesModal = ({
     useEffect(() => {
         if (show) {
             setSelectedEmployeeIds([]);
-            setEffectiveFrom(getTodayDateString());
+            setEffectiveFrom(todayDhaka());
             setEffectiveTo('');
             setCustomSalary('');
             setRemarks('');
@@ -86,7 +79,6 @@ const AssignEmployeesModal = ({
             onSuccess?.(res);
             onHide();
         } catch (err) {
-            console.error('Failed to assign employees to salary structure:', err);
             showToast(err.message || 'Failed to assign employees.', 'danger');
         } finally {
             setSubmitting(false);
@@ -122,7 +114,7 @@ const AssignEmployeesModal = ({
                     Salary Structure:{' '}
                     <strong className="text-body-emphasis">{structureName || `#${structureId}`}</strong>
                     {defaultRate && (
-                        <span className="ms-2 badge bg-light-subtle text-body border font-monospace">
+                        <span className="ms-2 badge bg-body-tertiary text-body border font-monospace">
                             Default {isHourly ? 'Rate' : 'Base'}: {formatCurrency(defaultRate)}
                         </span>
                     )}
@@ -157,7 +149,7 @@ const AssignEmployeesModal = ({
                 {/* Effective Dates */}
                 <Col md={6}>
                     <Form.Group>
-                        <Form.Label className="fs-12 fw-medium text-dark mb-1">
+                        <Form.Label className="fs-12 fw-medium text-body-emphasis mb-1">
                             Effective From <span className="text-danger">*</span>
                         </Form.Label>
                         <UniversalDatePicker
@@ -182,7 +174,7 @@ const AssignEmployeesModal = ({
 
                 <Col md={6}>
                     <Form.Group>
-                        <Form.Label className="fs-12 fw-medium text-dark mb-1">
+                        <Form.Label className="fs-12 fw-medium text-body-emphasis mb-1">
                             Effective To <span className="text-muted fw-normal">(Optional)</span>
                         </Form.Label>
                         <UniversalDatePicker
@@ -197,7 +189,7 @@ const AssignEmployeesModal = ({
                 {/* Optional Custom Compensation Rate */}
                 <Col md={12}>
                     <Form.Group>
-                        <Form.Label className="fs-12 fw-medium text-dark mb-1 d-flex justify-content-between">
+                        <Form.Label className="fs-12 fw-medium text-body-emphasis mb-1 d-flex justify-content-between">
                             <span>
                                 Custom {isHourly ? 'Hourly Rate' : 'Base Salary'}{' '}
                                 <span className="text-muted fw-normal">(Optional Override)</span>
@@ -229,7 +221,7 @@ const AssignEmployeesModal = ({
                 {/* Remarks */}
                 <Col md={12}>
                     <Form.Group>
-                        <Form.Label className="fs-12 fw-medium text-dark mb-1">
+                        <Form.Label className="fs-12 fw-medium text-body-emphasis mb-1">
                             Remarks <span className="text-muted fw-normal">(Optional)</span>
                         </Form.Label>
                         <Form.Control

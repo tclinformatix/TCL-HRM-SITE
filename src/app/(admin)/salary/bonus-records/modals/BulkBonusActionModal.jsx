@@ -95,7 +95,7 @@ const BulkBonusActionModal = ({
 
                     <div className="table-responsive border rounded" style={{ maxHeight: '320px' }}>
                         <Table hover size="sm" className="mb-0 align-middle">
-                            <thead className="bg-light sticky-top">
+                            <thead className="bg-body-tertiary sticky-top">
                                 <tr>
                                     <th style={{ width: '40px' }}>#</th>
                                     <th>Employee</th>
@@ -111,7 +111,7 @@ const BulkBonusActionModal = ({
                                         <tr key={item.bonus_record_id ?? idx}>
                                             <td>{idx + 1}</td>
                                             <td>
-                                                <span className="fw-semibold text-dark fs-13">
+                                                <span className="fw-semibold text-body-emphasis fs-13">
                                                     {item.employee_name || row.employee_full_name || '—'}
                                                 </span>
                                                 {(item.employee_id || row.employee) && (
@@ -155,7 +155,7 @@ const BulkBonusActionModal = ({
             submitVariant={isApprove ? 'success' : 'danger'}
             onSubmit={handleConfirm}
             submitting={submitting}
-            disabled={submitting || (!isApprove && !remarks.trim())}
+            submitDisabled={submitting || (!isApprove && !remarks.trim())}
         >
             <div className="d-flex flex-column gap-3">
                 <Alert variant={isApprove ? 'info' : 'warning'} className="mb-0 d-flex align-items-center gap-2">
@@ -169,7 +169,7 @@ const BulkBonusActionModal = ({
 
                 <div className="table-responsive border rounded" style={{ maxHeight: '220px' }}>
                     <Table hover size="sm" className="mb-0 align-middle">
-                        <thead className="bg-light sticky-top">
+                        <thead className="bg-body-tertiary sticky-top">
                             <tr>
                                 <th style={{ width: '35px' }}>#</th>
                                 <th>Employee</th>
@@ -184,7 +184,7 @@ const BulkBonusActionModal = ({
                                 <tr key={row.id || idx}>
                                     <td className="text-muted fs-12">{idx + 1}</td>
                                     <td>
-                                        <div className="fw-semibold text-dark fs-13">
+                                        <div className="fw-semibold text-body-emphasis fs-13">
                                             {truncateText(row.employee_full_name || '—', 25)}
                                         </div>
                                         {row.employee && (

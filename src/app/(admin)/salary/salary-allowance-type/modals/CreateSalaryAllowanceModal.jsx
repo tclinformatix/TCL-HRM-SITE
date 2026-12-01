@@ -28,6 +28,7 @@ export default function CreateSalaryAllowanceModal({
   onHide,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const form = useForm({
     resolver: zodResolver(salaryAllowanceSchema),
@@ -69,7 +70,7 @@ export default function CreateSalaryAllowanceModal({
       default_amount: String(values.default_amount),
     };
 
-    onSubmit(payload);
+    onSubmit?.(payload, form);
   };
 
   const isPercentage = watchedCalcType === 'PERCENTAGE';
@@ -84,6 +85,7 @@ export default function CreateSalaryAllowanceModal({
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Create Allowance"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Company Field (autonomously solved via RHFCompanyField) */}
@@ -134,7 +136,7 @@ export default function CreateSalaryAllowanceModal({
           <RHFSwitch
             name="is_taxable"
             label="Taxable Allowance"
-            helperText="Subject to income tax"
+            description="Subject to income tax"
           />
         </Col>
 
@@ -142,7 +144,7 @@ export default function CreateSalaryAllowanceModal({
           <RHFSwitch
             name="is_mandatory"
             label="Mandatory"
-            helperText="Applies to all employees"
+            description="Applies to all employees"
           />
         </Col>
 
@@ -150,7 +152,7 @@ export default function CreateSalaryAllowanceModal({
           <RHFSwitch
             name="is_active"
             label="Active Status"
-            helperText="Available for assignment"
+            description="Available for assignment"
           />
         </Col>
 

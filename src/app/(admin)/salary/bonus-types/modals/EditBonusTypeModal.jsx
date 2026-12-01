@@ -24,6 +24,7 @@ export default function EditBonusTypeModal({
   record = null,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const form = useForm({
     resolver: zodResolver(editBonusTypeSchema),
@@ -90,7 +91,7 @@ export default function EditBonusTypeModal({
       description: values.description ? values.description.trim() : '',
     };
 
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   const isFixed = watchedCalcType === 'FIXED';
@@ -102,12 +103,12 @@ export default function EditBonusTypeModal({
       show={show}
       onHide={onHide}
       title={record ? `Edit Bonus Type: ${record.bonus_name}` : 'Edit Bonus Type'}
-      titleIcon="solar:gift-broken"
       size="lg"
       form={form}
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Save Changes"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Read-only Company Context Banner */}
@@ -169,7 +170,7 @@ export default function EditBonusTypeModal({
           <RHFSwitch
             name="is_taxable"
             label="Taxable Benefit"
-            helperText="Subject to payroll withholding"
+            description="Subject to payroll withholding"
           />
         </Col>
 
@@ -177,7 +178,7 @@ export default function EditBonusTypeModal({
           <RHFSwitch
             name="is_recurring"
             label="Recurring Cycle"
-            helperText="Disbursed on every payroll"
+            description="Disbursed on every payroll"
           />
         </Col>
 
@@ -185,7 +186,7 @@ export default function EditBonusTypeModal({
           <RHFSwitch
             name="is_active"
             label="Active Status"
-            helperText="Available for assignment"
+            description="Available for assignment"
           />
         </Col>
 

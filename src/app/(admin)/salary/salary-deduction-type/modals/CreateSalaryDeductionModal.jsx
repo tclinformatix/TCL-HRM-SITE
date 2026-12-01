@@ -27,6 +27,7 @@ export default function CreateSalaryDeductionModal({
   onHide,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const defaultValues = useMemo(
     () => ({
@@ -71,7 +72,7 @@ export default function CreateSalaryDeductionModal({
           : null,
     };
 
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   const isPercentage = watchedCalcType === 'PERCENTAGE';
@@ -81,12 +82,12 @@ export default function CreateSalaryDeductionModal({
       show={show}
       onHide={onHide}
       title="Create Salary Deduction Type"
-      titleIcon="solar:card-recive-broken"
       size="lg"
       form={form}
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Create Deduction"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Company Dropdown (autonomously handled via RHFCompanyField) */}
@@ -155,7 +156,7 @@ export default function CreateSalaryDeductionModal({
           <RHFSwitch
             name="is_mandatory"
             label="Mandatory"
-            helperText="Applies to all employees"
+            description="Applies to all employees"
           />
         </Col>
 
@@ -163,7 +164,7 @@ export default function CreateSalaryDeductionModal({
           <RHFSwitch
             name="is_active"
             label="Active Status"
-            helperText="Available for assignment"
+            description="Available for assignment"
           />
         </Col>
 

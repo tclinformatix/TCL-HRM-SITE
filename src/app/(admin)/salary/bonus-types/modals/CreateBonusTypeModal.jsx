@@ -23,6 +23,7 @@ export default function CreateBonusTypeModal({
   onHide,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const defaultValues = useMemo(
     () => ({
@@ -80,7 +81,7 @@ export default function CreateBonusTypeModal({
       description: values.description ? values.description.trim() : '',
     };
 
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   const isFixed = watchedCalcType === 'FIXED';
@@ -92,12 +93,12 @@ export default function CreateBonusTypeModal({
       show={show}
       onHide={onHide}
       title="Create Bonus Type"
-      titleIcon="solar:gift-broken"
       size="lg"
       form={form}
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Create Bonus Type"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Company Dropdown (autonomously loaded via RHFCompanyField) */}
@@ -159,7 +160,7 @@ export default function CreateBonusTypeModal({
           <RHFSwitch
             name="is_taxable"
             label="Taxable Benefit"
-            helperText="Subject to payroll withholding"
+            description="Subject to payroll withholding"
           />
         </Col>
 
@@ -167,7 +168,7 @@ export default function CreateBonusTypeModal({
           <RHFSwitch
             name="is_recurring"
             label="Recurring Cycle"
-            helperText="Disbursed on every payroll"
+            description="Disbursed on every payroll"
           />
         </Col>
 
@@ -175,7 +176,7 @@ export default function CreateBonusTypeModal({
           <RHFSwitch
             name="is_active"
             label="Active Status"
-            helperText="Available for assignment"
+            description="Available for assignment"
           />
         </Col>
 

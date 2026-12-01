@@ -19,6 +19,7 @@ export default function RHFCurrencyInput({
   min = 0,
   max,
   step = '0.01',
+  suffixText,
   helperText,
   className = '',
   ...rest
@@ -64,6 +65,12 @@ export default function RHFCurrencyInput({
                 }}
                 {...rest}
               />
+
+              {suffixText && (
+                <InputGroup.Text className="fw-medium text-muted">
+                  {suffixText}
+                </InputGroup.Text>
+              )}
 
               {isInvalid && (
                 <Form.Control.Feedback type="invalid" className="d-block small fw-semibold">

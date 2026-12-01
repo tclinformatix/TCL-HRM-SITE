@@ -2,18 +2,10 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Row, Col, Form, Alert, Badge } from 'react-bootstrap';
-import { AppModal, IconifyIcon, UniversalDatePicker, showToast } from '@/core';
+import { AppModal, IconifyIcon, UniversalDatePicker, showToast, todayDhaka } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
 const EMPTY_EMPLOYEES = [];
-
-const getTodayDateString = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-};
 
 const normalizeEmployees = (list) =>
     (list || []).map((emp) => {
@@ -34,7 +26,7 @@ const RemoveEmployeesModal = ({
     onSuccess,
 }) => {
     const [selectedEmployees, setSelectedEmployees] = useState([]);
-    const [effectiveFrom, setEffectiveFrom] = useState(getTodayDateString());
+    const [effectiveFrom, setEffectiveFrom] = useState(() => todayDhaka());
     const [effectiveTo, setEffectiveTo] = useState('');
     const [remarks, setRemarks] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -54,7 +46,7 @@ const RemoveEmployeesModal = ({
             wasOpenRef.current = true;
             excludedIdsRef.current = new Set();
             setSelectedEmployees(normalized);
-            setEffectiveFrom(getTodayDateString());
+            setEffectiveFrom(todayDhaka());
             setEffectiveTo('');
             setRemarks('');
         } else {
@@ -95,7 +87,6 @@ const RemoveEmployeesModal = ({
             onSuccess?.(res);
             onHide();
         } catch (err) {
-            console.error('Failed to remove employees from salary structure:', err);
             showToast(err.message || 'Failed to remove employees.', 'danger');
         } finally {
             setSubmitting(false);
@@ -149,14 +140,14 @@ const RemoveEmployeesModal = ({
                 </label>
                 {selectedEmployees.length > 0 ? (
                     <div
-                        className="p-2 rounded border bg-light-subtle d-flex flex-wrap gap-1.5 overflow-auto"
+                        className="p-2 rounded border bg-body-tertiary d-flex flex-wrap gap-1.5 overflow-auto"
                         style={{ maxHeight: '140px' }}
                     >
                         {selectedEmployees.map((emp) => (
                             <Badge
                                 key={emp.employee_id}
-                                bg="white"
-                                className="border text-dark d-inline-flex align-items-center gap-1 px-2 py-1.5 fs-12 fw-normal"
+                                bg=""
+                                className="bg-body border text-body-emphasis d-inline-flex align-items-center gap-1 px-2 py-1.5 fs-12 fw-normal"
                             >
                                 <span className="font-monospace fw-semibold text-primary">
                                     {emp.employee_id}
@@ -177,7 +168,7 @@ const RemoveEmployeesModal = ({
                         ))}
                     </div>
                 ) : (
-                    <div className="p-3 text-center text-muted fs-12 border rounded bg-light-subtle">
+                    <div className="p-3 text-center text-muted fs-12 border rounded bg-body-tertiary">
                         No employees selected for removal.
                     </div>
                 )}
@@ -187,7 +178,7 @@ const RemoveEmployeesModal = ({
             <Row className="g-2 mb-3">
                 <Col md={6}>
                     <Form.Group>
-                        <Form.Label className="fs-12 fw-medium text-dark mb-1">
+                        <Form.Label className="fs-12 fw-medium text-body-emphasis mb-1">
                             Effective From
                         </Form.Label>
                         <UniversalDatePicker
@@ -200,7 +191,7 @@ const RemoveEmployeesModal = ({
                 </Col>
                 <Col md={6}>
                     <Form.Group>
-                        <Form.Label className="fs-12 fw-medium text-dark mb-1">
+                        <Form.Label className="fs-12 fw-medium text-body-emphasis mb-1">
                             Effective To <span className="text-muted fw-normal">(Optional)</span>
                         </Form.Label>
                         <UniversalDatePicker
@@ -214,7 +205,7 @@ const RemoveEmployeesModal = ({
             </Row>
 
             <Form.Group className="mb-2">
-                <Form.Label className="fs-12 fw-medium text-dark mb-1">
+                <Form.Label className="fs-12 fw-medium text-body-emphasis mb-1">
                     Remarks / Reason <span className="text-muted fw-normal">(Optional)</span>
                 </Form.Label>
                 <Form.Control

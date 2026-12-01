@@ -1,9 +1,15 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useCrudList, CrudListPage, useModal, AppButton } from '@/core';
-import SmoothCollapse from '@/components/ui/SmoothCollapse';
-import AnalyticsButton from '@/components/ui/AnalyticsButton';
+import {
+  useCrudList,
+  CrudListPage,
+  useModal,
+  AppButton,
+  SmoothCollapse,
+  AnalyticsButton,
+  guideAnchor,
+} from '@/core';
 
 import { SALARY_STRUCTURE_CONFIG } from './config/module.config';
 import { salaryStructureApi } from './utils/salaryStructureApi';
@@ -57,9 +63,8 @@ export default function SalaryStructuresPage() {
         if (!isCurrent()) return;
         setSummaryState({ companyId: targetCompany, data: res });
       })
-      .catch((err) => {
+      .catch(() => {
         if (!isCurrent()) return;
-        console.error('Failed to prefetch salary structures summary:', err);
         setSummaryState({ companyId: targetCompany, data: null });
       })
       .finally(() => {
@@ -173,6 +178,7 @@ export default function SalaryStructuresPage() {
           show={showSummary}
           onClick={() => setShowSummary((prev) => !prev)}
           disabled={!company}
+          {...guideAnchor('salary-structures.filters.analytics')}
         />
       }
       secondaryActions={
@@ -186,6 +192,7 @@ export default function SalaryStructuresPage() {
           className="d-inline-flex align-items-center gap-1 shadow-sm text-nowrap"
           style={{ height: '34px', fontSize: '12px', fontWeight: '600' }}
           title="Compare salary structures side by side"
+          {...guideAnchor('salary-structures.filters.compare')}
         >
           Compare Structures
         </AppButton>

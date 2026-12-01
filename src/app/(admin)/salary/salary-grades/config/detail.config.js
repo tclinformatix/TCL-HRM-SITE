@@ -1,4 +1,4 @@
-import { formatCurrency, formatDateText, StatusBadge } from '@/core';
+import { formatCurrency, StatusBadge } from '@/core';
 
 /**
  * Builds the canonical 2-section details grid for Salary Grade modals and previews.
@@ -19,7 +19,7 @@ export function buildSalaryGradeDetailsSections(details) {
         {
           label: 'Grade Name',
           value: details.grade_name,
-          className: 'fw-semibold text-dark',
+          className: 'fw-semibold text-body-emphasis',
         },
         {
           label: 'Grade Code',
@@ -38,7 +38,7 @@ export function buildSalaryGradeDetailsSections(details) {
             details.min_salary !== null && details.min_salary !== undefined
               ? formatCurrency(details.min_salary)
               : null,
-          className: 'font-monospace fw-semibold text-dark',
+          className: 'font-monospace fw-semibold text-body-emphasis',
           hidden: details.min_salary === null || details.min_salary === undefined,
         },
         {
@@ -47,7 +47,7 @@ export function buildSalaryGradeDetailsSections(details) {
             details.max_salary !== null && details.max_salary !== undefined
               ? formatCurrency(details.max_salary)
               : null,
-          className: 'font-monospace fw-semibold text-dark',
+          className: 'font-monospace fw-semibold text-body-emphasis',
           hidden: details.max_salary === null || details.max_salary === undefined,
         },
         {

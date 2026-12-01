@@ -1,11 +1,10 @@
 'use client';
 
 import React, { useEffect, useCallback, useMemo, useState, useRef } from 'react';
-import { Row, Col, Spinner } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import { useForm, useWatch } from 'react-hook-form';
 import {
   CrudModal,
-  RHFDropdown,
   RHFTextInput,
   RHFSearchableDropdown,
   RHFRadioGroup,
@@ -32,6 +31,7 @@ export default function CreateSalaryStructureModal({
   onHide,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const [utilsLoading, setUtilsLoading] = useState(false);
   const [salaryGrades, setSalaryGrades] = useState([]);
@@ -66,8 +66,6 @@ export default function CreateSalaryStructureModal({
   const watchedCompany = useWatch({ control, name: 'company' });
   const watchedSalaryType = useWatch({ control, name: 'salary_type' });
   const watchedSalaryGrade = useWatch({ control, name: 'salary_grade' });
-  const watchedAllowances = useWatch({ control, name: 'allowances' }) || [];
-  const watchedDeductions = useWatch({ control, name: 'deductions' }) || [];
   activeCompanyRef.current = show && watchedCompany ? String(watchedCompany) : '';
 
   // Reset form when modal opens
@@ -125,9 +123,8 @@ export default function CreateSalaryStructureModal({
       setSalaryGrades(grades);
       setAllowanceTypes(allowances);
       setDeductionTypes(deductions);
-    } catch (err) {
+    } catch {
       if (!isCurrent()) return;
-      console.error('Failed to load salary structure dependencies:', err);
       setSalaryGrades([]);
       setAllowanceTypes([]);
       setDeductionTypes([]);
@@ -214,7 +211,7 @@ export default function CreateSalaryStructureModal({
       description: data.description ? data.description.trim() : '',
     };
 
-    onSubmit(payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -222,12 +219,12 @@ export default function CreateSalaryStructureModal({
       show={show}
       onHide={onHide}
       title="Create Salary Structure"
-      titleIcon="solar:wallet-money-broken"
       size="lg"
       form={form}
       onSubmit={handleFormSubmit}
       submitting={submitting}
       submitLabel="Create Structure"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* 1. Company Selection via RHFCompanyField */}

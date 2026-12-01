@@ -284,12 +284,19 @@ export function useCrudList(config, api, options = {}) {
 
   const getRowUrl = useCallback(
     (record) => {
-      if (!config?.basePath || !record?.id) return null;
+      if (
+        config?.hasDetailsPage === false ||
+        config?.isNavigation === false ||
+        !config?.basePath ||
+        !record?.id
+      ) {
+        return null;
+      }
       const cleanBasePath = config.basePath.replace(/\/$/, '');
       const companyQuery = requireCompany && company ? `?company_id=${company}` : '';
       return `${cleanBasePath}/${record.id}${companyQuery}`;
     },
-    [config?.basePath, requireCompany, company]
+    [config?.hasDetailsPage, config?.isNavigation, config?.basePath, requireCompany, company]
   );
 
   const getActions = useCallback(

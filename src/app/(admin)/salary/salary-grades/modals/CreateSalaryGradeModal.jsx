@@ -21,6 +21,7 @@ export default function CreateSalaryGradeModal({
   onHide,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const defaultValues = useMemo(
     () => ({
@@ -56,7 +57,7 @@ export default function CreateSalaryGradeModal({
       max_salary: Number(values.max_salary).toFixed(2),
     };
 
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -69,6 +70,7 @@ export default function CreateSalaryGradeModal({
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Create Salary Grade"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Company Field (autonomously handled via RHFCompanyField) */}

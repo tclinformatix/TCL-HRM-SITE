@@ -31,8 +31,9 @@ describe('Salary Deduction Type Module (Core Architecture)', () => {
       expect(SALARY_DEDUCTION_CONFIG.hasDetailsPage).toBe(false);
     });
 
-    it('declares filters, defaultCollapsedFilters, and search config', () => {
+    it('declares filters, guideId, defaultCollapsedFilters, and search config', () => {
       expect(SALARY_DEDUCTION_CONFIG.defaultCollapsedFilters).toBe(true);
+      expect(SALARY_DEDUCTION_CONFIG.guideId).toBe('salary-deduction-type');
       expect(SALARY_DEDUCTION_CONFIG.filterKeys).toEqual([
         'category',
         'calculation_type',
@@ -134,6 +135,31 @@ describe('Salary Deduction Type Module (Core Architecture)', () => {
         },
         expectedPath: 'default_amount',
         expectedError: 'cannot exceed 100%',
+      },
+      {
+        description: 'blank default amount is rejected instead of coerced to 0',
+        payload: {
+          company: 1,
+          deduction_name: 'Provident Fund',
+          category: 'STATUTORY',
+          calculation_type: 'FIXED',
+          default_amount: '',
+        },
+        expectedPath: 'default_amount',
+        expectedError: 'valid number',
+      },
+      {
+        description: 'non-numeric max deduction cap emits custom error message',
+        payload: {
+          company: 1,
+          deduction_name: 'Provident Fund',
+          category: 'STATUTORY',
+          calculation_type: 'FIXED',
+          default_amount: 1000,
+          max_deduction_amount: 'abc',
+        },
+        expectedPath: 'max_deduction_amount',
+        expectedError: 'valid number',
       },
     ],
   });

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import {
   CrudDetailsPage,
   CrudSubTable,
@@ -10,6 +10,7 @@ import {
   AppButton,
   GlobalDropdown,
   showToast,
+  guideAnchor,
 } from '@/core';
 
 import { SALARY_STRUCTURE_CONFIG } from '../config/module.config';
@@ -50,7 +51,6 @@ function CompanyLookupsLoader({ companyId, onLoad }) {
  */
 export default function SalaryStructureDetailsPage() {
   const params = useParams();
-  const router = useRouter();
   const recordId = params?.id;
 
   // Modals
@@ -98,8 +98,7 @@ export default function SalaryStructureDetailsPage() {
         id: emp.id ?? emp.employee_code ?? emp.employee_id ?? `emp-${idx}`,
       }));
       setAssignedEmployees(normalized);
-    } catch (e) {
-      console.warn('Could not fetch assigned employees list:', e);
+    } catch {
       setAssignedEmployees([]);
     } finally {
       setEmployeesLoading(false);
@@ -140,10 +139,9 @@ export default function SalaryStructureDetailsPage() {
 
       const peers = peerRes?.results || peerRes?.data?.results || [];
       setPeerStructures(peers);
-    } catch (e) {
+    } catch {
       if (lookupRequestIdRef.current !== requestId) return;
       loadedLookupCompanyRef.current = null;
-      console.warn('Failed to load lookup components:', e);
     } finally {
       if (lookupRequestIdRef.current === requestId) {
         setLookupsLoading(false);
@@ -380,7 +378,7 @@ export default function SalaryStructureDetailsPage() {
         );
       }}
     >
-      {({ record, can, reload }) => {
+      {({ record, can }) => {
         const isHourly = record?.salary_type === 'HOURLY';
         const companyId = record?.company_details?.id || record?.company;
 
@@ -432,9 +430,11 @@ export default function SalaryStructureDetailsPage() {
               onRemoveAllowance={promptRemoveAllowance}
               onRemoveDeduction={promptRemoveDeduction}
               removingComponentId={removingComponentId}
+              guideId="salary-structures/detail.components"
             />
 
             {/* Assigned Employees Sub-Table */}
+            <div {...guideAnchor('salary-structures/detail.employees')}>
             <CrudSubTable
               tableKey="emp"
               title="Assigned Employees"
@@ -530,6 +530,7 @@ export default function SalaryStructureDetailsPage() {
                 ) : null
               }
             />
+            </div>
           </>
         );
       }}

@@ -12,7 +12,7 @@ export function useSalaryDeductionTableConfig() {
         className: 'text-center',
         render: (value) =>
           value ? (
-            <span className="badge bg-light text-dark border font-monospace fs-12 px-2 py-1">
+            <span className="badge bg-body-tertiary text-body-emphasis border font-monospace fs-12 px-2 py-1">
               {value}
             </span>
           ) : (
@@ -25,7 +25,7 @@ export function useSalaryDeductionTableConfig() {
         headerClassName: 'text-start',
         className: 'text-start',
         render: (value) => (
-          <span className="fw-semibold text-dark fs-13">
+          <span className="fw-semibold text-body-emphasis fs-13">
             {value}
           </span>
         ),
@@ -38,7 +38,7 @@ export function useSalaryDeductionTableConfig() {
         render: (value, row) => {
           const display = row?.category_display || value;
           return (
-            <span className="badge bg-light text-secondary border fs-12 text-capitalize">
+            <span className="badge bg-body-tertiary text-body-secondary border fs-12 text-capitalize">
               {display}
             </span>
           );
@@ -87,7 +87,7 @@ export function useSalaryDeductionTableConfig() {
           if (value === undefined || value === null || value === '') return null;
           const isPercentage = row?.calculation_type === 'PERCENTAGE';
           return (
-            <span className="fw-semibold text-dark fs-13 font-monospace">
+            <span className="fw-semibold text-body-emphasis fs-13 font-monospace">
               {isPercentage ? `${value}%` : formatCurrency(value)}
             </span>
           );
@@ -121,7 +121,7 @@ export function useSalaryDeductionTableConfig() {
               className={`badge ${
                 isMandatory
                   ? 'bg-danger-subtle text-danger border border-danger-subtle'
-                  : 'bg-light text-muted border'
+                  : 'bg-body-tertiary text-muted border'
               } px-2 py-1 fs-12 fw-medium`}
             >
               {isMandatory ? 'Mandatory' : 'Optional'}

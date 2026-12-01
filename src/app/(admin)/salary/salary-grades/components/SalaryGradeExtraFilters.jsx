@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Col } from 'react-bootstrap';
+import { guideAnchor } from '@/core';
 
 /**
  * Custom debounced numeric range filters for Salary Grades (Min & Max Salary)
@@ -38,7 +39,7 @@ export default function SalaryGradeExtraFilters({ filterValues = {}, onFilterCha
 
   return (
     <>
-      <Col xs={12} xl={3} lg={3} md={6}>
+      <Col xs={12} xl={3} lg={3} md={6} {...guideAnchor('salary-grade.filters.min_salary')}>
         <div className="d-flex flex-column">
           <label className="form-label fs-13 fw-semibold">Min Salary</label>
           <input
@@ -50,7 +51,7 @@ export default function SalaryGradeExtraFilters({ filterValues = {}, onFilterCha
           />
         </div>
       </Col>
-      <Col xs={12} xl={3} lg={3} md={6}>
+      <Col xs={12} xl={3} lg={3} md={6} {...guideAnchor('salary-grade.filters.max_salary')}>
         <div className="d-flex flex-column">
           <label className="form-label fs-13 fw-semibold">Max Salary</label>
           <input

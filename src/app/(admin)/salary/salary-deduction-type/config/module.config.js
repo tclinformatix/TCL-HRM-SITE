@@ -24,6 +24,7 @@ export const SALARY_DEDUCTION_CONFIG = defineModuleConfig(
       placeholder: 'Search by deduction name or code...',
     },
     emptyText: 'No salary deduction types found.',
+    guideId: 'salary-deduction-type',
   }
 );
 

@@ -87,12 +87,12 @@ export default function CloneSalaryGradeModal({
       </div>
 
       {record && (
-        <div className="bg-light p-3 rounded border">
+        <div className="bg-body-tertiary p-3 rounded border">
           <Row className="g-2 fs-13">
             <Col xs={4} className="text-muted">
               Grade Name:
             </Col>
-            <Col xs={8} className="fw-semibold text-dark">
+            <Col xs={8} className="fw-semibold text-body-emphasis">
               {record.grade_name}
             </Col>
 
@@ -101,7 +101,7 @@ export default function CloneSalaryGradeModal({
                 <Col xs={4} className="text-muted">
                   Grade Code:
                 </Col>
-                <Col xs={8} className="font-monospace fw-medium text-dark">
+                <Col xs={8} className="font-monospace fw-medium text-body-emphasis">
                   {record.grade_code}
                 </Col>
               </>
@@ -110,7 +110,7 @@ export default function CloneSalaryGradeModal({
             <Col xs={4} className="text-muted">
               Salary Range:
             </Col>
-            <Col xs={8} className="font-monospace text-dark">
+            <Col xs={8} className="font-monospace text-body-emphasis">
               {formatCurrency(record.min_salary)} – {formatCurrency(record.max_salary)}
             </Col>
           </Row>

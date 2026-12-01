@@ -27,7 +27,7 @@ export const buildSalaryStructureTableColumns = ({ basePath = SALARY_STRUCTURE_C
       const gradeName = value || row?.salary_grade_name || row?.salary_grade_details?.grade_name;
       if (!gradeName) return null;
       return (
-        <span className="badge bg-light text-dark border font-monospace fs-12 px-2 py-1">
+        <span className="badge bg-body-tertiary text-body-emphasis border font-monospace fs-12 px-2 py-1">
           {gradeName}
         </span>
       );
@@ -64,7 +64,7 @@ export const buildSalaryStructureTableColumns = ({ basePath = SALARY_STRUCTURE_C
         return null;
       }
       return (
-        <span className="fw-semibold text-dark">
+        <span className="fw-semibold text-body-emphasis">
           {formatCurrency(num)}
           {isHourly && <span className="text-muted fs-11 fw-normal"> / hr</span>}
         </span>

@@ -109,7 +109,7 @@ export default function CloneSalaryStructureModal({
       </div>
 
       <Form.Group className="mb-3">
-        <Form.Label className="fs-12 fw-medium text-dark">
+        <Form.Label className="fs-12 fw-medium text-body-emphasis">
           New Structure Name <span className="text-danger">*</span>
         </Form.Label>
         <Form.Control
@@ -122,26 +122,26 @@ export default function CloneSalaryStructureModal({
       </Form.Group>
 
       {record && (
-        <div className="bg-light p-3 rounded border">
+        <div className="bg-body-tertiary p-3 rounded border">
           <Row className="g-2 fs-13">
             <Col xs={4} className="text-muted">
               Source Name:
             </Col>
-            <Col xs={8} className="fw-semibold text-dark">
+            <Col xs={8} className="fw-semibold text-body-emphasis">
               {record.structure_name}
             </Col>
 
             <Col xs={4} className="text-muted">
               Salary Grade:
             </Col>
-            <Col xs={8} className="text-dark">
+            <Col xs={8} className="text-body-emphasis">
               {record.salary_grade_name || record.salary_grade_details?.grade_name}
             </Col>
 
             <Col xs={4} className="text-muted">
               Salary Type:
             </Col>
-            <Col xs={8} className="text-dark">
+            <Col xs={8} className="text-body-emphasis">
               {isHourly ? 'Hourly Rate' : 'Base Salary'}
             </Col>
 
@@ -150,7 +150,7 @@ export default function CloneSalaryStructureModal({
                 <Col xs={4} className="text-muted">
                   {isHourly ? 'Hourly Rate:' : 'Base Salary:'}
                 </Col>
-                <Col xs={8} className="font-monospace fw-medium text-dark">
+                <Col xs={8} className="font-monospace fw-medium text-body-emphasis">
                   {formatCurrency(rateOrSalary)}
                   {isHourly && ' / hr'}
                 </Col>
@@ -160,7 +160,7 @@ export default function CloneSalaryStructureModal({
             <Col xs={4} className="text-muted">
               Components:
             </Col>
-            <Col xs={8} className="text-dark">
+            <Col xs={8} className="text-body-emphasis">
               {record.allowances_count ?? record.allowances?.length ?? 0} Allowances,{' '}
               {record.deductions_count ?? record.deductions?.length ?? 0} Deductions
             </Col>
@@ -170,7 +170,7 @@ export default function CloneSalaryStructureModal({
                 <Col xs={4} className="text-muted">
                   Company:
                 </Col>
-                <Col xs={8} className="text-dark">
+                <Col xs={8} className="text-body-emphasis">
                   {record.company_details.name}
                 </Col>
               </>

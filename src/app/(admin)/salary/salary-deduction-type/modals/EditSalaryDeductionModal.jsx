@@ -28,6 +28,7 @@ export default function EditSalaryDeductionModal({
   record = null,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const form = useForm({
     resolver: zodResolver(editSalaryDeductionSchema),
@@ -90,7 +91,7 @@ export default function EditSalaryDeductionModal({
       description: values.description || '',
     };
 
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   const isPercentage = watchedCalcType === 'PERCENTAGE';
@@ -100,12 +101,12 @@ export default function EditSalaryDeductionModal({
       show={show}
       onHide={onHide}
       title={record?.deduction_name ? `Edit Deduction: ${record.deduction_name}` : 'Edit Salary Deduction'}
-      titleIcon="solar:card-recive-broken"
       size="lg"
       form={form}
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Save Changes"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Read-only Company Context Banner */}
@@ -174,7 +175,7 @@ export default function EditSalaryDeductionModal({
           <RHFSwitch
             name="is_mandatory"
             label="Mandatory"
-            helperText="Applies to all employees"
+            description="Applies to all employees"
           />
         </Col>
 
@@ -182,7 +183,7 @@ export default function EditSalaryDeductionModal({
           <RHFSwitch
             name="is_active"
             label="Active Status"
-            helperText="Available for assignment"
+            description="Available for assignment"
           />
         </Col>
 

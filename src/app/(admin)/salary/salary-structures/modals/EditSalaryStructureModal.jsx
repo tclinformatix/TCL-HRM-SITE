@@ -30,6 +30,7 @@ export default function EditSalaryStructureModal({
   onSubmit,
   record = null,
   submitting = false,
+  guideId,
 }) {
   const [utilsLoading, setUtilsLoading] = useState(false);
   const [utilsError, setUtilsError] = useState(null);
@@ -103,12 +104,10 @@ export default function EditSalaryStructureModal({
     defaultValues,
   });
 
-  const { reset, setValue, control } = form;
+  const { reset, control } = form;
 
   const watchedSalaryType = useWatch({ control, name: 'salary_type' });
   const watchedSalaryGrade = useWatch({ control, name: 'salary_grade' });
-  const watchedAllowances = useWatch({ control, name: 'allowances' }) || [];
-  const watchedDeductions = useWatch({ control, name: 'deductions' }) || [];
 
   // Fetch cascading dropdown dependencies for this record's company
   const loadCompanyUtils = useCallback(async (cId, expectedSessionKey) => {
@@ -160,7 +159,6 @@ export default function EditSalaryStructureModal({
       setUtilsError(null);
     } catch (err) {
       if (!isCurrent()) return;
-      console.error('Failed to load salary structure dependencies for editing:', err);
       setSalaryGrades([]);
       setAllowanceTypes([]);
       setDeductionTypes([]);
@@ -260,7 +258,7 @@ export default function EditSalaryStructureModal({
       description: data.description ? data.description.trim() : '',
     };
 
-    onSubmit(payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -268,13 +266,13 @@ export default function EditSalaryStructureModal({
       show={show}
       onHide={onHide}
       title={`Edit Salary Structure: ${record?.structure_name || ''}`}
-      titleIcon="solar:wallet-money-broken"
       size="lg"
       form={form}
       onSubmit={handleFormSubmit}
       submitting={submitting}
       submitLabel="Save Changes"
       submitIcon="solar:check-circle-broken"
+      guideId={guideId}
     >
       <Row className="g-3">
         {utilsError && (

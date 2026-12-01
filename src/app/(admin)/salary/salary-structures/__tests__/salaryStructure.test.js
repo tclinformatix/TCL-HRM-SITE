@@ -103,6 +103,30 @@ describe('Salary Structure Module (Refactored)', () => {
         expectedError: 'positive amount',
       },
       {
+        description: 'null company selection is rejected instead of coerced to "null"',
+        payload: {
+          company: null,
+          structure_name: 'Executive Management Structure',
+          salary_grade: 3,
+          salary_type: 'BASE_SALARY',
+          base_salary: '85000',
+        },
+        expectedPath: 'company',
+        expectedError: 'required',
+      },
+      {
+        description: 'null salary grade is rejected instead of coerced to "null"',
+        payload: {
+          company: 1,
+          structure_name: 'Executive Management Structure',
+          salary_grade: null,
+          salary_type: 'BASE_SALARY',
+          base_salary: '85000',
+        },
+        expectedPath: 'salary_grade',
+        expectedError: 'required',
+      },
+      {
         description: 'missing or invalid hourly rate when salary_type is HOURLY',
         payload: {
           company: 1,
@@ -291,6 +315,28 @@ describe('Salary Structure Module (Refactored)', () => {
         expect.objectContaining({ employees: ['EMP001'] })
       );
     });
+
+    it('propagates PATCH validation errors directly in update() without retrying PUT', async () => {
+      const validationErr = new Error('Base salary outside grade range');
+      const patchSpy = vi.spyOn(http, 'patch').mockRejectedValueOnce(validationErr);
+      const putSpy = vi.spyOn(http, 'put');
+      await expect(salaryStructureApi.update(7, { base_salary: '10' })).rejects.toThrow(
+        'Base salary outside grade range'
+      );
+      expect(patchSpy).toHaveBeenCalledTimes(1);
+      expect(putSpy).not.toHaveBeenCalled();
+    });
+
+    it('propagates GET details errors directly in getById() without fallback calls', async () => {
+      const notFoundErr = new Error('Not found');
+      const getSpy = vi.spyOn(http, 'get').mockRejectedValueOnce(notFoundErr);
+      await expect(salaryStructureApi.getById(999)).rejects.toThrow('Not found');
+      expect(getSpy).toHaveBeenCalledTimes(1);
+      expect(getSpy).toHaveBeenCalledWith(
+        `${SALARY_STRUCTURE_CONFIG.apiBasePath}/999/details/`,
+        { params: {} }
+      );
+    });
   });
 
   describe('SalaryStructureComponentsCard Component', () => {
@@ -318,6 +364,8 @@ describe('Salary Structure Module (Refactored)', () => {
       expect(SALARY_STRUCTURE_DETAILS_CONFIG.status(mockRecord)).toBe('ACTIVE');
       expect(SALARY_STRUCTURE_DETAILS_CONFIG.status_display(mockRecord)).toBe('Active');
 
+      expect(SALARY_STRUCTURE_CONFIG.guideId).toBe('salary-structures');
+      expect(SALARY_STRUCTURE_DETAILS_CONFIG.guideId).toBe('salary-structures/detail');
       const sections = SALARY_STRUCTURE_DETAILS_CONFIG.sections(mockRecord);
       expect(Array.isArray(sections)).toBe(true);
       expect(sections.length).toBeGreaterThan(0);

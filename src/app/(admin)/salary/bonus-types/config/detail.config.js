@@ -57,7 +57,7 @@ export function buildBonusTypeDetailsSections(details) {
         {
           label: 'Bonus Name',
           value: details.bonus_name,
-          className: 'fw-semibold text-dark',
+          className: 'fw-semibold text-body-emphasis',
         },
         {
           label: 'Bonus Code',
@@ -87,7 +87,7 @@ export function buildBonusTypeDetailsSections(details) {
         {
           label: 'Disbursement Recurrence',
           value: details.is_recurring ? 'Recurring Cycle' : 'One-Time Ad-Hoc',
-          badge: details.is_recurring ? 'info' : 'light',
+          badge: details.is_recurring ? 'info' : 'secondary',
         },
         {
           label: 'Status',

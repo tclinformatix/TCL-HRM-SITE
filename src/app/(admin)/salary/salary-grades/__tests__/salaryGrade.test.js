@@ -32,9 +32,10 @@ describe('Salary Grade Module (Core Architecture)', () => {
       expect(SALARY_GRADE_CONFIG.hasDetailsPage).toBe(false);
     });
 
-    it('declares filters and search config', () => {
+    it('declares filters, guideId, and search config', () => {
       expect(SALARY_GRADE_CONFIG.filterKeys).toEqual(['is_active']);
       expect(SALARY_GRADE_CONFIG.search.placeholder).toBe('Search by grade name or grade code...');
+      expect(SALARY_GRADE_CONFIG.guideId).toBe('salary-grade');
     });
   });
 
@@ -120,6 +121,28 @@ describe('Salary Grade Module (Core Architecture)', () => {
         },
         expectedPath: 'min_salary',
         expectedError: 'cannot be negative',
+      },
+      {
+        description: 'blank min salary is rejected instead of coerced to 0',
+        payload: {
+          company: 1,
+          grade_name: 'Grade A',
+          min_salary: '',
+          max_salary: 50000,
+        },
+        expectedPath: 'min_salary',
+        expectedError: 'valid number',
+      },
+      {
+        description: 'non-numeric max salary emits custom error message',
+        payload: {
+          company: 1,
+          grade_name: 'Grade A',
+          min_salary: 10000,
+          max_salary: 'not-a-number',
+        },
+        expectedPath: 'max_salary',
+        expectedError: 'valid number',
       },
     ],
   });

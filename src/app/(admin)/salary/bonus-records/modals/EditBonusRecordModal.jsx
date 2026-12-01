@@ -23,6 +23,7 @@ export default function EditBonusRecordModal({
   record = null,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const [breakdown, setBreakdown] = useState(null);
   const [calculatingAmount, setCalculatingAmount] = useState(false);
@@ -31,8 +32,12 @@ export default function EditBonusRecordModal({
   const isProgrammaticAmountRef = useRef(false);
   const prevBonusTypeRef = useRef('');
 
-  // Directly extract company_id from record
-  const resolvedCompanyId = record?.company_id;
+  // Extract company_id from record with safe fallbacks
+  const resolvedCompanyId =
+    record?.company_id ||
+    record?.company ||
+    record?.employee_details?.company_id ||
+    record?.employee_details?.company;
 
   const employee = record?.employee_details || {};
   const employeeId = employee.employee_id || record?.employee;
@@ -172,10 +177,9 @@ export default function EditBonusRecordModal({
             shouldValidate: true,
           });
         }
-      } catch (err) {
+      } catch {
         if (calcRequestIdRef.current !== requestId) return;
         setBreakdown(null);
-        console.warn('Failed to calculate bonus amount:', err);
       } finally {
         if (calcRequestIdRef.current === requestId) {
           setCalculatingAmount(false);
@@ -206,7 +210,7 @@ export default function EditBonusRecordModal({
       bonus_date: values.bonus_date,
       remarks: values.remarks ? String(values.remarks).trim() : '',
     };
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -214,24 +218,24 @@ export default function EditBonusRecordModal({
       show={show}
       onHide={onHide}
       title="Edit Bonus Record"
-      titleIcon="solar:gift-broken"
       size="lg"
       form={form}
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Update Record"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* 1. Read-only Employee Summary Card */}
         <Col xs={12}>
-          <Card className="border bg-light shadow-none mb-0">
+          <Card className="border bg-body-tertiary shadow-none mb-0">
             <CardBody className="p-3">
               <div className="d-flex align-items-center gap-3">
                 <div className="avatar-sm rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center">
                   <IconifyIcon icon="solar:user-broken" className="fs-20" />
                 </div>
                 <div>
-                  <h6 className="mb-0 text-dark fw-bold fs-13">{employeeName}</h6>
+                  <h6 className="mb-0 text-body-emphasis fw-bold fs-13">{employeeName}</h6>
                   <span className="text-muted fs-11 font-monospace">
                     {employeeId && `ID: ${employeeId}`}
                     {employee.department || employee.designation

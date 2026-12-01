@@ -229,6 +229,8 @@ export const buildBonusRecordDetailsSections = (details = {}) => {
  * Universal Details Page Configuration for Bonus Records
  */
 export const BONUS_RECORD_DETAIL_CONFIG = {
+  guideId: 'bonus-records/detail',
+  statsGuideAnchor: 'bonus-records/detail.stats',
   actions: BONUS_RECORD_DETAILS_ACTIONS,
 
   title: (record) => {

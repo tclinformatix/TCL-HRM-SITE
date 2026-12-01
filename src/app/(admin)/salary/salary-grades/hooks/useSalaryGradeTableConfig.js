@@ -21,7 +21,7 @@ export function useSalaryGradeTableConfig() {
         headerClassName: 'text-start',
         className: 'text-start',
         render: (val, row) => (
-          <span className="fw-semibold text-dark fs-13">
+          <span className="fw-semibold text-body-emphasis fs-13">
             {row?.grade_name}
           </span>
         ),
@@ -33,7 +33,7 @@ export function useSalaryGradeTableConfig() {
         headerClassName: 'text-end',
         className: 'text-end',
         render: (val, row) => (
-          <span className="text-dark fs-13 font-monospace fw-medium">
+          <span className="text-body-emphasis fs-13 font-monospace fw-medium">
             {row?.min_salary !== null && row?.min_salary !== undefined
               ? formatCurrency(row.min_salary)
               : null}
@@ -47,7 +47,7 @@ export function useSalaryGradeTableConfig() {
         headerClassName: 'text-end',
         className: 'text-end',
         render: (val, row) => (
-          <span className="text-dark fs-13 font-monospace fw-medium">
+          <span className="text-body-emphasis fs-13 font-monospace fw-medium">
             {row?.max_salary !== null && row?.max_salary !== undefined
               ? formatCurrency(row.max_salary)
               : null}

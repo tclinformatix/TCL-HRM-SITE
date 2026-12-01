@@ -1,14 +1,7 @@
 import { http } from '@/utils/httpClient';
-import BaseURL from '@/components/utils/BaseURL';
-import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 import { BONUS_RECORD_CONFIG } from '../config/module.config';
 
 const BASE = BONUS_RECORD_CONFIG.apiBasePath;
-
-export const bonusRecordsBulkApi = createBulkApi(
-  '/api/service_payroll/bonus-records/bulk',
-  BaseURL
-);
 
 export const bonusRecordsApi = {
   /**

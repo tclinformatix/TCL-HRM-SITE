@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Alert, Badge, Spinner, ListGroup } from 'react-bootstrap';
+import { Alert, Badge, Spinner } from 'react-bootstrap';
 import { AppModal, IconifyIcon, showToast } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
@@ -66,7 +66,6 @@ const ValidateSalaryStructureModal = ({
             show={show}
             onHide={onHide}
             title={title}
-            titleIcon="solar:shield-check-broken"
             size="lg"
             cancelLabel="Close"
             submitLabel="Re-validate"

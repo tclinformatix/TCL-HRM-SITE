@@ -22,7 +22,6 @@ export function useBonusRecordsTableConfig({ basePath = '/salary/bonus-records' 
             <TableLink
               basePath={basePath}
               id={row?.id}
-              variant="dark"
               className="fs-13"
               subText={
                 employeeId ? (
@@ -49,7 +48,7 @@ export function useBonusRecordsTableConfig({ basePath = '/salary/bonus-records' 
           const bonusCode = row?.bonus_type_code || bt?.bonus_code;
           return (
             <div className="d-flex flex-column">
-              <span className="fw-medium text-dark fs-13">{bonusName}</span>
+              <span className="fw-medium text-body-emphasis fs-13">{bonusName}</span>
               {bonusCode && (
                 <span className="text-muted fs-11 font-monospace">{bonusCode}</span>
               )}
@@ -65,7 +64,7 @@ export function useBonusRecordsTableConfig({ basePath = '/salary/bonus-records' 
         render: (_, row) => {
           const pp = row?.pay_period_details || {};
           const periodName = row?.pay_period_name || pp?.period_name;
-          return <span className="text-dark fs-13">{periodName}</span>;
+          return <span className="text-body-emphasis fs-13">{periodName}</span>;
         },
       },
       {
@@ -87,7 +86,7 @@ export function useBonusRecordsTableConfig({ basePath = '/salary/bonus-records' 
         headerClassName: 'text-end',
         className: 'text-end',
         render: (value, row) => (
-          <span className="fw-bold text-dark fs-13 font-monospace">
+          <span className="fw-bold text-body-emphasis fs-13 font-monospace">
             {formatCurrency(value ?? row?.calculated_amount)}
           </span>
         ),

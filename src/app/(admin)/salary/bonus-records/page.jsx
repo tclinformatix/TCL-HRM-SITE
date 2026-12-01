@@ -1,15 +1,19 @@
 'use client';
 
 import React, { useCallback, useMemo, useState } from 'react';
-import { useCrudList, CrudListPage, useModal, AppButton, showToast } from '@/core';
-import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
-import BulkUploadModal from '@/components/bulk/BulkUploadModal';
-import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
-import useRowSelection from '@/hooks/useRowSelection';
-import makeSelectionColumn from '@/components/table/SelectionColumn';
+import {
+  useCrudList,
+  CrudListPage,
+  useModal,
+  AppButton,
+  showToast,
+  useRowSelection,
+  makeSelectionColumn,
+  guideAnchor,
+} from '@/core';
 
 import { BONUS_RECORD_CONFIG } from './config/module.config';
-import { bonusRecordsApi, bonusRecordsBulkApi } from './utils/bonusRecordsApi';
+import { bonusRecordsApi } from './utils/bonusRecordsApi';
 import { useBonusRecordsTableConfig } from './hooks/useBonusRecordsTableConfig';
 import CreateBonusRecordModal from './modals/CreateBonusRecordModal';
 import BulkBonusActionModal from './modals/BulkBonusActionModal';
@@ -19,26 +23,16 @@ import BulkBonusActionModal from './modals/BulkBonusActionModal';
  *
  * Implemented with universal CrudListPage:
  * - Declarative RBAC permission guard & TanStack Query lifecycle
- * - Decoupled action toolbar with Create & Model History
+ * - Decoupled action toolbar with Create, Bulk Upload, and Model History
  * - Multi-select and bulk approval/rejection for pending records
  * - Dedicated collapsible CrudFilterPanel with employee, bonus_type, pay_period, status, and date range filters
- * - Integrated BulkUploadModal, BulkJobHistoryModal, and BulkBonusActionModal
  */
 export default function BonusRecordsPage() {
   const crud = useCrudList(BONUS_RECORD_CONFIG, bonusRecordsApi);
 
-  const {
-    company,
-    records,
-    refetch,
-    filterValues,
-    handleFilterChange,
-    can,
-  } = crud;
+  const { company, records, refetch, can } = crud;
 
-  // Modals
-  const bulkUploadModal = useModal();
-  const bulkHistoryModal = useModal();
+  // Bulk approve / reject modal
   const bulkActionModal = useModal();
   const [bulkActionType, setBulkActionType] = useState('approve'); // 'approve' | 'reject'
 
@@ -74,14 +68,10 @@ export default function BonusRecordsPage() {
     <CrudListPage
       crud={crud}
       columns={selectionColumns}
-      extraActions={
-        <BulkActionsDropdown
-          can={can}
-          onUpload={bulkUploadModal.show}
-          onHistory={bulkHistoryModal.show}
-          disabled={!company}
-        />
-      }
+      bulkUpload={{
+        title: 'Bulk Upload Bonus Records',
+        historyTitle: 'Bonus Records Bulk Upload History',
+      }}
       tableProps={{
         searchActions:
           company && canBulkDecide ? (
@@ -93,6 +83,7 @@ export default function BonusRecordsPage() {
                   : 'solar:checklist-minimalistic-broken'
               }
               onClick={selection.toggle}
+              {...guideAnchor('bonus-records.list.multi_select')}
             >
               {selection.active ? 'Cancel Selection' : 'Multi-Select'}
             </AppButton>
@@ -131,27 +122,6 @@ export default function BonusRecordsPage() {
       }}
       CreateModal={CreateBonusRecordModal}
     >
-      {/* Bulk Upload Modal */}
-      <BulkUploadModal
-        show={bulkUploadModal.open}
-        onHide={bulkUploadModal.hide}
-        api={bonusRecordsBulkApi}
-        company={company}
-        can={can}
-        title="Bulk Upload Bonus Records"
-        onCompleted={refetch}
-      />
-
-      {/* Bulk Job History Modal */}
-      <BulkJobHistoryModal
-        show={bulkHistoryModal.open}
-        onHide={bulkHistoryModal.hide}
-        api={bonusRecordsBulkApi}
-        company={company}
-        title="Bonus Records Bulk Upload History"
-        onCompleted={refetch}
-      />
-
       {/* Bulk Approve / Reject Modal */}
       <BulkBonusActionModal
         show={bulkActionModal.open}

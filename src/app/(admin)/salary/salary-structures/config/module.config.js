@@ -80,6 +80,7 @@ export const SALARY_STRUCTURE_CONFIG = defineModuleConfig(FEATURE_KEYS.SALARY_ST
   emptyText: 'No salary structures found.',
   defaultCollapsedFilters: true,
   search: null,
+  guideId: 'salary-structures',
 });
 
 export default SALARY_STRUCTURE_CONFIG;

@@ -33,8 +33,9 @@ describe('Bonus Records Module (Refactored Core Architecture)', () => {
       expect(BONUS_RECORD_CONFIG.hasDetailsPage).toBe(true);
     });
 
-    it('declares filters, defaultCollapsedFilters, and search config', () => {
+    it('declares filters, guideId, defaultCollapsedFilters, and search config', () => {
       expect(BONUS_RECORD_CONFIG.defaultCollapsedFilters).toBe(true);
+      expect(BONUS_RECORD_CONFIG.guideId).toBe('bonus-records');
       expect(BONUS_RECORD_CONFIG.filterKeys).toEqual([
         'employee',
         'bonus_type',
@@ -154,6 +155,32 @@ describe('Bonus Records Module (Refactored Core Architecture)', () => {
         },
         expectedPath: 'bonus_date',
         expectedError: 'Bonus date is required',
+      },
+      {
+        description: 'blank bonus amount is rejected with custom error message',
+        payload: {
+          company: '1',
+          employee: 'TCL10105',
+          bonus_type: 2,
+          pay_period: 23,
+          bonus_amount: '',
+          bonus_date: '2026-10-07',
+        },
+        expectedPath: 'bonus_amount',
+        expectedError: 'valid number',
+      },
+      {
+        description: 'non-numeric bonus amount emits custom error message',
+        payload: {
+          company: '1',
+          employee: 'TCL10105',
+          bonus_type: 2,
+          pay_period: 23,
+          bonus_amount: 'not-a-number',
+          bonus_date: '2026-10-07',
+        },
+        expectedPath: 'bonus_amount',
+        expectedError: 'valid number',
       },
     ],
   });
@@ -340,7 +367,9 @@ describe('Bonus Records Module (Refactored Core Architecture)', () => {
       expect(BONUS_RECORD_DETAIL_CONFIG.stats).toHaveLength(4);
     });
 
-    it('resolves sections schema via details config', () => {
+    it('resolves sections schema and guideId via details config', () => {
+      expect(BONUS_RECORD_DETAIL_CONFIG.guideId).toBe('bonus-records/detail');
+      expect(BONUS_RECORD_DETAIL_CONFIG.statsGuideAnchor).toBe('bonus-records/detail.stats');
       const sections = BONUS_RECORD_DETAIL_CONFIG.sections(mockRecord);
       expect(sections).toHaveLength(4);
       expect(sections[0].title).toBe('Employee Profile');

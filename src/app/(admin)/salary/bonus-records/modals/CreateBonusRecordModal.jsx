@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 
@@ -11,17 +11,29 @@ import {
   RHFCurrencyInput,
   RHFDatePicker,
   RHFTextarea,
+  todayDhaka,
   zodResolver,
 } from '@/core';
 import { bonusRecordSchema } from '../config/form.config';
 import { bonusRecordsApi } from '../utils/bonusRecordsApi';
 import BonusBreakdownCard from '../components/BonusBreakdownCard';
 
+const buildInitialValues = () => ({
+  company: '',
+  employee: '',
+  bonus_type: '',
+  pay_period: '',
+  bonus_amount: '',
+  bonus_date: todayDhaka(),
+  remarks: '',
+});
+
 export default function CreateBonusRecordModal({
   show,
   onHide,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const [breakdown, setBreakdown] = useState(null);
   const [calculatingAmount, setCalculatingAmount] = useState(false);
@@ -30,22 +42,9 @@ export default function CreateBonusRecordModal({
   const isProgrammaticAmountRef = useRef(false);
   const prevSelectionKeyRef = useRef('');
 
-  const defaultValues = useMemo(
-    () => ({
-      company: '',
-      employee: '',
-      bonus_type: '',
-      pay_period: '',
-      bonus_amount: '',
-      bonus_date: new Date().toISOString().split('T')[0],
-      remarks: '',
-    }),
-    []
-  );
-
   const form = useForm({
     resolver: zodResolver(bonusRecordSchema),
-    defaultValues,
+    defaultValues: buildInitialValues(),
   });
 
   const { reset, setValue, watch } = form;
@@ -84,14 +83,14 @@ export default function CreateBonusRecordModal({
       prevSelectionKeyRef.current = '';
       isProgrammaticAmountRef.current = true;
       try {
-        reset(defaultValues);
+        reset(buildInitialValues());
       } finally {
         isProgrammaticAmountRef.current = false;
       }
       setBreakdown(null);
       setCalculatingAmount(false);
     }
-  }, [show, reset, defaultValues]);
+  }, [show, reset]);
 
   // Auto-calculate bonus amount when employee and bonus_type are selected
   useEffect(() => {
@@ -140,10 +139,9 @@ export default function CreateBonusRecordModal({
             shouldValidate: true,
           });
         }
-      } catch (err) {
+      } catch {
         if (calcRequestIdRef.current !== requestId) return;
         setBreakdown(null);
-        console.warn('Failed to calculate bonus amount:', err);
       } finally {
         if (calcRequestIdRef.current === requestId) {
           setCalculatingAmount(false);
@@ -167,7 +165,7 @@ export default function CreateBonusRecordModal({
       bonus_date: values.bonus_date,
       remarks: values.remarks ? String(values.remarks).trim() : '',
     };
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -175,12 +173,12 @@ export default function CreateBonusRecordModal({
       show={show}
       onHide={onHide}
       title="Create Bonus Record"
-      titleIcon="solar:gift-broken"
       size="lg"
       form={form}
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Create Record"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* 1. Company Selection (autonomously loaded via RHFCompanyField) */}

@@ -1006,12 +1006,12 @@ const TableView = ({
   const normalizedActions = useMemo(() => {
     if (!Array.isArray(actions)) return []
     const handlers = {
+      ...(actionHandlers || {}),
       view: onView || actionHandlers?.view || actionHandlers?.onView || (resolvedGetRowUrl ? (r) => router.push(resolvedGetRowUrl(r)) : onRowClick),
       edit: onEdit || actionHandlers?.edit || actionHandlers?.onEdit,
       history: onHistory || actionHandlers?.history || actionHandlers?.onHistory,
       delete: onDelete || actionHandlers?.delete || actionHandlers?.onDelete,
       clone: onClone || actionHandlers?.clone || actionHandlers?.onClone,
-      ...actionHandlers,
     }
 
     return actions.map((act) => {

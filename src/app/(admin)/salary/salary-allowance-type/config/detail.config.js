@@ -28,7 +28,7 @@ export function buildSalaryAllowanceDetailsSections(details) {
         {
           label: 'Allowance Name',
           value: details.allowance_name,
-          className: 'fw-semibold text-dark',
+          className: 'fw-semibold text-body-emphasis',
         },
         {
           label: 'Allowance Code',
@@ -60,7 +60,7 @@ export function buildSalaryAllowanceDetailsSections(details) {
         {
           label: 'Mandatory Status',
           value: details.is_mandatory ? 'Mandatory for All' : 'Optional / Discretionary',
-          badge: details.is_mandatory ? 'danger' : 'light',
+          badge: details.is_mandatory ? 'danger' : 'secondary',
         },
         {
           label: 'Status',

@@ -25,30 +25,65 @@ export const CALCULATION_TYPES = [
   { value: 'PERCENTAGE', label: 'Percentage of Gross Salary' },
 ];
 
+const toRequiredId = (val) => {
+  if (val === '' || val === null || val === undefined) return '';
+  return String(val).trim();
+};
+
+const toRequiredNumber = (val) => {
+  if (val === '' || val === null || val === undefined) return undefined;
+  if (typeof val === 'number') return val;
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (trimmed === '') return undefined;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : trimmed;
+  }
+  return val;
+};
+
+const toOptionalNullableNumber = (val) => {
+  if (val === undefined) return undefined;
+  if (val === null) return null;
+  if (typeof val === 'number') return val;
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (trimmed === '') return null;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : trimmed;
+  }
+  return val;
+};
+
+const defaultAmountField = z.preprocess(
+  toRequiredNumber,
+  z
+    .number({ error: 'Default amount must be a valid number.' })
+    .min(0, 'Default amount cannot be negative.')
+);
+
 const optionalMaxDeductionAmount = z.preprocess(
-  (val) => {
-    if (val === undefined) return undefined;
-    if (val === null) return null;
-    if (typeof val === 'string' && val.trim() === '') return null;
-    return val;
-  },
-  z.coerce
-    .number({ invalid_type_error: 'Maximum deduction amount must be a valid number.' })
-    .refine((val) => Number.isFinite(val), {
-      message: 'Maximum deduction amount must be a valid number.',
-    })
+  toOptionalNullableNumber,
+  z
+    .number({ error: 'Maximum deduction amount must be a valid number.' })
     .min(0, 'Maximum deduction amount cannot be negative.')
     .nullable()
     .optional()
 );
 
+const percentageRefinement = (data, ctx) => {
+  if (data.calculation_type === 'PERCENTAGE' && Number(data.default_amount) > 100) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['default_amount'],
+      message: 'Percentage cannot exceed 100%.',
+    });
+  }
+};
+
 export const salaryDeductionSchema = z
   .object({
-    company: z
-      .union([z.number(), z.string()])
-      .refine((val) => val !== '' && val !== null && val !== undefined, {
-        message: 'Company selection is required.',
-      }),
+    company: z.preprocess(toRequiredId, z.string().min(1, 'Company selection is required.')),
     deduction_name: z
       .string()
       .trim()
@@ -58,23 +93,13 @@ export const salaryDeductionSchema = z
       message: 'Please select a valid deduction category.',
     }),
     calculation_type: z.enum(['FIXED', 'PERCENTAGE']).default('FIXED'),
-    default_amount: z.coerce
-      .number({ invalid_type_error: 'Default amount must be a valid number.' })
-      .min(0, 'Default amount cannot be negative.'),
+    default_amount: defaultAmountField,
     max_deduction_amount: optionalMaxDeductionAmount,
     is_mandatory: z.boolean().default(false),
     is_active: z.boolean().default(true),
     description: z.string().optional().or(z.literal('')),
   })
-  .superRefine((data, ctx) => {
-    if (data.calculation_type === 'PERCENTAGE' && Number(data.default_amount) > 100) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['default_amount'],
-        message: 'Percentage cannot exceed 100%.',
-      });
-    }
-  });
+  .superRefine(percentageRefinement);
 
 export const editSalaryDeductionSchema = z
   .object({
@@ -88,22 +113,12 @@ export const editSalaryDeductionSchema = z
       message: 'Please select a valid deduction category.',
     }),
     calculation_type: z.enum(['FIXED', 'PERCENTAGE']).default('FIXED'),
-    default_amount: z.coerce
-      .number({ invalid_type_error: 'Default amount must be a valid number.' })
-      .min(0, 'Default amount cannot be negative.'),
+    default_amount: defaultAmountField,
     max_deduction_amount: optionalMaxDeductionAmount,
     is_mandatory: z.boolean().default(false),
     is_active: z.boolean().default(true),
     description: z.string().optional().or(z.literal('')),
   })
-  .superRefine((data, ctx) => {
-    if (data.calculation_type === 'PERCENTAGE' && Number(data.default_amount) > 100) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['default_amount'],
-        message: 'Percentage cannot exceed 100%.',
-      });
-    }
-  });
+  .superRefine(percentageRefinement);
 
 export default salaryDeductionSchema;

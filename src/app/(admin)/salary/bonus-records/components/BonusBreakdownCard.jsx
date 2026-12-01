@@ -10,7 +10,7 @@ const formatNumber = (value) =>
 const Row = ({ label, children, strong = false }) => (
     <div className="d-flex justify-content-between align-items-center py-1 fs-12">
         <span className="text-muted">{label}</span>
-        <span className={`font-monospace ${strong ? 'fw-bold text-dark' : 'text-dark'}`}>{children}</span>
+        <span className={`font-monospace ${strong ? 'fw-bold text-body-emphasis' : 'text-body-emphasis'}`}>{children}</span>
     </div>
 );
 
@@ -21,7 +21,7 @@ const Row = ({ label, children, strong = false }) => (
 export default function BonusBreakdownCard({ data, loading = false, enteredAmount, onUseAmount }) {
     if (loading) {
         return (
-            <Card className="border bg-light shadow-none mb-0">
+            <Card className="border bg-body-tertiary shadow-none mb-0">
                 <CardBody className="p-3 text-muted fs-12 d-flex align-items-center gap-2">
                     <Spinner animation="border" size="sm" style={{ width: 12, height: 12 }} />
                     Calculating bonus breakdown...
@@ -48,10 +48,10 @@ export default function BonusBreakdownCard({ data, loading = false, enteredAmoun
     }
 
     return (
-        <Card className="border bg-light shadow-none mb-0">
+        <Card className="border bg-body-tertiary shadow-none mb-0">
             <CardBody className="p-3">
                 <div className="d-flex align-items-center justify-content-between mb-2">
-                    <h6 className="mb-0 fs-13 fw-bold text-dark d-flex align-items-center gap-1">
+                    <h6 className="mb-0 fs-13 fw-bold text-body-emphasis d-flex align-items-center gap-1">
                         <IconifyIcon icon="solar:calculator-minimalistic-bold-duotone" className="fs-16 text-primary" />
                         Bonus Breakdown
                     </h6>

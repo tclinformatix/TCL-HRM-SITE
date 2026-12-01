@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import { Badge, Card, CardBody, Col, Collapse, Row } from 'react-bootstrap';
-import { IconifyIcon, AppButton } from '@/core';
+import { IconifyIcon, AppButton, guideAnchor } from '@/core';
 
 /**
  * SalaryStructureComponentsCard
@@ -24,6 +24,7 @@ const SalaryStructureComponentsCard = ({
   isOpen: controlledIsOpen,
   onToggle: controlledOnToggle,
   colProps = { xl: 12 },
+  guideId,
 }) => {
   const [internalIsOpen, setInternalIsOpen] = useState(defaultOpen);
   const isControlled = controlledIsOpen !== undefined;
@@ -39,7 +40,7 @@ const SalaryStructureComponentsCard = ({
   };
 
   const cardElement = (
-    <Card className="border shadow-none mb-3">
+    <Card className="border shadow-none mb-3" {...guideAnchor(guideId)}>
       <div
         className={`card-header bg-transparent py-2 d-flex align-items-center justify-content-between flex-wrap gap-2 ${
           isOpen ? 'border-bottom' : ''
@@ -57,7 +58,7 @@ const SalaryStructureComponentsCard = ({
       >
         <div className="d-flex align-items-center gap-2">
           <IconifyIcon icon="solar:wallet-money-broken" className="fs-18 text-primary" />
-          <h5 className="fs-14 fw-semibold mb-0 text-dark">
+          <h5 className="fs-14 fw-semibold mb-0 text-body-emphasis">
             Components & Structure Adjustments
           </h5>
           <div className="d-flex align-items-center gap-1 ms-1">
@@ -96,14 +97,14 @@ const SalaryStructureComponentsCard = ({
             <Row className="g-3">
               {/* Allowances Column */}
               <Col md={6}>
-                <div className="p-3 border rounded bg-light-subtle h-100 d-flex flex-column">
+                <div className="p-3 border rounded bg-body-tertiary h-100 d-flex flex-column">
                   <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2 flex-wrap gap-2">
                     <div className="d-flex align-items-center gap-2">
                       <IconifyIcon
                         icon="solar:add-circle-broken"
                         className="text-success fs-16"
                       />
-                      <span className="fw-semibold text-dark fs-13">
+                      <span className="fw-semibold text-body-emphasis fs-13">
                         Configured Allowances
                       </span>
                       <Badge
@@ -138,16 +139,16 @@ const SalaryStructureComponentsCard = ({
                         return (
                           <div
                             key={allowanceId}
-                            className="d-flex align-items-center justify-content-between p-2 bg-white rounded border"
+                            className="d-flex align-items-center justify-content-between p-2 bg-body rounded border"
                           >
                             <div className="d-flex align-items-center gap-2">
-                              <span className="fw-medium text-dark fs-13">
+                              <span className="fw-medium text-body-emphasis fs-13">
                                 {item.allowance_name ||
                                   item.name ||
                                   `Allowance #${item.id}`}
                               </span>
                               {item.allowance_code && (
-                                <span className="badge bg-light text-dark border font-monospace fs-11 px-2 py-1">
+                                <span className="badge bg-body-tertiary text-body-emphasis border font-monospace fs-11 px-2 py-1">
                                   {item.allowance_code}
                                 </span>
                               )}
@@ -201,14 +202,14 @@ const SalaryStructureComponentsCard = ({
 
               {/* Deductions Column */}
               <Col md={6}>
-                <div className="p-3 border rounded bg-light-subtle h-100 d-flex flex-column">
+                <div className="p-3 border rounded bg-body-tertiary h-100 d-flex flex-column">
                   <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2 flex-wrap gap-2">
                     <div className="d-flex align-items-center gap-2">
                       <IconifyIcon
                         icon="solar:minus-circle-broken"
                         className="text-warning fs-16"
                       />
-                      <span className="fw-semibold text-dark fs-13">
+                      <span className="fw-semibold text-body-emphasis fs-13">
                         Configured Deductions
                       </span>
                       <Badge
@@ -243,17 +244,17 @@ const SalaryStructureComponentsCard = ({
                         return (
                           <div
                             key={deductionId}
-                            className="d-flex align-items-center justify-content-between p-2 bg-white rounded border"
+                            className="d-flex align-items-center justify-content-between p-2 bg-body rounded border"
                           >
                             <div className="d-flex align-items-center gap-2">
-                              <span className="fw-medium text-dark fs-13">
+                              <span className="fw-medium text-body-emphasis fs-13">
                                 {item.deduction_name ||
                                   item.allowance_name ||
                                   item.name ||
                                   `Deduction #${item.id}`}
                               </span>
                               {(item.deduction_code || item.allowance_code) && (
-                                <span className="badge bg-light text-dark border font-monospace fs-11 px-2 py-1">
+                                <span className="badge bg-body-tertiary text-body-emphasis border font-monospace fs-11 px-2 py-1">
                                   {item.deduction_code || item.allowance_code}
                                 </span>
                               )}
@@ -331,6 +332,7 @@ SalaryStructureComponentsCard.propTypes = {
   isOpen: PropTypes.bool,
   onToggle: PropTypes.func,
   colProps: PropTypes.oneOfType([PropTypes.object, PropTypes.bool]),
+  guideId: PropTypes.string,
 };
 
 export default SalaryStructureComponentsCard;

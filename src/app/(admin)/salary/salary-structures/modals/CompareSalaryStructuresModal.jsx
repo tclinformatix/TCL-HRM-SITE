@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Row, Col, Table, Badge, Form, InputGroup, Spinner, Alert, Card } from 'react-bootstrap';
+import { Row, Col, Table, Form, InputGroup, Spinner, Alert } from 'react-bootstrap';
 import { AppModal, UniversalMultiSelectDropdown, formatCurrency, showToast, IconifyIcon } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
@@ -87,9 +87,9 @@ const CompareSalaryStructuresModal = ({
             id: String(s.id),
             name: s.structure_name,
             subtitle: s.salary_grade_details?.grade_name || (s.salary_type === 'HOURLY' ? 'Hourly' : 'Monthly Base'),
-            pills: s.salary_type ? [{ text: s.salary_type, variant: 'light' }] : undefined,
+            pills: s.salary_type ? [{ text: s.salary_type, variant: 'secondary' }] : undefined,
             badgeText: s.salary_type || undefined,
-            badgeVariant: 'light',
+            badgeVariant: 'secondary',
         }));
     }, [availableStructures]);
 
@@ -151,7 +151,6 @@ const CompareSalaryStructuresModal = ({
             show={show}
             onHide={onHide}
             title="Compare Salary Structures"
-            titleIcon="solar:scale-broken"
             size="xl"
             cancelLabel="Close"
             submitLabel="Re-compare"
@@ -161,7 +160,7 @@ const CompareSalaryStructuresModal = ({
             submitting={loading}
         >
             {/* Top Interactive Configuration Strip */}
-            <div className="bg-light p-3 rounded border mb-3">
+            <div className="bg-body-tertiary p-3 rounded border mb-3">
                 <Row className="g-2 align-items-end">
                     {/* Structure Selector via UniversalMultiSelectDropdown */}
                     <Col xs={12} md={7}>
@@ -233,9 +232,9 @@ const CompareSalaryStructuresModal = ({
                     {/* Summary Strip */}
                     <Row className="g-2 mb-3">
                         <Col xs={6} md={3}>
-                            <div className="py-2 px-2 rounded border bg-light-subtle text-center">
+                            <div className="py-2 px-2 rounded border bg-body-tertiary text-center">
                                 <div className="text-muted fs-11 text-uppercase fw-semibold mb-0.5">Base Salary Used</div>
-                                <div className="fs-15 fw-bold text-dark font-monospace">
+                                <div className="fs-15 fw-bold text-body-emphasis font-monospace">
                                     {compareResult.base_salary_used === 'structure'
                                         ? 'Structure Base'
                                         : !isNaN(Number(compareResult.base_salary_used)) && compareResult.base_salary_used !== null && compareResult.base_salary_used !== ''
@@ -273,7 +272,7 @@ const CompareSalaryStructuresModal = ({
                     {/* Symmetrical Side-by-Side Comparison Matrix */}
                     <div className="table-responsive border rounded overflow-hidden">
                         <Table hover className="table-sm fs-12 mb-0 align-middle">
-                            <thead className="bg-light-subtle">
+                            <thead className="bg-body-tertiary">
                                 <tr>
                                     <th style={{ width: '28%' }} className="ps-3 py-2 text-muted fw-semibold">
                                         Component / Metric
@@ -314,7 +313,7 @@ const CompareSalaryStructuresModal = ({
                                 </tr>
 
                                 {/* Allowance Header Category */}
-                                <tr className="bg-light-subtle border-top border-bottom">
+                                <tr className="bg-body-tertiary border-top border-bottom">
                                     <td colSpan={comparisonList.length + 1} className="ps-3 py-1.5 fw-bold fs-11 text-uppercase text-success">
                                         <IconifyIcon icon="solar:wallet-money-broken" className="me-1 fs-14" />
                                         Earnings & Allowances
@@ -369,7 +368,7 @@ const CompareSalaryStructuresModal = ({
                                 </tr>
 
                                 {/* Deductions Header Category */}
-                                <tr className="bg-light-subtle border-top border-bottom">
+                                <tr className="bg-body-tertiary border-top border-bottom">
                                     <td colSpan={comparisonList.length + 1} className="ps-3 py-1.5 fw-bold fs-11 text-uppercase text-danger">
                                         <IconifyIcon icon="solar:hand-money-broken" className="me-1 fs-14" />
                                         Configured Deductions
@@ -450,7 +449,7 @@ const CompareSalaryStructuresModal = ({
                                             <td
                                                 key={struct.structure_id}
                                                 className={`text-end pe-3 font-monospace fw-bolder fs-14 py-2.5 ${
-                                                    isHighest ? 'text-primary' : 'text-light-emphasis'
+                                                    isHighest ? 'text-primary' : 'text-body-emphasis'
                                                 }`}
                                             >
                                                 {formatCurrency(struct.breakdown?.totals?.net_salary)}

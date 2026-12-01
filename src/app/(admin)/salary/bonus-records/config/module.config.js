@@ -28,6 +28,7 @@ export const BONUS_RECORD_CONFIG = defineModuleConfig(FEATURE_KEYS.BONUS_RECORD,
     param: 'search',
     placeholder: 'Search by employee name or ID...',
   },
+  guideId: 'bonus-records',
 });
 
 export default BONUS_RECORD_CONFIG;

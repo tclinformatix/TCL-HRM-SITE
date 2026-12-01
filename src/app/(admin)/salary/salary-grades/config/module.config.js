@@ -24,6 +24,7 @@ export const SALARY_GRADE_CONFIG = defineModuleConfig(
       placeholder: 'Search by grade name or grade code...',
     },
     emptyText: 'No salary grades found.',
+    guideId: 'salary-grade',
   }
 );
 

@@ -12,7 +12,7 @@ export function useBonusTypesTableConfig() {
         className: 'text-center',
         render: (value) =>
           value ? (
-            <span className="badge bg-light text-dark border font-monospace fs-12 px-2 py-1">
+            <span className="badge bg-body-tertiary text-body-emphasis border font-monospace fs-12 px-2 py-1">
               {value}
             </span>
           ) : (
@@ -25,7 +25,7 @@ export function useBonusTypesTableConfig() {
         headerClassName: 'text-start',
         className: 'text-start',
         render: (value) => (
-          <span className="fw-semibold text-dark fs-13">
+          <span className="fw-semibold text-body-emphasis fs-13">
             {value}
           </span>
         ),
@@ -83,7 +83,7 @@ export function useBonusTypesTableConfig() {
             if (amt === undefined || amt === null || amt === '') return null;
             const num = Number(amt);
             return (
-              <span className="fw-semibold text-dark font-monospace fs-13">
+              <span className="fw-semibold text-body-emphasis font-monospace fs-13">
                 {row?.amount_display ? `৳${row.amount_display}` : !isNaN(num) ? formatCurrency(num) : amt}
               </span>
             );
@@ -105,7 +105,7 @@ export function useBonusTypesTableConfig() {
             if (row?.default_amount) {
               const num = Number(row.default_amount);
               return (
-                <span className="fw-semibold text-dark font-monospace fs-13">
+                <span className="fw-semibold text-body-emphasis font-monospace fs-13">
                   {row?.amount_display ? `৳${row.amount_display}` : !isNaN(num) ? formatCurrency(num) : row.default_amount}
                 </span>
               );
@@ -129,7 +129,7 @@ export function useBonusTypesTableConfig() {
               className={`badge ${
                 isTaxable
                   ? 'bg-warning-subtle text-warning border border-warning-subtle'
-                  : 'bg-light text-secondary border'
+                  : 'bg-body-tertiary text-body-secondary border'
               } px-2 py-1 fs-12 fw-medium`}
             >
               {isTaxable ? 'Taxable' : 'Non-Taxable'}
@@ -150,7 +150,7 @@ export function useBonusTypesTableConfig() {
               className={`badge ${
                 isRecurring
                   ? 'bg-success-subtle text-success border border-success-subtle'
-                  : 'bg-light text-muted border'
+                  : 'bg-body-tertiary text-muted border'
               } px-2 py-1 fs-12 fw-medium`}
             >
               {isRecurring ? 'Recurring' : 'One-Time'}

@@ -91,6 +91,14 @@ export const GUIDE_LOADERS = {
   'loan-management/detail': () => import('./content/loan/loan-management.detail.guide.js'),
   'loan-repayments': () => import('./content/loan/loan-repayments.guide.js'),
   'loan-reports': () => import('./content/loan/loan-reports.guide.js'),
+  'salary-grade': () => import('./content/salary/salary-grade.guide.js'),
+  'salary-allowance-type': () => import('./content/salary/salary-allowance-type.guide.js'),
+  'salary-deduction-type': () => import('./content/salary/salary-deduction-type.guide.js'),
+  'salary-structures': () => import('./content/salary/salary-structures.guide.js'),
+  'salary-structures/detail': () => import('./content/salary/salary-structures.detail.guide.js'),
+  'bonus-types': () => import('./content/salary/bonus-types.guide.js'),
+  'bonus-records': () => import('./content/salary/bonus-records.guide.js'),
+  'bonus-records/detail': () => import('./content/salary/bonus-records.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

@@ -31,8 +31,9 @@ describe('Bonus Types Module (Refactored Core Architecture)', () => {
       expect(BONUS_TYPES_CONFIG.hasDetailsPage).toBe(false);
     });
 
-    it('declares filters, defaultCollapsedFilters, and search config', () => {
+    it('declares filters, guideId, defaultCollapsedFilters, and search config', () => {
       expect(BONUS_TYPES_CONFIG.defaultCollapsedFilters).toBe(true);
+      expect(BONUS_TYPES_CONFIG.guideId).toBe('bonus-types');
       expect(BONUS_TYPES_CONFIG.filterKeys).toEqual([
         'calculation_type',
         'is_taxable',
@@ -140,6 +141,28 @@ describe('Bonus Types Module (Refactored Core Architecture)', () => {
         },
         expectedPath: 'percentage',
         expectedError: 'cannot exceed 100%',
+      },
+      {
+        description: 'non-numeric default amount emits custom error message',
+        payload: {
+          company: 1,
+          bonus_name: 'Festival Bonus',
+          calculation_type: 'FIXED',
+          default_amount: 'invalid',
+        },
+        expectedPath: 'default_amount',
+        expectedError: 'valid number',
+      },
+      {
+        description: 'non-numeric percentage emits custom error message',
+        payload: {
+          company: 1,
+          bonus_name: 'Performance Bonus',
+          calculation_type: 'PERCENTAGE',
+          percentage: 'invalid',
+        },
+        expectedPath: 'percentage',
+        expectedError: 'valid number',
       },
     ],
   });

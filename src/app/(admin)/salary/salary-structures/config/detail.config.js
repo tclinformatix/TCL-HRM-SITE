@@ -107,6 +107,7 @@ export const SALARY_STRUCTURE_DETAILS_ACTIONS = SALARY_STRUCTURE_CONFIG.detailsA
  * Universal Details Page Configuration for Salary Structures
  */
 export const SALARY_STRUCTURE_DETAILS_CONFIG = {
+  guideId: 'salary-structures/detail',
   title: (record) => record?.structure_name,
   subtitle: (record) => {
     const grade = record?.salary_grade_details?.grade_name;

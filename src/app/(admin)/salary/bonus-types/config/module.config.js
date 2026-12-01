@@ -24,6 +24,7 @@ export const BONUS_TYPES_CONFIG = defineModuleConfig(
       placeholder: 'Search by bonus name or code...',
     },
     emptyText: 'No bonus types found.',
+    guideId: 'bonus-types',
   }
 );
 

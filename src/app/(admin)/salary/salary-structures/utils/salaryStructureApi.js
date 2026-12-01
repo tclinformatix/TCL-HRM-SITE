@@ -86,26 +86,11 @@ export const salaryStructureApi = {
    * Fetch single salary structure details by PK.
    * GET /api/service_payroll/salary-structures/{pk}/details/
    */
-  getById: async (id, params = {}) => {
+  getById: (id, params = {}) => {
     const resolvedParams = { ...params };
     if (params.companyId) resolvedParams.company_id = params.companyId;
     if (params.company) resolvedParams.company_id = params.company;
-
-    try {
-      return await http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
-    } catch (err) {
-      // Graceful fallback endpoints if details endpoint responds 404
-      try {
-        return await http.get(`${BASE}/${id}/`, { params: resolvedParams });
-      } catch {
-        const queryWithId = { ...resolvedParams, id };
-        const listRes = await http.get(`${BASE}/fetch-all/`, { params: queryWithId });
-        const item =
-          listRes?.results?.find((r) => String(r.id) === String(id)) || listRes?.results?.[0];
-        if (item) return item;
-        throw err;
-      }
-    }
+    return http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
   },
 
   /**
@@ -118,13 +103,7 @@ export const salaryStructureApi = {
    * Update an existing salary structure.
    * PATCH /api/service_payroll/salary-structures/{pk}/update/
    */
-  update: async (pk, payload) => {
-    try {
-      return await http.patch(`${BASE}/${pk}/update/`, payload);
-    } catch (err) {
-      return await http.put(`${BASE}/${pk}/update/`, payload);
-    }
-  },
+  update: (pk, payload) => http.patch(`${BASE}/${pk}/update/`, payload),
 
   /**
    * Clone an existing salary structure.

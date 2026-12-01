@@ -376,6 +376,7 @@ export default function CrudListPage({
 
   const tableProps = {
     ...crud.tableProps,
+    ...(!hasDetailsPage ? { getRowUrl: undefined, getRowHref: undefined } : {}),
     ...(hasDetailsPage || propOnView ? { onView: handleViewAction } : {}),
     ...(propOnClone ? { onClone: propOnClone } : {}),
     ...(propOnDelete ? { onDelete: propOnDelete } : {}),

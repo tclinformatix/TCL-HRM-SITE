@@ -57,9 +57,9 @@ const AppModal = ({
       }
       if (isSubmittingRef.current) return
       isSubmittingRef.current = true
-      setTimeout(() => {
+      queueMicrotask(() => {
         isSubmittingRef.current = false
-      }, 400)
+      })
 
       if (typeof onSubmit === 'function') {
         onSubmit(e)
@@ -125,7 +125,7 @@ const AppModal = ({
   const modalFooter = showFooter && (
     <ModalFooter
       onCancel={onHide}
-      onSubmit={handleFormSubmit}
+      onSubmit={onSubmit ? undefined : handleFormSubmit}
       submitLabel={submitLabel}
       cancelLabel={cancelLabel}
       submitting={submitting}

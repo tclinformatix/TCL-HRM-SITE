@@ -34,7 +34,7 @@ export function buildSalaryDeductionDetailsSections(details) {
         {
           label: 'Deduction Name',
           value: details.deduction_name,
-          className: 'fw-semibold text-dark',
+          className: 'fw-semibold text-body-emphasis',
         },
         {
           label: 'Deduction Code',
@@ -71,7 +71,7 @@ export function buildSalaryDeductionDetailsSections(details) {
         {
           label: 'Mandatory Status',
           value: details.is_mandatory ? 'Mandatory for All' : 'Optional / Discretionary',
-          badge: details.is_mandatory ? 'danger' : 'light',
+          badge: details.is_mandatory ? 'danger' : 'secondary',
         },
         {
           label: 'Status',

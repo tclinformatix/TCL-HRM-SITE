@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Row, Col, Spinner, Badge } from 'react-bootstrap';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Row, Col } from 'react-bootstrap';
 import { AppModal, UniversalMultiSelectDropdown, showToast, IconifyIcon } from '@/core';
 import { salaryStructureApi } from '../utils/salaryStructureApi';
 
@@ -111,7 +111,6 @@ const ManageStructureComponentsModal = ({
             onHide();
             if (onSuccess) await onSuccess();
         } catch (err) {
-            console.error(`Failed to add ${type}:`, err);
             showToast(err.message || `Failed to add ${type}.`, 'danger');
         } finally {
             setSubmitting(false);
@@ -127,10 +126,8 @@ const ManageStructureComponentsModal = ({
             submitLabel={`Add Selected (${selectedIds.length})`}
             onSubmit={handleSave}
             submitting={submitting}
-            submitButtonProps={{
-                variant: isAllowance ? 'success' : 'warning',
-                disabled: selectedIds.length === 0,
-            }}
+            submitVariant={isAllowance ? 'success' : 'warning'}
+            submitDisabled={selectedIds.length === 0}
         >
             <div className="mb-3 text-center">
                 <div
@@ -143,7 +140,7 @@ const ManageStructureComponentsModal = ({
                 <h5 className="fs-15 mb-1">{title}</h5>
                 <p className="text-muted fs-12 mb-0">
                     Structure: <strong>{structure?.structure_name || '—'}</strong>
-                    <span className="ms-2 badge bg-light text-dark border font-monospace">
+                    <span className="ms-2 badge bg-body-tertiary text-body-emphasis border font-monospace">
                         Selected: {selectedIds.length} of {checkboxItems.length} available
                     </span>
                 </p>
