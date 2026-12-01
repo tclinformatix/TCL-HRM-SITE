@@ -20,6 +20,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import { myEarlyPayoutApi } from '../utils/myEarlyPayoutApi';
 import EditMyEarlyPayoutModal from '../modals/EditMyEarlyPayoutModal';
 import PayrollBreakdownView from '@/components/payroll/PayrollBreakdownView';
+import EarlyPayoutAutoClosedNotice, { EarlyPayoutStatusBadge } from '@/components/payroll/EarlyPayoutAutoClosedNotice';
 
 const FEATURE_NAME = 'my-payroll-payment-collection';
 
@@ -176,6 +177,8 @@ const MyEarlyPayoutDetailsPage = () => {
                             extraActions={customExtraActions}
                         />
 
+                        <EarlyPayoutAutoClosedNotice record={details} />
+
                         <Row className="g-3">
                             {/* 1. Overview Card */}
                             <Col xl={12}>
@@ -235,7 +238,7 @@ const MyEarlyPayoutDetailsPage = () => {
                                             label="Status"
                                             value={details?.status}
                                         >
-                                            <StatusBadge value={details?.status} />
+                                            <EarlyPayoutStatusBadge record={details} />
                                         </DetailsField>
                                         <DetailsField
                                             label="Requested At"

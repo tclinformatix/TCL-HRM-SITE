@@ -35,6 +35,11 @@ import PayPeriodStatistics from './components/PayPeriodStatistics';
 import CreateSalaryAdvanceModal from './modals/CreateSalaryAdvanceModal';
 import BulkDisburseModal from '@/components/accounting/BulkDisburseModal';
 
+// The list filter shows every pay period; the create/edit forms keep the
+// recovery-eligible subset (the backend's default).
+const fetchFilterUtils = (params = {}) =>
+  salaryAdvanceApi.getUtils(params.pay_period === 'true' ? { ...params, all_pay_periods: 'true' } : params);
+
 export default function SalaryAdvanceManagementPage() {
   const router = useRouter();
 
@@ -220,7 +225,7 @@ export default function SalaryAdvanceManagementPage() {
           {/* Universal Declarative CRUD Filter Bar */}
           <CrudFilterBar
             {...crud.filterProps}
-            utilsApi={salaryAdvanceApi.getUtils}
+            utilsApi={fetchFilterUtils}
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateClick={createModal.show}

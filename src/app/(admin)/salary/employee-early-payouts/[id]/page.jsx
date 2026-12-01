@@ -21,6 +21,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import { earlyPayoutApi } from '../utils/earlyPayoutApi';
 import EditEarlyPayoutModal from '../modals/EditEarlyPayoutModal';
 import PayrollBreakdownView from '@/components/payroll/PayrollBreakdownView';
+import EarlyPayoutAutoClosedNotice, { EarlyPayoutStatusBadge } from '@/components/payroll/EarlyPayoutAutoClosedNotice';
 
 const FEATURE_NAME = 'employee-payroll-payment-collection-request';
 
@@ -205,6 +206,8 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                             extraActions={customExtraActions}
                         />
 
+                        <EarlyPayoutAutoClosedNotice record={details} />
+
                         <Row className="g-3">
                             {/* 1. Overview Card */}
                             <Col xl={12}>
@@ -264,7 +267,7 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                                             label="Status"
                                             value={details?.status}
                                         >
-                                            <StatusBadge value={details?.status} />
+                                            <EarlyPayoutStatusBadge record={details} />
                                         </DetailsField>
                                         <DetailsField
                                             label="Requested At"
