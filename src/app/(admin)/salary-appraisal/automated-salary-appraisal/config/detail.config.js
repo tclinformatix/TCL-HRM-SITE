@@ -13,6 +13,8 @@ export const AUTOMATED_SALARY_APPRAISAL_DETAILS_ACTIONS =
  * Clean, direct field access based strictly on the API response contract with zero fallbacks.
  */
 export const AUTOMATED_SALARY_APPRAISAL_DETAIL_CONFIG = {
+  guideId: 'auto-created-appraisals/detail',
+
   // Actions covered by the details page (Single Source of Truth from module.config.js)
   actions: AUTOMATED_SALARY_APPRAISAL_DETAILS_ACTIONS,
 
@@ -35,17 +37,19 @@ export const AUTOMATED_SALARY_APPRAISAL_DETAIL_CONFIG = {
   sections: (record) => {
     if (!record) return [];
 
+    const emp = record?.employee_details || {};
     const isIncrement = record.appraisal_type === 'increment';
     const isDecrement = record.appraisal_type === 'decrement';
-    const currentSalaryNum = Number(record.current_salary);
-    const finalSalaryNum = Number(record.final_salary);
+    const currentSalaryNum = Number(record.current_salary || 0);
+    const finalSalaryNum = Number(record.final_salary || 0);
     const deltaAmount = Math.abs(finalSalaryNum - currentSalaryNum);
-    const changePct = Number(record.change_by);
+    const changePct = Number(record.change_by || 0);
 
     return [
       {
         title: 'Appraisal & Financial Highlights',
         titleIcon: 'solar:wallet-money-broken',
+        guideAnchor: 'auto-created-appraisals/detail.financial',
         collapsible: true,
         defaultCollapsed: false,
         fields: [
@@ -93,43 +97,45 @@ export const AUTOMATED_SALARY_APPRAISAL_DETAIL_CONFIG = {
       {
         title: 'Employee Profile',
         titleIcon: 'solar:user-id-broken',
+        guideAnchor: 'auto-created-appraisals/detail.profile',
         collapsible: true,
         defaultCollapsed: false,
         xl: 6,
         fields: [
           {
             label: 'Full Name',
-            value: record.employee_details.employee_full_name,
+            value: emp.employee_full_name,
             fwSemibold: true,
           },
           {
             label: 'Employee ID',
-            value: record.employee_details.employee_id,
+            value: emp.employee_id,
             fontMonospace: true,
           },
           {
             label: 'Company',
-            value: record.company_details.name,
+            value: record?.company_details?.name,
           },
           {
             label: 'Department',
-            value: record.employee_details.employee_department_name,
+            value: emp.employee_department_name,
           },
           {
             label: 'Designation',
-            value: record.employee_details.employee_designation_name,
+            value: emp.employee_designation_name,
           },
           {
             label: 'Employee Status',
-            value: record.employee_details.employee_status,
+            value: emp.employee_status,
             type: 'badge',
-            badgeBg: record.employee_details.employee_status === 'Active' ? 'success' : 'secondary',
+            badgeBg: emp.employee_status === 'Active' ? 'success' : 'secondary',
           },
         ],
       },
       {
         title: 'Timeline & Policy Details',
         titleIcon: 'solar:calendar-date-broken',
+        guideAnchor: 'auto-created-appraisals/detail.timeline',
         collapsible: true,
         defaultCollapsed: false,
         xl: 6,

@@ -32,6 +32,7 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
     {
       title: 'Employee Profile',
       titleIcon: 'solar:user-id-broken',
+      guideAnchor: 'employee-salary-increment-management/detail.profile',
       collapsible: true,
       defaultCollapsed: false,
       xl: 6,
@@ -64,6 +65,7 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
     {
       title: 'Timeline & Lifecycle Status',
       titleIcon: 'solar:calendar-date-broken',
+      guideAnchor: 'employee-salary-increment-management/detail.timeline',
       collapsible: true,
       defaultCollapsed: false,
       xl: 6,
@@ -89,7 +91,7 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
         },
         {
           label: 'Effective From',
-          value: details?.effective_from ? formatDateText(details.effective_from) : null,
+          value: details?.effective_from || null,
           type: 'date',
         },
         {
@@ -115,6 +117,7 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
     {
       title: 'Salary Appraisal Breakdown',
       titleIcon: 'solar:wallet-money-broken',
+      guideAnchor: 'employee-salary-increment-management/detail.breakdown',
       collapsible: true,
       defaultCollapsed: false,
       xl: 12,
@@ -155,6 +158,9 @@ export const buildSalaryIncrementDetailsSections = (details = {}) => {
  * Clean, direct field access based strictly on the API response contract.
  */
 export const EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAIL_CONFIG = {
+  guideId: 'employee-salary-increment-management/detail',
+  statsGuideAnchor: 'employee-salary-increment-management/detail.stats',
+
   // Actions covered by the details page (Single Source of Truth)
   actions: EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAILS_ACTIONS,
 

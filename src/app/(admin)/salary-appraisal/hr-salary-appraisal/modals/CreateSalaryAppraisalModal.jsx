@@ -30,6 +30,7 @@ export default function CreateSalaryAppraisalModal({
   companyId = '',
   actionTypeOptions: propActionTypeOptions,
   submitting = false,
+  guideId,
 }) {
   const [currentSalaryData, setCurrentSalaryData] = useState(null);
   const [loadedEmployeeId, setLoadedEmployeeId] = useState('');
@@ -316,7 +317,7 @@ export default function CreateSalaryAppraisalModal({
       effective_to: data.effective_to || null,
       exclude: Boolean(data.exclude),
     };
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   const currentDepartmentObj =
@@ -333,6 +334,7 @@ export default function CreateSalaryAppraisalModal({
       submitting={submitting}
       submitLabel="Create"
       submitDisabled={Boolean(salaryError || designationError) || !isProfileLoadedForSelection}
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* 1. Global Company Selector via RHFCompanyField */}
@@ -340,6 +342,7 @@ export default function CreateSalaryAppraisalModal({
           name="company"
           utilsApi={hrSalaryAppraisalApi.getUtils}
           onValueChange={handleCompanyChange}
+          autoSelectSingle
           required
         />
 
@@ -369,7 +372,7 @@ export default function CreateSalaryAppraisalModal({
 
         {watchedEmployee && (loadingCurrentSalary || currentSalaryData) && (
           <Col md={12}>
-            <div className="p-3 border rounded bg-light-subtle">
+            <div className="p-3 border rounded bg-body-tertiary">
               <div className="d-flex align-items-center justify-content-between mb-2">
                 <span className="text-muted fs-11 text-uppercase fw-semibold">
                   Current Compensation Profile
@@ -383,7 +386,7 @@ export default function CreateSalaryAppraisalModal({
               </div>
 
               {currentSalaryData && (
-                <Row className="g-2 text-dark fs-13">
+                <Row className="g-2 text-body-emphasis fs-13">
                   <Col sm={6} md={currentDesignationObj || currentDepartmentObj ? 3 : 6}>
                     <span className="text-muted fs-11 d-block">Base Salary:</span>
                     <span className="fw-bold font-monospace text-primary fs-14">
@@ -455,10 +458,10 @@ export default function CreateSalaryAppraisalModal({
         {/* 5. Live Salary Projection Box */}
         {currentSalaryData && calculation.direction && (
           <Col md={12}>
-            <div className="p-3 bg-light rounded border d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div className="p-3 bg-body-tertiary rounded border d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div>
                 <span className="text-muted fs-12 d-block">Current Salary</span>
-                <span className="fs-14 fw-medium text-dark font-monospace">
+                <span className="fs-14 fw-medium text-body-emphasis font-monospace">
                   {formatCurrency(calculation.currentSalary)}
                 </span>
               </div>

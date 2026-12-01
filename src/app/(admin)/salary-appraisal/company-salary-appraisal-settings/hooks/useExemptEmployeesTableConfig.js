@@ -20,7 +20,7 @@ export const useExemptEmployeesTableConfig = ({ onRemove } = {}) => {
                 key: 'employee_id',
                 label: 'Employee ID',
                 width: '180px',
-                className: 'font-monospace fw-medium text-dark fs-12',
+                className: 'font-monospace fw-medium text-body-emphasis fs-12',
             },
             {
                 key: 'employee_full_name',

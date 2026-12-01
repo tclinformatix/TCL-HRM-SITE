@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useMemo } from 'react';
-import { Row, Col, Badge } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
   CrudModal,
+  AppBadge,
   StatusBadge,
   IconifyIcon,
   RHFDropdown,
@@ -21,6 +22,7 @@ export default function ApproveSalaryAppraisalModal({
   onSubmit,
   record = null,
   submitting = false,
+  guideId,
 }) {
   const companyId =
     record?.company_details?.id ? String(record.company_details.id) : '';
@@ -106,7 +108,7 @@ export default function ApproveSalaryAppraisalModal({
       final_working_location: Number(data.final_working_location),
       final_department: Number(data.final_department),
     };
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   const emp = record?.employee_details || {};
@@ -121,16 +123,17 @@ export default function ApproveSalaryAppraisalModal({
       onSubmit={handleFormSubmit}
       submitting={submitting}
       submitLabel="Approve & Apply"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* 1. Employee Profile Header */}
         <Col md={12}>
-          <div className="p-3 border rounded-2 bg-light-subtle">
+          <div className="p-3 border rounded-2 bg-body-tertiary">
             <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom">
               <div className="d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-22" />
                 <div>
-                  <span className="fw-semibold text-dark fs-14 d-block">
+                  <span className="fw-semibold text-body-emphasis fs-14 d-block">
                     {emp.employee_full_name}
                   </span>
                   <span className="text-muted fs-11 font-monospace">
@@ -148,20 +151,19 @@ export default function ApproveSalaryAppraisalModal({
             <div className="p-2 border rounded bg-body d-flex align-items-center justify-content-between flex-wrap gap-2">
               <div>
                 <span className="text-muted fs-11 d-block">Current Salary</span>
-                <span className="fw-bold text-dark fs-13 font-monospace">
+                <span className="fw-bold text-body-emphasis fs-13 font-monospace">
                   {formatCurrency(calculation.baseSalary)}
                 </span>
               </div>
               <div className="text-center">
                 <span className="text-muted fs-11 d-block">Adjustment Rate</span>
-                <Badge
-                  bg={isIncrement ? 'success' : 'danger'}
-                  className={`fs-12 fw-semibold px-2 ${
-                    isIncrement ? 'badge-soft-success' : 'badge-soft-danger'
-                  }`}
+                <AppBadge
+                  variant={isIncrement ? 'success' : 'danger'}
+                  size="sm"
+                  className="px-2"
                 >
                   {watchedChangeBy ? `${isIncrement ? '+' : '-'}${watchedChangeBy}%` : '0.00%'}
-                </Badge>
+                </AppBadge>
               </div>
               <div className="text-center">
                 <span className="text-muted fs-11 d-block">Delta Amount</span>
@@ -185,6 +187,7 @@ export default function ApproveSalaryAppraisalModal({
             name="change_by"
             label={`Adjustment Rate (${isIncrement ? '+' : '-'}%)`}
             placeholder="e.g. 10.00"
+            max={500}
             required
           />
         </Col>
@@ -273,6 +276,8 @@ export default function ApproveSalaryAppraisalModal({
             utilsApi={automatedSalaryAppraisalApi.getUtils}
             companyId={companyId}
             dependencies={{ locationId: selectedLocation }}
+            disabled={!selectedLocation}
+            disabledPlaceholder="Select Location first..."
             initialOption={
               record?.final_department_details || record?.current_department_details
                 ? {

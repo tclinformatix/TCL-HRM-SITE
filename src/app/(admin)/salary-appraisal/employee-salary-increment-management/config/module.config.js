@@ -26,6 +26,7 @@ export const EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG = defineModuleConfig(
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
     detailsActions: [EDIT, SUBMIT, CANCEL, DETAIL_HISTORY],
+    guideId: 'employee-salary-increment-management',
   }
 );
 

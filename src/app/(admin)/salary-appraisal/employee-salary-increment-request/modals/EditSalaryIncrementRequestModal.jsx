@@ -12,6 +12,7 @@ import {
   RHFTextarea,
   formatCurrency,
   showToast,
+  applyServerErrors,
   zodResolver,
 } from '@/core';
 import { employeeSalaryIncrementRequestApi } from '../utils/employeeSalaryIncrementRequestApi';
@@ -26,6 +27,7 @@ export default function EditSalaryIncrementRequestModal({
   onSubmit,
   onSuccess,
   submitting = false,
+  guideId,
 }) {
   const { companyId: employeeCompanyId } = useCurrentEmployee();
   const [internalSubmitting, setInternalSubmitting] = useState(false);
@@ -145,7 +147,7 @@ export default function EditSalaryIncrementRequestModal({
     }
 
     if (onSubmit) {
-      onSubmit(record?.id, payload);
+      onSubmit(payload, form);
       return;
     }
 
@@ -156,7 +158,10 @@ export default function EditSalaryIncrementRequestModal({
       onHide();
       onSuccess?.(res);
     } catch (err) {
-      showToast(err?.detail || err?.message || err?.msg || 'Failed to update salary increment request.', 'danger');
+      const mapped = applyServerErrors(err, form.setError);
+      if (!mapped) {
+        showToast(err?.detail || err?.message || err?.msg || 'Failed to update salary increment request.', 'danger');
+      }
     } finally {
       setInternalSubmitting(false);
     }
@@ -174,11 +179,12 @@ export default function EditSalaryIncrementRequestModal({
       onSubmit={handleFormSubmit}
       submitting={isSubmitting}
       submitLabel="Save Changes"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* 1. Base Salary & Current Compensation Context */}
         <Col md={12}>
-          <div className="p-3 border rounded bg-light-subtle d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div className="p-3 border rounded bg-body-tertiary d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div>
               <span className="text-muted fs-11 text-uppercase fw-semibold d-block">
                 Current Base Salary
@@ -201,6 +207,7 @@ export default function EditSalaryIncrementRequestModal({
             name="increment_percentage"
             label="Increment Percentage"
             placeholder="e.g. 10.00"
+            max={500}
             onChangeCapture={(e) => handlePercentageChange(e.target.value)}
             required
           />

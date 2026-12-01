@@ -28,10 +28,14 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
   testModuleConfig(COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG);
 
   describe('Module Configuration Constraints', () => {
-    it('declares emptyText matching model conventions', () => {
+    it('declares emptyText matching model conventions and guideId', () => {
       expect(COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.emptyText).toBe(
         'No salary appraisal settings found.'
       );
+      expect(COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG.guideId).toBe(
+        'company-salary-appraisal-settings'
+      );
+      expect(detailConfig.guideId).toBe('company-salary-appraisal-settings/detail');
     });
   });
 
@@ -120,8 +124,8 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
     ],
   });
 
-  // 4. Edit Schema Verification
-  describe('editSalaryAppraisalSettingsSchema', () => {
+  // 4. Edit Schema & Zod v4 Edge Cases Verification
+  describe('editSalaryAppraisalSettingsSchema & Zod v4 edge cases', () => {
     it('accepts payload without company since company is immutable on edit', () => {
       const res = editSalaryAppraisalSettingsSchema.safeParse({
         policy: 7.25,
@@ -130,6 +134,45 @@ describe('Company Salary Appraisal Settings Module (Refactored)', () => {
         skip_employees: ['TCL10001'],
       });
       expect(res.success).toBe(true);
+    });
+
+    it('rejects blank month, blank date, and non-numeric policy cleanly', () => {
+      expect(
+        salaryAppraisalSettingsSchema.safeParse({ company: 1, policy: 'abc', month: 7, date: 1 }).success
+      ).toBe(false);
+      expect(
+        salaryAppraisalSettingsSchema.safeParse({ company: 1, policy: 5, month: '', date: 1 }).success
+      ).toBe(false);
+      expect(
+        salaryAppraisalSettingsSchema.safeParse({ company: 1, policy: 5, month: 7, date: '' }).success
+      ).toBe(false);
+    });
+
+    it('enforces month-specific calendar day limits matching backend (Feb max 28, Apr max 30)', () => {
+      const feb29 = salaryAppraisalSettingsSchema.safeParse({
+        company: 1,
+        policy: 5,
+        month: 2,
+        date: 29,
+      });
+      expect(feb29.success).toBe(false);
+      expect(feb29.error.issues[0].message).toContain('between 1 and 28');
+
+      const feb28 = salaryAppraisalSettingsSchema.safeParse({
+        company: 1,
+        policy: 5,
+        month: 2,
+        date: 28,
+      });
+      expect(feb28.success).toBe(true);
+
+      const apr31 = editSalaryAppraisalSettingsSchema.safeParse({
+        policy: 5,
+        month: 4,
+        date: 31,
+      });
+      expect(apr31.success).toBe(false);
+      expect(apr31.error.issues[0].message).toContain('between 1 and 30');
     });
   });
 

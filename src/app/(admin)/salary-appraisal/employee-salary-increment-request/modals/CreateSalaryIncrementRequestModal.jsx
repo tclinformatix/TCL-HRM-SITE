@@ -24,6 +24,7 @@ export default function CreateSalaryIncrementRequestModal({
   onSubmit,
   companyId = '',
   submitting = false,
+  guideId,
 }) {
   const { companyId: employeeCompanyId } = useCurrentEmployee();
   const [currentSalaryData, setCurrentSalaryData] = useState(null);
@@ -139,7 +140,7 @@ export default function CreateSalaryIncrementRequestModal({
       effective_from: data.effective_from,
       remarks: data.remarks || '',
     };
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -152,11 +153,12 @@ export default function CreateSalaryIncrementRequestModal({
       onSubmit={handleFormSubmit}
       submitting={submitting}
       submitLabel="Submit Request"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* 1. Current Salary & Compensation Context Banner */}
         <Col md={12}>
-          <div className="p-3 border rounded bg-light-subtle">
+          <div className="p-3 border rounded bg-body-tertiary">
             <div className="d-flex align-items-center justify-content-between mb-2">
               <span className="text-muted fs-11 text-uppercase fw-semibold">
                 Current Compensation Profile
@@ -169,7 +171,7 @@ export default function CreateSalaryIncrementRequestModal({
               )}
             </div>
 
-            <Row className="g-2 text-dark fs-13">
+            <Row className="g-2 text-body-emphasis fs-13">
               <Col sm={6}>
                 <span className="text-muted fs-11 d-block">Base Salary:</span>
                 <span className="fw-bold font-monospace text-primary fs-14">
@@ -192,6 +194,7 @@ export default function CreateSalaryIncrementRequestModal({
             name="increment_percentage"
             label="Increment Percentage"
             placeholder="e.g. 10.00"
+            max={500}
             onChangeCapture={(e) => handlePercentageChange(e.target.value)}
             required
           />
@@ -213,6 +216,14 @@ export default function CreateSalaryIncrementRequestModal({
             type="designation"
             utilsApi={employeeSalaryIncrementRequestApi.getUtils}
             companyId={resolvedCompanyId}
+            initialOption={
+              currentSalaryData?.designation?.id
+                ? {
+                    value: String(currentSalaryData.designation.id),
+                    label: currentSalaryData.designation.title,
+                  }
+                : undefined
+            }
             label="Proposed Designation"
             placeholder="Select Designation..."
             required
@@ -225,6 +236,14 @@ export default function CreateSalaryIncrementRequestModal({
             type="salary_structure"
             utilsApi={employeeSalaryIncrementRequestApi.getUtils}
             companyId={resolvedCompanyId}
+            initialOption={
+              currentSalaryData?.salary_structure?.id
+                ? {
+                    value: String(currentSalaryData.salary_structure.id),
+                    label: currentSalaryData.salary_structure.structure_name,
+                  }
+                : undefined
+            }
             label="Proposed Salary Structure"
             placeholder="Select Salary Structure..."
             required
@@ -237,6 +256,14 @@ export default function CreateSalaryIncrementRequestModal({
             type="location"
             utilsApi={employeeSalaryIncrementRequestApi.getUtils}
             companyId={resolvedCompanyId}
+            initialOption={
+              currentSalaryData?.working_location?.id
+                ? {
+                    value: String(currentSalaryData.working_location.id),
+                    label: currentSalaryData.working_location.name,
+                  }
+                : undefined
+            }
             resetFieldsOnChange={['final_department']}
             label="Proposed Working Location"
             placeholder="Select Location..."
@@ -253,6 +280,14 @@ export default function CreateSalaryIncrementRequestModal({
             dependencies={{ locationId: selectedLocation }}
             disabled={!selectedLocation}
             disabledPlaceholder="Select Location first..."
+            initialOption={
+              currentSalaryData?.department?.id
+                ? {
+                    value: String(currentSalaryData.department.id),
+                    label: currentSalaryData.department.name,
+                  }
+                : undefined
+            }
             label="Proposed Department"
             placeholder="Select Department..."
             required

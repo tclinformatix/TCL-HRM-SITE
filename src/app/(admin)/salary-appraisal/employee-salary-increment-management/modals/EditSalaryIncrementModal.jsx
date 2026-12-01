@@ -26,6 +26,7 @@ export default function EditSalaryIncrementModal({
   record = null,
   companyId = '',
   submitting = false,
+  guideId,
 }) {
   const effectiveCompanyId = companyId || record?.company_id || record?.company || undefined;
   const baseSalary = useMemo(() => {
@@ -150,7 +151,7 @@ export default function EditSalaryIncrementModal({
       effective_to: data.effective_to ? data.effective_to : null,
       remarks: data.remarks || '',
     };
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   const emp = record?.employee_details || {};
@@ -165,16 +166,17 @@ export default function EditSalaryIncrementModal({
       onSubmit={handleFormSubmit}
       submitting={submitting}
       submitLabel="Save Changes"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* 1. Employee Profile Header */}
         <Col md={12}>
-          <div className="p-3 border rounded-2 bg-light-subtle">
+          <div className="p-3 border rounded-2 bg-body-tertiary">
             <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom">
               <div className="d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-22" />
                 <div>
-                  <span className="fw-semibold text-dark fs-14 d-block">
+                  <span className="fw-semibold text-body-emphasis fs-14 d-block">
                     {emp.employee_full_name || 'Employee'}
                   </span>
                   {emp.employee_id && (
@@ -194,7 +196,7 @@ export default function EditSalaryIncrementModal({
             <div className="p-2 border rounded bg-body d-flex align-items-center justify-content-between flex-wrap gap-2">
               <div>
                 <span className="text-muted fs-11 d-block">Current Salary</span>
-                <span className="fw-bold text-dark fs-13 font-monospace">
+                <span className="fw-bold text-body-emphasis fs-13 font-monospace">
                   {formatCurrency(calculation.baseSalary)}
                 </span>
               </div>
@@ -226,6 +228,7 @@ export default function EditSalaryIncrementModal({
             name="increment_percentage"
             label="Increment Percentage"
             placeholder="e.g. 10.00"
+            max={500}
             onChangeCapture={(e) => handlePercentageChange(e.target.value)}
             required
           />
@@ -309,6 +312,8 @@ export default function EditSalaryIncrementModal({
             utilsApi={salaryIncrementManagementApi.getUtils}
             companyId={effectiveCompanyId}
             dependencies={{ locationId: selectedLocation }}
+            disabled={!selectedLocation}
+            disabledPlaceholder="Select Location first..."
             initialOption={
               record?.final_department_details
                 ? {

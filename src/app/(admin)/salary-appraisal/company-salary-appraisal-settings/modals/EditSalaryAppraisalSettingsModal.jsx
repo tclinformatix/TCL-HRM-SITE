@@ -11,7 +11,10 @@ import {
   RHFCompanyField,
   zodResolver,
 } from '@/core';
-import { editSalaryAppraisalSettingsSchema } from '../config/form.config';
+import {
+  editSalaryAppraisalSettingsSchema,
+  getMaxDaysForMonth,
+} from '../config/form.config';
 import {
   companySalaryAppraisalSettingsApi,
   MONTH_OPTIONS,
@@ -23,6 +26,7 @@ export default function EditSalaryAppraisalSettingsModal({
   record = null,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const form = useForm({
     resolver: zodResolver(editSalaryAppraisalSettingsSchema),
@@ -34,7 +38,9 @@ export default function EditSalaryAppraisalSettingsModal({
     },
   });
 
-  const { reset } = form;
+  const { reset, watch } = form;
+  const watchedMonth = watch('month');
+  const maxDayForMonth = getMaxDaysForMonth(watchedMonth);
 
   const companyId = useMemo(() => {
     return record?.company || record?.company_id || '';
@@ -57,7 +63,7 @@ export default function EditSalaryAppraisalSettingsModal({
       month: Number(data.month),
       date: Number(data.date),
     };
-    onSubmit?.(record?.id, payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -70,6 +76,7 @@ export default function EditSalaryAppraisalSettingsModal({
       onSubmit={handleFormSubmit}
       submitting={submitting}
       submitLabel="Save Changes"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* 1. Universal Company Field (Handles Edit banner & multi-company auto-hide) */}
@@ -98,6 +105,7 @@ export default function EditSalaryAppraisalSettingsModal({
             options={MONTH_OPTIONS}
             label="Execution Month"
             placeholder="Select Month..."
+            isClearable={false}
             required
           />
         </Col>
@@ -107,9 +115,9 @@ export default function EditSalaryAppraisalSettingsModal({
           <RHFNumberInput
             name="date"
             label="Execution Day of Month"
-            placeholder="Day 1 - 31"
+            placeholder={`Day 1 - ${maxDayForMonth}`}
             min={1}
-            max={31}
+            max={maxDayForMonth}
             required
           />
         </Col>

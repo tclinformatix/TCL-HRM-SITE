@@ -8,7 +8,9 @@ import {
   AppButton,
   useModal,
   showToast,
+  applyServerErrors,
 } from '@/core';
+import { guideAnchor } from '@/guidance/anchor';
 
 import { COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG } from '../config/module.config';
 import { detailConfig } from '../config/detail.config';
@@ -47,7 +49,7 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
   });
 
   // Custom Exemption Add Handler
-  const handleAddExemptEmployees = async (recordId, formData, reload) => {
+  const handleAddExemptEmployees = async (recordId, formData, form, reload) => {
     setSubmittingExemption(true);
     try {
       await companySalaryAppraisalSettingsApi.update(recordId, formData);
@@ -55,7 +57,10 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
       addEmployeesModal.hide();
       await reload();
     } catch (err) {
-      showToast(err?.detail || err?.message || err?.msg || 'Failed to add exempt employees.', 'danger');
+      const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
+      if (!mapped) {
+        showToast(err?.detail || err?.message || err?.msg || 'Failed to add exempt employees.', 'danger');
+      }
     } finally {
       setSubmittingExemption(false);
     }
@@ -110,63 +115,66 @@ export default function CompanySalaryAppraisalSettingDetailsPage() {
       {({ record, can, reload }) => (
         <>
           {/* Exempted Employees Sub-Table with Namespaced URL Sync */}
-          <CrudSubTable
-            tableKey="exemptions"
-            title="Exempted Employees"
-            titleIcon="solar:users-group-two-rounded-broken"
-            tableConfig={exemptEmployeesTableConfig}
-            data={record?.skip_employees_details}
-            totalCount={record?.skip_employees_details?.length}
-            rowKey="employee_id"
-            searchable
-            pagination
-            defaultPageSize={5}
-            selectable={Boolean(can?.update)}
-            rowActions={can?.update ? exemptEmployeesTableConfig.rowActions : []}
-            bulkActions={({ selectedIds, clearSelection }) => (
-              <AppButton
-                size="sm"
-                variant="soft-danger"
-                icon="solar:trash-bin-trash-broken"
-                onClick={() => {
-                  setBulkIdsToRemove(selectedIds);
-                  setClearBulkSelectionFn(() => clearSelection);
-                  setRemovingBulk(true);
-                  setEmployeeToRemove(null);
-                  removeConfirmModal.show();
-                }}
-              >
-                Remove Selected ({selectedIds.length})
-              </AppButton>
-            )}
-            headerActions={
-              can?.update && (
+          <div {...guideAnchor('company-salary-appraisal-settings/detail.exemptions')}>
+            <CrudSubTable
+              tableKey="exemptions"
+              title="Exempted Employees"
+              titleIcon="solar:users-group-two-rounded-broken"
+              tableConfig={exemptEmployeesTableConfig}
+              data={record?.skip_employees_details}
+              totalCount={record?.skip_employees_details?.length}
+              rowKey="employee_id"
+              searchable
+              pagination
+              defaultPageSize={5}
+              selectable={Boolean(can?.update)}
+              rowActions={can?.update ? exemptEmployeesTableConfig.rowActions : []}
+              bulkActions={({ selectedIds, clearSelection }) => (
                 <AppButton
-                  pill
                   size="sm"
-                  variant="primary"
-                  icon="solar:user-plus-broken"
-                  onClick={addEmployeesModal.show}
+                  variant="soft-danger"
+                  icon="solar:trash-bin-trash-broken"
+                  onClick={() => {
+                    setBulkIdsToRemove(selectedIds);
+                    setClearBulkSelectionFn(() => clearSelection);
+                    setRemovingBulk(true);
+                    setEmployeeToRemove(null);
+                    removeConfirmModal.show();
+                  }}
                 >
-                  Add Exempt Employees
+                  Remove Selected ({selectedIds.length})
                 </AppButton>
-              )
-            }
-            emptyText="No employees are currently exempted under this policy."
-            emptyAction={can?.update && {
-              label: 'Add Exempt Employees',
-              icon: 'solar:user-plus-broken',
-              onClick: addEmployeesModal.show,
-            }}
-          />
+              )}
+              headerActions={
+                can?.update && (
+                  <AppButton
+                    pill
+                    size="sm"
+                    variant="primary"
+                    icon="solar:user-plus-broken"
+                    onClick={addEmployeesModal.show}
+                  >
+                    Add Exempt Employees
+                  </AppButton>
+                )
+              }
+              emptyText="No employees are currently exempted under this policy."
+              emptyAction={can?.update && {
+                label: 'Add Exempt Employees',
+                icon: 'solar:user-plus-broken',
+                onClick: addEmployeesModal.show,
+              }}
+            />
+          </div>
 
           {/* Add Exempt Employees Modal - Dedicated Modal Component */}
           <AddExemptEmployeesModal
             show={addEmployeesModal.open}
             onHide={addEmployeesModal.hide}
             record={record}
-            onSubmit={(formData) => handleAddExemptEmployees(record.id, formData, reload)}
+            onSubmit={(formData, form) => handleAddExemptEmployees(record.id, formData, form, reload)}
             submitting={submittingExemption}
+            guideId="company-salary-appraisal-settings/detail.exempt"
           />
 
           {/* Confirmation Modal for Exemption Removal */}

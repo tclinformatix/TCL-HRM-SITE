@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import {
@@ -12,7 +12,10 @@ import {
   RHFCompanyField,
   zodResolver,
 } from '@/core';
-import { salaryAppraisalSettingsSchema } from '../config/form.config';
+import {
+  salaryAppraisalSettingsSchema,
+  getMaxDaysForMonth,
+} from '../config/form.config';
 import {
   companySalaryAppraisalSettingsApi,
   MONTH_OPTIONS,
@@ -23,6 +26,7 @@ export default function CreateSalaryAppraisalSettingsModal({
   onHide,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const form = useForm({
     resolver: zodResolver(salaryAppraisalSettingsSchema),
@@ -35,8 +39,22 @@ export default function CreateSalaryAppraisalSettingsModal({
     },
   });
 
-  const { watch, setValue } = form;
+  const { reset, watch, setValue } = form;
   const watchedCompany = watch('company');
+  const watchedMonth = watch('month');
+  const maxDayForMonth = getMaxDaysForMonth(watchedMonth);
+
+  useEffect(() => {
+    if (show) {
+      reset({
+        company: '',
+        policy: '',
+        month: 7,
+        date: 1,
+        skip_employees: [],
+      });
+    }
+  }, [show, reset]);
 
   const handleCompanyChange = () => {
     setValue('skip_employees', []);
@@ -50,7 +68,7 @@ export default function CreateSalaryAppraisalSettingsModal({
       date: Number(data.date),
       skip_employees: Array.isArray(data.skip_employees) ? data.skip_employees : [],
     };
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -63,6 +81,7 @@ export default function CreateSalaryAppraisalSettingsModal({
       onSubmit={handleFormSubmit}
       submitting={submitting}
       submitLabel="Create Setting"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* 1. Universal Company Field */}
@@ -94,6 +113,7 @@ export default function CreateSalaryAppraisalSettingsModal({
             options={MONTH_OPTIONS}
             label="Execution Month"
             placeholder="Select Month..."
+            isClearable={false}
             required
           />
         </Col>
@@ -103,9 +123,9 @@ export default function CreateSalaryAppraisalSettingsModal({
           <RHFNumberInput
             name="date"
             label="Execution Day of Month"
-            placeholder="Day 1 - 31"
+            placeholder={`Day 1 - ${maxDayForMonth}`}
             min={1}
-            max={31}
+            max={maxDayForMonth}
             required
           />
         </Col>

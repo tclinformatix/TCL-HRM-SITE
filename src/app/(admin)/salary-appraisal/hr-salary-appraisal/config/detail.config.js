@@ -31,6 +31,7 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
     {
       title: 'Appraisal & Financial Highlights',
       titleIcon: 'solar:wallet-money-broken',
+      guideAnchor: 'hr-salary-appraisal/detail.financial',
       collapsible: true,
       defaultCollapsed: false,
       xl: 12,
@@ -79,6 +80,7 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
     {
       title: 'Employee Profile',
       titleIcon: 'solar:user-id-broken',
+      guideAnchor: 'hr-salary-appraisal/detail.profile',
       collapsible: true,
       defaultCollapsed: false,
       xl: 6,
@@ -115,6 +117,7 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
     {
       title: 'Timeline & Policy Details',
       titleIcon: 'solar:calendar-date-broken',
+      guideAnchor: 'hr-salary-appraisal/detail.timeline',
       collapsible: true,
       defaultCollapsed: false,
       xl: 6,
@@ -123,6 +126,7 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
           label: 'Approval Status',
           value: details?.auto_created_approval_status || 'Pending',
           type: 'status',
+          hidden: details?.auto_created === false,
         },
         {
           label: 'Applied Status',
@@ -131,7 +135,7 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
         },
         {
           label: 'Effective From',
-          value: details?.effective_from ? formatDateText(details.effective_from) : undefined,
+          value: details?.effective_from || undefined,
           type: 'date',
         },
         {
@@ -159,6 +163,8 @@ export const buildHrSalaryAppraisalDetailsSections = (details = {}) => {
  * Single source of truth for details page actions, title, subtitle, status, and sections schema.
  */
 export const HR_SALARY_APPRAISAL_DETAIL_CONFIG = {
+  guideId: 'hr-salary-appraisal/detail',
+
   // Actions covered by the details page (Single Source of Truth)
   actions: HR_SALARY_APPRAISAL_DETAILS_ACTIONS,
 
@@ -193,6 +199,7 @@ export const HR_SALARY_APPRAISAL_DETAIL_CONFIG = {
   // Direct Status resolver
   status: (record) => {
     if (record?.is_applied) return 'applied';
+    if (record?.auto_created === false) return 'scheduled';
 
     const approvalStatus = record?.auto_created_approval_status;
     if (approvalStatus) {

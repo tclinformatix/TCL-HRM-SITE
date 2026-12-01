@@ -165,6 +165,12 @@ describe('Automated Salary Appraisals Module (Refactored)', () => {
       expect(timelineSec.fields.find((f) => f.label === 'Approval Status')?.value).toBe('Rejected');
       expect(timelineSec.fields.find((f) => f.label === 'Policy Excluded')?.value).toBe('No');
     });
+
+    it('safely handles partial records without crashing and declares guideIds', () => {
+      expect(() => AUTOMATED_SALARY_APPRAISAL_DETAIL_CONFIG.sections({})).not.toThrow();
+      expect(AUTOMATED_SALARY_APPRAISAL_CONFIG.guideId).toBe('auto-created-appraisals');
+      expect(AUTOMATED_SALARY_APPRAISAL_DETAIL_CONFIG.guideId).toBe('auto-created-appraisals/detail');
+    });
   });
 
   // 3. Generalized API Contract Test
@@ -206,6 +212,30 @@ describe('Automated Salary Appraisals Module (Refactored)', () => {
         },
         expectedPath: 'change_by',
         expectedError: 'cannot be negative',
+      },
+      {
+        description: 'zero change percentage',
+        payload: {
+          change_by: 0,
+          final_designation: 3,
+          final_salary_structure: 2,
+          final_working_location: 1,
+          final_department: 4,
+        },
+        expectedPath: 'change_by',
+        expectedError: 'greater than 0%',
+      },
+      {
+        description: 'change percentage that rounds to 0.00',
+        payload: {
+          change_by: '0.001',
+          final_designation: 3,
+          final_salary_structure: 2,
+          final_working_location: 1,
+          final_department: 4,
+        },
+        expectedPath: 'change_by',
+        expectedError: 'greater than 0%',
       },
       {
         description: 'change percentage exceeding 500%',

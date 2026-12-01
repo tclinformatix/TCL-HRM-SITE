@@ -105,23 +105,6 @@ export const employeeSalaryIncrementRequestApi = {
     if (!id) throw new Error('Request ID is required');
     return http.patch(`${BASE}/${id}/cancel/`, data);
   },
-
-  /**
-   * Fetch audit history for a specific record.
-   * GET /api/salary_appraisal/salary-appraisal/{id}/history/
-   */
-  getHistory: (id = null) => {
-    const url = id ? `${BASE}/${id}/history/` : `${BASE}/model-history/`;
-    return http.get(url);
-  },
-
-  /**
-   * Fetch module-level model audit history.
-   * GET /api/salary_appraisal/salary-appraisal/model-history/
-   */
-  getModelHistory: (params = {}) => {
-    return http.get(`${BASE}/model-history/`, { params });
-  },
 };
 
 export default employeeSalaryIncrementRequestApi;

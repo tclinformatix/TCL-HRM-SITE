@@ -25,7 +25,11 @@ export default function EmployeeSalaryIncrementRequestDetailsPage() {
       api={employeeSalaryIncrementRequestApi}
       EditModal={EditSalaryIncrementRequestModal}
       afterSections={({ record }) => (
-        <AssignmentComparisonCard details={record} colProps={{ xl: 12 }} />
+        <AssignmentComparisonCard
+          details={record}
+          colProps={{ xl: 12 }}
+          guideAnchor="employee-salary-increment-request/detail.comparison"
+        />
       )}
     />
   );

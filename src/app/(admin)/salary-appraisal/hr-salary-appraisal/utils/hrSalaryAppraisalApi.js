@@ -81,20 +81,6 @@ export const hrSalaryAppraisalApi = {
     http.delete(`${BASE}/${id}/delete/`),
 
   /**
-   * Approve a salary appraisal record.
-   * POST /api/salary_appraisal/hr-salary-appraisal/{id}/approve/
-   */
-  approve: (id, data = {}) =>
-    http.post(`${BASE}/${id}/approve/`, data),
-
-  /**
-   * Reject a salary appraisal record.
-   * POST /api/salary_appraisal/hr-salary-appraisal/{id}/reject/
-   */
-  reject: (id, data = {}) =>
-    http.post(`${BASE}/${id}/reject/`, data),
-
-  /**
    * Fetch audit history for a record. Falls back to model-history when id is omitted.
    * GET /api/salary_appraisal/hr-salary-appraisal/{id}/history/
    */

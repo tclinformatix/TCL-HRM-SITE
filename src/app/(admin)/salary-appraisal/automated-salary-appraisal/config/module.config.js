@@ -27,6 +27,7 @@ export const AUTOMATED_SALARY_APPRAISAL_CONFIG = defineModuleConfig(
       param: 'search',
       placeholder: 'Search by employee name or ID...',
     },
+    guideId: 'auto-created-appraisals',
   }
 );
 

@@ -99,6 +99,16 @@ export const GUIDE_LOADERS = {
   'bonus-types': () => import('./content/salary/bonus-types.guide.js'),
   'bonus-records': () => import('./content/salary/bonus-records.guide.js'),
   'bonus-records/detail': () => import('./content/salary/bonus-records.detail.guide.js'),
+  'company-salary-appraisal-settings': () => import('./content/salary-appraisal/company-salary-appraisal-settings.guide.js'),
+  'company-salary-appraisal-settings/detail': () => import('./content/salary-appraisal/company-salary-appraisal-settings.detail.guide.js'),
+  'auto-created-appraisals': () => import('./content/salary-appraisal/auto-created-appraisals.guide.js'),
+  'auto-created-appraisals/detail': () => import('./content/salary-appraisal/auto-created-appraisals.detail.guide.js'),
+  'employee-salary-increment-request': () => import('./content/salary-appraisal/employee-salary-increment-request.guide.js'),
+  'employee-salary-increment-request/detail': () => import('./content/salary-appraisal/employee-salary-increment-request.detail.guide.js'),
+  'employee-salary-increment-management': () => import('./content/salary-appraisal/employee-salary-increment-management.guide.js'),
+  'employee-salary-increment-management/detail': () => import('./content/salary-appraisal/employee-salary-increment-management.detail.guide.js'),
+  'hr-salary-appraisal': () => import('./content/salary-appraisal/hr-salary-appraisal.guide.js'),
+  'hr-salary-appraisal/detail': () => import('./content/salary-appraisal/hr-salary-appraisal.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

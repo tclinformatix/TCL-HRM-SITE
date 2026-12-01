@@ -131,7 +131,7 @@ describe('Employee Salary Increment Management Module (Refactored)', () => {
     ],
   });
 
-  // 4. Edit Schema Verification
+  // 4. Edit Schema & Zod v4 Regression Verification
   describe('editSalaryIncrementSchema', () => {
     it('accepts payload without employee and with optional final_amount', () => {
       const res = editSalaryIncrementSchema.safeParse({
@@ -145,6 +145,26 @@ describe('Employee Salary Increment Management Module (Refactored)', () => {
         remarks: 'Executive appraisal updated',
       });
       expect(res.success).toBe(true);
+    });
+
+    it('rejects inverted effective date ranges and declares guideIds', () => {
+      const res = editSalaryIncrementSchema.safeParse({
+        increment_percentage: '10.00',
+        final_designation: 5,
+        final_salary_structure: 2,
+        final_working_location: 1,
+        final_department: 4,
+        effective_from: '2026-12-15',
+        effective_to: '2026-12-01',
+      });
+      expect(res.success).toBe(false);
+      expect(res.error.issues[0].path).toEqual(['effective_to']);
+      expect(EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG.guideId).toBe(
+        'employee-salary-increment-management'
+      );
+      expect(EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAIL_CONFIG.guideId).toBe(
+        'employee-salary-increment-management/detail'
+      );
     });
   });
 

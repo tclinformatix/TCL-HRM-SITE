@@ -19,8 +19,8 @@ export const useSalaryIncrementManagementTableConfig = () => {
 
           return (
             <div className="d-flex flex-column gap-1">
-              <div className="d-flex align-items-center gap-2">
-                <span className="fw-semibold text-dark fs-13">
+              <div className="d-flex align-items-center flex-wrap gap-2 row-gap-1">
+                <span className="fw-semibold text-body-emphasis fs-13">
                   {fullName}
                 </span>
                 {status && <StatusBadge value={status} />}
@@ -47,7 +47,7 @@ export const useSalaryIncrementManagementTableConfig = () => {
           return (
             <div className="d-flex flex-column">
               {designation && (
-                <span className="fw-medium text-dark fs-12">
+                <span className="fw-medium text-body-emphasis fs-12">
                   {designation}
                 </span>
               )}
@@ -68,7 +68,7 @@ export const useSalaryIncrementManagementTableConfig = () => {
         className: 'text-end',
         render: (val) =>
           val != null ? (
-            <span className="fw-medium text-dark fs-12 font-monospace">
+            <span className="fw-medium text-body-emphasis fs-12 font-monospace">
               {formatCurrency(val)}
             </span>
           ) : null,

@@ -11,6 +11,8 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAILS_ACTIONS =
  * Clean, direct field access based strictly on the API response contract with zero fallbacks.
  */
 export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG = {
+  guideId: 'employee-salary-increment-request/detail',
+
   // Actions covered by the details page (Single Source of Truth)
   actions: EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAILS_ACTIONS,
 
@@ -46,6 +48,7 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG = {
       {
         title: 'Employee Overview',
         titleIcon: 'solar:user-broken',
+        guideAnchor: 'employee-salary-increment-request/detail.employee',
         collapsible: true,
         defaultCollapsed: false,
         fields: [
@@ -77,6 +80,7 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG = {
       {
         title: 'Request Information & Status',
         titleIcon: 'solar:info-circle-broken',
+        guideAnchor: 'employee-salary-increment-request/detail.status',
         collapsible: true,
         defaultCollapsed: false,
         fields: [
@@ -108,7 +112,7 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG = {
           },
           {
             label: 'Request Submission Date',
-            value: record?.created_at ? formatDateText(record.created_at) : null,
+            value: record?.created_at || null,
             type: 'date',
             xl: 3,
           },
@@ -127,6 +131,7 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG = {
       {
         title: 'Increment & Financial Details',
         titleIcon: 'solar:wallet-money-broken',
+        guideAnchor: 'employee-salary-increment-request/detail.financial',
         collapsible: true,
         defaultCollapsed: false,
         fields: [
@@ -156,7 +161,7 @@ export const EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG = {
           },
           {
             label: 'Effective Start Date',
-            value: record?.effective_from ? formatDateText(record.effective_from) : null,
+            value: record?.effective_from || null,
             type: 'date',
             xl: 6,
           },

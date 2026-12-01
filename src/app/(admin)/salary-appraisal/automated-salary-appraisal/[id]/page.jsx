@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CrudDetailsPage, useModal, showToast } from '@/core';
+import { CrudDetailsPage, useModal, showToast, applyServerErrors } from '@/core';
 
 import { AUTOMATED_SALARY_APPRAISAL_CONFIG } from '../config/module.config';
 import { detailConfig } from '../config/detail.config';
@@ -22,7 +22,7 @@ export default function AutomatedSalaryAppraisalDetailsPage() {
   const approveModal = useModal();
   const [submittingApprove, setSubmittingApprove] = useState(false);
 
-  const handleApprove = async (recordId, formData, reload) => {
+  const handleApprove = async (recordId, formData, form, reload) => {
     setSubmittingApprove(true);
     try {
       const res = await automatedSalaryAppraisalApi.approve(recordId, formData);
@@ -35,13 +35,17 @@ export default function AutomatedSalaryAppraisalDetailsPage() {
       approveModal.hide();
       await reload();
     } catch (err) {
-      const errorMsg =
-        err.response?.data?.detail ||
-        err.response?.data?.message ||
-        err.response?.data?.msg ||
-        err.message ||
-        'Failed to approve automated salary appraisal.';
-      showToast(errorMsg, 'danger');
+      const mapped = form?.setError ? applyServerErrors(err, form.setError) : false;
+      if (!mapped) {
+        const errorMsg =
+          err.response?.data?.detail ||
+          err.response?.data?.message ||
+          err.response?.data?.msg ||
+          err.detail ||
+          err.message ||
+          'Failed to approve automated salary appraisal.';
+        showToast(errorMsg, 'danger');
+      }
     } finally {
       setSubmittingApprove(false);
     }
@@ -56,7 +60,11 @@ export default function AutomatedSalaryAppraisalDetailsPage() {
         approve: approveModal.show,
       }}
       afterSections={({ record }) => (
-        <AutomatedAppraisalTransitionCard details={record} colProps={{ xl: 12 }} />
+        <AutomatedAppraisalTransitionCard
+          details={record}
+          colProps={{ xl: 12 }}
+          guideAnchor="auto-created-appraisals/detail.transition"
+        />
       )}
       extraModals={({ record, reload }) => (
         <ApproveSalaryAppraisalModal
@@ -64,7 +72,8 @@ export default function AutomatedSalaryAppraisalDetailsPage() {
           onHide={approveModal.hide}
           record={record}
           submitting={submittingApprove}
-          onSubmit={(formData) => handleApprove(record?.id, formData, reload)}
+          onSubmit={(formData, form) => handleApprove(record?.id, formData, form, reload)}
+          guideId="auto-created-appraisals/detail.approve"
         />
       )}
     />

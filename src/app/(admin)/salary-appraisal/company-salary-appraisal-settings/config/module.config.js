@@ -24,6 +24,7 @@ export const COMPANY_SALARY_APPRAISAL_SETTINGS_CONFIG = defineModuleConfig(
       placeholder: 'Search by company name...',
     },
     emptyText: 'No salary appraisal settings found.',
+    guideId: 'company-salary-appraisal-settings',
   }
 );
 

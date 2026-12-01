@@ -3,7 +3,7 @@ import { HEADER_ACTIONS, LIST_ACTIONS, DETAILS_ACTIONS } from '@/core';
 
 const { CREATE, MODEL_HISTORY, EXPORT, EXCEL_EXPORT } = HEADER_ACTIONS;
 const { VIEW, HISTORY: LIST_HISTORY } = LIST_ACTIONS;
-const { EDIT, DELETE, APPROVE, REJECT, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
+const { EDIT, DELETE, HISTORY: DETAIL_HISTORY } = DETAILS_ACTIONS;
 
 /**
  * Module Configuration: Employee Salary Appraisal Management
@@ -27,7 +27,8 @@ export const HR_SALARY_APPRAISAL_CONFIG = defineModuleConfig(
     emptyText: 'No promotion or appraisal records found.',
     headerActions: [CREATE, EXPORT, EXCEL_EXPORT, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
-    detailsActions: [EDIT, DELETE, APPROVE, REJECT, DETAIL_HISTORY],
+    detailsActions: [EDIT, DELETE, DETAIL_HISTORY],
+    guideId: 'hr-salary-appraisal',
   }
 );
 

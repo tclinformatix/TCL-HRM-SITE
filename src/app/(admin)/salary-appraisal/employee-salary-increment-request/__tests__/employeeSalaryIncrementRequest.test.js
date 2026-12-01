@@ -109,13 +109,15 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
   testModuleConfig(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG);
 
   describe('Module Configuration Constraints', () => {
-    it('configures self-service employee access without mandatory company filter', () => {
+    it('configures self-service employee access without mandatory company filter or unsupported history endpoints', () => {
       expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.requireCompany).toBe(false);
       expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.createLabel).toBe('New Increment Request');
       expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.emptyText).toBe('No salary increment requests found.');
       expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.filterKeys).toContain('status');
-      expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.headerActions).toContain('create');
-      expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.headerActions).toContain('modelHistory');
+      expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.headerActions).toEqual(['create']);
+      expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.listActions).toEqual(['view']);
+      expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG.guideId).toBe('employee-salary-increment-request');
+      expect(EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG.guideId).toBe('employee-salary-increment-request/detail');
     });
   });
 
@@ -192,7 +194,7 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
     ],
   });
 
-  // 4. Edit Schema Verification
+  // 4. Edit Schema & Date Range Verification
   describe('editSalaryIncrementRequestSchema', () => {
     it('accepts payload with optional final_amount and effective_to', () => {
       const res = editSalaryIncrementRequestSchema.safeParse({
@@ -207,6 +209,30 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
         remarks: 'Mid-year promotion increment',
       });
       expect(res.success).toBe(true);
+    });
+
+    it('rejects non-numeric increment_percentage and inverted effective date range', () => {
+      const badPct = salaryIncrementRequestSchema.safeParse({
+        increment_percentage: 'not-a-number',
+        final_designation: 5,
+        final_salary_structure: 2,
+        final_working_location: 1,
+        final_department: 4,
+        effective_from: '2026-12-01',
+      });
+      expect(badPct.success).toBe(false);
+
+      const badRange = editSalaryIncrementRequestSchema.safeParse({
+        increment_percentage: '10.00',
+        final_designation: 5,
+        final_salary_structure: 2,
+        final_working_location: 1,
+        final_department: 4,
+        effective_from: '2026-12-15',
+        effective_to: '2026-12-01',
+      });
+      expect(badRange.success).toBe(false);
+      expect(badRange.error.issues[0].path).toEqual(['effective_to']);
     });
   });
 
@@ -254,19 +280,6 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
         }
       );
     });
-
-    it('calls getHistory with id or fallback to model-history', async () => {
-      const getSpy = vi.spyOn(http, 'get').mockResolvedValue({ results: [] });
-      await employeeSalaryIncrementRequestApi.getHistory(7);
-      expect(getSpy).toHaveBeenCalledWith(
-        '/api/salary_appraisal/salary-appraisal/7/history/'
-      );
-
-      await employeeSalaryIncrementRequestApi.getHistory();
-      expect(getSpy).toHaveBeenCalledWith(
-        '/api/salary_appraisal/salary-appraisal/model-history/'
-      );
-    });
   });
 
   // 6. Declarative Details Configuration Verification
@@ -288,14 +301,11 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
       expect(status).toBe('Pending');
     });
 
-    it('declares essential workflow actions (edit, submit, cancel, history)', () => {
+    it('declares essential workflow actions matching backend contract (edit, submit, cancel)', () => {
       const actions = EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG.actions.map(
         (a) => (typeof a === 'string' ? a : a.key)
       );
-      expect(actions).toContain('edit');
-      expect(actions).toContain('submit');
-      expect(actions).toContain('cancel');
-      expect(actions).toContain('history');
+      expect(actions).toEqual(['edit', 'submit', 'cancel']);
     });
 
     it('builds comprehensive details sections from real API payload', () => {

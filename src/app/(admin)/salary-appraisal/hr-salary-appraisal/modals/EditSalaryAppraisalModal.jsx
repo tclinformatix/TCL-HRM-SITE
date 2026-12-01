@@ -32,6 +32,7 @@ export default function EditSalaryAppraisalModal({
   companyId = '',
   actionTypeOptions: propActionTypeOptions,
   submitting = false,
+  guideId,
 }) {
   const effectiveCompanyId = companyId || record?.company_id || record?.company_details?.id;
   const [actionTypeOptions, setActionTypeOptions] = useState(
@@ -194,7 +195,7 @@ export default function EditSalaryAppraisalModal({
       effective_to: data.effective_to || null,
       exclude: Boolean(data.exclude),
     };
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   const emp = record?.employee_details || {};
@@ -210,16 +211,17 @@ export default function EditSalaryAppraisalModal({
       submitting={submitting}
       submitLabel="Save Changes"
       submitDisabled={Boolean(salaryError || designationError) || calculation.direction === null}
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* 1. Employee Profile Header */}
         <Col md={12}>
-          <div className="p-3 border rounded-2 bg-light-subtle">
+          <div className="p-3 border rounded-2 bg-body-tertiary">
             <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
               <div className="d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-22" />
                 <div>
-                  <span className="fw-semibold text-dark fs-14 d-block">
+                  <span className="fw-semibold text-body-emphasis fs-14 d-block">
                     {emp.employee_full_name || 'Employee'}
                   </span>
                   {emp.employee_id && (
@@ -279,10 +281,10 @@ export default function EditSalaryAppraisalModal({
         {/* 3. Live Salary Projection Box */}
         {calculation.direction && (
           <Col md={12}>
-            <div className="p-3 bg-light rounded border d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div className="p-3 bg-body-tertiary rounded border d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div>
                 <span className="text-muted fs-12 d-block">Current Salary</span>
-                <span className="fs-14 fw-medium text-dark font-monospace">
+                <span className="fs-14 fw-medium text-body-emphasis font-monospace">
                   {formatCurrency(calculation.currentSalary)}
                 </span>
               </div>
@@ -400,6 +402,8 @@ export default function EditSalaryAppraisalModal({
             utilsApi={hrSalaryAppraisalApi.getUtils}
             companyId={effectiveCompanyId}
             dependencies={{ locationId: selectedLocation }}
+            disabled={!selectedLocation}
+            disabledPlaceholder="Select Location first..."
             initialOption={
               record?.final_department_details
                 ? {

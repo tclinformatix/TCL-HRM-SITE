@@ -23,16 +23,18 @@ export const buildAutomatedSalaryAppraisalTableConfig = () => {
       headerClassName: 'text-start',
       className: 'text-start',
       render: (_value, row) => {
-        const emp = row.employee_details;
+        const emp = row?.employee_details || {};
         return (
           <div className="d-flex flex-column py-1">
-            <span className="fw-semibold text-dark fs-13">
-              {emp.employee_full_name}
+            <span className="fw-semibold text-body-emphasis fs-13">
+              {emp.employee_full_name || '—'}
             </span>
-            <div className="d-flex align-items-center gap-2 text-muted fs-11 mt-1">
-              <span className="font-monospace text-primary fw-medium">
-                {emp.employee_id}
-              </span>
+            <div className="d-flex align-items-center flex-wrap gap-2 row-gap-0 text-muted fs-11 mt-1">
+              {emp.employee_id && (
+                <span className="font-monospace text-primary fw-medium">
+                  {emp.employee_id}
+                </span>
+              )}
               {emp.employee_designation_name && (
                 <>
                   <span>•</span>
@@ -126,7 +128,7 @@ export const buildAutomatedSalaryAppraisalTableConfig = () => {
       headerClassName: 'text-end',
       className: 'text-end',
       render: (value) => (
-        <span className="fs-13 fw-bold text-dark font-monospace">
+        <span className="fs-13 fw-bold text-body-emphasis font-monospace">
           {formatCurrency(value)}
         </span>
       ),
@@ -138,7 +140,7 @@ export const buildAutomatedSalaryAppraisalTableConfig = () => {
       className: 'text-start',
       render: (value, row) => (
         <div className="d-flex flex-column fs-12 font-monospace text-muted">
-          <span className="text-dark fw-medium">
+          <span className="text-body-emphasis fw-medium">
             From: {formatDateText(value)}
           </span>
           {row.effective_to && (

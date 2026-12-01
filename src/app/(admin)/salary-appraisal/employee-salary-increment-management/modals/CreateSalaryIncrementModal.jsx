@@ -27,6 +27,7 @@ export default function CreateSalaryIncrementModal({
   onSubmit,
   companyId = '',
   submitting = false,
+  guideId,
 }) {
   const [currentSalaryData, setCurrentSalaryData] = useState(null);
   const [loadingCurrentSalary, setLoadingCurrentSalary] = useState(false);
@@ -235,7 +236,7 @@ export default function CreateSalaryIncrementModal({
     if (data.effective_to) {
       payload.effective_to = data.effective_to;
     }
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   return (
@@ -249,6 +250,7 @@ export default function CreateSalaryIncrementModal({
       submitting={submitting}
       submitDisabled={submitting || !isEmployeeLookupReady}
       submitLabel="Submit Request"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* 1. Universal Company Selector via RHFCompanyField */}
@@ -280,7 +282,7 @@ export default function CreateSalaryIncrementModal({
         {/* 3. Current Salary & Compensation Profile Banner */}
         {watchedEmployee && (
           <Col md={12}>
-            <div className="p-3 border rounded-2 bg-light-subtle">
+            <div className="p-3 border rounded-2 bg-body-tertiary">
               {loadingCurrentSalary ? (
                 <div className="text-center py-2 text-muted fs-12">
                   <Spinner size="sm" animation="border" className="me-2 text-primary" />
@@ -292,7 +294,7 @@ export default function CreateSalaryIncrementModal({
                     <div className="d-flex align-items-center gap-2">
                       <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-22" />
                       <div>
-                        <span className="fw-semibold text-dark fs-14 d-block">
+                        <span className="fw-semibold text-body-emphasis fs-14 d-block">
                           {currentSalaryData?.employee?.full_name ||
                             currentSalaryData?.employee_full_name ||
                             'Selected Employee'}
@@ -317,7 +319,7 @@ export default function CreateSalaryIncrementModal({
                     {(currentSalaryData?.department?.name || currentSalaryData?.employee_department) && (
                       <Col sm={6} md={3}>
                         <span className="text-secondary d-block">Department:</span>
-                        <span className="fw-semibold text-dark">
+                        <span className="fw-semibold text-body-emphasis">
                           {currentSalaryData?.department?.name || currentSalaryData?.employee_department}
                         </span>
                       </Col>
@@ -325,14 +327,14 @@ export default function CreateSalaryIncrementModal({
                     {(currentSalaryData?.designation?.title || currentSalaryData?.employee_designation) && (
                       <Col sm={6} md={3}>
                         <span className="text-secondary d-block">Designation:</span>
-                        <span className="fw-semibold text-dark">
+                        <span className="fw-semibold text-body-emphasis">
                           {currentSalaryData?.designation?.title || currentSalaryData?.employee_designation}
                         </span>
                       </Col>
                     )}
                     <Col sm={6} md={currentSalaryData?.department || currentSalaryData?.designation ? 3 : 6}>
                       <span className="text-secondary d-block">Current Salary Structure:</span>
-                      <span className="fw-semibold text-dark">
+                      <span className="fw-semibold text-body-emphasis">
                         {currentSalaryData?.salary_structure?.structure_name || currentSalaryData?.structure_name || '—'}
                       </span>
                     </Col>
@@ -342,7 +344,7 @@ export default function CreateSalaryIncrementModal({
                   <div className="p-2 border rounded bg-body d-flex align-items-center justify-content-between flex-wrap gap-2">
                     <div>
                       <span className="text-muted fs-11 d-block">Current Base Salary</span>
-                      <span className="fw-bold text-dark fs-13 font-monospace">
+                      <span className="fw-bold text-body-emphasis fs-13 font-monospace">
                         {formatCurrency(calculation.baseSalary)}
                       </span>
                     </div>
@@ -381,6 +383,7 @@ export default function CreateSalaryIncrementModal({
             name="increment_percentage"
             label="Increment Percentage"
             placeholder="e.g. 10.00"
+            max={500}
             onChangeCapture={(e) => handlePercentageChange(e.target.value)}
             disabled={!isEmployeeLookupReady}
             required
@@ -404,6 +407,14 @@ export default function CreateSalaryIncrementModal({
             type="designation"
             utilsApi={salaryIncrementManagementApi.getUtils}
             companyId={watchedCompany}
+            initialOption={
+              currentSalaryData?.designation?.id
+                ? {
+                    value: String(currentSalaryData.designation.id),
+                    label: currentSalaryData.designation.title,
+                  }
+                : undefined
+            }
             label="Proposed Designation"
             placeholder={watchedCompany ? 'Select Designation...' : 'Select Company first'}
             disabled={!watchedCompany}
@@ -417,6 +428,14 @@ export default function CreateSalaryIncrementModal({
             type="salary_structure"
             utilsApi={salaryIncrementManagementApi.getUtils}
             companyId={watchedCompany}
+            initialOption={
+              currentSalaryData?.salary_structure?.id
+                ? {
+                    value: String(currentSalaryData.salary_structure.id),
+                    label: currentSalaryData.salary_structure.structure_name,
+                  }
+                : undefined
+            }
             label="Proposed Salary Structure"
             placeholder={watchedCompany ? 'Select Salary Structure...' : 'Select Company first'}
             disabled={!watchedCompany}
@@ -430,6 +449,14 @@ export default function CreateSalaryIncrementModal({
             type="location"
             utilsApi={salaryIncrementManagementApi.getUtils}
             companyId={watchedCompany}
+            initialOption={
+              currentSalaryData?.working_location?.id
+                ? {
+                    value: String(currentSalaryData.working_location.id),
+                    label: currentSalaryData.working_location.name,
+                  }
+                : undefined
+            }
             resetFieldsOnChange={['final_department']}
             label="Proposed Working Location"
             placeholder={watchedCompany ? 'Select Location...' : 'Select Company first'}
@@ -445,6 +472,14 @@ export default function CreateSalaryIncrementModal({
             utilsApi={salaryIncrementManagementApi.getUtils}
             companyId={watchedCompany}
             dependencies={{ locationId: selectedLocation }}
+            initialOption={
+              currentSalaryData?.department?.id
+                ? {
+                    value: String(currentSalaryData.department.id),
+                    label: currentSalaryData.department.name,
+                  }
+                : undefined
+            }
             disabled={!watchedCompany || !selectedLocation}
             disabledPlaceholder={!watchedCompany ? 'Select Company first...' : 'Select Location first...'}
             label="Proposed Department"

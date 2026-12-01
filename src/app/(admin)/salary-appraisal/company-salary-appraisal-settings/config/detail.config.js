@@ -11,6 +11,8 @@ export const COMPANY_SALARY_APPRAISAL_SETTINGS_DETAILS_ACTIONS =
  * Clean, direct field access without defensive fallback ladders.
  */
 export const COMPANY_SALARY_APPRAISAL_SETTINGS_DETAIL_CONFIG = {
+  guideId: 'company-salary-appraisal-settings/detail',
+
   // Actions covered by the details page (Single Source of Truth)
   actions: COMPANY_SALARY_APPRAISAL_SETTINGS_DETAILS_ACTIONS,
 
@@ -30,6 +32,7 @@ export const COMPANY_SALARY_APPRAISAL_SETTINGS_DETAIL_CONFIG = {
       {
         title: 'Appraisal Policy & Schedule',
         titleIcon: 'solar:settings-minimalistic-broken',
+        guideAnchor: 'company-salary-appraisal-settings/detail.policy',
         collapsible: true,
         defaultCollapsed: false,
         fields: [

@@ -25,7 +25,11 @@ export default function HrSalaryAppraisalDetailsPage() {
       api={hrSalaryAppraisalApi}
       EditModal={EditSalaryAppraisalModal}
       afterSections={({ record }) => (
-        <AppraisalTransitionCard details={record} colProps={{ xl: 12 }} />
+        <AppraisalTransitionCard
+          details={record}
+          colProps={{ xl: 12 }}
+          guideAnchor="hr-salary-appraisal/detail.transition"
+        />
       )}
     />
   );

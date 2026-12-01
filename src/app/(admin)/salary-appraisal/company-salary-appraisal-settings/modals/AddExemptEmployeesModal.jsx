@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Row, Col, Badge } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { CrudModal, RHFMultiSelectDropdown, useCompanySolver } from '@/core';
@@ -12,6 +12,7 @@ export default function AddExemptEmployeesModal({
   record = null,
   onSubmit,
   submitting = false,
+  guideId,
 }) {
   const form = useForm({
     defaultValues: {
@@ -19,8 +20,14 @@ export default function AddExemptEmployeesModal({
     },
   });
 
-  const { watch } = form;
+  const { reset, watch } = form;
   const newSkipEmployees = watch('new_skip_employees') || [];
+
+  useEffect(() => {
+    if (show) {
+      reset({ new_skip_employees: [] });
+    }
+  }, [show, reset]);
 
   const companyId = useMemo(() => {
     return record?.company || record?.company_id || '';
@@ -62,7 +69,7 @@ export default function AddExemptEmployeesModal({
       skip_employees: merged,
     };
 
-    onSubmit?.(payload);
+    onSubmit?.(payload, form);
   };
 
   const { companies } = useCompanySolver({
@@ -83,17 +90,18 @@ export default function AddExemptEmployeesModal({
       submitting={submitting}
       submitLabel="Add Exempt Employees"
       submitDisabled={newSkipEmployees.length === 0}
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* 1. Context Information Banner */}
         <Col md={12}>
-          <div className="p-3 border rounded bg-light-subtle d-flex align-items-center justify-content-between">
+          <div className="p-3 border rounded bg-body-tertiary d-flex align-items-center justify-content-between flex-wrap gap-2">
             {hasMultipleCompanies ? (
               <div>
                 <span className="text-muted fs-11 text-uppercase fw-semibold d-block">
                   Target Company
                 </span>
-                <span className="fw-semibold text-dark fs-14">{companyName}</span>
+                <span className="fw-semibold text-body-emphasis fs-14">{companyName}</span>
               </div>
             ) : (
               <span className="text-muted fs-13">

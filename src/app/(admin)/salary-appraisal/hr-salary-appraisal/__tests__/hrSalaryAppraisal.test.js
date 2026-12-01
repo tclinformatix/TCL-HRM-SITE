@@ -198,24 +198,6 @@ describe('Employee Salary Appraisal Management (HR Salary Appraisal) Module', ()
       expect(res.base_salary).toBe(50000);
     });
 
-    it('calls approve endpoint with POST and record id', async () => {
-      const postSpy = vi.spyOn(http, 'post').mockResolvedValueOnce({ success: true });
-      await hrSalaryAppraisalApi.approve(25);
-      expect(postSpy).toHaveBeenCalledWith(
-        '/api/salary_appraisal/hr-salary-appraisal/25/approve/',
-        {}
-      );
-    });
-
-    it('calls reject endpoint with POST and record id', async () => {
-      const postSpy = vi.spyOn(http, 'post').mockResolvedValueOnce({ success: true });
-      await hrSalaryAppraisalApi.reject(25, { reason: 'Performance metrics below threshold' });
-      expect(postSpy).toHaveBeenCalledWith(
-        '/api/salary_appraisal/hr-salary-appraisal/25/reject/',
-        { reason: 'Performance metrics below threshold' }
-      );
-    });
-
     it('calls getUtils with company and static options', async () => {
       const getSpy = vi.spyOn(http, 'get').mockResolvedValueOnce({ appraisal_types: {} });
       await hrSalaryAppraisalApi.getUtils({
@@ -299,14 +281,14 @@ describe('Employee Salary Appraisal Management (HR Salary Appraisal) Module', ()
 
   // 7. Details Page Configuration Contract
   describe('HR_SALARY_APPRAISAL_DETAIL_CONFIG', () => {
-    it('defines canonical details actions', () => {
+    it('defines canonical details actions matching backend contract and guideIds', () => {
       expect(HR_SALARY_APPRAISAL_DETAIL_CONFIG.actions).toEqual([
         'edit',
         'delete',
-        'approve',
-        'reject',
         'history',
       ]);
+      expect(HR_SALARY_APPRAISAL_CONFIG.guideId).toBe('hr-salary-appraisal');
+      expect(HR_SALARY_APPRAISAL_DETAIL_CONFIG.guideId).toBe('hr-salary-appraisal/detail');
     });
 
     it('resolves title correctly from employee_details', () => {
@@ -358,6 +340,13 @@ describe('Employee Salary Appraisal Management (HR Salary Appraisal) Module', ()
       expect(
         HR_SALARY_APPRAISAL_DETAIL_CONFIG.status({ auto_created_approval_status: 'Approved' })
       ).toBe('Approved');
+      expect(
+        HR_SALARY_APPRAISAL_DETAIL_CONFIG.status({
+          is_applied: false,
+          auto_created: false,
+          auto_created_approval_status: 'Pending',
+        })
+      ).toBe('scheduled');
     });
   });
 

@@ -44,7 +44,7 @@ const GuideButton = ({ guideKey }) => {
     <OverlayTrigger
       placement="bottom"
       overlay={
-        <Tooltip id="guide-button-tip">
+        <Tooltip id="guide-button-tip" className="pe-none">
           Page guide <span className="opacity-75">(Shift + ?)</span>
         </Tooltip>
       }
@@ -58,7 +58,11 @@ const GuideButton = ({ guideKey }) => {
         aria-expanded={open}
         onPointerEnter={() => guidance.prefetch(key)}
         onFocus={() => guidance.prefetch(key)}
-        onClick={() => (open ? guidance.closePanel() : guidance.openPanel(key))}
+        onClick={(e) => {
+          e.currentTarget.blur()
+          if (open) guidance.closePanel()
+          else guidance.openPanel(key)
+        }}
       >
         <IconifyIcon icon="solar:question-circle-broken" className="fs-18" />
         {isNew && <span className="guide-button-dot" aria-hidden="true" />}

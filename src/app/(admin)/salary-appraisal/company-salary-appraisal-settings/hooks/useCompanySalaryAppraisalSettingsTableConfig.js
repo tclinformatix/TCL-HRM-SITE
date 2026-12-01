@@ -13,7 +13,7 @@ export const useCompanySalaryAppraisalSettingsTableConfig = () => {
                 headerClassName: 'text-start',
                 className: 'text-start',
                 render: (value, row) => (
-                    <span className="fw-semibold text-dark fs-13">
+                    <span className="fw-semibold text-body-emphasis fs-13">
                         {value ?? row?.company_name}
                     </span>
                 ),
@@ -44,7 +44,7 @@ export const useCompanySalaryAppraisalSettingsTableConfig = () => {
                     const monthName = getMonthName(row?.month);
                     const day = row?.date;
                     return (
-                        <span className="fw-medium text-dark fs-13">
+                        <span className="fw-medium text-body-emphasis fs-13">
                             {monthName} {day ? `• Day ${day}` : ''}
                         </span>
                     );
