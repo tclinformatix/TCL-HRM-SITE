@@ -254,10 +254,14 @@ const isOnAuthRoute = () => isBrowser && !!window.location?.pathname?.startsWith
  * signed out, or the cookie was refused): there is no cookie worth sending, and
  * asking anyway answered every API call and poll from a signed-out tab — or
  * from the sign-in page — with a refresh that could only 401.
+ *
+ * `extraBody` rides along with the refresh: the browser's FCM token
+ * (`fcm_token`, `device_type`, ...) is registered this way. A refresh already
+ * in flight is awaited first, so the extra fields are never dropped.
  */
-export const refreshSession = () => {
+export const refreshSession = (extraBody = null) => {
   if (refreshPromise) {
-    return refreshPromise
+    return extraBody ? refreshPromise.then(() => refreshSession(extraBody)) : refreshPromise
   }
 
   if (isBrowser && !hasSessionHint()) {
@@ -286,7 +290,7 @@ export const refreshSession = () => {
           'Content-Type': 'application/json',
           'X-Requested-With': 'XMLHttpRequest',
         },
-        body: '{}',
+        body: JSON.stringify(extraBody || {}),
       })
 
       if (response.ok) {
