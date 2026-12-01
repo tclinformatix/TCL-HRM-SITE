@@ -281,7 +281,7 @@ describe('CrudSubTable Component Suite', () => {
     expect(html).toContain('crud-sub-table-pagination');
     expect(html).toContain('rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1');
     expect(html).toContain('Page');
-    expect(html).toContain('1</span><span class="text-muted">of</span><span class="fw-semibold text-dark font-monospace">1');
+    expect(html).toContain('1</span><span class="text-muted">of</span><span class="fw-semibold text-body-emphasis font-monospace">1');
     expect(html).toContain('Rows per page:');
     expect(html).toContain('pagination-rounded');
   });
@@ -299,7 +299,7 @@ describe('CrudSubTable Component Suite', () => {
     );
 
     expect(html).toContain('Page');
-    expect(html).toContain('1</span><span class="text-muted">of</span><span class="fw-semibold text-dark font-monospace">3');
+    expect(html).toContain('1</span><span class="text-muted">of</span><span class="fw-semibold text-body-emphasis font-monospace">3');
   });
 
   it('supports serverPagination and totalCount without re-slicing pre-paginated payloads', () => {
@@ -321,7 +321,7 @@ describe('CrudSubTable Component Suite', () => {
     );
 
     expect(html).toContain('Server Page Employee');
-    expect(html).toContain('1</span><span class="text-muted">of</span><span class="fw-semibold text-dark font-monospace">5');
+    expect(html).toContain('1</span><span class="text-muted">of</span><span class="fw-semibold text-body-emphasis font-monospace">5');
   });
 
   it('supports hiding record summary with showPaginationInfo={false}', () => {

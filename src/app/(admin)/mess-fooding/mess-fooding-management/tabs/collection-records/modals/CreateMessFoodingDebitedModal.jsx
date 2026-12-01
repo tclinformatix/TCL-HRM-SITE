@@ -399,8 +399,9 @@ const CreateMessFoodingDebitedModal = ({
     const activeCompany = context.company || resolvedCompany
     const activePeriod = context.pay_period || resolvedPayPeriodId
     const activeHeader = context.mess_fooding_header || resolvedHeaderId
+    const isSavedUpdate = Boolean(row.saved && row.recordId)
 
-    if (!activeCompany || !activePeriod || !activeHeader) {
+    if (!isSavedUpdate && (!activeCompany || !activePeriod || !activeHeader)) {
       showToast('Please select company, pay period, and mess fooding header.', 'warning')
       return
     }
@@ -415,13 +416,15 @@ const CreateMessFoodingDebitedModal = ({
       return
     }
 
-    if (activePayPeriod?.start_date && row.date < activePayPeriod.start_date) {
-      showToast(`Date cannot be before ${formatDateText(activePayPeriod.start_date)}.`, 'warning')
+    const rowPeriodBounds = isSavedUpdate ? row.periodBounds : activePayPeriod
+
+    if (rowPeriodBounds?.start_date && row.date < rowPeriodBounds.start_date) {
+      showToast(`Date cannot be before ${formatDateText(rowPeriodBounds.start_date)}.`, 'warning')
       return
     }
 
-    if (activePayPeriod?.end_date && row.date > activePayPeriod.end_date) {
-      showToast(`Date cannot be after ${formatDateText(activePayPeriod.end_date)}.`, 'warning')
+    if (rowPeriodBounds?.end_date && row.date > rowPeriodBounds.end_date) {
+      showToast(`Date cannot be after ${formatDateText(rowPeriodBounds.end_date)}.`, 'warning')
       return
     }
 
@@ -474,6 +477,12 @@ const CreateMessFoodingDebitedModal = ({
         })
 
         const recordId = res?.id || res?.pk || res?.data?.id || res?.data?.pk || null
+        const savedPeriodBounds = activePayPeriod
+          ? {
+              start_date: activePayPeriod.start_date || '',
+              end_date: activePayPeriod.end_date || '',
+            }
+          : null
 
         setRows((prev) => {
           const updated = prev.map((r) =>
@@ -486,6 +495,7 @@ const CreateMessFoodingDebitedModal = ({
                   saved: true,
                   isEditing: false,
                   recordId,
+                  periodBounds: savedPeriodBounds,
                   savedValues: submittedValues,
                   error: '',
                 }
@@ -657,6 +667,7 @@ const CreateMessFoodingDebitedModal = ({
           <tbody>
             {rows.map((row, idx) => {
               const isRowSaving = savingRowId === row.id
+              const rowBounds = row.saved ? row.periodBounds : activePayPeriod
               return (
                 <tr
                   key={row.id}
@@ -727,8 +738,8 @@ const CreateMessFoodingDebitedModal = ({
                   <td>
                     <UniversalDatePicker
                       value={row.date}
-                      min={activePayPeriod?.start_date || ''}
-                      max={activePayPeriod?.end_date || ''}
+                      min={rowBounds?.start_date || ''}
+                      max={rowBounds?.end_date || ''}
                       onChange={(e) => handleRowChange(row.id, 'date', e.target.value)}
                       disabled={(row.saved && !row.isEditing) || isRowSaving || !(context.company || resolvedCompany)}
                       size="sm"
@@ -777,7 +788,7 @@ const CreateMessFoodingDebitedModal = ({
                             className="d-inline-flex align-items-center justify-content-center p-0"
                             style={{ width: '30px', height: '30px' }}
                             onClick={() => handleSaveRow(row.id)}
-                            disabled={isRowSaving || submitting || !effectiveHeaderSelected}
+                            disabled={isRowSaving || submitting}
                             title="Update Record"
                             aria-label="Update Record"
                           >
