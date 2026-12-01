@@ -1,39 +1,17 @@
-import { http } from '@/utils/httpClient';
+import { http, normalizeParams } from '@/utils/httpClient';
 import { RESIGNATION_CONFIG } from '../config/module.config';
 
 const BASE = RESIGNATION_CONFIG.apiBasePath;
 
 export const resignationApi = {
-  getUtils: (params = {}) => {
-    const resolvedParams = { ...params };
-    if (params.companyId) resolvedParams.company_id = params.companyId;
-    if (params.employeeId) resolvedParams.employee_id = params.employeeId;
-    return http.get(`${BASE}/utils/`, { params: resolvedParams });
-  },
+  getUtils: (params = {}) =>
+    http.get(`${BASE}/utils/`, { params: normalizeParams(params) }),
 
-  get: ({
-    companyId,
-    company_id,
-    employeeId,
-    employee_id,
-    pageSize,
-    page_size,
-    ...rest
-  } = {}) => {
-    const params = {
-      company_id: companyId || company_id,
-      employee_id: employeeId || employee_id,
-      page_size: pageSize || page_size,
-      ...rest,
-    };
-    return http.get(`${BASE}/fetch/`, { params });
-  },
+  get: (params = {}) =>
+    http.get(`${BASE}/fetch/`, { params: normalizeParams(params) }),
 
-  getById: (id, params = {}) => {
-    const resolvedParams = { ...params };
-    if (params.companyId) resolvedParams.company_id = params.companyId;
-    return http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
-  },
+  getById: (id, params = {}) =>
+    http.get(`${BASE}/${id}/details/`, { params: normalizeParams(params) }),
 
   create: (payload) => http.post(`${BASE}/create/`, payload),
 

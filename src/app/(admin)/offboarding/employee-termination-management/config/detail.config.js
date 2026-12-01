@@ -1,11 +1,28 @@
+import { StatusBadge, formatDateText } from '@/core';
 import { exitDateFor } from '@/utils/dhakaDate';
 import { TERMINATION_CONFIG } from './module.config';
 
 export const TERMINATION_DETAILS_ACTIONS = TERMINATION_CONFIG.detailsActions;
 
+const ALLOWED_ATTACHMENT_EXTS = new Set(['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png']);
+
+const hasPositiveAmount = (val) => {
+  if (val === null || val === undefined || val === '') return false;
+  const num = Number(val);
+  return Number.isFinite(num) && num > 0;
+};
+
+const buildAttachmentFileName = (attachmentUrl, stem) => {
+  if (typeof attachmentUrl !== 'string' || !attachmentUrl.trim()) return stem;
+  const cleanPath = attachmentUrl.split(/[?#]/)[0];
+  const segment = cleanPath.split('/').pop() || '';
+  const dotIdx = segment.lastIndexOf('.');
+  const ext = dotIdx > 0 ? segment.slice(dotIdx + 1).toLowerCase() : '';
+  return ALLOWED_ATTACHMENT_EXTS.has(ext) ? `${stem}.${ext}` : stem;
+};
+
 /**
  * Pure function to build termination details section specifications from record data.
- * Can be called standalone or inside the React hook / detailConfig.
  *
  * @param {object} details - Termination record data
  * @returns {Array} List of section configurations
@@ -20,6 +37,7 @@ export const buildTerminationDetailsSections = (details = {}) => {
     {
       title: 'Employee Profile',
       titleIcon: 'solar:user-id-broken',
+      guideAnchor: 'employee-termination-management/detail.profile',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
@@ -45,12 +63,13 @@ export const buildTerminationDetailsSections = (details = {}) => {
     {
       title: 'Termination Terms & Timeline',
       titleIcon: 'solar:calendar-date-broken',
+      guideAnchor: 'employee-termination-management/detail.terms',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
         {
           label: 'Status',
-          value: details?.status_display || details?.status,
+          value: details?.status_display,
           type: 'status',
         },
         {
@@ -122,6 +141,7 @@ export const buildTerminationDetailsSections = (details = {}) => {
     {
       title: 'Financial & Agreement Overview',
       titleIcon: 'solar:wallet-money-broken',
+      guideAnchor: 'employee-termination-management/detail.financial',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
@@ -129,13 +149,13 @@ export const buildTerminationDetailsSections = (details = {}) => {
           label: 'Payment in Lieu Amount',
           value: details?.payment_in_lieu_amount,
           type: 'currency',
-          hidden: !details?.payment_in_lieu_amount,
+          hidden: !hasPositiveAmount(details?.payment_in_lieu_amount),
         },
         {
           label: 'Settlement Amount',
           value: details?.settlement_amount,
           type: 'currency',
-          hidden: !details?.settlement_amount,
+          hidden: !hasPositiveAmount(details?.settlement_amount),
         },
         {
           label: 'Mutual Agreement',
@@ -150,10 +170,12 @@ export const buildTerminationDetailsSections = (details = {}) => {
         },
       ],
     },
+
     // 4. Statement, Comments & Attached Documents Card
     {
       title: 'Statement, Comments & Documents',
       titleIcon: 'solar:document-text-broken',
+      guideAnchor: 'employee-termination-management/detail.statement',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
@@ -181,7 +203,10 @@ export const buildTerminationDetailsSections = (details = {}) => {
           label: 'Termination Letter',
           value: details?.termination_letter || null,
           type: 'download',
-          fileName: `termination_letter_${employeeId || details?.id || 'document'}.pdf`,
+          fileName: buildAttachmentFileName(
+            details?.termination_letter,
+            `termination_letter_${employeeId ?? details?.id ?? 'document'}`
+          ),
           buttonLabel: 'Download Termination Letter',
           hidden: !details?.termination_letter,
           xl: 6,
@@ -192,7 +217,10 @@ export const buildTerminationDetailsSections = (details = {}) => {
           label: 'Supporting Documents',
           value: details?.supporting_documents || null,
           type: 'download',
-          fileName: `supporting_docs_${employeeId || details?.id || 'document'}.pdf`,
+          fileName: buildAttachmentFileName(
+            details?.supporting_documents,
+            `supporting_docs_${employeeId ?? details?.id ?? 'document'}`
+          ),
           buttonLabel: 'Download Supporting Documents',
           hidden: !details?.supporting_documents,
           xl: 6,
@@ -202,22 +230,22 @@ export const buildTerminationDetailsSections = (details = {}) => {
       ],
     },
   ];
-
-  return sections;
 };
 
 /**
  * Universal Details Page Configuration for Employee Termination Management
  */
 export const TERMINATION_DETAIL_CONFIG = {
+  guideId: 'employee-termination-management/detail',
+  statsGuideAnchor: 'employee-termination-management/detail.stats',
+
   // Declarative actions enabled for the details header (Single Source of Truth)
   actions: TERMINATION_DETAILS_ACTIONS,
 
   // Direct Title resolver
   title: (record) => {
-    const emp = record?.employee_details;
-    const fullName = emp?.employee_full_name;
-    return `${fullName} - Termination`;
+    const fullName = record?.employee_details?.employee_full_name;
+    return fullName ? `${fullName} - Termination` : 'Termination Record';
   },
 
   // Direct Subtitle resolver
@@ -234,7 +262,34 @@ export const TERMINATION_DETAIL_CONFIG = {
   },
 
   // Direct Status resolver
-  status: (record) => record?.status_display || record?.status,
+  status: (record) => record?.status_display,
+
+  // Summary Stat Cards
+  stats: [
+    {
+      label: 'Termination Type',
+      icon: 'solar:user-block-broken',
+      value: (record) => record?.termination_type_display,
+      variant: 'primary',
+    },
+    {
+      label: 'Notice Policy',
+      icon: 'solar:clock-circle-broken',
+      value: (record) => record?.notice_period_type_display,
+      variant: 'info',
+    },
+    {
+      label: 'Last Working Day',
+      icon: 'solar:calendar-broken',
+      value: (record) => formatDateText(record?.last_working_day),
+      variant: 'warning',
+    },
+    {
+      label: 'Status',
+      icon: 'solar:check-circle-broken',
+      render: (record) => <StatusBadge value={record?.status} status_display={record?.status_display} />,
+    },
+  ],
 
   // Declarative Details Sections Schema
   sections: (record) => buildTerminationDetailsSections(record),
@@ -242,4 +297,3 @@ export const TERMINATION_DETAIL_CONFIG = {
 
 export const detailConfig = TERMINATION_DETAIL_CONFIG;
 export default TERMINATION_DETAIL_CONFIG;
-

@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 import { TableLink, AppBadge, IconifyIcon } from '@/core';
-import { RESIGNATION_POLICY_CONFIG } from '../config/module.config';
 
 /**
- * Pure builder function for Resignation Policy list table configuration.
+ * Pure builder function for Resignation Policy list table columns.
  */
-export const buildResignationPolicyTableConfig = ({ basePath = RESIGNATION_POLICY_CONFIG.basePath } = {}) => {
+export const buildResignationPolicyTableConfig = ({
+  basePath = '/offboarding/resignation-policy',
+} = {}) => {
   const columns = [
     {
       key: 'notice_period_name',
@@ -78,15 +79,14 @@ export const buildResignationPolicyTableConfig = ({ basePath = RESIGNATION_POLIC
     },
   ];
 
-  const actions = RESIGNATION_POLICY_CONFIG.listActions;
-
-  return { columns, actions };
+  return { columns };
 };
 
 /**
  * Table configuration hook for Resignation Policy list view.
+ * Returns only `{ columns }` per Actions Inheritance Protocol.
  */
-export const useResignationPolicyTableConfig = ({ basePath = RESIGNATION_POLICY_CONFIG.basePath } = {}) => {
+export const useResignationPolicyTableConfig = ({ basePath } = {}) => {
   return useMemo(() => buildResignationPolicyTableConfig({ basePath }), [basePath]);
 };
 

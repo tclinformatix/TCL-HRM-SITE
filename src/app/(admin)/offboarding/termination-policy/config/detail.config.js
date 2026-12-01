@@ -16,6 +16,7 @@ export const buildTerminationPolicyDetailsSections = (details = {}) => {
     {
       title: 'Policy Specifications',
       titleIcon: 'solar:info-circle-broken',
+      guideAnchor: 'company-termination-policy-settings/detail.specs',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
@@ -60,6 +61,7 @@ export const buildTerminationPolicyDetailsSections = (details = {}) => {
     {
       title: 'Policy Notes & Guidelines',
       titleIcon: 'solar:notes-broken',
+      guideAnchor: 'company-termination-policy-settings/detail.notes',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
@@ -81,6 +83,9 @@ export const buildTerminationPolicyDetailsSections = (details = {}) => {
  * Universal Details Page Configuration for Termination Policy
  */
 export const TERMINATION_POLICY_DETAIL_CONFIG = {
+  guideId: 'company-termination-policy-settings/detail',
+  statsGuideAnchor: 'company-termination-policy-settings/detail.stats',
+
   // Declarative actions enabled for details view (Single Source of Truth)
   actions: TERMINATION_POLICY_DETAILS_ACTIONS,
 
@@ -98,10 +103,34 @@ export const TERMINATION_POLICY_DETAIL_CONFIG = {
     return parts ? `Termination Policy • ${parts}` : 'Termination Policy';
   },
 
+  // Summary Stat Cards
+  stats: [
+    {
+      label: 'Notice Duration',
+      icon: 'solar:clock-circle-broken',
+      value: (record) =>
+        record?.notice_period_days !== undefined && record?.notice_period_days !== null
+          ? `${record.notice_period_days} Days`
+          : '—',
+      variant: 'primary',
+    },
+    {
+      label: 'Linked Terminations',
+      icon: 'solar:users-group-rounded-broken',
+      value: (record) => record?.termination_count ?? 0,
+      variant: 'info',
+    },
+    {
+      label: 'Company',
+      icon: 'solar:buildings-broken',
+      value: (record) => record?.company_name,
+      variant: 'secondary',
+    },
+  ],
+
   // Declarative Sections builder
   sections: (record) => buildTerminationPolicyDetailsSections(record),
 };
 
 export const detailConfig = TERMINATION_POLICY_DETAIL_CONFIG;
 export default TERMINATION_POLICY_DETAIL_CONFIG;
-

@@ -1,15 +1,16 @@
 import { useMemo } from 'react';
 import { TableLink, StatusBadge, AppBadge, formatDateText } from '@/core';
-import { MY_RESIGNATION_CONFIG } from '../config/module.config';
 
 /**
- * Pure builder function for My Resignation Requests list table configuration.
+ * Pure builder function for My Resignation Requests list table columns.
  *
  * @param {object} params
  * @param {string} [params.basePath] - Base path for navigation links
- * @returns {object} { columns, actions }
+ * @returns {object} { columns }
  */
-export const buildMyResignationRequestTableConfig = ({ basePath = MY_RESIGNATION_CONFIG.basePath } = {}) => {
+export const buildMyResignationRequestTableConfig = ({
+  basePath = '/offboarding/my-resignation-requests',
+} = {}) => {
   const columns = [
     {
       key: 'resignation_reason',
@@ -26,7 +27,7 @@ export const buildMyResignationRequestTableConfig = ({ basePath = MY_RESIGNATION
           subText={row?.reason_details}
           subTextTruncate={240}
         >
-          {row?.resignation_reason_display || val}
+          {row?.resignation_reason_display}
         </TableLink>
       ),
     },
@@ -35,9 +36,9 @@ export const buildMyResignationRequestTableConfig = ({ basePath = MY_RESIGNATION
       label: 'Notice Type',
       headerClassName: 'text-start',
       className: 'text-start',
-      render: (val, row) => (
+      render: (_, row) => (
         <AppBadge variant="secondary" size="sm" className="text-capitalize">
-          {row?.notice_period_type_display || val}
+          {row?.notice_period_type_display}
         </AppBadge>
       ),
     },
@@ -70,18 +71,17 @@ export const buildMyResignationRequestTableConfig = ({ basePath = MY_RESIGNATION
       headerClassName: 'text-center',
       className: 'text-center',
       render: (val, row) => (
-        <StatusBadge value={row?.status_display || val} />
+        <StatusBadge value={val} status_display={row?.status_display} />
       ),
     },
   ];
 
-  const actions = MY_RESIGNATION_CONFIG.listActions;
-
-  return { columns, actions };
+  return { columns };
 };
 
 /**
  * Table configuration hook for My Resignation Requests list view.
+ * Returns only `{ columns }` per Actions Inheritance Protocol.
  */
 export const useMyResignationRequestTableConfig = ({ basePath } = {}) => {
   return useMemo(

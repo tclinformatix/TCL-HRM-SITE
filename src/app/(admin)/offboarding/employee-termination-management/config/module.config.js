@@ -16,6 +16,7 @@ export const TERMINATION_CONFIG = defineModuleConfig(
     modelName: 'Termination Record',
     recordLabel: (row) => row?.employee_details?.employee_full_name,
     apiBasePath: '/api/employee/employee/employee-termination-management',
+    guideId: 'employee-termination-management',
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
     detailsActions: [EDIT, SUBMIT, CANCEL, DETAIL_HISTORY],

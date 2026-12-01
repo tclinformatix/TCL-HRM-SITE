@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { TableLink, StatusBadge, AppBadge, formatDateText } from '@/core';
-import { TERMINATION_CONFIG } from '../config/module.config';
 
 /**
- * Pure builder function for Employee Termination Management list table configuration.
+ * Pure builder function for Employee Termination Management list table columns.
  * Direct access to provided list API response contract without fallbacks.
  */
-export const buildTerminationTableConfig = ({ basePath = TERMINATION_CONFIG.basePath } = {}) => {
+export const buildTerminationTableConfig = ({
+  basePath = '/offboarding/employee-termination-management',
+} = {}) => {
   const columns = [
     {
       key: 'employee',
@@ -119,17 +120,15 @@ export const buildTerminationTableConfig = ({ basePath = TERMINATION_CONFIG.base
     },
   ];
 
-  const actions = TERMINATION_CONFIG.listActions;
-
-  return { columns, actions };
+  return { columns };
 };
 
 /**
  * Table configuration hook for Employee Termination Management list view.
+ * Returns only `{ columns }` per Actions Inheritance Protocol.
  */
 export const useTerminationTableConfig = ({ basePath } = {}) => {
   return useMemo(() => buildTerminationTableConfig({ basePath }), [basePath]);
 };
 
 export default useTerminationTableConfig;
-

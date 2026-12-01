@@ -4,9 +4,25 @@ import { RESIGNATION_CONFIG } from './module.config';
 
 export const RESIGNATION_DETAILS_ACTIONS = RESIGNATION_CONFIG.detailsActions;
 
+const ALLOWED_ATTACHMENT_EXTS = new Set(['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png']);
+
+const hasPositiveAmount = (val) => {
+  if (val === null || val === undefined || val === '') return false;
+  const num = Number(val);
+  return Number.isFinite(num) && num > 0;
+};
+
+const buildAttachmentFileName = (attachmentUrl, stem) => {
+  if (typeof attachmentUrl !== 'string' || !attachmentUrl.trim()) return stem;
+  const cleanPath = attachmentUrl.split(/[?#]/)[0];
+  const segment = cleanPath.split('/').pop() || '';
+  const dotIdx = segment.lastIndexOf('.');
+  const ext = dotIdx > 0 ? segment.slice(dotIdx + 1).toLowerCase() : '';
+  return ALLOWED_ATTACHMENT_EXTS.has(ext) ? `${stem}.${ext}` : stem;
+};
+
 /**
  * Pure function to build resignation details section specifications from record data.
- * Can be called standalone or inside the React hook / detailConfig.
  *
  * @param {object} details - Resignation record data
  * @returns {Array} List of section configurations
@@ -21,6 +37,7 @@ export const buildResignationDetailsSections = (details = {}) => {
     {
       title: 'Employee Profile',
       titleIcon: 'solar:user-id-broken',
+      guideAnchor: 'employee-resignation-management/detail.profile',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
@@ -46,12 +63,13 @@ export const buildResignationDetailsSections = (details = {}) => {
     {
       title: 'Resignation Terms & Timeline',
       titleIcon: 'solar:calendar-date-broken',
+      guideAnchor: 'employee-resignation-management/detail.terms',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
         {
           label: 'Status',
-          value: details?.status_display || details?.status,
+          value: details?.status_display,
           type: 'status',
         },
         {
@@ -102,7 +120,7 @@ export const buildResignationDetailsSections = (details = {}) => {
           label: 'Payment in Lieu Amount',
           value: details?.payment_in_lieu_amount,
           type: 'currency',
-          hidden: !details?.payment_in_lieu_amount,
+          hidden: !hasPositiveAmount(details?.payment_in_lieu_amount),
         },
       ],
     },
@@ -111,6 +129,7 @@ export const buildResignationDetailsSections = (details = {}) => {
     {
       title: 'Statement & Comments',
       titleIcon: 'solar:document-text-broken',
+      guideAnchor: 'employee-resignation-management/detail.statement',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
@@ -138,7 +157,10 @@ export const buildResignationDetailsSections = (details = {}) => {
           label: 'Attached Resignation Letter',
           value: details?.resignation_letter || null,
           type: 'download',
-          fileName: `resignation_letter_${employeeId || details?.id || 'document'}.pdf`,
+          fileName: buildAttachmentFileName(
+            details?.resignation_letter,
+            `resignation_letter_${employeeId ?? details?.id ?? 'document'}`
+          ),
           buttonLabel: 'Download Resignation Letter',
           hidden: !details?.resignation_letter,
           xl: 12,
@@ -149,22 +171,22 @@ export const buildResignationDetailsSections = (details = {}) => {
       ],
     },
   ];
-
-  return sections;
 };
 
 /**
  * Universal Details Page Configuration for Employee Resignation Management
  */
 export const RESIGNATION_DETAIL_CONFIG = {
+  guideId: 'employee-resignation-management/detail',
+  statsGuideAnchor: 'employee-resignation-management/detail.stats',
+
   // Declarative actions enabled for the details header (Single Source of Truth)
   actions: RESIGNATION_DETAILS_ACTIONS,
 
   // Direct Title resolver
   title: (record) => {
-    const emp = record?.employee_details;
-    const name = emp?.employee_full_name || 'Resignation Request';
-    return `${name} - Resignation`;
+    const name = record?.employee_details?.employee_full_name;
+    return name ? `${name} - Resignation` : 'Resignation Request';
   },
 
   // Direct Subtitle resolver
@@ -180,14 +202,14 @@ export const RESIGNATION_DETAIL_CONFIG = {
   },
 
   // Direct Status resolver
-  status: (record) => record?.status_display || record?.status,
+  status: (record) => record?.status_display,
 
   // Summary Stat Cards
   stats: [
     {
       label: 'Resignation Reason',
       icon: 'solar:document-text-broken',
-      value: (record) => record?.resignation_reason_display || record?.resignation_reason,
+      value: (record) => record?.resignation_reason_display,
       variant: 'primary',
     },
     {
@@ -205,7 +227,7 @@ export const RESIGNATION_DETAIL_CONFIG = {
     {
       label: 'Status',
       icon: 'solar:check-circle-broken',
-      render: (record) => <StatusBadge value={record?.status_display || record?.status} />,
+      render: (record) => <StatusBadge value={record?.status} status_display={record?.status_display} />,
     },
   ],
 

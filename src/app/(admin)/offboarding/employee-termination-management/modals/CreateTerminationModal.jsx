@@ -16,9 +16,8 @@ import {
   RHFCheckbox,
   RHFFileInput,
   useLastWorkingDay,
-  showToast,
   zodResolver,
-  applyServerErrors,
+  subAnchor,
 } from '@/core';
 import { terminationApi } from '../utils/terminationApi';
 import { terminationSchema } from '../config/form.config';
@@ -49,20 +48,21 @@ export default function CreateTerminationModal({
   onHide,
   onSubmit,
   submitting = false,
+  guideId = 'employee-termination-management.create',
 }) {
   const form = useForm({
     resolver: zodResolver(terminationSchema),
     defaultValues: getDefaultValues(),
   });
 
-  const { watch, reset, setError } = form;
+  const { watch, setValue, reset } = form;
   const watchedCompany = watch('company');
   const watchedType = watch('termination_type');
   const watchedReason = watch('termination_reason');
   const watchedStartDate = watch('notice_period_start_date');
   const watchedDays = watch('actual_notice_period_days');
 
-  // Reset form with a fresh current date whenever modal opens
+  // Reset form with a fresh current Dhaka date whenever modal opens
   useEffect(() => {
     if (show) {
       reset(getDefaultValues());
@@ -77,7 +77,7 @@ export default function CreateTerminationModal({
   // Calculated Last Working Day
   const calculatedLastWorkingDay = useLastWorkingDay(watchedStartDate, watchedDays);
 
-  const handleSubmit = async (values) => {
+  const handleSubmit = (values) => {
     const data = new FormData();
     if (values.company) {
       data.append('company', values.company);
@@ -88,9 +88,12 @@ export default function CreateTerminationModal({
     data.append('initiated_by', values.initiated_by);
     data.append('notice_period_type', values.notice_period_type);
 
-    if (values.actual_notice_period_days !== '') {
+    if (
+      values.actual_notice_period_days !== '' &&
+      values.actual_notice_period_days !== null &&
+      values.actual_notice_period_days !== undefined
+    ) {
       data.append('actual_notice_period_days', values.actual_notice_period_days);
-      data.append('standard_notice_period_days', values.actual_notice_period_days);
     }
     if (values.notice_period_start_date) {
       data.append('notice_period_start_date', values.notice_period_start_date);
@@ -98,10 +101,19 @@ export default function CreateTerminationModal({
     if (calculatedLastWorkingDay) {
       data.append('last_working_day', calculatedLastWorkingDay);
     }
-    if (values.payment_in_lieu_amount !== '' && values.payment_in_lieu_amount !== null && values.payment_in_lieu_amount !== undefined) {
+    if (
+      values.payment_in_lieu_amount !== '' &&
+      values.payment_in_lieu_amount !== null &&
+      values.payment_in_lieu_amount !== undefined
+    ) {
       data.append('payment_in_lieu_amount', values.payment_in_lieu_amount);
     }
-    if (isMutualType && values.settlement_amount !== '' && values.settlement_amount !== null && values.settlement_amount !== undefined) {
+    if (
+      isMutualType &&
+      values.settlement_amount !== '' &&
+      values.settlement_amount !== null &&
+      values.settlement_amount !== undefined
+    ) {
       data.append('settlement_amount', values.settlement_amount);
     }
     data.append('employee_agreement', values.employee_agreement ? 'true' : 'false');
@@ -119,22 +131,7 @@ export default function CreateTerminationModal({
       data.append('supporting_documents', values.supporting_documents);
     }
 
-    if (typeof onSubmit === 'function') {
-      try {
-        await onSubmit(data);
-      } catch (err) {
-        const fieldErrorsApplied = applyServerErrors(err, setError);
-        if (!fieldErrorsApplied) {
-          const errorMsg =
-            err?.response?.data?.detail ||
-            err?.response?.data?.message ||
-            err?.response?.data?.msg ||
-            err?.message ||
-            'Failed to create termination record.';
-          showToast(errorMsg, 'danger');
-        }
-      }
-    }
+    return onSubmit?.(data, form);
   };
 
   return (
@@ -148,6 +145,7 @@ export default function CreateTerminationModal({
       submitting={submitting}
       submitLabel="Create Record"
       submitIcon="solar:add-circle-broken"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Universal Company Selector via RHFCompanyField */}
@@ -156,10 +154,11 @@ export default function CreateTerminationModal({
           utilsApi={terminationApi.getUtils}
           resetFieldsOnChange={['employee', 'notice_period_type']}
           required
+          {...subAnchor(guideId, 'field.company')}
         />
 
         {/* Employee */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.employee')}>
           <RHFDropdown
             name="employee"
             type="employee"
@@ -171,19 +170,25 @@ export default function CreateTerminationModal({
         </Col>
 
         {/* Notice Period Policy */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.notice_period_type')}>
           <RHFDropdown
             name="notice_period_type"
             type="termination_policy"
             companyId={watchedCompany}
             utilsApi={terminationApi.getUtils}
+            isClearable={false}
             required
             autoFetch
+            onValueChange={(val, opt) => {
+              if (opt?.raw?.notice_period_days !== undefined) {
+                setValue('actual_notice_period_days', opt.raw.notice_period_days);
+              }
+            }}
           />
         </Col>
 
         {/* Termination Type */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.termination_type')}>
           <RHFDropdown
             name="termination_type"
             type="termination_type"
@@ -193,7 +198,7 @@ export default function CreateTerminationModal({
         </Col>
 
         {/* Termination Reason */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.termination_reason')}>
           <RHFDropdown
             name="termination_reason"
             type="termination_reason"
@@ -204,7 +209,7 @@ export default function CreateTerminationModal({
 
         {/* Reason Details (Conditional: only if Reason is 'other') */}
         {isOtherReason && (
-          <Col md={12}>
+          <Col md={12} {...subAnchor(guideId, 'field.reason_details')}>
             <RHFTextInput
               name="reason_details"
               label="Reason Details"
@@ -215,7 +220,7 @@ export default function CreateTerminationModal({
         )}
 
         {/* Initiated By */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.initiated_by')}>
           <RHFDropdown
             name="initiated_by"
             type="initiated_by"
@@ -225,7 +230,7 @@ export default function CreateTerminationModal({
         </Col>
 
         {/* Notice Period Start Date */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.notice_period_start_date')}>
           <RHFDatePicker
             name="notice_period_start_date"
             label="Notice Period Start Date"
@@ -234,7 +239,7 @@ export default function CreateTerminationModal({
         </Col>
 
         {/* Actual Notice Period Days */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.actual_notice_period_days')}>
           <RHFNumberInput
             name="actual_notice_period_days"
             label="Notice Period (Days)"
@@ -262,7 +267,7 @@ export default function CreateTerminationModal({
         </Col>
 
         {/* Payment in Lieu Amount */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.payment_in_lieu_amount')}>
           <RHFCurrencyInput
             name="payment_in_lieu_amount"
             label="Payment in Lieu (Optional)"
@@ -273,19 +278,20 @@ export default function CreateTerminationModal({
 
         {/* Settlement Amount (Visible on Mutual Types) */}
         {isMutualType && (
-          <Col md={6}>
+          <Col md={6} {...subAnchor(guideId, 'field.settlement_amount')}>
             <RHFCurrencyInput
               name="settlement_amount"
               label="Settlement Amount"
               placeholder="0.00"
               min={0}
+              required
             />
           </Col>
         )}
 
         {/* Employee Mutual Agreement Checkbox (Visible on Mutual Types) */}
         {isMutualType && (
-          <Col md={12}>
+          <Col md={12} {...subAnchor(guideId, 'field.employee_agreement')}>
             <RHFCheckbox
               name="employee_agreement"
               label="Mutual agreement acknowledged by employee"
@@ -294,7 +300,7 @@ export default function CreateTerminationModal({
         )}
 
         {/* Employee Comments */}
-        <Col md={12}>
+        <Col md={12} {...subAnchor(guideId, 'field.employee_comments')}>
           <RHFTextarea
             name="employee_comments"
             label="Employee Comments (Optional)"
@@ -304,20 +310,22 @@ export default function CreateTerminationModal({
         </Col>
 
         {/* Termination Letter Attachment */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.termination_letter')}>
           <RHFFileInput
             name="termination_letter"
-            label="Termination Letter (PDF/Doc)"
-            accept=".pdf,.doc,.docx"
+            label="Termination Letter (PDF/Doc/Image)"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            helperText="Max 10MB (PDF, DOC, DOCX, JPG, PNG)"
           />
         </Col>
 
         {/* Supporting Documents Attachment */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.supporting_documents')}>
           <RHFFileInput
             name="supporting_documents"
             label="Supporting Documents (Optional)"
-            accept=".pdf,.doc,.docx,.png,.jpg"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            helperText="Max 10MB (PDF, DOC, DOCX, JPG, PNG)"
           />
         </Col>
       </Row>

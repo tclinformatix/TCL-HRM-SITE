@@ -1,12 +1,11 @@
 import { useMemo } from 'react';
 import { TableLink, StatusBadge, AppBadge, formatDateText } from '@/core';
-import { RESIGNATION_CONFIG } from '../config/module.config';
 
 /**
- * Pure builder function for Employee Resignation Management list table configuration.
+ * Pure builder function for Employee Resignation Management list table columns.
  * Direct access to provided list API response contract without fallbacks.
  */
-export const buildResignationTableConfig = ({ basePath = RESIGNATION_CONFIG.basePath } = {}) => {
+export const buildResignationTableConfig = ({ basePath = '/offboarding/employee-resignation-management' } = {}) => {
   const columns = [
     {
       key: 'employee',
@@ -97,13 +96,12 @@ export const buildResignationTableConfig = ({ basePath = RESIGNATION_CONFIG.base
     },
   ];
 
-  const actions = RESIGNATION_CONFIG.listActions;
-
-  return { columns, actions };
+  return { columns };
 };
 
 /**
  * Table configuration hook for Employee Resignation Management list view.
+ * Returns only `{ columns }` per Actions Inheritance Protocol.
  */
 export const useResignationTableConfig = ({ basePath } = {}) => {
   return useMemo(() => buildResignationTableConfig({ basePath }), [basePath]);

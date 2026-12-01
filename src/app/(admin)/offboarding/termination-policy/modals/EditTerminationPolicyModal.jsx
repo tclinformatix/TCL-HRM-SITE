@@ -1,34 +1,28 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-
 import {
   CrudModal,
   zodResolver,
-  applyServerErrors,
   RHFCompanyField,
   RHFTextInput,
   RHFNumberInput,
   RHFTextarea,
-  showToast,
+  subAnchor,
 } from '@/core';
 import { terminationPolicyApi } from '../utils/terminationPolicyApi';
 import { editTerminationPolicySchema } from '../config/form.config';
-import { TERMINATION_POLICY_CONFIG } from '../config/module.config';
 
 export default function EditTerminationPolicyModal({
   show,
   onHide,
   record,
-  onSubmit: parentOnSubmit,
-  submitting: parentSubmitting = false,
-  onSuccess,
+  onSubmit,
+  submitting = false,
+  guideId = 'company-termination-policy-settings/detail.edit',
 }) {
-  const queryClient = useQueryClient();
-
   const form = useForm({
     resolver: zodResolver(editTerminationPolicySchema),
     defaultValues: {
@@ -39,48 +33,32 @@ export default function EditTerminationPolicyModal({
     },
   });
 
-  const { reset, setError } = form;
+  const { reset } = form;
+  const initializedKeyRef = useRef(null);
+  const recordId = record?.id;
 
   useEffect(() => {
-    if (show && record) {
-      reset({
-        company: record.company ? Number(record.company) : '',
-        notice_period_name: record.notice_period_name || '',
-        notice_period_days:
-          record.notice_period_days !== undefined && record.notice_period_days !== null
-            ? record.notice_period_days
-            : 30,
-        description: record.description || '',
-      });
+    if (!show) {
+      initializedKeyRef.current = null;
+      return;
     }
-  }, [show, record, reset]);
+    if (!record) return;
+    const initKey = recordId ?? '__loaded__';
+    if (initializedKeyRef.current === initKey) return;
+    initializedKeyRef.current = initKey;
 
-  const mutation = useMutation({
-    mutationFn: (payload) => terminationPolicyApi.update(record?.id, payload),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [TERMINATION_POLICY_CONFIG.queryKey] });
-      queryClient.invalidateQueries({
-        queryKey: [TERMINATION_POLICY_CONFIG.queryKey, 'details', record?.id],
-      });
-      showToast('Termination policy updated successfully.', 'success');
-      onHide();
-      onSuccess?.(data);
-    },
-    onError: (err) => {
-      const fieldErrorsApplied = applyServerErrors(err, setError);
-      if (!fieldErrorsApplied) {
-        const errorMsg =
-          err?.response?.data?.detail ||
-          err?.response?.data?.message ||
-          err?.response?.data?.msg ||
-          err?.message ||
-          'Failed to update termination policy.';
-        showToast(errorMsg, 'danger');
-      }
-    },
-  });
+    reset({
+      company: record.company ? Number(record.company) : '',
+      notice_period_name: record.notice_period_name || '',
+      notice_period_days:
+        record.notice_period_days !== undefined && record.notice_period_days !== null
+          ? record.notice_period_days
+          : 30,
+      description: record.description || '',
+    });
+  }, [show, recordId, record, reset]);
 
-  const handleSubmit = async (values) => {
+  const handleSubmit = (values) => {
     const payload = {
       company: Number(values.company || record?.company),
       notice_period_name: values.notice_period_name.trim(),
@@ -88,27 +66,8 @@ export default function EditTerminationPolicyModal({
       description: values.description?.trim() || null,
     };
 
-    if (typeof parentOnSubmit === 'function') {
-      try {
-        await parentOnSubmit(payload);
-      } catch (err) {
-        const fieldErrorsApplied = applyServerErrors(err, setError);
-        if (!fieldErrorsApplied) {
-          const errorMsg =
-            err?.response?.data?.detail ||
-            err?.response?.data?.message ||
-            err?.response?.data?.msg ||
-            err?.message ||
-            'Failed to update termination policy.';
-          showToast(errorMsg, 'danger');
-        }
-      }
-    } else {
-      mutation.mutate(payload);
-    }
+    return onSubmit?.(payload, form);
   };
-
-  const isSubmitting = mutation.isPending || parentSubmitting;
 
   if (!record) return null;
 
@@ -120,30 +79,33 @@ export default function EditTerminationPolicyModal({
       size="md"
       form={form}
       onSubmit={handleSubmit}
-      submitting={isSubmitting}
+      submitting={submitting}
       submitLabel="Save Changes"
       submitIcon="solar:diskette-broken"
+      guideId={guideId}
     >
       <Row className="g-3">
-        {/* Company Selector */}
+        {/* Immutable Company Context Banner */}
         <RHFCompanyField
           name="company"
           isEdit={true}
           record={record}
+          utilsApi={terminationPolicyApi.getUtils}
         />
 
         {/* Notice Period Name */}
-        <Col xs={12}>
+        <Col xs={12} {...subAnchor(guideId, 'field.notice_period_name')}>
           <RHFTextInput
             name="notice_period_name"
             label="Notice Period Name"
             placeholder="e.g. Standard Notice Period"
+            maxLength={30}
             required
           />
         </Col>
 
         {/* Notice Period (Days) */}
-        <Col xs={12}>
+        <Col xs={12} {...subAnchor(guideId, 'field.notice_period_days')}>
           <RHFNumberInput
             name="notice_period_days"
             label="Notice Period (Days)"
@@ -155,7 +117,7 @@ export default function EditTerminationPolicyModal({
         </Col>
 
         {/* Description */}
-        <Col xs={12}>
+        <Col xs={12} {...subAnchor(guideId, 'field.description')}>
           <RHFTextarea
             name="description"
             label="Description (Optional)"
@@ -167,4 +129,3 @@ export default function EditTerminationPolicyModal({
     </CrudModal>
   );
 }
-

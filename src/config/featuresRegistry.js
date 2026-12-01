@@ -124,7 +124,7 @@ export const HRM_FEATURES = defineFeatureGroup(true, {
     parentKey: 'offboarding',
     icon: 'solar:user-cross-broken',
     keywords: ['my resignation', 'resignation request', 'quit', 'notice period', 'offboarding'],
-    actions: ['view', 'create', 'update', 'cancel', 'submit', 'audit-view', 'audit-view-model'],
+    actions: ['view', 'create', 'update', 'cancel', 'submit'],
   },
   [FEATURE_KEYS.EMPLOYEE_TERMINATION_MANAGEMENT]: {
     key: FEATURE_KEYS.EMPLOYEE_TERMINATION_MANAGEMENT,

@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 import { TableLink, AppBadge, IconifyIcon } from '@/core';
-import { TERMINATION_POLICY_CONFIG } from '../config/module.config';
 
 /**
- * Pure builder function for Termination Policy list table configuration.
+ * Pure builder function for Termination Policy list table columns.
  */
-export const buildTerminationPolicyTableConfig = ({ basePath = TERMINATION_POLICY_CONFIG.basePath } = {}) => {
+export const buildTerminationPolicyTableConfig = ({
+  basePath = '/offboarding/termination-policy',
+} = {}) => {
   const columns = [
     {
       key: 'notice_period_name',
@@ -78,17 +79,15 @@ export const buildTerminationPolicyTableConfig = ({ basePath = TERMINATION_POLIC
     },
   ];
 
-  const actions = TERMINATION_POLICY_CONFIG.listActions;
-
-  return { columns, actions };
+  return { columns };
 };
 
 /**
  * Table configuration hook for Termination Policy list view.
+ * Returns only `{ columns }` per Actions Inheritance Protocol.
  */
-export const useTerminationPolicyTableConfig = ({ basePath = TERMINATION_POLICY_CONFIG.basePath } = {}) => {
+export const useTerminationPolicyTableConfig = ({ basePath } = {}) => {
   return useMemo(() => buildTerminationPolicyTableConfig({ basePath }), [basePath]);
 };
 
 export default useTerminationPolicyTableConfig;
-

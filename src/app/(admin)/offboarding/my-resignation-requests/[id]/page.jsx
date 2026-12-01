@@ -3,7 +3,6 @@
 import { CrudDetailsPage } from '@/core';
 import { MY_RESIGNATION_CONFIG } from '../config/module.config';
 import { MY_RESIGNATION_DETAIL_CONFIG } from '../config/detail.config';
-import { myResignationFormConfig } from '../config/form.config';
 import { myResignationRequestApi } from '../utils/myResignationRequestApi';
 import EditMyResignationRequestModal from '../modals/EditMyResignationRequestModal';
 
@@ -12,8 +11,8 @@ import EditMyResignationRequestModal from '../modals/EditMyResignationRequestMod
  *
  * Implemented with universal CrudDetailsPage:
  * - Declarative RBAC permission guard & TanStack Query lifecycle
- * - Config-driven title, subtitle, status, sections, and actions from detail.config.js
- * - Built-in edit modal and automated workflow actions (edit, submit, cancel, history)
+ * - Config-driven title, subtitle, status, stats, sections, and actions from detail.config.js
+ * - Built-in edit modal and automated workflow actions (edit, submit, cancel)
  * - Signatory workflow tracking auto-rendered via DetailsHeader
  */
 export default function MyResignationDetailsPage() {
@@ -21,7 +20,6 @@ export default function MyResignationDetailsPage() {
     <CrudDetailsPage
       config={MY_RESIGNATION_CONFIG}
       detailConfig={MY_RESIGNATION_DETAIL_CONFIG}
-      formConfig={myResignationFormConfig}
       api={myResignationRequestApi}
       EditModal={EditMyResignationRequestModal}
     />

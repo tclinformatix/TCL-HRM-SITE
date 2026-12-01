@@ -11,14 +11,11 @@ import CreateMyResignationRequestModal from './modals/CreateMyResignationRequest
  *
  * Implemented with universal CrudListPage:
  * - Declarative RBAC permission guard & TanStack Query lifecycle
- * - Decoupled action toolbar with Create & Model History
- * - Dedicated collapsible CrudFilterPanel
- * - Self-service module without mandatory company filter enforcement
+ * - Self-service module (`requireCompany: false` declared in module.config.js)
+ * - Dedicated collapsible CrudFilterPanel & SmartTableSection
  */
 export default function MyResignationRequestsPage() {
-  const crud = useCrudList(MY_RESIGNATION_CONFIG, myResignationRequestApi, {
-    requireCompany: false,
-  });
+  const crud = useCrudList(MY_RESIGNATION_CONFIG, myResignationRequestApi);
 
   const { columns } = useMyResignationRequestTableConfig({
     basePath: MY_RESIGNATION_CONFIG.basePath,

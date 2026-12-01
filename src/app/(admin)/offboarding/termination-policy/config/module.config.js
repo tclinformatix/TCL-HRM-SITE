@@ -15,6 +15,7 @@ export const TERMINATION_POLICY_CONFIG = defineModuleConfig(
     modelName: 'Termination Policy',
     recordLabel: 'notice_period_name',
     apiBasePath: '/api/employee/employee/company-termination-policy-settings',
+    guideId: 'company-termination-policy-settings',
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
     detailsActions: [DETAIL_EDIT, DETAIL_DELETE, DETAIL_HISTORY],

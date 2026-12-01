@@ -71,6 +71,16 @@ export const GUIDE_LOADERS = {
   'hr-encashment': () => import('./content/leave/hr-encashment.guide.js'),
   'leave-reports': () => import('./content/leave/leave-reports.guide.js'),
   'employee-reports': () => import('./content/employees/employee-reports.guide.js'),
+  'company-resignation-policy-settings': () => import('./content/offboarding/company-resignation-policy-settings.guide.js'),
+  'company-resignation-policy-settings/detail': () => import('./content/offboarding/company-resignation-policy-settings.detail.guide.js'),
+  'company-termination-policy-settings': () => import('./content/offboarding/company-termination-policy-settings.guide.js'),
+  'company-termination-policy-settings/detail': () => import('./content/offboarding/company-termination-policy-settings.detail.guide.js'),
+  'employee-resignation-request': () => import('./content/offboarding/employee-resignation-request.guide.js'),
+  'employee-resignation-request/detail': () => import('./content/offboarding/employee-resignation-request.detail.guide.js'),
+  'employee-resignation-management': () => import('./content/offboarding/employee-resignation-management.guide.js'),
+  'employee-resignation-management/detail': () => import('./content/offboarding/employee-resignation-management.detail.guide.js'),
+  'employee-termination-management': () => import('./content/offboarding/employee-termination-management.guide.js'),
+  'employee-termination-management/detail': () => import('./content/offboarding/employee-termination-management.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))

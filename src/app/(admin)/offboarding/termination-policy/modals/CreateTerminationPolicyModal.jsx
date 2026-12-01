@@ -1,109 +1,57 @@
 'use client';
 
-import React, { useMemo, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-
 import {
   CrudModal,
   zodResolver,
-  applyServerErrors,
   RHFCompanyField,
   RHFTextInput,
   RHFNumberInput,
   RHFTextarea,
-  showToast,
+  subAnchor,
 } from '@/core';
 import { terminationPolicyApi } from '../utils/terminationPolicyApi';
 import { terminationPolicySchema } from '../config/form.config';
-import { TERMINATION_POLICY_CONFIG } from '../config/module.config';
+
+const INITIAL_VALUES = {
+  company: '',
+  notice_period_name: '',
+  notice_period_days: 30,
+  description: '',
+};
 
 export default function CreateTerminationPolicyModal({
   show,
   onHide,
-  onSubmit: parentOnSubmit,
-  companyId,
-  submitting: parentSubmitting = false,
-  onSuccess,
+  onSubmit,
+  submitting = false,
+  guideId = 'company-termination-policy-settings.create',
 }) {
-  const queryClient = useQueryClient();
-  const activeCompany = companyId;
-
-  const defaultValues = useMemo(
-    () => ({
-      company: activeCompany ? Number(activeCompany) : '',
-      notice_period_name: '',
-      notice_period_days: 30,
-      description: '',
-    }),
-    [activeCompany]
-  );
-
   const form = useForm({
     resolver: zodResolver(terminationPolicySchema),
-    defaultValues,
+    defaultValues: INITIAL_VALUES,
   });
 
-  const { reset, setError } = form;
+  const { reset } = form;
 
   useEffect(() => {
     if (show) {
-      reset(defaultValues);
+      reset(INITIAL_VALUES);
     }
-  }, [show, reset, defaultValues]);
+  }, [show, reset]);
 
-  const mutation = useMutation({
-    mutationFn: (payload) => terminationPolicyApi.create(payload),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [TERMINATION_POLICY_CONFIG.queryKey] });
-      showToast('Termination policy created successfully.', 'success');
-      onHide();
-      onSuccess?.(data);
-    },
-    onError: (err) => {
-      const fieldErrorsApplied = applyServerErrors(err, setError);
-      if (!fieldErrorsApplied) {
-        const errorMsg =
-          err?.response?.data?.detail ||
-          err?.response?.data?.message ||
-          err?.response?.data?.msg ||
-          err?.message ||
-          'Failed to create termination policy.';
-        showToast(errorMsg, 'danger');
-      }
-    },
-  });
-
-  const handleSubmit = async (values) => {
+  const handleSubmit = (values) => {
     const payload = {
-      company: Number(values.company || activeCompany),
+      company: Number(values.company),
       notice_period_name: values.notice_period_name.trim(),
       notice_period_days: Number(values.notice_period_days),
       description: values.description?.trim() || null,
     };
 
-    if (typeof parentOnSubmit === 'function') {
-      try {
-        await parentOnSubmit(payload);
-      } catch (err) {
-        const fieldErrorsApplied = applyServerErrors(err, setError);
-        if (!fieldErrorsApplied) {
-          const errorMsg =
-            err?.response?.data?.detail ||
-            err?.response?.data?.message ||
-            err?.response?.data?.msg ||
-            err?.message ||
-            'Failed to create termination policy.';
-          showToast(errorMsg, 'danger');
-        }
-      }
-    } else {
-      mutation.mutate(payload);
-    }
+    return onSubmit?.(payload, form);
   };
-
-  const isSubmitting = mutation.isPending || parentSubmitting;
 
   return (
     <CrudModal
@@ -113,29 +61,33 @@ export default function CreateTerminationPolicyModal({
       size="md"
       form={form}
       onSubmit={handleSubmit}
-      submitting={isSubmitting}
+      submitting={submitting}
       submitLabel="Create Policy"
       submitIcon="solar:add-circle-broken"
+      guideId={guideId}
     >
       <Row className="g-3">
-        {/* Company Selector */}
+        {/* Company Selector (autonomously handled via RHFCompanyField) */}
         <RHFCompanyField
           name="company"
+          utilsApi={terminationPolicyApi.getUtils}
           required
+          {...subAnchor(guideId, 'field.company')}
         />
 
         {/* Notice Period Name */}
-        <Col xs={12}>
+        <Col xs={12} {...subAnchor(guideId, 'field.notice_period_name')}>
           <RHFTextInput
             name="notice_period_name"
             label="Notice Period Name"
             placeholder="e.g. Standard Notice Period"
+            maxLength={30}
             required
           />
         </Col>
 
         {/* Notice Period (Days) */}
-        <Col xs={12}>
+        <Col xs={12} {...subAnchor(guideId, 'field.notice_period_days')}>
           <RHFNumberInput
             name="notice_period_days"
             label="Notice Period (Days)"
@@ -147,7 +99,7 @@ export default function CreateTerminationPolicyModal({
         </Col>
 
         {/* Description */}
-        <Col xs={12}>
+        <Col xs={12} {...subAnchor(guideId, 'field.description')}>
           <RHFTextarea
             name="description"
             label="Description (Optional)"
@@ -159,4 +111,3 @@ export default function CreateTerminationPolicyModal({
     </CrudModal>
   );
 }
-

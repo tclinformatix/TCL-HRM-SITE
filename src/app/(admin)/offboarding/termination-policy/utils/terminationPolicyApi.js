@@ -1,35 +1,17 @@
-import { http } from '@/utils/httpClient';
+import { http, normalizeParams } from '@/utils/httpClient';
 import { TERMINATION_POLICY_CONFIG } from '../config/module.config';
 
 const BASE = TERMINATION_POLICY_CONFIG.apiBasePath;
 
 export const terminationPolicyApi = {
-  getUtils: (params = {}) => {
-    const resolvedParams = { ...params };
-    if (params.companyId) resolvedParams.company_id = params.companyId;
-    return http.get(`${BASE}/utils/`, { params: resolvedParams });
-  },
+  getUtils: (params = {}) =>
+    http.get(`${BASE}/utils/`, { params: normalizeParams(params) }),
 
-  get: ({
-    companyId,
-    company_id,
-    pageSize,
-    page_size,
-    ...rest
-  } = {}) => {
-    const params = {
-      ...(companyId || company_id ? { company_id: companyId || company_id } : {}),
-      page_size: pageSize || page_size,
-      ...rest,
-    };
-    return http.get(`${BASE}/fetch/`, { params });
-  },
+  get: (params = {}) =>
+    http.get(`${BASE}/fetch/`, { params: normalizeParams(params) }),
 
-  getById: (id, params = {}) => {
-    const resolvedParams = { ...params };
-    if (params.companyId) resolvedParams.company_id = params.companyId;
-    return http.get(`${BASE}/${id}/details/`, { params: resolvedParams });
-  },
+  getById: (id, params = {}) =>
+    http.get(`${BASE}/${id}/details/`, { params: normalizeParams(params) }),
 
   create: (payload) => http.post(`${BASE}/create/`, payload),
 

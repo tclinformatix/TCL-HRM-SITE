@@ -16,6 +16,7 @@ export const buildResignationPolicyDetailsSections = (details = {}) => {
     {
       title: 'Policy Specifications',
       titleIcon: 'solar:info-circle-broken',
+      guideAnchor: 'company-resignation-policy-settings/detail.specs',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
@@ -60,6 +61,7 @@ export const buildResignationPolicyDetailsSections = (details = {}) => {
     {
       title: 'Policy Notes & Guidelines',
       titleIcon: 'solar:notes-broken',
+      guideAnchor: 'company-resignation-policy-settings/detail.notes',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
@@ -81,6 +83,9 @@ export const buildResignationPolicyDetailsSections = (details = {}) => {
  * Universal Details Page Configuration for Resignation Policy
  */
 export const RESIGNATION_POLICY_DETAIL_CONFIG = {
+  guideId: 'company-resignation-policy-settings/detail',
+  statsGuideAnchor: 'company-resignation-policy-settings/detail.stats',
+
   // Declarative actions enabled for details view (Single Source of Truth)
   actions: RESIGNATION_POLICY_DETAILS_ACTIONS,
 
@@ -97,6 +102,31 @@ export const RESIGNATION_POLICY_DETAIL_CONFIG = {
     const parts = [comp, days].filter(Boolean).join(' • ');
     return parts ? `Resignation Policy • ${parts}` : 'Resignation Policy';
   },
+
+  // Summary Stat Cards
+  stats: [
+    {
+      label: 'Notice Duration',
+      icon: 'solar:clock-circle-broken',
+      value: (record) =>
+        record?.notice_period_days !== undefined && record?.notice_period_days !== null
+          ? `${record.notice_period_days} Days`
+          : '—',
+      variant: 'primary',
+    },
+    {
+      label: 'Linked Resignations',
+      icon: 'solar:users-group-rounded-broken',
+      value: (record) => record?.resignation_count ?? 0,
+      variant: 'info',
+    },
+    {
+      label: 'Company',
+      icon: 'solar:buildings-broken',
+      value: (record) => record?.company_name,
+      variant: 'secondary',
+    },
+  ],
 
   // Declarative Sections builder
   sections: (record) => buildResignationPolicyDetailsSections(record),

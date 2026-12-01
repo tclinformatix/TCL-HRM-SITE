@@ -339,6 +339,38 @@ describe('Module Config RBAC Scoping (listPermissions & detailsPermissions)', ()
         'audit-view',
       ]);
     });
+
+    it('verifies all 5 offboarding module configs expose exact scoped list and details permissions', async () => {
+      const [
+        { RESIGNATION_CONFIG },
+        { MY_RESIGNATION_CONFIG },
+        { TERMINATION_CONFIG },
+        { RESIGNATION_POLICY_CONFIG },
+        { TERMINATION_POLICY_CONFIG },
+      ] = await Promise.all([
+        import('@/app/(admin)/offboarding/employee-resignation-management/config/module.config'),
+        import('@/app/(admin)/offboarding/my-resignation-requests/config/module.config'),
+        import('@/app/(admin)/offboarding/employee-termination-management/config/module.config'),
+        import('@/app/(admin)/offboarding/resignation-policy/config/module.config'),
+        import('@/app/(admin)/offboarding/termination-policy/config/module.config'),
+      ]);
+
+      expect(RESIGNATION_CONFIG.listPermissions).toEqual(['view', 'create', 'audit-view-model', 'audit-view']);
+      expect(RESIGNATION_CONFIG.detailsPermissions).toEqual(['view', 'update', 'submit', 'cancel', 'audit-view']);
+
+      expect(MY_RESIGNATION_CONFIG.listPermissions).toEqual(['view', 'create']);
+      expect(MY_RESIGNATION_CONFIG.detailsPermissions).toEqual(['view', 'update', 'submit', 'cancel']);
+      expect(MY_RESIGNATION_CONFIG.requireCompany).toBe(false);
+
+      expect(TERMINATION_CONFIG.listPermissions).toEqual(['view', 'create', 'audit-view-model', 'audit-view']);
+      expect(TERMINATION_CONFIG.detailsPermissions).toEqual(['view', 'update', 'submit', 'cancel', 'audit-view']);
+
+      expect(RESIGNATION_POLICY_CONFIG.listPermissions).toEqual(['view', 'create', 'audit-view-model', 'audit-view']);
+      expect(RESIGNATION_POLICY_CONFIG.detailsPermissions).toEqual(['view', 'update', 'delete', 'audit-view']);
+
+      expect(TERMINATION_POLICY_CONFIG.listPermissions).toEqual(['view', 'create', 'audit-view-model', 'audit-view']);
+      expect(TERMINATION_POLICY_CONFIG.detailsPermissions).toEqual(['view', 'update', 'delete', 'audit-view']);
+    });
   });
 });
 

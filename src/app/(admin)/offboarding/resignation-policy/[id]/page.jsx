@@ -4,7 +4,6 @@ import { CrudDetailsPage } from '@/core';
 import { RESIGNATION_POLICY_CONFIG } from '../config/module.config';
 import { resignationPolicyApi } from '../utils/resignationPolicyApi';
 import { RESIGNATION_POLICY_DETAIL_CONFIG } from '../config/detail.config';
-import { resignationPolicyFormConfig } from '../config/form.config';
 import EditResignationPolicyModal from '../modals/EditResignationPolicyModal';
 
 /**
@@ -23,7 +22,6 @@ export default function ResignationPolicyDetailsPage() {
       config={RESIGNATION_POLICY_CONFIG}
       api={resignationPolicyApi}
       detailConfig={RESIGNATION_POLICY_DETAIL_CONFIG}
-      formConfig={resignationPolicyFormConfig}
       EditModal={EditResignationPolicyModal}
     />
   );

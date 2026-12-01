@@ -1,15 +1,14 @@
 'use client';
 
-import React, { useMemo, useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-
 import {
   CrudModal,
   DateBadge,
   StatusBadge,
   IconifyIcon,
+  RHFCompanyField,
   RHFDropdown,
   RHFTextInput,
   RHFNumberInput,
@@ -17,30 +16,35 @@ import {
   RHFTextarea,
   RHFDatePicker,
   RHFFileInput,
+  useCompanySolver,
   useLastWorkingDay,
-  showToast,
   zodResolver,
-  applyServerErrors,
+  subAnchor,
 } from '@/core';
 import { resignationApi } from '../utils/resignationApi';
 import { editResignationSchema } from '../config/form.config';
-import { RESIGNATION_CONFIG } from '../config/module.config';
 import { exitDateFor } from '@/utils/dhakaDate';
+
+const isLieuOption = (opt, val) =>
+  String(opt?.raw?.notice_period_name || opt?.label || val || '')
+    .toLowerCase()
+    .includes('lieu');
 
 export default function EditResignationModal({
   show,
   onHide,
   record,
-  companyId: propCompanyId,
-  onSubmit: parentOnSubmit,
+  onSubmit,
   reasonOptions,
   noticePeriodOptions,
-  submitting: parentSubmitting = false,
-  onSuccess,
+  submitting = false,
+  guideId = 'employee-resignation-management/detail.edit',
 }) {
-  const queryClient = useQueryClient();
-  // Take company_id directly from details API (no fallback)
-  const companyId = propCompanyId || record?.company_id;
+  const { companyId } = useCompanySolver({
+    utilsApi: resignationApi.getUtils,
+    companyId: record?.company_id || record?.company,
+    enabled: Boolean(show),
+  });
 
   const form = useForm({
     resolver: zodResolver(editResignationSchema),
@@ -49,6 +53,7 @@ export default function EditResignationModal({
       resignation_reason: '',
       reason_details: '',
       notice_period_type: '',
+      is_payment_in_lieu: false,
       notice_period_days: 30,
       notice_period_start_date: '',
       payment_in_lieu_amount: '',
@@ -57,79 +62,78 @@ export default function EditResignationModal({
     },
   });
 
-  const { watch, setValue, reset, setError } = form;
+  const { watch, setValue, reset } = form;
   const watchedReason = watch('resignation_reason');
   const watchedNoticeType = watch('notice_period_type');
+  const watchedIsLieu = watch('is_payment_in_lieu');
   const watchedStartDate = watch('notice_period_start_date');
   const watchedDays = watch('notice_period_days');
 
-  // Populate form with record data
+  const initializedKeyRef = useRef(null);
+  const recordId = record?.id;
+
+  // Populate form only when opening the modal or switching to a different record ID
   useEffect(() => {
-    if (show && record) {
-      const recTypeId = record?.notice_period_type?.id
-        ? String(record.notice_period_type.id)
-        : record?.notice_period_type
-          ? String(record.notice_period_type)
-          : '';
-
-      const recordDays =
-        record.notice_period_days ??
-        record.standard_notice_period_days ??
-        record.actual_notice_period_days ??
-        30;
-
-      reset({
-        employee: String(record.employee || record.employee_details?.employee_id || ''),
-        resignation_reason: record.resignation_reason || '',
-        reason_details: record.reason_details || '',
-        notice_period_type: recTypeId,
-        notice_period_days: recordDays,
-        notice_period_start_date: record.notice_period_start_date || '',
-        payment_in_lieu_amount: record.payment_in_lieu_amount || '',
-        employee_comments: record.employee_comments || '',
-        resignation_letter: null,
-      });
+    if (!show) {
+      initializedKeyRef.current = null;
+      return;
     }
-  }, [show, record, reset]);
+    if (!record) return;
+    const initKey = recordId ?? '__loaded__';
+    if (initializedKeyRef.current === initKey) return;
+    initializedKeyRef.current = initKey;
+
+    const recTypeId = record?.notice_period_type?.id
+      ? String(record.notice_period_type.id)
+      : record?.notice_period_type !== undefined && record?.notice_period_type !== null
+        ? String(record.notice_period_type)
+        : '';
+
+    const recordDays =
+      record.actual_notice_period_days ??
+      record.notice_period_days ??
+      record.standard_notice_period_days ??
+      30;
+
+    const initialIsLieu = String(
+      record.notice_period_type_display || record.notice_period_type || ''
+    )
+      .toLowerCase()
+      .includes('lieu');
+
+    reset({
+      employee: String(record.employee || record.employee_details?.employee_id || ''),
+      resignation_reason: record.resignation_reason || '',
+      reason_details: record.reason_details || '',
+      notice_period_type: recTypeId,
+      is_payment_in_lieu: initialIsLieu,
+      notice_period_days: recordDays,
+      notice_period_start_date: record.notice_period_start_date || '',
+      payment_in_lieu_amount:
+        record.payment_in_lieu_amount !== null && record.payment_in_lieu_amount !== undefined
+          ? String(record.payment_in_lieu_amount)
+          : '',
+      employee_comments: record.employee_comments || '',
+      resignation_letter: null,
+    });
+  }, [show, recordId, record, reset]);
 
   const isOtherReason = String(watchedReason || '').toLowerCase() === 'other';
-  const isPaymentInLieu = String(watchedNoticeType || '').toLowerCase().includes('lieu');
+  const isPaymentInLieu =
+    Boolean(watchedIsLieu) || String(watchedNoticeType || '').toLowerCase().includes('lieu');
 
   const calculatedLastWorkingDay = useLastWorkingDay(watchedStartDate, watchedDays);
 
-  const mutation = useMutation({
-    mutationFn: (formData) => resignationApi.update(record.id, formData),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [RESIGNATION_CONFIG.queryKey] });
-      queryClient.invalidateQueries({ queryKey: [RESIGNATION_CONFIG.queryKey, 'details', record?.id] });
-      showToast('Resignation request updated successfully.', 'success');
-      onHide();
-      onSuccess?.(data);
-    },
-    onError: (err) => {
-      const fieldErrorsApplied = applyServerErrors(err, setError);
-      if (!fieldErrorsApplied) {
-        const errorMsg =
-          err?.response?.data?.detail ||
-          err?.response?.data?.message ||
-          err?.response?.data?.msg ||
-          err?.message ||
-          'Failed to update resignation request.';
-        showToast(errorMsg, 'danger');
-      }
-    },
-  });
-
-  const handleSubmit = async (values) => {
+  const handleSubmit = (values) => {
     const data = new FormData();
     data.append('resignation_reason', values.resignation_reason);
-    if (values.reason_details?.trim()) {
-      data.append('reason_details', values.reason_details.trim());
-    }
+    data.append('reason_details', values.reason_details?.trim() || '');
     data.append('notice_period_type', values.notice_period_type);
-    if (values.notice_period_days !== '') {
-      data.append('notice_period_days', values.notice_period_days);
-      data.append('standard_notice_period_days', values.notice_period_days);
+    if (
+      values.notice_period_days !== '' &&
+      values.notice_period_days !== null &&
+      values.notice_period_days !== undefined
+    ) {
       data.append('actual_notice_period_days', values.notice_period_days);
     }
     if (values.notice_period_start_date) {
@@ -141,34 +145,13 @@ export default function EditResignationModal({
     if (isPaymentInLieu && values.payment_in_lieu_amount) {
       data.append('payment_in_lieu_amount', values.payment_in_lieu_amount);
     }
-    if (values.employee_comments?.trim()) {
-      data.append('employee_comments', values.employee_comments.trim());
-    }
+    data.append('employee_comments', values.employee_comments?.trim() || '');
     if (values.resignation_letter instanceof File) {
       data.append('resignation_letter', values.resignation_letter);
     }
 
-    if (typeof parentOnSubmit === 'function') {
-      try {
-        await parentOnSubmit(data);
-      } catch (err) {
-        const fieldErrorsApplied = applyServerErrors(err, setError);
-        if (!fieldErrorsApplied) {
-          const errorMsg =
-            err?.response?.data?.detail ||
-            err?.response?.data?.message ||
-            err?.response?.data?.msg ||
-            err?.message ||
-            'Failed to update resignation request.';
-          showToast(errorMsg, 'danger');
-        }
-      }
-    } else {
-      mutation.mutate(data);
-    }
+    return onSubmit?.(data, form);
   };
-
-  const isSubmitting = mutation.isPending || parentSubmitting;
 
   return (
     <CrudModal
@@ -178,10 +161,19 @@ export default function EditResignationModal({
       size="lg"
       form={form}
       onSubmit={handleSubmit}
-      submitting={isSubmitting}
+      submitting={submitting}
       submitLabel="Update Resignation"
+      guideId={guideId}
     >
       <Row className="g-3">
+        {/* Immutable Company Banner (multi-company tenants only) */}
+        <RHFCompanyField
+          name="company"
+          isEdit={true}
+          record={record}
+          utilsApi={resignationApi.getUtils}
+        />
+
         {/* Employee Summary Card */}
         {record?.employee_details && (
           <Col md={12}>
@@ -208,7 +200,7 @@ export default function EditResignationModal({
         )}
 
         {/* Resignation Reason */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.resignation_reason')}>
           <RHFDropdown
             name="resignation_reason"
             type="resignation_reason"
@@ -219,7 +211,7 @@ export default function EditResignationModal({
         </Col>
 
         {/* Notice Period Policy */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.notice_period_type')}>
           <RHFDropdown
             name="notice_period_type"
             type="resignation_policy"
@@ -232,13 +224,17 @@ export default function EditResignationModal({
               if (opt?.raw?.notice_period_days !== undefined) {
                 setValue('notice_period_days', opt.raw.notice_period_days);
               }
+              setValue('is_payment_in_lieu', isLieuOption(opt, val));
+            }}
+            onOptionResolved={(opt) => {
+              setValue('is_payment_in_lieu', isLieuOption(opt, watchedNoticeType));
             }}
           />
         </Col>
 
         {/* Reason Details */}
         {isOtherReason && (
-          <Col md={12}>
+          <Col md={12} {...subAnchor(guideId, 'field.reason_details')}>
             <RHFTextInput
               name="reason_details"
               label="Reason Details"
@@ -249,7 +245,7 @@ export default function EditResignationModal({
         )}
 
         {/* Notice Start Date */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.notice_period_start_date')}>
           <RHFDatePicker
             name="notice_period_start_date"
             label="Notice Start Date"
@@ -258,7 +254,7 @@ export default function EditResignationModal({
         </Col>
 
         {/* Notice Period Days */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.notice_period_days')}>
           <RHFNumberInput
             name="notice_period_days"
             label="Notice Period (Days)"
@@ -295,7 +291,7 @@ export default function EditResignationModal({
 
         {/* Payment in Lieu Amount */}
         {isPaymentInLieu && (
-          <Col md={12}>
+          <Col md={12} {...subAnchor(guideId, 'field.payment_in_lieu_amount')}>
             <RHFCurrencyInput
               name="payment_in_lieu_amount"
               label="Payment in Lieu Amount"
@@ -306,17 +302,17 @@ export default function EditResignationModal({
         )}
 
         {/* Resignation Letter Upload */}
-        <Col md={12}>
+        <Col md={12} {...subAnchor(guideId, 'field.resignation_letter')}>
           <RHFFileInput
             name="resignation_letter"
             label="Update Resignation Letter (Optional)"
-            accept=".pdf,.doc,.docx,.png,.jpg"
-            maxSizeMB={5}
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            helperText="Max 10MB (PDF, DOC, DOCX, JPG, PNG)"
           />
         </Col>
 
         {/* Employee Comments */}
-        <Col md={12}>
+        <Col md={12} {...subAnchor(guideId, 'field.employee_comments')}>
           <RHFTextarea
             name="employee_comments"
             label="Employee Comments (Optional)"

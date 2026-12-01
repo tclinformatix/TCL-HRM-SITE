@@ -1,10 +1,8 @@
 'use client';
 
-import React, { useMemo, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-
 import {
   CrudModal,
   DateBadge,
@@ -16,103 +14,81 @@ import {
   RHFDatePicker,
   RHFFileInput,
   useLastWorkingDay,
-  showToast,
   zodResolver,
-  applyServerErrors,
+  subAnchor,
 } from '@/core';
 import { myResignationRequestApi } from '../utils/myResignationRequestApi';
 import { myResignationRequestSchema } from '../config/form.config';
-import { MY_RESIGNATION_CONFIG } from '../config/module.config';
 import useCurrentEmployee from '@/hooks/useCurrentEmployee';
-import { exitDateFor } from '@/utils/dhakaDate';
+import { exitDateFor, todayDhaka } from '@/utils/dhakaDate';
+
+const isLieuOption = (opt, val) =>
+  String(opt?.raw?.notice_period_name || opt?.label || val || '')
+    .toLowerCase()
+    .includes('lieu');
+
+const getDefaultValues = () => ({
+  resignation_reason: '',
+  reason_details: '',
+  notice_period_type: '',
+  is_payment_in_lieu: false,
+  notice_period_days: 30,
+  notice_period_start_date: todayDhaka(),
+  payment_in_lieu_amount: '',
+  employee_comments: '',
+  resignation_letter: null,
+});
 
 export default function CreateMyResignationRequestModal({
   show,
   onHide,
-  onSubmit: parentOnSubmit,
-  companyId,
+  onSubmit,
   reasonOptions,
   noticePeriodOptions,
-  submitting: parentSubmitting = false,
-  onSuccess,
+  submitting = false,
+  guideId = 'employee-resignation-request.create',
 }) {
-  const queryClient = useQueryClient();
   const { companyId: profileCompanyId } = useCurrentEmployee();
-  const effectiveCompanyId = companyId || profileCompanyId;
-
-  const defaultValues = useMemo(
-    () => ({
-      resignation_reason: '',
-      reason_details: '',
-      notice_period_type: '',
-      notice_period_days: 30,
-      notice_period_start_date: new Date().toISOString().split('T')[0],
-      payment_in_lieu_amount: '',
-      employee_comments: '',
-      resignation_letter: null,
-    }),
-    []
-  );
 
   const form = useForm({
     resolver: zodResolver(myResignationRequestSchema),
-    defaultValues,
+    defaultValues: getDefaultValues(),
   });
 
-  const { watch, setValue, reset, setError } = form;
+  const { watch, setValue, reset } = form;
   const watchedReason = watch('resignation_reason');
   const watchedNoticeType = watch('notice_period_type');
+  const watchedIsLieu = watch('is_payment_in_lieu');
   const watchedStartDate = watch('notice_period_start_date');
   const watchedDays = watch('notice_period_days');
 
-  // Reset form when modal opens
+  // Reset form with a fresh current Dhaka date whenever modal opens
   useEffect(() => {
     if (show) {
-      reset(defaultValues);
+      reset(getDefaultValues());
     }
-  }, [show, reset, defaultValues]);
+  }, [show, reset]);
 
   // Dynamic conditions
   const isOtherReason = String(watchedReason || '').toLowerCase() === 'other';
-  const isPaymentInLieu = String(watchedNoticeType || '').toLowerCase().includes('lieu');
+  const isPaymentInLieu =
+    Boolean(watchedIsLieu) || String(watchedNoticeType || '').toLowerCase().includes('lieu');
 
   // Calculated Last Working Day via @/core hook
   const calculatedLastWorkingDay = useLastWorkingDay(watchedStartDate, watchedDays);
 
-  const extractErrorMessage = (err) =>
-    err?.response?.data?.detail ||
-    err?.response?.data?.message ||
-    err?.response?.data?.msg ||
-    err?.message ||
-    'Failed to create resignation request.';
-
-  // Mutation
-  const mutation = useMutation({
-    mutationFn: (formData) => myResignationRequestApi.create(formData),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [MY_RESIGNATION_CONFIG.queryKey] });
-      showToast('Resignation request created successfully.', 'success');
-      onHide();
-      onSuccess?.(data);
-    },
-    onError: (err) => {
-      const fieldErrorsApplied = applyServerErrors(err, setError);
-      if (!fieldErrorsApplied) {
-        showToast(extractErrorMessage(err), 'danger');
-      }
-    },
-  });
-
-  const handleSubmit = async (values) => {
+  const handleSubmit = (values) => {
     const data = new FormData();
     data.append('resignation_reason', values.resignation_reason);
     if (values.reason_details?.trim()) {
       data.append('reason_details', values.reason_details.trim());
     }
     data.append('notice_period_type', values.notice_period_type);
-    if (values.notice_period_days !== '') {
-      data.append('notice_period_days', values.notice_period_days);
-      data.append('standard_notice_period_days', values.notice_period_days);
+    if (
+      values.notice_period_days !== '' &&
+      values.notice_period_days !== null &&
+      values.notice_period_days !== undefined
+    ) {
       data.append('actual_notice_period_days', values.notice_period_days);
     }
     if (values.notice_period_start_date) {
@@ -131,21 +107,8 @@ export default function CreateMyResignationRequestModal({
       data.append('resignation_letter', values.resignation_letter);
     }
 
-    if (typeof parentOnSubmit === 'function') {
-      try {
-        await parentOnSubmit(data);
-      } catch (err) {
-        const fieldErrorsApplied = applyServerErrors(err, setError);
-        if (!fieldErrorsApplied) {
-          showToast(extractErrorMessage(err), 'danger');
-        }
-      }
-    } else {
-      mutation.mutate(data);
-    }
+    return onSubmit?.(data, form);
   };
-
-  const isSubmitting = mutation.isPending || parentSubmitting;
 
   return (
     <CrudModal
@@ -155,12 +118,13 @@ export default function CreateMyResignationRequestModal({
       size="lg"
       form={form}
       onSubmit={handleSubmit}
-      submitting={isSubmitting}
+      submitting={submitting}
       submitLabel="Create Resignation"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Resignation Reason */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.resignation_reason')}>
           <RHFDropdown
             name="resignation_reason"
             type="resignation_reason"
@@ -171,13 +135,13 @@ export default function CreateMyResignationRequestModal({
         </Col>
 
         {/* Notice Period Policy */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.notice_period_type')}>
           <RHFDropdown
             name="notice_period_type"
             type="resignation_policy"
             options={noticePeriodOptions}
             utilsApi={myResignationRequestApi.getUtils}
-            companyId={effectiveCompanyId}
+            companyId={profileCompanyId}
             requiresCompany={false}
             isClearable={false}
             required
@@ -185,13 +149,17 @@ export default function CreateMyResignationRequestModal({
               if (opt?.raw?.notice_period_days !== undefined) {
                 setValue('notice_period_days', opt.raw.notice_period_days);
               }
+              setValue('is_payment_in_lieu', isLieuOption(opt, val));
+            }}
+            onOptionResolved={(opt) => {
+              setValue('is_payment_in_lieu', isLieuOption(opt, watchedNoticeType));
             }}
           />
         </Col>
 
         {/* Reason Details (when Other) */}
         {isOtherReason && (
-          <Col md={12}>
+          <Col md={12} {...subAnchor(guideId, 'field.reason_details')}>
             <RHFTextInput
               name="reason_details"
               label="Reason Details"
@@ -202,7 +170,7 @@ export default function CreateMyResignationRequestModal({
         )}
 
         {/* Notice Start Date */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.notice_period_start_date')}>
           <RHFDatePicker
             name="notice_period_start_date"
             label="Notice Start Date"
@@ -212,7 +180,7 @@ export default function CreateMyResignationRequestModal({
         </Col>
 
         {/* Notice Period Days */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.notice_period_days')}>
           <RHFNumberInput
             name="notice_period_days"
             label="Notice Period (Days)"
@@ -249,7 +217,7 @@ export default function CreateMyResignationRequestModal({
 
         {/* Payment in Lieu Amount */}
         {isPaymentInLieu && (
-          <Col md={12}>
+          <Col md={12} {...subAnchor(guideId, 'field.payment_in_lieu_amount')}>
             <RHFCurrencyInput
               name="payment_in_lieu_amount"
               label="Payment in Lieu Amount"
@@ -260,17 +228,17 @@ export default function CreateMyResignationRequestModal({
         )}
 
         {/* Resignation Letter Upload */}
-        <Col md={12}>
+        <Col md={12} {...subAnchor(guideId, 'field.resignation_letter')}>
           <RHFFileInput
             name="resignation_letter"
             label="Resignation Letter (Optional)"
-            accept=".pdf,.doc,.docx,.png,.jpg"
-            maxSizeMB={5}
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            helperText="Max 10MB (PDF, DOC, DOCX, JPG, PNG)"
           />
         </Col>
 
         {/* Employee Comments */}
-        <Col md={12}>
+        <Col md={12} {...subAnchor(guideId, 'field.employee_comments')}>
           <RHFTextarea
             name="employee_comments"
             label="Employee Comments (Optional)"
