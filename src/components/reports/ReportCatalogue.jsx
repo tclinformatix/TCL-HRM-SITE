@@ -50,40 +50,65 @@ const getReportIcon = (report) => {
  */
 const ReportCatalogue = ({ groups = [], onSelect }) => (
   <div className="d-flex flex-column gap-4">
-    {groups.filter((group) => (group.reports || []).length > 0).map((group) => (
-      <div key={group.key}>
-        <div className="d-flex align-items-center gap-2 mb-1">
-          <IconifyIcon icon={group.icon} className="fs-20 text-primary" />
-          <h5 className="mb-0 fw-bold text-body" style={{ fontFamily: 'Outfit, sans-serif' }}>
-            {group.label}
-          </h5>
-          <span className="badge bg-body-tertiary text-body border">{group.reports.length}</span>
+    {groups.filter((group) => (group.reports || []).length > 0).map((group) => {
+      const count = group.reports.length
+      const colProps = count === 1
+        ? { xs: 12, md: 12, xl: 6 }
+        : count === 2
+          ? { xs: 12, md: 6, xl: 6 }
+          : { xs: 12, md: 6, xl: 4 }
+
+      return (
+        <div key={group.key}>
+          <div className="d-flex align-items-center flex-wrap gap-2 mb-1">
+            <IconifyIcon icon={group.icon} className="fs-20 text-primary flex-shrink-0" />
+            <h5 className="mb-0 fw-bold text-body" style={{ fontFamily: 'Outfit, sans-serif' }}>
+              {group.label}
+            </h5>
+            <span className="badge bg-body-tertiary text-body border">{count}</span>
+          </div>
+          <p className="text-muted fs-13 mb-2">{group.description}</p>
+          <Row className="g-2 g-sm-3">
+            {group.reports.map((report) => (
+              <Col key={report.slug} {...colProps}>
+                <Card
+                  role="button"
+                  tabIndex={0}
+                  className="border shadow-none h-100 report-card mb-0"
+                  onClick={() => onSelect(report)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      onSelect(report)
+                    }
+                  }}>
+                  <CardBody className="report-card-body">
+                    <div className="report-card-header">
+                      <div className="report-card-icon">
+                        <IconifyIcon icon={getReportIcon(report)} className="fs-20 text-primary" />
+                      </div>
+                      <div className="min-w-0 flex-grow-1">
+                        <div className="fw-bold text-body text-break">{report.title}</div>
+                        {report.subtitle && (
+                          <div className="text-muted fs-12 text-truncate">{report.subtitle}</div>
+                        )}
+                      </div>
+                      <IconifyIcon
+                        icon="solar:alt-arrow-right-linear"
+                        className="fs-18 text-muted report-card-chevron"
+                      />
+                    </div>
+                    {report.description && (
+                      <div className="text-muted fs-13 report-card-desc">{report.description}</div>
+                    )}
+                  </CardBody>
+                </Card>
+              </Col>
+            ))}
+          </Row>
         </div>
-        <p className="text-muted fs-13 mb-2">{group.description}</p>
-        <Row className="g-2">
-          {group.reports.map((report) => (
-            <Col key={report.slug} xs={12} md={6} xl={4}>
-              <Card
-                role="button"
-                className="border shadow-none h-100 report-card"
-                onClick={() => onSelect(report)}>
-                <CardBody className="p-3 d-flex gap-3">
-                  <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                    style={{ width: 42, height: 42, background: 'rgba(78,121,167,0.12)' }}>
-                    <IconifyIcon icon={getReportIcon(report)} className="fs-22 text-primary" />
-                  </div>
-                  <div>
-                    <div className="fw-bold text-body">{report.title}</div>
-                    {report.subtitle && <div className="text-muted fs-12">{report.subtitle}</div>}
-                    <div className="text-muted fs-13 mt-1">{report.description}</div>
-                  </div>
-                </CardBody>
-              </Card>
-            </Col>
-          ))}
-        </Row>
-      </div>
-    ))}
+      )
+    })}
   </div>
 )
 

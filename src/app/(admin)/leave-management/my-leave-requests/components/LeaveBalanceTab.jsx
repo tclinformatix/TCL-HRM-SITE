@@ -260,18 +260,18 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
             {/* Aggregated KPI Strip */}
             <Row className="g-2 leave-anim-2">
                 <Col xs={6} lg={3}>
-                    <div className="leave-kpi-card p-3 rounded-3 border bg-white shadow-none h-100 d-flex flex-column justify-content-between">
-                        <div className="d-flex align-items-center justify-content-between mb-2">
-                            <span className="text-muted fs-12 fw-medium text-uppercase">Usable Now</span>
-                            <div className="avatar-xs rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
-                                <IconifyIcon icon="solar:wallet-money-broken" className="fs-16" />
+                    <div className="leave-kpi-card p-2 p-sm-3 rounded-3 border bg-body shadow-none h-100 d-flex flex-column justify-content-between min-w-0">
+                        <div className="d-flex align-items-start justify-content-between gap-1 mb-2">
+                            <span className="text-muted fs-11 fw-semibold text-uppercase">Usable Now</span>
+                            <div className="avatar-xs rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '26px', height: '26px' }}>
+                                <IconifyIcon icon="solar:wallet-money-broken" className="fs-15" />
                             </div>
                         </div>
-                        <div>
-                            <h4 className="fw-bold text-success mb-1">
+                        <div className="min-w-0">
+                            <h4 className="kpi-tile-value fw-bold text-success mb-1">
                                 {loading ? '—' : `${stats.totalUsable} Days`}
                             </h4>
-                            <small className="text-muted fs-11">
+                            <small className="text-muted fs-11 d-block">
                                 {stats.totalAvailable} days balance, {stats.totalPending} held by pending requests
                             </small>
                         </div>
@@ -279,35 +279,35 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                 </Col>
 
                 <Col xs={6} lg={3}>
-                    <div className="leave-kpi-card p-3 rounded-3 border bg-white shadow-none h-100 d-flex flex-column justify-content-between">
-                        <div className="d-flex align-items-center justify-content-between mb-2">
-                            <span className="text-muted fs-12 fw-medium text-uppercase">Total Utilized</span>
-                            <div className="avatar-xs rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
-                                <IconifyIcon icon="solar:calendar-date-broken" className="fs-16" />
+                    <div className="leave-kpi-card p-2 p-sm-3 rounded-3 border bg-body shadow-none h-100 d-flex flex-column justify-content-between min-w-0">
+                        <div className="d-flex align-items-start justify-content-between gap-1 mb-2">
+                            <span className="text-muted fs-11 fw-semibold text-uppercase">Total Utilized</span>
+                            <div className="avatar-xs rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '26px', height: '26px' }}>
+                                <IconifyIcon icon="solar:calendar-date-broken" className="fs-15" />
                             </div>
                         </div>
-                        <div>
-                            <h4 className="fw-bold text-warning mb-1">
+                        <div className="min-w-0">
+                            <h4 className="kpi-tile-value fw-bold text-warning mb-1">
                                 {loading ? '—' : `${stats.totalUsed} Days`}
                             </h4>
-                            <small className="text-muted fs-11">{stats.utilizationRate}% utilized of quota</small>
+                            <small className="text-muted fs-11 d-block">{stats.utilizationRate}% utilized of quota</small>
                         </div>
                     </div>
                 </Col>
 
                 <Col xs={6} lg={3}>
-                    <div className="leave-kpi-card p-3 rounded-3 border bg-white shadow-none h-100 d-flex flex-column justify-content-between">
-                        <div className="d-flex align-items-center justify-content-between mb-2">
-                            <span className="text-muted fs-12 fw-medium text-uppercase">Pending Approval</span>
-                            <div className="avatar-xs rounded-circle bg-info-subtle text-info d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
-                                <IconifyIcon icon="solar:hourglass-line-broken" className="fs-16" />
+                    <div className="leave-kpi-card p-2 p-sm-3 rounded-3 border bg-body shadow-none h-100 d-flex flex-column justify-content-between min-w-0">
+                        <div className="d-flex align-items-start justify-content-between gap-1 mb-2">
+                            <span className="text-muted fs-11 fw-semibold text-uppercase">Pending Approval</span>
+                            <div className="avatar-xs rounded-circle bg-info-subtle text-info d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '26px', height: '26px' }}>
+                                <IconifyIcon icon="solar:hourglass-line-broken" className="fs-15" />
                             </div>
                         </div>
-                        <div>
-                            <h4 className="fw-bold text-info mb-1">
+                        <div className="min-w-0">
+                            <h4 className="kpi-tile-value fw-bold text-info mb-1">
                                 {loading ? '—' : `${stats.totalPending} Days`}
                             </h4>
-                            <small className="text-muted fs-11">
+                            <small className="text-muted fs-11 d-block">
                                 Reserved until approved{stats.totalCarry > 0 ? ` · ${stats.totalCarry} carried forward` : ''}
                             </small>
                         </div>
@@ -315,18 +315,18 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                 </Col>
 
                 <Col xs={6} lg={3}>
-                    <div className="leave-kpi-card p-3 rounded-3 border bg-white shadow-none h-100 d-flex flex-column justify-content-between">
-                        <div className="d-flex align-items-center justify-content-between mb-2">
-                            <span className="text-muted fs-12 fw-medium text-uppercase">Leave Policies</span>
-                            <div className="avatar-xs rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
-                                <IconifyIcon icon="solar:shield-check-broken" className="fs-16" />
+                    <div className="leave-kpi-card p-2 p-sm-3 rounded-3 border bg-body shadow-none h-100 d-flex flex-column justify-content-between min-w-0">
+                        <div className="d-flex align-items-start justify-content-between gap-1 mb-2">
+                            <span className="text-muted fs-11 fw-semibold text-uppercase">Leave Policies</span>
+                            <div className="avatar-xs rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '26px', height: '26px' }}>
+                                <IconifyIcon icon="solar:shield-check-broken" className="fs-15" />
                             </div>
                         </div>
-                        <div>
-                            <h4 className="fw-bold text-primary mb-1">
+                        <div className="min-w-0">
+                            <h4 className="kpi-tile-value fw-bold text-primary mb-1">
                                 {loading ? '—' : `${balances.length} Policies`}
                             </h4>
-                            <small className="text-muted fs-11">Active for Year {selectedYear}</small>
+                            <small className="text-muted fs-11 d-block">Active for Year {selectedYear}</small>
                         </div>
                     </div>
                 </Col>
@@ -385,42 +385,42 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                             return (
                                 <Col xs={12} md={6} xl={6} key={item.id}>
                                     <div
-                                        className="leave-policy-card p-3 rounded-3 border bg-white h-100 d-flex flex-column justify-content-between shadow-none"
+                                        className="leave-policy-card p-3 rounded-3 border bg-body h-100 d-flex flex-column justify-content-between shadow-none"
                                     >
                                         {/* Card Top: Policy Header */}
                                         <div>
-                                            <div className="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
-                                                <div className="d-flex align-items-center gap-2">
+                                            <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
+                                                <div className="d-flex align-items-center gap-2 min-w-0">
                                                     <div
                                                         className={`policy-icon-wrapper rounded-2 d-flex align-items-center justify-content-center flex-shrink-0 ${theme.iconBg}`}
                                                         style={{ width: '38px', height: '38px' }}
                                                     >
                                                         <IconifyIcon icon={theme.icon} className="fs-22" />
                                                     </div>
-                                                    <div>
-                                                        <h6 className="fw-bold text-dark mb-0 fs-14">{item.policy_name}</h6>
+                                                    <div className="min-w-0">
+                                                        <h6 className="fw-bold text-body mb-0 fs-14 text-break">{item.policy_name}</h6>
                                                         <small className="text-muted fs-11">Calendar Year {item.year}</small>
                                                     </div>
                                                 </div>
 
-                                                <div className="d-flex align-items-center gap-1">
+                                                <div className="d-flex align-items-center flex-wrap gap-1">
                                                     {carry > 0 && (
                                                         <Badge bg="info-subtle" text="info" className="px-2 py-1 fs-11 fw-medium border border-info-subtle">
                                                             +{carry} Carried
                                                         </Badge>
                                                     )}
-                                                    <Badge bg="light" text="dark" className="px-2 py-1 fs-11 border">
+                                                    <Badge bg="secondary-subtle" className="text-body px-2 py-1 fs-11 border">
                                                         Quota: {quota} {quota === 1 ? 'Day' : 'Days'}
                                                     </Badge>
                                                 </div>
                                             </div>
 
                                             {/* Headline: what can actually be booked right now */}
-                                            <div className="d-flex align-items-baseline justify-content-between my-2">
+                                            <div className="d-flex align-items-baseline justify-content-between flex-wrap gap-2 my-2">
                                                 <div>
                                                     <div className="text-muted fs-11 text-uppercase fw-semibold">Usable Now</div>
                                                     <div className="d-flex align-items-baseline gap-1 mt-0.5">
-                                                        <span className="fs-28 fw-bold text-dark lh-1">{usable}</span>
+                                                        <span className="fs-28 fw-bold text-body lh-1">{usable}</span>
                                                         <span className="text-muted fs-13">/ {quota} Days</span>
                                                     </div>
                                                 </div>
@@ -439,7 +439,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                                             <div className="my-3">
                                                 <ProgressBar
                                                     style={{ height: '7px', borderRadius: '4px' }}
-                                                    className="bg-light"
+                                                    className="bg-body-tertiary"
                                                 >
                                                     <ProgressBar now={item.usedPct} variant="warning" key="used" />
                                                     <ProgressBar now={item.pendingPct} variant="info" key="pending" />
@@ -447,13 +447,13 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                                                 </ProgressBar>
                                                 <div className="d-flex flex-wrap justify-content-between gap-2 text-muted fs-11 mt-1.5">
                                                     <span>
-                                                        <strong className="text-dark">{used}</strong> taken
+                                                        <strong className="text-body">{used}</strong> taken
                                                     </span>
                                                     <span>
-                                                        <strong className="text-dark">{pending}</strong> pending
+                                                        <strong className="text-body">{pending}</strong> pending
                                                     </span>
                                                     <span>
-                                                        <strong className="text-dark">{usable}</strong> usable
+                                                        <strong className="text-body">{usable}</strong> usable
                                                     </span>
                                                 </div>
                                             </div>
@@ -462,26 +462,26 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                                         {/* Micro Metrics Strip */}
                                         <div className="pt-2 border-top">
                                             <Row className="g-2 text-center fs-11">
-                                                <Col xs={3}>
-                                                    <div className="p-1.5 rounded bg-light border">
+                                                <Col xs={6} sm={3}>
+                                                    <div className="p-1.5 rounded bg-body-tertiary border">
                                                         <div className="text-muted">Entitlement</div>
-                                                        <div className="fw-bold text-dark mt-0.5">{entitlement} Days</div>
+                                                        <div className="fw-bold text-body mt-0.5">{entitlement} Days</div>
                                                     </div>
                                                 </Col>
-                                                <Col xs={3}>
-                                                    <div className="p-1.5 rounded bg-light border">
+                                                <Col xs={6} sm={3}>
+                                                    <div className="p-1.5 rounded bg-body-tertiary border">
                                                         <div className="text-muted">Carry Fwd</div>
                                                         <div className="fw-bold text-info mt-0.5">{carry} Days</div>
                                                     </div>
                                                 </Col>
-                                                <Col xs={3}>
-                                                    <div className="p-1.5 rounded bg-light border">
+                                                <Col xs={6} sm={3}>
+                                                    <div className="p-1.5 rounded bg-body-tertiary border">
                                                         <div className="text-muted">Taken</div>
                                                         <div className="fw-bold text-warning mt-0.5">{used} Days</div>
                                                     </div>
                                                 </Col>
-                                                <Col xs={3}>
-                                                    <div className="p-1.5 rounded bg-light border">
+                                                <Col xs={6} sm={3}>
+                                                    <div className="p-1.5 rounded bg-body-tertiary border">
                                                         <div className="text-muted">Balance</div>
                                                         <div className="fw-bold text-primary mt-0.5">{balance} Days</div>
                                                     </div>
@@ -496,9 +496,9 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
 
                     {/* Detailed Breakdown Data Table */}
                     <Card className="border shadow-none mt-2 leave-anim-4">
-                        <CardHeader className="py-2.5 px-3 bg-light border-bottom d-flex align-items-center justify-content-between">
-                            <span className="fw-semibold text-dark fs-13 d-flex align-items-center gap-2">
-                                <IconifyIcon icon="solar:list-check-bold-duotone" className="fs-18 text-primary" />
+                        <CardHeader className="py-2.5 px-3 bg-body-tertiary border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+                            <span className="fw-semibold text-body fs-13 d-flex align-items-center gap-2">
+                                <IconifyIcon icon="solar:list-check-bold-duotone" className="fs-18 text-primary flex-shrink-0" />
                                 Comprehensive Leave Balance Matrix
                             </span>
                             <small className="text-muted fs-12">Year {selectedYear}</small>

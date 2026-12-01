@@ -132,8 +132,27 @@ const RankedBarChart = ({
         // undefined and throwing "Cannot read properties of undefined".
         yaxis: {
           axisBorder: { show: false, color: '#e0e0e0', width: 1, offsetX: 0, offsetY: 0 },
-          labels: { style: { colors: labelColor, fontFamily: CHART_FONT_FAMILY, fontWeight: 500 } },
+          labels: {
+            maxWidth: 160,
+            style: { colors: labelColor, fontFamily: CHART_FONT_FAMILY, fontWeight: 500 },
+          },
         },
+        responsive: [
+          {
+            breakpoint: 576,
+            options: {
+              yaxis: {
+                labels: {
+                  maxWidth: 96,
+                  style: { fontSize: '11px' },
+                },
+              },
+              plotOptions: {
+                bar: { barHeight: '60%' },
+              },
+            },
+          },
+        ],
         grid: { borderColor: gridColor, strokeDashArray: 5 },
         tooltip: { y: { formatter: (val) => valueFormatter(val) } },
       },

@@ -208,9 +208,9 @@ export default function MyLoansPage() {
       loading={permissionsLoading}
     >
       <div className="page-title-box d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <div>
-          <h4 className="mb-0 fw-bold">{MY_LOANS_CONFIG.title}</h4>
-          <small className="text-muted">
+        <div className="min-w-0">
+          <h4 className="mb-0 fw-bold text-break">{MY_LOANS_CONFIG.title}</h4>
+          <small className="text-muted d-block text-break">
             {portfolio?.employee?.employee_full_name
               ? `${portfolio.employee.employee_full_name} · ${portfolio.employee.employee_id}`
               : profile?.full_name

@@ -175,97 +175,117 @@ export default function DetailsHeader({
     setShowSignatoryModal(false);
   };
 
+  const hasMeta = Boolean(guideKey || status || status_display);
+  const hasActions = Boolean(
+    primaryActions.length > 0 ||
+    hasSignatories ||
+    children ||
+    dropdownActions.length > 0
+  );
+
   return (
     <div
-      className="page-title-box align-items-center pt-3 pb-2 mb-3"
+      className="page-title-box details-header-box mb-3"
       {...guideAnchor(guideId)}
     >
-      <div className="d-flex align-items-start justify-content-between flex-wrap gap-2 w-100">
-        <div className="d-flex align-items-start gap-2 min-w-0">
+      <div className={`details-header-inner ${showBackButton ? '' : 'details-header-no-back'}`.trim()}>
+        <div className="details-header-left">
           {showBackButton && (
-            <BackButton
-              fallbackUrl={resolvedFallbackUrl}
-              onClick={handleBackClick}
-            />
+            <div className="details-header-back">
+              <BackButton
+                fallbackUrl={resolvedFallbackUrl}
+                onClick={handleBackClick}
+              />
+            </div>
           )}
-          <div>
-            <div className="d-flex align-items-center gap-2 flex-wrap">
-              <h4 className="mb-0 fw-bold">{title}</h4>
-              {guideKey && <GuideButton guideKey={guideKey} />}
-              {(status || status_display) && (
-                <StatusBadge
-                  value={status || record?.status || status_display}
-                  status_display={status_display || record?.status_display}
-                />
+          <div className="details-header-main">
+            <div className="details-header-title-row">
+              <h4 className="details-header-title mb-0 fw-bold">{title}</h4>
+              {hasMeta && (
+                <div className="details-header-meta">
+                  {guideKey && <GuideButton guideKey={guideKey} />}
+                  {(status || status_display) && (
+                    <StatusBadge
+                      value={status || record?.status || status_display}
+                      status_display={status_display || record?.status_display}
+                    />
+                  )}
+                </div>
               )}
             </div>
-            {subtitle && <div className="text-muted small fw-medium mt-1">{subtitle}</div>}
+            {subtitle && (
+              <div className="details-header-subtitle text-muted small fw-medium mt-1">
+                {subtitle}
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="d-flex align-items-center gap-2 ms-auto flex-wrap">
-          {/* Primary Outside Actions */}
-          {primaryActions.map((act) => (
-            <AppButton
-              key={act.key}
-              variant={act.variant || 'primary'}
-              onClick={() => handleActionClick(act)}
-              disabled={isBusy}
-              icon={act.icon}
-            >
-              {act.label}
-            </AppButton>
-          ))}
+        {hasActions && (
+          <div className="details-header-actions">
+            {/* Primary Outside Actions */}
+            {primaryActions.map((act) => (
+              <AppButton
+                key={act.key}
+                variant={act.variant || 'primary'}
+                onClick={() => handleActionClick(act)}
+                disabled={isBusy}
+                icon={act.icon}
+              >
+                {act.label}
+              </AppButton>
+            ))}
 
-          {/* Standalone Signatory Approvals Button */}
-          {hasSignatories && (
-            <AppButton
-              key="action-signatory"
-              variant="soft-primary"
-              size="sm"
-              onClick={() => setShowSignatoryModal(true)}
-              disabled={isBusy}
-              icon="solar:users-group-two-rounded-broken"
-              className="d-inline-flex align-items-center text-nowrap gap-1"
-            >
-              <span>Signatory Approvals</span>
-            </AppButton>
-          )}
+            {/* Standalone Signatory Approvals Button */}
+            {hasSignatories && (
+              <AppButton
+                key="action-signatory"
+                variant="soft-primary"
+                size="sm"
+                onClick={() => setShowSignatoryModal(true)}
+                disabled={isBusy}
+                icon="solar:users-group-two-rounded-broken"
+                className="d-inline-flex align-items-center text-nowrap gap-1"
+              >
+                <span>Signatory Approvals</span>
+              </AppButton>
+            )}
 
-          {/* Extra Custom Action Buttons / Children */}
-          {children}
+            {/* Extra Custom Action Buttons / Children */}
+            {children}
 
-          {/* Promoted Single Action (When only 1 action in dropdown, render directly instead of a 1-item dropdown) */}
-          {dropdownActions.length === 1 && (
-            <AppButton
-              key={dropdownActions[0].key}
-              variant={
-                dropdownActions[0].variant === 'secondary'
-                  ? 'outline-secondary'
-                  : dropdownActions[0].variant || 'outline-secondary'
-              }
-              size="sm"
-              onClick={() => handleActionClick(dropdownActions[0])}
-              disabled={isBusy}
-              icon={dropdownActions[0].icon}
-              className="d-inline-flex align-items-center text-nowrap gap-1"
-            >
-              {dropdownActions[0].label}
-            </AppButton>
-          )}
+            {/* Promoted Single Action (When only 1 action in dropdown, render directly instead of a 1-item dropdown) */}
+            {dropdownActions.length === 1 && (
+              <AppButton
+                key={dropdownActions[0].key}
+                variant={
+                  dropdownActions[0].variant === 'secondary'
+                    ? 'outline-secondary'
+                    : dropdownActions[0].variant || 'outline-secondary'
+                }
+                size="sm"
+                onClick={() => handleActionClick(dropdownActions[0])}
+                disabled={isBusy}
+                icon={dropdownActions[0].icon}
+                className="d-inline-flex align-items-center text-nowrap gap-1"
+              >
+                {dropdownActions[0].label}
+              </AppButton>
+            )}
 
-          {/* Styled Rich Dropdown Menu Actions (When 2 or more actions available) */}
-          {dropdownActions.length > 1 && (
-            <RichActionDropdown
-              label="Actions"
-              icon="solar:menu-dots-bold"
-              variant="outline-secondary"
-              size="sm"
-              disabled={isBusy}
-              items={richActionItems}
-            />
-          )}
-        </div>
+            {/* Styled Rich Dropdown Menu Actions (When 2 or more actions available) */}
+            {dropdownActions.length > 1 && (
+              <RichActionDropdown
+                label="Actions"
+                icon="solar:menu-dots-bold"
+                variant="outline-secondary"
+                size="sm"
+                disabled={isBusy}
+                items={richActionItems}
+              />
+            )}
+          </div>
+        )}
       </div>
 
       {/* Signatory Approvals Modal */}

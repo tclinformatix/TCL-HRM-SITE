@@ -65,11 +65,28 @@ export default function AttendanceSettingsDashboard({
             }
             .setting-row {
               display: flex;
-              align-items: center;
+              align-items: flex-start;
               justify-content: space-between;
+              flex-wrap: wrap;
+              gap: 0.35rem 1rem;
               padding: 11px 16px;
               border-bottom: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.04));
               transition: background-color 0.15s ease;
+            }
+            .setting-row-label {
+              flex: 0 1 auto;
+              min-width: 0;
+            }
+            .setting-row-value {
+              flex: 1 1 auto;
+              text-align: right;
+              min-width: 0;
+              overflow-wrap: break-word;
+            }
+            @media (max-width: 575.98px) {
+              .setting-row {
+                padding: 10px 14px;
+              }
             }
             .setting-row:last-child {
               border-bottom: none;

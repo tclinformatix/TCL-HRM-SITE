@@ -88,18 +88,18 @@ export default function TopbarPageTitle() {
 
   return (
     <div className="d-none d-md-flex align-items-center gap-2 ms-2 min-w-0 flex-grow-1">
-      {/* Category / Parent Module (Desktop only) */}
+      {/* Category / Parent Module (Large screens & up to keep tablet titles legible) */}
       {parentLabel && (
         <>
           <span
-            className="text-muted fs-13 d-none d-md-inline text-truncate"
+            className="text-muted fs-13 d-none d-lg-inline text-truncate"
             style={{ maxWidth: '160px' }}
           >
             {parentLabel}
           </span>
           <IconifyIcon
             icon="solar:alt-arrow-right-linear"
-            className="fs-12 text-muted d-none d-md-inline opacity-50 flex-shrink-0"
+            className="fs-12 text-muted d-none d-lg-inline opacity-50 flex-shrink-0"
           />
         </>
       )}

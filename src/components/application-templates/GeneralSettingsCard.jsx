@@ -92,23 +92,24 @@ const GeneralSettingsCard = ({ moduleConfig, companyId, settings, canUpdate, onS
   };
 
   return (
-    <Card>
-      <CardBody className="p-3">
+    <Card className="border-0 shadow-none mb-0 bg-transparent">
+      <CardBody className="p-0 p-sm-1">
         <FormProvider {...form}>
           <form onSubmit={handleSubmit(onSubmit)} noValidate>
-            <div className="d-flex justify-content-between align-items-start mb-3">
-              <div>
-                <h6 className="fw-bold mb-0">Application Document Rules</h6>
-                <span className="text-muted fs-12">
+            <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 gap-sm-3 mb-3">
+              <div className="min-w-0 flex-grow-1" style={{ flexBasis: '220px' }}>
+                <h6 className="fw-bold mb-1">Application Document Rules</h6>
+                <p className="text-muted fs-12 mb-0">
                   How a {moduleConfig.noun.toLowerCase()} application prints for this company.
                   Approval routing is configured in the signatory engine, not here.
-                </span>
+                </p>
               </div>
               {canUpdate && (
                 <AppButton
                   type="submit"
                   variant="primary"
                   icon="solar:diskette-broken"
+                  className="flex-shrink-0"
                   loading={saveMutation.isPending}
                   disabled={!dirty || saveMutation.isPending}
                 >
@@ -118,10 +119,12 @@ const GeneralSettingsCard = ({ moduleConfig, companyId, settings, canUpdate, onS
             </div>
 
             {settings && !settings.configured && (
-              <div className="alert alert-light border py-2 px-3 fs-12 d-flex align-items-center gap-2">
-                <IconifyIcon icon="solar:info-circle-broken" className="fs-16" />
-                This company has never been configured — the values below are the defaults already
-                in effect. Saving records them explicitly.
+              <div className="bg-body-tertiary text-body border rounded-2 py-2 px-3 fs-12 d-flex align-items-start gap-2 mb-3">
+                <IconifyIcon icon="solar:info-circle-broken" className="fs-16 text-primary flex-shrink-0 mt-1" />
+                <span>
+                  This company has never been configured — the values below are the defaults already
+                  in effect. Saving records them explicitly.
+                </span>
               </div>
             )}
 

@@ -32,11 +32,11 @@ const CardTabs = ({
 
   return (
     <>
-      <Nav variant="tabs" className="custom-card-tabs">
+      <Nav variant="tabs" className="custom-card-tabs flex-nowrap">
         {visibleTabs.map((tab) => {
           const isActive = currentKey === tab.eventKey
           return (
-            <Nav.Item key={tab.eventKey}>
+            <Nav.Item key={tab.eventKey} className="flex-shrink-0">
               <Nav.Link
                 eventKey={tab.eventKey}
                 active={isActive}
@@ -45,7 +45,7 @@ const CardTabs = ({
                   e.preventDefault();
                   handleSelect?.(tab.eventKey);
                 }}
-                className={`custom-tab-link d-inline-flex align-items-center gap-2 px-3 py-2 fs-13 fw-semibold ${
+                className={`custom-tab-link d-inline-flex align-items-center gap-2 px-3 py-2 fs-13 fw-semibold text-nowrap ${
                   isActive ? 'active-tab' : 'inactive-tab'
                 }`}
               >
@@ -80,12 +80,24 @@ const CardTabs = ({
         :global(.custom-card-tabs) {
           border-bottom: 1px solid var(--bs-border-color, #dee2e6) !important;
           background-color: transparent;
-          padding-left: 1.25rem;
-          padding-right: 1.25rem;
-          padding-top: 0.75rem;
+          padding-left: 0.75rem;
+          padding-right: 0.75rem;
+          padding-top: 0.625rem;
           margin-bottom: 0;
           display: flex;
+          flex-wrap: nowrap !important;
+          overflow-x: auto;
+          overflow-y: hidden;
+          scrollbar-width: none;
           gap: 0.25rem;
+        }
+
+        @media (min-width: 576px) {
+          :global(.custom-card-tabs) {
+            padding-left: 1.25rem;
+            padding-right: 1.25rem;
+            padding-top: 0.75rem;
+          }
         }
 
         :global(.custom-tab-link) {

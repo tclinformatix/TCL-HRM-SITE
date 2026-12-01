@@ -129,8 +129,7 @@ html[data-bs-theme='dark'] {
     > div {
         flex-wrap: wrap !important;
 
-        &.flex-nowrap,
-        &.report-export-bar {
+        &.flex-nowrap {
             flex-wrap: nowrap !important;
         }
     }
@@ -139,6 +138,12 @@ html[data-bs-theme='dark'] {
 @media (max-width: 575.98px) {
     .responsive-actions {
         width: 100% !important;
+    }
+
+    .sticky-action-header,
+    .sticky-action-col {
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
     }
 }
 

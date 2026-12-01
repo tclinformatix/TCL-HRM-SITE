@@ -66,8 +66,8 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
 
   return (
     <>
-      <div className="d-flex align-items-center justify-content-between gap-2 py-1">
-        <div className="min-w-0">
+      <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 py-1">
+        <div className="min-w-0 flex-grow-1">
           <div className="fw-medium lh-sm text-truncate" style={{ fontSize: 13 }}>
             {approver.full_name || '—'}
           </div>
@@ -76,18 +76,18 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
           </div>
           {approver.comments && (
             <div
-              className={`small mt-1 p-1 px-2 rounded-2 ${empStatus === 'Rejected'
+              className={`small mt-1 p-1 px-2 rounded-2 text-break ${empStatus === 'Rejected'
                 ? 'bg-danger-subtle text-danger border border-danger-subtle fw-medium'
                 : 'text-muted bg-body-secondary border border-secondary-subtle'
                 }`}
-              style={{ fontSize: 11, width: 'fit-content' }}>
+              style={{ fontSize: 11, maxWidth: '100%', width: 'fit-content' }}>
               <IconifyIcon icon={empStatus === 'Rejected' ? 'solar:info-circle-broken' : 'solar:notes-broken'} className="me-2" width={12} />
               {`Comment: ${approver.comments}`}
             </div>
           )}
         </div>
 
-        <div className="d-flex align-items-center gap-2 flex-shrink-0">
+        <div className="d-flex align-items-center flex-wrap gap-2">
           {showApproveBtn && (
             <SignatoryActionButton
               variant="success"

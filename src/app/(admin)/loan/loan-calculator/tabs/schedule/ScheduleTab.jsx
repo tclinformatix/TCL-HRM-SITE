@@ -138,29 +138,29 @@ export default function ScheduleTab({ canCalculate = false }) {
           <CardBody>
             {result ? (
               <>
-                <Row className="g-3 mb-3">
-                  <Col md={3}>
+                <Row className="g-2 mb-3">
+                  <Col xs={6} xl={3}>
                     <KpiTile
                       label="Total Payable"
                       value={formatCurrency(result.summary?.total_payable)}
                       variant="primary"
                     />
                   </Col>
-                  <Col md={3}>
+                  <Col xs={6} xl={3}>
                     <KpiTile
                       label="Total Interest"
                       value={formatCurrency(result.summary?.total_interest)}
                       variant="warning"
                     />
                   </Col>
-                  <Col md={3}>
+                  <Col xs={6} xl={3}>
                     <KpiTile
                       label="Monthly Installment"
                       value={formatCurrency(result.summary?.monthly_installment)}
                       variant="success"
                     />
                   </Col>
-                  <Col md={3}>
+                  <Col xs={6} xl={3}>
                     <KpiTile
                       label="Installments"
                       value={result.schedule?.length ?? 0}

@@ -197,9 +197,9 @@ export default function EditTerminationModal({
 
         {/* Read-Only Employee Header Banner */}
         <Col md={12}>
-          <div className="p-2 px-3 rounded bg-body-secondary border d-flex align-items-center justify-content-between">
-            <div>
-              <span className="fs-13 fw-semibold text-body">{fullName}</span>
+          <div className="p-2 px-3 rounded bg-body-secondary border d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div className="min-w-0">
+              <span className="fs-13 fw-semibold text-body text-break">{fullName}</span>
               {employeeId && (
                 <span className="text-body-secondary fs-12 font-monospace ms-2">({employeeId})</span>
               )}

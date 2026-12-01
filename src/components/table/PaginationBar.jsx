@@ -50,14 +50,14 @@ const PaginationBar = ({
   }
 
   return (
-    <div className={`d-flex align-items-center ${onPageSizeChange ? 'justify-content-between' : 'justify-content-end'} justify-content-sm-end w-100 w-sm-auto flex-wrap flex-sm-nowrap gap-2 gap-sm-3 ${compact ? 'py-0' : 'py-1 py-sm-2'}`}>
+    <div className={`d-flex align-items-center ${onPageSizeChange ? 'justify-content-between' : 'justify-content-end'} justify-content-sm-end w-100 w-sm-auto flex-nowrap gap-2 gap-sm-3 ${compact ? 'py-0' : 'py-1 py-sm-2'}`}>
       {onPageSizeChange && (
-        <div className="d-flex align-items-center gap-1 gap-sm-2">
+        <div className="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
           <span className={`text-muted text-nowrap d-none d-sm-inline ${compact ? 'fs-12' : 'fs-13'}`}>Rows per page:</span>
           <UniversalSearchableDropdown
             size="sm"
             compact={compact}
-            style={{ width: '70px', minHeight: compact ? '28px' : '31px' }}
+            style={{ width: '74px', minHeight: compact ? '28px' : '31px' }}
             menuWidth="trigger"
             options={dropdownOptions}
             value={pageSize}
@@ -70,14 +70,14 @@ const PaginationBar = ({
           />
         </div>
       )}
-      <Pagination className="pagination-rounded d-flex justify-content-end align-items-center mb-0" size="sm">
+      <Pagination className="pagination-rounded d-flex justify-content-end align-items-center mb-0 flex-shrink-0" size="sm">
         <Pagination.Prev disabled={!previousPage || disabled} onClick={() => handlePageClick(currentPage - 1)}>
           <IconifyIcon icon="solar:alt-arrow-left-broken" className="fs-16" />
         </Pagination.Prev>
 
         {/* Mobile-only compact page indicator: cleanly communicates current page and total page count on touch screens without wrapping */}
         <li className="page-item d-sm-none user-select-none d-flex align-items-center px-1">
-          <span className="badge bg-light text-body border border-light-subtle rounded-pill px-2 py-1 fs-12 fw-normal text-nowrap">
+          <span className="badge bg-body-tertiary text-body border rounded-pill px-2 py-1 fs-12 fw-normal text-nowrap">
             Page <span className="fw-semibold text-primary font-monospace">{currentPage}</span> of{' '}
             <span className="fw-semibold text-body font-monospace">{totalPage}</span>
           </span>

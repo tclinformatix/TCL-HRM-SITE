@@ -267,21 +267,21 @@ const SlideActionDrawer = ({
         }
 
         /* ── Responsive Styling ── */
-        @media (max-width: 768px) {
+        @media (max-width: 767.98px) {
           .slide-drawer-wrapper,
           .slide-dock-capsule,
           .slide-dock-trigger {
-            height: 26px !important;
-            min-height: 26px !important;
+            height: 30px !important;
+            min-height: 30px !important;
           }
           .slide-dock-trigger {
-            padding: 0 8px;
-            font-size: 0.72rem;
+            padding: 0 9px;
+            font-size: 0.74rem;
             gap: 4px;
           }
           .slide-dock-trigger .trigger-icon,
           .slide-dock-trigger .trigger-arrow {
-            font-size: 12px;
+            font-size: 13px;
           }
         }
 

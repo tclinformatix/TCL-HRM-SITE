@@ -3,6 +3,14 @@
 import React, { useState } from 'react'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
+const isCompactNumericValue = (value) => {
+  if (typeof value === 'number') return true
+  if (typeof value !== 'string') return false
+  const trimmed = value.trim()
+  if (!trimmed || trimmed.length > 15) return false
+  return /^[\d৳$€£¥%.,+\-/: ]+(\s*(days?|mins?|hrs?|hours?|times?|months?))?$/i.test(trimmed)
+}
+
 /**
  * KpiTile — one at-a-glance figure in a details page's stats strip.
  *
@@ -10,15 +18,17 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
  * is `--bs-{variant}`, both of which the theme redefines, so a tile needs no
  * dark-mode override and cannot end up with dark text on a dark card.
  *
- * `value` is rendered monospace so a column of figures aligns on the decimal
- * point; pass a string that is already formatted.
+ * Short numeric/date/currency figures use responsive monospace; longer prose labels
+ * and names use crisp UI sans-serif with tabular numerals so values never overflow
+ * card bounds on narrow mobile viewports.
  */
 const KpiTile = ({ label, value, icon, variant = 'primary', sub, onClick, title, className = '' }) => {
   const [isHovered, setIsHovered] = useState(false)
+  const useMono = isCompactNumericValue(value)
 
   return (
     <div
-      className={`rounded-3 p-3 h-100 border kpi-tile-animated ${onClick ? 'cursor-pointer' : ''} ${className}`}
+      className={`rounded-3 h-100 border kpi-tile kpi-tile-animated ${onClick ? 'cursor-pointer' : ''} ${className}`.trim()}
       role={onClick ? 'button' : undefined}
       title={title}
       onClick={onClick}
@@ -33,16 +43,14 @@ const KpiTile = ({ label, value, icon, variant = 'primary', sub, onClick, title,
           ? '0 6px 18px -4px rgba(0, 0, 0, 0.18), 0 2px 6px -1px rgba(0, 0, 0, 0.08)'
           : '0 1px 2px rgba(0, 0, 0, 0.02)',
       }}>
-      <div className="d-flex align-items-center justify-content-between gap-2">
-        <span
-          className="text-muted fs-11 fw-semibold text-uppercase text-truncate"
-          style={{ letterSpacing: '0.05em' }}>
+      <div className="kpi-tile-header">
+        <span className="kpi-tile-label text-muted fw-semibold text-uppercase">
           {label}
         </span>
         {icon && (
           <IconifyIcon
             icon={icon}
-            className={`text-${variant} fs-18 flex-shrink-0`}
+            className={`kpi-tile-icon text-${variant}`}
             style={{
               transition: 'transform 0.22s ease, opacity 0.22s ease',
               transform: isHovered ? 'scale(1.12)' : 'scale(1)',
@@ -51,13 +59,14 @@ const KpiTile = ({ label, value, icon, variant = 'primary', sub, onClick, title,
           />
         )}
       </div>
-      <h4 className={`mb-0 mt-1 fw-bold font-monospace fs-18 text-${variant}`}>
-        {value}
-      </h4>
-      {sub && <small className="text-muted d-block text-truncate mt-1">{sub}</small>}
+      <div className="mt-2 min-w-0">
+        <h4 className={`kpi-tile-value mb-0 fw-bold ${useMono ? 'kpi-tile-value-mono' : ''} text-${variant}`.trim()}>
+          {value}
+        </h4>
+        {sub && <small className="kpi-tile-sub text-muted d-block mt-1">{sub}</small>}
+      </div>
     </div>
   )
 }
 
 export default KpiTile
-

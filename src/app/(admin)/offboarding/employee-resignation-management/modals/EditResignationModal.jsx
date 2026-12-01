@@ -180,11 +180,11 @@ export default function EditResignationModal({
             <div className="p-3 border rounded-2 bg-light-subtle d-flex align-items-center justify-content-between flex-wrap gap-2">
               <div className="d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-24" />
-                <div>
-                  <div className="fw-semibold text-dark fs-13">
+                <div className="min-w-0">
+                  <div className="fw-semibold text-body fs-13 text-break">
                     {record.employee_details.employee_full_name}
                   </div>
-                  <div className="text-muted fs-11 font-monospace">
+                  <div className="text-muted fs-11 font-monospace text-break">
                     {record.employee_details.employee_id ? `ID: ${record.employee_details.employee_id}` : ''}
                     {record.employee_details.employee_designation_name
                       ? ` • ${record.employee_details.employee_designation_name}`
@@ -267,21 +267,21 @@ export default function EditResignationModal({
         {/* Calculated Last Working Day & Exit Date Display */}
         {calculatedLastWorkingDay && (
           <Col md={12}>
-            <div className="p-2 px-3 rounded bg-body-secondary border d-flex flex-column gap-1">
-              <div className="d-flex align-items-center justify-content-between">
+            <div className="p-2 p-sm-3 rounded bg-body-secondary border d-flex flex-column gap-2">
+              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <span className="fs-13 fw-medium text-body-secondary">
-                  Calculated Last Working Day:
+                  Calculated Last Working Day
                 </span>
                 <DateBadge value={calculatedLastWorkingDay} />
               </div>
-              <div className="d-flex align-items-center justify-content-between">
-                <div>
-                  <span className="fs-13 fw-medium text-body-secondary">
-                    Becomes Resigned On:
-                  </span>
-                  <span className="text-muted fs-11 ms-2">
+              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top border-secondary-subtle">
+                <div className="min-w-0">
+                  <div className="fs-13 fw-medium text-body-secondary">
+                    Becomes Resigned On
+                  </div>
+                  <div className="text-muted fs-11">
                     Employee becomes Resigned from this date.
-                  </span>
+                  </div>
                 </div>
                 <DateBadge value={exitDateFor(calculatedLastWorkingDay)} />
               </div>

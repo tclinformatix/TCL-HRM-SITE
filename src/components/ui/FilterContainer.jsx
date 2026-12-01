@@ -8,15 +8,17 @@ import ResetButton from '@/components/ui/buttons/ResetButton'
 
 const FilterBadge = ({ filter, onRemoveFilter }) => (
   <Badge
-    bg="light"
-    text="dark"
-    className="d-inline-flex align-items-center gap-1 border fw-normal py-1 px-2"
+    bg="secondary-subtle"
+    className="d-inline-flex align-items-center gap-1.5 border text-body fw-normal py-1 px-2"
+    style={{ maxWidth: '100%' }}
     onClick={(e) => e.stopPropagation()}
   >
-    {filter.label}: {filter.value}
+    <span className="text-truncate" style={{ maxWidth: '210px' }}>
+      <span className="text-muted">{filter.label}:</span> {filter.value}
+    </span>
     <IconifyIcon
       icon="solar:close-circle-bold"
-      className="fs-14 text-secondary"
+      className="fs-14 text-secondary flex-shrink-0"
       role="button"
       aria-label={`Clear ${filter.label} filter`}
       onClick={(e) => {
@@ -400,7 +402,7 @@ const FilterContainer = ({
             }}
           >
             <div style={{ overflow: (isCollapsed || transitioning) ? 'hidden' : 'visible', minHeight: 0, minWidth: 0 }}>
-              <CardBody className="py-2">
+              <CardBody className="p-2 p-sm-3 py-2">
                 {filterChildren}
               </CardBody>
             </div>

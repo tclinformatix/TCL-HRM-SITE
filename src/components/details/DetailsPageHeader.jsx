@@ -310,41 +310,53 @@ const DetailsPageHeader = ({
 
   return (
     <>
-      <Row className="pt-3 mb-3">
+      <Row className="pt-2 pt-md-3 mb-3">
         <Col xl={12}>
           <div
-            className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3"
+            className={`details-header-inner ${onBack === false ? 'details-header-no-back' : ''}`.trim()}
             {...guideAnchor(guideId)}
           >
             {/* Left section: Back navigation & Title area */}
-            <div className="d-flex align-items-center gap-2 gap-sm-3" style={{ minWidth: 0, flex: '1 1 auto' }}>
+            <div className="details-header-left">
               {onBack !== false && (
-                <BackButton
-                  fallbackUrl={resolvedFallbackUrl}
-                  onClick={typeof onBack === 'function' ? onBack : undefined}
-                />
+                <div className="details-header-back">
+                  <BackButton
+                    fallbackUrl={resolvedFallbackUrl}
+                    onClick={typeof onBack === 'function' ? onBack : undefined}
+                  />
+                </div>
               )}
-              <div className="d-flex flex-column justify-content-center details-header-animated" style={{ minWidth: 0 }}>
-                <div className="d-flex flex-wrap align-items-center gap-2">
+              <div className="details-header-main details-header-animated">
+                <div className="details-header-title-row">
                   {displayTitle && (
-                    <h5 className="mb-0 text-wrap">{displayTitle}</h5>
+                    <h5 className="details-header-title mb-0 fw-bold">{displayTitle}</h5>
                   )}
-                  {guideKey && <GuideButton guideKey={guideKey} />}
-                  {recordStatus && (
-                    <StatusBadge value={recordStatus} status_display={record?.status_display} />
+                  {(guideKey || recordStatus) && (
+                    <div className="details-header-meta">
+                      {guideKey && <GuideButton guideKey={guideKey} />}
+                      {recordStatus && (
+                        <StatusBadge value={recordStatus} status_display={record?.status_display} />
+                      )}
+                    </div>
                   )}
                 </div>
 
                 {resolvedSubTitle && (
-                  <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
-                    <small className="text-muted font-monospace text-wrap">{resolvedSubTitle}</small>
+                  <div className="details-header-subtitle mt-1">
+                    {typeof resolvedSubTitle === 'string' && resolvedSubTitle.trim().length > 36 ? (
+                      <p className="text-muted fs-13 mb-0 text-break" style={{ lineHeight: 1.45 }}>
+                        {resolvedSubTitle}
+                      </p>
+                    ) : (
+                      <small className="text-muted font-monospace text-break">{resolvedSubTitle}</small>
+                    )}
                   </div>
                 )}
               </div>
             </div>
 
             {/* Right section: Action Buttons */}
-            <div className="d-flex flex-wrap align-items-center justify-content-end gap-2 responsive-actions flex-shrink-0">
+            <div className="details-header-actions responsive-actions">
               {!isEditing ? (
                 <>
                   {/* Standalone actions rendered directly outside dropdown */}

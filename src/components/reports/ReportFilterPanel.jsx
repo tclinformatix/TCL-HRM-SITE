@@ -174,7 +174,7 @@ const ReportFilterPanel = ({
         <Form.Check
           type="switch"
           id={`report-filter-${filter.key}`}
-          className="mt-4"
+          className="mt-2 mt-sm-4"
           label={filter.label}
           checked={Boolean(values[filter.key])}
           onChange={(e) => changeValue(filter.key, e.target.checked)}

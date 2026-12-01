@@ -279,8 +279,8 @@ const ReportHub = ({
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
         <PageTitle title={title} />
 
-        <Card>
-          <CardBody className="p-3">
+        <Card className="report-hub-card">
+          <CardBody className="p-2 p-sm-3">
             {!activeReport ? (
               <>
                 <div className="mb-3">
@@ -301,7 +301,7 @@ const ReportHub = ({
                   subTitle={activeReport.description}
                   onBack={closeReport}
                   extraActions={!Interactive && (
-                    <span className="d-inline-flex flex-shrink-0" {...subAnchor(guideId, 'export')}>
+                    <span className="d-inline-flex flex-wrap" {...subAnchor(guideId, 'export')}>
                     <ReportExportBar
                       report={activeReport}
                       companyId={company}

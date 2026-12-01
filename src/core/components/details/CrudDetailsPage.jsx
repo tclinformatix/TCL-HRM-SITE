@@ -322,13 +322,16 @@ export default function CrudDetailsPage({
               : (typeof stat.value === 'function' ? stat.value(record) : stat.value);
             const sub = typeof stat.sub === 'function' ? stat.sub(record) : stat.sub;
             const variant = typeof stat.variant === 'function' ? stat.variant(record) : stat.variant || 'primary';
+            const total = resolvedStats.length;
+            const isLastOddMobile = total % 2 === 1 && idx === total - 1;
+            const mdCol = Math.max(3, Math.floor(12 / total));
             return (
               <Col
                 key={stat.label || idx}
-                xs={6}
-                sm={6}
-                md={Math.max(3, Math.floor(12 / resolvedStats.length))}
-                lg={Math.max(3, Math.floor(12 / resolvedStats.length))}
+                xs={isLastOddMobile ? 12 : 6}
+                sm={isLastOddMobile ? 12 : 6}
+                md={mdCol}
+                lg={mdCol}
               >
                 <KpiTile
                   label={stat.label}

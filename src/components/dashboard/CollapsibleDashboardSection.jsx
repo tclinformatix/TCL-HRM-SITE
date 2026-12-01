@@ -80,7 +80,7 @@ const CollapsibleDashboardSection = ({
     <Card className={`border shadow-sm rounded-3 mb-3 overflow-hidden ${className}`}>
       {/* Interactive Header Bar */}
       <div
-        className="d-flex align-items-center justify-content-between px-3 py-2 cursor-pointer user-select-none bg-body"
+        className="d-flex align-items-center justify-content-between flex-wrap gap-2 px-3 py-2 cursor-pointer user-select-none bg-body"
         role="button"
         tabIndex={0}
         onClick={handleToggle}

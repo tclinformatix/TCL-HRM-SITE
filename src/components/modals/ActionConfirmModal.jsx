@@ -85,7 +85,7 @@ const ActionConfirmModal = ({
       <Modal.Body className="pt-2">
         <p className="mb-2">{message}</p>
         {itemName && (
-          <div className="bg-light p-3 rounded">
+          <div className="bg-body-tertiary border p-3 rounded text-break">
             <strong>{itemName}</strong>
           </div>
         )}

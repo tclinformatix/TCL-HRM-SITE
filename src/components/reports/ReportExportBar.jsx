@@ -57,7 +57,7 @@ const ReportExportBar = ({ report, companyId, filters, disabled, canExport = tru
   if (!canExport) return null
 
   return (
-    <div className="d-flex flex-nowrap align-items-center gap-2 report-export-bar">
+    <div className="d-flex flex-wrap align-items-center gap-2 report-export-bar">
       <AppButton
         variant="soft-danger"
         onClick={handlePdf}

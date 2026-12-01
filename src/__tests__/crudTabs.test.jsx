@@ -237,5 +237,8 @@ describe('CrudTabs Component Suite', () => {
     );
 
     expect(html).toContain('Current Active: overview');
+    // Single-row scrollable tab strip on narrow screens (no stacked multi-row tabs)
+    expect(html).toContain('flex-nowrap');
+    expect(html).toContain('text-nowrap');
   });
 });

@@ -212,10 +212,10 @@ const SmartTableSection = ({
   )
 
   const titleBlock = (
-    <span className="fw-semibold text-body-emphasis fs-14 d-flex align-items-center gap-2">
-      {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
-      {displayLabel}
-      <Badge bg="primary" className="badge-soft-primary border border-primary border-opacity-25 fs-12 fw-normal">{displayedRecordCount} record{displayedRecordCount !== 1 ? 's' : ''}</Badge>
+    <span className="fw-semibold text-body-emphasis fs-14 d-flex align-items-center flex-wrap gap-2 min-w-0">
+      {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary flex-shrink-0" />}
+      <span className="text-break">{displayLabel}</span>
+      <Badge bg="primary" className="badge-soft-primary border border-primary border-opacity-25 fs-12 fw-normal flex-shrink-0">{displayedRecordCount} record{displayedRecordCount !== 1 ? 's' : ''}</Badge>
       {titleBadge}
     </span>
   )
@@ -236,7 +236,7 @@ const SmartTableSection = ({
       onClick={subHeaderIsCollapsible ? toggleCollapsed : undefined}
     >
       <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-        <div className="d-flex align-items-center gap-3 flex-wrap">
+        <div className="d-flex align-items-center gap-2 gap-sm-3 flex-wrap min-w-0">
           {subHeaderIsCollapsible && arrowButton}
           {titleBlock}
           {bulkActionsSection}
@@ -302,11 +302,11 @@ const SmartTableSection = ({
 
       {pagination && !tableLoading && data.length > 0 && (
         <div className={`mt-1 pt-1 mt-sm-2 pt-sm-2 d-flex align-items-center justify-content-between flex-wrap flex-sm-nowrap gap-2 ${viewportLocked ? 'smart-table-pagination-row' : ''}`.trim()} {...subAnchor(guideId, 'pagination')}>
-          <div className="d-none d-sm-inline-flex bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 align-items-center gap-1">
+          <div className="d-none d-sm-inline-flex bg-body-tertiary border rounded-pill px-3 py-1 text-muted fs-12 align-items-center gap-1 flex-shrink-0">
             <span>Page</span>
             <span className="fw-semibold text-primary font-monospace">{pagination?.currentPage ?? pagination?.current_page ?? 1}</span>
             <span className="text-muted">of</span>
-            <span className="fw-semibold text-dark font-monospace">{pagination?.totalPage ?? pagination?.total_pages ?? 1}</span>
+            <span className="fw-semibold text-body font-monospace">{pagination?.totalPage ?? pagination?.total_pages ?? 1}</span>
           </div>
           <PaginationBar
             info={pagination}
@@ -330,8 +330,8 @@ const SmartTableSection = ({
             <div className="d-flex align-items-center gap-2">
               {topHeaderIsCollapsible && isCollapsed && titleBlock}
             </div>
-            <div className="d-flex align-items-center gap-2">
-              <div className="d-flex gap-2" onClick={(e) => e.stopPropagation()}>{headerActions}</div>
+            <div className="d-flex align-items-center flex-wrap gap-2">
+              <div className="d-flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>{headerActions}</div>
               {topHeaderIsCollapsible && arrowButton}
             </div>
           </div>

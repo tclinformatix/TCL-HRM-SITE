@@ -58,6 +58,44 @@
     padding: 20px 0 0 0;
 }
 
+// Responsive single-row scrollable card/CRUD tab bar (prevents broken multi-row stacking on mobile/tablet)
+.custom-card-tabs {
+    display: flex;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+    min-width: 0;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    > .nav-item {
+        flex-shrink: 0;
+        margin-bottom: 0 !important;
+    }
+
+    .custom-tab-link {
+        white-space: nowrap;
+        flex-shrink: 0;
+
+        &.active:not(.active-tab) {
+            border-bottom: 2px solid var(--#{$prefix}primary) !important;
+            margin-bottom: 0;
+        }
+
+        @media (max-width: 575.98px) {
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+            font-size: 0.78rem !important;
+            gap: 0.375rem !important;
+        }
+    }
+}
+
 
 .icon-wizard {
     .nav-item {

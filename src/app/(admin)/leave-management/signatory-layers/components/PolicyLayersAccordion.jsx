@@ -130,35 +130,37 @@ export const PolicyLayersAccordion = ({
         className="d-flex flex-wrap align-items-center justify-content-between gap-2.5 px-1 mb-2.5"
         style={{ marginBottom: '12px' }}
       >
-        <div className="d-flex align-items-center gap-2">
+        <div className="d-flex align-items-center flex-wrap gap-2 min-w-0">
           <div
-            className="avatar-xs rounded-2 bg-light border d-flex align-items-center justify-content-center text-primary flex-shrink-0"
+            className="avatar-xs rounded-2 bg-body-tertiary border d-flex align-items-center justify-content-center text-primary flex-shrink-0"
             style={{ width: '30px', height: '30px' }}
           >
             <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-16" />
           </div>
-          <span className="fw-semibold text-dark fs-14">
+          <span className="fw-semibold text-body fs-14 text-break">
             Leave Policies & Approval Workflows
           </span>
-          <AppBadge variant="light" size="sm" pill>
+          <AppBadge variant="secondary" size="sm" pill>
             {pagination?.totalRecords ?? filteredLeaveTypes.length}{' '}
             {(pagination?.totalRecords ?? filteredLeaveTypes.length) === 1 ? 'Policy' : 'Policies'}
           </AppBadge>
         </div>
 
-        <div className="d-flex flex-wrap align-items-center gap-2">
+        <div className="d-flex flex-wrap align-items-center gap-2 w-100 w-lg-auto">
           {onSearchChange && (
-            <TableSearch
-              value={localSearch}
-              onChange={setLocalSearch}
-              placeholder="Search policies or signatories..."
-              size="sm"
-              width={220}
-            />
+            <div className="flex-grow-1 flex-sm-grow-0" style={{ minWidth: '180px' }}>
+              <TableSearch
+                value={localSearch}
+                onChange={setLocalSearch}
+                placeholder="Search policies or signatories..."
+                size="sm"
+                width="100%"
+              />
+            </div>
           )}
 
           {onDepartmentChange && companyId && (
-            <div style={{ minWidth: '180px' }}>
+            <div className="flex-grow-1 flex-sm-grow-0" style={{ minWidth: '165px' }}>
               <GlobalDropdown
                 type="department"
                 showLabel={false}
@@ -222,11 +224,11 @@ export const PolicyLayersAccordion = ({
         </Card>
       ) : filteredLeaveTypes.length === 0 ? (
         <Card className="border shadow-sm rounded-3">
-          <div className="py-5 text-center">
-            <div className="avatar-md mx-auto mb-3 bg-light rounded-circle d-flex align-items-center justify-content-center">
+          <div className="py-5 text-center px-3">
+            <div className="avatar-md mx-auto mb-3 bg-body-tertiary rounded-circle d-flex align-items-center justify-content-center">
               <IconifyIcon icon="solar:document-text-broken" className="fs-24 text-muted" />
             </div>
-            <h6 className="fw-semibold text-dark mb-1">No Leave Types Found</h6>
+            <h6 className="fw-semibold text-body mb-1">No Leave Types Found</h6>
             <p className="text-muted fs-13 mb-0">
               {searchText || departmentId
                 ? 'No leave policies match your current search or department filter.'
@@ -259,17 +261,17 @@ export const PolicyLayersAccordion = ({
                 aria-expanded={isExpanded}
                 aria-controls={panelId}
                 onClick={() => handleToggleExpand(policyId)}
-                className={`policy-accordion-header w-100 border-0 text-start py-1 px-3 d-flex align-items-center justify-content-between cursor-pointer select-none bg-transparent transition-all ${
-                  isExpanded ? 'border-bottom border-light-subtle' : ''
+                className={`policy-accordion-header w-100 border-0 text-start py-1 px-2 px-sm-3 d-flex flex-wrap align-items-center justify-content-between gap-2 cursor-pointer select-none bg-transparent transition-all ${
+                  isExpanded ? 'border-bottom border-secondary-subtle' : ''
                 }`}
-                style={{ cursor: 'pointer', paddingTop: '4px', paddingBottom: '4px' }}
+                style={{ cursor: 'pointer', paddingTop: '6px', paddingBottom: '6px' }}
               >
-                <span className="d-flex align-items-center gap-1" style={{ gap: '4px' }}>
+                <span className="d-flex align-items-center gap-2 min-w-0">
                   <span
                     className={`avatar-xs rounded-2 border d-flex align-items-center justify-content-center flex-shrink-0 transition-all ${
                       isExpanded
                         ? 'bg-primary bg-opacity-10 text-primary border-primary border-opacity-50'
-                        : 'bg-light text-muted'
+                        : 'bg-body-tertiary text-muted'
                     }`}
                     style={{ width: '28px', height: '28px' }}
                   >
@@ -283,8 +285,8 @@ export const PolicyLayersAccordion = ({
                     />
                   </span>
 
-                  <span className="d-flex align-items-center gap-2" style={{ gap: '8px' }}>
-                    <span className="fw-semibold text-dark fs-14">{policyName}</span>
+                  <span className="d-flex align-items-center flex-wrap gap-2 min-w-0">
+                    <span className="fw-semibold text-body fs-14 text-break">{policyName}</span>
                     {policy.short_code && (
                       <AppBadge variant="secondary" size="sm">
                         {policy.short_code}
@@ -318,18 +320,18 @@ export const PolicyLayersAccordion = ({
               {/* 2. Accordion Collapsible Body */}
               <Collapse in={isExpanded}>
                 <div id={panelId}>
-                  <div className="px-3 pb-3 pt-2 bg-light bg-opacity-25">
+                  <div className="px-2 px-sm-3 pb-3 pt-2 bg-body-tertiary">
                     {isPolicyLoading ? (
                       <div className="py-3 text-center">
                         <Spinner animation="border" size="sm" variant="primary" />
                         <span className="ms-2 fs-12 text-muted">Loading layers for {policyName}...</span>
                       </div>
                     ) : layersCount === 0 ? (
-                      <div className="py-3 text-center rounded-2 border bg-white p-3 my-1">
-                        <div className="avatar-sm mx-auto mb-2 bg-light text-muted rounded-circle d-flex align-items-center justify-content-center">
+                      <div className="py-3 text-center rounded-2 border bg-body p-3 my-1">
+                        <div className="avatar-sm mx-auto mb-2 bg-body-tertiary text-muted rounded-circle d-flex align-items-center justify-content-center">
                           <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-20" />
                         </div>
-                        <div className="fw-medium text-dark fs-13 mb-1">
+                        <div className="fw-medium text-body fs-13 mb-1">
                           No Signatory Layers Configured
                         </div>
                         <p className="text-muted fs-12 mb-2.5">
@@ -351,7 +353,7 @@ export const PolicyLayersAccordion = ({
                       </div>
                     ) : (
                       <div>
-                        <div className="d-flex align-items-center justify-content-between mb-2">
+                        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                           <span className="fs-12 text-muted fw-medium">
                             {layersCount} sequential approval {layersCount === 1 ? 'layer' : 'layers'} configured
                           </span>
@@ -371,7 +373,7 @@ export const PolicyLayersAccordion = ({
                           )}
                         </div>
 
-                        <div className="table-responsive rounded-2 border bg-white">
+                        <div className="table-responsive rounded-2 border bg-body">
                           <Table hover className="align-middle mb-0 fs-12">
                             <thead className="table-light text-muted fw-semibold">
                               <tr>

@@ -158,22 +158,22 @@ export default function SettlementTab({ companyId = '', canCalculate = false }) 
           <CardBody>
             {result ? (
               <>
-                <Row className="g-3 mb-3">
-                  <Col md={4}>
+                <Row className="g-2 mb-3">
+                  <Col xs={6} md={4}>
                     <KpiTile
                       label="Remaining Principal"
                       value={formatCurrency(result.remaining_principal)}
                       variant="info"
                     />
                   </Col>
-                  <Col md={4}>
+                  <Col xs={6} md={4}>
                     <KpiTile
                       label="Accrued Interest"
                       value={formatCurrency(result.accrued_interest)}
                       variant="warning"
                     />
                   </Col>
-                  <Col md={4}>
+                  <Col xs={12} md={4}>
                     <KpiTile
                       label="Penalty"
                       value={formatCurrency(result.penalty_amount)}

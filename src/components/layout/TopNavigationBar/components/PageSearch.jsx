@@ -2239,8 +2239,8 @@ const PageSearch = () => {
 
   return (
     <>
-      {/* Topbar Trigger Button (Desktop & Tablet) */}
-      <div className="topbar-search-wrapper d-none d-md-block">
+      {/* Topbar Trigger Button (Laptop/Desktop >= lg) */}
+      <div className="topbar-search-wrapper d-none d-lg-block">
         <button
           type="button"
           className="topbar-search-btn"
@@ -2258,8 +2258,8 @@ const PageSearch = () => {
         </button>
       </div>
 
-      {/* Topbar Trigger Icon Button (Mobile & Small Screens) */}
-      <div className="topbar-item d-flex d-md-none">
+      {/* Topbar Trigger Icon Button (Mobile & Tablet Portrait < lg) */}
+      <div className="topbar-item d-flex d-lg-none">
         <button
           type="button"
           className="topbar-button"

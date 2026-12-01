@@ -198,7 +198,7 @@ const ModuleSettingsPage = ({ moduleConfig, config }) => {
       {companiesError ? (
         <Card>
           <CardBody className="py-4">
-            <Alert variant="danger" className="d-flex align-items-center justify-content-between mb-0">
+            <Alert variant="danger" className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0">
               <div className="d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
                 <span>{companiesError?.message || 'Failed to load companies.'}</span>
@@ -218,7 +218,7 @@ const ModuleSettingsPage = ({ moduleConfig, config }) => {
         <>
           {companies.length > 1 && (
             <FilterContainer>
-              <div style={{ minWidth: '260px', maxWidth: '340px' }}>
+              <div className="w-100" style={{ maxWidth: '340px' }}>
                 <CompanyFilter
                   options={companyOptions}
                   value={companyId}
@@ -272,7 +272,7 @@ const ModuleSettingsPage = ({ moduleConfig, config }) => {
                     ) : settingsError && !settings ? (
                       <Alert
                         variant="danger"
-                        className="d-flex align-items-center justify-content-between mb-0"
+                        className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
                       >
                         <div className="d-flex align-items-center gap-2">
                           <IconifyIcon
@@ -307,7 +307,7 @@ const ModuleSettingsPage = ({ moduleConfig, config }) => {
                   ) : catalogueError || !catalogue ? (
                     <Alert
                       variant="danger"
-                      className="d-flex align-items-center justify-content-between mb-0"
+                      className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
                     >
                       <div className="d-flex align-items-center gap-2">
                         <IconifyIcon
@@ -330,7 +330,7 @@ const ModuleSettingsPage = ({ moduleConfig, config }) => {
                   ) : templatesError ? (
                     <Alert
                       variant="danger"
-                      className="d-flex align-items-center justify-content-between mb-0"
+                      className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
                     >
                       <div className="d-flex align-items-center gap-2">
                         <IconifyIcon

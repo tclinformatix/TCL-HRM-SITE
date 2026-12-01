@@ -307,8 +307,8 @@ export default function LoanRepaymentsPage() {
       </Alert>
 
       {/* Summary KPI Tiles */}
-      <Row className="g-3 mb-3">
-        <Col md={4}>
+      <Row className="g-2 mb-3">
+        <Col xs={6} md={4}>
           <KpiTile
             label="Total Repayments"
             value={stats.totalCount}
@@ -316,7 +316,7 @@ export default function LoanRepaymentsPage() {
             variant="primary"
           />
         </Col>
-        <Col md={4}>
+        <Col xs={6} md={4}>
           <KpiTile
             label="Total Amount Paid"
             value={formatCurrency(stats.totalAmountPaid)}
@@ -324,7 +324,7 @@ export default function LoanRepaymentsPage() {
             variant="success"
           />
         </Col>
-        <Col md={4}>
+        <Col xs={12} md={4}>
           <KpiTile
             label="Total Loan"
             value={formatCurrency(stats.totalPrincipal)}

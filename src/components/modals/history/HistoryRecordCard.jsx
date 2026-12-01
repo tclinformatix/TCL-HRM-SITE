@@ -15,7 +15,7 @@ const ACTION_CONFIG = {
   },
   READ: {
     type: 'read',
-    badgeClass: 'bg-light text-secondary border',
+    badgeClass: 'bg-body-tertiary text-secondary border',
     dotColor: '#94a3b8',
     icon: 'solar:eye-outline',
     label: 'Read',
@@ -81,7 +81,7 @@ const ACTION_CONFIG = {
 const getActionConfig = (action) =>
   ACTION_CONFIG[action?.toUpperCase()] || {
     type: 'neutral',
-    badgeClass: 'bg-light text-secondary border',
+    badgeClass: 'bg-body-tertiary text-secondary border',
     dotColor: '#94a3b8',
     icon: 'solar:history-bold',
     label: action || 'Action',
@@ -142,16 +142,16 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
               {actionLabel}
             </span>
 
-            <span className="hm-record-summary fw-medium text-body text-wrap fs-13">
+            <span className="hm-record-summary fw-medium text-body text-break fs-13">
               {summaryText}
             </span>
           </div>
 
-          <div className="d-flex align-items-center gap-2 flex-shrink-0">
+          <div className="d-flex flex-wrap align-items-center gap-2">
             {hasChanges && (
               <button
                 type="button"
-                className="btn btn-sm btn-light border py-0.5 px-2 fs-11 fw-medium text-secondary d-flex align-items-center gap-1"
+                className="btn btn-sm btn-outline-secondary py-0.5 px-2 fs-11 fw-medium d-flex align-items-center gap-1"
                 onClick={(e) => {
                   if (onToggle) e.stopPropagation()
                   handleToggle()
@@ -167,7 +167,7 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
             )}
 
             {timestamp && (
-              <span className="text-muted fs-12 d-flex align-items-center gap-1">
+              <span className="text-muted fs-12 d-flex align-items-center gap-1 text-nowrap">
                 <IconifyIcon icon="solar:clock-circle-outline" className="fs-13 text-muted" />
                 {record.time ? formatTime(record.time) : formatTimestamp(record.timestamp)}
               </span>
@@ -208,7 +208,7 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
             <div>
               <div className="hm-changes-collapsible-wrap">
                 {hasDescription && (
-                  <div className="p-2 rounded bg-light border text-muted fs-12 mb-2">
+                  <div className="p-2 rounded bg-body-tertiary border text-muted fs-12 text-break mb-2">
                     {record.description}
                   </div>
                 )}

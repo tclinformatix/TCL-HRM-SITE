@@ -140,14 +140,14 @@ export default function CrudTabs({
 
   // Tab Navigation Bar
   const tabBar = (
-    <div className="d-flex align-items-center justify-content-between flex-wrap border-bottom px-3 pt-2">
-      <Nav variant="tabs" className="border-bottom-0 custom-card-tabs flex-grow-1">
+    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 border-bottom px-2 px-sm-3 pt-2">
+      <Nav variant="tabs" className="border-bottom-0 custom-card-tabs flex-grow-1 flex-nowrap min-w-0">
         {permittedTabs.map((tab) => {
           const isActive = tab.key === activeTab;
           const badgeValue = resolveBadge(tab);
 
           return (
-            <Nav.Item key={tab.key}>
+            <Nav.Item key={tab.key} className="flex-shrink-0">
               <Nav.Link
                 eventKey={tab.key}
                 active={isActive}
@@ -156,7 +156,7 @@ export default function CrudTabs({
                   e.preventDefault();
                   setActiveTab(tab.key);
                 }}
-                className={`custom-tab-link d-inline-flex align-items-center gap-2 px-3 py-2 fs-13 fw-semibold border-0 ${
+                className={`custom-tab-link d-inline-flex align-items-center gap-2 px-3 py-2 fs-13 fw-semibold border-0 text-nowrap ${
                   isActive ? 'active text-primary border-bottom border-primary border-2' : 'text-muted'
                 }`}
                 style={{ cursor: 'pointer', background: 'transparent' }}

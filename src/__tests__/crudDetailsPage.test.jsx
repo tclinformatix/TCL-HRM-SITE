@@ -509,6 +509,51 @@ describe('CrudDetailsPage Component', () => {
     });
     expect(approvedDelete).toBeNull();
   });
+
+  it('renders mobile-first responsive header slots, odd-count full-width last KPI tile, and non-cramped DetailsCard columns', () => {
+    const responsiveDetailConfig = {
+      actions: ['edit', 'delete', 'history'],
+      stats: [
+        { label: 'Notice Duration', value: () => '30 Days', variant: 'primary' },
+        { label: 'Linked Resignations', value: () => 3, variant: 'info' },
+        { label: 'Company', value: () => 'Tanvir Constructions Limited', variant: 'secondary' },
+      ],
+      sections: [
+        {
+          title: 'Policy Specifications',
+          fields: [
+            { label: 'Shift Name', key: 'company_name', col: 3 },
+            { label: 'Notes', value: 'Full width description', col: 12 },
+          ],
+        },
+      ],
+    };
+
+    const html = renderWithProviders(
+      <CrudDetailsPage
+        config={mockConfig}
+        detailConfig={responsiveDetailConfig}
+        api={mockApi}
+        recordId="123"
+      />
+    );
+
+    // Responsive DetailsHeader layout slots
+    expect(html).toContain('details-header-inner');
+    expect(html).toContain('details-header-back');
+    expect(html).toContain('details-header-title');
+    expect(html).toContain('details-header-actions');
+
+    // KPI tiles use responsive kpi-tile classes; numeric values use mono, prose uses sans-serif
+    expect(html).toContain('kpi-tile-label');
+    expect(html).toContain('kpi-tile-value-mono');
+    // 3rd odd tile spans col-12 on mobile instead of leaving a 50% orphan gap
+    expect(html).toContain('col-md-4 col-sm-12 col-12');
+
+    // Shorthand col: 3 maps to col-12 on xs (never col-3 on mobile) while preserving lg-3 / xl-3
+    expect(html).toContain('col-xl-3 col-lg-3 col-md-6 col-sm-6 col-12');
+    expect(html).not.toMatch(/class="[^"]*\bcol-3\b/);
+  });
 });
 
 

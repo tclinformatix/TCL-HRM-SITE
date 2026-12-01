@@ -376,16 +376,16 @@ export default function CrudFilterPanel({
       {/* Mobile View: Compact Trigger Bar + Modal (< md) */}
       <div className="d-md-none mb-1">
         <div
-          className="d-flex align-items-center justify-content-between gap-1 py-0.5 px-2 bg-light-subtle border rounded-pill"
-          style={{ minHeight: '26px' }}
+          className="d-flex align-items-center justify-content-between gap-2 py-1 px-2 bg-light-subtle border rounded-pill"
+          style={{ minHeight: '30px' }}
         >
           <button
             type="button"
-            className="btn btn-xs btn-outline-secondary d-inline-flex align-items-center gap-1 rounded-pill py-0 px-2"
-            style={{ height: '22px', fontSize: '0.7rem', minHeight: '22px' }}
+            className="btn btn-xs btn-outline-secondary d-inline-flex align-items-center gap-1 rounded-pill py-0 px-2 flex-shrink-0"
+            style={{ height: '24px', fontSize: '0.72rem', minHeight: '24px' }}
             onClick={() => setShowMobileModal(true)}
           >
-            <IconifyIcon icon="solar:filter-broken" className="text-primary" style={{ fontSize: '11px' }} />
+            <IconifyIcon icon="solar:filter-broken" className="text-primary" style={{ fontSize: '12px' }} />
             <span className="fw-medium">Filters</span>
             {appliedFilters.length > 0 && (
               <AppBadge variant="primary" size="sm" pill className="py-0 px-1" style={{ fontSize: '9.5px', lineHeight: '1.2' }}>
@@ -395,22 +395,22 @@ export default function CrudFilterPanel({
           </button>
 
           {appliedFilters.length > 0 ? (
-            <div className="d-flex align-items-center gap-1 flex-wrap overflow-hidden justify-content-end">
+            <div className="d-flex align-items-center gap-1 flex-wrap overflow-hidden justify-content-end min-w-0">
               {appliedFilters.slice(0, 2).map((f) => (
                 <AppBadge
                   key={f.key}
                   variant="secondary"
                   size="sm"
                   className="py-0 px-1.5 d-inline-flex align-items-center gap-1"
-                  style={{ fontSize: '10px', height: '18px' }}
+                  style={{ fontSize: '10.5px', height: '20px' }}
                 >
-                  <span className="text-truncate" style={{ maxWidth: '75px' }}>
+                  <span className="text-truncate" style={{ maxWidth: appliedFilters.length === 1 ? '170px' : '110px' }}>
                     {f.label}: {f.value}
                   </span>
                   <IconifyIcon
                     icon="solar:close-circle-bold"
-                    className="text-secondary cursor-pointer"
-                    style={{ fontSize: '10px' }}
+                    className="text-secondary cursor-pointer flex-shrink-0 ms-1"
+                    style={{ fontSize: '11px' }}
                     onClick={() => handleRemoveFilter(f.key)}
                   />
                 </AppBadge>

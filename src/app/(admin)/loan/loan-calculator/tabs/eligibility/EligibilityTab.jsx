@@ -193,15 +193,15 @@ export default function EligibilityTab({
                     style={{ background: 'var(--bs-tertiary-bg)' }}
                   >
                     <Row className="g-2">
-                      <Col xs={4}>
+                      <Col xs={6} sm={4}>
                         <span className="text-muted d-block">Max Amount</span>
                         <strong>{formatLoanTypeLimit(selectedLoanType)}</strong>
                       </Col>
-                      <Col xs={4}>
+                      <Col xs={6} sm={4}>
                         <span className="text-muted d-block">Max Period</span>
                         <strong>{maxInstallments} months</strong>
                       </Col>
-                      <Col xs={4}>
+                      <Col xs={12} sm={4}>
                         <span className="text-muted d-block">Interest</span>
                         <strong>{selectedLoanType.interest_rate}%</strong>
                       </Col>
@@ -268,22 +268,22 @@ export default function EligibilityTab({
                   </h5>
                 </div>
 
-                <Row className="g-3 mb-3">
-                  <Col md={4}>
+                <Row className="g-2 mb-3">
+                  <Col xs={6} md={4}>
                     <KpiTile
                       label="Recommended Amount"
                       value={formatCurrency(result.recommended_amount)}
                       variant="primary"
                     />
                   </Col>
-                  <Col md={4}>
+                  <Col xs={6} md={4}>
                     <KpiTile
                       label="Estimated Installment"
                       value={formatCurrency(result.estimated_installment)}
                       variant="info"
                     />
                   </Col>
-                  <Col md={4}>
+                  <Col xs={12} md={4}>
                     <KpiTile
                       label="Monthly Obligations"
                       value={formatCurrency(result.total_monthly_obligations)}

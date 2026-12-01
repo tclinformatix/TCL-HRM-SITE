@@ -126,8 +126,8 @@ export default function InstallmentTab({ canCalculate = false }) {
           <CardBody>
             {result ? (
               <>
-                <Row className="g-3 mb-3">
-                  <Col md={6}>
+                <Row className="g-2 mb-3">
+                  <Col xs={6}>
                     <KpiTile
                       label="Monthly Installment"
                       value={formatCurrency(result.installment_amount)}
@@ -135,7 +135,7 @@ export default function InstallmentTab({ canCalculate = false }) {
                       variant="primary"
                     />
                   </Col>
-                  <Col md={6}>
+                  <Col xs={6}>
                     <KpiTile
                       label="Total Payable"
                       value={formatCurrency(result.total_payable)}
@@ -143,7 +143,7 @@ export default function InstallmentTab({ canCalculate = false }) {
                       variant="success"
                     />
                   </Col>
-                  <Col md={6}>
+                  <Col xs={6}>
                     <KpiTile
                       label="Total Interest"
                       value={formatCurrency(result.total_interest)}
@@ -151,7 +151,7 @@ export default function InstallmentTab({ canCalculate = false }) {
                       variant="warning"
                     />
                   </Col>
-                  <Col md={6}>
+                  <Col xs={6}>
                     <KpiTile
                       label="Effective Rate"
                       value={`${Number(result.effective_rate ?? 0).toFixed(2)}%`}

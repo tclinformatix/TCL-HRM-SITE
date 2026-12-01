@@ -94,6 +94,8 @@ export const DetailsField = ({
   const valueClass = [
     'text-body-emphasis',
     'fs-13',
+    'text-break',
+    'd-block',
     fwSemibold ? 'fw-semibold' : '',
     isMonospace ? 'font-monospace' : '',
   ]
@@ -101,7 +103,7 @@ export const DetailsField = ({
     .join(' ');
 
   return (
-    <Col xl={xl} lg={lg} md={md} sm={sm} xs={xs} className={className}>
+    <Col xl={xl} lg={lg} md={md} sm={sm} xs={xs} className={`min-w-0 ${className}`.trim()}>
       <span className="text-dark fs-12 mb-1 d-block select-none fw-semibold">{label}</span>
       {isDirectElement ? content : <span className={valueClass}>{content}</span>}
     </Col>
@@ -245,6 +247,12 @@ export const DetailsCard = ({
             } else if (typeof val === 'function') {
               val = val(record);
             }
+            const colNum = typeof f.col === 'number' ? f.col : undefined;
+            const resolvedXl = f.xl ?? colNum;
+            const resolvedLg = f.lg ?? colNum;
+            const resolvedMd = f.md ?? (colNum !== undefined ? (colNum >= 12 ? 12 : Math.max(colNum, 6)) : undefined);
+            const resolvedSm = f.sm ?? (colNum !== undefined ? (colNum >= 12 ? 12 : 6) : undefined);
+            const resolvedXs = f.xs ?? (colNum !== undefined ? 12 : undefined);
             return (
               <DetailsField
                 key={f.key || f.label || idx}
@@ -253,11 +261,11 @@ export const DetailsCard = ({
                 type={f.type}
                 status_display={f.status_display || f.statusDisplay}
                 variant={f.variant || f.statusVariant}
-                xl={f.xl ?? f.col}
-                lg={f.lg ?? f.col}
-                md={f.md ?? f.col}
-                sm={f.sm ?? f.col}
-                xs={f.xs ?? f.col}
+                xl={resolvedXl}
+                lg={resolvedLg}
+                md={resolvedMd}
+                sm={resolvedSm}
+                xs={resolvedXs}
                 fontMonospace={f.fontMonospace}
                 fwSemibold={f.fwSemibold}
                 className={f.className}
@@ -282,17 +290,17 @@ export const DetailsCard = ({
       {...makeGuideAnchor(guideAnchorId || guideId)}
     >
       <CardHeader
-        className={`py-2 ${headerBorderClass} d-flex align-items-center justify-content-between gap-2 ${
+        className={`py-2 ${headerBorderClass} d-flex align-items-center justify-content-between flex-wrap gap-2 ${
           collapsible ? 'cursor-pointer select-none' : ''
         }`}
         onClick={collapsible ? () => setIsCollapsed((prev) => !prev) : undefined}
         aria-expanded={collapsible ? !effectiveCollapsed : undefined}
       >
-        <div className="d-flex align-items-center gap-2">
-          {resolvedIcon && <IconifyIcon icon={resolvedIcon} className="text-primary fs-18" />}
-          <h6 className="mb-0 fw-bold text-dark">{title}</h6>
+        <div className="d-flex align-items-center gap-2 min-w-0">
+          {resolvedIcon && <IconifyIcon icon={resolvedIcon} className="text-primary fs-18 flex-shrink-0" />}
+          <h6 className="mb-0 fw-bold text-dark text-break">{title}</h6>
         </div>
-        <div className="d-flex align-items-center gap-2">
+        <div className="d-flex align-items-center gap-2 flex-shrink-0">
           {titleTrailing && (
             <div onClick={collapsible ? (e) => e.stopPropagation() : undefined}>
               {titleTrailing}

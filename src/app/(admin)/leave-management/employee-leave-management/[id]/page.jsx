@@ -167,7 +167,7 @@ export default function LeaveManagementDetailsPage() {
                             key={doc?.id ?? idx}
                             role="button"
                             tabIndex={0}
-                            className="p-2 rounded-2 border bg-light d-flex align-items-center justify-content-between"
+                            className="p-2 rounded-2 border bg-body-tertiary d-flex align-items-center justify-content-between gap-2"
                             title="Preview document"
                             onClick={() => setPreviewDoc(doc)}
                             onKeyDown={(e) => {
@@ -177,14 +177,14 @@ export default function LeaveManagementDetailsPage() {
                               }
                             }}
                           >
-                            <div className="d-flex align-items-center gap-2 overflow-hidden me-2">
+                            <div className="d-flex align-items-center gap-2 overflow-hidden min-w-0 flex-grow-1">
                               <div
                                 className={`rounded-2 d-flex align-items-center justify-content-center flex-shrink-0 ${iconBg}`}
                                 style={{ width: '34px', height: '34px' }}
                               >
                                 <IconifyIcon icon={icon} className="fs-18" />
                               </div>
-                              <span className="fw-semibold text-dark text-truncate fs-13" title={docName}>
+                              <span className="fw-semibold text-body text-truncate fs-13" title={docName}>
                                 {docName}
                               </span>
                               <Badge

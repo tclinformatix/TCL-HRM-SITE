@@ -176,7 +176,7 @@ export default function LoanCalculatorPage() {
 
       {companies.length > 1 && (
         <FilterContainer>
-          <div style={{ minWidth: '260px', maxWidth: '340px' }}>
+          <div className="w-100" style={{ maxWidth: '340px' }}>
             <CompanyFilter
               options={companyOptions}
               value={companyId}

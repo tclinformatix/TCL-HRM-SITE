@@ -342,7 +342,7 @@ const SectionTable = ({
         }
       `}</style>
       {paginate && pageCount > 1 && (
-        <div className="d-flex align-items-center justify-content-between px-2 py-2 border-top">
+        <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 px-2 py-2 border-top">
           <span className="text-muted fs-13">
             {pages ? (
               // Grouped tables paginate by whole top-level groups, so a flat row
@@ -392,19 +392,24 @@ const ReportPreview = ({ preview, onPageChange }) => {
     <div className="d-flex flex-column gap-3">
       {sections.map((section, index) => {
         if (section.kind === 'cards') {
+          const items = section.items || []
+          const isOdd = items.length % 2 === 1
           return (
-            // Flex, not a 12-column grid: a report with 5 cards would put 4 in the
-            // first row and leave the fifth alone beside three columns of white.
-            // `flex: 1 1 0` lets any number share the row evenly and wrap on narrow
-            // screens once each card is under its basis.
-            <div key={sectionKey(section, index)} className="d-flex flex-wrap gap-2">
-              {(section.items || []).map((item, i) => (
-                <div key={i} className="rounded-3 p-3 text-white"
-                  style={{ background: cardColor(item.color), flex: '1 1 0', minWidth: 180 }}>
-                  <div className="fs-12 opacity-75">{item.label}</div>
-                  <div className="fs-20 fw-bold font-monospace">{item.value}</div>
-                </div>
-              ))}
+            // Responsive 2-up CSS grid on mobile (with odd final tile spanning full row)
+            // and auto-fit balanced columns from sm upward.
+            <div key={sectionKey(section, index)} className="report-summary-grid">
+              {items.map((item, i) => {
+                const isOddLast = isOdd && i === items.length - 1
+                return (
+                  <div
+                    key={i}
+                    className={`rounded-3 p-2 p-sm-3 text-white min-w-0 d-flex flex-column justify-content-between ${isOddLast ? 'report-summary-tile-span-xs' : ''}`}
+                    style={{ background: cardColor(item.color) }}>
+                    <div className="fs-12 opacity-75 text-break">{item.label}</div>
+                    <div className="fw-bold font-monospace text-break mt-1" style={{ fontSize: 'clamp(0.95rem, 3.4vw, 1.25rem)' }}>{item.value}</div>
+                  </div>
+                )
+              })}
             </div>
           )
         }
@@ -412,17 +417,17 @@ const ReportPreview = ({ preview, onPageChange }) => {
         if (section.kind === 'info') {
           const entries = Object.entries(section.data || {})
           return (
-            <Card key={sectionKey(section, index)} className="border shadow-none">
-              <CardBody className="p-3">
+            <Card key={sectionKey(section, index)} className="border shadow-none mb-0">
+              <CardBody className="p-2 p-sm-3">
                 <div className="fw-bold text-body mb-2">{section.header}</div>
-                <Row className="g-2">
+                <Row className="g-2 g-sm-3">
                   {entries.map(([key, value]) => (
-                    <Col key={key} xs={12} md={6} lg={4}>
-                      <div className="d-flex gap-2">
-                        <span className="text-muted text-capitalize" style={{ minWidth: 130 }}>
+                    <Col key={key} xs={6} sm={6} lg={4}>
+                      <div className="d-flex flex-column min-w-0">
+                        <span className="text-muted text-capitalize fs-11 fw-medium">
                           {key.replace(/_/g, ' ')}
                         </span>
-                        <span className="fw-semibold text-body">{value ?? '—'}</span>
+                        <span className="fw-semibold text-body text-break fs-13">{value ?? '—'}</span>
                       </div>
                     </Col>
                   ))}
@@ -445,19 +450,19 @@ const ReportPreview = ({ preview, onPageChange }) => {
           const hasChart = Boolean(section.chart) && (section.rows || []).length > 0 && chartHasData
             && chartCanPlot(section)
           return (
-            <Card key={sectionKey(section, index)} className="border shadow-none">
-              <CardBody className="p-3">
+            <Card key={sectionKey(section, index)} className="border shadow-none mb-0">
+              <CardBody className="p-2 p-sm-3">
                 <div className="fw-bold text-body mb-2">{section.header}</div>
                 {/* Top-aligned, not centred: a breakdown table runs far taller
                     than its chart, and centring left the chart floating in the
                     middle of a column of whitespace. */}
                 <Row className="g-3 align-items-start">
                   {hasChart && (
-                    <Col xs={12} lg={5}>
+                    <Col xs={12} lg={5} className="min-w-0">
                       <ReportSectionChart section={section} height={280} />
                     </Col>
                   )}
-                  <Col xs={12} lg={hasChart ? 7 : 12}>
+                  <Col xs={12} lg={hasChart ? 7 : 12} className="min-w-0">
                     <SectionTable section={section} />
                   </Col>
                 </Row>
@@ -471,9 +476,9 @@ const ReportPreview = ({ preview, onPageChange }) => {
           detailTableSeen = true
           const serverPaginate = isDetailTable && preview.page !== undefined
           return (
-            <Card key={sectionKey(section, index)} className="border shadow-none">
+            <Card key={sectionKey(section, index)} className="border shadow-none mb-0">
               <CardBody className="p-0">
-                <div className="fw-bold text-body p-3 pb-2">{section.header}</div>
+                <div className="fw-bold text-body px-2 px-sm-3 pt-2 pt-sm-3 pb-2">{section.header}</div>
                 <SectionTable
                   section={section}
                   serial={section.serial !== false}
@@ -492,12 +497,12 @@ const ReportPreview = ({ preview, onPageChange }) => {
 
         if (section.kind === 'note') {
           return (
-            <div key={sectionKey(section, index)} className="bg-body-tertiary border rounded-3 p-3 d-flex gap-2 mb-0">
-              <IconifyIcon icon="solar:info-circle-broken" className="fs-18 text-primary flex-shrink-0 mt-1" />
-              <div>
+            <div key={sectionKey(section, index)} className="bg-body-tertiary border rounded-3 p-2 p-sm-3 mb-0">
+              <div className="d-flex align-items-center gap-2 mb-1">
+                <IconifyIcon icon="solar:info-circle-broken" className="fs-18 text-primary flex-shrink-0" />
                 {section.header && <div className="fw-semibold text-body">{section.header}</div>}
-                <div className="text-muted fs-13">{section.text}</div>
               </div>
+              <div className="text-muted fs-13 text-break" style={{ lineHeight: 1.5 }}>{section.text}</div>
             </div>
           )
         }

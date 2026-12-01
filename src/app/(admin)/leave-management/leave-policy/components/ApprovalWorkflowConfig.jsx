@@ -73,14 +73,13 @@ const ApprovalWorkflowConfig = ({
         <Card
             ref={cardRef}
             {...subAnchor(guideId, 'field.approval_workflow')}
-            className={`approval-workflow-wrapper border shadow-none mb-3 overflow-hidden ${className}`}
+            className={`approval-workflow-wrapper border shadow-none mb-3 overflow-hidden bg-body ${className}`}
             style={{
-                backgroundColor: isDark ? '#141c2e' : '#ffffff',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0',
+                borderColor: 'var(--bs-border-color)',
                 scrollMarginTop: '85px',
             }}
         >
-            {/* Direct Cursor Styling for native checkbox/switch elements */}
+            {/* Direct Cursor Styling & Mobile Responsive Padding */}
             <style>{`
                 .approval-workflow-wrapper input[type="checkbox"],
                 .approval-workflow-wrapper .form-check-input,
@@ -88,19 +87,39 @@ const ApprovalWorkflowConfig = ({
                 .approval-workflow-wrapper .form-switch {
                     cursor: ${readOnly ? 'default' : 'pointer'} !important;
                 }
+                .approval-workflow-header {
+                    padding: 14px 20px;
+                    background-color: var(--bs-tertiary-bg);
+                }
+                .approval-workflow-body {
+                    padding: 20px 22px;
+                }
+                @media (max-width: 575.98px) {
+                    .approval-workflow-header {
+                        padding: 12px 14px !important;
+                    }
+                    .approval-workflow-body {
+                        padding: 14px 12px !important;
+                    }
+                    .approval-workflow-step {
+                        gap: 10px !important;
+                        padding-bottom: 14px !important;
+                    }
+                    .approval-workflow-step-card {
+                        padding: 12px 14px !important;
+                    }
+                }
             `}</style>
 
             {/* ---------------- Card Header (Collapsible Accordion Trigger) ---------------- */}
             <button
                 type="button"
                 aria-expanded={!isCollapsed}
-                className="w-100 text-start d-flex align-items-center justify-content-between gap-3"
+                className="approval-workflow-header w-100 text-start d-flex align-items-center justify-content-between gap-2 gap-sm-3"
                 style={{
-                    padding: '16px 24px',
-                    backgroundColor: isDark ? '#1a233a' : '#f8fafc',
                     border: 'none',
                     borderBottom: !isCollapsed
-                        ? `1px solid ${isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0'}`
+                        ? '1px solid var(--bs-border-color)'
                         : 'none',
                     cursor: 'pointer',
                     userSelect: 'none',
@@ -176,10 +195,10 @@ const ApprovalWorkflowConfig = ({
             {/* ---------------- Collapsible Card Body ---------------- */}
             <Collapse in={!isCollapsed} onEntered={handleEntered}>
                 <div>
-                    <div style={{ padding: '26px 24px' }}>
+                    <div className="approval-workflow-body">
                         <div className="position-relative">
                             {/* ================= STEP 1: LINE MANAGER ================= */}
-                            <div className="d-flex position-relative" style={{ gap: '20px', paddingBottom: '22px' }}>
+                            <div className="approval-workflow-step d-flex position-relative" style={{ gap: '20px', paddingBottom: '22px' }}>
                                 {/* Stepper Node & Connector Line */}
                                 <div className="d-flex flex-column align-items-center flex-shrink-0" style={{ width: 36, minWidth: 36, paddingTop: '4px' }}>
                                     <div
@@ -208,13 +227,11 @@ const ApprovalWorkflowConfig = ({
                                 </div>
 
                                 {/* Step 1 Card Content */}
-                                <div className="flex-grow-1">
+                                <div className="flex-grow-1 min-w-0">
                                     <div
-                                        className="rounded-3 border"
+                                        className="approval-workflow-step-card rounded-3 border bg-body-tertiary"
                                         style={{
                                             padding: '20px 22px',
-                                            backgroundColor: isDark ? '#1e293b' : '#f8fafc',
-                                            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
                                         }}
                                     >
                                         <div className="d-flex align-items-center justify-content-between flex-wrap flex-sm-nowrap" style={{ gap: '16px' }}>
@@ -363,7 +380,7 @@ const ApprovalWorkflowConfig = ({
                             </div>
 
                             {/* ================= STEP 2: DEPARTMENT LEAD ================= */}
-                            <div className="d-flex position-relative" style={{ gap: '20px', paddingBottom: '22px' }}>
+                            <div className="approval-workflow-step d-flex position-relative" style={{ gap: '20px', paddingBottom: '22px' }}>
                                 {/* Stepper Node & Connector Line */}
                                 <div className="d-flex flex-column align-items-center flex-shrink-0" style={{ width: 36, minWidth: 36, paddingTop: '4px' }}>
                                     <div
@@ -392,13 +409,11 @@ const ApprovalWorkflowConfig = ({
                                 </div>
 
                                 {/* Step 2 Card Content */}
-                                <div className="flex-grow-1">
+                                <div className="flex-grow-1 min-w-0">
                                     <div
-                                        className="rounded-3 border"
+                                        className="approval-workflow-step-card rounded-3 border bg-body-tertiary"
                                         style={{
                                             padding: '20px 22px',
-                                            backgroundColor: isDark ? '#1e293b' : '#f8fafc',
-                                            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
                                         }}
                                     >
                                         <div className="d-flex align-items-center justify-content-between flex-wrap flex-sm-nowrap" style={{ gap: '16px' }}>
@@ -547,7 +562,7 @@ const ApprovalWorkflowConfig = ({
                             </div>
 
                             {/* ================= STEP 3: SIGNATORIES ================= */}
-                            <div className="d-flex" style={{ gap: '20px' }}>
+                            <div className="approval-workflow-step d-flex" style={{ gap: '20px' }}>
                                 {/* Stepper Node */}
                                 <div className="d-flex flex-column align-items-center flex-shrink-0" style={{ width: 36, minWidth: 36, paddingTop: '4px' }}>
                                     <div
@@ -565,13 +580,11 @@ const ApprovalWorkflowConfig = ({
                                 </div>
 
                                 {/* Step 3 Card Content */}
-                                <div className="flex-grow-1">
+                                <div className="flex-grow-1 min-w-0">
                                     <div
-                                        className="rounded-3 border"
+                                        className="approval-workflow-step-card rounded-3 border bg-body-tertiary"
                                         style={{
                                             padding: '20px 22px',
-                                            backgroundColor: isDark ? '#1e293b' : '#f8fafc',
-                                            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
                                         }}
                                     >
                                         <div className="d-flex align-items-center justify-content-between flex-wrap flex-sm-nowrap" style={{ gap: '16px' }}>

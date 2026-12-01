@@ -161,7 +161,7 @@ const AppModal = ({
       enforceFocus={false}
     >
       <Modal.Header closeButton={!submitting} className={headerClassName}>
-        <Modal.Title className={['fs-16 fw-semibold d-flex align-items-center', titleClassName].filter(Boolean).join(' ')}>
+        <Modal.Title className={['fs-16 fw-semibold d-flex align-items-center flex-wrap gap-1 min-w-0 text-break', titleClassName].filter(Boolean).join(' ')}>
           {title}
           {onRefresh && (
             <button

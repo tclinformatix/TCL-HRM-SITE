@@ -106,9 +106,9 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
   const modalTitle = (
     <div className="d-flex align-items-center gap-2 flex-wrap min-w-0">
       <IconifyIcon icon="solar:history-bold" className="text-primary fs-20 flex-shrink-0" />
-      <span className="text-nowrap">Record Audit History</span>
+      <span>Record Audit History</span>
       {(modelName || historyData?.model_name) && (
-        <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 ms-1 px-2.5 py-1 text-nowrap">
+        <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 px-2 py-1 text-truncate" style={{ maxWidth: '100%' }}>
           {modelName || historyData?.model_name}
         </Badge>
       )}
@@ -163,7 +163,7 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
             </div>
 
             {records.length > 0 && (
-              <div className="d-flex align-items-center gap-1.5 ms-auto">
+              <div className="d-flex flex-wrap align-items-center gap-1.5 ms-sm-auto">
                 <Button
                   variant="outline-secondary"
                   size="sm"

@@ -119,8 +119,12 @@ test.describe.serial('Offboarding — all 5 modules (thorough E2E)', () => {
   let createdResignationPolicyId = null
   let createdTerminationPolicyId = null
 
-  test.beforeAll(async ({ browser }) => {
-    context = await browser.newContext({ storageState: '.auth/user.json' })
+  test.beforeAll(async ({ browser, viewport, isMobile }) => {
+    context = await browser.newContext({
+      storageState: '.auth/user.json',
+      ...(viewport ? { viewport } : {}),
+      ...(typeof isMobile === 'boolean' ? { isMobile } : {}),
+    })
     page = await context.newPage()
 
     page.on('pageerror', (err) => {

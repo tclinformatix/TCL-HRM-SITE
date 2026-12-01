@@ -27,11 +27,11 @@ export default function SettingsCard({ title, icon, variant = 'primary', items =
             if (item.show === false) return null;
             return (
               <div key={index} className="setting-row">
-                <div className="d-flex align-items-center gap-2">
-                  <IconifyIcon icon={item.icon} className={`${variantClasses.text} fs-16 opacity-75`} />
-                  <span className="text-muted fs-13 fw-medium">{item.label}</span>
+                <div className="setting-row-label d-flex align-items-center gap-2">
+                  <IconifyIcon icon={item.icon} className={`${variantClasses.text} fs-16 opacity-75 flex-shrink-0`} />
+                  <span className="text-muted fs-13 fw-medium text-nowrap">{item.label}</span>
                 </div>
-                <span className="fw-semibold text-body fs-13">
+                <span className="setting-row-value fw-semibold text-body fs-13">
                   {item.value}
                 </span>
               </div>
