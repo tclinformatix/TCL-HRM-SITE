@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import StatusBadge from '@/components/ui/StatusBadge';
+import { EarlyPayoutStatusBadge } from '@/components/payroll/EarlyPayoutAutoClosedNotice';
 import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
 
@@ -54,7 +54,7 @@ export const useEarlyPayoutTableConfig = ({
                 key: 'status',
                 label: 'Status',
                 align: 'center',
-                render: (val) => <StatusBadge value={val} />,
+                render: (val, row) => <EarlyPayoutStatusBadge record={row} value={val} />,
             },
             {
                 key: 'created_at',

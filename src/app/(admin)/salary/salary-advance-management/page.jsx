@@ -26,6 +26,11 @@ import PayPeriodStatistics from './components/PayPeriodStatistics';
 import AnalyticsButton from '@/components/ui/AnalyticsButton';
 import SmoothCollapse from '@/components/ui/SmoothCollapse';
 import { salaryAdvanceApi } from './utils/salaryAdvanceApi';
+
+// The list filter shows every pay period; the create/edit forms keep the
+// recovery-eligible subset (the backend's default).
+const fetchFilterUtils = (params = {}) =>
+    salaryAdvanceApi.getUtils(params.pay_period === 'true' ? { ...params, all_pay_periods: 'true' } : params);
 import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig';
 
 // Extracted Modals
@@ -108,7 +113,7 @@ const SalaryAdvanceManagementPage = () => {
         handlePageChange,
         handlePageSizeChange,
     } = useDependencyDropdowns(
-        salaryAdvanceApi.getUtils,
+        fetchFilterUtils,
         {
             company: { value: company, queryParamKey: 'company_id' },
             employee: dropdownFields.employee,
