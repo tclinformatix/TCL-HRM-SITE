@@ -39,11 +39,17 @@ export async function assertNoDarkModeCardRegressions(container, label = 'contai
 }
 
 export async function closeModalCleanly(page, modal) {
-  const closeBtn = modal.locator('button:has-text("Close"), button:has-text("Cancel"), .btn-close').first()
-  if (await closeBtn.isVisible().catch(() => false)) {
-    await closeBtn.click()
-  } else {
-    await page.keyboard.press('Escape')
+  if (await modal.isVisible().catch(() => false)) {
+    const closeBtn = modal.locator('button:has-text("Close"), button:has-text("Cancel"), .btn-close').first()
+    if (await closeBtn.isVisible().catch(() => false)) {
+      await Promise.race([
+        modal.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {}),
+        closeBtn.click({ timeout: 4000 }).catch(() => {}),
+      ])
+    }
+    if (await modal.isVisible().catch(() => false)) {
+      await page.keyboard.press('Escape')
+    }
   }
   await expect(modal).toBeHidden({ timeout: 8000 })
 }

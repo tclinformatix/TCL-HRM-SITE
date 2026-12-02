@@ -48,10 +48,13 @@ test.describe.serial('Leave management — leave reports (thorough)', () => {
     await previewPromise
     await expect(page).toHaveURL(/[?&]report=/)
     await expect(page.locator('[data-guide="leave-reports.filters"]')).toBeVisible({ timeout: 10000 })
-    await expect(page.locator('[data-guide="leave-reports.export"]')).toBeVisible({ timeout: 10000 })
+    await expect(page.locator('[data-guide="leave-reports.preview"]')).toBeVisible({ timeout: 10000 })
+    await expect(page.getByRole('button', { name: /View PDF|Download Excel/i }).first()).toBeVisible({
+      timeout: 5000,
+    })
     await assertNoHorizontalOverflow(page, 'leave-reports preview')
 
-    const backBtn = page.locator('.details-header-box').getByRole('button', { name: /Back/i }).first()
+    const backBtn = page.locator('.details-header-back button, .details-header-inner button:has-text("Back")').first()
     await expect(backBtn).toBeVisible({ timeout: 5000 })
     await backBtn.click()
     await expect(firstCard).toBeVisible({ timeout: 10000 })
