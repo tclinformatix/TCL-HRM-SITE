@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
@@ -26,7 +26,7 @@ import { payrollDisbursementApi } from '@/app/(admin)/payroll/payroll-disburseme
 import { salaryAdvanceApi } from '@/app/(admin)/salary/salary-advance-management/utils/salaryAdvanceApi';
 
 import { emergencyAdvancePayoutApi, errorText } from '../utils/emergencyAdvancePayoutApi';
-import { ROUTE_META, STATUS_VARIANT } from '../utils/emergencyMeta';
+import { NEXT_ACTION_META, NEXT_ACTION_SHORTCUTS, ROUTE_META, STATUS_VARIANT } from '../utils/emergencyMeta';
 import EditEmergencyAdvancePayoutModal from '../modals/EditEmergencyAdvancePayoutModal';
 import StartAdvanceModal from '../modals/StartAdvanceModal';
 import ResolutionStepper from '../components/ResolutionStepper';
@@ -50,12 +50,14 @@ const actorName = (info) => info?.employee_full_name || '—';
 const EmergencyAdvancePayoutDetailsPage = () => {
     const { id } = useParams();
     const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
 
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
         'view', 'update', 'delete', 'resolve', 'audit-view', 'audit-view-model',
     ]);
     const { can: canDisburse } = usePayrollDisbursementPermissions();
-    const { can: canAdvance } = useModulePermissions('salary-advance-management', ['create', 'submit', 'disburse']);
+    const { loading: advancePermissionsLoading, can: canAdvance } = useModulePermissions('salary-advance-management', ['create', 'submit', 'disburse']);
 
     const [details, setDetails] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -98,6 +100,38 @@ const EmergencyAdvancePayoutDetailsPage = () => {
         submitAdvance: can.resolve && canAdvance.submit,
         disburseAdvance: can.resolve && canAdvance.disburse,
     };
+
+    // Arriving from a Next Step chip on the list (`?open=pay-from-payroll|start-advance|
+    // disburse-advance`): once the record is in, open that step's modal — if it is still the
+    // record's next step and the user may take it. The flag is then dropped from the URL so a
+    // refresh or Back doesn't reopen it.
+    const autoOpenHandled = useRef(false);
+    useEffect(() => {
+        const flag = searchParams.get('open');
+        const wantedKey = Object.keys(NEXT_ACTION_SHORTCUTS).find((key) => NEXT_ACTION_SHORTCUTS[key] === flag);
+        if (autoOpenHandled.current || !wantedKey) return;
+        if (permissionsLoading || advancePermissionsLoading || loading || !details) return;
+        autoOpenHandled.current = true;
+
+        const openers = {
+            PAY_FROM_PAYROLL: { allowed: resolverCan.payFromPayroll, open: openPayroll },
+            START_ADVANCE: {
+                allowed: resolverCan.startAdvance,
+                open: () => { setAdvanceError(''); advanceModal.show(); },
+            },
+            DISBURSE_ADVANCE: { allowed: resolverCan.disburseAdvance, open: disburseAdvanceModal.show },
+        };
+        if (resolution?.next_action?.key !== wantedKey) {
+            showToast(`"${NEXT_ACTION_META[wantedKey].label}" is no longer the next step for this request.`, 'info');
+        } else if (openers[wantedKey].allowed) {
+            openers[wantedKey].open();
+        }
+        const params = new URLSearchParams(searchParams.toString());
+        params.delete('open');
+        const query = params.toString();
+        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [searchParams, permissionsLoading, advancePermissionsLoading, loading, details]);
 
     // ── payroll ──────────────────────────────────────────────────────────────
     const openPayroll = async () => {
@@ -381,6 +415,7 @@ const EmergencyAdvancePayoutDetailsPage = () => {
                             onConfirm={disburseAdvance}
                             submitting={busy}
                             title="Disburse Salary Advance"
+                            defaultMethod="CASH"
                             recoveryNote="Payroll recovers what has been disbursed so far, from the recovery period on"
                             companyId={companyId}
                             sources={advancePaymentSources}

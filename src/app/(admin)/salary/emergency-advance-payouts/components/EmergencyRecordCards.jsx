@@ -6,14 +6,14 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
 import NextActionChip from './NextActionChip';
-import { STATUS_VARIANT } from '../utils/emergencyMeta';
+import { NEXT_ACTION_SHORTCUTS, STATUS_VARIANT } from '../utils/emergencyMeta';
 
 /**
  * The list on a phone: one tappable card per record — who, how much, where it stands and
  * what is next — instead of a seven-column table scrolled sideways. Same rows, same
  * paging and search as the table above it.
  */
-const EmergencyRecordCards = ({ data = [], loading = false, onOpen }) => {
+const EmergencyRecordCards = ({ data = [], loading = false, onOpen, onNextStep = null }) => {
     if (loading && !data.length) {
         return (
             <div className="d-flex justify-content-center py-4 text-muted gap-2">
@@ -53,7 +53,12 @@ const EmergencyRecordCards = ({ data = [], loading = false, onOpen }) => {
                     </div>
                     {row.next_action?.key !== 'NONE' && (
                         <div className="mt-2">
-                            <NextActionChip action={row.next_action} />
+                            <NextActionChip
+                                action={row.next_action}
+                                onClick={NEXT_ACTION_SHORTCUTS[row.next_action?.key] && onNextStep
+                                    ? () => onNextStep(row, row.next_action.key)
+                                    : null}
+                            />
                         </div>
                     )}
                 </button>
