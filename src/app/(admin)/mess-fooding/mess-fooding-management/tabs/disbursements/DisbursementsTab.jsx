@@ -5,8 +5,7 @@ import { CrudTabTable } from '@/core';
 import { DISBURSEMENTS_TAB_CONFIG } from './config/tab.config';
 import { useDisbursementsTableConfig } from './config/table.config';
 import { messFoodingDisbursementApi } from '../../utils/messFoodingDisbursementApi';
-import CreateMessFoodingDisbursementModal from './modals/CreateMessFoodingDisbursementModal';
-import EditMessFoodingDisbursementModal from './modals/EditMessFoodingDisbursementModal';
+import MessFoodingDisbursementModal from './modals/MessFoodingDisbursementModal';
 
 /**
  * Disbursements Sub-Module Tab
@@ -31,8 +30,8 @@ export default function DisbursementsTab({
       api={messFoodingDisbursementApi}
       parentRecord={activeRecord}
       columns={columns}
-      CreateModal={CreateMessFoodingDisbursementModal}
-      EditModal={EditMessFoodingDisbursementModal}
+      CreateModal={MessFoodingDisbursementModal}
+      EditModal={MessFoodingDisbursementModal}
       onMutationSuccess={reload}
     />
   );

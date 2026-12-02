@@ -45,6 +45,9 @@ const PaymentMethodFields = ({
   sources,
   /** Offer "one consolidated cheque / one per employee". Batch payments only. */
   showChequeMode = false,
+  /** Explicitly toggle Payee Name / Cheque Number inputs; defaults preserve single & payroll flows. */
+  showPayeeName = undefined,
+  showChequeNumber = undefined,
   /** Default for the cheque date when the user has not set one. */
   defaultDate = '',
   disabled = false,
@@ -59,6 +62,8 @@ const PaymentMethodFields = ({
   const method = value.method || 'BANK'
   const isCheque = method === 'CHEQUE'
   const isCash = method === 'CASH'
+  const renderPayeeName = showPayeeName ?? value.cheque_mode !== 'PER_EMPLOYEE'
+  const renderChequeNumber = showChequeNumber ?? !showChequeMode
 
   const set = useCallback((patch) => onChange({ ...value, ...patch }), [onChange, value])
 
@@ -233,7 +238,7 @@ const PaymentMethodFields = ({
                 />
               </Col>
 
-              {value.cheque_mode !== 'PER_EMPLOYEE' && (
+              {renderPayeeName && (
                 <Col md={6}>
                   <Form.Label>Payee Name</Form.Label>
                   <Form.Control
@@ -246,7 +251,7 @@ const PaymentMethodFields = ({
                 </Col>
               )}
 
-              {!showChequeMode && (
+              {renderChequeNumber && (
                 <Col md={6}>
                   <Form.Label>Cheque Number</Form.Label>
                   <Form.Control

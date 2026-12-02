@@ -1,5 +1,5 @@
 /**
- * The selected advances as `BulkDisburseModal` rows.
+ * The selected advances as `DisburseModal` batch rows.
  *
  * Each row carries its recovery pay period: one employee can have an advance in several
  * periods, often for the same amount, and without the period the batch table showed the same

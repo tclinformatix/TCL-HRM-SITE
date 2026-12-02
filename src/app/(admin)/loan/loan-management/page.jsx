@@ -24,7 +24,7 @@ import { useLoanTableConfig } from './hooks/useLoanTableConfig';
 import BorrowingDashboardSection, { BORROWING_MODULES } from '@/components/borrowing/BorrowingDashboardSection';
 import PayPeriodStatistics from './components/PayPeriodStatistics';
 import CreateLoanModal from './modals/CreateLoanModal';
-import BulkDisburseModal from '@/components/accounting/BulkDisburseModal';
+import DisburseModal from '@/components/accounting/DisburseModal';
 import { loanPaymentSources } from '@/utils/paymentSourceApi';
 
 export default function LoanManagementPage() {
@@ -233,7 +233,7 @@ export default function LoanManagementPage() {
         ) : null,
       }}
     >
-      <BulkDisburseModal
+      <DisburseModal
         show={bulkDisburseModal.open}
         onHide={bulkDisburseModal.hide}
         rows={bulkRows}

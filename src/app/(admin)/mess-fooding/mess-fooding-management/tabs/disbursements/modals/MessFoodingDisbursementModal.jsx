@@ -1,13 +1,13 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { showToast } from '@/utils/toast'
-import { todayDhaka, formatDateText } from '@/core'
+import { formatDateText, todayDhaka } from '@/core'
 import { messFoodingDisbursementApi } from '../../../utils/messFoodingDisbursementApi'
 
 const getInitialDisbursementDate = (period) => {
@@ -42,10 +42,47 @@ const INITIAL_FORM = {
   amount: '',
 }
 
-const CreateMessFoodingDisbursementModal = ({
+const HeaderContextSummary = ({ company, location, period, windowText, status, showStatus }) => (
+  <Col md={12}>
+    <div className="p-3 bg-body-tertiary rounded border">
+      <Row className="g-2 fs-13">
+        <Col sm={6} md={3}>
+          <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Company</span>
+          <span className="fw-semibold text-body">{company}</span>
+        </Col>
+        <Col sm={6} md={3}>
+          <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Location</span>
+          <span className="fw-semibold text-body">{location}</span>
+        </Col>
+        <Col sm={6} md={3}>
+          <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Pay Period</span>
+          <span className="fw-semibold text-body">{period}</span>
+        </Col>
+        <Col sm={6} md={3}>
+          <span className="text-muted d-block fs-11 text-uppercase fw-semibold">
+            {showStatus ? 'Header Status' : 'Allowed Dates'}
+          </span>
+          <span className={`fw-semibold text-body ${showStatus ? '' : 'font-monospace fs-12'}`}>
+            {showStatus ? status : windowText}
+          </span>
+        </Col>
+      </Row>
+    </div>
+  </Col>
+)
+
+/**
+ * Create or edit a mess fooding disbursement entry.
+ *
+ * Edit mode activates whenever `record` is provided (`CrudTabTable` passes `record` to
+ * `EditModal` and omits it for `CreateModal`), sharing the context header, pay-period
+ * date bounds, and amount validation across both lifecycles.
+ */
+const MessFoodingDisbursementModal = ({
   show,
   onHide,
   onSubmit,
+  record = null,
   parentRecord = null,
   headerRecord = null,
   companies = [],
@@ -55,7 +92,9 @@ const CreateMessFoodingDisbursementModal = ({
   initialDate = '',
   submitting = false,
 }) => {
+  const isEdit = Boolean(record)
   const activeHeaderRecord = parentRecord || headerRecord || null
+  const headerInfo = record?.mess_fooding_header_information || {}
 
   const resolvedCompany = useMemo(() => {
     const val =
@@ -80,23 +119,36 @@ const CreateMessFoodingDisbursementModal = ({
   const [headers, setHeaders] = useState([])
   const [headersLoading, setHeadersLoading] = useState(false)
 
-  // Find active header from headers list when standalone
   const activeHeaderObj = headers.find(
-    (h) => String(h.id || h.pk) === String(formData.mess_fooding_header || resolvedHeaderId)
+    (h) => String(h.id || h.pk) === String(formData.mess_fooding_header || resolvedHeaderId),
   )
 
   const effectivePayPeriod =
     resolvedPayPeriodProp ||
+    record?.pay_period_information ||
+    record?.pay_period ||
     (activeHeaderObj?.pay_period_information
       ? activeHeaderObj.pay_period_information
-      : {
-          start_date: activeHeaderObj?.pay_period__start_date || activeHeaderObj?.pay_period_start_date,
-          end_date: activeHeaderObj?.pay_period__end_date || activeHeaderObj?.pay_period_end_date,
-        })
+      : activeHeaderObj
+        ? {
+            start_date: activeHeaderObj?.pay_period__start_date || activeHeaderObj?.pay_period_start_date,
+            end_date: activeHeaderObj?.pay_period__end_date || activeHeaderObj?.pay_period_end_date,
+          }
+        : null)
 
-  // Initialize form when modal opens
   useEffect(() => {
-    if (show) {
+    if (!show) return
+    if (isEdit) {
+      setFormData({
+        company: resolvedCompany,
+        mess_fooding_header: resolvedHeaderId,
+        date: record.date || '',
+        amount:
+          record.amount !== null && record.amount !== undefined && record.amount !== ''
+            ? String(record.amount)
+            : '',
+      })
+    } else {
       const defaultDate = initialDate || getInitialDisbursementDate(resolvedPayPeriodProp)
       setFormData({
         company: resolvedCompany,
@@ -104,10 +156,12 @@ const CreateMessFoodingDisbursementModal = ({
         date: defaultDate,
         amount: '',
       })
-      setValidated(false)
     }
+    setValidated(false)
   }, [
     show,
+    isEdit,
+    record,
     resolvedCompany,
     resolvedHeaderId,
     initialDate,
@@ -115,9 +169,9 @@ const CreateMessFoodingDisbursementModal = ({
     resolvedPayPeriodProp?.end_date,
   ])
 
-  // Align date inside period bounds when selecting a header in standalone mode
+  // Align date inside period bounds when selecting a header in standalone create mode
   useEffect(() => {
-    if (!show) return
+    if (!show || isEdit) return
     const periodStart = effectivePayPeriod?.start_date
     const periodEnd = effectivePayPeriod?.end_date
     if (!periodStart && !periodEnd) return
@@ -134,16 +188,16 @@ const CreateMessFoodingDisbursementModal = ({
       })
       return boundedDate === prev.date ? prev : { ...prev, date: boundedDate }
     })
-  }, [show, effectivePayPeriod?.start_date, effectivePayPeriod?.end_date])
+  }, [show, isEdit, effectivePayPeriod?.start_date, effectivePayPeriod?.end_date])
 
-  // Load Mess Fooding Headers only when opened standalone (not locked to a parent header)
+  // Load Mess Fooding Headers only when opened standalone in create mode
   useEffect(() => {
     let active = true
     const activeCompany = formData.company || resolvedCompany
 
-    if (!show || !activeCompany || isLockedToHeader) {
+    if (!show || isEdit || !activeCompany || isLockedToHeader) {
       setHeaders([])
-      return
+      return undefined
     }
 
     const loadHeaders = async () => {
@@ -173,7 +227,7 @@ const CreateMessFoodingDisbursementModal = ({
     return () => {
       active = false
     }
-  }, [show, formData.company, resolvedCompany, isLockedToHeader])
+  }, [show, isEdit, formData.company, resolvedCompany, isLockedToHeader])
 
   const handleChange = (field, value) => {
     setFormData((prev) => {
@@ -197,6 +251,7 @@ const CreateMessFoodingDisbursementModal = ({
     }
   })
 
+  const amountStr = String(formData.amount ?? '').trim()
   const amountValid = isValidDisbursementAmount(formData.amount)
 
   const handleSubmit = (e) => {
@@ -206,14 +261,13 @@ const CreateMessFoodingDisbursementModal = ({
     const activeCompany = formData.company || resolvedCompany
     const activeHeader = formData.mess_fooding_header || resolvedHeaderId
 
-    if (!activeCompany || !activeHeader || !formData.date || !amountValid) {
-      return
-    }
+    if (!formData.date || !amountValid) return
+    if (!isEdit && (!activeCompany || !activeHeader)) return
 
     if (effectivePayPeriod?.start_date && formData.date < effectivePayPeriod.start_date) {
       showToast(
         `Disbursement date cannot be before ${formatDateText(effectivePayPeriod.start_date)}.`,
-        'warning'
+        'warning',
       )
       return
     }
@@ -221,71 +275,75 @@ const CreateMessFoodingDisbursementModal = ({
     if (effectivePayPeriod?.end_date && formData.date > effectivePayPeriod.end_date) {
       showToast(
         `Disbursement date cannot be after ${formatDateText(effectivePayPeriod.end_date)}.`,
-        'warning'
+        'warning',
       )
       return
     }
 
-    onSubmit({
-      mess_fooding_header: Number(activeHeader),
-      date: formData.date,
-      amount: String(formData.amount).trim(),
-    })
+    onSubmit(
+      isEdit
+        ? { date: formData.date, amount: amountStr }
+        : {
+            mess_fooding_header: Number(activeHeader),
+            date: formData.date,
+            amount: amountStr,
+          },
+    )
   }
 
   const summaryCompany =
     activeHeaderRecord?.pay_period_information?.company_name ||
     activeHeaderRecord?.mess_fooding_information?.company_name ||
+    headerInfo.mess_fooding_company ||
+    record?.mess_fooding_company ||
+    record?.company_name ||
     '—'
   const summaryLocation =
     activeHeaderRecord?.mess_fooding_information?.location_name ||
     activeHeaderRecord?.mess_fooding_location ||
+    headerInfo.mess_fooding_location ||
+    record?.mess_fooding_location ||
+    record?.location_name ||
     '—'
   const summaryPeriod =
     activeHeaderRecord?.pay_period_information?.period_name ||
+    payPeriod?.period_name ||
     activeHeaderRecord?.pay_period_name ||
+    headerInfo.pay_period_name ||
+    record?.pay_period_name ||
     '—'
   const summaryWindow =
     effectivePayPeriod?.start_date && effectivePayPeriod?.end_date
       ? `${formatDateText(effectivePayPeriod.start_date)} – ${formatDateText(effectivePayPeriod.end_date)}`
       : '—'
+  const headerStatus =
+    activeHeaderRecord?.status ||
+    headerInfo.status ||
+    record?.header_status ||
+    '—'
 
   return (
     <AppModal
       show={show}
       onHide={onHide}
-      title="Add Mess Fooding Disbursement"
+      title={isEdit ? 'Edit Mess Fooding Disbursement' : 'Add Mess Fooding Disbursement'}
       size="lg"
-      submitLabel="Save Disbursement"
+      submitLabel={isEdit ? 'Update Disbursement' : 'Save Disbursement'}
       submitIcon="solar:check-circle-broken"
       submitting={submitting}
       onSubmit={handleSubmit}
     >
       <div>
         <Row className="g-3">
-          {isLockedToHeader ? (
-            <Col md={12}>
-              <div className="p-3 bg-body-tertiary rounded border">
-                <Row className="g-2 fs-13">
-                  <Col sm={6} md={3}>
-                    <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Company</span>
-                    <span className="fw-semibold text-body">{summaryCompany}</span>
-                  </Col>
-                  <Col sm={6} md={3}>
-                    <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Location</span>
-                    <span className="fw-semibold text-body">{summaryLocation}</span>
-                  </Col>
-                  <Col sm={6} md={3}>
-                    <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Pay Period</span>
-                    <span className="fw-semibold text-body">{summaryPeriod}</span>
-                  </Col>
-                  <Col sm={6} md={3}>
-                    <span className="text-muted d-block fs-11 text-uppercase fw-semibold">Allowed Dates</span>
-                    <span className="fw-semibold text-body font-monospace fs-12">{summaryWindow}</span>
-                  </Col>
-                </Row>
-              </div>
-            </Col>
+          {isEdit || isLockedToHeader ? (
+            <HeaderContextSummary
+              company={summaryCompany}
+              location={summaryLocation}
+              period={summaryPeriod}
+              windowText={summaryWindow}
+              status={headerStatus}
+              showStatus={isEdit}
+            />
           ) : (
             <>
               <Col md={12}>
@@ -306,6 +364,7 @@ const CreateMessFoodingDisbursementModal = ({
               <Col md={12}>
                 <UniversalSearchableDropdown
                   label="Mess Fooding Header"
+                  name="mess_fooding_header"
                   required
                   options={headerOptions}
                   value={formData.mess_fooding_header}
@@ -322,7 +381,6 @@ const CreateMessFoodingDisbursementModal = ({
             </>
           )}
 
-          {/* Date */}
           <Col md={6}>
             <UniversalDatePicker
               label="Disbursement Date"
@@ -337,9 +395,8 @@ const CreateMessFoodingDisbursementModal = ({
             )}
           </Col>
 
-          {/* Amount */}
           <Col md={6}>
-            <Form.Group controlId="disbursementAmount">
+            <Form.Group controlId={isEdit ? 'editDisbursementAmount' : 'disbursementAmount'}>
               <Form.Label className="fs-13 fw-semibold text-body-emphasis">
                 Amount (৳) <span className="text-danger">*</span>
               </Form.Label>
@@ -364,4 +421,4 @@ const CreateMessFoodingDisbursementModal = ({
   )
 }
 
-export default CreateMessFoodingDisbursementModal
+export default MessFoodingDisbursementModal

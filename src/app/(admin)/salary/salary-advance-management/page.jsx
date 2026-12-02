@@ -33,7 +33,7 @@ import BorrowingDashboardSection, { BORROWING_MODULES } from '@/components/borro
 import EmergencyOpenRecordsBanner from '@/components/payroll/EmergencyOpenRecordsBanner';
 import PayPeriodStatistics from './components/PayPeriodStatistics';
 import CreateSalaryAdvanceModal from './modals/CreateSalaryAdvanceModal';
-import BulkDisburseModal from '@/components/accounting/BulkDisburseModal';
+import DisburseModal from '@/components/accounting/DisburseModal';
 
 // The list filter shows every pay period; the create/edit forms keep the
 // recovery-eligible subset (the backend's default).
@@ -332,7 +332,7 @@ export default function SalaryAdvanceManagementPage() {
       </Row>
 
       {/* Bulk Disburse Modal */}
-      <BulkDisburseModal
+      <DisburseModal
         show={bulkDisburseModal.open}
         onHide={bulkDisburseModal.hide}
         rows={bulkRows}
