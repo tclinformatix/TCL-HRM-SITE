@@ -350,10 +350,10 @@ export default function EditLeaveRequestModal({
           {/* Policy Information & Balance Preview Strip */}
           {selectedPolicy && (
             <Col md={12}>
-              <div className="p-2.5 rounded border bg-light">
+              <div className="p-2.5 rounded border bg-body-tertiary">
                 <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
                   <div className="d-flex align-items-center gap-2">
-                    <span className="fw-semibold text-dark fs-13">
+                    <span className="fw-semibold text-body fs-13">
                       {selectedPolicy.leave_type}
                     </span>
                     {calculatedDays > 0 && (
@@ -481,7 +481,7 @@ export default function EditLeaveRequestModal({
                 )}
 
                 {existingDocs.length === 0 && newDocs.length === 0 && (
-                  <div className="text-center py-2 text-muted fs-12 bg-light rounded">
+                  <div className="text-center py-2 text-muted fs-12 bg-body-tertiary rounded">
                     No documents attached.
                   </div>
                 )}

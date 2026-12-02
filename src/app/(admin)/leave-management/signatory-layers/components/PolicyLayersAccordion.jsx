@@ -375,7 +375,7 @@ export const PolicyLayersAccordion = ({
 
                         <div className="table-responsive rounded-2 border bg-body">
                           <Table hover className="align-middle mb-0 fs-12">
-                            <thead className="table-light text-muted fw-semibold">
+                            <thead className="bg-body-tertiary text-muted fw-semibold">
                               <tr>
                                 <th style={{ width: '50px' }} className="text-center py-2">#</th>
                                 {columns.map((col) => (

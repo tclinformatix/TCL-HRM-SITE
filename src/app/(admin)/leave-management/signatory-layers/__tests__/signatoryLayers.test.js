@@ -282,5 +282,21 @@ describe('Leave Signatory Layers Module Contracts', () => {
     });
     expect(editRes.success).toBe(true);
     expect(editRes.data.signatory_department).toBe('');
+
+    expect(signatoryLayerDetailConfig.guideId).toBe('leave-signatory-layers/detail');
+    expect(signatoryLayerDetailConfig.statsGuideAnchor).toBe('leave-signatory-layers/detail.stats');
+
+    const coerced = bulkCreateSignatoryLayersSchema.safeParse({
+      company: '2',
+      signatory_location: '4',
+      signatory_department: null,
+      leave_policies: ['5', 6],
+      layers: [{ signatories: [101] }],
+    });
+    expect(coerced.success).toBe(true);
+    expect(coerced.data.company).toBe(2);
+    expect(coerced.data.signatory_location).toBe(4);
+    expect(coerced.data.signatory_department).toBe('');
+    expect(coerced.data.leave_policies).toEqual([5, 6]);
   });
 });

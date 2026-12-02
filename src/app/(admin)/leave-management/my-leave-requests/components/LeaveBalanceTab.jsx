@@ -219,7 +219,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                                 <IconifyIcon icon="solar:wallet-money-bold-duotone" className="fs-20" />
                             </div>
                             <div>
-                                <h6 className="fw-bold text-dark mb-0 fs-15">Leave Balance & Quota Breakdown</h6>
+                                <h6 className="fw-bold text-body mb-0 fs-15">Leave Balance & Quota Breakdown</h6>
                                 <small className="text-muted">
                                     Calendar Year {selectedYear} {company ? '· Filtered by Company' : ''}
                                 </small>
@@ -349,7 +349,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                         >
                             <IconifyIcon icon="solar:danger-triangle-broken" className="fs-28" />
                         </div>
-                        <h6 className="fw-semibold text-dark mb-1">Could Not Load Leave Balances</h6>
+                        <h6 className="fw-semibold text-body mb-1">Could Not Load Leave Balances</h6>
                         <p className="text-muted fs-13 mb-3" style={{ maxWidth: '380px', margin: '0 auto' }}>
                             {fetchError?.message || 'An error occurred while fetching your leave balance summary.'}
                         </p>
@@ -362,12 +362,12 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                 <Card className="border shadow-none">
                     <CardBody className="p-5 text-center">
                         <div
-                            className="avatar-lg rounded-circle bg-light text-muted mx-auto d-flex align-items-center justify-content-center mb-3"
+                            className="avatar-lg rounded-circle bg-body-tertiary text-muted mx-auto d-flex align-items-center justify-content-center mb-3"
                             style={{ width: '60px', height: '60px' }}
                         >
                             <IconifyIcon icon="solar:calendar-broken" className="fs-28" />
                         </div>
-                        <h6 className="fw-semibold text-dark mb-1">No Leave Balance Records</h6>
+                        <h6 className="fw-semibold text-body mb-1">No Leave Balance Records</h6>
                         <p className="text-muted fs-13 mb-0" style={{ maxWidth: '380px', margin: '0 auto' }}>
                             No leave allocation records found for calendar year {selectedYear}. Try selecting a different year above.
                         </p>
@@ -506,7 +506,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                         <CardBody className="p-0">
                             <div className="table-responsive">
                                 <table className="table table-sm table-hover align-middle mb-0 fs-13">
-                                    <thead className="table-light">
+                                    <thead className="bg-body-tertiary">
                                         <tr>
                                             <th className="ps-3" style={{ width: '40px' }}>#</th>
                                             <th>Leave Policy</th>
@@ -539,11 +539,11 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                                                             >
                                                                 <IconifyIcon icon={theme.icon} className="fs-16" />
                                                             </div>
-                                                            <span className="fw-semibold text-dark">{row.policy_name}</span>
+                                                            <span className="fw-semibold text-body">{row.policy_name}</span>
                                                         </div>
                                                     </td>
                                                     <td className="text-center text-muted font-monospace">{row.year}</td>
-                                                    <td className="text-center fw-medium text-dark">{entitlement} Days</td>
+                                                    <td className="text-center fw-medium text-body">{entitlement} Days</td>
                                                     <td className="text-center text-info">{carry > 0 ? `+${carry}` : '0'}</td>
                                                     <td className="text-center fw-semibold text-warning">{used} Days</td>
                                                     <td className="text-center text-info">{pending} Days</td>
@@ -555,7 +555,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                                                         <div className="d-flex align-items-center gap-2">
                                                             <ProgressBar
                                                                 style={{ height: '6px', flex: 1 }}
-                                                                className="bg-light"
+                                                                className="bg-body-tertiary"
                                                             >
                                                                 <ProgressBar now={row.usedPct} variant="warning" key="used" />
                                                                 <ProgressBar now={row.pendingPct} variant="info" key="pending" />

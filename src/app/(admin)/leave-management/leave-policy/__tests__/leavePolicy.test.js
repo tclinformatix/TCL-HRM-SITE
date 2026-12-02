@@ -153,4 +153,19 @@ describe('Leave Policy Module Contracts', () => {
     await leavePolicyApi.getModelHistory();
     expect(getSpy).toHaveBeenCalledWith(expect.stringContaining('/model-history/'));
   });
+
+  it('declares detail guideId and validates non-numeric encashment_policy via Zod v4 helper', () => {
+    expect(leavePolicyDetailConfig.guideId).toBe('leave-policy/detail');
+    expect(leavePolicyDetailConfig.statsGuideAnchor).toBe('leave-policy/detail.stats');
+
+    const invalidPct = leavePolicySchema.safeParse({
+      company: '1',
+      leave_type: 'Earned Leave',
+      encashment_policy: 'bad-input',
+    });
+    expect(invalidPct.success).toBe(false);
+    expect(invalidPct.error?.issues[0]?.message).toBe(
+      'Encashment policy must be a number between 0 and 100.'
+    );
+  });
 });

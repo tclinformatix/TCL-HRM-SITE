@@ -257,18 +257,18 @@ export default function EditLeaveModal({
         <Row className="g-3">
           {/* Policy & Employee Summary */}
           <Col md={12}>
-            <Card className="border bg-light mb-0 shadow-none">
+            <Card className="border bg-body-tertiary mb-0 shadow-none">
               <Card.Body className="p-3">
                 <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
                   <div>
                     <span className="text-muted fs-11 text-uppercase fw-semibold d-block">Employee</span>
-                    <span className="fw-semibold text-dark fs-13">
+                    <span className="fw-semibold text-body fs-13">
                       {employee.employee_full_name || '—'} ({employee.employee_id || '—'})
                     </span>
                   </div>
                   <div>
                     <span className="text-muted fs-11 text-uppercase fw-semibold d-block">Leave Type</span>
-                    <AppBadge variant="primary" soft className="fs-12">
+                    <AppBadge variant="primary" className="fs-12">
                       {policy.leave_type || '—'}
                     </AppBadge>
                   </div>
@@ -379,7 +379,7 @@ export default function EditLeaveModal({
                 {existingDocs.map((doc, idx) => (
                   <div
                     key={doc?.id ?? idx}
-                    className="p-2 rounded border bg-white d-flex align-items-center justify-content-between"
+                    className="p-2 rounded border bg-body d-flex align-items-center justify-content-between"
                   >
                     <div className="d-flex align-items-center gap-2 overflow-hidden me-2">
                       <IconifyIcon icon="solar:document-text-broken" className="fs-18 text-primary flex-shrink-0" />

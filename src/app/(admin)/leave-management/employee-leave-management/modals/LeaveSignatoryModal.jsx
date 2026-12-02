@@ -166,7 +166,7 @@ const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading, guideId }) =
                                                     className={`small mt-1 p-1 px-2 rounded-2 ${
                                                         String(sigStatus).toLowerCase() === 'rejected'
                                                             ? 'bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-medium'
-                                                            : 'text-muted bg-light border'
+                                                            : 'text-muted bg-body-tertiary border'
                                                     }`}
                                                     style={{ fontSize: 11, width: 'fit-content' }}
                                                 >
@@ -375,11 +375,11 @@ const LeaveSignatoryModal = ({
             >
                 <div className="d-flex flex-column gap-2" {...subAnchor(guideId, 'signatories')}>
                     {/* Top Status Summary */}
-                    <div className="d-flex align-items-center justify-content-between p-2.5 px-3 rounded-3 bg-light border flex-wrap gap-2 mb-1">
+                    <div className="d-flex align-items-center justify-content-between p-2.5 px-3 rounded-3 bg-body-tertiary border flex-wrap gap-2 mb-1">
                         <div className="d-flex align-items-center gap-2">
                             <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-20 text-primary" />
                             <div>
-                                <div className="fw-semibold text-dark fs-13">Multi-Layer Approval Workflow</div>
+                                <div className="fw-semibold text-body fs-13">Multi-Layer Approval Workflow</div>
                                 <div className="text-muted" style={{ fontSize: 11 }}>Application #{leaveId}</div>
                             </div>
                         </div>

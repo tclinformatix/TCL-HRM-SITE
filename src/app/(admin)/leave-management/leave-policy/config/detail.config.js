@@ -12,6 +12,8 @@ export const LEAVE_POLICY_DETAILS_ACTIONS = LEAVE_POLICY_CONFIG.detailsActions;
  * Governs the KPI tiles, details actions, and information sections.
  */
 export const leavePolicyDetailConfig = {
+  guideId: 'leave-policy/detail',
+  statsGuideAnchor: 'leave-policy/detail.stats',
   title: (record) => record?.leave_type || 'Leave Policy Details',
   subtitle: (record) => record?.company_name || '',
   status: (record) => (record?.is_active ? 'Active' : 'Inactive'),
@@ -52,6 +54,7 @@ export const leavePolicyDetailConfig = {
   sections: [
     {
       title: 'General Policy Configuration',
+      guideAnchor: 'leave-policy/detail.general',
       icon: 'solar:document-text-broken',
       fields: [
         { label: 'Leave Type Name', key: 'leave_type', col: 3 },
@@ -138,6 +141,7 @@ export const leavePolicyDetailConfig = {
     },
     {
       title: 'Terms and Conditions',
+      guideAnchor: 'leave-policy/detail.terms',
       icon: 'solar:notes-broken',
       hidden: (record) => !Boolean(record?.terms_and_conditions),
       fields: [
@@ -155,6 +159,7 @@ export const leavePolicyDetailConfig = {
     },
     {
       title: 'Earned Leave & Encashment Settings',
+      guideAnchor: 'leave-policy/detail.earned',
       icon: 'solar:star-broken',
       hidden: (record) => !Boolean(record?.include_earned_leave),
       fields: [
@@ -201,7 +206,7 @@ export const leavePolicyDetailConfig = {
           render: (record) => (
             <div className="p-2.5 rounded bg-info bg-opacity-10 border border-info border-opacity-25 d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-18 flex-shrink-0" />
-              <span className="fs-13 text-dark">
+              <span className="fs-13 text-body">
                 <strong>Accrual Ratio: </strong>
                 Earns <strong>{record?.leave_earned_for_number_of_days ?? 1} day</strong> of leave for every{' '}
                 <strong>{record?.number_of_days ?? 0} working days</strong>.

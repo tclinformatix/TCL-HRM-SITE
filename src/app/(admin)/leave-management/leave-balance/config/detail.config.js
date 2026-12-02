@@ -97,7 +97,7 @@ export const leaveBalanceDetailConfig = {
           label: 'Year',
           key: 'year',
           render: (val) => (
-            <span className="badge bg-light text-dark border fw-medium px-2 py-1 font-monospace fs-12">
+            <span className="badge bg-body-tertiary text-body border fw-medium px-2 py-1 font-monospace fs-12">
               {val}
             </span>
           ),

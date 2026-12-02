@@ -9,11 +9,11 @@ const toNumber = (value, fallback = 0) => {
 
 const dayLabel = (value) => (Math.abs(value) === 1 ? 'Day' : 'Days');
 
-const Metric = ({ label, value, tone = 'dark', icon, emphasis = false, hint }) => (
+const Metric = ({ label, value, tone = 'body', icon, emphasis = false, hint }) => (
     <div
         className={`p-2 rounded text-center h-100 border d-flex flex-column justify-content-center ${emphasis
             ? `bg-${tone}-subtle border-${tone}-subtle`
-            : 'bg-white'
+            : 'bg-body'
             }`}
         style={{ minWidth: '96px' }}
     >
@@ -112,7 +112,7 @@ const LeaveBalanceBreakdown = ({
                 {/* Carry-over gets its own figure in the strip below, so the header
                     only needs to say which balance year these numbers belong to. */}
                 {ledger.year && (
-                    <Badge bg="light" text="dark" className="border fs-11 fw-medium">
+                    <Badge bg="secondary" className="bg-body-tertiary text-body border fs-11 fw-medium">
                         Balance year {ledger.year}
                     </Badge>
                 )}

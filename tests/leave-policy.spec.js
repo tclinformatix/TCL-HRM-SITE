@@ -1,24 +1,38 @@
 /**
- * Leave Policy — thorough E2E + API integration spec.
+ * Leave Policy — comprehensive E2E + API + Responsive + Dark-Mode + Guidance + Hygiene spec.
  */
 import { expect, test } from '@playwright/test'
+import {
+  assertHygieneGate,
+  assertModalFitsViewport,
+  assertNoDarkModeCardRegressions,
+  assertNoHorizontalOverflow,
+  clearSearchCleanly,
+  closeModalCleanly,
+  createLeaveSession,
+  openEditModalOnDetailsIfPresent,
+  openModelHistoryAndClose,
+  openRecordHistoryAndClose,
+  syncAndCloseSession,
+  verifyDarkModeOnPage,
+  verifyGuideButtonOpensPanel,
+} from './helpers/leaveE2EHelpers'
 
 const API_PATH = '/api/service_leave_management/leave-policies'
 
 test.describe.serial('Leave management — leave policy (thorough)', () => {
-  let context
-  let page
+  let session
 
-  test.beforeAll(async ({ browser }) => {
-    context = await browser.newContext({ storageState: '.auth/user.json' })
-    page = await context.newPage()
+  test.beforeAll(async ({ browser, baseURL }, testInfo) => {
+    session = await createLeaveSession(browser, baseURL, testInfo)
   })
 
   test.afterAll(async () => {
-    await context?.close()
+    await syncAndCloseSession(session)
   })
 
-  test('list, utils, search, and model history APIs work', async () => {
+  test('list, utils, guidance, search, dark mode, and model history work', async () => {
+    const { page } = session
     const fetchPromise = page.waitForResponse(
       (res) => res.url().includes(`${API_PATH}/fetch/`) && res.request().method() === 'GET'
     )
@@ -26,10 +40,14 @@ test.describe.serial('Leave management — leave policy (thorough)', () => {
       (res) => res.url().includes(`${API_PATH}/utils/`) && res.request().method() === 'GET'
     )
 
-    await page.goto('/leave-management/leave-policy')
+    await page.goto('/leave-management/leave-policy', { waitUntil: 'domcontentloaded' })
     const [fetchRes, utilsRes] = await Promise.all([fetchPromise, utilsPromise])
     expect(fetchRes.status()).toBe(200)
     expect(utilsRes.status()).toBe(200)
+
+    await assertNoHorizontalOverflow(page, 'leave-policy list')
+    await verifyGuideButtonOpensPanel(page, /Leave Policy/i)
+    await verifyDarkModeOnPage(page, 'leave-policy list')
 
     const searchInput = page.getByPlaceholder(/Search/i).first()
     if (await searchInput.isVisible().catch(() => false)) {
@@ -38,35 +56,22 @@ test.describe.serial('Leave management — leave policy (thorough)', () => {
       )
       await searchInput.fill('Casual')
       await searchFetch
-      await searchInput.fill('')
+      await clearSearchCleanly(page, searchInput, API_PATH, 'fetch')
     }
 
-    const moreActionsBtn = page.getByRole('button', { name: /More Actions/i })
-    if (await moreActionsBtn.isVisible().catch(() => false)) {
-      await moreActionsBtn.click()
-      const historyItem = page.getByText(/Audit History/i).first()
-      if (await historyItem.isVisible().catch(() => false)) {
-        const historyPromise = page.waitForResponse(
-          (res) => res.url().includes(`${API_PATH}/model-history/`) && res.status() === 200
-        )
-        await historyItem.click()
-        await historyPromise
-        const modal = page.locator('.modal.show')
-        await expect(modal).toBeVisible()
-        await modal.locator('.btn-close, button:has-text("Close")').first().click()
-        await expect(modal).toBeHidden()
-      }
-    }
+    await openModelHistoryAndClose(page, API_PATH)
   })
 
-  test('create modal switches and detail page API work', async () => {
+  test('create modal, detail page, guidance, dark mode, and edit modal work', async () => {
+    const { page } = session
     const createBtn = page.getByRole('button', { name: /Create/i }).first()
     if (await createBtn.isVisible().catch(() => false)) {
       await createBtn.click()
-      const modal = page.locator('.modal.show')
-      await expect(modal).toBeVisible()
+      const modal = page.locator('.modal.show').last()
+      await assertModalFitsViewport(page, modal, 'CreateLeavePolicyModal')
+      expect(await modal.locator('form form').count()).toBe(0)
+      await assertNoDarkModeCardRegressions(modal, 'CreateLeavePolicyModal')
 
-      // Verify RHFSwitch toggles (Is Special Leave? / Include Earned Leave?)
       const specialSwitch = modal.locator('#switch-is_special_leave')
       if (await specialSwitch.isVisible().catch(() => false)) {
         await specialSwitch.click()
@@ -75,19 +80,40 @@ test.describe.serial('Leave management — leave policy (thorough)', () => {
         await expect(specialSwitch).not.toBeChecked()
       }
 
-      await modal.getByRole('button', { name: /Cancel/i }).click()
-      await expect(modal).toBeHidden()
+      await closeModalCleanly(page, modal)
     }
 
-    // Open first row detail page if present
     const firstRow = page.locator('tbody tr').first()
-    if ((await firstRow.count()) > 0) {
+    if ((await firstRow.count()) > 0 && (await firstRow.locator('td').count()) > 1) {
       const detailPromise = page.waitForResponse(
         (res) => res.url().includes(`${API_PATH}/`) && res.url().includes('/detail/') && res.status() === 200
       )
-      await firstRow.click()
+      await firstRow.locator('td').first().click()
       await detailPromise
       await expect(page).toHaveURL(/\/leave-management\/leave-policy\/\d+/)
+      const recordId = page.url().match(/\/leave-policy\/(\d+)/)?.[1]
+
+      await assertNoHorizontalOverflow(page, 'leave-policy detail')
+      await expect(page.locator('[data-guide="leave-policy/detail.stats"]')).toBeVisible({ timeout: 5000 })
+      await verifyGuideButtonOpensPanel(page, /Leave Policy Details/i)
+      await verifyDarkModeOnPage(page, 'leave-policy detail')
+
+      if (recordId) await openRecordHistoryAndClose(page, API_PATH, recordId)
+
+      if (await openEditModalOnDetailsIfPresent(page)) {
+        const editModal = page.locator('.modal.show').last()
+        await assertModalFitsViewport(page, editModal, 'EditLeavePolicyModal')
+        expect(await editModal.locator('form form').count()).toBe(0)
+        await assertNoDarkModeCardRegressions(editModal, 'EditLeavePolicyModal')
+        expect(
+          await editModal.locator('[data-guide="leave-policy/detail.edit.field.leave_type"]').count()
+        ).toBeGreaterThan(0)
+        await closeModalCleanly(page, editModal)
+      }
     }
+  })
+
+  test('hygiene gate — zero page, API, or React DOM errors', async () => {
+    assertHygieneGate(session)
   })
 })

@@ -12,6 +12,7 @@ import {
   RHFTextarea,
   IconifyIcon,
   zodResolver,
+  subAnchor,
 } from '@/core';
 import { leavePolicyApi } from '../utils/leavePolicyApi';
 import { editLeavePolicySchema } from '../config/form.config';
@@ -51,7 +52,7 @@ export default function EditLeavePolicyModal({
   record,
   onSubmit,
   submitting = false,
-  guideId = 'leave-policy.edit',
+  guideId = 'leave-policy/detail.edit',
 }) {
   const [loadingDetail, setLoadingDetail] = useState(false);
 
@@ -258,8 +259,8 @@ export default function EditLeavePolicyModal({
       <div className="d-flex flex-column gap-3">
         {/* 1. Basic Information */}
         <Card className="border shadow-none mb-0">
-          <Card.Header className="py-2 px-3 bg-light border-bottom">
-            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
+          <Card.Header className="py-2 px-3 bg-body-tertiary border-bottom">
+            <span className="fw-semibold fs-13 text-body d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary me-1" />
               Basic Information
             </span>
@@ -272,7 +273,7 @@ export default function EditLeavePolicyModal({
                 isEdit={true}
                 utilsApi={leavePolicyApi.getUtils}
               />
-              <Col md={12}>
+              <Col md={12} {...subAnchor(guideId, 'field.leave_type')}>
                 <RHFTextInput
                   name="leave_type"
                   label="Leave Type Name"
@@ -280,7 +281,7 @@ export default function EditLeavePolicyModal({
                   required
                 />
               </Col>
-              <Col md={6}>
+              <Col md={6} {...subAnchor(guideId, 'field.leave_days_per_year')}>
                 <RHFNumberInput
                   name="leave_days_per_year"
                   label="Leave Days Per Year"
@@ -289,7 +290,7 @@ export default function EditLeavePolicyModal({
                   helperText={includeEarnedLeave ? 'Earned leave policies calculate days dynamically.' : undefined}
                 />
               </Col>
-              <Col md={6}>
+              <Col md={6} {...subAnchor(guideId, 'field.max_carry_forward_days')}>
                 <RHFNumberInput
                   name="max_carry_forward_days"
                   label="Max Carry Forward Days"
@@ -302,10 +303,10 @@ export default function EditLeavePolicyModal({
                   }
                 />
               </Col>
-              <Col md={6}>
+              <Col md={6} {...subAnchor(guideId, 'field.is_paid')}>
                 <RHFSwitch name="is_paid" label="Is Paid Leave?" />
               </Col>
-              <Col md={6}>
+              <Col md={6} {...subAnchor(guideId, 'field.is_active')}>
                 <RHFSwitch name="is_active" label="Active Policy Status" />
               </Col>
             </Row>
@@ -314,24 +315,24 @@ export default function EditLeavePolicyModal({
 
         {/* 2. Policy Settings */}
         <Card className="border shadow-none mb-0">
-          <Card.Header className="py-2 px-3 bg-light border-bottom">
-            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
+          <Card.Header className="py-2 px-3 bg-body-tertiary border-bottom">
+            <span className="fw-semibold fs-13 text-body d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:settings-minimalistic-broken" className="fs-16 text-primary me-1" />
               Policy Settings
             </span>
           </Card.Header>
           <Card.Body className="p-3">
             <Row className="g-3">
-              <Col md={6}>
+              <Col md={6} {...subAnchor(guideId, 'field.include_holidays')}>
                 <RHFSwitch name="include_holidays" label="Include Holidays & Weekends" />
               </Col>
-              <Col md={6}>
+              <Col md={6} {...subAnchor(guideId, 'field.allow_document_upload')}>
                 <RHFSwitch name="allow_document_upload" label="Allow Document Upload" />
               </Col>
-              <Col md={6}>
+              <Col md={6} {...subAnchor(guideId, 'field.allow_previous_date')}>
                 <RHFSwitch name="allow_previous_date" label="Allow Backdated Date" />
               </Col>
-              <Col md={6}>
+              <Col md={6} {...subAnchor(guideId, 'field.is_special_leave')}>
                 <RHFSwitch
                   name="is_special_leave"
                   label="Is Special Leave?"
@@ -339,7 +340,7 @@ export default function EditLeavePolicyModal({
                   onChange={handleSpecialLeaveToggle}
                 />
               </Col>
-              <Col md={12}>
+              <Col md={12} {...subAnchor(guideId, 'field.include_earned_leave')}>
                 <RHFSwitch
                   name="include_earned_leave"
                   label="Include Earned Leave?"
@@ -355,14 +356,14 @@ export default function EditLeavePolicyModal({
         {includeEarnedLeave && (
           <Card className="border shadow-none mb-0 bg-info bg-opacity-10 border-info border-opacity-25">
             <Card.Header className="py-2 px-3 bg-transparent border-bottom border-info border-opacity-25">
-              <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
+              <span className="fw-semibold fs-13 text-body d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:star-broken" className="fs-16 text-info me-1" />
                 Earned Leave & Encashment Settings
               </span>
             </Card.Header>
             <Card.Body className="p-3">
               <Row className="g-3">
-                <Col md={6}>
+                <Col md={6} {...subAnchor(guideId, 'field.employee_eligibilty')}>
                   <RHFNumberInput
                     name="employee_eligibilty"
                     label="Employee Eligibility (Months)"
@@ -370,14 +371,14 @@ export default function EditLeavePolicyModal({
                     placeholder="e.g. 12"
                   />
                 </Col>
-                <Col md={6}>
+                <Col md={6} {...subAnchor(guideId, 'field.encashment_requests_per_year')}>
                   <RHFNumberInput
                     name="encashment_requests_per_year"
                     label="Max Encashment Requests / Year"
                     min={0}
                   />
                 </Col>
-                <Col md={6}>
+                <Col md={6} {...subAnchor(guideId, 'field.number_of_days')}>
                   <RHFNumberInput
                     name="number_of_days"
                     label="Working Days for Accrual"
@@ -385,7 +386,7 @@ export default function EditLeavePolicyModal({
                     placeholder="e.g. 18"
                   />
                 </Col>
-                <Col md={6}>
+                <Col md={6} {...subAnchor(guideId, 'field.leave_earned_for_number_of_days')}>
                   <RHFNumberInput
                     name="leave_earned_for_number_of_days"
                     label="Leave Earned Days"
@@ -393,14 +394,14 @@ export default function EditLeavePolicyModal({
                     placeholder="e.g. 1"
                   />
                 </Col>
-                <Col md={6}>
+                <Col md={6} {...subAnchor(guideId, 'field.encashment_policy')}>
                   <RHFTextInput
                     name="encashment_policy"
                     label="Encashment Policy (%)"
                     placeholder="10.00"
                   />
                 </Col>
-                <Col md={6}>
+                <Col md={6} {...subAnchor(guideId, 'field.max_earned_leave_balance')}>
                   <RHFNumberInput
                     name="max_earned_leave_balance"
                     label="Max Balance Limit (Days)"
@@ -414,9 +415,9 @@ export default function EditLeavePolicyModal({
         )}
 
         {/* 4. Terms and Conditions */}
-        <Card className="border shadow-none mb-0">
-          <Card.Header className="py-2 px-3 bg-light border-bottom">
-            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
+        <Card className="border shadow-none mb-0" {...subAnchor(guideId, 'field.terms_and_conditions')}>
+          <Card.Header className="py-2 px-3 bg-body-tertiary border-bottom">
+            <span className="fw-semibold fs-13 text-body d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:notes-broken" className="fs-16 text-primary me-1" />
               Terms and Conditions
             </span>

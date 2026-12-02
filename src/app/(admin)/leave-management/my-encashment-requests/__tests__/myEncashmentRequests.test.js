@@ -120,4 +120,21 @@ describe('My Encashment Requests Module Contracts', () => {
       { params: expect.objectContaining({ page: 3, page_size: 15, search: 'test' }) }
     );
   });
+
+  it('declares detail guideId and rejects non-numeric or blank days cleanly via core Zod helpers', () => {
+    expect(myEncashmentRequestDetailConfig.guideId).toBe('employee-encashment/detail');
+    expect(myEncashmentRequestDetailConfig.statsGuideAnchor).toBe('employee-encashment/detail.stats');
+
+    const stringDays = encashmentRequestSchema.safeParse({
+      number_of_days_requested: '3',
+    });
+    expect(stringDays.success).toBe(true);
+    expect(stringDays.data.number_of_days_requested).toBe(3);
+
+    const invalidDays = encashmentRequestSchema.safeParse({
+      number_of_days_requested: 'abc',
+    });
+    expect(invalidDays.success).toBe(false);
+    expect(invalidDays.error?.issues[0]?.message).toBe('Days must be a valid number.');
+  });
 });

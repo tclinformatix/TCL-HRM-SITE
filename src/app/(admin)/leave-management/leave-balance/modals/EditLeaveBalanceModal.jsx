@@ -62,20 +62,20 @@ export default function EditLeaveBalanceModal({
       <Row className="g-3">
         {/* Read-Only Context Information Card */}
         <Col md={12}>
-          <div className="p-3 rounded bg-light border d-flex flex-wrap gap-3 align-items-center justify-content-between">
+          <div className="p-3 rounded bg-body-tertiary border d-flex flex-wrap gap-3 align-items-center justify-content-between">
             <div>
               <span className="text-muted fs-12 d-block">Employee</span>
-              <span className="fw-semibold text-dark fs-13">
+              <span className="fw-semibold text-body fs-13">
                 {empName} {empId && <span className="text-muted font-monospace fs-11">({empId})</span>}
               </span>
             </div>
             <div>
               <span className="text-muted fs-12 d-block">Leave Policy</span>
-              <span className="fw-semibold text-dark fs-13">{policyName}</span>
+              <span className="fw-semibold text-body fs-13">{policyName}</span>
             </div>
             <div>
               <span className="text-muted fs-12 d-block">Year</span>
-              <span className="badge bg-light text-dark border fw-semibold px-2 py-1 font-monospace fs-12">
+              <span className="badge bg-body-tertiary text-body border fw-semibold px-2 py-1 font-monospace fs-12">
                 {record?.year || '—'}
               </span>
             </div>

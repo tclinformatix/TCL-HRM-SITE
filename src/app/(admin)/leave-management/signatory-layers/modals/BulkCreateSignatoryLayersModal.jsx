@@ -173,7 +173,7 @@ export default function BulkCreateSignatoryLayersModal({
         <Col md={12}>
           <div className="d-flex align-items-center justify-content-between mt-2 mb-2">
             <div className="d-flex align-items-center gap-2">
-              <span className="fw-semibold text-dark fs-14">Approval Workflow Hierarchy</span>
+              <span className="fw-semibold text-body fs-14">Approval Workflow Hierarchy</span>
               <AppBadge variant="primary" size="sm" pill>
                 {fields.length} {fields.length === 1 ? 'Layer' : 'Layers'}
               </AppBadge>
@@ -192,7 +192,7 @@ export default function BulkCreateSignatoryLayersModal({
 
           <div {...guideAnchor('leave-signatory-layers.bulk.field.layers')} className="d-flex flex-column gap-3">
             {fields.map((fieldItem, idx) => (
-              <Card key={fieldItem.id} className="border shadow-none bg-light bg-opacity-40 mb-0">
+              <Card key={fieldItem.id} className="border shadow-none bg-body-tertiary mb-0">
                 <CardBody className="p-3">
                   <div className="d-flex align-items-center justify-content-between mb-2">
                     <div className="d-flex align-items-center gap-2">

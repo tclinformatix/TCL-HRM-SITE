@@ -33,15 +33,15 @@ const SignatoryListModal = ({
             showSubmit={false}
             cancelLabel="Close"
         >
-            <div className="mb-3 p-3 rounded-2 bg-light border">
+            <div className="mb-3 p-3 rounded-2 bg-body-tertiary border">
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <div className="d-flex flex-wrap align-items-center gap-2 fs-12 text-muted">
                         <span>
-                            <strong className="text-dark">Location:</strong> {locationName}
+                            <strong className="text-body">Location:</strong> {locationName}
                         </span>
                         <span>•</span>
                         <span>
-                            <strong className="text-dark">Department:</strong> {deptName}
+                            <strong className="text-body">Department:</strong> {deptName}
                         </span>
                     </div>
 
@@ -58,7 +58,7 @@ const SignatoryListModal = ({
             ) : (
                 <div className="table-responsive border rounded-2">
                     <Table hover className="align-middle mb-0 fs-13">
-                        <thead className="table-light text-muted fw-semibold">
+                        <thead className="bg-body-tertiary text-muted fw-semibold">
                             <tr>
                                 <th style={{ width: '50px' }} className="text-center">#</th>
                                 <th>Employee Details</th>
@@ -74,7 +74,7 @@ const SignatoryListModal = ({
                                         {idx + 1}
                                     </td>
                                     <td>
-                                        <div className="fw-semibold text-dark">
+                                        <div className="fw-semibold text-body">
                                             {emp.name || 'Unnamed Employee'}
                                         </div>
                                         <div className="text-muted fs-11 font-monospace">

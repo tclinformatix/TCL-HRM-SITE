@@ -219,5 +219,30 @@ describe('Employee Leave Management Module (Refactored)', () => {
       expect(Array.isArray(leaveManagementDetailConfig.sections)).toBe(true);
       expect(leaveManagementDetailConfig.sections.length).toBe(2);
     });
+
+    it('coerces numeric IDs cleanly and rejects nullish employee with friendly message', () => {
+      const coerced = leaveRequestSchema.safeParse({
+        company: 1,
+        employee: 42,
+        leave_policy: 3,
+        leave_start_date: '2026-11-01',
+        leave_end_date: '2026-11-02',
+        leave_reason: 'Annual leave request',
+      });
+      expect(coerced.success).toBe(true);
+      expect(coerced.data.company).toBe('1');
+      expect(coerced.data.employee).toBe('42');
+      expect(coerced.data.leave_policy).toBe('3');
+
+      const missingEmp = leaveRequestSchema.safeParse({
+        employee: null,
+        leave_policy: 1,
+        leave_start_date: '2026-11-01',
+        leave_end_date: '2026-11-02',
+        leave_reason: 'Annual leave request',
+      });
+      expect(missingEmp.success).toBe(false);
+      expect(missingEmp.error?.issues[0]?.message).toBe('Employee is required.');
+    });
   });
 });

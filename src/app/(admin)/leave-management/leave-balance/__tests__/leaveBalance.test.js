@@ -177,4 +177,28 @@ describe('Leave Balance Module Contracts', () => {
     expect(statusField.render(null)).toBe('—');
     expect(statusField.render(undefined)).toBe('—');
   });
+
+  it('coerces string IDs/years cleanly and rejects non-numeric years via core Zod helpers', () => {
+    const coerced = leaveBalanceSchema.safeParse({
+      company: '1',
+      employee: 105,
+      leave_policy: '2',
+      year: '2026',
+      total_used_days: '2.5',
+      carry_forward_balance: '3',
+    });
+    expect(coerced.success).toBe(true);
+    expect(coerced.data.company).toBe(1);
+    expect(coerced.data.employee).toBe('105');
+    expect(coerced.data.leave_policy).toBe(2);
+    expect(coerced.data.year).toBe(2026);
+    expect(coerced.data.total_used_days).toBe(2.5);
+
+    const invalidYear = bulkCarryForwardSchema.safeParse({
+      company_id: '1',
+      year: 'abc',
+    });
+    expect(invalidYear.success).toBe(false);
+    expect(invalidYear.error?.issues[0]?.message).toBe('Valid year is required.');
+  });
 });

@@ -108,7 +108,7 @@ const LeaveAvailabilitySection = ({ leaveId, refreshKey }) => {
   const footerCells = useMemo(() => {
     const sum = (key) => Math.round(rows.reduce((total, row) => total + (Number(row[key]) || 0), 0) * 100) / 100;
     return [
-      { content: <span className="fw-bold text-dark fs-13">Total</span>, colSpan: 3 },
+      { content: <span className="fw-bold text-body fs-13">Total</span>, colSpan: 3 },
       { content: <span className="font-monospace fs-12 fw-bold text-danger">{days(sum('availed_days'))}</span>, align: 'center' },
       { content: <span className="font-monospace fs-12 fw-bold text-warning">{days(sum('pending_days'))}</span>, align: 'center' },
       { content: <span className="font-monospace fs-12 fw-bold text-success">{days(sum('available_days'))}</span>, align: 'center' },

@@ -1,4 +1,18 @@
 import { z } from 'zod';
+import { toRequiredNumber, zRequiredId } from '@/core';
+
+const requestedDaysField = z.preprocess(
+  toRequiredNumber,
+  z
+    .number({ error: 'Days requested must be a valid number.' })
+    .int('Days requested must be a whole number.')
+    .min(1, 'Days requested must be at least 1.')
+);
+
+const commentsField = z
+  .string()
+  .max(500, 'Comments cannot exceed 500 characters.')
+  .optional();
 
 /**
  * Validation schema for HR creating an employee encashment request.
@@ -10,29 +24,17 @@ export const createHREncashmentSchema = z.object({
       message: 'Company is required.',
     })
     .optional(),
-  employee: z.string().min(1, 'Employee is required.'),
-  number_of_days_requested: z.coerce
-    .number()
-    .int('Days requested must be a whole number.')
-    .min(1, 'Days requested must be at least 1.'),
-  employee_comments: z
-    .string()
-    .max(500, 'Comments cannot exceed 500 characters.')
-    .optional(),
+  employee: zRequiredId('Employee is required.'),
+  number_of_days_requested: requestedDaysField,
+  employee_comments: commentsField,
 });
 
 /**
  * Validation schema for HR editing an existing encashment request.
  */
 export const editHREncashmentSchema = z.object({
-  number_of_days_requested: z.coerce
-    .number()
-    .int('Days requested must be a whole number.')
-    .min(1, 'Days requested must be at least 1.'),
-  employee_comments: z
-    .string()
-    .max(500, 'Comments cannot exceed 500 characters.')
-    .optional(),
+  number_of_days_requested: requestedDaysField,
+  employee_comments: commentsField,
 });
 
 export default createHREncashmentSchema;

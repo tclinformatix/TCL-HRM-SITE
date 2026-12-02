@@ -62,7 +62,7 @@ const PREVIEW_COLUMNS = [
       const empId = emp.employee_id || '';
       return (
         <>
-          <div className="fw-semibold text-dark fs-13">{truncateText(fullName, 25)}</div>
+          <div className="fw-semibold text-body fs-13">{truncateText(fullName, 25)}</div>
           {empId && <small className="text-muted fs-11 font-monospace">{empId}</small>}
         </>
       );
@@ -91,7 +91,7 @@ const PREVIEW_COLUMNS = [
     key: 'days',
     label: 'Days',
     render: (row) => (
-      <span className="badge bg-light text-dark border fs-11">
+      <span className="badge bg-body-tertiary text-body border fs-11">
         {row?.leave_days ?? 0} {row?.leave_days === 1 ? 'Day' : 'Days'}
       </span>
     ),
@@ -109,7 +109,7 @@ const RESULT_COLUMNS = [
     label: 'Employee',
     render: (item) => (
       <>
-        <span className="fw-semibold text-dark fs-13">{item.name}</span>
+        <span className="fw-semibold text-body fs-13">{item.name}</span>
         {item.empId && <span className="text-muted fs-12 ms-1">({item.empId})</span>}
       </>
     ),

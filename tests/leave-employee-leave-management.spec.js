@@ -1,48 +1,50 @@
 /**
- * Employee Leave Management — thorough E2E + API integration spec.
- *
- * Uses a single shared browser context (`test.describe.serial`) so the
- * HttpOnly `hrm_refresh` cookie rotation and `sessionStorage` access token
- * stay in sync across all tests in the suite.
- *
- * Covers:
- * - List & Utils API (`GET /utils/`, `GET /fetch/`), search
- * - Model Audit History (`GET /model-history/`)
- * - Multi-select checkbox cell behavior (no accidental navigation)
- * - Create Leave Request flow (`eligible-leave-policies/`, `leave-policy-breakdown/`,
- *   `leave-request-preview/`, `RHFDatePicker`, `POST /create/`)
- * - Detail page (`detail/`, `leave-history/`, `leave-availability/`)
- * - Export Summary PDF (`download_leave_request_summary/`)
- * - Cleanup via `PATCH /:id/cancel/`
+ * Employee Leave Management — comprehensive E2E + API + Responsive + Dark-Mode + Guidance + Hygiene spec.
  */
 import { expect, test } from '@playwright/test'
 import { API, authHeaders } from './helpers/auth'
+import {
+  assertHygieneGate,
+  assertModalFitsViewport,
+  assertNoDarkModeCardRegressions,
+  assertNoHorizontalOverflow,
+  clearSearchCleanly,
+  closeModalCleanly,
+  closeMoreActionsIfOpen,
+  createLeaveSession,
+  openEditModalOnDetailsIfPresent,
+  openModelHistoryAndClose,
+  openMoreActionsMenu,
+  openRecordHistoryAndClose,
+  syncAndCloseSession,
+  verifyDarkModeOnPage,
+  verifyGuideButtonOpensPanel,
+} from './helpers/leaveE2EHelpers'
 
 const BASE_API = `${API}/api/service_leave_management/leave-management`
 const API_PATH = '/api/service_leave_management/leave-management'
 
 test.describe.serial('Leave management — employee leave management (thorough)', () => {
-  let context
-  let page
+  let session
   let createdLeaveId = null
 
-  test.beforeAll(async ({ browser }) => {
-    context = await browser.newContext({ storageState: '.auth/user.json' })
-    page = await context.newPage()
+  test.beforeAll(async ({ browser, baseURL }, testInfo) => {
+    session = await createLeaveSession(browser, baseURL, testInfo)
   })
 
   test.afterAll(async () => {
-    if (createdLeaveId && page) {
-      await page.request
+    if (createdLeaveId && session?.page) {
+      await session.page.request
         .patch(`${BASE_API}/${createdLeaveId}/cancel/`, {
-          headers: await authHeaders(page),
+          headers: await authHeaders(session.page),
         })
         .catch(() => {})
     }
-    await context?.close()
+    await syncAndCloseSession(session)
   })
 
-  test('list, utils, search, and audit history APIs work', async () => {
+  test('list, utils, guidance, dark mode, search, and audit history APIs work', async () => {
+    const { page } = session
     const fetchPromise = page.waitForResponse(
       (res) => res.url().includes(`${API_PATH}/fetch/`) && res.request().method() === 'GET'
     )
@@ -50,14 +52,17 @@ test.describe.serial('Leave management — employee leave management (thorough)'
       (res) => res.url().includes(`${API_PATH}/utils/`) && res.request().method() === 'GET'
     )
 
-    await page.goto('/leave-management/employee-leave-management')
+    await page.goto('/leave-management/employee-leave-management', { waitUntil: 'domcontentloaded' })
     await expect(page.getByText('Leave Requests', { exact: false }).first()).toBeVisible()
 
     const [fetchRes, utilsRes] = await Promise.all([fetchPromise, utilsPromise])
     expect(fetchRes.status()).toBe(200)
     expect(utilsRes.status()).toBe(200)
 
-    // Search triggers /fetch/ with search query
+    await assertNoHorizontalOverflow(page, 'employee-leave-management list')
+    await verifyGuideButtonOpensPanel(page, /Employee Leave Management/i)
+    await verifyDarkModeOnPage(page, 'employee-leave-management list')
+
     const searchInput = page.getByPlaceholder(/Search By Name|Search/i).first()
     await expect(searchInput).toBeVisible()
 
@@ -70,31 +75,15 @@ test.describe.serial('Leave management — employee leave management (thorough)'
     await searchInput.fill('TCL99999')
     await searchFetch
 
-    // Clear search (may serve from React Query cache without a new network request)
-    await searchInput.fill('')
+    await clearSearchCleanly(page, searchInput, API_PATH, 'fetch')
     await expect(page.locator('tbody tr').first()).toBeVisible()
 
-    // Feature Audit History modal
-    const moreActionsBtn = page.getByRole('button', { name: /More Actions/i })
-    if (await moreActionsBtn.isVisible().catch(() => false)) {
-      await moreActionsBtn.click()
-      const historyItem = page.getByText(/Audit History/i).first()
-      if (await historyItem.isVisible().catch(() => false)) {
-        const historyResPromise = page.waitForResponse(
-          (res) => res.url().includes(`${API_PATH}/model-history/`) && res.request().method() === 'GET'
-        )
-        await historyItem.click()
-        const historyRes = await historyResPromise
-        expect(historyRes.status()).toBe(200)
-        const dialog = page.locator('.modal.show')
-        await expect(dialog).toBeVisible()
-        await dialog.locator('.btn-close, button:has-text("Close")').first().click()
-        await expect(dialog).toBeHidden()
-      }
-    }
+    await openModelHistoryAndClose(page, API_PATH)
+    await closeMoreActionsIfOpen(page)
   })
 
   test('checkbox cell click toggles selection without navigating to details', async () => {
+    const { page } = session
     await expect(page.getByText('Leave Requests', { exact: false }).first()).toBeVisible()
 
     const multiSelectBtn = page.getByRole('button', { name: /Multi-Select/i })
@@ -102,6 +91,7 @@ test.describe.serial('Leave management — employee leave management (thorough)'
     await multiSelectBtn.click()
 
     await expect(page.getByRole('button', { name: /Cancel Selection/i })).toBeVisible()
+    await assertNoHorizontalOverflow(page, 'employee-leave-management multi-select')
 
     const firstCheckboxRow = page
       .locator('tbody tr')
@@ -135,12 +125,14 @@ test.describe.serial('Leave management — employee leave management (thorough)'
     await expect(page.getByRole('button', { name: /Multi-Select/i })).toBeVisible()
   })
 
-  test('create leave request, preview, detail APIs, and cancel cleanup', async () => {
-    await page.getByRole('button', { name: /Create Leave Request/i }).click()
-
-    const modal = page.locator('.modal.show')
-    await expect(modal).toBeVisible()
+  test('create leave request, preview, detail APIs, dark mode, and cancel cleanup', async () => {
+    const { page } = session
+    await page.getByRole('button', { name: /Create Leave Request|^Create$/i }).first().click()
+    const modal = page.locator('.modal.show').last()
+    await assertModalFitsViewport(page, modal, 'CreateLeaveModal')
     await expect(modal.locator('.modal-title')).toContainText('Create Leave Request')
+    expect(await modal.locator('form form').count()).toBe(0)
+    await assertNoDarkModeCardRegressions(modal, 'CreateLeaveModal')
 
     const dropdownOption = page.locator('div[style*="z-index: 9999"] button[type="button"]').first()
 
@@ -186,6 +178,9 @@ test.describe.serial('Leave management — employee leave management (thorough)'
     await expect(endDateGroup).not.toContainText('dd-mm-yyyy')
     await previewPromise
 
+    // Verify preview card dark mode parity
+    await assertNoDarkModeCardRegressions(modal, 'CreateLeaveModal preview')
+
     // Fill reason and submit if enabled
     await modal.locator('textarea').fill('E2E Playwright verification leave request')
     const submitBtn = modal.locator('.modal-footer button[type="submit"]')
@@ -201,7 +196,8 @@ test.describe.serial('Leave management — employee leave management (thorough)'
       }
     }
 
-    // If created, verify detail page APIs + cancel cleanup
+    // Check details page (created record, or first existing row)
+    let inspectedDetail = false
     if (createdLeaveId) {
       const detailPromise = page.waitForResponse(
         (res) => res.url().includes(`${API_PATH}/${createdLeaveId}/detail/`) && res.status() === 200
@@ -213,35 +209,73 @@ test.describe.serial('Leave management — employee leave management (thorough)'
         (res) => res.url().includes(`${API_PATH}/${createdLeaveId}/leave-availability/`) && res.status() === 200
       )
 
-      await page.goto(`/leave-management/employee-leave-management/${createdLeaveId}`)
-      await Promise.all([detailPromise, historyPromise, availPromise])
-
-      // Cancel via API to leave DB clean
-      const cancelRes = await page.request.patch(`${BASE_API}/${createdLeaveId}/cancel/`, {
-        headers: await authHeaders(page),
+      await page.goto(`/leave-management/employee-leave-management/${createdLeaveId}`, {
+        waitUntil: 'domcontentloaded',
       })
-      expect(cancelRes.status()).toBe(200)
-      createdLeaveId = null
+      await Promise.all([detailPromise, historyPromise, availPromise])
+      inspectedDetail = true
+    } else {
+      if (await modal.isVisible().catch(() => false)) {
+        await closeModalCleanly(page, modal)
+      }
+      const firstRow = page.locator('tbody tr').first()
+      if ((await firstRow.count()) > 0 && (await firstRow.locator('td').count()) > 1) {
+        const detailPromise = page.waitForResponse(
+          (res) => res.url().includes(`${API_PATH}/`) && res.url().includes('/detail/') && res.status() === 200
+        )
+        await firstRow.locator('td').nth(1).click()
+        await detailPromise
+        inspectedDetail = true
+      }
+    }
 
-      await page.goto('/leave-management/employee-leave-management')
-    } else if (await modal.isVisible().catch(() => false)) {
-      await modal.getByRole('button', { name: /Cancel/i }).click()
-      await expect(modal).toBeHidden()
+    if (inspectedDetail) {
+      await assertNoHorizontalOverflow(page, 'employee-leave-management detail')
+      await verifyGuideButtonOpensPanel(page, /Leave Request/i)
+      await verifyDarkModeOnPage(page, 'employee-leave-management detail', async () => {
+        await assertNoDarkModeCardRegressions(
+          page.locator('main, .page-content').first(),
+          'employee-leave-management detail'
+        )
+      })
+
+      const recordId = page.url().match(/\/employee-leave-management\/(\d+)/)?.[1]
+      if (recordId) await openRecordHistoryAndClose(page, API_PATH, recordId)
+
+      if (await openEditModalOnDetailsIfPresent(page)) {
+        const editModal = page.locator('.modal.show').last()
+        await assertModalFitsViewport(page, editModal, 'EditLeaveModal')
+        expect(await editModal.locator('form form').count()).toBe(0)
+        await assertNoDarkModeCardRegressions(editModal, 'EditLeaveModal')
+        await closeModalCleanly(page, editModal)
+      }
+
+      if (createdLeaveId) {
+        const cancelRes = await page.request.patch(`${BASE_API}/${createdLeaveId}/cancel/`, {
+          headers: await authHeaders(page),
+        })
+        expect(cancelRes.status()).toBe(200)
+        createdLeaveId = null
+      }
+
+      const backFetch = page.waitForResponse(
+        (res) => res.url().includes(`${API_PATH}/fetch/`) && res.status() === 200
+      )
+      await page.goto('/leave-management/employee-leave-management', { waitUntil: 'domcontentloaded' })
+      await backFetch
     }
   })
 
-  test('Export Summary modal downloads PDF report', async () => {
-    const moreActionsBtn = page.getByRole('button', { name: /More Actions/i })
-    if (await moreActionsBtn.isVisible().catch(() => false)) {
-      await moreActionsBtn.click()
-    }
+  test('Export Summary modal downloads PDF report and fits viewport', async () => {
+    const { page } = session
+    await openMoreActionsMenu(page)
     const exportBtn = page.getByRole('button', { name: /Export Summary/i })
     if (await exportBtn.isVisible().catch(() => false)) {
       await exportBtn.click()
-      const modal = page.locator('.modal.show')
-      await expect(modal).toBeVisible()
+      const modal = page.locator('.modal.show').last()
+      await assertModalFitsViewport(page, modal, 'ExportLeaveSummaryModal')
+      expect(await modal.locator('form form').count()).toBe(0)
 
-      // Pick a Specific Date so the summary export has a valid date filter
       const specificDateGroup = modal.locator('.rhf-datepicker').first()
       await specificDateGroup.locator('.form-control, input').first().click()
       const calendarPopover = page.locator('.custom-calendar-popover')
@@ -256,6 +290,12 @@ test.describe.serial('Leave management — employee leave management (thorough)'
       )
       await summaryBtn.click()
       await pdfPromise
+      await closeModalCleanly(page, modal)
     }
+    await closeMoreActionsIfOpen(page)
+  })
+
+  test('hygiene gate — zero page, API, or React DOM errors', async () => {
+    assertHygieneGate(session)
   })
 })

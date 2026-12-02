@@ -57,12 +57,12 @@ const EncashableSummaryBanner = ({ encashable, loading = false }) => {
 
                     <div className="flex-shrink-0">
                         {can_encash ? (
-                            <AppBadge variant="success" soft className="px-2 py-1 fs-12">
+                            <AppBadge variant="success" className="px-2 py-1 fs-12">
                                 <IconifyIcon icon="solar:check-circle-bold" className="me-1" />
                                 Eligible for Encashment
                             </AppBadge>
                         ) : (
-                            <AppBadge variant="warning" soft className="px-2 py-1 fs-12">
+                            <AppBadge variant="warning" className="px-2 py-1 fs-12">
                                 <IconifyIcon icon="solar:info-circle-bold" className="me-1" />
                                 Policy Ineligible
                             </AppBadge>

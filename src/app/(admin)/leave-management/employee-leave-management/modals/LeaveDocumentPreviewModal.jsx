@@ -107,7 +107,7 @@ const LeaveDocumentPreviewModal = ({
         </div>
       }
     >
-      <div className="text-center bg-light rounded p-3">
+      <div className="text-center bg-body-tertiary rounded p-3">
         {state.loading ? (
           <div className="py-5 text-muted">
             <Spinner animation="border" size="sm" className="me-2" />

@@ -342,7 +342,7 @@ export default function CreateLeaveModal({
           {/* Policy Details & Balance Breakdown Preview */}
           {selectedPolicy && (
             <Col {...guideAnchor('employee-leave-management.create.field.preview')} md={12}>
-              <Card className="border bg-light mb-0 shadow-none">
+              <Card className="border bg-body-tertiary mb-0 shadow-none">
                 <Card.Body className="p-3">
                   {preview ? (
                     <LeaveRequestPreview

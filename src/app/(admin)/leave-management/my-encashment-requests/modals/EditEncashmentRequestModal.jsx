@@ -11,6 +11,7 @@ import {
   formatCurrency,
   IconifyIcon,
   zodResolver,
+  subAnchor,
 } from '@/core';
 import { editEncashmentRequestSchema } from '../config/form.config';
 import { employeeEncashmentApi } from '../utils/employeeEncashmentApi';
@@ -22,7 +23,7 @@ export default function EditEncashmentRequestModal({
   record = null,
   encashable: propEncashable = null,
   submitting = false,
-  guideId = 'employee-encashment.edit',
+  guideId = 'employee-encashment/detail.edit',
 }) {
   const [fetchedEncashable, setFetchedEncashable] = useState(null);
   const [loadingEncashable, setLoadingEncashable] = useState(false);
@@ -125,13 +126,13 @@ export default function EditEncashmentRequestModal({
     >
       <Row className="g-3">
         {/* Number of Days Requested */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.number_of_days_requested')}>
           <div className="d-flex align-items-center justify-content-between mb-1">
             <label htmlFor="encashment-edit-days" className="form-label mb-0 fs-13 fw-semibold">
               Number of Days Requested <span className="text-danger">*</span>
             </label>
             {maxDays > 0 && (
-              <AppBadge variant={isExceedingLimit ? 'danger' : 'primary'} soft={!isExceedingLimit} className="fs-11">
+              <AppBadge variant={isExceedingLimit ? 'danger' : 'primary'} className="fs-11">
                 Max Allowed: {maxDays} {maxDays === 1 ? 'day' : 'days'}
               </AppBadge>
             )}
@@ -167,7 +168,7 @@ export default function EditEncashmentRequestModal({
           <div className="mb-1">
             <span className="fs-13 fw-semibold">Estimated Encashment Payout</span>
           </div>
-          <div className="p-2 border rounded-2 bg-light d-flex align-items-center justify-content-between" style={{ minHeight: '38px' }}>
+          <div className="p-2 border rounded-2 bg-body-tertiary d-flex align-items-center justify-content-between" style={{ minHeight: '38px' }}>
             <span className="text-muted fs-12">Estimated Total:</span>
             <span className="fw-bold font-monospace text-success fs-14">
               {salaryPerDay > 0
@@ -189,7 +190,7 @@ export default function EditEncashmentRequestModal({
         </Col>
 
         {/* Employee Comments */}
-        <Col xs={12}>
+        <Col xs={12} {...subAnchor(guideId, 'field.employee_comments')}>
           <RHFTextarea
             name="employee_comments"
             label="Employee Remarks / Comments"

@@ -5,6 +5,8 @@ import { MY_ENCASHMENT_REQUESTS_CONFIG } from './module.config';
 export const MY_ENCASHMENT_REQUESTS_DETAILS_ACTIONS = MY_ENCASHMENT_REQUESTS_CONFIG.detailsActions;
 
 export const myEncashmentRequestDetailConfig = {
+  guideId: 'employee-encashment/detail',
+  statsGuideAnchor: 'employee-encashment/detail.stats',
   title: (record) => `Encashment Request #${record?.id ?? ''}`,
   subtitle: (record) =>
     record?.created_at ? `Requested on: ${formatDateText(record.created_at)}` : '',
@@ -47,6 +49,7 @@ export const myEncashmentRequestDetailConfig = {
   sections: [
     {
       title: 'Request Information',
+      guideAnchor: 'employee-encashment/detail.request',
       icon: 'solar:document-text-broken',
       fields: [
         {
@@ -78,6 +81,7 @@ export const myEncashmentRequestDetailConfig = {
     },
     {
       title: 'Employee Information',
+      guideAnchor: 'employee-encashment/detail.profile',
       icon: 'solar:user-id-broken',
       fields: [
         { label: 'Employee ID', key: 'employee_details.employee_id', fontMonospace: true },
@@ -89,6 +93,7 @@ export const myEncashmentRequestDetailConfig = {
     },
     {
       title: 'Employee Comments',
+      guideAnchor: 'employee-encashment/detail.comments',
       icon: 'solar:chat-line-broken',
       fields: [
         {

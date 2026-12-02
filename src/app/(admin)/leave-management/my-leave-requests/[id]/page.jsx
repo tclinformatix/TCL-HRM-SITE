@@ -113,7 +113,7 @@ export default function MyLeaveRequestDetailsPage() {
                       <div
                         role="button"
                         tabIndex={0}
-                        className="p-2.5 rounded border bg-light d-flex align-items-center justify-content-between"
+                        className="p-2.5 rounded border bg-body-tertiary d-flex align-items-center justify-content-between"
                         style={{ cursor: docUrl || hasProtectedId ? 'pointer' : 'default' }}
                         onClick={handleOpenDoc}
                         onKeyDown={(e) => {
@@ -129,7 +129,7 @@ export default function MyLeaveRequestDetailsPage() {
                             icon={isImage ? 'solar:gallery-bold-duotone' : 'solar:file-text-bold-duotone'}
                             className={`fs-20 flex-shrink-0 ${isImage ? 'text-info' : 'text-primary'}`}
                           />
-                          <span className="fw-medium text-dark text-truncate fs-12" title={docName}>
+                          <span className="fw-medium text-body text-truncate fs-12" title={docName}>
                             {docName}
                           </span>
                         </div>
@@ -140,7 +140,7 @@ export default function MyLeaveRequestDetailsPage() {
                           {(isImage || hasProtectedId) && (docUrl || hasProtectedId) && (
                             <button
                               type="button"
-                              className="btn btn-sm btn-icon btn-light rounded-circle border"
+                              className="btn btn-sm btn-icon btn-subtle-secondary rounded-circle border"
                               title="Preview"
                               onClick={handleOpenDoc}
                             >
@@ -153,7 +153,7 @@ export default function MyLeaveRequestDetailsPage() {
                               target="_blank"
                               rel="noopener noreferrer"
                               download
-                              className="btn btn-sm btn-icon btn-light rounded-circle border"
+                              className="btn btn-sm btn-icon btn-subtle-secondary rounded-circle border"
                               title="Download"
                             >
                               <IconifyIcon icon="solar:download-broken" className="fs-13 text-muted" />
@@ -234,7 +234,7 @@ export default function MyLeaveRequestDetailsPage() {
                 </div>
               }
             >
-              <div className="p-3 text-center bg-light rounded">
+              <div className="p-3 text-center bg-body-tertiary rounded">
                 {previewImage.url && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img

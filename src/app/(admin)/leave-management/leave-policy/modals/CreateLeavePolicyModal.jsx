@@ -188,8 +188,8 @@ export default function CreateLeavePolicyModal({
       <div className="d-flex flex-column gap-3">
         {/* 1. Basic Information */}
         <Card className="border shadow-none mb-0">
-          <Card.Header className="py-2 px-3 bg-light border-bottom">
-            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
+          <Card.Header className="py-2 px-3 bg-body-tertiary border-bottom">
+            <span className="fw-semibold fs-13 text-body d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary me-1" />
               Basic Information
             </span>
@@ -244,8 +244,8 @@ export default function CreateLeavePolicyModal({
 
         {/* 2. Policy Settings */}
         <Card className="border shadow-none mb-0">
-          <Card.Header className="py-2 px-3 bg-light border-bottom">
-            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
+          <Card.Header className="py-2 px-3 bg-body-tertiary border-bottom">
+            <span className="fw-semibold fs-13 text-body d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:settings-minimalistic-broken" className="fs-16 text-primary me-1" />
               Policy Settings
             </span>
@@ -285,7 +285,7 @@ export default function CreateLeavePolicyModal({
         {includeEarnedLeave && (
           <Card className="border shadow-none mb-0 bg-info bg-opacity-10 border-info border-opacity-25">
             <Card.Header className="py-2 px-3 bg-transparent border-bottom border-info border-opacity-25">
-              <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
+              <span className="fw-semibold fs-13 text-body d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:star-broken" className="fs-16 text-info me-1" />
                 Earned Leave & Encashment Settings
               </span>
@@ -345,8 +345,8 @@ export default function CreateLeavePolicyModal({
 
         {/* 4. Terms and Conditions */}
         <Card className="border shadow-none mb-0">
-          <Card.Header className="py-2 px-3 bg-light border-bottom">
-            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
+          <Card.Header className="py-2 px-3 bg-body-tertiary border-bottom">
+            <span className="fw-semibold fs-13 text-body d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:notes-broken" className="fs-16 text-primary me-1" />
               Terms and Conditions
             </span>

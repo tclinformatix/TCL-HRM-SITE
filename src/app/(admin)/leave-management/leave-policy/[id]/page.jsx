@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { CrudDetailsPage } from '@/core';
+import { CrudDetailsPage, guideAnchor } from '@/core';
 import { LEAVE_POLICY_CONFIG } from '../config/module.config';
 import { leavePolicyDetailConfig } from '../config/detail.config';
 import { leavePolicyApi } from '../utils/leavePolicyApi';
@@ -21,7 +21,7 @@ export default function LeavePolicyDetailsPage() {
       EditModal={EditLeavePolicyModal}
       afterSections={({ record }) =>
         record ? (
-          <div className="mb-3">
+          <div className="mb-3" {...guideAnchor('leave-policy/detail.workflow')}>
             <ApprovalWorkflowConfig formData={record} readOnly={true} defaultCollapsed={false} />
           </div>
         ) : null

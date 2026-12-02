@@ -204,7 +204,7 @@ export default function CreateHREncashmentModal({
         {/* Encashable Loading Indicator */}
         {encashableLoading && (
           <Col xs={12}>
-            <div className="p-3 text-center text-muted bg-light rounded-2 border">
+            <div className="p-3 text-center text-muted bg-body-tertiary rounded-2 border">
               <Spinner animation="border" size="sm" className="me-2" />
               Calculating employee leave balance & encashment eligibility...
             </div>
@@ -236,29 +236,29 @@ export default function CreateHREncashmentModal({
         {/* Employee Policy Summary Card (shown even when restricted so HR can see why) */}
         {encashable && !encashableLoading && (
           <Col xs={12} {...guideAnchor('hr-encashment.create.field.policy_summary')}>
-            <div className="p-3 rounded-2 bg-light border">
-              <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+            <div className="p-3 rounded-2 bg-body-tertiary border">
+              <div className="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
                 <div className="d-flex align-items-center gap-2">
                   <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-18" />
-                  <span className="fw-semibold fs-13 text-dark">
+                  <span className="fw-semibold fs-13 text-body">
                     Employee Encashment Eligibility & Metrics
                   </span>
                 </div>
                 {!isIneligible ? (
-                  <AppBadge variant="success" soft className="fs-11">
+                  <AppBadge variant="success" className="fs-11">
                     Eligible
                   </AppBadge>
                 ) : (
-                  <AppBadge variant="warning" soft className="fs-11">
+                  <AppBadge variant="warning" className="fs-11">
                     Policy Restricted
                   </AppBadge>
                 )}
               </div>
               <Row className="g-2">
                 <Col sm={6} md={encashable.requests_remaining !== undefined ? 3 : 4}>
-                  <div className="border rounded bg-white p-2">
+                  <div className="border rounded bg-body p-2">
                     <span className="text-muted fs-11 d-block">Usable Earned Balance</span>
-                    <span className="fw-semibold fs-13 font-monospace text-dark">
+                    <span className="fw-semibold fs-13 font-monospace text-body">
                       {usableBalance !== undefined && usableBalance !== null
                         ? `${usableBalance} Days`
                         : '—'}
@@ -266,7 +266,7 @@ export default function CreateHREncashmentModal({
                   </div>
                 </Col>
                 <Col sm={6} md={encashable.requests_remaining !== undefined ? 3 : 4}>
-                  <div className="border rounded bg-white p-2">
+                  <div className="border rounded bg-body p-2">
                     <span className="text-muted fs-11 d-block">Max Encashable Days</span>
                     <span className="fw-semibold fs-13 font-monospace text-primary">
                       {maxDays} Days
@@ -274,7 +274,7 @@ export default function CreateHREncashmentModal({
                   </div>
                 </Col>
                 <Col sm={6} md={encashable.requests_remaining !== undefined ? 3 : 4}>
-                  <div className="border rounded bg-white p-2">
+                  <div className="border rounded bg-body p-2">
                     <span className="text-muted fs-11 d-block">Salary Rate / Day</span>
                     <span className="fw-semibold fs-13 font-monospace text-success">
                       {formatCurrency(salaryPerDay)}
@@ -283,9 +283,9 @@ export default function CreateHREncashmentModal({
                 </Col>
                 {encashable.requests_remaining !== undefined && (
                   <Col sm={6} md={3}>
-                    <div className="border rounded bg-white p-2">
+                    <div className="border rounded bg-body p-2">
                       <span className="text-muted fs-11 d-block">Requests Left</span>
-                      <span className="fw-semibold fs-13 font-monospace text-dark">
+                      <span className="fw-semibold fs-13 font-monospace text-body">
                         {encashable.requests_remaining}
                       </span>
                     </div>
@@ -329,7 +329,7 @@ export default function CreateHREncashmentModal({
             <label className="form-label fs-12 fw-medium text-muted">
               Estimated Total Payout
             </label>
-            <div className="form-control bg-light border d-flex align-items-center justify-content-between">
+            <div className="form-control bg-body-tertiary border d-flex align-items-center justify-content-between">
               <span className="fs-11 text-muted">Estimated Amount:</span>
               <span className="fw-semibold font-monospace text-success fs-14">
                 {formatCurrency(estimatedAmount)}

@@ -12,6 +12,8 @@ export const SIGNATORY_LAYERS_DETAILS_ACTIONS = SIGNATORY_LAYERS_CONFIG.detailsA
  * Governs header KPIs, details actions, and information sections.
  */
 export const signatoryLayerDetailConfig = {
+  guideId: 'leave-signatory-layers/detail',
+  statsGuideAnchor: 'leave-signatory-layers/detail.stats',
   title: (record) =>
     record?.signatory_layer
       ? `Layer ${record.signatory_layer} (${record?.company_leave_policy?.leave_type || 'Policy'})`
@@ -49,6 +51,7 @@ export const signatoryLayerDetailConfig = {
   sections: [
     {
       title: 'Configuration Overview',
+      guideAnchor: 'leave-signatory-layers/detail.overview',
       icon: 'solar:tuning-broken',
       fields: [
         {
@@ -83,6 +86,7 @@ export const signatoryLayerDetailConfig = {
     },
     {
       title: 'Workflow Audit & Timestamps',
+      guideAnchor: 'leave-signatory-layers/detail.audit',
       icon: 'solar:history-broken',
       fields: [
         {

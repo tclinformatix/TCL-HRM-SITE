@@ -11,6 +11,7 @@ import {
   formatCurrency,
   IconifyIcon,
   zodResolver,
+  subAnchor,
 } from '@/core';
 import { editHREncashmentSchema } from '../config/form.config';
 import { hrEncashmentApi } from '../utils/hrEncashmentApi';
@@ -26,7 +27,7 @@ export default function EditHREncashmentModal({
   record = null,
   encashable: propEncashable = null,
   submitting = false,
-  guideId = 'hr-encashment.edit',
+  guideId = 'hr-encashment/detail.edit',
 }) {
   const searchParams = useSearchParams();
   const urlCompanyId = searchParams?.get('company_id') || '';
@@ -146,9 +147,9 @@ export default function EditHREncashmentModal({
         {/* Employee Context Preview Banner */}
         {emp.employee_id && (
           <Col xs={12}>
-            <div className="p-2 px-3 rounded-2 bg-light border d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div className="p-2 px-3 rounded-2 bg-body-tertiary border d-flex align-items-center justify-content-between flex-wrap gap-2">
               <span className="fs-12 text-muted">
-                Employee: <strong className="text-dark">{emp.employee_full_name}</strong> ({emp.employee_id})
+                Employee: <strong className="text-body">{emp.employee_full_name}</strong> ({emp.employee_id})
               </span>
               <span className="fs-12 text-muted">
                 {[emp.employee_department_name, emp.employee_designation_name].filter(Boolean).join(' • ')}
@@ -160,7 +161,7 @@ export default function EditHREncashmentModal({
         {/* Encashable Eligibility Preview */}
         {encashable && (
           <Col xs={12}>
-            <div className="p-2 px-3 rounded-2 bg-light border d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div className="p-2 px-3 rounded-2 bg-body-tertiary border d-flex align-items-center justify-content-between flex-wrap gap-2">
               <span className="fs-12 text-muted">
                 Max Encashable Days: <strong className="text-primary font-monospace">{maxDays} Days</strong>
               </span>
@@ -182,7 +183,7 @@ export default function EditHREncashmentModal({
         )}
 
         {/* Days Requested */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.number_of_days_requested')}>
           <RHFNumberInput
             name="number_of_days_requested"
             label="Days Requested"
@@ -200,7 +201,7 @@ export default function EditHREncashmentModal({
             <label className="form-label fs-12 fw-medium text-muted">
               Estimated Total Payout
             </label>
-            <div className="form-control bg-light border d-flex align-items-center justify-content-between">
+            <div className="form-control bg-body-tertiary border d-flex align-items-center justify-content-between">
               <span className="fs-11 text-muted">Estimated Amount:</span>
               <span className="fw-semibold font-monospace text-success fs-14">
                 {salaryPerDay > 0
@@ -214,7 +215,7 @@ export default function EditHREncashmentModal({
         </Col>
 
         {/* Remarks / Justification */}
-        <Col xs={12}>
+        <Col xs={12} {...subAnchor(guideId, 'field.employee_comments')}>
           <RHFTextarea
             name="employee_comments"
             label="Comments / Notes"

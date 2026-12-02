@@ -5,6 +5,8 @@ import { HR_ENCASHMENT_CONFIG } from './module.config';
 export const HR_ENCASHMENT_DETAILS_ACTIONS = HR_ENCASHMENT_CONFIG.detailsActions;
 
 export const hrEncashmentDetailConfig = {
+  guideId: 'hr-encashment/detail',
+  statsGuideAnchor: 'hr-encashment/detail.stats',
   title: (record) => (record?.id ? `Encashment Request #${record.id}` : 'Encashment Request'),
   subtitle: (record) => {
     const emp = record?.employee_details;
@@ -55,6 +57,7 @@ export const hrEncashmentDetailConfig = {
   sections: [
     {
       title: 'Request Information',
+      guideAnchor: 'hr-encashment/detail.request',
       icon: 'solar:document-text-broken',
       fields: [
         { label: 'Request ID', key: 'id', render: (val) => (val !== undefined && val !== null ? `#${val}` : '—') },
@@ -82,6 +85,7 @@ export const hrEncashmentDetailConfig = {
     },
     {
       title: 'Employee Information',
+      guideAnchor: 'hr-encashment/detail.profile',
       icon: 'solar:user-id-broken',
       fields: [
         { label: 'Employee ID', key: 'employee_details.employee_id' },
@@ -93,6 +97,7 @@ export const hrEncashmentDetailConfig = {
     },
     {
       title: 'Remarks & Comments',
+      guideAnchor: 'hr-encashment/detail.comments',
       icon: 'solar:chat-line-broken',
       fields: [
         {

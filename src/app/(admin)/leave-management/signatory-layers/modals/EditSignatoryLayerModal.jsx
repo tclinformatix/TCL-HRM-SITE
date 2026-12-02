@@ -10,6 +10,7 @@ import {
   RHFMultiSelectDropdown,
   AppBadge,
   zodResolver,
+  subAnchor,
 } from '@/core';
 import { signatoryLayerApi } from '../utils/signatoryLayerApi';
 import { editSignatoryLayerSchema } from '../config/form.config';
@@ -53,7 +54,7 @@ export default function EditSignatoryLayerModal({
   record = null,
   companyId = '',
   submitting = false,
-  guideId = 'leave-signatory-layers.edit',
+  guideId = 'leave-signatory-layers/detail.edit',
 }) {
   const searchParams = useSearchParams();
   const urlCompanyId = searchParams?.get('company_id') || searchParams?.get('company') || '';
@@ -176,10 +177,10 @@ export default function EditSignatoryLayerModal({
       <Row className="g-3">
         {/* Read-Only Context Information Strip */}
         <Col md={12}>
-          <div className="p-3 rounded bg-light border d-flex flex-wrap gap-3 align-items-center justify-content-between">
+          <div className="p-3 rounded bg-body-tertiary border d-flex flex-wrap gap-3 align-items-center justify-content-between">
             <div>
               <span className="text-muted fs-12 d-block">Leave Policy</span>
-              <span className="fw-semibold text-dark fs-13">{policyName}</span>
+              <span className="fw-semibold text-body fs-13">{policyName}</span>
             </div>
             <div>
               <span className="text-muted fs-12 d-block">Layer Level</span>
@@ -189,7 +190,7 @@ export default function EditSignatoryLayerModal({
             </div>
             <div>
               <span className="text-muted fs-12 d-block">Location</span>
-              <span className="fw-semibold text-dark fs-13">
+              <span className="fw-semibold text-body fs-13">
                 {activeRecord?.signatory_location?.name || '—'}
               </span>
             </div>
@@ -197,7 +198,7 @@ export default function EditSignatoryLayerModal({
         </Col>
 
         {/* Department Selection */}
-        <Col md={12}>
+        <Col md={12} {...subAnchor(guideId, 'field.signatory_department')}>
           <RHFDropdown
             name="signatory_department"
             type="department"
@@ -212,7 +213,7 @@ export default function EditSignatoryLayerModal({
         </Col>
 
         {/* Signatories Multi-Select */}
-        <Col md={12}>
+        <Col md={12} {...subAnchor(guideId, 'field.signatories')}>
           <RHFMultiSelectDropdown
             name="signatories"
             type="employee"

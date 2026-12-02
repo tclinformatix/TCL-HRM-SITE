@@ -1,20 +1,53 @@
 import { z } from 'zod';
+import { toOptionalNumber, zRequiredId, zRequiredNumber } from '@/core';
+
+const companyField = zRequiredNumber({
+  invalidMessage: 'Company is required.',
+  min: 1,
+  minMessage: 'Company is required.',
+});
+
+const leavePolicyField = zRequiredNumber({
+  invalidMessage: 'Leave policy is required.',
+  min: 1,
+  minMessage: 'Leave policy is required.',
+});
+
+const signatoryLocationField = zRequiredNumber({
+  invalidMessage: 'Signatory location is required.',
+  min: 1,
+  minMessage: 'Signatory location is required.',
+});
 
 const optionalDepartmentField = z
-  .union([z.literal(''), z.null(), z.coerce.number().min(1)])
-  .optional();
+  .preprocess(
+    (val) => {
+      if (val === '' || val === null) return '';
+      if (val === undefined) return undefined;
+      return toOptionalNumber(val);
+    },
+    z.any()
+  )
+  .superRefine((val, ctx) => {
+    if (val === '' || val === undefined) return;
+    if (typeof val !== 'number' || !Number.isFinite(val) || val < 1) {
+      ctx.addIssue({ code: 'custom', message: 'Department must be a valid ID.' });
+    }
+  });
+
+const signatoriesField = z
+  .array(zRequiredId('Each signatory must be valid.'))
+  .min(1, 'At least one signatory is required.');
 
 /**
  * Validation schema for Creating a Single Signatory Layer
  */
 export const signatoryLayerSchema = z.object({
-  company: z.coerce.number().min(1, 'Company is required.'),
-  company_leave_policy: z.coerce.number().min(1, 'Leave policy is required.'),
-  signatory_location: z.coerce.number().min(1, 'Signatory location is required.'),
+  company: companyField,
+  company_leave_policy: leavePolicyField,
+  signatory_location: signatoryLocationField,
   signatory_department: optionalDepartmentField,
-  signatories: z
-    .array(z.union([z.string(), z.number()]))
-    .min(1, 'At least one signatory is required.'),
+  signatories: signatoriesField,
 });
 
 /**
@@ -22,26 +55,24 @@ export const signatoryLayerSchema = z.object({
  */
 export const editSignatoryLayerSchema = z.object({
   signatory_department: optionalDepartmentField,
-  signatories: z
-    .array(z.union([z.string(), z.number()]))
-    .min(1, 'At least one signatory is required.'),
+  signatories: signatoriesField,
 });
 
 /**
  * Validation schema for Bulk Creating Signatory Layers
  */
 export const bulkCreateSignatoryLayersSchema = z.object({
-  company: z.coerce.number().min(1, 'Company is required.'),
-  signatory_location: z.coerce.number().min(1, 'Signatory location is required.'),
+  company: companyField,
+  signatory_location: signatoryLocationField,
   signatory_department: optionalDepartmentField,
   leave_policies: z
-    .array(z.coerce.number())
+    .array(leavePolicyField)
     .min(1, 'At least one leave policy must be selected.'),
   layers: z
     .array(
       z.object({
         signatories: z
-          .array(z.union([z.string(), z.number()]))
+          .array(zRequiredId('Each signatory must be valid.'))
           .min(1, 'Layer must have at least one signatory.'),
       })
     )

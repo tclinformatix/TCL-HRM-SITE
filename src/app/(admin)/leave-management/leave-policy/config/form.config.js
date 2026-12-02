@@ -1,13 +1,63 @@
 import { z } from 'zod';
+import {
+  toOptionalNumber,
+  zNonNegativeNumber,
+  zOptionalNumber,
+  zRequiredNumber,
+} from '@/core';
+
+/**
+ * Optional numeric field preserving blank string `''` and coercing null to `''`
+ * so untouched form inputs are never coerced to 0.
+ */
+const zBlankableNumber = ({
+  invalidMessage = 'Must be a valid number.',
+  min,
+  minMessage,
+  max,
+  maxMessage,
+} = {}) =>
+  z
+    .preprocess(
+      (val) => {
+        if (val === '' || val === null) return '';
+        if (val === undefined) return undefined;
+        return toOptionalNumber(val);
+      },
+      z.any()
+    )
+    .superRefine((val, ctx) => {
+      if (val === '' || val === undefined) return;
+      if (typeof val !== 'number' || !Number.isFinite(val)) {
+        ctx.addIssue({ code: 'custom', message: invalidMessage });
+        return;
+      }
+      if (min !== undefined && val < min) {
+        ctx.addIssue({ code: 'custom', message: minMessage || `Must be at least ${min}.` });
+      }
+      if (max !== undefined && val > max) {
+        ctx.addIssue({ code: 'custom', message: maxMessage || `Must be at most ${max}.` });
+      }
+    });
 
 /**
  * Base field definitions for Leave Policy.
  */
 const baseLeavePolicyFields = {
-  company: z.coerce.number().min(1, 'Company is required.'),
+  company: zRequiredNumber({
+    invalidMessage: 'Company is required.',
+    min: 1,
+    minMessage: 'Company is required.',
+  }),
   leave_type: z.string().trim().min(1, 'Leave type is required.'),
-  leave_days_per_year: z.coerce.number().min(0, 'Leave days per year must be 0 or more.').default(0),
-  max_carry_forward_days: z.coerce.number().min(0, 'Max carry forward days must be 0 or more.').default(0),
+  leave_days_per_year: zNonNegativeNumber(
+    'Leave days per year must be a valid number.',
+    'Leave days per year must be 0 or more.'
+  ).default(0),
+  max_carry_forward_days: zNonNegativeNumber(
+    'Max carry forward days must be a valid number.',
+    'Max carry forward days must be 0 or more.'
+  ).default(0),
   is_paid: z.boolean().default(true),
   is_active: z.boolean().default(true),
   include_holidays: z.boolean().default(false),
@@ -19,28 +69,39 @@ const baseLeavePolicyFields = {
   is_special_leave: z.boolean().default(false),
   include_earned_leave: z.boolean().default(false),
 
-  // Earned Leave Configuration (put literal '' and null BEFORE z.coerce.number so blank inputs are not coerced to 0)
-  employee_eligibilty: z.union([z.literal(''), z.null(), z.coerce.number().min(0, 'Eligibility months must be 0 or more.')]).optional(),
-  encashment_requests_per_year: z.union([z.literal(''), z.null(), z.coerce.number().min(0, 'Max requests per year must be 0 or more.')]).optional(),
-  number_of_days: z.union([z.literal(''), z.null(), z.coerce.number().min(1, 'Working days must be at least 1.')]).optional(),
-  leave_earned_for_number_of_days: z.union([z.literal(''), z.null(), z.coerce.number().min(1, 'Leave earned days must be at least 1.')]).optional(),
-  encashment_policy: z
-    .union([
-      z.literal(''),
-      z.null(),
-      z.coerce
-        .number({ invalid_type_error: 'Encashment policy must be a number between 0 and 100.' })
-        .min(0, 'Encashment policy must be at least 0%.')
-        .max(100, 'Encashment policy cannot exceed 100%.'),
-    ])
-    .optional(),
-  max_earned_leave_balance: z
-    .union([
-      z.literal(''),
-      z.null(),
-      z.coerce.number().min(1, 'Max earned leave balance must be greater than 0 if specified.'),
-    ])
-    .optional(),
+  // Earned Leave Configuration (preserve blank strings instead of coercing to 0)
+  employee_eligibilty: zBlankableNumber({
+    invalidMessage: 'Eligibility months must be a valid number.',
+    min: 0,
+    minMessage: 'Eligibility months must be 0 or more.',
+  }),
+  encashment_requests_per_year: zBlankableNumber({
+    invalidMessage: 'Max requests per year must be a valid number.',
+    min: 0,
+    minMessage: 'Max requests per year must be 0 or more.',
+  }),
+  number_of_days: zBlankableNumber({
+    invalidMessage: 'Working days must be a valid number.',
+    min: 1,
+    minMessage: 'Working days must be at least 1.',
+  }),
+  leave_earned_for_number_of_days: zBlankableNumber({
+    invalidMessage: 'Leave earned days must be a valid number.',
+    min: 1,
+    minMessage: 'Leave earned days must be at least 1.',
+  }),
+  encashment_policy: zBlankableNumber({
+    invalidMessage: 'Encashment policy must be a number between 0 and 100.',
+    min: 0,
+    minMessage: 'Encashment policy must be at least 0%.',
+    max: 100,
+    maxMessage: 'Encashment policy cannot exceed 100%.',
+  }),
+  max_earned_leave_balance: zBlankableNumber({
+    invalidMessage: 'Max earned leave balance must be a valid number.',
+    min: 1,
+    minMessage: 'Max earned leave balance must be greater than 0 if specified.',
+  }),
 
   // Approval Workflow Signatories
   is_line_manager_first_signatory: z.boolean().default(false),
@@ -69,7 +130,7 @@ export const leavePolicySchema = baseLeavePolicyObject.refine(
  */
 export const editLeavePolicySchema = baseLeavePolicyObject
   .extend({
-    company: z.coerce.number().optional(),
+    company: zOptionalNumber({ invalidMessage: 'Company must be a valid ID.' }),
   })
   .refine(
     mutualExclusivityRefine,

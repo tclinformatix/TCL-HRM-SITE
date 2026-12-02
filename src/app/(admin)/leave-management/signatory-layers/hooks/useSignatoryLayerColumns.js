@@ -64,7 +64,7 @@ export function buildSignatoryLayerColumns({ onOpenSignatoriesModal } = {}) {
             {/* First Signatory Info */}
             <button
               type="button"
-              className="d-inline-flex align-items-center gap-2 py-1.5 px-3 rounded-2 bg-light border fs-12 cursor-pointer text-start"
+              className="d-inline-flex align-items-center gap-2 py-1.5 px-3 rounded-2 bg-body-tertiary text-body border fs-12 cursor-pointer text-start"
               onClick={(e) => {
                 e.stopPropagation();
                 onOpenSignatoriesModal?.(row);

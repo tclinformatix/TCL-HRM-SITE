@@ -201,4 +201,27 @@ describe('My Leave Requests Module Contracts', () => {
       expect(keys).toEqual(['dates', 'leave_policy', 'leave_days', 'created_at', 'status']);
     });
   });
+
+  it('coerces string IDs cleanly and gives friendly message on null selections', () => {
+    const coerced = myLeaveRequestSchema.safeParse({
+      company: '1',
+      leave_policy: '3',
+      leave_start_date: '2026-11-01',
+      leave_end_date: '2026-11-02',
+      leave_reason: 'Personal errand leave',
+    });
+    expect(coerced.success).toBe(true);
+    expect(coerced.data.company).toBe(1);
+    expect(coerced.data.leave_policy).toBe(3);
+
+    const nullPolicy = myLeaveRequestSchema.safeParse({
+      company: 1,
+      leave_policy: null,
+      leave_start_date: '2026-11-01',
+      leave_end_date: '2026-11-02',
+      leave_reason: 'Personal errand leave',
+    });
+    expect(nullPolicy.success).toBe(false);
+    expect(nullPolicy.error?.issues[0]?.message).toBe('Leave policy is required.');
+  });
 });

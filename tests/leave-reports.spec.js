@@ -1,37 +1,63 @@
 /**
- * Leave Reports — thorough E2E + API integration spec.
+ * Leave Reports — comprehensive E2E + API + Responsive + Dark-Mode + Guidance + Hygiene spec.
  */
 import { expect, test } from '@playwright/test'
+import {
+  assertHygieneGate,
+  assertNoDarkModeCardRegressions,
+  assertNoHorizontalOverflow,
+  createLeaveSession,
+  syncAndCloseSession,
+  verifyDarkModeOnPage,
+  verifyGuideButtonOpensPanel,
+} from './helpers/leaveE2EHelpers'
 
 const API_PATH = '/api/service_leave_management/reports'
 
 test.describe.serial('Leave management — leave reports (thorough)', () => {
-  let context
-  let page
+  let session
 
-  test.beforeAll(async ({ browser }) => {
-    context = await browser.newContext({ storageState: '.auth/user.json' })
-    page = await context.newPage()
+  test.beforeAll(async ({ browser, baseURL }, testInfo) => {
+    session = await createLeaveSession(browser, baseURL, testInfo)
   })
 
   test.afterAll(async () => {
-    await context?.close()
+    await syncAndCloseSession(session)
   })
 
-  test('leave reports page and report APIs load cleanly', async () => {
-    const apiResponses = []
-    page.on('response', (res) => {
-      if (res.url().includes(API_PATH) || res.url().includes('/api/service_leave_management/')) {
-        apiResponses.push({ url: res.url(), status: res.status() })
-      }
+  test('leave reports catalogue, guidance, dark mode, and preview load cleanly', async () => {
+    const { page } = session
+    await page.goto('/leave-management/leave-reports', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByText(/Leave Report|Report Catalogue/i).locator('visible=true').first()).toBeVisible({
+      timeout: 15000,
+    })
+    await page.waitForLoadState('networkidle')
+
+    await assertNoHorizontalOverflow(page, 'leave-reports catalogue')
+    await verifyGuideButtonOpensPanel(page, /Leave Reports/i)
+    await verifyDarkModeOnPage(page, 'leave-reports catalogue', async () => {
+      await assertNoDarkModeCardRegressions(page.locator('main, .page-content').first(), 'leave-reports dark')
     })
 
-    await page.goto('/leave-management/leave-reports')
-    await expect(page.getByText(/Leave Report/i).first()).toBeVisible()
+    const firstCard = page.locator('.report-card').first()
+    if (await firstCard.isVisible().catch(() => false)) {
+      const previewPromise = page
+        .waitForResponse((res) => res.url().includes(`${API_PATH}/`) && res.status() < 500)
+        .catch(() => null)
+      await firstCard.click()
+      await previewPromise
+      await page.waitForLoadState('networkidle')
+      await assertNoHorizontalOverflow(page, 'leave-reports preview')
 
-    // Wait briefly for initial report/utils requests to settle
-    await page.waitForLoadState('networkidle')
-    const failed = apiResponses.filter((r) => r.status >= 400)
-    expect(failed).toEqual([])
+      const backBtn = page.locator('.details-header-box').getByRole('button', { name: /Back/i }).first()
+      if (await backBtn.isVisible().catch(() => false)) {
+        await backBtn.click()
+        await assertNoHorizontalOverflow(page, 'leave-reports catalogue return')
+      }
+    }
+  })
+
+  test('hygiene gate — zero page, API, or React DOM errors', async () => {
+    assertHygieneGate(session)
   })
 })

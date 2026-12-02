@@ -158,7 +158,7 @@ export default function CreateEncashmentRequestModal({
       <Row className="g-3">
         {isLoadingEncashable && (
           <Col xs={12}>
-            <div className="p-3 text-center text-muted bg-light rounded-2 border">
+            <div className="p-3 text-center text-muted bg-body-tertiary rounded-2 border">
               <Spinner animation="border" size="sm" className="me-2" />
               Checking your earned leave balance and encashment eligibility...
             </div>
@@ -181,17 +181,17 @@ export default function CreateEncashmentRequestModal({
         {/* Encashment Policy Quick Context */}
         {encashable && !isLoadingEncashable && (
           <Col {...guideAnchor('employee-encashment.create.field.policy_summary')} xs={12}>
-            <div className="p-3 rounded-2 bg-light border">
+            <div className="p-3 rounded-2 bg-body-tertiary border">
               <div className="d-flex align-items-center justify-content-between mb-2">
                 <span className="fs-12 fw-semibold text-muted text-uppercase">
                   Current Policy & Balance Details
                 </span>
                 {encashable.can_encash ? (
-                  <AppBadge variant="success" soft className="fs-11">
+                  <AppBadge variant="success" className="fs-11">
                     Eligible
                   </AppBadge>
                 ) : (
-                  <AppBadge variant="warning" soft className="fs-11">
+                  <AppBadge variant="warning" className="fs-11">
                     Policy Restricted
                   </AppBadge>
                 )}
@@ -241,7 +241,7 @@ export default function CreateEncashmentRequestModal({
               Number of Days Requested <span className="text-danger">*</span>
             </label>
             {maxDays > 0 && !isFormDisabled && (
-              <AppBadge variant={isExceedingLimit ? 'danger' : 'primary'} soft={!isExceedingLimit} className="fs-11">
+              <AppBadge variant={isExceedingLimit ? 'danger' : 'primary'} className="fs-11">
                 Max Allowed: {maxDays} {maxDays === 1 ? 'day' : 'days'}
               </AppBadge>
             )}
@@ -283,7 +283,7 @@ export default function CreateEncashmentRequestModal({
           <div className="mb-1">
             <span className="fs-13 fw-semibold">Estimated Encashment Payout</span>
           </div>
-          <div className="p-2 border rounded-2 bg-light d-flex align-items-center justify-content-between" style={{ minHeight: '38px' }}>
+          <div className="p-2 border rounded-2 bg-body-tertiary d-flex align-items-center justify-content-between" style={{ minHeight: '38px' }}>
             <span className="text-muted fs-12">Estimated Total:</span>
             <span className="fw-bold font-monospace text-success fs-14">
               {formatCurrency(estimatedAmount)}

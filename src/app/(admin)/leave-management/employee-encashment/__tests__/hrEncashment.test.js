@@ -169,4 +169,24 @@ describe('Employee Encashment Management (HR View) Module Contracts', () => {
       })
     );
   });
+
+  it('declares detail guideId and rejects non-numeric days cleanly via core Zod helpers', () => {
+    expect(hrEncashmentDetailConfig.guideId).toBe('hr-encashment/detail');
+    expect(hrEncashmentDetailConfig.statsGuideAnchor).toBe('hr-encashment/detail.stats');
+
+    const stringDays = createHREncashmentSchema.safeParse({
+      employee: 101,
+      number_of_days_requested: '4',
+    });
+    expect(stringDays.success).toBe(true);
+    expect(stringDays.data.employee).toBe('101');
+    expect(stringDays.data.number_of_days_requested).toBe(4);
+
+    const invalidDays = createHREncashmentSchema.safeParse({
+      employee: 'EMP-001',
+      number_of_days_requested: 'abc',
+    });
+    expect(invalidDays.success).toBe(false);
+    expect(invalidDays.error?.issues[0]?.message).toBe('Days requested must be a valid number.');
+  });
 });

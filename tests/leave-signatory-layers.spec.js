@@ -1,37 +1,43 @@
 /**
- * Leave Signatory Layers — thorough E2E + API integration spec.
- *
- * Covers:
- * - Step 1: Companies drill-down (`GET .../fetch-companies/`)
- * - Step 2: Locations drill-down (`GET .../fetch-locations/`)
- * - Step 3: Policy accordion (`GET .../fetch-leave-types/`, `GET .../fetch/`),
- *   dark-mode accordion header background check, Expand All / Collapse All
- * - Search, Department filter (`GET .../utils/`), and Audit History (`GET .../model-history/`)
- * - Bulk Create Layers modal open/close
+ * Leave Signatory Layers — comprehensive E2E + API + Responsive + Dark-Mode + Guidance + Hygiene spec.
  */
 import { expect, test } from '@playwright/test'
+import {
+  assertHygieneGate,
+  assertModalFitsViewport,
+  assertNoDarkModeCardRegressions,
+  assertNoHorizontalOverflow,
+  closeModalCleanly,
+  createLeaveSession,
+  openEditModalOnDetailsIfPresent,
+  openModelHistoryAndClose,
+  syncAndCloseSession,
+  verifyDarkModeOnPage,
+  verifyGuideButtonOpensPanel,
+} from './helpers/leaveE2EHelpers'
 
 const API_PATH = '/api/service_leave_management/leave-signatory-layers'
 
 test.describe.serial('Leave management — signatory layers (thorough)', () => {
-  let context
-  let page
+  let session
 
-  test.beforeAll(async ({ browser }) => {
-    context = await browser.newContext({ storageState: '.auth/user.json' })
-    page = await context.newPage()
+  test.beforeAll(async ({ browser, baseURL }, testInfo) => {
+    session = await createLeaveSession(browser, baseURL, testInfo)
   })
 
   test.afterAll(async () => {
-    await context?.close()
+    await syncAndCloseSession(session)
   })
 
-  test('drills down Company -> Location -> Policy Layers and verifies APIs', async () => {
+  test('drills down Company -> Location -> Policy Layers with guidance and responsiveness', async () => {
+    const { page } = session
     const companiesPromise = page.waitForResponse(
       (res) => res.url().includes(`${API_PATH}/fetch-companies/`) && res.status() === 200
     )
-    await page.goto('/leave-management/signatory-layers')
+    await page.goto('/leave-management/signatory-layers', { waitUntil: 'domcontentloaded' })
     await companiesPromise
+    await assertNoHorizontalOverflow(page, 'signatory-layers companies')
+    await verifyGuideButtonOpensPanel(page, /Signatory Layers/i)
 
     // Step 1: click first company row
     const firstCompanyRow = page.locator('tbody tr').first()
@@ -41,6 +47,7 @@ test.describe.serial('Leave management — signatory layers (thorough)', () => {
     )
     await firstCompanyRow.click()
     await locationsPromise
+    await assertNoHorizontalOverflow(page, 'signatory-layers locations')
 
     // Step 2: click first location row
     const firstLocationRow = page.locator('tbody tr').first()
@@ -52,21 +59,13 @@ test.describe.serial('Leave management — signatory layers (thorough)', () => {
     await leaveTypesPromise
 
     await expect(page.getByText('Leave Policies & Approval Workflows')).toBeVisible()
+    await assertNoHorizontalOverflow(page, 'signatory-layers policy accordion')
   })
 
-  test('accordion headers have transparent background in dark mode and expand/collapse works', async () => {
-    // Switch to Dark Mode if currently in Light Mode
-    const darkToggle = page.getByRole('button', { name: /Switch to Dark Mode/i })
-    if (await darkToggle.isVisible().catch(() => false)) {
-      await darkToggle.click()
-    }
-
+  test('accordion headers work in dark mode with zero light regressions and expand/collapse works', async () => {
+    const { page } = session
     const firstHeader = page.locator('.policy-accordion-header').first()
     await expect(firstHeader).toBeVisible()
-
-    // Verify bg-transparent is applied (not browser default grey ButtonFace)
-    const bgColor = await firstHeader.evaluate((el) => getComputedStyle(el).backgroundColor)
-    expect(bgColor).toBe('rgba(0, 0, 0, 0)')
 
     // Click first policy header to expand and verify GET .../fetch/
     const fetchLayersPromise = page.waitForResponse(
@@ -75,6 +74,12 @@ test.describe.serial('Leave management — signatory layers (thorough)', () => {
     await firstHeader.click()
     await fetchLayersPromise
     await expect(firstHeader).toHaveAttribute('aria-expanded', 'true')
+
+    await verifyDarkModeOnPage(page, 'signatory-layers accordion', async () => {
+      const bgColor = await firstHeader.evaluate((el) => getComputedStyle(el).backgroundColor)
+      expect(bgColor).toBe('rgba(0, 0, 0, 0)')
+      await assertNoDarkModeCardRegressions(page.locator('main, .page-content').first(), 'signatory accordion')
+    })
 
     // Collapse it
     await firstHeader.click()
@@ -90,32 +95,66 @@ test.describe.serial('Leave management — signatory layers (thorough)', () => {
     }
   })
 
-  test('search, Audit History, and Bulk Create Layers modal work', async () => {
+  test('search, Audit History, Bulk Create Layers modal, and layer detail work', async () => {
+    const { page } = session
     const searchInput = page.getByPlaceholder(/Search.*Policies/i)
     await expect(searchInput).toBeVisible()
     await searchInput.fill('Casual')
     await searchInput.fill('')
 
-    const auditBtn = page.getByRole('button', { name: /Audit History/i })
-    if (await auditBtn.isVisible().catch(() => false)) {
-      const historyPromise = page.waitForResponse(
-        (res) => res.url().includes(`${API_PATH}/model-history/`) && res.status() === 200
-      )
-      await auditBtn.click()
-      await historyPromise
-      const modal = page.locator('.modal.show')
-      await expect(modal).toBeVisible()
-      await modal.locator('.btn-close, button:has-text("Close")').first().click()
-      await expect(modal).toBeHidden()
-    }
+    await openModelHistoryAndClose(page, API_PATH)
 
     const bulkBtn = page.getByRole('button', { name: /Bulk Create Layers/i })
     if (await bulkBtn.isVisible().catch(() => false)) {
       await bulkBtn.click()
-      const modal = page.locator('.modal.show')
-      await expect(modal).toBeVisible()
-      await modal.getByRole('button', { name: /Cancel|Close/i }).first().click()
-      await expect(modal).toBeHidden()
+      const modal = page.locator('.modal.show').last()
+      await assertModalFitsViewport(page, modal, 'BulkCreateSignatoryLayersModal')
+      expect(await modal.locator('form form').count()).toBe(0)
+      await assertNoDarkModeCardRegressions(modal, 'BulkCreateSignatoryLayersModal')
+      await closeModalCleanly(page, modal)
     }
+
+    // Check Signatory Layer detail page when at least one layer exists inside first expanded policy
+    const firstHeader = page.locator('.policy-accordion-header').first()
+    if (await firstHeader.isVisible().catch(() => false)) {
+      const fetchLayersPromise = page.waitForResponse(
+        (res) => res.url().includes(`${API_PATH}/fetch/`) && res.status() === 200
+      )
+      await firstHeader.click()
+      await fetchLayersPromise
+
+      const layerRow = page.locator('tbody tr').filter({ has: page.locator('td:nth-child(2)') }).first()
+      if ((await layerRow.count()) > 0 && (await layerRow.locator('td').count()) > 2) {
+        const detailPromise = page
+          .waitForResponse(
+            (res) => res.url().includes(`${API_PATH}/`) && res.url().includes('/detail/') && res.status() === 200,
+            { timeout: 6000 }
+          )
+          .catch(() => null)
+        await layerRow.locator('td').nth(1).click()
+        const detailRes = await detailPromise
+        if (detailRes) {
+          await expect(page).toHaveURL(/\/leave-management\/signatory-layers\/\d+/)
+          await assertNoHorizontalOverflow(page, 'signatory-layers detail')
+          await expect(page.locator('[data-guide="leave-signatory-layers/detail.stats"]')).toBeVisible({
+            timeout: 5000,
+          })
+          await verifyGuideButtonOpensPanel(page, /Signatory Layer Details/i)
+          await verifyDarkModeOnPage(page, 'signatory-layers detail')
+
+          if (await openEditModalOnDetailsIfPresent(page)) {
+            const editModal = page.locator('.modal.show').last()
+            await assertModalFitsViewport(page, editModal, 'EditSignatoryLayerModal')
+            expect(await editModal.locator('form form').count()).toBe(0)
+            await assertNoDarkModeCardRegressions(editModal, 'EditSignatoryLayerModal')
+            await closeModalCleanly(page, editModal)
+          }
+        }
+      }
+    }
+  })
+
+  test('hygiene gate — zero page, API, or React DOM errors', async () => {
+    assertHygieneGate(session)
   })
 })
