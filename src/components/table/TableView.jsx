@@ -441,6 +441,8 @@ export const RowActionsDropdown = memo(({
   useEffect(() => {
     if (!isOpen) return
 
+    const openRect = buttonRef.current?.getBoundingClientRect()
+
     const handleOutsideClick = (e) => {
       if (
         menuRef.current &&
@@ -452,20 +454,35 @@ export const RowActionsDropdown = memo(({
       }
     }
 
-    const handleScrollOrResize = () => {
+    const handleScroll = (e) => {
+      if (menuRef.current?.contains(e.target)) return
+      const currentRect = buttonRef.current?.getBoundingClientRect()
+      if (
+        openRect &&
+        currentRect &&
+        Math.abs(currentRect.top - openRect.top) < 16 &&
+        Math.abs(currentRect.left - openRect.left) < 16
+      ) {
+        updatePosition()
+        return
+      }
+      setIsOpen(false)
+    }
+
+    const handleResize = () => {
       setIsOpen(false)
     }
 
     document.addEventListener('mousedown', handleOutsideClick, true)
-    document.addEventListener('scroll', handleScrollOrResize, true)
-    window.addEventListener('resize', handleScrollOrResize)
+    document.addEventListener('scroll', handleScroll, true)
+    window.addEventListener('resize', handleResize)
 
     return () => {
       document.removeEventListener('mousedown', handleOutsideClick, true)
-      document.removeEventListener('scroll', handleScrollOrResize, true)
-      window.removeEventListener('resize', handleScrollOrResize)
+      document.removeEventListener('scroll', handleScroll, true)
+      window.removeEventListener('resize', handleResize)
     }
-  }, [isOpen])
+  }, [isOpen, updatePosition])
 
   useEffect(() => {
     if (isOpen && menuRef.current && buttonRef.current) {

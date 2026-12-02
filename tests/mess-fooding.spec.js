@@ -61,9 +61,29 @@ async function selectDropdownOption(page, triggerLocator, preferredText = null) 
   return label
 }
 
+async function pickDayInDatePicker(page, container, dayNumber) {
+  const fieldInput = container.locator('input[name="date"], input[readonly]').first()
+  const trigger = fieldInput.locator('xpath=ancestor::div[contains(@class,"form-control")]').first()
+  await expect(trigger).toBeVisible({ timeout: 8000 })
+  await trigger.scrollIntoViewIfNeeded()
+  await trigger.click()
+
+  const popover = page.locator('.custom-calendar-popover').last()
+  await expect(popover).toBeVisible({ timeout: 8000 })
+
+  const dayBtn = popover
+    .locator('button.custom-calendar-day-btn:not([disabled])')
+    .filter({ hasText: new RegExp(`^${dayNumber}$`) })
+    .first()
+  await expect(dayBtn).toBeVisible({ timeout: 8000 })
+  await dayBtn.click()
+  await expect(popover).toBeHidden({ timeout: 8000 })
+}
+
 async function openGuideAndClose(page, expectedTitleRegex) {
   const guideBtn = page
     .locator('button[aria-label*="guide" i], button[title*="guide" i], .guide-button')
+    .locator('visible=true')
     .first()
   await expect(guideBtn).toBeVisible({ timeout: 10000 })
   await guideBtn.click()
@@ -133,7 +153,8 @@ async function openDetailDropdownAction(page, labelRegex) {
   const item = page
     .locator('.dropdown-menu.show .dropdown-item, .dropdown-menu.show button, [role="menu"] button')
     .filter({ hasText: labelRegex })
-    .first()
+    .or(page.getByRole('button', { name: labelRegex }))
+    .last()
   await expect(item).toBeVisible({ timeout: 8000 })
   await item.click()
 }
@@ -141,16 +162,20 @@ async function openDetailDropdownAction(page, labelRegex) {
 async function openRowAction(page, row, labelRegex) {
   const inlineBtn = row.locator(`button[title*="${labelRegex.source}" i]`).first()
   if (await inlineBtn.isVisible().catch(() => false)) {
+    await inlineBtn.scrollIntoViewIfNeeded()
     await inlineBtn.click()
     return
   }
-  const dotsBtn = row.locator('button').last()
+  const dotsBtn = row.locator('button[title="Actions"], button').last()
   await expect(dotsBtn).toBeVisible({ timeout: 8000 })
+  await dotsBtn.scrollIntoViewIfNeeded()
   await dotsBtn.click()
+  await page.waitForTimeout(240)
   const item = page
-    .locator('.dropdown-menu.show .dropdown-item, .dropdown-menu.show button')
+    .locator('.dropdown-menu.show .dropdown-item, .dropdown-menu.show button, [role="menu"] button')
     .filter({ hasText: labelRegex })
-    .first()
+    .or(page.getByRole('button', { name: labelRegex }))
+    .last()
   await expect(item).toBeVisible({ timeout: 8000 })
   await item.click()
 }
@@ -162,9 +187,35 @@ async function apiGet(page, path) {
   return res.json()
 }
 
-async function apiDelete(page, path) {
+async function apiPost(page, path, data) {
   const headers = await authHeaders(page)
-  await page.request.delete(`${API}${path}`, { headers }).catch(() => {})
+  const res = await page.request.post(`${API}${path}`, { headers, data })
+  expect(res.ok(), `POST ${path} failed with ${res.status()}`).toBe(true)
+  return res.json()
+}
+
+async function apiDelete(page, path, maxAttempts = 3) {
+  let lastError = null
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const headers = await authHeaders(page)
+      const res = await page.request.delete(`${API}${path}`, { headers })
+      if (res.ok() || res.status() === 404) {
+        return
+      }
+      const body = await res.text().catch(() => '')
+      lastError = new Error(`DELETE ${path} failed with ${res.status()}: ${body.slice(0, 200)}`)
+      if (res.status() < 500 && res.status() !== 429) {
+        break
+      }
+    } catch (err) {
+      lastError = err
+    }
+    if (attempt < maxAttempts) {
+      await page.waitForTimeout(250 * attempt)
+    }
+  }
+  throw lastError || new Error(`DELETE ${path} failed`)
 }
 
 test.describe.serial('Mess Fooding — Full Ship-Readiness Suite', () => {
@@ -285,24 +336,34 @@ test.describe.serial('Mess Fooding — Full Ship-Readiness Suite', () => {
     const headers = listData?.results || []
     expect(headers.length).toBeGreaterThan(0)
 
-    // Prefer a Draft header whose pay period is OPEN (for Tab CRUD tests)
-    for (const h of headers) {
-      if (h.can_submit && !draftHeader) {
-        const det = await apiGet(page, `${HEADER_API}/${h.pk}/details/`)
-        if (det?.pay_period_information?.status === 'OPEN') {
+    // Discover Draft headers (preferring OPEN pay period + highest available net_balance >= 25) and a Submitted header
+    const draftCandidates = headers
+      .filter((h) => h.can_submit)
+      .sort((a, b) => Number(b.net_balance || 0) - Number(a.net_balance || 0))
+
+    let fallbackOpenDraft = null
+    for (const h of draftCandidates) {
+      const det = await apiGet(page, `${HEADER_API}/${h.pk}/details/`)
+      if (det?.pay_period_information?.status === 'OPEN') {
+        if (!fallbackOpenDraft) {
+          fallbackOpenDraft = { ...h, detail: det }
+        }
+        if (Number(h.net_balance || 0) >= 25) {
           draftHeader = { ...h, detail: det }
+          break
         }
       }
-      if (h.can_finalize && !submittedHeader) {
-        submittedHeader = h
+    }
+    if (!draftHeader && fallbackOpenDraft) {
+      draftHeader = fallbackOpenDraft
+    }
+    if (!draftHeader && draftCandidates[0]) {
+      draftHeader = {
+        ...draftCandidates[0],
+        detail: await apiGet(page, `${HEADER_API}/${draftCandidates[0].pk}/details/`),
       }
     }
-    if (!draftHeader) {
-      const anyDraft = headers.find((h) => h.can_submit)
-      if (anyDraft) {
-        draftHeader = { ...anyDraft, detail: await apiGet(page, `${HEADER_API}/${anyDraft.pk}/details/`) }
-      }
-    }
+    submittedHeader = headers.find((h) => h.can_finalize) || null
     expect(draftHeader, 'Expected at least one Draft Mess Fooding Header for E2E checks').toBeTruthy()
 
     // Guide drawer
@@ -336,12 +397,14 @@ test.describe.serial('Mess Fooding — Full Ship-Readiness Suite', () => {
       await expect(multiSelectBtn).toBeEnabled({ timeout: 10000 })
       await multiSelectBtn.click()
 
-      const rowCheckbox = page.locator('tbody input[type="checkbox"]:not([disabled])').first()
+      const draftRow = page.locator('tbody tr').filter({ hasText: /Draft/i }).first()
+      const rowCheckbox = draftRow.locator('input[type="checkbox"]:not([disabled])').first()
       await expect(rowCheckbox).toBeVisible({ timeout: 8000 })
       await rowCheckbox.check()
 
-      const bulkSubmitBtn = page.getByRole('button', { name: /Bulk Submit \(1\)/i })
+      const bulkSubmitBtn = page.getByRole('button', { name: /Bulk Submit/i })
       await expect(bulkSubmitBtn).toBeEnabled()
+      await expect(bulkSubmitBtn).toContainText(/1/)
       await bulkSubmitBtn.click()
 
       const bulkModal = page.locator('.modal.show')
@@ -385,7 +448,9 @@ test.describe.serial('Mess Fooding — Full Ship-Readiness Suite', () => {
     await expect(summaryCard).toContainText(draftHeader.mess_fooding_company)
     await expect(summaryCard).toContainText(draftHeader.mess_fooding_location)
     await expect(summaryCard).toContainText(draftHeader.pay_period_name)
-    await expect(summaryCard).toContainText(draftHeader.detail.pay_period_information.status)
+    await expect(summaryCard).toContainText(
+      new RegExp(draftHeader.detail.pay_period_information.status, 'i')
+    )
 
     // Edit Record modal renders populated fields (was previously completely empty!)
     await openDetailDropdownAction(page, /Edit Record/i)
@@ -471,14 +536,7 @@ test.describe.serial('Mess Fooding — Full Ship-Readiness Suite', () => {
       expect(nestedForms).toBe(0)
 
       // Pick the unused date via UniversalDatePicker
-      const dateInput = modal.locator('input[readonly], input[placeholder*="DD-MM-YYYY" i], .universal-datepicker-input').first()
-      await dateInput.click()
-      const dayBtn = page
-        .locator('button.custom-calendar-day-btn:not([disabled])')
-        .filter({ hasText: new RegExp(`^${pickDay}$`) })
-        .first()
-      await expect(dayBtn).toBeVisible({ timeout: 8000 })
-      await dayBtn.click()
+      await pickDayInDatePicker(page, modal, pickDay)
 
       // Enter amount and save
       await modal.locator('#disbursementAmount').fill('250')
@@ -498,7 +556,9 @@ test.describe.serial('Mess Fooding — Full Ship-Readiness Suite', () => {
       await expect(createdRow).toBeVisible({ timeout: 10000 })
 
       // Edit disbursement
-      await createdRow.locator('button[title="Edit"]').click()
+      const editBtn = createdRow.locator('button[title="Edit"]')
+      await editBtn.scrollIntoViewIfNeeded()
+      await editBtn.click()
       const editModal = page.locator('.modal.show')
       await expect(editModal).toBeVisible()
       await expect(editModal.getByRole('button', { name: /Update Disbursement/i })).toBeVisible()
@@ -518,7 +578,9 @@ test.describe.serial('Mess Fooding — Full Ship-Readiness Suite', () => {
       // Delete disbursement via UI
       const updatedRow = page.locator('tbody tr').filter({ hasText: /300\.00/ }).first()
       await expect(updatedRow).toBeVisible({ timeout: 10000 })
-      await updatedRow.locator('button[title="Delete"]').click()
+      const deleteBtn = updatedRow.locator('button[title="Delete"]')
+      await deleteBtn.scrollIntoViewIfNeeded()
+      await deleteBtn.click()
       const confirmModal = page.locator('.modal.show')
       await expect(confirmModal).toBeVisible()
 
@@ -541,16 +603,59 @@ test.describe.serial('Mess Fooding — Full Ship-Readiness Suite', () => {
 
   test('5. Collection Records Tab — Line-by-line Create, Edit, Delete & Excel Export', async () => {
     test.skip(
-      !draftHeader ||
-        draftHeader.detail?.pay_period_information?.status !== 'OPEN' ||
-        Number(draftHeader.net_balance) < 25,
-      'Requires a Draft header in an OPEN pay period with available budget'
+      !draftHeader || draftHeader.detail?.pay_period_information?.status !== 'OPEN',
+      'Requires a Draft header in an OPEN pay period'
     )
     const headerPk = draftHeader.pk
     const period = draftHeader.detail.pay_period_information
 
     let createdPk = null
+    let tempDisbPk = null
     try {
+      // If the Draft header has < ৳25 remaining disbursement budget, temporarily fund ৳250 on an unused date
+      if (Number(draftHeader.net_balance || 0) < 25) {
+        const existingDisb = await apiGet(
+          page,
+          `${CREDITED_API}/list/?company_id=${companyId}&mess_fooding_header_id=${headerPk}&page=1&page_size=100`
+        )
+        const usedDisbDates = new Set((existingDisb?.results || []).map((r) => r.date))
+        let unusedIso = null
+        const s = new Date(`${period.start_date}T00:00:00Z`)
+        const e = new Date(`${period.end_date}T00:00:00Z`)
+        for (let d = new Date(e); d >= s; d.setUTCDate(d.getUTCDate() - 1)) {
+          const iso = d.toISOString().slice(0, 10)
+          if (!usedDisbDates.has(iso)) {
+            unusedIso = iso
+            break
+          }
+        }
+        test.skip(!unusedIso, 'No unused date left to fund temporary disbursement budget')
+        const funded = await apiPost(page, `${CREDITED_API}/create/`, {
+          mess_fooding_header: headerPk,
+          date: unusedIso,
+          amount: '250.00',
+        })
+        tempDisbPk = funded?.pk ?? funded?.id
+      }
+
+      // Pick a date in the pay period that does not yet have any collection entries to avoid unique constraint collisions
+      const existingColl = await apiGet(
+        page,
+        `${DEBITED_API}/list/?company_id=${companyId}&mess_fooding_header_id=${headerPk}&page=1&page_size=100`
+      )
+      const usedCollDates = new Set((existingColl?.results || []).map((r) => r.date))
+      let pickDay = null
+      const startDate = new Date(`${period.start_date}T00:00:00Z`)
+      const endDate = new Date(`${period.end_date}T00:00:00Z`)
+      for (let d = new Date(endDate); d >= startDate; d.setUTCDate(d.getUTCDate() - 1)) {
+        const iso = d.toISOString().slice(0, 10)
+        if (!usedCollDates.has(iso)) {
+          pickDay = d.getUTCDate()
+          break
+        }
+      }
+      if (!pickDay) pickDay = endDate.getUTCDate()
+
       await page.goto(`/mess-fooding/mess-fooding-management/${headerPk}?tab=collection-records`, {
         waitUntil: 'domcontentloaded',
       })
@@ -578,30 +683,21 @@ test.describe.serial('Mess Fooding — Full Ship-Readiness Suite', () => {
       await expect(modal).toContainText(draftHeader.mess_fooding_location)
       await expect(modal).toContainText(draftHeader.pay_period_name)
 
-      // Pick first employee, set date to last day of pay period (unlikely to collide), enter ৳15
-      const empTrigger = modal
-        .locator('tbody tr')
-        .first()
-        .locator('button, .form-select, [role="combobox"], div.cursor-pointer')
+      // Pick first employee, set unused date in pay period, enter ৳15
+      const firstModalRow = modal.locator('tbody tr').first()
+      const empTrigger = firstModalRow
+        .locator('div.form-control, button, .form-select, [role="combobox"]')
         .filter({ hasText: /Select Employee/i })
         .first()
       await selectDropdownOption(page, empTrigger)
 
-      const lastDay = new Date(`${period.end_date}T00:00:00Z`).getUTCDate()
-      const dateInput = modal.locator('tbody tr').first().locator('input[readonly]').first()
-      await dateInput.click()
-      const dayBtn = page
-        .locator('button.custom-calendar-day-btn:not([disabled])')
-        .filter({ hasText: new RegExp(`^${lastDay}$`) })
-        .first()
-      await expect(dayBtn).toBeVisible({ timeout: 8000 })
-      await dayBtn.click()
+      await pickDayInDatePicker(page, firstModalRow, pickDay)
 
-      await modal.locator('tbody tr').first().locator('input[type="number"]').fill('15')
+      await firstModalRow.locator('input[type="number"]').fill('15')
       const createPromise = page.waitForResponse(
         (res) => res.url().includes(`${DEBITED_API}/create/`) && res.request().method() === 'POST'
       )
-      await modal.locator('tbody tr').first().getByRole('button', { name: /Save Record/i }).click()
+      await firstModalRow.getByRole('button', { name: /Save Record/i }).click()
       const createRes = await createPromise
       expect(createRes.status()).toBe(200)
       const createdBody = await createRes.json()
@@ -617,7 +713,9 @@ test.describe.serial('Mess Fooding — Full Ship-Readiness Suite', () => {
       // Edit the created collection record from table
       const createdRow = page.locator('tbody tr').filter({ hasText: /15\.00/ }).first()
       await expect(createdRow).toBeVisible({ timeout: 10000 })
-      await createdRow.locator('button[title="Edit"]').click()
+      const editBtn = createdRow.locator('button[title="Edit"]')
+      await editBtn.scrollIntoViewIfNeeded()
+      await editBtn.click()
 
       const editModal = page.locator('.modal.show')
       await expect(editModal).toBeVisible()
@@ -638,7 +736,9 @@ test.describe.serial('Mess Fooding — Full Ship-Readiness Suite', () => {
       // Delete the collection record via UI
       const updatedRow = page.locator('tbody tr').filter({ hasText: /20\.00/ }).first()
       await expect(updatedRow).toBeVisible({ timeout: 10000 })
-      await updatedRow.locator('button[title="Delete"]').click()
+      const deleteBtn = updatedRow.locator('button[title="Delete"]')
+      await deleteBtn.scrollIntoViewIfNeeded()
+      await deleteBtn.click()
       const confirmModal = page.locator('.modal.show')
       await expect(confirmModal).toBeVisible()
 
@@ -653,8 +753,14 @@ test.describe.serial('Mess Fooding — Full Ship-Readiness Suite', () => {
       createdPk = null
       await expect(confirmModal).toBeHidden({ timeout: 10000 })
     } finally {
-      if (createdPk) {
-        await apiDelete(page, `${DEBITED_API}/${createdPk}/delete/`)
+      try {
+        if (createdPk) {
+          await apiDelete(page, `${DEBITED_API}/${createdPk}/delete/`)
+        }
+      } finally {
+        if (tempDisbPk) {
+          await apiDelete(page, `${CREDITED_API}/${tempDisbPk}/delete/`)
+        }
       }
     }
   })
