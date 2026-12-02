@@ -4,7 +4,7 @@ import { CrudDetailsPage } from '@/core';
 import { EMPLOYEE_SALARY_INCREMENT_REQUEST_CONFIG } from '../config/module.config';
 import { EMPLOYEE_SALARY_INCREMENT_REQUEST_DETAIL_CONFIG } from '../config/detail.config';
 import { employeeSalaryIncrementRequestApi } from '../utils/employeeSalaryIncrementRequestApi';
-import AssignmentComparisonCard from '../components/AssignmentComparisonCard';
+import AssignmentComparisonCard from '@/components/salary-appraisal/AssignmentComparisonCard';
 import EditSalaryIncrementRequestModal from '../modals/EditSalaryIncrementRequestModal';
 
 /**
@@ -28,6 +28,9 @@ export default function EmployeeSalaryIncrementRequestDetailsPage() {
         <AssignmentComparisonCard
           details={record}
           colProps={{ xl: 12 }}
+          title="Assignment Comparison"
+          attributeLabel="Parameter"
+          icon="solar:transfer-horizontal-bold"
           guideAnchor="employee-salary-increment-request/detail.comparison"
         />
       )}

@@ -31,7 +31,7 @@ import { toBulkDisburseRows } from './utils/bulkRows';
 // Module Components & Modals
 import BorrowingDashboardSection, { BORROWING_MODULES } from '@/components/borrowing/BorrowingDashboardSection';
 import EmergencyOpenRecordsBanner from '@/components/payroll/EmergencyOpenRecordsBanner';
-import PayPeriodStatistics from './components/PayPeriodStatistics';
+import PayPeriodStatistics from '@/components/borrowing/PayPeriodStatistics';
 import CreateSalaryAdvanceModal from './modals/CreateSalaryAdvanceModal';
 import DisburseModal from '@/components/accounting/DisburseModal';
 
@@ -279,6 +279,8 @@ export default function SalaryAdvanceManagementPage() {
                 onRetry={fetchStatistics}
                 onView={handleViewRepaymentAdvance}
                 onClose={() => setShowStats(false)}
+                detailBasePath={SALARY_ADVANCE_MANAGEMENT_CONFIG.basePath}
+                recordPluralLabel="advances"
               />
             </div>
           </SmoothCollapse>

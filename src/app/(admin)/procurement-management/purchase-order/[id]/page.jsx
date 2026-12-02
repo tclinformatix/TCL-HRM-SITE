@@ -13,7 +13,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { useModal } from '@/hooks/useModalView'
 import PurchaseOrderLineItemsSection from '../components/PurchaseOrderLineItemsSection'
 import PurchaseOrderEmployeeSettlementPanel from '../components/PurchaseOrderEmployeeSettlementPanel'
-import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHistoryModal'
+import StatusHistoryModal from '@/components/modals/StatusHistoryModal'
 import PurchaseOrderTermsCard from '../components/PurchaseOrderTermsCard'
 import PurchaseOrderTermsModal from '../components/PurchaseOrderTermsModal'
 import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewForm'
@@ -927,11 +927,14 @@ const PurchaseOrderDetailsPage = () => {
           onSuccess={handleRaiseRfqSuccess}
         />
 
-        <PurchaseOrderStatusHistoryModal
+        <StatusHistoryModal
           show={statusHistoryModal.open}
           onHide={statusHistoryModal.hide}
-          poId={id}
-          poNo={record?.po_no}
+          documentId={id}
+          documentNo={record?.po_no}
+          documentLabel="PO Number"
+          documentNoField="po_no"
+          fetchHistory={purchaseOrderApi.getStatusHistory}
         />
 
         <PurchaseOrderTermsModal

@@ -1,15 +1,70 @@
 'use client'
 
 import React from 'react'
-import { Alert, Dropdown, Button, Spinner } from 'react-bootstrap'
+import { Alert } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
+import ExportDropdown from '@/components/ui/ExportDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { parseLocalDate } from '../config/form.config'
+import { parseLocalDate, resolveAttendanceExportContext } from '../config/form.config'
+
+const REPORT_MODE_CONFIG = {
+  daily: {
+    modalTitle: 'Export Company Daily Report',
+    heading: 'Company Daily Report',
+    icon: 'solar:calendar-broken',
+    summaryKind: 'daily',
+    reportTypeLabel: 'Daily Attendance',
+    dateLabel: 'Date:',
+    showStatus: true,
+    formatDate: (parsedDate) =>
+      parsedDate.toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      }),
+  },
+  monthly: {
+    modalTitle: 'Export Company Monthly Report',
+    heading: 'Company Monthly Report',
+    icon: 'solar:document-text-broken',
+    summaryKind: 'monthly',
+    reportTypeLabel: 'Monthly Summary',
+    dateLabel: 'Date:',
+    showStatus: false,
+    formatDate: (parsedDate) =>
+      parsedDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+  },
+  summarized: {
+    modalTitle: 'Export Monthly Report - Summarized',
+    heading: 'Monthly Summarized Report',
+    icon: 'solar:document-text-broken',
+    summaryKind: 'monthly summarized',
+    reportTypeLabel: 'Monthly Summarized',
+    dateLabel: 'Month:',
+    showStatus: true,
+    formatDate: (parsedDate) =>
+      parsedDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+  },
+  calendar: {
+    modalTitle: 'Export Monthly Report - Calendar',
+    heading: 'Monthly Calendar Report',
+    icon: 'solar:calendar-broken',
+    summaryKind: 'monthly calendar',
+    reportTypeLabel: 'Monthly Calendar',
+    dateLabel: 'Month:',
+    showStatus: true,
+    formatDate: (parsedDate) =>
+      parsedDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+  },
+}
 
 const CompanyExportModal = ({
   show,
   onHide,
+  reportMode,
   exportReportType = 'daily',
+  monthlyExportSubtype,
   companies = [],
   selectedCompany = '',
   selectedDate = '',
@@ -22,73 +77,49 @@ const CompanyExportModal = ({
   departments = [],
   selectedStatus = '',
 }) => {
-  const canExportPdf = uiPermissions?.canExport || false
-  const canExportExcel = uiPermissions?.canExportExcel || false
-  const showExport = canExportPdf || canExportExcel
+  const resolvedMode = reportMode || monthlyExportSubtype || exportReportType || 'daily'
+  const modeConfig = REPORT_MODE_CONFIG[resolvedMode] || REPORT_MODE_CONFIG.daily
 
-  const handleExportClick = (formatType) => {
-    onSubmit({ format: formatType })
-  }
+  const canExportPdf = Boolean(uiPermissions?.canExport)
+  const canExportExcel = Boolean(uiPermissions?.canExportExcel)
 
-  const exportDropdown = showExport && (
-    <Dropdown className="custom-export-dropdown">
-      <Dropdown.Toggle
-        as={Button}
-        variant="outline-primary"
-        size="sm"
-        className="arrow-none d-inline-flex align-items-center gap-1"
-        style={{ height: '32px' }}
-        disabled={submitting}
-      >
-        {submitting ? (
-          <Spinner animation="border" size="sm" className="me-1" />
-        ) : (
-          <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
-        )}
-        {submitting ? 'Exporting...' : 'Export'}
-        {!submitting && <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />}
-      </Dropdown.Toggle>
-      <Dropdown.Menu>
-        {canExportPdf && (
-          <Dropdown.Item onClick={() => handleExportClick('pdf')} disabled={submitting}>
-            <IconifyIcon icon="solar:document-bold" className="me-2 text-danger fs-16 align-middle" />
-            Export PDF
-          </Dropdown.Item>
-        )}
-        {canExportExcel && (
-          <Dropdown.Item onClick={() => handleExportClick('excel')} disabled={submitting}>
-            <IconifyIcon icon="solar:document-bold" className="me-2 text-success fs-16 align-middle" />
-            Export Excel
-          </Dropdown.Item>
-        )}
-      </Dropdown.Menu>
-    </Dropdown>
+  const exportDropdown = (
+    <ExportDropdown
+      onExport={(format) => onSubmit?.({ format })}
+      can={{ export: canExportPdf, excel_export: canExportExcel }}
+      exportFormat={submitting ? 'exporting' : null}
+      label={submitting ? 'Exporting...' : 'Export'}
+      pill={false}
+    />
   )
 
-  const companyName = companies.find((c) => c && c.id && c.id.toString() === selectedCompany?.toString())?.name || 'Selected Company'
-  const locationName = locations.find((l) => l && (l.value?.toString() === selectedLocation?.toString() || l.id?.toString() === selectedLocation?.toString()))?.label || (selectedLocation ? `Location #${selectedLocation}` : 'All Locations')
-  const departmentName = departments.find((d) => d && (d.value?.toString() === selectedDepartment?.toString() || d.id?.toString() === selectedDepartment?.toString()))?.label || (selectedDepartment ? `Department #${selectedDepartment}` : 'All Departments')
-  const statusLabel = selectedStatus ? (selectedStatus.charAt(0).toUpperCase() + selectedStatus.slice(1).toLowerCase()) : 'All Statuses'
+  const { companyName, locationName, departmentName, statusLabel } = resolveAttendanceExportContext({
+    companies,
+    selectedCompany,
+    locations,
+    selectedLocation,
+    departments,
+    selectedDepartment,
+    selectedStatus,
+  })
 
   const parsedDate = parseLocalDate(selectedDate)
+  const formattedDate = parsedDate ? modeConfig.formatDate(parsedDate) : selectedDate || '—'
 
   return (
     <AppModal
       show={show}
       onHide={onHide}
-      title={`Export Company ${exportReportType === 'daily' ? 'Daily' : 'Monthly'} Report`}
+      title={modeConfig.modalTitle}
       showSubmit={false}
       cancelLabel="Close"
       extraRight={exportDropdown}
     >
       <div className="text-center">
-        <IconifyIcon
-          icon={exportReportType === 'daily' ? 'solar:calendar-broken' : 'solar:document-text-broken'}
-          className="fs-48 text-success mb-3"
-        />
-        <h5>Company {exportReportType === 'daily' ? 'Daily' : 'Monthly'} Report</h5>
+        <IconifyIcon icon={modeConfig.icon} className="fs-48 text-success mb-3" />
+        <h5>{modeConfig.heading}</h5>
         <p className="text-muted mb-4">
-          Export {exportReportType} attendance report for <strong>{companyName}</strong>
+          Export {modeConfig.summaryKind} attendance report for <strong>{companyName}</strong>
         </p>
 
         {/* Info panel */}
@@ -97,20 +128,14 @@ const CompanyExportModal = ({
             <div className="col-6"><strong>Company:</strong></div>
             <div className="col-6">{companyName}</div>
             <div className="col-6"><strong>Report Type:</strong></div>
-            <div className="col-6">{exportReportType === 'daily' ? 'Daily Attendance' : 'Monthly Summary'}</div>
-            <div className="col-6"><strong>Date:</strong></div>
-            <div className="col-6">
-              {parsedDate
-                ? exportReportType === 'daily'
-                  ? parsedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-                  : parsedDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-                : selectedDate || '—'}
-            </div>
+            <div className="col-6">{modeConfig.reportTypeLabel}</div>
+            <div className="col-6"><strong>{modeConfig.dateLabel}</strong></div>
+            <div className="col-6">{formattedDate}</div>
             <div className="col-6"><strong>Location:</strong></div>
             <div className="col-6">{locationName}</div>
             <div className="col-6"><strong>Department:</strong></div>
             <div className="col-6">{departmentName}</div>
-            {exportReportType === 'daily' && (
+            {modeConfig.showStatus && (
               <>
                 <div className="col-6"><strong>Status Filter:</strong></div>
                 <div className="col-6">{statusLabel}</div>
@@ -126,7 +151,7 @@ const CompanyExportModal = ({
               <strong>Export Details:</strong>
               <br />
               <small>
-                The exported report will include {exportReportType} attendance data based on your current filter settings.
+                The exported report will include {modeConfig.summaryKind} attendance data based on your current filter settings.
               </small>
             </div>
           </div>

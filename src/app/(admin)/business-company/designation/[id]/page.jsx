@@ -22,7 +22,7 @@ import { showToast } from '@/utils/toast';
 import { companyDesignationApi } from '../utils/companyDesignationApi';
 import EditCompanyDesignationModal from '../modals/EditCompanyDesignationModal';
 import AssignEmployeeModal from '../modals/AssignEmployeeModal';
-import BulkAssignEmployeesModal from '../modals/BulkAssignEmployeesModal';
+import BulkAssignEmployeesModal from '@/components/modals/BulkAssignEmployeesModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 
 const FEATURE_NAME = 'designation';
@@ -432,7 +432,9 @@ export default function CompanyDesignationDetailsPage() {
                 show={bulkAssignModal.open}
                 onHide={bulkAssignModal.hide}
                 onSubmit={handleBulkAssignEmployees}
-                targetDesignation={details}
+                targetType="designation"
+                targetEntity={details}
+                fetchUtils={companyDesignationApi.getUtils}
                 companies={companies}
                 preselectedCompany={details?.company}
                 submitting={submitting}

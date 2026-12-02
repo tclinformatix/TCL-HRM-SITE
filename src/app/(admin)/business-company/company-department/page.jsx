@@ -25,7 +25,7 @@ import BulkCreateDepartmentModal from './modals/BulkCreateDepartmentModal';
 import BulkUploadModal from '@/components/bulk/BulkUploadModal';
 import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 import AssignEmployeeModal from './modals/AssignEmployeeModal';
-import BulkAssignEmployeesModal from './modals/BulkAssignEmployeesModal';
+import BulkAssignEmployeesModal from '@/components/modals/BulkAssignEmployeesModal';
 
 const FEATURE_NAME = 'company-department';
 
@@ -385,8 +385,10 @@ export default function CompanyDepartmentManagementPage() {
                         setSelectedDepartmentForAction(null);
                     }}
                     onSubmit={handleBulkAssignEmployees}
-                    targetDepartment={selectedDepartmentForAction}
-                    departments={departments}
+                    targetType="department"
+                    targetEntity={selectedDepartmentForAction}
+                    targetOptions={departments}
+                    fetchUtils={companyDepartmentApi.getUtils}
                     companies={companies}
                     preselectedCompany={company}
                     submitting={submitting}

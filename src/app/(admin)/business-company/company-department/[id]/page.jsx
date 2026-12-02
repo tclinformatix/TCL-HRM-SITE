@@ -23,7 +23,7 @@ import { showToast } from '@/utils/toast';
 import { companyDepartmentApi } from '../utils/companyDepartmentApi';
 import EditCompanyDepartmentModal from '../modals/EditCompanyDepartmentModal';
 import AssignEmployeeModal from '../modals/AssignEmployeeModal';
-import BulkAssignEmployeesModal from '../modals/BulkAssignEmployeesModal';
+import BulkAssignEmployeesModal from '@/components/modals/BulkAssignEmployeesModal';
 
 const FEATURE_NAME = 'company-department';
 
@@ -507,7 +507,9 @@ export default function CompanyDepartmentDetailsPage() {
                 show={bulkAssignModal.open}
                 onHide={bulkAssignModal.hide}
                 onSubmit={handleBulkAssignEmployees}
-                targetDepartment={details}
+                targetType="department"
+                targetEntity={details}
+                fetchUtils={companyDepartmentApi.getUtils}
                 companies={companies}
                 preselectedCompany={details?.company}
                 submitting={submitting}

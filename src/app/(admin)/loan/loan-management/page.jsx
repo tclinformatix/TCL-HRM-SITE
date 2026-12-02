@@ -22,7 +22,7 @@ import { useLoanTableConfig } from './hooks/useLoanTableConfig';
 
 // Module Components & Modals
 import BorrowingDashboardSection, { BORROWING_MODULES } from '@/components/borrowing/BorrowingDashboardSection';
-import PayPeriodStatistics from './components/PayPeriodStatistics';
+import PayPeriodStatistics from '@/components/borrowing/PayPeriodStatistics';
 import CreateLoanModal from './modals/CreateLoanModal';
 import DisburseModal from '@/components/accounting/DisburseModal';
 import { loanPaymentSources } from '@/utils/paymentSourceApi';
@@ -186,6 +186,8 @@ export default function LoanManagementPage() {
               <PayPeriodStatistics
                 statistics={statistics?.pay_period}
                 loading={statsLoading}
+                detailBasePath={LOAN_MANAGEMENT_CONFIG.basePath}
+                recordPluralLabel="records"
                 onView={(record) => {
                   const id = record?.loan_id || record?.id;
                   if (id) {

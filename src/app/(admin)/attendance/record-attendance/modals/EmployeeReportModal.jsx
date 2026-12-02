@@ -1,9 +1,10 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Spinner, Card, CardHeader, CardBody, Badge, Button, Dropdown, Collapse } from 'react-bootstrap'
+import { Spinner, Card, CardHeader, CardBody, Badge, Collapse } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import AppButton from '@/components/ui/AppButton'
+import ExportDropdown from '@/components/ui/ExportDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import StatusBadge from '@/components/ui/StatusBadge'
 import TableView from '@/components/table/TableView'
@@ -74,43 +75,24 @@ const EmployeeReportModal = ({
   }
 
   const targetDate = getTargetDate()
-  const canExportPdf = uiPermissions?.canExport || false
-  const canExportExcel = uiPermissions?.canExportExcel || false
-  const showExport = reportData && (canExportPdf || canExportExcel)
+  const canExportPdf = Boolean(uiPermissions?.canExport)
+  const canExportExcel = Boolean(uiPermissions?.canExportExcel)
 
-  const exportDropdown = showExport && (
-    <Dropdown className="custom-export-dropdown">
-      <Dropdown.Toggle
-        as={Button}
-        variant="outline-primary"
-        size="sm"
-        disabled={submitting}
-        className="arrow-none d-inline-flex align-items-center gap-1"
-        style={{ height: '32px' }}
-      >
-        {submitting ? (
-          <Spinner animation="border" size="sm" className="me-1" />
-        ) : (
-          <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
-        )}
-        {submitting ? 'Exporting...' : 'Export'}
-        {!submitting && <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />}
-      </Dropdown.Toggle>
-      <Dropdown.Menu>
-        {canExportPdf && (
-          <Dropdown.Item onClick={() => onExportReport?.(reportData.report_type, 'pdf', reportData.employee_info?.employee_id, targetDate)} disabled={submitting}>
-            <IconifyIcon icon="solar:document-bold" className="me-2 text-danger fs-16 align-middle" />
-            Export PDF
-          </Dropdown.Item>
-        )}
-        {canExportExcel && (
-          <Dropdown.Item onClick={() => onExportReport?.(reportData.report_type, 'excel', reportData.employee_info?.employee_id, targetDate)} disabled={submitting}>
-            <IconifyIcon icon="solar:document-bold" className="me-2 text-success fs-16 align-middle" />
-            Export Excel
-          </Dropdown.Item>
-        )}
-      </Dropdown.Menu>
-    </Dropdown>
+  const exportDropdown = reportData && (
+    <ExportDropdown
+      onExport={(format) =>
+        onExportReport?.(
+          reportData.report_type,
+          format,
+          reportData.employee_info?.employee_id,
+          targetDate
+        )
+      }
+      can={{ export: canExportPdf, excel_export: canExportExcel }}
+      exportFormat={submitting ? 'exporting' : null}
+      label={submitting ? 'Exporting...' : 'Export'}
+      pill={false}
+    />
   )
 
   const getInitials = (name) => {

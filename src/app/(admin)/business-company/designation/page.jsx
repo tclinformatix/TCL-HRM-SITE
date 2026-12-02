@@ -25,7 +25,7 @@ import BulkCreateDesignationModal from './modals/BulkCreateDesignationModal';
 import BulkUploadModal from '@/components/bulk/BulkUploadModal';
 import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 import AssignEmployeeModal from './modals/AssignEmployeeModal';
-import BulkAssignEmployeesModal from './modals/BulkAssignEmployeesModal';
+import BulkAssignEmployeesModal from '@/components/modals/BulkAssignEmployeesModal';
 
 const FEATURE_NAME = 'designation';
 
@@ -380,8 +380,10 @@ export default function CompanyDesignationManagementPage() {
                         setSelectedDesignationForAction(null);
                     }}
                     onSubmit={handleBulkAssignEmployees}
-                    targetDesignation={selectedDesignationForAction}
-                    designations={designations}
+                    targetType="designation"
+                    targetEntity={selectedDesignationForAction}
+                    targetOptions={designations}
+                    fetchUtils={companyDesignationApi.getUtils}
                     companies={companies}
                     preselectedCompany={company}
                     submitting={submitting}

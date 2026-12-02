@@ -6,102 +6,82 @@ import { Card, Col, Table } from 'react-bootstrap';
 import { AppBadge, IconifyIcon } from '@/core';
 import { guideAnchor as buildGuideAnchor } from '@/guidance/anchor';
 
+const COMPARISON_FIELDS = [
+  {
+    label: 'Designation',
+    finalKey: 'final_designation',
+    currentDetailsKey: 'current_designation_details',
+    finalDetailsKey: 'final_designation_details',
+    valueKey: 'title',
+    fallbackEmployeeKey: 'employee_designation_name',
+  },
+  {
+    label: 'Salary Structure',
+    finalKey: 'final_salary_structure',
+    currentDetailsKey: 'current_salary_structure_details',
+    finalDetailsKey: 'final_salary_structure_details',
+    valueKey: 'structure_name',
+  },
+  {
+    label: 'Working Location',
+    finalKey: 'final_working_location',
+    currentDetailsKey: 'current_working_location_details',
+    finalDetailsKey: 'final_working_location_details',
+    valueKey: 'name',
+  },
+  {
+    label: 'Department',
+    finalKey: 'final_department',
+    currentDetailsKey: 'current_department_details',
+    finalDetailsKey: 'final_department_details',
+    valueKey: 'name',
+    fallbackEmployeeKey: 'employee_department_name',
+  },
+];
+
 /**
- * AssignmentComparisonCard
- *
- * Dedicated component rendering the side-by-side comparison between
- * the employee's current assignment and proposed assignment.
+ * Shared side-by-side comparison card between an employee's current
+ * assignment and proposed salary-appraisal assignment.
  */
 export default function AssignmentComparisonCard({
   details = {},
   colProps = { xl: 12 },
   guideAnchor,
+  title = 'Assignment Progression Comparison',
+  attributeLabel = 'Attribute',
+  icon = 'solar:transfer-horizontal-broken',
 }) {
   const employee = details?.employee_details;
 
-  // Designation
-  const currentDesignation =
-    details?.current_designation_details?.title ||
-    employee?.employee_designation_name ||
-    '—';
-  const proposedDesignation = details?.final_designation_details?.title || '—';
-  const isDesignationChanged = Boolean(
-    details?.final_designation &&
-      details?.current_designation_details?.id &&
-      details.final_designation !== details.current_designation_details.id
-  );
+  const rows = COMPARISON_FIELDS.map((field) => {
+    const currentDetails = details?.[field.currentDetailsKey];
+    const finalDetails = details?.[field.finalDetailsKey];
+    const finalId = details?.[field.finalKey];
+    const currentId = currentDetails?.id;
 
-  // Structure
-  const currentStructure =
-    details?.current_salary_structure_details?.structure_name || '—';
-  const proposedStructure =
-    details?.final_salary_structure_details?.structure_name || '—';
-  const isStructureChanged = Boolean(
-    details?.final_salary_structure &&
-      details?.current_salary_structure_details?.id &&
-      details.final_salary_structure !== details.current_salary_structure_details.id
-  );
+    const current =
+      currentDetails?.[field.valueKey] ||
+      (field.fallbackEmployeeKey ? employee?.[field.fallbackEmployeeKey] : undefined) ||
+      '—';
+    const proposed = finalDetails?.[field.valueKey] || '—';
+    const comparable = Boolean(finalId && currentId);
 
-  // Location
-  const currentLocation =
-    details?.current_working_location_details?.name || '—';
-  const proposedLocation = details?.final_working_location_details?.name || '—';
-  const isLocationChanged = Boolean(
-    details?.final_working_location &&
-      details?.current_working_location_details?.id &&
-      details.final_working_location !== details.current_working_location_details.id
-  );
-
-  // Department
-  const currentDepartment =
-    details?.current_department_details?.name ||
-    employee?.employee_department_name ||
-    '—';
-  const proposedDepartment = details?.final_department_details?.name || '—';
-  const isDepartmentChanged = Boolean(
-    details?.final_department &&
-      details?.current_department_details?.id &&
-      details.final_department !== details.current_department_details.id
-  );
-
-  const rows = [
-    {
-      label: 'Designation',
-      current: currentDesignation,
-      proposed: proposedDesignation,
-      comparable: Boolean(details?.final_designation && details?.current_designation_details?.id),
-      changed: isDesignationChanged,
-    },
-    {
-      label: 'Salary Structure',
-      current: currentStructure,
-      proposed: proposedStructure,
-      comparable: Boolean(details?.final_salary_structure && details?.current_salary_structure_details?.id),
-      changed: isStructureChanged,
-    },
-    {
-      label: 'Working Location',
-      current: currentLocation,
-      proposed: proposedLocation,
-      comparable: Boolean(details?.final_working_location && details?.current_working_location_details?.id),
-      changed: isLocationChanged,
-    },
-    {
-      label: 'Department',
-      current: currentDepartment,
-      proposed: proposedDepartment,
-      comparable: Boolean(details?.final_department && details?.current_department_details?.id),
-      changed: isDepartmentChanged,
-    },
-  ];
+    return {
+      label: field.label,
+      current,
+      proposed,
+      comparable,
+      changed: Boolean(comparable && finalId !== currentId),
+    };
+  });
 
   const cardElement = (
     <Card className="border h-100 mb-0 shadow-none" {...buildGuideAnchor(guideAnchor)}>
       <Card.Header className="bg-transparent border-bottom py-3">
         <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
           <div className="d-flex align-items-center gap-2">
-            <IconifyIcon icon="solar:transfer-horizontal-bold" className="text-primary fs-18 flex-shrink-0" />
-            <h5 className="card-title mb-0 fs-14">Assignment Comparison</h5>
+            <IconifyIcon icon={icon} className="text-primary fs-18 flex-shrink-0" />
+            <h5 className="card-title mb-0 fs-14">{title}</h5>
           </div>
           <span className="text-muted fs-11">Current vs Proposed</span>
         </div>
@@ -110,9 +90,9 @@ export default function AssignmentComparisonCard({
         {/* Desktop & tablet side-by-side table */}
         <div className="table-responsive d-none d-md-block">
           <Table hover className="table align-middle mb-0">
-            <thead className="bg-body-tertiary fs-12 text-muted">
+            <thead className="bg-body-tertiary text-muted fs-12">
               <tr>
-                <th style={{ width: '25%' }}>Parameter</th>
+                <th style={{ width: '25%' }}>{attributeLabel}</th>
                 <th style={{ width: '37.5%' }}>Current Assignment</th>
                 <th style={{ width: '37.5%' }}>Proposed Assignment</th>
               </tr>
@@ -121,7 +101,9 @@ export default function AssignmentComparisonCard({
               {rows.map((row) => (
                 <tr key={row.label}>
                   <td className="fw-semibold text-muted">{row.label}</td>
-                  <td className="text-body-emphasis">{row.current}</td>
+                  <td>
+                    <span className="fw-medium text-body-emphasis">{row.current}</span>
+                  </td>
                   <td>
                     <span className={row.changed ? 'fw-bold text-primary' : 'text-body-emphasis'}>
                       {row.proposed}
@@ -139,7 +121,7 @@ export default function AssignmentComparisonCard({
         </div>
 
         {/* Mobile stacked comparison list */}
-        <div className="d-md-none divide-y">
+        <div className="d-md-none">
           {rows.map((row, idx) => (
             <div key={row.label} className={`p-3 ${idx > 0 ? 'border-top' : ''}`}>
               <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
@@ -176,4 +158,7 @@ AssignmentComparisonCard.propTypes = {
   details: PropTypes.object,
   colProps: PropTypes.object,
   guideAnchor: PropTypes.string,
+  title: PropTypes.string,
+  attributeLabel: PropTypes.string,
+  icon: PropTypes.string,
 };

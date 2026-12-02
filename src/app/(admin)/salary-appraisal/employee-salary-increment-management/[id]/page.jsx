@@ -4,7 +4,7 @@ import { CrudDetailsPage } from '@/core';
 import { EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_CONFIG } from '../config/module.config';
 import { EMPLOYEE_SALARY_INCREMENT_MANAGEMENT_DETAIL_CONFIG } from '../config/detail.config';
 import { salaryIncrementManagementApi } from '../utils/salaryIncrementManagementApi';
-import AssignmentComparisonCard from '../components/AssignmentComparisonCard';
+import AssignmentComparisonCard from '@/components/salary-appraisal/AssignmentComparisonCard';
 import EditSalaryIncrementModal from '../modals/EditSalaryIncrementModal';
 
 /**

@@ -29,7 +29,6 @@ import ReportSelectionModal from './modals/ReportSelectionModal';
 import EmployeeReportModal from './modals/EmployeeReportModal';
 import CompanyReportSelectionModal from './modals/CompanyReportSelectionModal';
 import CompanyExportModal from './modals/CompanyExportModal';
-import MonthlyExportModal from './modals/MonthlyExportModal';
 import CustomRangeExportModal from './modals/CustomRangeExportModal';
 import NotesModal from './modals/NotesModal';
 
@@ -359,30 +358,12 @@ export default function AttendanceRecordPage() {
             wf.modals.companyExportModal.hide();
             wf.modals.companySelectionModal.show();
           }}
-          exportReportType={wf.exportReportType}
+          reportMode={wf.exportReportType}
           companies={companies}
           selectedCompany={company}
           selectedDate={wf.effectiveCompanyReportDate}
           uiPermissions={wf.uiPermissions}
           onSubmit={wf.handlers.handleExportCompanyReport}
-          submitting={wf.exportLoading}
-          selectedLocation={selectedLocation}
-          selectedDepartment={selectedDepartment}
-          selectedStatus={selectedStatus}
-        />
-
-        <MonthlyExportModal
-          show={wf.modals.monthlyExportModal.open}
-          onHide={() => {
-            wf.modals.monthlyExportModal.hide();
-            wf.modals.companySelectionModal.show();
-          }}
-          monthlyExportSubtype={wf.monthlyExportSubtype}
-          companies={companies}
-          selectedCompany={company}
-          selectedDate={wf.effectiveCompanyReportDate}
-          uiPermissions={wf.uiPermissions}
-          onSubmit={wf.handlers.handleExportCompanyMonthlySubtype}
           submitting={wf.exportLoading}
           selectedLocation={selectedLocation}
           selectedDepartment={selectedDepartment}

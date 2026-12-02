@@ -46,7 +46,6 @@ import ReportSelectionModal from '../modals/ReportSelectionModal';
 import EmployeeReportModal from '../modals/EmployeeReportModal';
 import CompanyReportSelectionModal from '../modals/CompanyReportSelectionModal';
 import CompanyExportModal from '../modals/CompanyExportModal';
-import MonthlyExportModal from '../modals/MonthlyExportModal';
 import CustomRangeExportModal from '../modals/CustomRangeExportModal';
 
 describe('Attendance Records Module Contracts (Archetype A)', () => {
@@ -537,7 +536,6 @@ describe('Attendance Records Module Contracts (Archetype A)', () => {
     expect(typeof EmployeeReportModal).toBe('function');
     expect(typeof CompanyReportSelectionModal).toBe('function');
     expect(typeof CompanyExportModal).toBe('function');
-    expect(typeof MonthlyExportModal).toBe('function');
     expect(typeof CustomRangeExportModal).toBe('function');
   });
 });

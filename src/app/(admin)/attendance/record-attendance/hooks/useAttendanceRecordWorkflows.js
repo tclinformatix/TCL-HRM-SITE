@@ -84,7 +84,6 @@ export function useAttendanceRecordWorkflows({
   const employeeReportModal = useModal();
   const companySelectionModal = useModal();
   const companyExportModal = useModal();
-  const monthlyExportModal = useModal();
   const customRangeModal = useModal();
   const notesModal = useModal();
 
@@ -98,7 +97,6 @@ export function useAttendanceRecordWorkflows({
   const [reportData, setReportData] = useState(null);
   const [companyReportTargetDate, setCompanyReportTargetDate] = useState('');
   const [exportReportType, setExportReportType] = useState('daily');
-  const [monthlyExportSubtype, setMonthlyExportSubtype] = useState('summarized');
   const [customRangeType, setCustomRangeType] = useState('employee');
   const [selectedNotesObj, setSelectedNotesObj] = useState({
     notes: '',
@@ -406,18 +404,15 @@ export function useAttendanceRecordWorkflows({
     (type, activeDate) => {
       if (activeDate) setCompanyReportTargetDate(activeDate);
       companySelectionModal.hide();
-      if (type === 'daily') {
-        setExportReportType('daily');
+      if (type === 'daily' || type === 'summarized' || type === 'calendar') {
+        setExportReportType(type);
         companyExportModal.show();
-      } else if (type === 'summarized' || type === 'calendar') {
-        setMonthlyExportSubtype(type);
-        monthlyExportModal.show();
       } else if (type === 'custom') {
         setCustomRangeType('company');
         customRangeModal.show();
       }
     },
-    [companySelectionModal, companyExportModal, monthlyExportModal, customRangeModal]
+    [companySelectionModal, companyExportModal, customRangeModal]
   );
 
   const handleExportCompanyReport = useCallback(
@@ -430,31 +425,61 @@ export function useAttendanceRecordWorkflows({
 
       setExportLoading(true);
       try {
-        const params = {
+        const baseParams = {
           date: effectiveCompanyReportDate,
           companyId: company,
           locationId: selectedLocation,
           departmentId: selectedDepartment,
           status: selectedStatus,
+        };
+        const searchParams = {
+          ...baseParams,
           search: (searchText || '').trim(),
         };
+
+        // Monthly Calendar Excel is queued asynchronously by Celery (202 JSON)
+        if (exportReportType === 'calendar' && format === 'excel') {
+          const res = await attendanceRecordApi.companyMonthlyCalendarExcel(baseParams);
+          showToast(
+            res?.detail ||
+              "Excel report is being created. As soon as it's ready, you will get a notification.",
+            'success'
+          );
+          companyExportModal.hide();
+          return;
+        }
+
         if (exportReportType === 'daily') {
           await (format === 'pdf'
-            ? attendanceRecordApi.companyDailyPdf(params)
-            : attendanceRecordApi.companyDailyExcel(params));
+            ? attendanceRecordApi.companyDailyPdf(searchParams)
+            : attendanceRecordApi.companyDailyExcel(searchParams));
+        } else if (exportReportType === 'summarized') {
+          await (format === 'pdf'
+            ? attendanceRecordApi.companyMonthlySummaryPdf(baseParams)
+            : attendanceRecordApi.companyMonthlySummaryExcel(baseParams));
+        } else if (exportReportType === 'calendar') {
+          await attendanceRecordApi.companyMonthlyCalendarPdf(baseParams);
         } else {
           await (format === 'pdf'
-            ? attendanceRecordApi.companyMonthlyPdf(params)
-            : attendanceRecordApi.companyMonthlyExcel(params));
+            ? attendanceRecordApi.companyMonthlyPdf(searchParams)
+            : attendanceRecordApi.companyMonthlyExcel(searchParams));
         }
-        const label = exportReportType.charAt(0).toUpperCase() + exportReportType.slice(1);
-        showToast(`${label} company ${format.toUpperCase()} report exported successfully.`, 'success');
+
+        const successLabel =
+          exportReportType === 'summarized' || exportReportType === 'calendar'
+            ? `Monthly ${exportReportType}`
+            : `${exportReportType.charAt(0).toUpperCase() + exportReportType.slice(1)} company`;
+        showToast(`${successLabel} ${format.toUpperCase()} report exported successfully.`, 'success');
         companyExportModal.hide();
       } catch (err) {
+        const failureLabel =
+          exportReportType === 'summarized' || exportReportType === 'calendar'
+            ? `monthly ${exportReportType}`
+            : `${exportReportType} company`;
         showToast(
           extractErrorMessage(
             err,
-            `Failed to export ${exportReportType} company ${format.toUpperCase()} report.`
+            `Failed to export ${failureLabel} ${format.toUpperCase()} report.`
           ),
           'danger'
         );
@@ -473,73 +498,6 @@ export function useAttendanceRecordWorkflows({
       searchText,
       exportReportType,
       companyExportModal,
-    ]
-  );
-
-  const handleExportCompanyMonthlySubtype = useCallback(
-    async ({ format }) => {
-      const allowed = format === 'pdf' ? uiPermissions.canExport : uiPermissions.canExportExcel;
-      if (!allowed) {
-        showToast(`You do not have permission to export ${format.toUpperCase()} reports.`, 'warning');
-        return;
-      }
-
-      const params = {
-        date: effectiveCompanyReportDate,
-        companyId: company,
-        locationId: selectedLocation,
-        departmentId: selectedDepartment,
-        status: selectedStatus,
-      };
-
-      setExportLoading(true);
-      try {
-        // Monthly Calendar Excel is queued asynchronously by Celery (202 JSON)
-        if (format === 'excel' && monthlyExportSubtype === 'calendar') {
-          const res = await attendanceRecordApi.companyMonthlyCalendarExcel(params);
-          showToast(
-            res?.detail ||
-              "Excel report is being created. As soon as it's ready, you will get a notification.",
-            'success'
-          );
-          monthlyExportModal.hide();
-          return;
-        }
-
-        if (monthlyExportSubtype === 'summarized') {
-          await (format === 'pdf'
-            ? attendanceRecordApi.companyMonthlySummaryPdf(params)
-            : attendanceRecordApi.companyMonthlySummaryExcel(params));
-        } else {
-          await attendanceRecordApi.companyMonthlyCalendarPdf(params);
-        }
-        showToast(
-          `Monthly ${monthlyExportSubtype} ${format.toUpperCase()} report exported successfully.`,
-          'success'
-        );
-        monthlyExportModal.hide();
-      } catch (err) {
-        showToast(
-          extractErrorMessage(
-            err,
-            `Failed to export monthly ${monthlyExportSubtype} ${format.toUpperCase()} report.`
-          ),
-          'danger'
-        );
-      } finally {
-        setExportLoading(false);
-      }
-    },
-    [
-      uiPermissions.canExport,
-      uiPermissions.canExportExcel,
-      effectiveCompanyReportDate,
-      company,
-      selectedLocation,
-      selectedDepartment,
-      selectedStatus,
-      monthlyExportSubtype,
-      monthlyExportModal,
     ]
   );
 
@@ -647,7 +605,6 @@ export function useAttendanceRecordWorkflows({
     reportData,
     effectiveCompanyReportDate,
     exportReportType,
-    monthlyExportSubtype,
     customRangeType,
     selectedNotesObj,
     modals: {
@@ -657,7 +614,6 @@ export function useAttendanceRecordWorkflows({
       employeeReportModal,
       companySelectionModal,
       companyExportModal,
-      monthlyExportModal,
       customRangeModal,
       notesModal,
     },
@@ -674,7 +630,6 @@ export function useAttendanceRecordWorkflows({
       handleOpenCompanyExportSelection,
       handleCompanyReportTypeSelection,
       handleExportCompanyReport,
-      handleExportCompanyMonthlySubtype,
       handleExportCustomRange,
       handleOpenNotesFromTable,
       handleOpenNotesFromModal,

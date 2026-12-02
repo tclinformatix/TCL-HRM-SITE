@@ -3,12 +3,13 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 
 import React, { useState, useEffect, useRef } from 'react'
-import { Row, Col, Form, Alert, Dropdown, Button, Spinner } from 'react-bootstrap'
+import { Row, Col, Form, Alert } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
+import ExportDropdown from '@/components/ui/ExportDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 import { todayDhaka } from '@/utils/dhakaDate'
-import { parseLocalDate } from '../config/form.config'
+import { parseLocalDate, resolveAttendanceExportContext } from '../config/form.config'
 const CustomRangeExportModal = ({
   show,
   onHide,
@@ -56,9 +57,8 @@ const CustomRangeExportModal = ({
 
   const isFutureDate = Boolean((startDate && startDate > todayStr) || (endDate && endDate > todayStr))
   const isInvalidRange = Boolean(isFutureDate || (startDate && endDate && startDate > endDate))
-  const canExportPdf = uiPermissions?.canExport || false
-  const canExportExcel = uiPermissions?.canExportExcel || false
-  const showExport = canExportPdf || canExportExcel
+  const canExportPdf = Boolean(uiPermissions?.canExport)
+  const canExportExcel = Boolean(uiPermissions?.canExportExcel)
 
   const handleExportClick = (formatType) => {
     if (!startDate || !endDate || isInvalidRange) return
@@ -69,46 +69,27 @@ const CustomRangeExportModal = ({
     })
   }
 
-  const exportDropdown = showExport && (
-    <Dropdown className="custom-export-dropdown">
-      <Dropdown.Toggle
-        as={Button}
-        variant="outline-primary"
-        size="sm"
-        className="arrow-none d-inline-flex align-items-center gap-1"
-        style={{ height: '32px' }}
-        disabled={!startDate || !endDate || isInvalidRange || submitting}
-      >
-        {submitting ? (
-          <Spinner animation="border" size="sm" className="me-1" />
-        ) : (
-          <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
-        )}
-        {submitting ? 'Exporting...' : 'Export'}
-        {!submitting && <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />}
-      </Dropdown.Toggle>
-      <Dropdown.Menu>
-        {canExportPdf && (
-          <Dropdown.Item onClick={() => handleExportClick('pdf')} disabled={submitting || isInvalidRange}>
-            <IconifyIcon icon="solar:document-bold" className="me-2 text-danger fs-16 align-middle" />
-            Export PDF
-          </Dropdown.Item>
-        )}
-        {canExportExcel && (
-          <Dropdown.Item onClick={() => handleExportClick('excel')} disabled={submitting || isInvalidRange}>
-            <IconifyIcon icon="solar:document-bold" className="me-2 text-success fs-16 align-middle" />
-            Export Excel
-          </Dropdown.Item>
-        )}
-      </Dropdown.Menu>
-    </Dropdown>
+  const exportDropdown = (
+    <ExportDropdown
+      onExport={handleExportClick}
+      can={{ export: canExportPdf, excel_export: canExportExcel }}
+      exportFormat={submitting ? 'exporting' : null}
+      disabled={!startDate || !endDate || isInvalidRange}
+      label={submitting ? 'Exporting...' : 'Export'}
+      pill={false}
+    />
   )
 
-  const matchedCompany = companies.find((c) => c && c.id && c.id.toString() === selectedCompany?.toString())
   const employeeObj = employeeData.find((emp) => emp.employee_id === selectedEmployeeForReport || emp.employee === selectedEmployeeForReport)
-  const companyName = matchedCompany?.name || employeeObj?.employee_company || employeeObj?.employee_company_name || 'Selected Company'
-  const locationName = locations.find((l) => l && (l.value?.toString() === selectedLocation?.toString() || l.id?.toString() === selectedLocation?.toString()))?.label || (selectedLocation ? `Location #${selectedLocation}` : 'All Locations')
-  const departmentName = departments.find((d) => d && (d.value?.toString() === selectedDepartment?.toString() || d.id?.toString() === selectedDepartment?.toString()))?.label || (selectedDepartment ? `Department #${selectedDepartment}` : 'All Departments')
+  const { companyName, locationName, departmentName } = resolveAttendanceExportContext({
+    companies,
+    selectedCompany,
+    locations,
+    selectedLocation,
+    departments,
+    selectedDepartment,
+    companyFallback: employeeObj?.employee_company || employeeObj?.employee_company_name || 'Selected Company',
+  })
   
   const getEmployeeName = () => {
     return employeeObj?.employee_full_name || employeeObj?.employee_name || selectedEmployeeForReport || 'Unknown'

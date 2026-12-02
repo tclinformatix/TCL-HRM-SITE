@@ -170,3 +170,41 @@ export function buildLockPayload(values, lockAction) {
     action: lockAction || values.action || 'lock',
   };
 }
+
+/**
+ * Resolves display names for attendance export modal filter summaries.
+ */
+export function resolveAttendanceExportContext({
+  companies = [],
+  selectedCompany = '',
+  locations = [],
+  selectedLocation = '',
+  departments = [],
+  selectedDepartment = '',
+  selectedStatus = '',
+  companyFallback = 'Selected Company',
+} = {}) {
+  const matchedCompany = companies.find(
+    (c) => c && c.id && c.id.toString() === selectedCompany?.toString()
+  );
+  const companyName = matchedCompany?.name || companyFallback;
+  const locationName =
+    locations.find(
+      (l) =>
+        l &&
+        (l.value?.toString() === selectedLocation?.toString() ||
+          l.id?.toString() === selectedLocation?.toString())
+    )?.label || (selectedLocation ? `Location #${selectedLocation}` : 'All Locations');
+  const departmentName =
+    departments.find(
+      (d) =>
+        d &&
+        (d.value?.toString() === selectedDepartment?.toString() ||
+          d.id?.toString() === selectedDepartment?.toString())
+    )?.label || (selectedDepartment ? `Department #${selectedDepartment}` : 'All Departments');
+  const statusLabel = selectedStatus
+    ? selectedStatus.charAt(0).toUpperCase() + selectedStatus.slice(1).toLowerCase()
+    : 'All Statuses';
+
+  return { companyName, locationName, departmentName, statusLabel };
+}

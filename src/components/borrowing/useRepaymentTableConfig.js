@@ -6,7 +6,11 @@ import {
   makeTextMetaColumn,
 } from '@/core';
 
-export const useLoanRepaymentTableConfig = ({ is_processed, onView } = {}) => {
+/**
+ * Shared table column configuration for borrowing pay-period recovery statistics
+ * across loan management and salary advance management.
+ */
+export const useRepaymentTableConfig = ({ is_processed, onView } = {}) => {
   const columns = useMemo(
     () => [
       makeEmployeeColumn({
@@ -59,4 +63,4 @@ export const useLoanRepaymentTableConfig = ({ is_processed, onView } = {}) => {
   };
 };
 
-export default useLoanRepaymentTableConfig;
+export default useRepaymentTableConfig;

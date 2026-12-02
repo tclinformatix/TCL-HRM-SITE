@@ -1,32 +1,40 @@
+'use client'
+
 import { useState, useEffect, useCallback } from 'react'
 import { Modal, Spinner, Badge, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { showToast } from '@/utils/toast'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { rfqApi } from '../utils/rfqApi'
 
-const RfqStatusHistoryModal = ({ show, onHide, rfqId, rfqNo }) => {
+/**
+ * Shared modal rendering a document's current status and transaction transition log.
+ */
+const StatusHistoryModal = ({
+  show,
+  onHide,
+  title = 'Status History',
+  documentId,
+  documentNo,
+  documentLabel = 'Document Number',
+  documentNoField = 'doc_no',
+  fetchHistory,
+  emptyText = 'No status transition transactions logged.',
+}) => {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
-  
-  const setError = (msg) => {
-    if (msg) {
-      showToast(msg, 'danger')
-    }
-  }
 
   const loadStatusHistory = useCallback(async () => {
-    if (!rfqId) return
+    if (!documentId || typeof fetchHistory !== 'function') return
     setLoading(true)
     try {
-      const res = await rfqApi.getStatusHistory(rfqId)
+      const res = await fetchHistory(documentId)
       setData(res)
     } catch (err) {
-      setError(err.message || 'Failed to load status history.')
+      showToast(err?.message || 'Failed to load status history.', 'danger')
     } finally {
       setLoading(false)
     }
-  }, [rfqId])
+  }, [documentId, fetchHistory])
 
   useEffect(() => {
     if (show) {
@@ -37,14 +45,21 @@ const RfqStatusHistoryModal = ({ show, onHide, rfqId, rfqNo }) => {
   }, [show, loadStatusHistory])
 
   const transactionLogs = data?.transaction_log || []
+  const resolvedDocumentNo =
+    (documentNoField && data?.[documentNoField]) ||
+    data?.po_no ||
+    data?.rfq_no ||
+    documentNo
 
   return (
     <Modal show={show} onHide={onHide} size="xl" centered scrollable>
       <Modal.Header closeButton className="border-bottom">
         <Modal.Title className="d-flex align-items-center gap-2">
           <IconifyIcon icon="solar:document-bold-duotone" className="text-primary fs-20" />
-          Status History
-          {rfqNo && <span className="text-muted small fw-normal">— {rfqNo}</span>}
+          {title}
+          {resolvedDocumentNo && (
+            <span className="text-muted small fw-normal">— {resolvedDocumentNo}</span>
+          )}
         </Modal.Title>
       </Modal.Header>
 
@@ -67,8 +82,10 @@ const RfqStatusHistoryModal = ({ show, onHide, rfqId, rfqNo }) => {
                 </Badge>
               </div>
               <div className="text-end">
-                <span className="text-muted small d-block">RFQ Number</span>
-                <span className="fw-semibold font-monospace text-dark fs-14">{data.rfq_no || rfqNo}</span>
+                <span className="text-muted small d-block">{documentLabel}</span>
+                <span className="fw-semibold font-monospace text-dark fs-14">
+                  {resolvedDocumentNo || '—'}
+                </span>
               </div>
             </div>
 
@@ -77,7 +94,7 @@ const RfqStatusHistoryModal = ({ show, onHide, rfqId, rfqNo }) => {
               {transactionLogs.length === 0 ? (
                 <div className="alert alert-info mb-0">
                   <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                  No status transition transactions logged.
+                  {emptyText}
                 </div>
               ) : (
                 <div className="table-responsive border rounded">
@@ -95,18 +112,25 @@ const RfqStatusHistoryModal = ({ show, onHide, rfqId, rfqNo }) => {
                       {transactionLogs.map((log) => (
                         <tr key={log.id}>
                           <td className="ps-3 text-muted font-monospace">
-                            {log.performed_at ? new Date(log.performed_at).toLocaleString('en-GB') : '—'}
+                            {log.performed_at
+                              ? new Date(log.performed_at).toLocaleString('en-GB')
+                              : '—'}
                           </td>
                           <td className="fw-medium text-dark">{log.performed_by_name || '—'}</td>
                           <td>
-                            <Badge bg="info" className="bg-opacity-10 text-info fw-semibold border border-info-subtle">
+                            <Badge
+                              bg="info"
+                              className="bg-opacity-10 text-info fw-semibold border border-info-subtle"
+                            >
                               {log.transaction_type_display || log.transaction_type || '—'}
                             </Badge>
                           </td>
                           <td className="text-muted text-wrap" style={{ minWidth: '250px' }}>
                             {log.description || '—'}
                           </td>
-                          <td className="pe-3 font-monospace text-muted small">{log.ip_address || '—'}</td>
+                          <td className="pe-3 font-monospace text-muted small">
+                            {log.ip_address || '—'}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -134,4 +158,4 @@ const RfqStatusHistoryModal = ({ show, onHide, rfqId, rfqNo }) => {
   )
 }
 
-export default RfqStatusHistoryModal
+export default StatusHistoryModal
