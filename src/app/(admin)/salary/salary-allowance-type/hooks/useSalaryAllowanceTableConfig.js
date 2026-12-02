@@ -1,72 +1,47 @@
 import { useMemo } from 'react';
-import { StatusBadge, IconifyIcon, formatCurrency } from '@/core';
+import {
+  defineColumn,
+  formatCurrency,
+  makeBadgeColumn,
+  makeCodeColumn,
+  makeStatusColumn,
+} from '@/core';
 
 export function useSalaryAllowanceTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      makeCodeColumn({
         key: 'allowance_code',
         label: 'Code',
+        align: 'center',
         copyable: true,
-        headerClassName: 'text-center',
-        className: 'text-center',
-        render: (value) =>
-          value ? (
-            <span className="badge bg-body-tertiary text-body-emphasis border font-monospace fs-12 px-2 py-1">
-              {value}
-            </span>
-          ) : (
-            <span className="text-muted fs-12 font-monospace">—</span>
-          ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'allowance_name',
         label: 'Allowance Name',
-        headerClassName: 'text-start',
-        className: 'text-start',
         render: (value) => (
-          <span className="fw-semibold text-body-emphasis fs-13">
-            {value}
-          </span>
+          <span className="fw-semibold text-body-emphasis fs-13">{value}</span>
         ),
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'calculation_type',
         label: 'Calculation Type',
-        headerClassName: 'text-start',
-        className: 'text-start',
-        render: (value, row) => {
-          const isPercentage = value === 'PERCENTAGE';
-          const display =
-            row?.calculation_type_display ||
-            (isPercentage ? 'Percentage of Base Salary' : 'Fixed Amount');
-          return (
-            <span
-              className={`badge ${
-                isPercentage
-                  ? 'bg-primary-subtle text-primary border border-primary-subtle'
-                  : 'bg-info-subtle text-info border border-info-subtle'
-              } px-2 py-1 fs-12 fw-medium`}
-            >
-              <IconifyIcon
-                icon={
-                  isPercentage
-                    ? 'solar:pie-chart-2-broken'
-                    : 'solar:banknote-2-broken'
-                }
-                className="me-1 fs-13 align-middle"
-              />
-              {display}
-            </span>
-          );
+        align: 'start',
+        size: 'md',
+        variantMap: { PERCENTAGE: 'primary', FIXED: 'info' },
+        variant: 'info',
+        icon: (value) =>
+          value === 'PERCENTAGE' ? 'solar:pie-chart-2-broken' : 'solar:banknote-2-broken',
+        displayKey: 'calculation_type_display',
+        labelMap: {
+          PERCENTAGE: 'Percentage of Base Salary',
+          FIXED: 'Fixed Amount',
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'default_amount',
         label: 'Default Amount',
         align: 'end',
-        headerClassName: 'text-end',
-        className: 'text-end',
         render: (value, row) => {
           if (value === undefined || value === null || value === '') return null;
           const isPercentage = row?.calculation_type === 'PERCENTAGE';
@@ -76,57 +51,27 @@ export function useSalaryAllowanceTableConfig() {
             </span>
           );
         },
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'is_taxable',
         label: 'Taxable',
-        align: 'center',
-        headerClassName: 'text-center',
-        className: 'text-center',
-        render: (value) => {
-          const isTaxable = Boolean(value);
-          return (
-            <span
-              className={`badge ${
-                isTaxable
-                  ? 'bg-warning-subtle text-warning border border-warning-subtle'
-                  : 'bg-secondary-subtle text-secondary border border-secondary-subtle'
-              } px-2 py-1 fs-12 fw-medium`}
-            >
-              {isTaxable ? 'Taxable' : 'Non-Taxable'}
-            </span>
-          );
-        },
-      },
-      {
+        size: 'md',
+        getValue: (_, value) => Boolean(value),
+        labelMap: { true: 'Taxable', false: 'Non-Taxable' },
+        variantMap: { true: 'warning', false: 'secondary' },
+      }),
+      makeBadgeColumn({
         key: 'is_mandatory',
         label: 'Mandatory',
-        align: 'center',
-        headerClassName: 'text-center',
-        className: 'text-center',
-        render: (value) => {
-          const isMandatory = Boolean(value);
-          return (
-            <span
-              className={`badge ${
-                isMandatory
-                  ? 'bg-danger-subtle text-danger border border-danger-subtle'
-                  : 'bg-body-tertiary text-muted border'
-              } px-2 py-1 fs-12 fw-medium`}
-            >
-              {isMandatory ? 'Mandatory' : 'Optional'}
-            </span>
-          );
-        },
-      },
-      {
+        size: 'md',
+        getValue: (_, value) => Boolean(value),
+        labelMap: { true: 'Mandatory', false: 'Optional' },
+        variantMap: { true: 'danger', false: 'secondary' },
+      }),
+      makeStatusColumn({
         key: 'is_active',
-        label: 'Status',
-        align: 'center',
-        headerClassName: 'text-center',
-        className: 'text-center',
-        render: (value) => <StatusBadge value={value ? 'ACTIVE' : 'INACTIVE'} />,
-      },
+        getValue: (_, value) => (value ? 'ACTIVE' : 'INACTIVE'),
+      }),
     ],
     []
   );

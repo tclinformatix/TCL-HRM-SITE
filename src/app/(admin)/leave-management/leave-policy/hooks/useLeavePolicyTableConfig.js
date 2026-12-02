@@ -1,12 +1,19 @@
 import { useMemo } from 'react';
-import { StatusBadge, TableLink, formatDateText } from '@/core';
+import {
+  StatusBadge,
+  TableLink,
+  defineColumn,
+  makeDateColumn,
+  makeQuantityColumn,
+  makeStatusColumn,
+} from '@/core';
 
 /**
  * Pure column definition factory for Leave Policy listing table.
  */
 export function buildLeavePolicyColumns({ basePath } = {}) {
   return [
-    {
+    defineColumn({
       key: 'leave_type',
       label: 'Leave Type',
       render: (value, row) => {
@@ -45,26 +52,27 @@ export function buildLeavePolicyColumns({ basePath } = {}) {
           </TableLink>
         );
       },
-    },
-    {
+    }),
+    makeQuantityColumn({
       key: 'leave_days_per_year',
       label: 'Days / Year',
-      render: (value) => (
-        <span className="badge badge-soft-primary border border-primary border-opacity-25 px-2 py-1 rounded font-monospace fs-12 fw-semibold">
-          {value !== null && value !== undefined ? `${value} days` : '0 days'}
-        </span>
-      ),
-    },
-    {
+      align: 'start',
+      decimals: 0,
+      maxDecimals: 2,
+      asBadge: true,
+      badgeVariant: 'primary',
+      badgeSize: 'md',
+      unit: 'days',
+      getValue: (_, val) => val ?? 0,
+    }),
+    makeStatusColumn({
       key: 'is_active',
-      label: 'Status',
-      render: (value) => <StatusBadge value={value} />,
-    },
-    {
+      align: 'start',
+    }),
+    makeDateColumn({
       key: 'created_at',
       label: 'Created At',
-      render: (value) => formatDateText(value),
-    },
+    }),
   ];
 }
 

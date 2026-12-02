@@ -2,11 +2,15 @@
 
 import { useMemo } from 'react';
 import { Badge, ProgressBar } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import StatusBadge from '@/components/ui/StatusBadge';
-import TableLink from '@/components/table/TableLink';
-import { formatCurrency } from '@/utils/numberFormatter';
-import formatDate from '@/utils/formatDate';
+import {
+  IconifyIcon,
+  StatusBadge,
+  defineColumn,
+  formatCurrency,
+  makeCurrencyColumn,
+  makeDateColumn,
+  makeEntityLinkColumn,
+} from '@/core';
 import { isSinglePeriod } from '@/components/payroll/advance/recoveryPlan';
 
 export const resolveAdvanceUrlHelper = (advance, { companyId, getRowUrl } = {}) => {
@@ -22,54 +26,35 @@ export const buildEmployeeAdvanceHistoryColumns = ({
   getRowUrl,
   resolveAdvanceUrl = (advance) => resolveAdvanceUrlHelper(advance, { companyId, getRowUrl }),
 } = {}) => [
-  {
+  makeEntityLinkColumn({
     key: 'advance',
     label: 'Advance',
     underlineOnHover: true,
-    render: (_, advance) => {
-      const advanceUrl = resolveAdvanceUrl(advance);
-      const installmentsText = isSinglePeriod(advance)
+    getHref: resolveAdvanceUrl,
+    getLabel: (advance) => `Salary Advance #${advance.id}`,
+    getSubText: (advance) =>
+      isSinglePeriod(advance)
         ? 'Single period'
         : advance?.recovery_installments && advance?.installment_amount
           ? `${advance.recovery_installments} × ${formatCurrency(advance.installment_amount)}`
-          : undefined;
-
-      return (
-        <TableLink
-          href={advanceUrl}
-          subText={installmentsText}
-        >
-          Salary Advance #{advance.id}
-        </TableLink>
-      );
-    },
-  },
-  {
+          : undefined,
+  }),
+  makeDateColumn({
     key: 'advance_date',
     label: 'Advance Date',
-    render: (val) => formatDate(val, '—'),
-  },
-  {
+  }),
+  makeCurrencyColumn({
     key: 'advance_amount',
     label: 'Amount',
-    align: 'end',
-    render: (val) => (
-      <span className="font-monospace fw-semibold">
-        {formatCurrency(val)}
-      </span>
-    ),
-  },
-  {
+    weight: 'semibold',
+  }),
+  makeCurrencyColumn({
     key: 'recovered_amount',
     label: 'Recovered',
-    align: 'end',
-    render: (val) => (
-      <span className="font-monospace text-success">
-        {formatCurrency(val)}
-      </span>
-    ),
-  },
-  {
+    tone: 'success',
+    weight: 'normal',
+  }),
+  defineColumn({
     key: 'remaining_balance',
     label: 'Outstanding',
     align: 'end',
@@ -85,8 +70,8 @@ export const buildEmployeeAdvanceHistoryColumns = ({
         </span>
       );
     },
-  },
-  {
+  }),
+  defineColumn({
     key: 'progress',
     label: 'Progress',
     width: 150,
@@ -103,8 +88,8 @@ export const buildEmployeeAdvanceHistoryColumns = ({
         </div>
       );
     },
-  },
-  {
+  }),
+  defineColumn({
     key: 'status',
     label: 'Status',
     width: 130,
@@ -124,7 +109,7 @@ export const buildEmployeeAdvanceHistoryColumns = ({
         />
       );
     },
-  },
+  }),
 ];
 
 /**
@@ -141,7 +126,8 @@ export const useEmployeeAdvanceHistoryTableConfig = ({
   companyId,
   getRowUrl,
 } = {}) => {
-  const resolveAdvanceUrl = (advance) => resolveAdvanceUrlHelper(advance, { companyId, getRowUrl });
+  const resolveAdvanceUrl = (advance) =>
+    resolveAdvanceUrlHelper(advance, { companyId, getRowUrl });
 
   const columns = useMemo(
     () => buildEmployeeAdvanceHistoryColumns({ companyId, getRowUrl, resolveAdvanceUrl }),
@@ -155,4 +141,3 @@ export const useEmployeeAdvanceHistoryTableConfig = ({
 };
 
 export default useEmployeeAdvanceHistoryTableConfig;
-

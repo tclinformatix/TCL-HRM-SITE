@@ -1,5 +1,11 @@
 import React, { useMemo } from 'react';
-import { AppBadge, TableLink, formatDateText, formatTime } from '@/core';
+import {
+  AppBadge,
+  defineColumn,
+  formatTime,
+  makeDateColumn,
+  makeEntityLinkColumn,
+} from '@/core';
 import { truncateText } from '@/utils/text';
 
 const joinRelationNames = (list) => {
@@ -15,41 +21,38 @@ const joinRelationNames = (list) => {
 export function useWorkShiftTableConfig({ basePath } = {}) {
   const columns = useMemo(
     () => [
-      {
+      makeEntityLinkColumn({
         key: 'name',
         label: 'Shift Name',
+        basePath,
         underlineOnHover: true,
-        render: (val, row) => (
-          <TableLink basePath={basePath} id={row?.id}>
-            {truncateText(val || '', 30)}
-          </TableLink>
-        ),
-      },
-      {
+        getLabel: (_, val) => truncateText(val || '', 30),
+      }),
+      defineColumn({
         key: 'company',
         label: 'Company',
         render: (_, row) => {
           const companyName = joinRelationNames(row?.company);
           return <span className="text-muted fs-13">{truncateText(companyName, 30)}</span>;
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'location',
         label: 'Location',
         render: (_, row) => {
           const locationName = joinRelationNames(row?.location);
           return <span className="text-muted fs-13">{truncateText(locationName, 30)}</span>;
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'department',
         label: 'Department',
         render: (_, row) => {
           const deptName = joinRelationNames(row?.department);
           return <span className="text-muted fs-13">{truncateText(deptName, 30)}</span>;
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'time_window',
         label: 'Shift Time',
         render: (_, row) => {
@@ -68,26 +71,23 @@ export function useWorkShiftTableConfig({ basePath } = {}) {
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'break_duration_minutes',
         label: 'Break',
         align: 'center',
         render: (val) => <span className="text-body fs-13 font-monospace">{`${val ?? 0} m`}</span>,
-      },
-      {
+      }),
+      defineColumn({
         key: 'grace_period_minutes',
         label: 'Grace Period',
         align: 'center',
         render: (val) => <span className="text-body fs-13 font-monospace">{`${val ?? 0} m`}</span>,
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'created_at',
         label: 'Created',
-        render: (val) => (
-          <span className="text-muted fs-13">{val ? formatDateText(val) : '—'}</span>
-        ),
-      },
+      }),
     ],
     [basePath]
   );

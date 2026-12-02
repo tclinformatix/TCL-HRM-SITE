@@ -1,37 +1,28 @@
 import { useMemo } from 'react';
-import { AppBadge } from '@/core';
+import { defineColumn, makeBadgeColumn } from '@/core';
 
 /**
  * Pure column definition factory for Locations Drill-Down Directory.
  */
 export function buildLocationColumns() {
   return [
-    {
+    defineColumn({
       key: 'name',
       label: 'Location Name',
-      headerClassName: 'text-start',
-      className: 'text-start',
       render: (value, row) => (
         <span className="fw-semibold text-primary cursor-pointer">
           {row?.name || value || '—'}
         </span>
       ),
-    },
-    {
+    }),
+    makeBadgeColumn({
       key: 'location_code',
       label: 'Location Code',
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (value, row) => {
-        const code = row?.location_code || value;
-        if (!code) return <span className="text-muted">—</span>;
-        return (
-          <AppBadge variant="secondary" size="sm" className="font-monospace">
-            {code}
-          </AppBadge>
-        );
-      },
-    },
+      align: 'start',
+      variant: 'secondary',
+      badgeClassName: 'font-monospace',
+      getValue: (row, value) => row?.location_code || value,
+    }),
   ];
 }
 

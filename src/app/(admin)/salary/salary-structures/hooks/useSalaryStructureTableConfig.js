@@ -1,77 +1,55 @@
 import { useMemo } from 'react';
-import { StatusBadge, TableLink, IconifyIcon, formatCurrency } from '@/core';
+import {
+  IconifyIcon,
+  defineColumn,
+  makeBadgeColumn,
+  makeCurrencyColumn,
+  makeEntityLinkColumn,
+  makeQuantityColumn,
+  makeStatusColumn,
+} from '@/core';
 import { SALARY_STRUCTURE_CONFIG } from '../config/module.config';
 
 /**
  * Pure column definition builder for Salary Structures listing table.
  */
-export const buildSalaryStructureTableColumns = ({ basePath = SALARY_STRUCTURE_CONFIG.basePath } = {}) => [
-  {
+export const buildSalaryStructureTableColumns = ({
+  basePath = SALARY_STRUCTURE_CONFIG.basePath,
+} = {}) => [
+  makeEntityLinkColumn({
     key: 'structure_name',
     label: 'Structure Name',
-    render: (value, row) => (
-      <TableLink
-        basePath={basePath}
-        id={row?.id}
-        subText={row?.description}
-        subTextTruncate={240}
-      >
-        {value || row?.structure_name}
-      </TableLink>
-    ),
-  },
-  {
+    basePath,
+    subTextKey: 'description',
+    subTextTruncate: 240,
+  }),
+  makeBadgeColumn({
     key: 'salary_grade_name',
     label: 'Salary Grade',
-    render: (value, row) => {
-      const gradeName = value || row?.salary_grade_name || row?.salary_grade_details?.grade_name;
-      if (!gradeName) return null;
-      return (
-        <span className="badge bg-body-tertiary text-body-emphasis border font-monospace fs-12 px-2 py-1">
-          {gradeName}
-        </span>
-      );
-    },
-  },
-  {
+    align: 'start',
+    size: 'md',
+    variant: 'secondary',
+    badgeClassName: 'font-monospace',
+    getValue: (row, value) =>
+      value || row?.salary_grade_name || row?.salary_grade_details?.grade_name,
+  }),
+  makeBadgeColumn({
     key: 'salary_type',
     label: 'Salary Type',
-    render: (value, row) => {
-      const salaryType = value || row?.salary_type;
-      const isHourly = salaryType === 'HOURLY';
-      return (
-        <span
-          className={`badge ${
-            isHourly
-              ? 'bg-warning-subtle text-warning border border-warning-subtle'
-              : 'bg-primary-subtle text-primary border border-primary-subtle'
-          } px-2 py-1 fs-12`}
-        >
-          {isHourly ? 'Hourly Rate' : 'Base Salary'}
-        </span>
-      );
-    },
-  },
-  {
+    align: 'start',
+    size: 'md',
+    getValue: (row, value) => ((value || row?.salary_type) === 'HOURLY' ? 'HOURLY' : 'BASE'),
+    labelMap: { HOURLY: 'Hourly Rate', BASE: 'Base Salary' },
+    variantMap: { HOURLY: 'warning', BASE: 'primary' },
+  }),
+  makeCurrencyColumn({
     key: 'rate_or_base',
     label: 'Salary / Rate',
-    render: (_val, row) => {
-      const record = row || {};
-      const isHourly = record.salary_type === 'HOURLY';
-      const amount = isHourly ? record.hourly_rate : record.base_salary;
-      const num = Number(amount);
-      if (amount === null || amount === undefined || isNaN(num)) {
-        return null;
-      }
-      return (
-        <span className="fw-semibold text-body-emphasis">
-          {formatCurrency(num)}
-          {isHourly && <span className="text-muted fs-11 fw-normal"> / hr</span>}
-        </span>
-      );
-    },
-  },
-  {
+    align: 'start',
+    getValue: (row) => (row?.salary_type === 'HOURLY' ? row?.hourly_rate : row?.base_salary),
+    suffix: (_, row) => (row?.salary_type === 'HOURLY' ? ' / hr' : undefined),
+  }),
+  defineColumn({
     key: 'components',
     label: 'Components',
     render: (_val, row) => {
@@ -95,34 +73,30 @@ export const buildSalaryStructureTableColumns = ({ basePath = SALARY_STRUCTURE_C
         </div>
       );
     },
-  },
-  {
+  }),
+  makeQuantityColumn({
     key: 'employees_count',
     label: 'Employees',
-    render: (value, row) => {
-      const count = value !== undefined ? value : (row?.employees_count ?? 0);
-      return (
-        <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle fs-11 px-2 py-1">
-          <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
-          {count}
-        </span>
-      );
-    },
-  },
-  {
+    align: 'start',
+    decimals: 0,
+    asBadge: true,
+    badgeVariant: 'secondary',
+    icon: 'solar:users-group-two-rounded-broken',
+    getValue: (row, value) => (value !== undefined ? value : (row?.employees_count ?? 0)),
+  }),
+  makeStatusColumn({
     key: 'is_active',
-    label: 'Status',
-    render: (value, row) => {
-      const isActive = value !== undefined ? value : row?.is_active;
-      return <StatusBadge value={isActive ? 'active' : 'inactive'} />;
-    },
-  },
+    align: 'start',
+    getValue: (row, value) => ((value !== undefined ? value : row?.is_active) ? 'active' : 'inactive'),
+  }),
 ];
 
 /**
  * Standard table configuration hook for Salary Structures.
  */
-export const useSalaryStructureTableConfig = ({ basePath = SALARY_STRUCTURE_CONFIG.basePath } = {}) => {
+export const useSalaryStructureTableConfig = ({
+  basePath = SALARY_STRUCTURE_CONFIG.basePath,
+} = {}) => {
   const columns = useMemo(() => buildSalaryStructureTableColumns({ basePath }), [basePath]);
 
   return { columns };

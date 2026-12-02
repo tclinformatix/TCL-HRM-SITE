@@ -1,5 +1,14 @@
 import { useMemo } from 'react';
-import { AppBadge, StatusBadge, formatDateText, formatCurrency } from '@/core';
+import {
+  AppBadge,
+  defineColumn,
+  makeBadgeColumn,
+  makeCurrencyColumn,
+  makeDateColumn,
+  makeEmployeeColumn,
+  makePercentColumn,
+  makeStatusColumn,
+} from '@/core';
 import { HR_SALARY_APPRAISAL_CONFIG } from '../config/module.config';
 import { actionTypeMeta, salaryDirectionMeta } from '../utils/actionTypes';
 
@@ -12,48 +21,13 @@ import { actionTypeMeta, salaryDirectionMeta } from '../utils/actionTypes';
 export const useHrSalaryAppraisalTableConfig = () => {
   const columns = useMemo(
     () => [
-      {
-        key: 'employee',
-        label: 'Employee',
+      makeEmployeeColumn({
         underlineOnHover: true,
-        headerClassName: 'text-start',
-        className: 'text-start',
-        render: (_value, row) => {
-          const emp = row?.employee_details || {};
-          return (
-            <div className="d-flex flex-column py-1">
-              <span className="fw-semibold text-body-emphasis fs-13">
-                {emp.employee_full_name || '—'}
-              </span>
-              <div className="d-flex align-items-center flex-wrap gap-2 row-gap-0 text-muted fs-11 mt-1">
-                {emp.employee_id && (
-                  <span className="font-monospace text-primary fw-medium">
-                    {emp.employee_id}
-                  </span>
-                )}
-                {emp.employee_designation_name && (
-                  <>
-                    <span>•</span>
-                    <span>{emp.employee_designation_name}</span>
-                  </>
-                )}
-                {emp.employee_department_name && (
-                  <>
-                    <span>•</span>
-                    <span>{emp.employee_department_name}</span>
-                  </>
-                )}
-              </div>
-            </div>
-          );
-        },
-      },
-      {
+      }),
+      defineColumn({
         key: 'action_type',
         label: 'Action',
         align: 'center',
-        headerClassName: 'text-center',
-        className: 'text-center',
         render: (value, row) => {
           const action = actionTypeMeta(value, row?.action_type_display);
           const designationChanged =
@@ -73,64 +47,50 @@ export const useHrSalaryAppraisalTableConfig = () => {
             </div>
           );
         },
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'appraisal_type',
         label: 'Salary',
-        align: 'center',
-        headerClassName: 'text-center',
-        className: 'text-center',
-        render: (value, row) => {
-          const direction = salaryDirectionMeta(
-            value || row?.appraisal_type,
-            row?.appraisal_type_display
-          );
+        variant: (value, row) =>
+          salaryDirectionMeta(value || row?.appraisal_type, row?.appraisal_type_display).color,
+        icon: (value, row) => {
           const type = String(value || row?.appraisal_type || '').toLowerCase();
-          const icon =
-            type === 'increment'
-              ? 'solar:arrow-up-linear'
-              : type === 'decrement'
-                ? 'solar:arrow-down-linear'
-                : 'solar:minus-circle-linear';
-
-          return (
-            <AppBadge variant={direction.color} size="sm" icon={icon}>
-              {direction.label}
-            </AppBadge>
-          );
+          return type === 'increment'
+            ? 'solar:arrow-up-linear'
+            : type === 'decrement'
+              ? 'solar:arrow-down-linear'
+              : 'solar:minus-circle-linear';
         },
-      },
-      {
+        getValue: (row, value) =>
+          salaryDirectionMeta(value || row?.appraisal_type, row?.appraisal_type_display).label,
+      }),
+      makeCurrencyColumn({
         key: 'current_salary',
         label: 'Current Salary',
-        align: 'end',
-        headerClassName: 'text-end',
-        className: 'text-end',
-        render: (value) => (
-          <span className="fs-13 text-secondary font-monospace">
-            {formatCurrency(value)}
-          </span>
-        ),
-      },
-      {
+        tone: 'secondary',
+        weight: 'normal',
+      }),
+      makePercentColumn({
         key: 'change_by',
         label: 'Change (%)',
-        align: 'center',
-        headerClassName: 'text-center',
-        className: 'text-center',
+        showPlus: true,
+        asBadge: true,
+        badgeVariant: (_, row) => {
+          const type = (row?.appraisal_type || '').toLowerCase();
+          return type === 'increment' ? 'success' : type === 'decrement' ? 'danger' : 'secondary';
+        },
         render: (value, row) => {
           const type = (row?.appraisal_type || '').toLowerCase();
           const isIncrement = type === 'increment';
           const isDecrement = type === 'decrement';
-          const prefix = isIncrement ? '+' : isDecrement ? '-' : '';
-          const num = parseFloat(value || 0);
           if (!isIncrement && !isDecrement) {
             return <span className="text-muted fs-12">No change</span>;
           }
-
+          const prefix = isIncrement ? '+' : '-';
+          const num = parseFloat(value || 0);
           return (
             <AppBadge
-              variant={isIncrement ? 'success' : isDecrement ? 'danger' : 'secondary'}
+              variant={isIncrement ? 'success' : 'danger'}
               size="sm"
               className="font-monospace"
             >
@@ -139,55 +99,29 @@ export const useHrSalaryAppraisalTableConfig = () => {
             </AppBadge>
           );
         },
-      },
-      {
+      }),
+      makeCurrencyColumn({
         key: 'final_salary',
         label: 'Final Salary',
-        align: 'end',
-        headerClassName: 'text-end',
-        className: 'text-end',
-        render: (value) => (
-          <span className="fs-13 fw-bold text-body-emphasis font-monospace">
-            {formatCurrency(value)}
-          </span>
-        ),
-      },
-      {
+        weight: 'bold',
+      }),
+      makeDateColumn({
         key: 'effective_from',
         label: 'Effective Period',
-        headerClassName: 'text-start',
-        className: 'text-start',
-        render: (value, row) => (
-          <div className="d-flex flex-column fs-12 font-monospace text-muted">
-            <span className="text-body-emphasis fw-medium">
-              From: {value ? formatDateText(value) : '—'}
-            </span>
-            {row?.effective_to && (
-              <span className="fs-11 text-muted">
-                To: {formatDateText(row.effective_to)}
-              </span>
-            )}
-          </div>
-        ),
-      },
-      {
+        endKey: 'effective_to',
+        rangeLayout: 'stacked',
+      }),
+      makeStatusColumn({
         key: 'is_applied',
         label: 'Status',
-        align: 'center',
-        headerClassName: 'text-center',
-        className: 'text-center',
-        render: (value, row) => (
-          <StatusBadge
-            value={
-              value !== undefined
-                ? value
-                  ? 'applied'
-                  : 'scheduled'
-                : row?.auto_created_approval_status || row?.status
-            }
-          />
-        ),
-      },
+        displayKey: null,
+        getValue: (row, value) =>
+          value !== undefined
+            ? value
+              ? 'applied'
+              : 'scheduled'
+            : row?.auto_created_approval_status || row?.status,
+      }),
     ],
     []
   );

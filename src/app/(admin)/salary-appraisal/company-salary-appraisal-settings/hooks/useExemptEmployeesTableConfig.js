@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { StatusBadge } from '@/core';
+import { defineColumn, makeCodeColumn, makeStatusColumn } from '@/core';
 
 /**
  * Table configuration hook for the Exempted Employees Sub-Table.
@@ -14,52 +14,54 @@ import { StatusBadge } from '@/core';
  * @returns {{ columns: Array, searchKeys: Array, searchPlaceholder: string, rowActions: Array }}
  */
 export const useExemptEmployeesTableConfig = ({ onRemove } = {}) => {
-    const columns = useMemo(
-        () => [
-            {
-                key: 'employee_id',
-                label: 'Employee ID',
-                width: '180px',
-                className: 'font-monospace fw-medium text-body-emphasis fs-12',
-            },
-            {
-                key: 'employee_full_name',
-                label: 'Employee Name',
-                className: 'fw-medium text-body fs-13',
-            },
-            {
-                key: 'status',
-                label: 'Status',
-                render: (value) => <StatusBadge value={value || 'exempted'} />,
-            },
-        ],
-        []
-    );
+  const columns = useMemo(
+    () => [
+      makeCodeColumn({
+        key: 'employee_id',
+        label: 'Employee ID',
+        asBadge: false,
+        copyable: false,
+        width: '180px',
+      }),
+      defineColumn({
+        key: 'employee_full_name',
+        label: 'Employee Name',
+        render: (val) => (
+          <span className="fw-medium text-body-emphasis fs-13">{val || '—'}</span>
+        ),
+      }),
+      makeStatusColumn({
+        align: 'start',
+        defaultValue: 'exempted',
+      }),
+    ],
+    []
+  );
 
-    const searchKeys = useMemo(
-        () => ['employee_id', 'employee_full_name'],
-        []
-    );
+  const searchKeys = useMemo(
+    () => ['employee_id', 'employee_full_name'],
+    []
+  );
 
-    const rowActions = useMemo(() => {
-        if (!onRemove) return [];
-        return [
-            {
-                key: 'delete',
-                label: 'Remove Exemption',
-                icon: 'solar:trash-bin-trash-broken',
-                variant: 'danger',
-                onClick: onRemove,
-            },
-        ];
-    }, [onRemove]);
+  const rowActions = useMemo(() => {
+    if (!onRemove) return [];
+    return [
+      {
+        key: 'delete',
+        label: 'Remove Exemption',
+        icon: 'solar:trash-bin-trash-broken',
+        variant: 'danger',
+        onClick: onRemove,
+      },
+    ];
+  }, [onRemove]);
 
-    return {
-        columns,
-        searchKeys,
-        searchPlaceholder: 'Filter exempt employees...',
-        rowActions,
-    };
+  return {
+    columns,
+    searchKeys,
+    searchPlaceholder: 'Filter exempt employees...',
+    rowActions,
+  };
 };
 
 export default useExemptEmployeesTableConfig;

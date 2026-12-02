@@ -1,88 +1,55 @@
 import { useMemo } from 'react';
-import { AppBadge, TableLink, StatusBadge, formatDateText, formatCurrency } from '@/core';
+import {
+  makeBadgeColumn,
+  makeCurrencyColumn,
+  makeDateColumn,
+  makeEntityLinkColumn,
+  makeQuantityColumn,
+  makeStatusColumn,
+} from '@/core';
 
 /**
  * Pure column definition factory for My Encashment Requests listing.
  */
 export function buildEmployeeEncashmentColumns({ basePath } = {}) {
   return [
-    {
+    makeEntityLinkColumn({
       key: 'id',
       label: 'Request ID',
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (val, row) => (
-        <TableLink basePath={basePath} id={row?.id}>
-          #{val || row?.id}
-        </TableLink>
-      ),
-    },
-    {
+      basePath,
+      getLabel: (row, val) => `#${val || row?.id}`,
+    }),
+    makeQuantityColumn({
       key: 'number_of_days_requested',
       label: 'Days Requested',
       align: 'center',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (val) => {
-        const days = Number(val || 0);
-        return (
-          <AppBadge variant="secondary" soft className="fs-12 font-monospace">
-            {days} {days === 1 ? 'Day' : 'Days'}
-          </AppBadge>
-        );
-      },
-    },
-    {
+      decimals: 0,
+      asBadge: true,
+      badgeVariant: 'secondary',
+      badgeSize: 'md',
+      unit: (days) => (days === 1 ? 'Day' : 'Days'),
+      getValue: (_, val) => Number(val || 0),
+    }),
+    makeCurrencyColumn({
       key: 'total_amount_encashed',
       label: 'Total Amount',
-      align: 'right',
-      headerClassName: 'text-end',
-      className: 'text-end',
-      render: (val) => (
-        <span className="fw-semibold text-dark font-monospace fs-13">
-          {formatCurrency(val ?? 0)}
-        </span>
-      ),
-    },
-    {
+      getValue: (_, val) => val ?? 0,
+    }),
+    makeBadgeColumn({
       key: 'created_by_hr',
       label: 'Origin',
-      align: 'center',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (val) =>
-        val ? (
-          <AppBadge variant="warning" soft className="fs-11">
-            HR Initiated
-          </AppBadge>
-        ) : (
-          <AppBadge variant="info" soft className="fs-11">
-            Self Request
-          </AppBadge>
-        ),
-    },
-    {
+      getValue: (_, val) => Boolean(val),
+      labelMap: { true: 'HR Initiated', false: 'Self Request' },
+      variantMap: { true: 'warning', false: 'info' },
+    }),
+    makeDateColumn({
       key: 'created_at',
       label: 'Requested Date',
       align: 'center',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (val) => (
-        <span className="text-muted fs-12 font-monospace">
-          {val ? formatDateText(val) : '—'}
-        </span>
-      ),
-    },
-    {
-      key: 'status',
-      label: 'Status',
-      align: 'center',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (val, row) => (
-        <StatusBadge value={val || row?.status_display} status_display={row?.status_display} />
-      ),
-    },
+    }),
+    makeStatusColumn({
+      getValue: (row, val) => val || row?.status_display,
+    }),
   ];
 }
 

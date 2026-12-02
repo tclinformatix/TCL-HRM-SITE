@@ -1,69 +1,46 @@
 import { useMemo } from 'react';
-import { StatusBadge, formatCurrency } from '@/core';
+import {
+  defineColumn,
+  makeCodeColumn,
+  makeCurrencyColumn,
+  makeStatusColumn,
+} from '@/core';
+
 export function useSalaryGradeTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      makeCodeColumn({
         key: 'grade_code',
         label: 'Grade Code',
-        headerClassName: 'text-start',
-        className: 'text-start',
+        asBadge: false,
         copyable: true,
-        render: (val, row) => (
-          <span className="text-muted fs-12 font-monospace fw-medium">
-            {row?.grade_code}
-          </span>
-        ),
-      },
-      {
+        getValue: (row) => row?.grade_code,
+      }),
+      defineColumn({
         key: 'grade_name',
         label: 'Grade Name',
-        headerClassName: 'text-start',
-        className: 'text-start',
         render: (val, row) => (
           <span className="fw-semibold text-body-emphasis fs-13">
-            {row?.grade_name}
+            {row?.grade_name ?? val}
           </span>
         ),
-      },
-      {
+      }),
+      makeCurrencyColumn({
         key: 'min_salary',
         label: 'Min Salary',
-        align: 'end',
-        headerClassName: 'text-end',
-        className: 'text-end',
-        render: (val, row) => (
-          <span className="text-body-emphasis fs-13 font-monospace fw-medium">
-            {row?.min_salary !== null && row?.min_salary !== undefined
-              ? formatCurrency(row.min_salary)
-              : null}
-          </span>
-        ),
-      },
-      {
+        weight: 'medium',
+        getValue: (row) => row?.min_salary,
+      }),
+      makeCurrencyColumn({
         key: 'max_salary',
         label: 'Max Salary',
-        align: 'end',
-        headerClassName: 'text-end',
-        className: 'text-end',
-        render: (val, row) => (
-          <span className="text-body-emphasis fs-13 font-monospace fw-medium">
-            {row?.max_salary !== null && row?.max_salary !== undefined
-              ? formatCurrency(row.max_salary)
-              : null}
-          </span>
-        ),
-      },
-      {
+        weight: 'medium',
+        getValue: (row) => row?.max_salary,
+      }),
+      makeStatusColumn({
         key: 'is_active',
-        label: 'Status',
-        align: 'center',
-        headerClassName: 'text-center',
-        className: 'text-center',
-        render: (val, row) => (
-          <StatusBadge value={row?.is_active ? 'active' : 'inactive'} />
-        ),
-      },
+        getValue: (row) => (row?.is_active ? 'active' : 'inactive'),
+      }),
     ],
     []
   );

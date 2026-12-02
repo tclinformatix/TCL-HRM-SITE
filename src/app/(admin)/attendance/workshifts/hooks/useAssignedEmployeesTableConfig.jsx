@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { defineColumn, makeCodeColumn } from '@/core';
 
 /**
  * Sub-Table Column Configuration: Assigned Employees on a Work Shift.
@@ -6,12 +7,13 @@ import React, { useMemo } from 'react';
 export function useAssignedEmployeesTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      makeCodeColumn({
         key: 'employee_id',
         label: 'Employee ID',
-        render: (val) => <span className="font-monospace fw-medium text-body">{val || '—'}</span>,
-      },
-      {
+        asBadge: false,
+        copyable: false,
+      }),
+      defineColumn({
         key: 'name',
         label: 'Full Name',
         render: (_, row) => {
@@ -21,8 +23,8 @@ export function useAssignedEmployeesTableConfig() {
               .join(' ') || row?.employee_full_name;
           return <span className="fw-semibold text-body">{fullName || '—'}</span>;
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'department',
         label: 'Department',
         render: (_, row) => (
@@ -33,8 +35,8 @@ export function useAssignedEmployeesTableConfig() {
               '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'designation',
         label: 'Designation',
         render: (_, row) => (
@@ -45,7 +47,7 @@ export function useAssignedEmployeesTableConfig() {
               '—'}
           </span>
         ),
-      },
+      }),
     ],
     []
   );

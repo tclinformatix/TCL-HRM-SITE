@@ -77,6 +77,22 @@ export { default as SmoothCollapse } from '@/components/ui/SmoothCollapse';
 export { default as AnalyticsButton } from '@/components/ui/AnalyticsButton';
 export { default as useRowSelection } from '@/hooks/useRowSelection';
 export { makeSelectionColumn } from '@/components/table/SelectionColumn';
+export {
+  defineColumn,
+  buildAlignProps,
+  normalizeAlign,
+  buildDetailHref,
+  makeEmployeeColumn,
+  makeStatusColumn,
+  makeDateColumn,
+  makeCurrencyColumn,
+  makeQuantityColumn,
+  makePercentColumn,
+  makeCodeColumn,
+  makeBadgeColumn,
+  makeEntityLinkColumn,
+  makeTextMetaColumn,
+} from '@/components/table/columns';
 export { guideAnchor, subAnchor, anchorSelector } from '@/guidance/anchor';
 
 // 9. Enterprise Bulk Operations Architecture (Excel, CSV, JSON)

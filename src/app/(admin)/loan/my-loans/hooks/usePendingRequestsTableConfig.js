@@ -1,10 +1,15 @@
 'use client';
 
 import { useMemo } from 'react';
-import StatusBadge from '@/components/ui/StatusBadge';
-import TableLink from '@/components/table/TableLink';
-import { formatCurrency } from '@/utils/numberFormatter';
-import formatDate from '@/utils/formatDate';
+import {
+  defineColumn,
+  formatCurrency,
+  formatDate,
+  makeCurrencyColumn,
+  makeDateColumn,
+  makeEntityLinkColumn,
+  makeStatusColumn,
+} from '@/core';
 import { MY_LOANS_CONFIG } from '../config/module.config';
 
 /**
@@ -25,56 +30,44 @@ export const usePendingRequestsTableConfig = ({
 } = {}) => {
   const getHref = (row) => {
     if (typeof getRowUrl === 'function') {
-      const url = getRowUrl(row)
-      if (typeof url === 'string') return url
+      const url = getRowUrl(row);
+      if (typeof url === 'string') return url;
     }
-    return `${basePath}/${row.id}`
-  }
+    return `${basePath}/${row.id}`;
+  };
 
   const columns = useMemo(
     () =>
       [
-        showType ? {
-          key: 'loan_type',
-          label: 'Type',
-          underlineOnHover: true,
-          render: (_, row) => (
-            <TableLink
-              href={getHref(row)}
-              subText={row?.created_at ? formatDate(row.created_at) : undefined}
-            >
-              {row?.loan_type || row?.purpose_display || '—'}
-            </TableLink>
-          ),
-        } : {
-          key: 'loan_date',
-          label: 'Applied',
-          underlineOnHover: true,
-          render: (_, row) => (
-            <TableLink
-              href={getHref(row)}
-              subText={row?.created_at ? formatDate(row.created_at) : undefined}
-            >
-              {formatDate(row?.loan_date || row?.advance_date, '—')}
-            </TableLink>
-          ),
-        },
-        showType && {
-          key: 'loan_date',
-          label: 'Applied',
-          render: (_, row) => formatDate(row?.loan_date || row?.advance_date, '—'),
-        },
-        {
+        showType
+          ? makeEntityLinkColumn({
+              key: 'loan_type',
+              label: 'Type',
+              underlineOnHover: true,
+              getHref,
+              getLabel: (row) => row?.loan_type || row?.purpose_display || '—',
+              getSubText: (row) => (row?.created_at ? formatDate(row.created_at) : undefined),
+            })
+          : makeEntityLinkColumn({
+              key: 'loan_date',
+              label: 'Applied',
+              underlineOnHover: true,
+              getHref,
+              getLabel: (row) => formatDate(row?.loan_date || row?.advance_date, '—'),
+              getSubText: (row) => (row?.created_at ? formatDate(row.created_at) : undefined),
+            }),
+        showType &&
+          makeDateColumn({
+            key: 'loan_date',
+            label: 'Applied',
+            getValue: (row) => row?.loan_date || row?.advance_date,
+          }),
+        makeCurrencyColumn({
           key: 'loan_amount',
           label: 'Amount',
-          align: 'end',
-          render: (_, row) => (
-            <span className="font-monospace fw-semibold">
-              {formatCurrency(row?.loan_amount ?? row?.advance_amount)}
-            </span>
-          ),
-        },
-        {
+          getValue: (row) => row?.loan_amount ?? row?.advance_amount,
+        }),
+        defineColumn({
           key: 'installment_amount',
           label: 'Per Period',
           align: 'end',
@@ -86,14 +79,10 @@ export const usePendingRequestsTableConfig = ({
               </small>
             </div>
           ),
-        },
-        {
-          key: 'status',
-          label: 'Status',
-          render: (_, row) => (
-            <StatusBadge value={row?.status} status_display={row?.status_display} />
-          ),
-        },
+        }),
+        makeStatusColumn({
+          align: 'start',
+        }),
       ].filter(Boolean),
     [showType]
   );

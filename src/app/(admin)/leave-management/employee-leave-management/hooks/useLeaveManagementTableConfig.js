@@ -1,113 +1,58 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
-import { StatusBadge, TableLink, formatDateText } from '@/core';
+import {
+  defineColumn,
+  makeBadgeColumn,
+  makeDateColumn,
+  makeEmployeeColumn,
+  makeQuantityColumn,
+  makeStatusColumn,
+} from '@/core';
 
 export function buildLeaveManagementColumns({ basePath, companyId } = {}) {
   return [
-    {
-      key: 'employee',
-      label: 'Employee',
-      render: (_, row) => {
-        const emp = row?.employee;
-        const fullName = emp?.employee_full_name || emp?.name || '—';
-        const empId = emp?.employee_id;
-        const designation = emp?.employee_designation;
-        const department = emp?.employee_department;
-        const subInfo = [designation, department].filter(Boolean).join(' • ');
-        const href =
-          basePath && row?.id
-            ? `${basePath}/${row.id}${companyId ? `?company_id=${companyId}` : ''}`
-            : undefined;
-
-        return (
-          <TableLink href={href} basePath={basePath} id={row?.id} subText={subInfo}>
-            <span className="fw-semibold text-dark fs-13">
-              {fullName}
-              {empId && (
-                <span className="text-muted fw-normal fs-12 ms-1 font-monospace">
-                  ({empId})
-                </span>
-              )}
-            </span>
-          </TableLink>
-        );
-      },
-    },
-    {
+    makeEmployeeColumn({
+      basePath,
+      companyId,
+    }),
+    makeBadgeColumn({
       key: 'leave_policy',
       label: 'Leave Type',
-      render: (_, row) => {
-        const policyName = row?.leave_policy?.leave_type || row?.leave_policy_name || 'Leave';
-        return (
-          <Badge
-            bg="primary-subtle"
-            text="primary"
-            className="border border-primary-subtle px-2 py-1 fs-12 fw-medium"
-          >
-            {policyName}
-          </Badge>
-        );
-      },
-    },
-    {
+      align: 'start',
+      variant: 'primary',
+      size: 'md',
+      getValue: (row) => row?.leave_policy?.leave_type || row?.leave_policy_name || 'Leave',
+    }),
+    makeDateColumn({
       key: 'duration',
       label: 'Leave Period',
-      render: (_, row) => {
-        const startDate = row?.leave_start_date ? formatDateText(row.leave_start_date) : '';
-        const endDate = row?.leave_end_date ? formatDateText(row.leave_end_date) : '';
-        const isSingleDay = row?.leave_start_date === row?.leave_end_date;
-
-        return (
-          <div className="d-flex flex-column">
-            <span className="fw-medium text-dark fs-13">
-              {isSingleDay ? startDate : `${startDate} → ${endDate}`}
-            </span>
-          </div>
-        );
-      },
-    },
-    {
+      tone: 'emphasis',
+      getValue: (row) => row?.leave_start_date,
+      endKey: 'leave_end_date',
+    }),
+    makeQuantityColumn({
       key: 'leave_days',
       label: 'Days',
       align: 'center',
-      render: (val) => (
-        <span className="badge bg-light text-dark border px-2 py-1 fs-12 fw-semibold font-monospace">
-          {val ?? 0} {val === 1 ? 'Day' : 'Days'}
-        </span>
-      ),
-    },
-    {
+      decimals: 0,
+      asBadge: true,
+      badgeVariant: 'secondary',
+      badgeSize: 'md',
+      unit: (days) => (days === 1 ? 'Day' : 'Days'),
+      getValue: (row, val) => val ?? 0,
+    }),
+    defineColumn({
       key: 'working_location',
       label: 'Location',
-      render: (_, row) => {
-        const location = row?.employee?.employee_working_location;
-        return <span className="text-muted fs-12">{location || '—'}</span>;
-      },
-    },
-    {
+      getValue: (row) => row?.employee?.employee_working_location,
+      render: (val) => <span className="text-muted fs-12">{val || '—'}</span>,
+    }),
+    makeDateColumn({
       key: 'created_at',
       label: 'Applied On',
-      render: (val, row) => {
-        const formattedDate = val ? formatDateText(val) : '—';
-        const creatorName = row?.created_by?.employee_full_name;
-        return (
-          <div className="d-flex flex-column">
-            <span className="text-dark fs-12">{formattedDate}</span>
-            {creatorName && (
-              <span className="text-muted fs-11" title={`Created by ${creatorName}`}>
-                by {creatorName}
-              </span>
-            )}
-          </div>
-        );
-      },
-    },
-    {
-      key: 'status',
-      label: 'Status',
-      align: 'center',
-      render: (val) => <StatusBadge value={val} />,
-    },
+      tone: 'default',
+      byKey: 'created_by.employee_full_name',
+    }),
+    makeStatusColumn(),
   ];
 }
 

@@ -2,7 +2,12 @@
 
 import React, { useMemo } from 'react';
 import { Button } from 'react-bootstrap';
-import { IconifyIcon, StatusBadge } from '@/core';
+import {
+  IconifyIcon,
+  StatusBadge,
+  defineColumn,
+  makeEmployeeColumn,
+} from '@/core';
 import { capitalizeStatus, formatAttendanceTime, safeHref } from '../config/form.config';
 
 const renderTimeHoursLines = (decimalHours) => {
@@ -42,20 +47,12 @@ const renderTimeHoursLines = (decimalHours) => {
 export function useAttendanceRecordTableConfig({ handleNotesView } = {}) {
   const columns = useMemo(
     () => [
-      {
+      makeEmployeeColumn({
         key: 'employee_name',
-        label: 'Employee',
         width: '160px',
-        render: (_, record) => (
-          <div>
-            <div className="fw-medium text-body text-underline-hover cursor-pointer">
-              {record?.employee_name || 'Unknown Employee'}
-            </div>
-            <div className="fs-12 text-muted">ID: {record?.employee || '—'}</div>
-          </div>
-        ),
-      },
-      {
+        showMeta: false,
+      }),
+      defineColumn({
         key: 'employee_department',
         label: 'Department, Designation & Location',
         width: '200px',
@@ -68,7 +65,7 @@ export function useAttendanceRecordTableConfig({ handleNotesView } = {}) {
             <div className="fs-12 text-muted">{record?.employee_location || 'N/A'}</div>
           </div>
         ),
-      },
+      }),
       {
         key: 'check_in_time',
         label: 'Check In',

@@ -1,6 +1,14 @@
 import { useMemo } from 'react';
 import { ProgressBar } from 'react-bootstrap';
-import { StatusBadge, TableLink, formatCurrency, formatDateText } from '@/core';
+import {
+  defineColumn,
+  formatCurrency,
+  makeCurrencyColumn,
+  makeDateColumn,
+  makeEmployeeColumn,
+  makeStatusColumn,
+  makeTextMetaColumn,
+} from '@/core';
 import { LOAN_MANAGEMENT_CONFIG } from '../config/module.config';
 
 /**
@@ -12,76 +20,48 @@ import { LOAN_MANAGEMENT_CONFIG } from '../config/module.config';
 export const useLoanTableConfig = ({ basePath = LOAN_MANAGEMENT_CONFIG.basePath } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeEmployeeColumn({
         key: 'employee_name',
-        label: 'Employee',
+        basePath,
         underlineOnHover: true,
-        render: (val, row) => {
-          const empName = row.employee_details?.employee_full_name || row.employee_name;
-          const empId = row.employee_details?.employee_id || row.employee;
-          return (
-            <TableLink
-              href={`${basePath}/${row.id}`}
-              subText={empId ? `ID: ${empId}` : undefined}
-            >
-              {empName}
-            </TableLink>
-          );
-        },
-      },
-      {
+        showMeta: false,
+      }),
+      makeTextMetaColumn({
         key: 'loan_type_name',
         label: 'Loan Type',
-        render: (val, row) => (
-          <div>
-            <div className="fw-medium text-body-emphasis">{row.loan_type_name}</div>
-            <small className="text-muted">
-              Interest: {row.interest_rate !== undefined ? `${row.interest_rate}%` : '0%'}
-            </small>
-          </div>
-        ),
-      },
-      {
+        getSecondary: (row) =>
+          `Interest: ${row.interest_rate !== undefined ? `${row.interest_rate}%` : '0%'}`,
+      }),
+      makeCurrencyColumn({
         key: 'loan_amount',
         label: 'Loan Amount',
-        align: 'end',
-        render: (val) => (
-          <span className="fw-bold text-primary font-monospace">
-            {formatCurrency(val)}
-          </span>
-        ),
-      },
-      {
+        tone: 'primary',
+        weight: 'bold',
+      }),
+      makeDateColumn({
         key: 'loan_date',
         label: 'Loan Date',
-        render: (val) => formatDateText(val),
-      },
-      {
+      }),
+      makeTextMetaColumn({
         key: 'repayment_info',
         label: 'Repayment Info',
-        render: (val, row) => (
-          <div>
-            <div className="fw-medium text-body-emphasis">
-              {row.total_installments} Installments
-            </div>
-            <small className="text-muted">
-              {formatCurrency(row.installment_amount)} / month
-            </small>
-          </div>
-        ),
-      },
-      {
+        getPrimary: (row) => `${row.total_installments} Installments`,
+        getSecondary: (row) => `${formatCurrency(row.installment_amount)} / month`,
+      }),
+      defineColumn({
         key: 'repayment_status',
         label: 'Repayment Progress',
         width: 200,
         render: (val, row) => {
           const paid = parseFloat(row.total_paid);
           const amount = parseFloat(row.loan_amount);
-          const progress = (!isNaN(paid) && !isNaN(amount) && amount > 0) ? (paid / amount) * 100 : 0;
+          const progress = !isNaN(paid) && !isNaN(amount) && amount > 0 ? (paid / amount) * 100 : 0;
           return (
             <div style={{ minWidth: 150 }}>
               <div className="fs-12">Paid: {formatCurrency(row.total_paid)}</div>
-              <div className="text-warning fs-12">Remaining: {formatCurrency(row.remaining_balance)}</div>
+              <div className="text-warning fs-12">
+                Remaining: {formatCurrency(row.remaining_balance)}
+              </div>
               <div className="mt-1">
                 <ProgressBar
                   now={progress}
@@ -92,12 +72,8 @@ export const useLoanTableConfig = ({ basePath = LOAN_MANAGEMENT_CONFIG.basePath 
             </div>
           );
         },
-      },
-      {
-        key: 'status',
-        label: 'Status',
-        render: (val) => <StatusBadge value={val} />,
-      },
+      }),
+      makeStatusColumn(),
     ],
     [basePath]
   );

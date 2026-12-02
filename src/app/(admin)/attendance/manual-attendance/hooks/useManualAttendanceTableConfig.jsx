@@ -2,7 +2,13 @@
 
 import React, { useMemo, useRef, useEffect } from 'react';
 import { Form } from 'react-bootstrap';
-import { StatusBadge, IconifyIcon, UniversalSearchableDropdown } from '@/core';
+import {
+  StatusBadge,
+  IconifyIcon,
+  UniversalSearchableDropdown,
+  makeEmployeeColumn,
+  makeTextMetaColumn,
+} from '@/core';
 import { safeHref } from '@/utils/safeNavigation';
 import { manualAttendanceApi } from '../utils/manualAttendanceApi';
 import {
@@ -88,40 +94,23 @@ export function useManualAttendanceTableConfig({
 
   const columns = useMemo(
     () => [
-      {
-        key: 'employee',
-        label: 'Employee',
-        render: (_, record) => (
-          <div className="d-flex flex-column">
-            <span className="fw-semibold text-body fs-13">{record.employee_name || 'Unknown'}</span>
-            <span className="text-muted fs-11 font-monospace">{record.employee_id}</span>
-          </div>
-        ),
-      },
-      {
+      makeEmployeeColumn({
+        showMeta: false,
+      }),
+      makeTextMetaColumn({
         key: 'designation_department',
         label: 'Designation & Department',
         width: '160px',
         whiteSpace: 'normal',
-        render: (_, record) => {
-          const deptLoc = [record.department, record.location]
+        getPrimary: (record) =>
+          record.designation && record.designation !== 'Not Assigned'
+            ? record.designation
+            : 'Not Assigned',
+        getSecondary: (record) =>
+          [record.department, record.location]
             .filter((val) => val && val !== 'Not Assigned')
-            .join(' • ');
-          return (
-            <div
-              className="d-flex flex-column"
-              style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}
-            >
-              <span className="text-body fw-semibold fs-12 text-wrap">
-                {record.designation && record.designation !== 'Not Assigned'
-                  ? record.designation
-                  : 'Not Assigned'}
-              </span>
-              {deptLoc && <span className="text-muted fs-11 text-wrap">{deptLoc}</span>}
-            </div>
-          );
-        },
-      },
+            .join(' • ') || undefined,
+      }),
       {
         key: 'status',
         label: 'Status',

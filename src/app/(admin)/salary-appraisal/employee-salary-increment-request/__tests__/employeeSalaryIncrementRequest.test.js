@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testCrudApi } from '@/__tests__/testKit/testCrudApi';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
@@ -348,7 +349,9 @@ describe('Employee Salary Increment Request Module (Enterprise Refactor)', () =>
       const { columns } = buildEmployeeSalaryIncrementRequestTableConfig();
 
       const salaryCol = columns.find((c) => c.key === 'current_salary');
-      const renderedSalary = salaryCol.render(MOCK_FETCH_ROW.current_salary, MOCK_FETCH_ROW);
+      const renderedSalary = renderToStaticMarkup(
+        salaryCol.render(MOCK_FETCH_ROW.current_salary, MOCK_FETCH_ROW)
+      );
       expect(renderedSalary).toContain('10,000');
 
       const pctCol = columns.find((c) => c.key === 'increment_percentage');

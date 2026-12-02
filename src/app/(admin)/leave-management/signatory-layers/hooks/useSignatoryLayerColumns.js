@@ -1,6 +1,11 @@
 import React, { useMemo } from 'react';
-import { formatDateText, AppBadge } from '@/core';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import {
+  AppBadge,
+  IconifyIcon,
+  defineColumn,
+  makeBadgeColumn,
+  makeDateColumn,
+} from '@/core';
 
 /**
  * Pure column definition factory for Signatory Layers rows within policy accordion.
@@ -10,26 +15,15 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
  */
 export function buildSignatoryLayerColumns({ onOpenSignatoriesModal } = {}) {
   return [
-    {
+    makeBadgeColumn({
       key: 'signatory_layer',
       label: 'Layer',
-      align: 'center',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (value, row) => {
-        const layer = value ?? row?.signatory_layer ?? 1;
-        return (
-          <AppBadge variant="primary" size="sm">
-            Layer {layer}
-          </AppBadge>
-        );
-      },
-    },
-    {
+      variant: 'primary',
+      getValue: (row, value) => `Layer ${value ?? row?.signatory_layer ?? 1}`,
+    }),
+    defineColumn({
       key: 'signatory_department',
       label: 'Signatory Department',
-      headerClassName: 'text-start',
-      className: 'text-start',
       render: (value, row) => {
         const dept = row?.signatory_department || (typeof value === 'object' ? value : null);
         if (!dept?.name) {
@@ -41,12 +35,10 @@ export function buildSignatoryLayerColumns({ onOpenSignatoriesModal } = {}) {
         }
         return <span className="text-secondary fs-13">{dept.name}</span>;
       },
-    },
-    {
+    }),
+    defineColumn({
       key: 'signatories',
       label: 'Signatories',
-      headerClassName: 'text-start',
-      className: 'text-start',
       render: (value, row) => {
         const signatoriesList = row?.signatories || value || [];
         const totalCount = row?.signatory_count ?? signatoriesList.length;
@@ -64,8 +56,8 @@ export function buildSignatoryLayerColumns({ onOpenSignatoriesModal } = {}) {
           totalCount > 1
             ? totalCount - 1
             : signatoriesList.length > 1
-            ? signatoriesList.length - 1
-            : 0;
+              ? signatoriesList.length - 1
+              : 0;
 
         return (
           <div className="d-flex flex-wrap align-items-center gap-2">
@@ -80,7 +72,10 @@ export function buildSignatoryLayerColumns({ onOpenSignatoriesModal } = {}) {
               title="Click to view all signatories"
             >
               <IconifyIcon icon="solar:user-broken" className="fs-13 text-primary" />
-              <span className="fw-medium text-dark text-truncate" style={{ maxWidth: '180px' }}>
+              <span
+                className="fw-medium text-body-emphasis text-truncate"
+                style={{ maxWidth: '180px' }}
+              >
                 {firstPerson.name || firstPerson.employee_id}
               </span>
               {firstPerson.designation && (
@@ -109,21 +104,12 @@ export function buildSignatoryLayerColumns({ onOpenSignatoriesModal } = {}) {
           </div>
         );
       },
-    },
-    {
+    }),
+    makeDateColumn({
       key: 'created_at',
       label: 'Created At',
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (value, row) => {
-        const dateVal = value || row?.created_at;
-        return (
-          <span className="text-muted fs-12 font-monospace">
-            {dateVal ? formatDateText(dateVal) : '—'}
-          </span>
-        );
-      },
-    },
+      getValue: (row, value) => value || row?.created_at,
+    }),
   ];
 }
 

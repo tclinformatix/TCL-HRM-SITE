@@ -1,74 +1,54 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
-import { formatCurrency, formatDateText } from '@/core';
+import {
+  defineColumn,
+  formatCurrency,
+  makeBadgeColumn,
+  makeCurrencyColumn,
+  makeDateColumn,
+} from '@/core';
 
 export const buildAmortizationScheduleColumns = () => [
-  {
+  defineColumn({
     key: 'installment_no',
     label: '#',
     width: 56,
     render: (val, _, ind) => (
-      <span className="text-muted font-monospace">{val ?? (ind + 1)}</span>
+      <span className="text-muted font-monospace">{val ?? ind + 1}</span>
     ),
-  },
-  {
+  }),
+  makeDateColumn({
     key: 'due_date',
     label: 'Due Date',
-    render: (val) => formatDateText(val),
-  },
-  {
+  }),
+  makeCurrencyColumn({
     key: 'principal_component',
     label: 'Principal',
-    align: 'end',
-    render: (val) => (
-      <span className="font-monospace">{formatCurrency(val)}</span>
-    ),
-  },
-  {
+    weight: 'normal',
+  }),
+  makeCurrencyColumn({
     key: 'interest_component',
     label: 'Interest',
-    align: 'end',
-    render: (val) => (
-      <span className="font-monospace text-warning">{formatCurrency(val)}</span>
-    ),
-  },
-  {
+    tone: 'warning',
+    weight: 'normal',
+  }),
+  makeCurrencyColumn({
     key: 'total_amount',
     label: 'Installment',
-    align: 'end',
-    render: (val) => (
-      <span className="font-monospace fw-semibold">{formatCurrency(val)}</span>
-    ),
-  },
-  {
+    weight: 'semibold',
+  }),
+  makeBadgeColumn({
     key: 'status',
     label: 'Status',
+    align: 'start',
     width: 120,
-    render: (_, row) => {
-      if (row?.is_paid) {
-        return (
-          <Badge bg="success-subtle" className="text-success fs-11">
-            Paid
-          </Badge>
-        );
-      }
-      if (parseFloat(row?.paid_amount) > 0) {
-        return (
-          <Badge bg="info-subtle" className="text-info fs-11">
-            Part paid
-          </Badge>
-        );
-      }
-      return (
-        <Badge bg="warning-subtle" className="text-warning fs-11">
-          Due
-        </Badge>
-      );
-    },
-  },
-  {
+    getValue: (row) =>
+      row?.is_paid ? 'paid' : parseFloat(row?.paid_amount) > 0 ? 'part' : 'due',
+    labelMap: { paid: 'Paid', part: 'Part paid', due: 'Due' },
+    variantMap: { paid: 'success', part: 'info', due: 'warning' },
+  }),
+  defineColumn({
     key: 'recovered_in',
     label: 'Recovered In',
     render: (_, row) => (
@@ -79,7 +59,7 @@ export const buildAmortizationScheduleColumns = () => [
             : '—')}
       </span>
     ),
-  },
+  }),
 ];
 
 export const buildAmortizationScheduleFooterCells = (

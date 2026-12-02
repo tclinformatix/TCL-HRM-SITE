@@ -1,5 +1,9 @@
 import { useMemo } from 'react';
-import { TableLink, AppBadge, IconifyIcon } from '@/core';
+import {
+  defineColumn,
+  makeEntityLinkColumn,
+  makeQuantityColumn,
+} from '@/core';
 
 /**
  * Pure builder function for Termination Policy list table columns.
@@ -8,64 +12,36 @@ export const buildTerminationPolicyTableConfig = ({
   basePath = '/offboarding/termination-policy',
 } = {}) => {
   const columns = [
-    {
+    makeEntityLinkColumn({
       key: 'notice_period_name',
       label: 'Notice Period Name',
+      basePath,
       underlineOnHover: true,
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (val, row) => (
-        <TableLink
-          basePath={basePath}
-          id={row?.id}
-          variant="dark"
-          className="fs-13 fw-semibold"
-        >
-          {val}
-        </TableLink>
-      ),
-    },
-    {
+      variant: 'body-emphasis',
+    }),
+    makeQuantityColumn({
       key: 'notice_period_days',
       label: 'Notice Period',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (val) =>
-        val != null ? (
-          <AppBadge variant="light" size="sm" className="border text-primary font-monospace px-2 py-1 fs-12">
-            <IconifyIcon icon="solar:clock-circle-bold-duotone" className="me-1 fs-13 align-middle" />
-            {val} Days
-          </AppBadge>
-        ) : null,
-    },
-    {
+      align: 'center',
+      decimals: 0,
+      asBadge: true,
+      badgeVariant: 'primary',
+      icon: 'solar:clock-circle-bold-duotone',
+      unit: 'Days',
+    }),
+    makeQuantityColumn({
       key: 'termination_count',
       label: 'Linked Terminations',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (val) => {
-        if (val == null) return null;
-        const count = Number(val);
-        return (
-          <AppBadge
-            variant={count > 0 ? 'info' : 'secondary'}
-            size="sm"
-            className="px-2 py-1 fs-12 fw-medium"
-          >
-            <IconifyIcon
-              icon="solar:users-group-rounded-bold-duotone"
-              className="me-1 fs-13 align-middle"
-            />
-            {count} {count === 1 ? 'Record' : 'Records'}
-          </AppBadge>
-        );
-      },
-    },
-    {
+      align: 'center',
+      decimals: 0,
+      asBadge: true,
+      badgeVariant: (count) => (count > 0 ? 'info' : 'secondary'),
+      icon: 'solar:users-group-rounded-bold-duotone',
+      unit: (count) => (count === 1 ? 'Record' : 'Records'),
+    }),
+    defineColumn({
       key: 'description',
       label: 'Description',
-      headerClassName: 'text-start',
-      className: 'text-start',
       render: (val) =>
         val ? (
           <span
@@ -75,8 +51,10 @@ export const buildTerminationPolicyTableConfig = ({
           >
             {val}
           </span>
-        ) : null,
-    },
+        ) : (
+          <span className="text-muted">—</span>
+        ),
+    }),
   ];
 
   return { columns };

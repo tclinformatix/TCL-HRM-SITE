@@ -1,80 +1,58 @@
 import { useMemo } from 'react';
-import { StatusBadge, IconifyIcon, formatCurrency } from '@/core';
+import {
+  defineColumn,
+  formatCurrency,
+  makeBadgeColumn,
+  makeCodeColumn,
+  makeStatusColumn,
+} from '@/core';
+
+const CALC_TYPE_VARIANTS = {
+  FIXED: 'info',
+  PERCENTAGE: 'primary',
+  PERFORMANCE: 'warning',
+};
+
+const CALC_TYPE_ICONS = {
+  FIXED: 'solar:tag-price-broken',
+  PERCENTAGE: 'solar:pie-chart-2-broken',
+  PERFORMANCE: 'solar:chart-square-broken',
+};
 
 export function useBonusTypesTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      makeCodeColumn({
         key: 'bonus_code',
         label: 'Code',
+        align: 'center',
         copyable: true,
-        headerClassName: 'text-center',
-        className: 'text-center',
-        render: (value) =>
-          value ? (
-            <span className="badge bg-body-tertiary text-body-emphasis border font-monospace fs-12 px-2 py-1">
-              {value}
-            </span>
-          ) : (
-            <span className="text-muted fs-12 font-monospace">—</span>
-          ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'bonus_name',
         label: 'Bonus Name',
-        headerClassName: 'text-start',
-        className: 'text-start',
         render: (value) => (
-          <span className="fw-semibold text-body-emphasis fs-13">
-            {value}
-          </span>
+          <span className="fw-semibold text-body-emphasis fs-13">{value}</span>
         ),
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'calculation_type',
         label: 'Calculation Type',
-        headerClassName: 'text-start',
-        className: 'text-start',
-        render: (value, row) => {
-          const type = value;
-          const display =
-            row?.calculation_type_display ||
-            (type === 'FIXED'
-              ? 'Fixed Amount'
-              : type === 'PERCENTAGE'
-              ? 'Percentage of Salary'
-              : type === 'PERFORMANCE'
-              ? 'Performance Based'
-              : type);
-
-          let badgeClass = 'bg-primary-subtle text-primary border-primary-subtle';
-          let iconName = 'solar:calculator-minimalistic-broken';
-
-          if (type === 'FIXED') {
-            badgeClass = 'bg-info-subtle text-info border border-info-subtle';
-            iconName = 'solar:tag-price-broken';
-          } else if (type === 'PERCENTAGE') {
-            badgeClass = 'bg-primary-subtle text-primary border border-primary-subtle';
-            iconName = 'solar:pie-chart-2-broken';
-          } else if (type === 'PERFORMANCE') {
-            badgeClass = 'bg-warning-subtle text-warning border border-warning-subtle';
-            iconName = 'solar:chart-square-broken';
-          }
-
-          return (
-            <span className={`badge border fs-12 px-2 py-1 d-inline-flex align-items-center gap-1 ${badgeClass}`}>
-              <IconifyIcon icon={iconName} className="fs-13" />
-              {display}
-            </span>
-          );
+        align: 'start',
+        size: 'md',
+        variantMap: CALC_TYPE_VARIANTS,
+        icon: (type) => CALC_TYPE_ICONS[type] || 'solar:calculator-minimalistic-broken',
+        displayKey: 'calculation_type_display',
+        labelMap: {
+          FIXED: 'Fixed Amount',
+          PERCENTAGE: 'Percentage of Salary',
+          PERFORMANCE: 'Performance Based',
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'value_display',
         label: 'Amount / Rate',
         align: 'end',
-        headerClassName: 'text-end',
-        className: 'text-end',
         render: (_val, row) => {
           const type = row?.calculation_type;
 
@@ -84,7 +62,11 @@ export function useBonusTypesTableConfig() {
             const num = Number(amt);
             return (
               <span className="fw-semibold text-body-emphasis font-monospace fs-13">
-                {row?.amount_display ? `৳${row.amount_display}` : !isNaN(num) ? formatCurrency(num) : amt}
+                {row?.amount_display
+                  ? `৳${row.amount_display}`
+                  : !isNaN(num)
+                    ? formatCurrency(num)
+                    : amt}
               </span>
             );
           }
@@ -106,7 +88,11 @@ export function useBonusTypesTableConfig() {
               const num = Number(row.default_amount);
               return (
                 <span className="fw-semibold text-body-emphasis font-monospace fs-13">
-                  {row?.amount_display ? `৳${row.amount_display}` : !isNaN(num) ? formatCurrency(num) : row.default_amount}
+                  {row?.amount_display
+                    ? `৳${row.amount_display}`
+                    : !isNaN(num)
+                      ? formatCurrency(num)
+                      : row.default_amount}
                 </span>
               );
             }
@@ -115,57 +101,27 @@ export function useBonusTypesTableConfig() {
 
           return null;
         },
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'is_taxable',
         label: 'Tax Treatment',
-        align: 'center',
-        headerClassName: 'text-center',
-        className: 'text-center',
-        render: (value) => {
-          const isTaxable = Boolean(value);
-          return (
-            <span
-              className={`badge ${
-                isTaxable
-                  ? 'bg-warning-subtle text-warning border border-warning-subtle'
-                  : 'bg-body-tertiary text-body-secondary border'
-              } px-2 py-1 fs-12 fw-medium`}
-            >
-              {isTaxable ? 'Taxable' : 'Non-Taxable'}
-            </span>
-          );
-        },
-      },
-      {
+        size: 'md',
+        getValue: (_, value) => Boolean(value),
+        labelMap: { true: 'Taxable', false: 'Non-Taxable' },
+        variantMap: { true: 'warning', false: 'secondary' },
+      }),
+      makeBadgeColumn({
         key: 'is_recurring',
         label: 'Recurrence',
-        align: 'center',
-        headerClassName: 'text-center',
-        className: 'text-center',
-        render: (value) => {
-          const isRecurring = Boolean(value);
-          return (
-            <span
-              className={`badge ${
-                isRecurring
-                  ? 'bg-success-subtle text-success border border-success-subtle'
-                  : 'bg-body-tertiary text-muted border'
-              } px-2 py-1 fs-12 fw-medium`}
-            >
-              {isRecurring ? 'Recurring' : 'One-Time'}
-            </span>
-          );
-        },
-      },
-      {
+        size: 'md',
+        getValue: (_, value) => Boolean(value),
+        labelMap: { true: 'Recurring', false: 'One-Time' },
+        variantMap: { true: 'success', false: 'secondary' },
+      }),
+      makeStatusColumn({
         key: 'is_active',
-        label: 'Status',
-        align: 'center',
-        headerClassName: 'text-center',
-        className: 'text-center',
-        render: (value) => <StatusBadge value={value ? 'ACTIVE' : 'INACTIVE'} />,
-      },
+        getValue: (_, value) => (value ? 'ACTIVE' : 'INACTIVE'),
+      }),
     ],
     []
   );
@@ -174,4 +130,3 @@ export function useBonusTypesTableConfig() {
 }
 
 export default useBonusTypesTableConfig;
-

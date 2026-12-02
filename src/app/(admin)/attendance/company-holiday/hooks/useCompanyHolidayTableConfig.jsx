@@ -1,5 +1,10 @@
 import React, { useMemo } from 'react';
-import { AppBadge, formatDate } from '@/core';
+import {
+  defineColumn,
+  makeBadgeColumn,
+  makeDateColumn,
+  makeTextMetaColumn,
+} from '@/core';
 import { resolveHolidayTypeMeta, formatWeekdayCsv } from '../config/form.config';
 
 /**
@@ -9,26 +14,17 @@ import { resolveHolidayTypeMeta, formatWeekdayCsv } from '../config/form.config'
 export function useCompanyHolidayTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      makeTextMetaColumn({
         key: 'name',
         label: 'Holiday Name',
         underlineOnHover: true,
         width: 180,
         whiteSpace: 'normal',
-        render: (_, record) => (
-          <div>
-            <span className="text-body fw-medium fs-15 d-block">
-              {record?.name || '—'}
-            </span>
-            {record?.non_working_days && (
-              <p className="text-muted mb-0 fs-12">
-                {formatWeekdayCsv(record.non_working_days)}
-              </p>
-            )}
-          </div>
-        ),
-      },
-      {
+        getPrimary: (record) => record?.name || '—',
+        getSecondary: (record) =>
+          record?.non_working_days ? formatWeekdayCsv(record.non_working_days) : undefined,
+      }),
+      defineColumn({
         key: 'company',
         label: 'Company',
         width: 150,
@@ -38,8 +34,8 @@ export function useCompanyHolidayTableConfig() {
             {value?.name || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'location',
         label: 'Location',
         width: 150,
@@ -49,38 +45,25 @@ export function useCompanyHolidayTableConfig() {
             {record?.location_info?.name || value?.name || 'All Locations'}
           </span>
         ),
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'type',
         label: 'Type',
+        align: 'start',
         width: 120,
-        render: (_, record) => {
-          const meta = resolveHolidayTypeMeta(record);
-          return (
-            <AppBadge variant={meta.variant} soft size="sm">
-              {meta.label}
-            </AppBadge>
-          );
-        },
-      },
-      {
+        variant: (_, record) => resolveHolidayTypeMeta(record).variant,
+        getValue: (record) => resolveHolidayTypeMeta(record).label,
+      }),
+      makeDateColumn({
         key: 'date',
         label: 'Date',
         width: 180,
-        render: (_, record) => (
-          <div className="d-flex flex-column">
-            <span className="fs-13 text-body font-monospace">
-              {record?.date ? formatDate(record.date) : '—'}
-            </span>
-            {record?.end_date && record.end_date !== record.date && (
-              <span className="fs-12 text-muted font-monospace">
-                to {formatDate(record.end_date)}
-              </span>
-            )}
-          </div>
-        ),
-      },
-      {
+        getValue: (record, val) => val ?? record?.date,
+        endKey: 'end_date',
+        rangeLayout: 'stacked',
+        rangePrefixes: { start: '', end: 'to ' },
+      }),
+      defineColumn({
         key: 'description',
         label: 'Description',
         width: 250,
@@ -92,7 +75,7 @@ export function useCompanyHolidayTableConfig() {
             {value ? (value.length > 50 ? `${value.substring(0, 50)}...` : value) : '—'}
           </span>
         ),
-      },
+      }),
     ],
     []
   );

@@ -1,5 +1,12 @@
 import React, { useMemo } from 'react';
-import { StatusBadge, TableLink, formatCurrency, formatDate } from '@/core';
+import {
+  defineColumn,
+  makeCurrencyColumn,
+  makeDateColumn,
+  makeEmployeeColumn,
+  makeQuantityColumn,
+  makeStatusColumn,
+} from '@/core';
 
 /**
  * Table Column Configuration for Overtime Record.
@@ -9,32 +16,19 @@ export function useOvertimeRecordTableConfig({
   basePath = '/attendance/overtime-record',
   companyId = '',
 } = {}) {
-  const columns = useMemo(() => {
-    const querySuffix = companyId ? `?company_id=${encodeURIComponent(companyId)}` : '';
-    return [
-      {
+  const columns = useMemo(
+    () => [
+      makeEmployeeColumn({
         key: 'employee_name',
         label: 'Employee Name & ID',
+        basePath,
+        companyId,
         underlineOnHover: true,
+        showMeta: false,
         width: 220,
         whiteSpace: 'normal',
-        render: (_, record) => (
-          <div>
-            <TableLink
-              href={`${basePath}/${record.id}${querySuffix}`}
-              className="text-body fw-medium fs-14 d-block"
-            >
-              {record.employee_name || '—'}
-            </TableLink>
-            {record.employee_id_display && (
-              <small className="text-muted font-monospace fs-11">
-                {record.employee_id_display}
-              </small>
-            )}
-          </div>
-        ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'overtime_type_name',
         label: 'Overtime Type',
         width: 180,
@@ -44,49 +38,42 @@ export function useOvertimeRecordTableConfig({
             {record.overtime_type_name || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'pay_period_name',
         label: 'Pay Period',
         width: 150,
         render: (value) => <span className="fs-13 text-body">{value || '—'}</span>,
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'overtime_date',
         label: 'Overtime Date',
         width: 130,
-        render: (value) => (
-          <span className="fs-13 text-muted font-monospace">{formatDate(value, '—')}</span>
-        ),
-      },
-      {
+      }),
+      makeQuantityColumn({
         key: 'hours_worked',
         label: 'Hours Worked',
+        align: 'start',
+        decimals: 0,
+        maxDecimals: 2,
+        unit: 'hrs',
+        weight: 'semibold',
         width: 120,
-        render: (value) => (
-          <span className="fs-13 text-body font-monospace fw-semibold">
-            {value != null && value !== '' ? `${value} hrs` : '—'}
-          </span>
-        ),
-      },
-      {
+      }),
+      makeCurrencyColumn({
         key: 'total_amount',
         label: 'Total Amount',
+        align: 'start',
+        tone: 'success',
         width: 130,
-        render: (value) => (
-          <span className="fs-13 text-success font-monospace fw-semibold">
-            {formatCurrency(value)}
-          </span>
-        ),
-      },
-      {
-        key: 'status',
-        label: 'Status',
+      }),
+      makeStatusColumn({
+        align: 'start',
         width: 130,
-        render: (value) => <StatusBadge value={value} />,
-      },
-    ];
-  }, [basePath, companyId]);
+      }),
+    ],
+    [basePath, companyId]
+  );
 
   return { columns };
 }

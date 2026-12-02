@@ -1,99 +1,52 @@
 import { useMemo } from 'react';
-import { TableLink, StatusBadge, AppBadge, formatDateText } from '@/core';
+import {
+  defineColumn,
+  makeBadgeColumn,
+  makeDateColumn,
+  makeEmployeeColumn,
+  makeStatusColumn,
+} from '@/core';
 
 /**
  * Pure builder function for Employee Resignation Management list table columns.
  * Direct access to provided list API response contract without fallbacks.
  */
-export const buildResignationTableConfig = ({ basePath = '/offboarding/employee-resignation-management' } = {}) => {
+export const buildResignationTableConfig = ({
+  basePath = '/offboarding/employee-resignation-management',
+} = {}) => {
   const columns = [
-    {
-      key: 'employee',
-      label: 'Employee',
+    makeEmployeeColumn({
+      basePath,
       underlineOnHover: true,
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (_, row) => {
-        const emp = row?.employee_details || {};
-        const fullName = emp?.employee_full_name;
-        const employeeId = emp?.employee_id;
-        const department = emp?.employee_department_name;
-        const designation = emp?.employee_designation_name;
-
-        return (
-          <TableLink
-            basePath={basePath}
-            id={row?.id}
-            variant="dark"
-            className="fs-13"
-            subText={
-              employeeId ? (
-                <span className="font-monospace">
-                  {employeeId}
-                  {department || designation ? ` • ${[department, designation].filter(Boolean).join(' - ')}` : ''}
-                </span>
-              ) : null
-            }
-          >
-            {fullName}
-          </TableLink>
-        );
-      },
-    },
-    {
+    }),
+    defineColumn({
       key: 'resignation_reason',
       label: 'Reason',
-      headerClassName: 'text-start',
-      className: 'text-start',
       render: (_, row) => (
-        <span className="text-dark fs-13">
-          {row?.resignation_reason_display}
+        <span className="text-body-emphasis fs-13">
+          {row?.resignation_reason_display || '—'}
         </span>
       ),
-    },
-    {
+    }),
+    makeBadgeColumn({
       key: 'notice_period_type',
       label: 'Notice Type',
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (_, row) => (
-        <AppBadge variant="secondary" size="sm" className="text-capitalize">
-          {row?.notice_period_type_display}
-        </AppBadge>
-      ),
-    },
-    {
+      align: 'start',
+      variant: 'secondary',
+      displayKey: 'notice_period_type_display',
+      badgeClassName: 'text-capitalize',
+    }),
+    makeDateColumn({
       key: 'submission_date',
       label: 'Submission Date',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (val) => (
-        <span className="text-muted fs-12 font-monospace">
-          {formatDateText(val)}
-        </span>
-      ),
-    },
-    {
+      align: 'center',
+    }),
+    makeDateColumn({
       key: 'last_working_day',
       label: 'Last Working Day',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (val) => (
-        <span className="text-muted fs-12 font-monospace fw-medium">
-          {formatDateText(val)}
-        </span>
-      ),
-    },
-    {
-      key: 'status',
-      label: 'Status',
       align: 'center',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (val, row) => (
-        <StatusBadge value={val} status_display={row?.status_display} />
-      ),
-    },
+    }),
+    makeStatusColumn(),
   ];
 
   return { columns };

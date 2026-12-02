@@ -1,5 +1,10 @@
 import { useMemo } from 'react';
-import { TableLink, StatusBadge, AppBadge, formatDateText } from '@/core';
+import {
+  makeBadgeColumn,
+  makeDateColumn,
+  makeEntityLinkColumn,
+  makeStatusColumn,
+} from '@/core';
 
 /**
  * Pure builder function for My Resignation Requests list table columns.
@@ -12,68 +17,35 @@ export const buildMyResignationRequestTableConfig = ({
   basePath = '/offboarding/my-resignation-requests',
 } = {}) => {
   const columns = [
-    {
+    makeEntityLinkColumn({
       key: 'resignation_reason',
       label: 'Reason',
+      basePath,
       underlineOnHover: true,
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (val, row) => (
-        <TableLink
-          basePath={basePath}
-          id={row?.id}
-          variant="dark"
-          className="fs-13"
-          subText={row?.reason_details}
-          subTextTruncate={240}
-        >
-          {row?.resignation_reason_display}
-        </TableLink>
-      ),
-    },
-    {
+      variant: 'body-emphasis',
+      getLabel: (row) => row?.resignation_reason_display,
+      subTextKey: 'reason_details',
+      subTextTruncate: 240,
+    }),
+    makeBadgeColumn({
       key: 'notice_period_type',
       label: 'Notice Type',
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (_, row) => (
-        <AppBadge variant="secondary" size="sm" className="text-capitalize">
-          {row?.notice_period_type_display}
-        </AppBadge>
-      ),
-    },
-    {
+      align: 'start',
+      variant: 'secondary',
+      displayKey: 'notice_period_type_display',
+      badgeClassName: 'text-capitalize',
+    }),
+    makeDateColumn({
       key: 'submission_date',
       label: 'Submission Date',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (val) => (
-        <span className="text-muted fs-12 font-monospace">
-          {formatDateText(val)}
-        </span>
-      ),
-    },
-    {
+      align: 'center',
+    }),
+    makeDateColumn({
       key: 'last_working_day',
       label: 'Last Working Day',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (val) => (
-        <span className="text-muted fs-12 font-monospace fw-medium">
-          {formatDateText(val)}
-        </span>
-      ),
-    },
-    {
-      key: 'status',
-      label: 'Status',
       align: 'center',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (val, row) => (
-        <StatusBadge value={val} status_display={row?.status_display} />
-      ),
-    },
+    }),
+    makeStatusColumn(),
   ];
 
   return { columns };

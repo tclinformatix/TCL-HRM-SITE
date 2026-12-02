@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AppBadge } from '@/core';
+import { AppBadge, defineColumn, makeEmployeeColumn } from '@/core';
 import { getDayBadgeVariant, formatWeekdayLabel } from '../config/form.config';
 
 /**
@@ -9,24 +9,14 @@ import { getDayBadgeVariant, formatWeekdayLabel } from '../config/form.config';
 export function useEmployeeSpecificHolidayTableConfig() {
   const columns = useMemo(
     () => [
-      {
-        key: 'employee',
+      makeEmployeeColumn({
         label: 'Employee Name / ID',
         underlineOnHover: true,
+        showMeta: false,
         width: 180,
         whiteSpace: 'normal',
-        render: (_, record) => (
-          <div>
-            <span className="text-body fw-medium fs-15 d-block">
-              {record?.employee_details?.employee_name || '—'}
-            </span>
-            <small className="text-muted font-monospace">
-              ID: {record?.employee || '—'}
-            </small>
-          </div>
-        ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'location',
         label: 'Location',
         width: 150,
@@ -36,8 +26,8 @@ export function useEmployeeSpecificHolidayTableConfig() {
             {record?.employee_details?.location || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'department',
         label: 'Department',
         width: 150,
@@ -47,8 +37,8 @@ export function useEmployeeSpecificHolidayTableConfig() {
             {record?.employee_details?.department || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'designation',
         label: 'Designation',
         width: 150,
@@ -58,8 +48,8 @@ export function useEmployeeSpecificHolidayTableConfig() {
             {record?.employee_details?.designation || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'holiday_days',
         label: 'Holiday Days',
         width: 250,
@@ -83,7 +73,7 @@ export function useEmployeeSpecificHolidayTableConfig() {
             )}
           </div>
         ),
-      },
+      }),
     ],
     []
   );

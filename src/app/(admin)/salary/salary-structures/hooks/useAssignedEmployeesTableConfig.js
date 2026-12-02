@@ -1,8 +1,13 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
-import { StatusBadge, formatCurrency, formatDateText } from '@/core';
+import {
+  defineColumn,
+  makeCodeColumn,
+  makeCurrencyColumn,
+  makeDateColumn,
+  makeStatusColumn,
+} from '@/core';
 
 export const ASSIGNED_EMPLOYEES_SEARCH_KEYS = [
   'employee_code',
@@ -34,23 +39,16 @@ export const buildAssignedEmployeesTableConfig = ({
   onRemoveEmployee = null,
 } = {}) => {
   const columns = [
-    {
+    makeCodeColumn({
       key: 'employee_id',
       label: 'Employee ID',
       width: '140px',
-      render: (_, emp) => {
-        const empCode = emp.employee_code || emp.employee_id || emp.id;
-        return (
-          <Link
-            href={`/employees/${empCode}`}
-            className="font-monospace fw-semibold text-primary px-2 py-1 rounded bg-primary-subtle text-decoration-none d-inline-block fs-12"
-          >
-            {empCode}
-          </Link>
-        );
-      },
-    },
-    {
+      asBadge: false,
+      copyable: false,
+      getValue: (emp) => emp.employee_code || emp.employee_id || emp.id,
+      getHref: (emp) => `/employees/${emp.employee_code || emp.employee_id || emp.id}`,
+    }),
+    defineColumn({
       key: 'employee_name',
       label: 'Employee Name',
       render: (_, emp) => {
@@ -64,56 +62,36 @@ export const buildAssignedEmployeesTableConfig = ({
           </div>
         );
       },
-    },
-    {
+    }),
+    makeDateColumn({
       key: 'effective_from',
       label: 'Effective From',
-      render: (val, emp) => {
-        const date = val || emp.effective_from;
-        return (
-          <span className="font-monospace text-muted fs-12">
-            {date ? formatDateText(date) : null}
-          </span>
-        );
-      },
-    },
-    {
+      getValue: (emp, val) => val || emp.effective_from,
+    }),
+    makeDateColumn({
       key: 'effective_to',
       label: 'Effective To',
-      render: (val, emp) => {
-        const date = val || emp.effective_to;
-        return (
-          <span className="font-monospace text-muted fs-12">
-            {date ? formatDateText(date) : 'Present'}
-          </span>
-        );
-      },
-    },
-    {
+      emptyText: 'Present',
+      getValue: (emp, val) => val || emp.effective_to,
+    }),
+    makeCurrencyColumn({
       key: 'assigned_salary',
       label: 'Assigned Salary',
-      render: (_, emp) => {
-        const assignedSalary =
-          emp.base_salary ||
-          emp.custom_base_salary ||
-          emp.hourly_rate ||
-          emp.custom_hourly_rate ||
-          (isHourly ? details?.hourly_rate : details?.base_salary);
-        return (
-          <span className="font-monospace fw-medium text-body-emphasis">
-            {assignedSalary ? formatCurrency(assignedSalary) : 'Default Structure'}
-          </span>
-        );
-      },
-    },
-    {
-      key: 'status',
-      label: 'Status',
+      align: 'start',
+      weight: 'medium',
+      nullDisplay: 'Default Structure',
+      getValue: (emp) =>
+        emp.base_salary ||
+        emp.custom_base_salary ||
+        emp.hourly_rate ||
+        emp.custom_hourly_rate ||
+        (isHourly ? details?.hourly_rate : details?.base_salary),
+    }),
+    makeStatusColumn({
+      align: 'start',
       width: '110px',
-      render: (_, emp) => (
-        <StatusBadge value={emp.is_active ? 'ACTIVE' : 'INACTIVE'} />
-      ),
-    },
+      getValue: (emp) => (emp.is_active ? 'ACTIVE' : 'INACTIVE'),
+    }),
   ];
 
   const rowActions = onRemoveEmployee
@@ -147,5 +125,3 @@ export const useAssignedEmployeesTableConfig = (options = {}) => {
 };
 
 export const getAssignedEmployeesTableConfig = buildAssignedEmployeesTableConfig;
-
-export default useAssignedEmployeesTableConfig;

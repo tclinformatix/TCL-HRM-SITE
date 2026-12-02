@@ -1,59 +1,47 @@
 import React, { useMemo } from 'react';
+import { defineColumn, makeEmployeeColumn } from '@/core';
 
 /**
  * Pure column definition factory for Assigned Signatories Sub-Table on the Details Page.
  */
 export function buildAssignedSignatoriesColumns() {
   return [
-    {
+    makeEmployeeColumn({
       key: 'name',
       label: 'Employee Details',
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (value, row) => (
-        <div>
-          <div className="fw-semibold text-dark fs-13">
-            {row?.name || value || 'Unnamed Employee'}
-          </div>
-          <div className="text-muted fs-11 font-monospace">
-            ID: {row?.employee_id || '—'}
-          </div>
-        </div>
-      ),
-    },
-    {
+      showMeta: false,
+      getEmployee: (row, value) => ({
+        employee_full_name: row?.name || value || 'Unnamed Employee',
+        employee_id: row?.employee_id,
+      }),
+    }),
+    defineColumn({
       key: 'designation',
       label: 'Designation',
-      headerClassName: 'text-start',
-      className: 'text-start',
       render: (value, row) => (
         <span className="text-secondary fs-13">
           {row?.designation || value || '—'}
         </span>
       ),
-    },
-    {
+    }),
+    defineColumn({
       key: 'department',
       label: 'Department',
-      headerClassName: 'text-start',
-      className: 'text-start',
       render: (value, row) => (
         <span className="text-secondary fs-13">
           {row?.department || value || '—'}
         </span>
       ),
-    },
-    {
+    }),
+    defineColumn({
       key: 'working_location',
       label: 'Working Location',
-      headerClassName: 'text-start',
-      className: 'text-start',
       render: (value, row) => (
         <span className="text-secondary fs-13">
           {row?.working_location || value || '—'}
         </span>
       ),
-    },
+    }),
   ];
 }
 

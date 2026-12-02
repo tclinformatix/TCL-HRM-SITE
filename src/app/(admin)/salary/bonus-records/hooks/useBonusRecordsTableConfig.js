@@ -1,124 +1,56 @@
 import { useMemo } from 'react';
-import { TableLink, StatusBadge, formatDateText, formatCurrency } from '@/core';
+import {
+  defineColumn,
+  makeCurrencyColumn,
+  makeDateColumn,
+  makeEmployeeColumn,
+  makeStatusColumn,
+  makeTextMetaColumn,
+} from '@/core';
 
 export function useBonusRecordsTableConfig({ basePath = '/salary/bonus-records' } = {}) {
-  // 1. Column Definitions: { key, label, render, headerClassName, className, align, underlineOnHover }
   const columns = useMemo(
     () => [
-      {
-        key: 'employee',
-        label: 'Employee',
+      makeEmployeeColumn({
+        basePath,
         underlineOnHover: true,
-        headerClassName: 'text-start',
-        className: 'text-start',
-        render: (_, row) => {
-          const emp = row?.employee_details || {};
-          const fullName = emp?.employee_full_name || row?.employee_full_name;
-          const employeeId = emp?.employee_id || row?.employee;
-          const desig = emp?.designation;
-          const dept = emp?.department;
-
-          return (
-            <TableLink
-              basePath={basePath}
-              id={row?.id}
-              className="fs-13"
-              subText={
-                employeeId ? (
-                  <span className="font-monospace">
-                    ID: {employeeId}
-                    {desig || dept ? ` • ${[dept, desig].filter(Boolean).join(' - ')}` : ''}
-                  </span>
-                ) : null
-              }
-            >
-              {fullName}
-            </TableLink>
-          );
-        },
-      },
-      {
+      }),
+      makeTextMetaColumn({
         key: 'bonus_type',
         label: 'Bonus Type',
-        headerClassName: 'text-start',
-        className: 'text-start',
-        render: (_, row) => {
-          const bt = row?.bonus_type_details || {};
-          const bonusName = row?.bonus_type_name || bt?.bonus_name;
-          const bonusCode = row?.bonus_type_code || bt?.bonus_code;
-          return (
-            <div className="d-flex flex-column">
-              <span className="fw-medium text-body-emphasis fs-13">{bonusName}</span>
-              {bonusCode && (
-                <span className="text-muted fs-11 font-monospace">{bonusCode}</span>
-              )}
-            </div>
-          );
-        },
-      },
-      {
+        getPrimary: (row) => row?.bonus_type_name || row?.bonus_type_details?.bonus_name,
+        getSecondary: (row) => row?.bonus_type_code || row?.bonus_type_details?.bonus_code,
+      }),
+      defineColumn({
         key: 'pay_period',
         label: 'Pay Period',
-        headerClassName: 'text-start',
-        className: 'text-start',
         render: (_, row) => {
           const pp = row?.pay_period_details || {};
           const periodName = row?.pay_period_name || pp?.period_name;
-          return <span className="text-body-emphasis fs-13">{periodName}</span>;
+          return <span className="text-body-emphasis fs-13">{periodName || '—'}</span>;
         },
-      },
-      {
+      }),
+      makeCurrencyColumn({
         key: 'bonus_amount',
         label: 'Bonus Amount',
-        align: 'end',
-        headerClassName: 'text-end',
-        className: 'text-end',
-        render: (value, row) => (
-          <span className="fw-semibold text-muted fs-13 font-monospace">
-            {formatCurrency(value ?? row?.bonus_amount)}
-          </span>
-        ),
-      },
-      {
+        tone: 'muted',
+        getValue: (row, value) => value ?? row?.bonus_amount,
+      }),
+      makeCurrencyColumn({
         key: 'calculated_amount',
         label: 'Calculated Amount',
-        align: 'end',
-        headerClassName: 'text-end',
-        className: 'text-end',
-        render: (value, row) => (
-          <span className="fw-bold text-body-emphasis fs-13 font-monospace">
-            {formatCurrency(value ?? row?.calculated_amount)}
-          </span>
-        ),
-      },
-      {
+        weight: 'bold',
+        getValue: (row, value) => value ?? row?.calculated_amount,
+      }),
+      makeDateColumn({
         key: 'bonus_date',
         label: 'Bonus Date',
         align: 'center',
-        headerClassName: 'text-center',
-        className: 'text-center',
-        render: (value, row) => {
-          const date = value ?? row?.bonus_date;
-          return (
-            <span className="text-muted fs-12 font-monospace">
-              {date ? formatDateText(date) : null}
-            </span>
-          );
-        },
-      },
-      {
-        key: 'status',
-        label: 'Status',
-        align: 'center',
-        headerClassName: 'text-center',
-        className: 'text-center',
-        render: (value, row) => (
-          <StatusBadge
-            value={value ?? row?.status}
-            status_display={row?.status_display}
-          />
-        ),
-      },
+        getValue: (row, value) => value ?? row?.bonus_date,
+      }),
+      makeStatusColumn({
+        getValue: (row, value) => value ?? row?.status,
+      }),
     ],
     [basePath]
   );

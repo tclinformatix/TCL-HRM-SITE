@@ -6,13 +6,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Card } from 'react-bootstrap';
 import {
   SmartTableSection,
-  StatusBadge,
   AppBadge,
   AppButton,
   IconifyIcon,
   TableLink,
   UniversalSearchableDropdown,
-  formatDateText,
+  makeDateColumn,
+  makeQuantityColumn,
+  makeStatusColumn,
 } from '@/core';
 import { guideAnchor } from '@/guidance/anchor';
 import { EMPLOYEE_LEAVE_MANAGEMENT_CONFIG } from '../config/module.config';
@@ -94,38 +95,35 @@ const LeaveHistorySection = ({ leaveId, companyId }) => {
         label: 'Leave Type',
         render: (val, row) => (
           <TableLink href={leaveHref(row.id)}>
-            <AppBadge variant="primary" soft className="fs-12 fw-medium">
+            <AppBadge variant="primary" size="md">
               {val || '—'}
             </AppBadge>
           </TableLink>
         ),
       },
-      {
+      makeDateColumn({
         key: 'leave_start_date',
         label: 'Start Date',
-        render: (val) => <span className="fw-medium text-dark fs-13">{val ? formatDateText(val) : '—'}</span>,
-      },
-      {
+        tone: 'emphasis',
+      }),
+      makeDateColumn({
         key: 'leave_end_date',
         label: 'End Date',
-        render: (val) => <span className="fw-medium text-dark fs-13">{val ? formatDateText(val) : '—'}</span>,
-      },
-      {
+        tone: 'emphasis',
+      }),
+      makeQuantityColumn({
         key: 'leave_days',
         label: 'Days',
         align: 'center',
-        render: (val) => (
-          <AppBadge variant="light" className="border font-monospace fs-12 fw-semibold">
-            {val ?? 0} {val === 1 ? 'Day' : 'Days'}
-          </AppBadge>
-        ),
-      },
-      {
-        key: 'status',
-        label: 'Status',
-        align: 'center',
-        render: (val) => <StatusBadge value={val} />,
-      },
+        decimals: 0,
+        maxDecimals: 2,
+        asBadge: true,
+        badgeVariant: 'secondary',
+        badgeSize: 'md',
+        unit: (n) => (n === 1 ? 'Day' : 'Days'),
+        getValue: (_, val) => val ?? 0,
+      }),
+      makeStatusColumn(),
     ],
     [leaveHref]
   );

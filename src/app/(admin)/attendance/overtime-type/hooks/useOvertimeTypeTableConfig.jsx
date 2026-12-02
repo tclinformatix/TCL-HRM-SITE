@@ -1,5 +1,9 @@
 import React, { useMemo } from 'react';
-import { AppBadge, StatusBadge } from '@/core';
+import {
+  defineColumn,
+  makeBadgeColumn,
+  makeStatusColumn,
+} from '@/core';
 import { CALCULATION_TYPE_META } from '../config/form.config';
 
 /**
@@ -9,7 +13,7 @@ import { CALCULATION_TYPE_META } from '../config/form.config';
 export function useOvertimeTypeTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'overtime_name',
         label: 'Overtime Name',
         underlineOnHover: true,
@@ -18,31 +22,23 @@ export function useOvertimeTypeTableConfig() {
         render: (_, record) => (
           <span className="text-body fw-medium fs-14">{record.overtime_name || '—'}</span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'company_name',
         label: 'Company',
         width: 200,
         whiteSpace: 'normal',
         render: (value) => <span className="fs-13 text-body">{value || '—'}</span>,
-      },
-      {
+      }),
+      makeBadgeColumn({
         key: 'calculation_type',
         label: 'Calculation Type',
+        align: 'start',
         width: 150,
-        render: (value) => {
-          const meta = CALCULATION_TYPE_META[value] || {
-            label: value || '—',
-            variant: 'secondary',
-          };
-          return (
-            <AppBadge variant={meta.variant} size="sm">
-              {meta.label}
-            </AppBadge>
-          );
-        },
-      },
-      {
+        variant: (value) => (CALCULATION_TYPE_META[value] || { variant: 'secondary' }).variant,
+        getValue: (_, value) => (CALCULATION_TYPE_META[value] || { label: value || '—' }).label,
+      }),
+      defineColumn({
         key: 'rate_multiplier',
         label: 'Rate Multiplier',
         width: 120,
@@ -51,14 +47,13 @@ export function useOvertimeTypeTableConfig() {
             {value != null && value !== '' ? `${value}x` : '—'}
           </span>
         ),
-      },
-      {
+      }),
+      makeStatusColumn({
         key: 'is_active',
-        label: 'Status',
+        align: 'start',
         width: 120,
-        render: (value) => <StatusBadge value={value} />,
-      },
-      {
+      }),
+      defineColumn({
         key: 'description',
         label: 'Description',
         width: 250,
@@ -70,7 +65,7 @@ export function useOvertimeTypeTableConfig() {
             {value || '—'}
           </span>
         ),
-      },
+      }),
     ],
     []
   );

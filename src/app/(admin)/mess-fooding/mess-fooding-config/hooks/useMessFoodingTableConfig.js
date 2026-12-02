@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { defineColumn } from '@/core';
 
 /**
  * Builds table configuration for Mess Fooding Config list view.
@@ -11,28 +12,24 @@ import { useMemo } from 'react';
  */
 export const buildMessFoodingTableConfig = () => {
   const columns = [
-    {
+    defineColumn({
       key: 'company_name',
       label: 'Company',
-      headerClassName: 'text-start',
-      className: 'text-start',
       render: (val) => (
-        <span className="fw-semibold text-body fs-13">
-          {val}
+        <span className="fw-semibold text-body-emphasis fs-13">
+          {val || '—'}
         </span>
       ),
-    },
-    {
+    }),
+    defineColumn({
       key: 'location_name',
       label: 'Location',
-      headerClassName: 'text-start',
-      className: 'text-start',
       render: (val) => (
-        <span className="fw-medium text-body fs-13">
-          {val}
+        <span className="fw-medium text-body-emphasis fs-13">
+          {val || '—'}
         </span>
       ),
-    },
+    }),
   ];
 
   return { columns };

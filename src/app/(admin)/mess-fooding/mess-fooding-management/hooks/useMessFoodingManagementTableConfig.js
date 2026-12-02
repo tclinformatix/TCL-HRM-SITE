@@ -1,5 +1,11 @@
 import React, { useMemo } from 'react';
-import { StatusBadge, TableLink, formatCurrency } from '@/core';
+import {
+  defineColumn,
+  formatCurrency,
+  makeCurrencyColumn,
+  makeEntityLinkColumn,
+  makeStatusColumn,
+} from '@/core';
 
 export const formatMoney = (value) =>
   Number(value || 0).toLocaleString(undefined, {
@@ -24,58 +30,57 @@ const MoneyHeader = ({ label, title }) => (
  */
 export function buildMessFoodingManagementTableConfig({ basePath } = {}) {
   const columns = [
-    {
+    makeEntityLinkColumn({
       key: 'mess_fooding_location',
       label: 'Location',
-      render: (val, row) => (
-        <TableLink
-          basePath={basePath}
-          id={row?.id || row?.pk}
-          subText={row?.mess_fooding_company || row?.company_name}
-        >
-          {val || row?.location_name || 'Location'}
-        </TableLink>
-      ),
-    },
-    {
+      basePath,
+      getId: (row) => row?.id || row?.pk,
+      getLabel: (row, val) => val || row?.location_name || 'Location',
+      getSubText: (row) => row?.mess_fooding_company || row?.company_name,
+    }),
+    defineColumn({
       key: 'pay_period_name',
       label: 'Pay Period',
-      render: (val) => <span className="fw-medium text-body">{val || '—'}</span>,
-    },
-    {
-      key: 'status',
-      label: 'Status',
-      render: (val) => <StatusBadge value={val} />,
-    },
-    {
+      render: (val) => <span className="fw-medium text-body-emphasis">{val || '—'}</span>,
+    }),
+    makeStatusColumn({
+      align: 'start',
+    }),
+    makeCurrencyColumn({
       key: 'total_disbursed',
       label: <MoneyHeader label="Disbursed" title="Total Disbursed" />,
-      align: 'end',
-      render: (val) => (
-        <span className="fw-semibold text-body">{formatCurrency(val ?? 0)}</span>
-      ),
-    },
-    {
+      getValue: (_, val) => val ?? 0,
+    }),
+    makeCurrencyColumn({
       key: 'total_collectable',
-      label: <MoneyHeader label="Payroll Due" title="Total Collectable From Payroll Deduction" />,
-      align: 'end',
-      render: (val) => (
-        <span className="fw-semibold text-body">{formatCurrency(val ?? 0)}</span>
+      label: (
+        <MoneyHeader
+          label="Payroll Due"
+          title="Total Collectable From Payroll Deduction"
+        />
       ),
-    },
-    {
+      getValue: (_, val) => val ?? 0,
+    }),
+    defineColumn({
       key: 'total_collected',
-      label: <MoneyHeader label="Payroll Collected" title="Actually Collected By Payroll" />,
+      label: (
+        <MoneyHeader
+          label="Payroll Collected"
+          title="Actually Collected By Payroll"
+        />
+      ),
       align: 'end',
       render: (val, row) => {
         const vouchers = row?.payroll_collections || [];
-        if (!vouchers.length && Number(val || 0) === 0) return <span className="text-muted">—</span>;
+        if (!vouchers.length && Number(val || 0) === 0) {
+          return <span className="text-muted">—</span>;
+        }
 
         const unposted = vouchers.filter((c) => c.voucher_status !== 'POSTED').length;
         const short = Number(val || 0) < Number(row?.total_collectable || 0);
         return (
           <div>
-            <span className={`fw-semibold ${short ? 'text-warning' : 'text-body'}`}>
+            <span className={`fw-semibold font-monospace ${short ? 'text-warning' : 'text-body-emphasis'}`}>
               {formatCurrency(val ?? 0)}
             </span>
             {vouchers.length > 0 && (
@@ -88,15 +93,18 @@ export function buildMessFoodingManagementTableConfig({ basePath } = {}) {
           </div>
         );
       },
-    },
-    {
+    }),
+    makeCurrencyColumn({
       key: 'net_balance',
-      label: <MoneyHeader label="Net Balance" title="Net Balance = Disbursed − Payroll Due" />,
-      align: 'end',
-      render: (val) => (
-        <span className="fw-semibold text-primary">{formatCurrency(val ?? 0)}</span>
+      label: (
+        <MoneyHeader
+          label="Net Balance"
+          title="Net Balance = Disbursed − Payroll Due"
+        />
       ),
-    },
+      tone: 'primary',
+      getValue: (_, val) => val ?? 0,
+    }),
   ];
 
   return { columns };

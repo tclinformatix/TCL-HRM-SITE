@@ -1,93 +1,60 @@
 import { useMemo } from 'react';
-import { AppBadge, IconifyIcon, formatCurrency, formatDateText } from '@/core';
+import {
+  defineColumn,
+  makeBadgeColumn,
+  makeCurrencyColumn,
+  makeDateColumn,
+  makeEmployeeColumn,
+} from '@/core';
 
 /**
  * Pure column builder for Loan Repayments listing table.
  */
 export function buildLoanRepaymentColumns({ payPeriodMap = new Map() } = {}) {
   return [
-    {
+    makeEmployeeColumn({
       key: 'employee_full_name',
       label: 'Employee & Loan',
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (value, row) => (
-        <div className="d-flex align-items-center gap-2">
-          <div
-            className="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-            style={{ width: '32px', height: '32px' }}
-          >
-            <IconifyIcon icon="solar:user-broken" className="text-primary fs-16" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-body-emphasis fw-semibold fs-13 d-block text-truncate">
-              {value || row?.employee_id}
-            </span>
-            <small className="text-muted fs-11 d-block text-truncate">
-              {row?.employee_id}
-              {row?.loan_type_name ? ` · ${row.loan_type_name}` : ''}
-            </small>
-          </div>
-        </div>
-      ),
-    },
-    {
+      showAvatar: true,
+      showId: false,
+      getEmployee: (row, value) => ({
+        employee_full_name: value || row?.employee_id,
+        employee_id: row?.employee_id,
+      }),
+      subText: (row) =>
+        [row?.employee_id, row?.loan_type_name].filter(Boolean).join(' · '),
+    }),
+    defineColumn({
       key: 'pay_period',
       label: 'Pay Period',
-      headerClassName: 'text-start',
-      className: 'text-start',
       render: (value, row) => (
         <span className="fw-medium text-body-emphasis fs-13">
           {row?.pay_period_name || (value != null ? payPeriodMap.get(String(value)) || '—' : '—')}
         </span>
       ),
-    },
-    {
+    }),
+    makeDateColumn({
       key: 'repayment_date',
       label: 'Repayment Date',
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (value) => (
-        <span className="fw-medium text-body-emphasis fs-13">{formatDateText(value)}</span>
-      ),
-    },
-    {
+      tone: 'emphasis',
+    }),
+    makeCurrencyColumn({
       key: 'amount_paid',
       label: 'Amount Paid',
-      align: 'end',
-      headerClassName: 'text-end',
-      className: 'text-end',
-      render: (value) => (
-        <span className="fw-semibold text-success font-monospace fs-13">
-          {formatCurrency(value)}
-        </span>
-      ),
-    },
-    {
+      tone: 'success',
+    }),
+    makeCurrencyColumn({
       key: 'principal_amount',
       label: 'Total Loan',
-      align: 'end',
-      headerClassName: 'text-end',
-      className: 'text-end',
-      render: (value) => (
-        <span className="fw-medium text-body-emphasis font-monospace fs-13">
-          {formatCurrency(value)}
-        </span>
-      ),
-    },
-    {
+      weight: 'medium',
+    }),
+    makeBadgeColumn({
       key: 'status',
       label: 'Status',
-      align: 'center',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: () => (
-        <AppBadge variant="success" size="sm">
-          <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-          Fully Paid
-        </AppBadge>
-      ),
-    },
+      variant: 'success',
+      icon: 'solar:check-circle-broken',
+      getValue: () => 'Fully Paid',
+    }),
   ];
 }
 

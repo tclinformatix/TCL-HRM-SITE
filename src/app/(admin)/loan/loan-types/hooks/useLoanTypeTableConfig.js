@@ -1,5 +1,13 @@
 import { useMemo } from 'react';
-import { AppBadge, IconifyIcon, StatusBadge, TableLink } from '@/core';
+import {
+  IconifyIcon,
+  defineColumn,
+  makeBadgeColumn,
+  makeCodeColumn,
+  makeEntityLinkColumn,
+  makeStatusColumn,
+  makeTextMetaColumn,
+} from '@/core';
 import { formatMaxLimit } from '../utils/loanTypeConstants';
 
 /**
@@ -7,39 +15,23 @@ import { formatMaxLimit } from '../utils/loanTypeConstants';
  */
 export function buildLoanTypeColumns({ basePath = '/loan/loan-types' } = {}) {
   return [
-    {
+    makeCodeColumn({
       key: 'loan_code',
       label: 'Code',
+      align: 'center',
       copyable: true,
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (value) =>
-        value ? (
-          <span className="badge bg-body-tertiary text-body-emphasis border font-monospace fs-12 px-2 py-1">
-            {value}
-          </span>
-        ) : (
-          <span className="text-muted fs-12 font-monospace">—</span>
-        ),
-    },
-    {
+    }),
+    makeEntityLinkColumn({
       key: 'loan_name',
       label: 'Loan Name',
+      basePath,
       underlineOnHover: true,
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (value, row) => (
-        <TableLink basePath={basePath} id={row?.id} subText={row?.company_details?.name}>
-          {value}
-        </TableLink>
-      ),
-    },
-    {
+      getSubText: (row) => row?.company_details?.name,
+    }),
+    defineColumn({
       key: 'max_loan_amount',
       label: 'Max Limit',
       align: 'end',
-      headerClassName: 'text-end',
-      className: 'text-end',
       render: (_, row) => {
         const isPercentage = row?.max_loan_calculation_type === 'PERCENTAGE';
         return (
@@ -52,62 +44,37 @@ export function buildLoanTypeColumns({ basePath = '/loan/loan-types' } = {}) {
           </span>
         );
       },
-    },
-    {
+    }),
+    makeTextMetaColumn({
       key: 'interest_rate',
       label: 'Interest',
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (value, row) => (
-        <div className="d-flex flex-column">
-          <span className="fw-semibold text-body-emphasis fs-13">
-            {value != null ? `${Number(value)}% / year` : '—'}
-          </span>
-          <span className="text-muted fs-11">
-            {row?.interest_method_display || row?.interest_method}
-          </span>
-        </div>
-      ),
-    },
-    {
+      getPrimary: (row, value) => (value != null ? `${Number(value)}% / year` : '—'),
+      getSecondary: (row) => row?.interest_method_display || row?.interest_method,
+    }),
+    defineColumn({
       key: 'max_repayment_period_months',
       label: 'Max Period',
       align: 'center',
-      headerClassName: 'text-center',
-      className: 'text-center',
       render: (value) => <span className="fs-13">{value ? `${value} months` : '—'}</span>,
-    },
-    {
+    }),
+    makeBadgeColumn({
       key: 'repayment_type',
       label: 'Repayment',
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (value, row) => (
-        <AppBadge variant="info" size="sm">
-          {row?.repayment_type_display || value}
-        </AppBadge>
-      ),
-    },
-    {
+      align: 'start',
+      variant: 'info',
+      displayKey: 'repayment_type_display',
+    }),
+    makeBadgeColumn({
       key: 'allow_multiple',
       label: 'Multiple',
-      align: 'center',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (value) => (
-        <AppBadge variant={value ? 'primary' : 'secondary'} size="sm">
-          {value ? 'Allowed' : 'Single'}
-        </AppBadge>
-      ),
-    },
-    {
+      getValue: (_, value) => Boolean(value),
+      labelMap: { true: 'Allowed', false: 'Single' },
+      variantMap: { true: 'primary', false: 'secondary' },
+    }),
+    makeStatusColumn({
       key: 'is_active',
-      label: 'Status',
-      align: 'center',
-      headerClassName: 'text-center',
-      className: 'text-center',
-      render: (value) => <StatusBadge value={value ? 'ACTIVE' : 'INACTIVE'} />,
-    },
+      getValue: (_, value) => (value ? 'ACTIVE' : 'INACTIVE'),
+    }),
   ];
 }
 

@@ -1,57 +1,48 @@
 import { useMemo } from 'react';
-import { formatCurrency, formatDate } from '@/core';
+import {
+  defineColumn,
+  makeCurrencyColumn,
+  makeDateColumn,
+} from '@/core';
 
 /**
  * Pure column builder for Loan Calculator Amortization Schedule table.
  */
 export function buildScheduleColumns() {
   return [
-    {
+    defineColumn({
       key: 'installment_number',
       label: '#',
-      headerClassName: 'text-center',
-      className: 'text-center text-muted font-monospace',
-      render: (value) => value,
-    },
-    {
+      align: 'center',
+      render: (value) => (
+        <span className="text-muted font-monospace">{value}</span>
+      ),
+    }),
+    makeDateColumn({
       key: 'due_date',
       label: 'Due Date',
-      headerClassName: 'text-start',
-      className: 'text-start',
-      render: (value) => formatDate(value, '—'),
-    },
-    {
+    }),
+    makeCurrencyColumn({
       key: 'installment_amount',
       label: 'Installment',
-      align: 'end',
-      headerClassName: 'text-end',
-      className: 'text-end font-monospace fw-semibold',
-      render: (value) => formatCurrency(value),
-    },
-    {
+      weight: 'semibold',
+    }),
+    makeCurrencyColumn({
       key: 'principal_amount',
       label: 'Principal',
-      align: 'end',
-      headerClassName: 'text-end',
-      className: 'text-end font-monospace',
-      render: (value) => formatCurrency(value),
-    },
-    {
+      weight: 'normal',
+    }),
+    makeCurrencyColumn({
       key: 'interest_amount',
       label: 'Interest',
-      align: 'end',
-      headerClassName: 'text-end',
-      className: 'text-end font-monospace text-warning',
-      render: (value) => formatCurrency(value),
-    },
-    {
+      tone: 'warning',
+      weight: 'normal',
+    }),
+    makeCurrencyColumn({
       key: 'balance_after',
       label: 'Balance',
-      align: 'end',
-      headerClassName: 'text-end',
-      className: 'text-end font-monospace',
-      render: (value) => formatCurrency(value),
-    },
+      weight: 'normal',
+    }),
   ];
 }
 

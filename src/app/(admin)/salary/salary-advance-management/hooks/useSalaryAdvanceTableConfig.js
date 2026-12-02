@@ -1,9 +1,14 @@
 import React, { useMemo } from 'react';
 import { ProgressBar } from 'react-bootstrap';
-import StatusBadge from '@/components/ui/StatusBadge';
-import TableLink from '@/components/table/TableLink';
-import formatDate from '@/utils/formatDate';
-import { formatCurrency } from '@/utils/numberFormatter';
+import {
+  StatusBadge,
+  defineColumn,
+  formatCurrency,
+  makeCurrencyColumn,
+  makeDateColumn,
+  makeEmployeeColumn,
+  makeTextMetaColumn,
+} from '@/core';
 import { isSinglePeriod, recoveryPlanLabel } from '@/components/payroll/advance/recoveryPlan';
 import { SALARY_ADVANCE_MANAGEMENT_CONFIG } from '../config/module.config';
 
@@ -13,65 +18,42 @@ export const useSalaryAdvanceTableConfig = ({
 } = {}) => {
   const columns = useMemo(
     () => [
-      {
+      makeEmployeeColumn({
         key: 'employee_name',
-        label: 'Employee',
+        basePath,
+        getHref: typeof getRowUrl === 'function' ? getRowUrl : undefined,
         underlineOnHover: true,
-        render: (_, row) => {
-          const empName = row?.employee_details?.employee_full_name || row?.employee_name || '—';
-          const empId = row?.employee_details?.employee_id || row?.employee_id || '';
-          const href = typeof getRowUrl === 'function' ? getRowUrl(row) : `${basePath}/${row?.id}`;
-          return (
-            <TableLink
-              href={href}
-              subText={empId ? `ID: ${empId}` : undefined}
-            >
-              {empName}
-            </TableLink>
-          );
-        },
-      },
-      {
+        showMeta: false,
+      }),
+      makeCurrencyColumn({
         key: 'advance_amount',
         label: 'Advance Amount',
-        align: 'end',
-        render: (val) => (
-          <span className="fw-bold text-primary font-monospace">
-            {formatCurrency(val)}
-          </span>
-        ),
-      },
-      {
+        tone: 'primary',
+        weight: 'bold',
+      }),
+      makeDateColumn({
         key: 'advance_date',
         label: 'Advance Date',
-        render: (val) => formatDate(val, '—'),
-      },
-      {
+      }),
+      makeTextMetaColumn({
         key: 'recovery_period_name',
         label: 'Recovery Period',
-        render: (_, row) => {
-          const periodName = row?.recovery_period_name || row?.recovery_start_period_name || '—';
-          return (
-            <div>
-              <div className="fw-medium text-dark">{periodName}</div>
-              <small className="text-muted">
-                {isSinglePeriod(row)
-                  ? 'Repaid in full from this salary'
-                  : row?.installment_amount
-                    ? `${formatCurrency(row.installment_amount)} per installment`
-                    : null}
-              </small>
-            </div>
-          );
-        },
-      },
-      {
+        getPrimary: (row) =>
+          row?.recovery_period_name || row?.recovery_start_period_name || '—',
+        getSecondary: (row) =>
+          isSinglePeriod(row)
+            ? 'Repaid in full from this salary'
+            : row?.installment_amount
+              ? `${formatCurrency(row.installment_amount)} per installment`
+              : undefined,
+      }),
+      defineColumn({
         key: 'recovery_installments',
         label: 'Recovery',
         align: 'center',
         render: (val, row) => recoveryPlanLabel(row) || val || '1',
-      },
-      {
+      }),
+      defineColumn({
         key: 'recovery_status',
         label: 'Recovery Status',
         width: 200,
@@ -83,10 +65,12 @@ export const useSalaryAdvanceTableConfig = ({
           return (
             <div style={{ minWidth: 150 }}>
               <div className="fs-12 text-muted">
-                Recovered: <span className="fw-medium text-dark">{formatCurrency(recovered)}</span>
+                Recovered:{' '}
+                <span className="fw-medium text-body-emphasis">{formatCurrency(recovered)}</span>
               </div>
               <div className="fs-12 text-muted">
-                Remaining: <span className="text-warning fw-medium">{formatCurrency(remaining)}</span>
+                Remaining:{' '}
+                <span className="text-warning fw-medium">{formatCurrency(remaining)}</span>
               </div>
               <div className="mt-1">
                 <ProgressBar
@@ -98,8 +82,8 @@ export const useSalaryAdvanceTableConfig = ({
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         render: (val, row) => (
@@ -115,7 +99,7 @@ export const useSalaryAdvanceTableConfig = ({
             )}
           </div>
         ),
-      },
+      }),
     ],
     [basePath, getRowUrl]
   );

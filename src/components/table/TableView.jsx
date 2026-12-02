@@ -1316,13 +1316,20 @@ const TableView = ({
 
             if (shouldUnderline) {
               const isAlreadyInteractive =
-                cellContent != null &&
-                typeof cellContent === 'object' &&
-                (cellContent.type === Link ||
-                  cellContent.type?.name === 'TableLink' ||
-                  cellContent.type?.displayName === 'TableLink' ||
-                  cellContent.type === 'a' ||
-                  cellContent.props?.href != null)
+                Boolean(col.interactive) ||
+                (cellContent != null &&
+                  typeof cellContent === 'object' &&
+                  (cellContent.type === Link ||
+                    cellContent.type?.name === 'TableLink' ||
+                    cellContent.type?.displayName === 'TableLink' ||
+                    (typeof cellContent.type?.isInteractiveCell === 'function'
+                      ? cellContent.type.isInteractiveCell(cellContent.props)
+                      : Boolean(cellContent.type?.isInteractiveCell)) ||
+                    cellContent.type === 'a' ||
+                    cellContent.props?.href != null ||
+                    (cellContent.props?.basePath != null &&
+                      cellContent.props?.id != null &&
+                      cellContent.props?.id !== '')))
 
               if (currentRowUrl && !isAlreadyInteractive) {
                 cellContent = (

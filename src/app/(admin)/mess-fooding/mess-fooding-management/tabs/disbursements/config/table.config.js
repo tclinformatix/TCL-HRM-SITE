@@ -1,46 +1,42 @@
 import React, { useMemo } from 'react';
-import { formatDateText, formatCurrency } from '@/core';
+import {
+  defineColumn,
+  makeCurrencyColumn,
+  makeDateColumn,
+} from '@/core';
 
 export function useDisbursementsTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'mess_fooding_location',
         label: 'Location',
         render: (val) => (
-          <span className="fw-semibold text-body">
+          <span className="fw-semibold text-body-emphasis">
             {val || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'pay_period_name',
         label: 'Pay Period',
         render: (val) => (
-          <span className="fw-medium text-body">
+          <span className="fw-medium text-body-emphasis">
             {val || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'date',
         label: 'Date',
-        render: (val) => (
-          <span className="text-body font-monospace text-nowrap">
-            {formatDateText(val)}
-          </span>
-        ),
-      },
-      {
+        tone: 'default',
+      }),
+      makeCurrencyColumn({
         key: 'amount',
         label: 'Amount',
-        align: 'end',
-        render: (val) => (
-          <span className="fw-bold text-success font-monospace text-nowrap">
-            {formatCurrency(val)}
-          </span>
-        ),
-      },
+        tone: 'success',
+        weight: 'bold',
+      }),
     ],
     []
   );

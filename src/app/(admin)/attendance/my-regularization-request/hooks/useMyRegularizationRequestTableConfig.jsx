@@ -1,5 +1,11 @@
 import React, { useMemo } from 'react';
-import { StatusBadge, TableLink, formatDate, formatTime } from '@/core';
+import {
+  defineColumn,
+  formatTime,
+  makeDateColumn,
+  makeEmployeeColumn,
+  makeStatusColumn,
+} from '@/core';
 
 /**
  * Table Column Configuration for My Regularization Request.
@@ -9,37 +15,21 @@ export function useMyRegularizationRequestTableConfig({
   basePath = '/attendance/my-regularization-request',
   companyId = '',
 } = {}) {
-  const columns = useMemo(() => {
-    const querySuffix = companyId ? `?company_id=${encodeURIComponent(companyId)}` : '';
-    return [
-      {
-        key: 'employee',
-        label: 'Employee',
+  const columns = useMemo(
+    () => [
+      makeEmployeeColumn({
+        basePath,
+        companyId,
         underlineOnHover: true,
-        render: (_, row) => {
-          const emp = row?.employee_details || {};
-          return (
-            <div>
-              <TableLink
-                href={`${basePath}/${row.id}${querySuffix}`}
-                className="fw-medium text-body"
-              >
-                {emp.employee_full_name || '—'}
-              </TableLink>
-              <small className="text-muted d-block">ID: {emp.employee_id || '—'}</small>
-            </div>
-          );
-        },
-      },
-      {
+        showMeta: false,
+      }),
+      makeDateColumn({
         key: 'date',
         label: 'Date',
-        render: (_, row) => {
-          const dateVal = row?.regularization_details?.date || row?.attendance_details?.date;
-          return formatDate(dateVal, '—');
-        },
-      },
-      {
+        tone: 'default',
+        getValue: (row) => row?.regularization_details?.date || row?.attendance_details?.date,
+      }),
+      defineColumn({
         key: 'current_attendance',
         label: 'Current Attendance',
         render: (_, row) => {
@@ -57,8 +47,8 @@ export function useMyRegularizationRequestTableConfig({
             </div>
           );
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'requested_attendance',
         label: 'Requested Attendance',
         render: (_, row) => {
@@ -89,25 +79,21 @@ export function useMyRegularizationRequestTableConfig({
             </div>
           );
         },
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'created_at',
         label: 'Requested On',
-        render: (_, row) => {
-          const createdAt = row?.regularization_details?.created_at;
-          return createdAt ? formatDate(createdAt, '—') : '—';
-        },
-      },
-      {
-        key: 'status',
-        label: 'Status',
-        render: (_, row) => {
-          const status = row?.regularization_details?.status || 'pending';
-          return <StatusBadge value={status} />;
-        },
-      },
-    ];
-  }, [basePath, companyId]);
+        tone: 'default',
+        getValue: (row) => row?.regularization_details?.created_at,
+      }),
+      makeStatusColumn({
+        align: 'start',
+        displayKey: null,
+        getValue: (row) => row?.regularization_details?.status || 'pending',
+      }),
+    ],
+    [basePath, companyId]
+  );
 
   return { columns };
 }

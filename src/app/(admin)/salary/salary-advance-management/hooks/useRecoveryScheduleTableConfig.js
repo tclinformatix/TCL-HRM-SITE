@@ -2,9 +2,13 @@
 
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import VoucherLink from '@/components/accounting/VoucherLink';
-import { formatCurrency } from '@/utils/numberFormatter';
+import {
+  defineColumn,
+  formatCurrency,
+  makeBadgeColumn,
+  makeCurrencyColumn,
+} from '@/core';
 
 export const STATUS_META = {
   past: { label: 'Recovered', variant: 'success', icon: 'solar:check-circle-bold' },
@@ -13,7 +17,7 @@ export const STATUS_META = {
 };
 
 export const buildRecoveryScheduleColumns = ({ companyId = null } = {}) => [
-  {
+  defineColumn({
     key: 'pay_period_name',
     label: 'Pay Period',
     render: (_, row) => (
@@ -26,11 +30,11 @@ export const buildRecoveryScheduleColumns = ({ companyId = null } = {}) => [
         )}
       </div>
     ),
-  },
-  {
+  }),
+  makeCurrencyColumn({
     key: 'due',
     label: 'Amount Due',
-    align: 'end',
+    getValue: (_, val) => parseFloat(val) || 0,
     render: (val) => {
       const due = parseFloat(val) || 0;
       return (
@@ -39,11 +43,11 @@ export const buildRecoveryScheduleColumns = ({ companyId = null } = {}) => [
         </span>
       );
     },
-  },
-  {
+  }),
+  makeCurrencyColumn({
     key: 'collected',
     label: 'Amount Recovered',
-    align: 'end',
+    getValue: (_, val) => parseFloat(val) || 0,
     render: (val) => {
       const collected = parseFloat(val) || 0;
       return (
@@ -56,25 +60,17 @@ export const buildRecoveryScheduleColumns = ({ companyId = null } = {}) => [
         </span>
       );
     },
-  },
-  {
+  }),
+  makeBadgeColumn({
     key: 'status',
     label: 'Status',
+    align: 'start',
     width: 170,
-    render: (val) => {
-      const meta = STATUS_META[val] || STATUS_META.future;
-      return (
-        <Badge
-          bg={`${meta.variant}-subtle`}
-          className={`text-${meta.variant} fw-semibold`}
-        >
-          <IconifyIcon icon={meta.icon} className="me-1" />
-          {meta.label}
-        </Badge>
-      );
-    },
-  },
-  {
+    variant: (val) => (STATUS_META[val] || STATUS_META.future).variant,
+    icon: (val) => (STATUS_META[val] || STATUS_META.future).icon,
+    getValue: (_, val) => (STATUS_META[val] || STATUS_META.future).label,
+  }),
+  defineColumn({
     key: 'voucher',
     label: 'Recognised In',
     width: 190,
@@ -92,7 +88,7 @@ export const buildRecoveryScheduleColumns = ({ companyId = null } = {}) => [
       }
       return <span className="text-muted">—</span>;
     },
-  },
+  }),
 ];
 
 export const buildRecoveryScheduleFooterCells = (totals = { due: 0, collected: 0 }) => [
@@ -147,4 +143,3 @@ export const useRecoveryScheduleTableConfig = ({
 };
 
 export default useRecoveryScheduleTableConfig;
-

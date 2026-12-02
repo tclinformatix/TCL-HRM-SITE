@@ -2,9 +2,13 @@
 
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import VoucherLink from '@/components/accounting/VoucherLink';
-import { formatCurrency } from '@/core';
+import {
+  defineColumn,
+  formatCurrency,
+  makeBadgeColumn,
+  makeCurrencyColumn,
+} from '@/core';
 
 export const LOAN_STATUS_META = {
   past: { label: 'Paid', variant: 'success', icon: 'solar:check-circle-bold' },
@@ -14,7 +18,7 @@ export const LOAN_STATUS_META = {
 };
 
 export const buildRepaymentScheduleColumns = ({ companyId = null } = {}) => [
-  {
+  defineColumn({
     key: 'pay_period_name',
     label: 'Pay Period',
     render: (_, row) => (
@@ -27,11 +31,11 @@ export const buildRepaymentScheduleColumns = ({ companyId = null } = {}) => [
         )}
       </div>
     ),
-  },
-  {
+  }),
+  makeCurrencyColumn({
     key: 'due',
     label: 'Amount Due',
-    align: 'end',
+    getValue: (_, val) => parseFloat(val) || 0,
     render: (val) => {
       const due = parseFloat(val) || 0;
       return (
@@ -40,11 +44,11 @@ export const buildRepaymentScheduleColumns = ({ companyId = null } = {}) => [
         </span>
       );
     },
-  },
-  {
+  }),
+  makeCurrencyColumn({
     key: 'collected',
     label: 'Amount Repaid',
-    align: 'end',
+    getValue: (_, val) => parseFloat(val) || 0,
     render: (val) => {
       const collected = parseFloat(val) || 0;
       return (
@@ -57,25 +61,17 @@ export const buildRepaymentScheduleColumns = ({ companyId = null } = {}) => [
         </span>
       );
     },
-  },
-  {
+  }),
+  makeBadgeColumn({
     key: 'status',
     label: 'Status',
+    align: 'start',
     width: 170,
-    render: (val) => {
-      const meta = LOAN_STATUS_META[val] || LOAN_STATUS_META.future;
-      return (
-        <Badge
-          bg={`${meta.variant}-subtle`}
-          className={`text-${meta.variant} fw-semibold`}
-        >
-          <IconifyIcon icon={meta.icon} className="me-1" />
-          {meta.label}
-        </Badge>
-      );
-    },
-  },
-  {
+    variant: (val) => (LOAN_STATUS_META[val] || LOAN_STATUS_META.future).variant,
+    icon: (val) => (LOAN_STATUS_META[val] || LOAN_STATUS_META.future).icon,
+    getValue: (_, val) => (LOAN_STATUS_META[val] || LOAN_STATUS_META.future).label,
+  }),
+  defineColumn({
     key: 'voucher',
     label: 'Recognised In',
     width: 190,
@@ -93,7 +89,7 @@ export const buildRepaymentScheduleColumns = ({ companyId = null } = {}) => [
       }
       return <span className="text-muted">—</span>;
     },
-  },
+  }),
 ];
 
 export const buildRepaymentScheduleFooterCells = (totals = { due: 0, collected: 0 }) => [

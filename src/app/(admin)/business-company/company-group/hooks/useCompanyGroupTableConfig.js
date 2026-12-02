@@ -1,47 +1,44 @@
 import { useMemo } from 'react';
-import { IconifyIcon, formatDateText } from '@/core';
+import { IconifyIcon, defineColumn, makeDateColumn } from '@/core';
 import { safeHref } from '@/utils/safeNavigation';
 import { getCountryName } from '../utils/companyGroupApi';
 
 export function useCompanyGroupTableConfig() {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'name',
         label: 'Group Name',
         underlineOnHover: true,
-        headerClassName: 'text-start',
-        className: 'text-start',
         render: (value, row) => (
-          <span className="fw-semibold text-dark fs-13">
+          <span className="fw-semibold text-body-emphasis fs-13">
             {value || row?.name || '—'}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'headquarters',
         label: 'Headquarters',
-        headerClassName: 'text-start',
-        className: 'text-start',
         render: (_, row) => {
           const city = row?.headquarters_city;
           const countryName = getCountryName(row?.headquarters_country);
           if (!city && (!row?.headquarters_country || countryName === '—')) {
             return <span className="text-muted fs-12">—</span>;
           }
-          const text = [city, countryName !== '—' ? countryName : null].filter(Boolean).join(', ');
-          return <span className="text-dark fs-13">{text}</span>;
+          const text = [city, countryName !== '—' ? countryName : null]
+            .filter(Boolean)
+            .join(', ');
+          return <span className="text-body-emphasis fs-13">{text}</span>;
         },
-      },
-      {
+      }),
+      defineColumn({
         key: 'website',
         label: 'Website',
-        headerClassName: 'text-start',
-        className: 'text-start',
         render: (value, row) => {
           const url = value || row?.website;
           if (!url) return <span className="text-muted fs-12">—</span>;
-          const formattedUrl = url.startsWith('http://') || url.startsWith('https://') ? url : `https://${url}`;
+          const formattedUrl =
+            url.startsWith('http://') || url.startsWith('https://') ? url : `https://${url}`;
           return (
             <a
               href={safeHref(formattedUrl)}
@@ -55,21 +52,11 @@ export function useCompanyGroupTableConfig() {
             </a>
           );
         },
-      },
-      {
+      }),
+      makeDateColumn({
         key: 'created_at',
         label: 'Created At',
-        headerClassName: 'text-start',
-        className: 'text-start',
-        render: (value, row) => {
-          const date = value || row?.created_at;
-          return (
-            <span className="text-muted fs-12 font-monospace">
-              {date ? formatDateText(date) : '—'}
-            </span>
-          );
-        },
-      },
+      }),
     ],
     []
   );

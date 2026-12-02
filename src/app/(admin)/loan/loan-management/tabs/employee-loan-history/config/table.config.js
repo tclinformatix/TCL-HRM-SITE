@@ -2,8 +2,15 @@
 
 import { useMemo } from 'react';
 import { Badge, ProgressBar } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { StatusBadge, TableLink, formatCurrency, formatDateText } from '@/core';
+import {
+  IconifyIcon,
+  StatusBadge,
+  defineColumn,
+  formatCurrency,
+  makeCurrencyColumn,
+  makeDateColumn,
+  makeEntityLinkColumn,
+} from '@/core';
 
 export const resolveLoanUrlHelper = (loan, { companyId, getRowUrl } = {}) => {
   if (typeof getRowUrl === 'function') {
@@ -18,52 +25,33 @@ export const buildEmployeeLoanHistoryColumns = ({
   getRowUrl,
   resolveLoanUrl = (loan) => resolveLoanUrlHelper(loan, { companyId, getRowUrl }),
 } = {}) => [
-  {
+  makeEntityLinkColumn({
     key: 'loan_type',
     label: 'Loan Type',
     underlineOnHover: true,
-    render: (_, loan) => {
-      const loanUrl = resolveLoanUrl(loan);
-      const installmentsText = loan?.total_installments && loan?.installment_amount
+    getHref: resolveLoanUrl,
+    getLabel: (loan) => loan?.loan_type || 'Loan',
+    getSubText: (loan) =>
+      loan?.total_installments && loan?.installment_amount
         ? `${loan.total_installments} × ${formatCurrency(loan.installment_amount)}`
-        : undefined;
-
-      return (
-        <TableLink
-          href={loanUrl}
-          subText={installmentsText}
-        >
-          {loan?.loan_type || 'Loan'}
-        </TableLink>
-      );
-    },
-  },
-  {
+        : undefined,
+  }),
+  makeDateColumn({
     key: 'loan_date',
     label: 'Loan Date',
-    render: (val) => formatDateText(val),
-  },
-  {
+  }),
+  makeCurrencyColumn({
     key: 'loan_amount',
     label: 'Amount',
-    align: 'end',
-    render: (val) => (
-      <span className="font-monospace fw-semibold">
-        {formatCurrency(val)}
-      </span>
-    ),
-  },
-  {
+    weight: 'semibold',
+  }),
+  makeCurrencyColumn({
     key: 'recovered_amount',
     label: 'Repaid',
-    align: 'end',
-    render: (val) => (
-      <span className="font-monospace text-success">
-        {formatCurrency(val)}
-      </span>
-    ),
-  },
-  {
+    tone: 'success',
+    weight: 'normal',
+  }),
+  defineColumn({
     key: 'remaining_balance',
     label: 'Outstanding',
     align: 'end',
@@ -79,8 +67,8 @@ export const buildEmployeeLoanHistoryColumns = ({
         </span>
       );
     },
-  },
-  {
+  }),
+  defineColumn({
     key: 'progress',
     label: 'Progress',
     width: 150,
@@ -97,8 +85,8 @@ export const buildEmployeeLoanHistoryColumns = ({
         </div>
       );
     },
-  },
-  {
+  }),
+  defineColumn({
     key: 'status',
     label: 'Status',
     width: 130,
@@ -118,7 +106,7 @@ export const buildEmployeeLoanHistoryColumns = ({
         />
       );
     },
-  },
+  }),
 ];
 
 export const useEmployeeLoanHistoryTableConfig = ({

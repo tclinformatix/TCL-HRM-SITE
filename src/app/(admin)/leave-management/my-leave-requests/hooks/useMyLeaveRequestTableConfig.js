@@ -1,45 +1,40 @@
 import { useMemo } from 'react';
-import { AppBadge, StatusBadge, TableLink, formatDateText, IconifyIcon } from '@/core';
+import {
+  IconifyIcon,
+  defineColumn,
+  formatDateText,
+  makeDateColumn,
+  makeEntityLinkColumn,
+  makeQuantityColumn,
+  makeStatusColumn,
+} from '@/core';
 
 /**
  * Pure column definition factory for My Leave Requests listing.
  */
 export function buildMyLeaveRequestColumns({ basePath, companyId } = {}) {
   return [
-    {
+    makeEntityLinkColumn({
       key: 'dates',
       label: 'Leave Period',
-      render: (_, row) => {
+      basePath,
+      companyId,
+      getLabel: (row) => {
         const start = row?.leave_start_date ? formatDateText(row.leave_start_date) : '—';
         const end = row?.leave_end_date ? formatDateText(row.leave_end_date) : '—';
-        const isSameDate = row?.leave_start_date === row?.leave_end_date;
-        const dateRange = isSameDate ? start : `${start} — ${end}`;
+        return row?.leave_start_date === row?.leave_end_date ? start : `${start} — ${end}`;
+      },
+      getSubText: (row) => {
         const days = row?.leave_days ?? 0;
-        const href =
-          basePath && row?.id
-            ? `${basePath}/${row.id}${companyId ? `?company_id=${companyId}` : ''}`
-            : undefined;
-
         return (
-          <div>
-            <TableLink
-              href={href}
-              basePath={basePath}
-              id={row?.id}
-              subText={
-                <span className="d-flex align-items-center gap-1 mt-0.5 text-muted">
-                  <IconifyIcon icon="solar:clock-circle-broken" className="fs-12" />
-                  {days} {days === 1 ? 'Day' : 'Days'}
-                </span>
-              }
-            >
-              {dateRange}
-            </TableLink>
-          </div>
+          <span className="d-flex align-items-center gap-1 mt-0.5 text-muted">
+            <IconifyIcon icon="solar:clock-circle-broken" className="fs-12" />
+            {days} {days === 1 ? 'Day' : 'Days'}
+          </span>
         );
       },
-    },
-    {
+    }),
+    defineColumn({
       key: 'leave_policy',
       label: 'Leave Type',
       render: (_, row) => (
@@ -50,40 +45,29 @@ export function buildMyLeaveRequestColumns({ basePath, companyId } = {}) {
           >
             <IconifyIcon icon="solar:calendar-date-broken" className="fs-18" />
           </div>
-          <div className="fw-semibold text-dark">
+          <div className="fw-semibold text-body-emphasis">
             {row?.leave_policy?.leave_type || '—'}
           </div>
         </div>
       ),
-    },
-    {
+    }),
+    makeQuantityColumn({
       key: 'leave_days',
       label: 'Duration',
       align: 'center',
-      render: (val) => {
-        const days = val ?? 0;
-        return (
-          <AppBadge variant="info" soft className="fs-12 fw-medium">
-            {days} {days === 1 ? 'day' : 'days'}
-          </AppBadge>
-        );
-      },
-    },
-    {
+      decimals: 0,
+      maxDecimals: 2,
+      asBadge: true,
+      badgeVariant: 'info',
+      badgeSize: 'md',
+      unit: (days) => (days === 1 ? 'day' : 'days'),
+      getValue: (_, val) => val ?? 0,
+    }),
+    makeDateColumn({
       key: 'created_at',
       label: 'Applied On',
-      render: (val) => (
-        <span className="text-muted fs-12">
-          {val ? formatDateText(val) : '—'}
-        </span>
-      ),
-    },
-    {
-      key: 'status',
-      label: 'Status',
-      align: 'center',
-      render: (val) => <StatusBadge value={val} />,
-    },
+    }),
+    makeStatusColumn(),
   ];
 }
 
