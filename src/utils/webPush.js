@@ -87,7 +87,26 @@ const getMessagingInstance = () => {
   return messagingPromise
 }
 
-const getDeviceId = () => {
+/**
+ * This install's id: its Firebase Installation ID (FID), the identity FCM
+ * itself keys tokens on. It survives token rotation and resets with the
+ * site's storage, so HRM can switch off the predecessor token of the same
+ * install. Falls back to a locally generated id if Installations fails.
+ */
+const getDeviceId = async () => {
+  try {
+    const [{ getApps }, { getInstallations, getId }] = await Promise.all([
+      import('firebase/app'),
+      import('firebase/installations'),
+    ])
+    const app = getApps()[0]
+    if (app) {
+      const fid = await getId(getInstallations(app))
+      if (fid) return fid
+    }
+  } catch {
+    // fall through to the local id
+  }
   let id = safely(() => localStorage.getItem(DEVICE_ID_KEY))
   if (!id) {
     id = safely(() => crypto.randomUUID(), null) || `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -145,7 +164,7 @@ export const syncWebPushDevice = () => {
       const outcome = await refreshSession({
         fcm_token: fcmToken,
         device_type: 'web',
-        device_id: getDeviceId(),
+        device_id: await getDeviceId(),
         device_name: getDeviceName(),
       })
       if (outcome !== REFRESH_OK) return false
