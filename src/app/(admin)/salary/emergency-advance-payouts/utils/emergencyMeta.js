@@ -26,6 +26,16 @@ export const NEXT_ACTION_META = {
     NONE: { label: 'Resolved', icon: 'solar:check-circle-broken', variant: 'secondary' },
 };
 
+/**
+ * Next steps the list can jump straight into: clicking the chip opens the record with
+ * `?open=<flag>`, and the detail page opens that step's modal on arrival.
+ */
+export const NEXT_ACTION_SHORTCUTS = {
+    PAY_FROM_PAYROLL: 'pay-from-payroll',
+    START_ADVANCE: 'start-advance',
+    DISBURSE_ADVANCE: 'disburse-advance',
+};
+
 export const RUN_STATUS_LABEL = {
     NO_RUN: 'Not calculated',
     DRAFT: 'Payroll draft',

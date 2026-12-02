@@ -22,6 +22,7 @@ import EmergencySummaryStrip from './components/EmergencySummaryStrip';
 import CreateEmergencyAdvancePayoutModal from './modals/CreateEmergencyAdvancePayoutModal';
 import EditEmergencyAdvancePayoutModal from './modals/EditEmergencyAdvancePayoutModal';
 import { emergencyAdvancePayoutApi } from './utils/emergencyAdvancePayoutApi';
+import { NEXT_ACTION_SHORTCUTS } from './utils/emergencyMeta';
 import { useEmergencyAdvancePayoutTableConfig } from './hooks/useEmergencyAdvancePayoutTableConfig';
 
 const FEATURE_NAME = 'emergency-advance-payout';
@@ -200,6 +201,13 @@ const EmergencyAdvancePayoutsPage = () => {
         else refresh();
     };
 
+    // Straight into the step: the detail page opens that step's modal when it sees `open=`.
+    const handleNextStep = (row, actionKey) => {
+        const flag = NEXT_ACTION_SHORTCUTS[actionKey];
+        if (!row?.id || !flag) return;
+        router.push(`${BASE_PATH}/${row.id}?company=${company}&open=${flag}`);
+    };
+
     const handleEdit = (row) => {
         setEditing(row);
         editModal.show();
@@ -225,6 +233,7 @@ const EmergencyAdvancePayoutsPage = () => {
         onEdit: handleEdit,
         onDelete: recordActions.deleteConfirmModal.show,
         onHistory: recordActions.recordHistoryModal.show,
+        onNextStep: handleNextStep,
     });
 
     return (
@@ -302,6 +311,7 @@ const EmergencyAdvancePayoutsPage = () => {
                                 data={dataList}
                                 loading={tableLoading}
                                 onOpen={recordActions.handleView}
+                                onNextStep={handleNextStep}
                             />
                             {pagination?.totalPage > 1 && (
                                 <div className="d-flex justify-content-between align-items-center mt-2 fs-13">
