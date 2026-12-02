@@ -92,6 +92,9 @@ export {
   makeBadgeColumn,
   makeEntityLinkColumn,
   makeTextMetaColumn,
+  makeTextColumn,
+  makeBooleanColumn,
+  makeProgressColumn,
 } from '@/components/table/columns';
 export { guideAnchor, subAnchor, anchorSelector } from '@/guidance/anchor';
 

@@ -12,4 +12,5 @@ export {
 } from './DetailsCard';
 export { resolveAction, partitionActions } from './resolveAction';
 export { CANONICAL_ACTIONS } from './canonicalActions';
+export { buildEmployeeProfileSection } from './sectionBuilders';
 

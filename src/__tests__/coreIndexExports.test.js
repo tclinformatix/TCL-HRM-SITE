@@ -92,6 +92,13 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.applyServerErrors).toBeDefined();
     expect(CoreExports.showToast).toBeDefined();
     expect(CoreExports.zodResolver).toBeDefined();
+    expect(CoreExports.createCrudApi).toBeDefined();
+    expect(CoreExports.zRequiredId).toBeDefined();
+    expect(CoreExports.zOptionalId).toBeDefined();
+    expect(CoreExports.zRequiredNumber).toBeDefined();
+    expect(CoreExports.zOptionalNumber).toBeDefined();
+    expect(CoreExports.zNonNegativeNumber).toBeDefined();
+    expect(CoreExports.buildEmployeeProfileSection).toBeDefined();
     expect(CoreExports.calculateLastWorkingDay).toBeDefined();
     expect(CoreExports.useLastWorkingDay).toBeDefined();
   });
@@ -119,6 +126,9 @@ describe('@/core Master Barrel Exports', () => {
     expect(CoreExports.makeBadgeColumn).toBeDefined();
     expect(CoreExports.makeEntityLinkColumn).toBeDefined();
     expect(CoreExports.makeTextMetaColumn).toBeDefined();
+    expect(CoreExports.makeTextColumn).toBeDefined();
+    expect(CoreExports.makeBooleanColumn).toBeDefined();
+    expect(CoreExports.makeProgressColumn).toBeDefined();
     expect(CoreExports.PaginationBar).toBeDefined();
     expect(CoreExports.ActionConfirmModal).toBeDefined();
     expect(CoreExports.IconifyIcon).toBeDefined();

@@ -15,3 +15,6 @@ export { makeCodeColumn } from './makeCodeColumn';
 export { makeBadgeColumn } from './makeBadgeColumn';
 export { makeEntityLinkColumn } from './makeEntityLinkColumn';
 export { makeTextMetaColumn } from './makeTextMetaColumn';
+export { makeTextColumn } from './makeTextColumn';
+export { makeBooleanColumn } from './makeBooleanColumn';
+export { makeProgressColumn } from './makeProgressColumn';

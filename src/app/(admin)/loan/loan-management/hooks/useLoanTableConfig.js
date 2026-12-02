@@ -1,11 +1,10 @@
 import { useMemo } from 'react';
-import { ProgressBar } from 'react-bootstrap';
 import {
-  defineColumn,
   formatCurrency,
   makeCurrencyColumn,
   makeDateColumn,
   makeEmployeeColumn,
+  makeProgressColumn,
   makeStatusColumn,
   makeTextMetaColumn,
 } from '@/core';
@@ -48,30 +47,14 @@ export const useLoanTableConfig = ({ basePath = LOAN_MANAGEMENT_CONFIG.basePath 
         getPrimary: (row) => `${row.total_installments} Installments`,
         getSecondary: (row) => `${formatCurrency(row.installment_amount)} / month`,
       }),
-      defineColumn({
+      makeProgressColumn({
         key: 'repayment_status',
         label: 'Repayment Progress',
-        width: 200,
-        render: (val, row) => {
-          const paid = parseFloat(row.total_paid);
-          const amount = parseFloat(row.loan_amount);
-          const progress = !isNaN(paid) && !isNaN(amount) && amount > 0 ? (paid / amount) * 100 : 0;
-          return (
-            <div style={{ minWidth: 150 }}>
-              <div className="fs-12">Paid: {formatCurrency(row.total_paid)}</div>
-              <div className="text-warning fs-12">
-                Remaining: {formatCurrency(row.remaining_balance)}
-              </div>
-              <div className="mt-1">
-                <ProgressBar
-                  now={progress}
-                  style={{ height: '6px' }}
-                  variant={progress === 100 ? 'success' : 'primary'}
-                />
-              </div>
-            </div>
-          );
-        },
+        completedLabel: 'Paid',
+        remainingLabel: 'Remaining',
+        getCompleted: (row) => row.total_paid,
+        getTotal: (row) => row.loan_amount,
+        getRemaining: (row) => row.remaining_balance,
       }),
       makeStatusColumn(),
     ],

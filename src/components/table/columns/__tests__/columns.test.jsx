@@ -41,6 +41,9 @@ import {
   makeBadgeColumn,
   makeEntityLinkColumn,
   makeTextMetaColumn,
+  makeTextColumn,
+  makeBooleanColumn,
+  makeProgressColumn,
 } from '@/components/table/columns';
 
 describe('Global Column Factories Suite', () => {
@@ -326,6 +329,67 @@ describe('Global Column Factories Suite', () => {
       );
       expect(metaHtml).toContain('Personal Loan');
       expect(metaHtml).toContain('Interest: 8.5%');
+    });
+  });
+
+  describe('makeTextColumn, makeBooleanColumn & makeProgressColumn', () => {
+    it('renders single-line text with fallbackKeys and optional truncation', () => {
+      const col = makeTextColumn({
+        key: 'pay_period',
+        label: 'Pay Period',
+        fallbackKeys: ['pay_period_details.period_name'],
+        truncate: true,
+        maxWidth: '180px',
+      });
+      const html = renderToStaticMarkup(
+        col.render(undefined, { pay_period_details: { period_name: 'November 2026' } }, 0)
+      );
+      expect(html).toContain('November 2026');
+      expect(html).toContain('text-truncate');
+    });
+
+    it('renders boolean pills and plain text mode cleanly', () => {
+      const badgeBool = makeBooleanColumn({
+        key: 'is_active',
+        label: 'Active',
+        trueLabel: 'Active',
+        falseLabel: 'Inactive',
+      });
+      expect(renderToStaticMarkup(badgeBool.render(true, {}, 0))).toContain('Active');
+      expect(renderToStaticMarkup(badgeBool.render('false', {}, 0))).toContain('badge-soft-secondary');
+
+      const textBool = makeBooleanColumn({
+        key: 'is_processed',
+        label: 'Processed',
+        asBadge: false,
+      });
+      expect(renderToStaticMarkup(textBool.render(1, {}, 0))).toContain('Yes');
+      expect(renderToStaticMarkup(textBool.render(0, {}, 0))).toContain('No');
+    });
+
+    it('renders progress bars with completed/remaining captions and completion state', () => {
+      const col = makeProgressColumn({
+        key: 'repayment_status',
+        label: 'Repayment Progress',
+        completedLabel: 'Paid',
+        remainingLabel: 'Remaining',
+        getCompleted: (r) => r.total_paid,
+        getTotal: (r) => r.loan_amount,
+        getRemaining: (r) => r.remaining_balance,
+      });
+      const partialHtml = renderToStaticMarkup(
+        col.render(undefined, { total_paid: 2500, loan_amount: 10000, remaining_balance: 7500 }, 0)
+      );
+      expect(partialHtml).toContain('Paid:');
+      expect(partialHtml).toContain('Remaining:');
+      expect(partialHtml).toContain('aria-valuenow="25"');
+      expect(partialHtml).toContain('bg-primary');
+
+      const fullHtml = renderToStaticMarkup(
+        col.render(undefined, { total_paid: 10000, loan_amount: 10000, remaining_balance: 0 }, 0)
+      );
+      expect(fullHtml).toContain('aria-valuenow="100"');
+      expect(fullHtml).toContain('bg-success');
     });
   });
 });

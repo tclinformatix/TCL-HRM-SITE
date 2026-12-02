@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import {
-  defineColumn,
   makeCurrencyColumn,
   makeDateColumn,
   makeEmployeeColumn,
   makeStatusColumn,
+  makeTextColumn,
   makeTextMetaColumn,
 } from '@/core';
 
@@ -21,14 +21,10 @@ export function useBonusRecordsTableConfig({ basePath = '/salary/bonus-records' 
         getPrimary: (row) => row?.bonus_type_name || row?.bonus_type_details?.bonus_name,
         getSecondary: (row) => row?.bonus_type_code || row?.bonus_type_details?.bonus_code,
       }),
-      defineColumn({
+      makeTextColumn({
         key: 'pay_period',
         label: 'Pay Period',
-        render: (_, row) => {
-          const pp = row?.pay_period_details || {};
-          const periodName = row?.pay_period_name || pp?.period_name;
-          return <span className="text-body-emphasis fs-13">{periodName || '—'}</span>;
-        },
+        getValue: (row) => row?.pay_period_name || row?.pay_period_details?.period_name,
       }),
       makeCurrencyColumn({
         key: 'bonus_amount',

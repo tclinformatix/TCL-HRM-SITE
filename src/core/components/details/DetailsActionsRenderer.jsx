@@ -439,7 +439,7 @@ export default function DetailsActionsRenderer({
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || targetId || ''
+      const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || record?.doc_no || targetId || ''
       a.download = responseFilename || `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.xlsx`
       document.body.appendChild(a)
       a.click()
@@ -1278,12 +1278,6 @@ export default function DetailsActionsRenderer({
                 handleCloseSignatoryModal()
                 if (resolvedOnSignatorySuccess) {
                   await resolvedOnSignatorySuccess(result)
-                } else if (typeof handlers?.onSuccess === 'function') {
-                  await handlers.onSuccess(result)
-                } else if (typeof handlers?.reload === 'function') {
-                  await handlers.reload()
-                } else if (typeof handlers?.refetch === 'function') {
-                  await handlers.refetch()
                 }
               }}
               isHrm={resolvedIsHrm}

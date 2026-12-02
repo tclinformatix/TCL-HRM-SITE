@@ -1,4 +1,9 @@
-import { StatusBadge, formatDateText, formatCurrency } from '@/core';
+import {
+  StatusBadge,
+  buildEmployeeProfileSection,
+  formatDateText,
+  formatCurrency,
+} from '@/core';
 import { BONUS_RECORD_CONFIG } from './module.config';
 
 /**
@@ -16,61 +21,13 @@ export const BONUS_RECORD_DETAILS_ACTIONS = BONUS_RECORD_CONFIG.detailsActions;
 export const buildBonusRecordDetailsSections = (details = {}) => {
   if (!details) return [];
 
-  const employee = details?.employee_details || {};
   const bonusType = details?.bonus_type_details || {};
   const payPeriod = details?.pay_period_details || {};
   const approvedBy = details?.approved_by_details || {};
 
   return [
     // 1. Employee Profile Card
-    {
-      title: 'Employee Profile',
-      titleIcon: 'solar:user-id-broken',
-      xl: 6,
-      lg: 6,
-      md: 12,
-      fields: [
-        {
-          label: 'Employee Full Name',
-          value: employee.employee_full_name || details?.employee_full_name,
-          xl: 12,
-          lg: 12,
-          md: 12,
-        },
-        {
-          label: 'Employee ID',
-          value: employee.employee_id || details?.employee,
-          type: 'code',
-          xl: 6,
-          lg: 6,
-          md: 6,
-        },
-        {
-          label: 'Company',
-          value: employee.company_name || null,
-          hidden: !employee.company_name,
-          xl: 6,
-          lg: 6,
-          md: 6,
-        },
-        {
-          label: 'Department',
-          value: employee.department || null,
-          hidden: !employee.department,
-          xl: 6,
-          lg: 6,
-          md: 6,
-        },
-        {
-          label: 'Designation',
-          value: employee.designation || null,
-          hidden: !employee.designation,
-          xl: 6,
-          lg: 6,
-          md: 6,
-        },
-      ],
-    },
+    buildEmployeeProfileSection(details),
 
     // 2. Bonus Details & Calculation Card
     {
