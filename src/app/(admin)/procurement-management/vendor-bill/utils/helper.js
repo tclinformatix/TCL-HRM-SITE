@@ -1,4 +1,5 @@
 import { formatAmount } from '@/utils/numberFormatter';
+import { buildStandardLifecycleFields } from '@/components/modals/LifecycleActionModal';
 
 export { toArray } from '../../../accounting/accounting-configuration/shared/normalize';
 
@@ -73,3 +74,33 @@ export const allowedActions = (bill) => {
  * which refuses any other status. Submitting for approval locks it.
  */
 export const isEditable = (bill) => bill?.status === 'DRAFT';
+
+export const getVendorBillLifecycleModalProps = (vendorBillApi) => ({
+    resolveTitle: (act) => `${act.label} · ${act.bill.bill_no}`,
+    resolveSubtitle: (act) => `Payable ${fmt(act.bill.total_payable)} · ${act.bill.status_display || act.bill.status}`,
+    resolveFields: (act) =>
+        buildStandardLifecycleFields({
+            needs: act.needs,
+            actionLabel: act.label,
+            entityLabel: 'bill',
+            defaultDate: act.bill?.supplier_invoice_date,
+            reversalHelpText: 'Posts a mirror entry and unwinds the AP booking.',
+            reasonRequired: act.needs === 'reject',
+        }),
+    onSubmit: async (act, values) => {
+        if (act.key === 'reject') {
+            await vendorBillApi.bills.reject(act.bill.id, {
+                rejection_reason: values.reason,
+                reason: values.reason,
+            });
+        } else if (act.key === 'reverse') {
+            await vendorBillApi.bills.reverse(act.bill.id, {
+                reversal_date: values.reversal_date,
+                reason: values.reason,
+            });
+        } else if (act.key === 'submitApproval') {
+            // Guard against the former silent no-op if this key is ever routed here.
+            await vendorBillApi.bills.submitApproval(act.bill.id);
+        }
+    },
+});

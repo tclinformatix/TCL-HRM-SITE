@@ -19,10 +19,12 @@ import VendorBillFilters from './components/VendorBillFilters'
 import { useVendorBillTableConfig } from './hooks/useVendorBillTableConfig'
 import VendorBillModal from './modals/VendorBillModal'
 import VendorBillEditModal from './modals/VendorBillEditModal'
-import VendorBillActionModal from './modals/VendorBillActionModal'
+import LifecycleActionModal from '@/components/modals/LifecycleActionModal'
 import { vendorBillApi } from './utils/vendorBillApi'
-import { BILL_STATUSES, MATCH_STATUSES, allowedActions, toArray } from './utils/helper'
+import { BILL_STATUSES, MATCH_STATUSES, allowedActions, toArray, getVendorBillLifecycleModalProps } from './utils/helper'
 import { usePageSetup } from './utils/usePageSetup'
+
+const VENDOR_BILL_LIFECYCLE_MODAL_PROPS = getVendorBillLifecycleModalProps(vendorBillApi)
 
 const VendorBillPage = () => {
   const router = useRouter()
@@ -302,7 +304,7 @@ const VendorBillPage = () => {
         showAlert={showAlert}
       />
 
-      <VendorBillActionModal
+      <LifecycleActionModal
         action={selectedAction}
         onHide={() => setSelectedAction(null)}
         onDone={() => {
@@ -310,6 +312,7 @@ const VendorBillPage = () => {
           refreshList()
         }}
         showAlert={showAlert}
+        {...VENDOR_BILL_LIFECYCLE_MODAL_PROPS}
       />
 
       <ActionConfirmModal {...confirmModalProps} />

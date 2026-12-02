@@ -10,9 +10,11 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { useModal } from '@/hooks/useModalView'
 import useActionConfirm from '@/hooks/useActionConfirm'
 import PaymentTrace from './PaymentTrace'
-import PaymentActionModal from '../modals/PaymentActionModal'
+import LifecycleActionModal from '@/components/modals/LifecycleActionModal'
 import { paymentApi } from '../utils/paymentApi'
-import { fmt, STATUS_COLORS, allowedActions } from '../utils/helper'
+import { fmt, STATUS_COLORS, allowedActions, getPaymentLifecycleModalProps } from '../utils/helper'
+
+const PAYMENT_LIFECYCLE_MODAL_PROPS = getPaymentLifecycleModalProps(paymentApi)
 
 const Field = ({ label, children }) => (
   <Col md={3} className="mb-3">
@@ -257,11 +259,12 @@ reverse: can.reverse,
         </Col>
       </Row>
 
-      <PaymentActionModal
+      <LifecycleActionModal
         action={action}
         onHide={() => setAction(null)}
         onDone={() => { setAction(null); fetchPayment() }}
         showAlert={showAlert}
+        {...PAYMENT_LIFECYCLE_MODAL_PROPS}
       />
 
       <ActionConfirmModal {...confirmModalProps} submitting={busy} />

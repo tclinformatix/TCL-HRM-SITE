@@ -15,7 +15,8 @@ import { messFoodingManagementApi } from './utils/messFoodingManagementApi';
 import { useMessFoodingManagementTableConfig } from './hooks/useMessFoodingManagementTableConfig';
 import { guideAnchor } from '@/guidance/anchor';
 import CreateMessFoodingHeaderModal from './modals/CreateMessFoodingHeaderModal';
-import BulkHeaderActionModal from './modals/BulkHeaderActionModal';
+import BulkActionModal from '@/components/modals/BulkActionModal';
+import { buildHeaderBulkActionConfig } from './config/bulkAction.config';
 
 /**
  * Mess Fooding Management List Page
@@ -163,13 +164,17 @@ export default function MessFoodingManagementPage() {
         footerCells,
       }}
     >
-      <BulkHeaderActionModal
+      <BulkActionModal
         show={bulkActionModal.open}
         onHide={bulkActionModal.hide}
         action={bulkAction}
-        rows={bulkAction === 'finalize' ? finalizeRows : submitRows}
-        companyId={crud.company}
-        onDone={() => {
+        selectedRows={bulkAction === 'finalize' ? finalizeRows : submitRows}
+        {...buildHeaderBulkActionConfig({
+          action: bulkAction,
+          rows: bulkAction === 'finalize' ? finalizeRows : submitRows,
+          companyId: crud.company,
+        })}
+        onSuccess={() => {
           selection.clear();
           crud.refetch();
         }}

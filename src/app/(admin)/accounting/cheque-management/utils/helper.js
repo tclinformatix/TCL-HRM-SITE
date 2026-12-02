@@ -1,4 +1,5 @@
 import { formatAmount } from '@/utils/numberFormatter';
+import { todayDhaka } from '@/utils/dhakaDate';
 
 export { toArray } from '../../accounting-configuration/shared/normalize';
 
@@ -110,3 +111,77 @@ export const allowedActions = (cheque) => {
     }
     return out;
 };
+
+export const getChequeLifecycleModalProps = (chequeApi) => ({
+    resolveTitle: (act) => `${act.label} cheque #${act.cheque.cheque_number}`,
+    resolveSubtitle: (act) => `Amount ${fmt(act.cheque.amount)} · ${act.cheque.status_display || act.cheque.status}`,
+    cancelLabel: 'Cancel',
+    cancelVariant: 'outline-secondary',
+    errorDisplay: 'toast',
+    resolveFields: (act) => {
+        if (act.needs === 'clear') {
+            return [
+                {
+                    name: 'clear_date',
+                    label: 'Clearing Date',
+                    type: 'date',
+                    defaultValue: todayDhaka(),
+                    helpText: 'Posts the stage-2 clearing entry to the bank GL.',
+                },
+            ];
+        }
+        if (act.needs === 'bounce') {
+            return [
+                {
+                    name: 'bounce_reason',
+                    label: 'Reason',
+                    type: 'dropdown',
+                    options: BOUNCE_REASONS,
+                    defaultValue: 'INSUFFICIENT_FUNDS',
+                    placeholder: 'Select Reason...',
+                },
+                {
+                    name: 'fee_amount',
+                    label: 'Bank charge / fee (optional)',
+                    type: 'number',
+                    step: '0.01',
+                    min: '0',
+                    placeholder: '0.00',
+                },
+                {
+                    name: 'note',
+                    label: 'Note',
+                    type: 'textarea',
+                    rows: 2,
+                },
+            ];
+        }
+        if (act.needs === 'reason') {
+            return [
+                {
+                    name: 'reason',
+                    label: 'Reason',
+                    type: 'textarea',
+                    rows: 2,
+                    placeholder: `Why are you ${act.label.toLowerCase()}ing this cheque?`,
+                },
+            ];
+        }
+        return [];
+    },
+    onSubmit: async (act, values) => {
+        if (act.needs === 'clear') {
+            await chequeApi.cheques.clear(act.cheque.id, values.clear_date);
+        } else if (act.needs === 'bounce') {
+            await chequeApi.cheques.bounce(act.cheque.id, {
+                reason: values.bounce_reason,
+                note: values.note,
+                fee_amount: values.fee_amount ? Number(values.fee_amount) : 0,
+            });
+        } else if (act.key === 'stop') {
+            await chequeApi.cheques.stop(act.cheque.id, values.reason);
+        } else if (act.key === 'cancel') {
+            await chequeApi.cheques.cancel(act.cheque.id, values.reason);
+        }
+    },
+});

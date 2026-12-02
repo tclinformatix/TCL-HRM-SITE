@@ -20,7 +20,25 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 
 import EFTGenerateModal from './modals/EFTGenerateModal'
 import EFTDetailModal from './modals/EFTDetailModal'
-import EFTActionModal from './modals/EFTActionModal'
+import LifecycleActionModal from '@/components/modals/LifecycleActionModal'
+
+const EFT_LIFECYCLE_MODAL_PROPS = {
+  resolveTitle: (act) => `${act.label} · ${act.inst.file_ref || 'EFT file'}`,
+  cancelLabel: 'Cancel',
+  cancelVariant: 'outline-secondary',
+  submitIcon: null,
+  errorDisplay: 'toast',
+  resolveSubmitVariant: (act) => (act.key === 'reject' ? 'danger' : 'primary'),
+  resolveFields: (act) =>
+    act.needs === 'reason'
+      ? [{ name: 'value', label: 'Reason', type: 'textarea', rows: 3 }]
+      : [{ name: 'value', label: 'Settlement reference', type: 'text', placeholder: 'Bank settlement ref' }],
+  onSubmit: async (act, values) => {
+    if (act.key === 'acknowledge') await eftApi.acknowledge(act.inst.id, values.value)
+    else if (act.key === 'settle') await eftApi.settle(act.inst.id, values.value)
+    else if (act.key === 'reject') await eftApi.reject(act.inst.id, values.value)
+  },
+}
 
 const FEATURE_NAME = 'electronic-banking'
 
@@ -238,7 +256,7 @@ const ElectronicBankingPage = () => {
           showAlert={(msg, type) => showToast(msg, type)} 
         />
 
-        <EFTActionModal
+        <LifecycleActionModal
           action={action}
           onHide={() => setAction(null)}
           onDone={() => {
@@ -246,6 +264,7 @@ const ElectronicBankingPage = () => {
             fetchItems(company, pageNo, pageSize, activeFilters)
           }}
           showAlert={(msg, type) => showToast(msg, type)}
+          {...EFT_LIFECYCLE_MODAL_PROPS}
         />
 
         <ModuleActionModals recordActions={recordActions} />

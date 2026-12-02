@@ -1,4 +1,5 @@
 import { formatAmount } from '@/utils/numberFormatter';
+import { buildStandardLifecycleFields } from '@/components/modals/LifecycleActionModal';
 
 export { toArray } from '../../accounting-configuration/shared/normalize';
 
@@ -94,3 +95,27 @@ export const allowedActions = (payment) => {
     }
     return out;
 };
+
+export const getPaymentLifecycleModalProps = (paymentApi) => ({
+    resolveTitle: (act) => `${act.label} payment ${act.payment.payment_no}`,
+    resolveSubtitle: (act) => `Amount ${fmt(act.payment.amount)} · ${act.payment.status_display || act.payment.status}`,
+    resolveFields: (act) =>
+        buildStandardLifecycleFields({
+            needs: act.needs,
+            actionLabel: act.label,
+            entityLabel: 'payment',
+            defaultDate: act.payment?.payment_date,
+            reversalHelpText: 'Posts a mirror entry and unwinds the AP settlement.',
+            reasonRequired: false,
+        }),
+    onSubmit: async (act, values) => {
+        if (act.key === 'cancel') {
+            await paymentApi.payments.cancel(act.payment.id, values.reason);
+        } else if (act.key === 'reverse') {
+            await paymentApi.payments.reverse(act.payment.id, {
+                reversal_date: values.reversal_date,
+                reason: values.reason,
+            });
+        }
+    },
+});

@@ -11,12 +11,14 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import useActionConfirm from '@/hooks/useActionConfirm'
-import VendorBillActionModal from '../modals/VendorBillActionModal'
+import LifecycleActionModal from '@/components/modals/LifecycleActionModal'
 import VendorBillEditModal from '../modals/VendorBillEditModal'
 import BillSettlementCard from './BillSettlementCard'
 import { vendorBillApi } from '../utils/vendorBillApi'
-import { fmt, isEditable, MATCH_COLORS, allowedActions } from '../utils/helper'
+import { fmt, isEditable, MATCH_COLORS, allowedActions, getVendorBillLifecycleModalProps } from '../utils/helper'
 import VoucherLink from '@/components/ui/VoucherLink'
+
+const VENDOR_BILL_LIFECYCLE_MODAL_PROPS = getVendorBillLifecycleModalProps(vendorBillApi)
 
 const CONFIRM_COPY = {
   submitApproval: {
@@ -678,7 +680,7 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
         showAlert={showAlert}
       />
 
-      <VendorBillActionModal
+      <LifecycleActionModal
         action={action}
         onHide={() => setAction(null)}
         onDone={() => {
@@ -686,6 +688,7 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
           fetchBill()
         }}
         showAlert={showAlert}
+        {...VENDOR_BILL_LIFECYCLE_MODAL_PROPS}
       />
 
       <ActionConfirmModal {...confirmModalProps} submitting={busy} />

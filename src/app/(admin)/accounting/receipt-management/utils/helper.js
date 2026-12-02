@@ -1,4 +1,5 @@
 import { formatAmount } from '@/utils/numberFormatter';
+import { buildStandardLifecycleFields } from '@/components/modals/LifecycleActionModal';
 
 export { toArray } from '../../accounting-configuration/shared/normalize';
 
@@ -88,3 +89,29 @@ export const allowedActions = (receipt) => {
     }
     return out;
 };
+
+export const getReceiptLifecycleModalProps = (receiptApi) => ({
+    resolveTitle: (act) => `${act.label} receipt ${act.receipt.receipt_no}`,
+    resolveSubtitle: (act) => `Amount ${fmt(act.receipt.amount)} · ${act.receipt.status_display || act.receipt.status}`,
+    resolveFields: (act) =>
+        buildStandardLifecycleFields({
+            needs: act.needs,
+            actionLabel: act.label,
+            entityLabel: 'receipt',
+            defaultDate: act.receipt?.receipt_date,
+            reversalHelpText: 'Posts a mirror entry and unwinds the AR collection.',
+            reasonRequired: act.needs === 'reject',
+        }),
+    onSubmit: async (act, values) => {
+        if (act.key === 'cancel') {
+            await receiptApi.receipts.cancel(act.receipt.id, values.reason);
+        } else if (act.key === 'reject') {
+            await receiptApi.receipts.reject(act.receipt.id, values.reason);
+        } else if (act.key === 'reverse') {
+            await receiptApi.receipts.reverse(act.receipt.id, {
+                reversal_date: values.reversal_date,
+                reason: values.reason,
+            });
+        }
+    },
+});

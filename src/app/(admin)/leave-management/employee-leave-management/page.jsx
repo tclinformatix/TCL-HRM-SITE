@@ -17,7 +17,8 @@ import { leaveManagementApi } from './utils/leaveManagementApi';
 import { useLeaveManagementTableConfig } from './hooks/useLeaveManagementTableConfig';
 import CreateLeaveModal from './modals/CreateLeaveModal';
 import ExportLeaveSummaryModal from './modals/ExportLeaveSummaryModal';
-import BulkLeaveActionModal from './modals/BulkLeaveActionModal';
+import BulkActionModal from '@/components/modals/BulkActionModal';
+import { buildLeaveBulkActionConfig } from './config/bulkAction.config';
 
 export default function LeaveManagementPage() {
   const crud = useCrudList(EMPLOYEE_LEAVE_MANAGEMENT_CONFIG, leaveManagementApi, {
@@ -156,11 +157,13 @@ export default function LeaveManagementPage() {
         selectedCompany={crud.company}
       />
 
-      <BulkLeaveActionModal
+      <BulkActionModal
         show={bulkActionModal.open}
         onHide={bulkActionModal.hide}
         action={bulkActionType}
         selectedRows={selection.validRows}
+        guideId="employee-leave-management.bulk"
+        {...buildLeaveBulkActionConfig({ action: bulkActionType, rows: selection.validRows })}
         onSuccess={() => {
           selection.clear();
           crud.refetch();

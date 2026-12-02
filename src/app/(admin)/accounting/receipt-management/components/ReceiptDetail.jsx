@@ -13,9 +13,11 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useModal } from '@/hooks/useModalView'
 import useActionConfirm from '@/hooks/useActionConfirm'
-import ReceiptActionModal from '../modals/ReceiptActionModal'
+import LifecycleActionModal from '@/components/modals/LifecycleActionModal'
 import { receiptApi } from '../utils/receiptApi'
-import { fmt, STATUS_COLORS, allowedActions } from '../utils/helper'
+import { fmt, STATUS_COLORS, allowedActions, getReceiptLifecycleModalProps } from '../utils/helper'
+
+const RECEIPT_LIFECYCLE_MODAL_PROPS = getReceiptLifecycleModalProps(receiptApi)
 
 const CONFIRM_COPY = {
   submit: {
@@ -309,7 +311,7 @@ const ReceiptDetail = ({ receiptId, can = {}, showAlert, onBack }) => {
         modelName="Receipt"
       />
 
-      <ReceiptActionModal
+      <LifecycleActionModal
         action={action}
         onHide={() => setAction(null)}
         onDone={() => {
@@ -317,6 +319,7 @@ const ReceiptDetail = ({ receiptId, can = {}, showAlert, onBack }) => {
           fetchReceipt()
         }}
         showAlert={showAlert}
+        {...RECEIPT_LIFECYCLE_MODAL_PROPS}
       />
     </div>
   )

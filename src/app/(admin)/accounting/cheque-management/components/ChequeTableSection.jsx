@@ -16,7 +16,7 @@ import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import ResetButton from '@/components/ui/buttons/ResetButton'
 import { useChequeTableConfig } from '../hooks/useChequeTableConfig'
 import ChequeModal from '../modals/ChequeModal'
-import ChequeActionModal from '../modals/ChequeActionModal'
+import LifecycleActionModal from '@/components/modals/LifecycleActionModal'
 import ChequeDetailModal from '../modals/ChequeDetailModal'
 import ChequePrintModal from '../modals/ChequePrintModal'
 import ChequeReprintModal from '../modals/ChequeReprintModal'
@@ -25,7 +25,9 @@ import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import RichActionDropdown from '@/components/ui/RichActionDropdown'
 import { chequeApi } from '../utils/chequeApi'
-import { DIRECTIONS, CHEQUE_STATUSES } from '../utils/helper'
+import { DIRECTIONS, CHEQUE_STATUSES, getChequeLifecycleModalProps } from '../utils/helper'
+
+const CHEQUE_LIFECYCLE_MODAL_PROPS = getChequeLifecycleModalProps(chequeApi)
 
 const ChequeTableSection = ({
   mode = 'register',
@@ -385,11 +387,12 @@ const ChequeTableSection = ({
         showAlert={showAlert}
       />
 
-      <ChequeActionModal
+      <LifecycleActionModal
         action={action}
         onHide={() => setAction(null)}
         onDone={() => { setAction(null); fetchData() }}
         showAlert={showAlert}
+        {...CHEQUE_LIFECYCLE_MODAL_PROPS}
       />
 
       <ChequeDetailModal

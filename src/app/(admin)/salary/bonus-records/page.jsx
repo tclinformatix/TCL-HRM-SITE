@@ -16,7 +16,8 @@ import { BONUS_RECORD_CONFIG } from './config/module.config';
 import { bonusRecordsApi } from './utils/bonusRecordsApi';
 import { useBonusRecordsTableConfig } from './hooks/useBonusRecordsTableConfig';
 import CreateBonusRecordModal from './modals/CreateBonusRecordModal';
-import BulkBonusActionModal from './modals/BulkBonusActionModal';
+import BulkActionModal from '@/components/modals/BulkActionModal';
+import { buildBonusBulkActionConfig } from './config/bulkAction.config';
 
 /**
  * Bonus Records List Page
@@ -123,11 +124,12 @@ export default function BonusRecordsPage() {
       CreateModal={CreateBonusRecordModal}
     >
       {/* Bulk Approve / Reject Modal */}
-      <BulkBonusActionModal
+      <BulkActionModal
         show={bulkActionModal.open}
         onHide={bulkActionModal.hide}
         action={bulkActionType}
         selectedRows={selection.validRows}
+        {...buildBonusBulkActionConfig({ action: bulkActionType, rows: selection.validRows })}
         onSuccess={() => {
           selection.clear();
           refetch();
