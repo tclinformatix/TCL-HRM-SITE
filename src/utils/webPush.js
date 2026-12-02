@@ -4,10 +4,13 @@
  * While a tab is open, notifications arrive over the WebSocket
  * (AppNotificationContext). FCM covers the rest: a closed or background tab.
  *
- * The browser's FCM token is sent to HRM with a token refresh
- * (`fcm_token`, `device_type: 'web'`, ...), which records it under this
- * login's session. Logging out ends that session on the server, which also
- * switches the token off, so nothing more is needed here at logout.
+ * The browser registers with FCM by its Firebase Installation ID (FID):
+ * register() + onRegistered(), which replace the deprecated getToken(). The
+ * FID is sent to HRM with a token refresh (`fid`, `device_type: 'web'`, ...),
+ * which records it under this login's session and switches off whatever this
+ * session registered before (such as a legacy token). Logging out ends that
+ * session on the server, which also switches the FID off, so nothing more is
+ * needed here at logout.
  *
  * Needs the web app config and the Web Push (VAPID) key in NEXT_PUBLIC_FIREBASE_*.
  * Without them, everything here is a no-op.
@@ -29,10 +32,9 @@ const SW_URL = '/firebase-messaging-sw.js'
 // Its own scope, so the worker never controls (or caches) the app's pages.
 const SW_SCOPE = '/firebase-cloud-messaging-push-scope'
 
-// Which token was last sent to HRM, and for which login session. Cleared with
+// Which FID was last sent to HRM, and for which login session. Cleared with
 // the user's other keys at sign-in/sign-out (sessionCache USER_LOCAL_KEYS).
 export const REGISTRATION_KEY = 'fcm_web_registration'
-const DEVICE_ID_KEY = 'fcm_web_device_id'
 const DISMISSED_KEY = 'fcm_web_prompt_dismissed'
 
 const safely = (fn, fallback = null) => {
@@ -87,34 +89,6 @@ const getMessagingInstance = () => {
   return messagingPromise
 }
 
-/**
- * This install's id: its Firebase Installation ID (FID), the identity FCM
- * itself keys tokens on. It survives token rotation and resets with the
- * site's storage, so HRM can switch off the predecessor token of the same
- * install. Falls back to a locally generated id if Installations fails.
- */
-const getDeviceId = async () => {
-  try {
-    const [{ getApps }, { getInstallations, getId }] = await Promise.all([
-      import('firebase/app'),
-      import('firebase/installations'),
-    ])
-    const app = getApps()[0]
-    if (app) {
-      const fid = await getId(getInstallations(app))
-      if (fid) return fid
-    }
-  } catch {
-    // fall through to the local id
-  }
-  let id = safely(() => localStorage.getItem(DEVICE_ID_KEY))
-  if (!id) {
-    id = safely(() => crypto.randomUUID(), null) || `${Date.now()}-${Math.random().toString(36).slice(2)}`
-    safely(() => localStorage.setItem(DEVICE_ID_KEY, id))
-  }
-  return id
-}
-
 const getDeviceName = () => {
   const ua = navigator.userAgent || ''
   const browser = /Edg\//.test(ua) ? 'Edge'
@@ -137,11 +111,53 @@ const currentSessionId = () => {
   })
 }
 
+/**
+ * Send this browser's FID to HRM unless it was already sent for the current
+ * login. A new tab may not hold an access token yet; then the refresh both
+ * gets one and registers the device.
+ */
+let reporting = null
+// The latest report, kept after it settles so a caller can read its outcome.
+let lastReport = null
+const reportFid = (fid) => {
+  if (reporting?.fid === fid) return reporting.promise
+  const promise = (async () => {
+    const sid = currentSessionId()
+    if (sid && safely(() => localStorage.getItem(REGISTRATION_KEY)) === `${sid}:${fid}`) return true
+
+    const outcome = await refreshSession({ fid, device_type: 'web', device_name: getDeviceName() })
+    if (outcome !== REFRESH_OK) return false
+    // The refresh keeps the login's session id, now readable from the new token.
+    const newSid = currentSessionId()
+    if (newSid) safely(() => localStorage.setItem(REGISTRATION_KEY, `${newSid}:${fid}`))
+    return true
+  })().finally(() => {
+    if (reporting?.promise === promise) reporting = null
+  })
+  reporting = { fid, promise }
+  lastReport = promise
+  return promise
+}
+
+// FCM calls back on every register(), and on its own when the FID changes.
+let handlersSet = false
+const ensureHandlers = async (messaging) => {
+  if (handlersSet) return
+  const { onRegistered, onUnregistered } = await import('firebase/messaging')
+  onRegistered(messaging, (fid) => {
+    reportFid(fid).catch((error) => console.warn('Web push registration failed:', error))
+  })
+  // FCM dropped this FID; forget it so the next registration is sent again.
+  onUnregistered(messaging, () => safely(() => localStorage.removeItem(REGISTRATION_KEY)))
+  handlersSet = true
+}
+
 let syncPromise = null
 
 /**
- * Send this browser's FCM token to HRM if it has not been sent for the current
- * login yet. Only acts once notification permission is granted.
+ * Register this browser with FCM and send its FID to HRM if it has not been
+ * sent for the current login yet. Only acts once notification permission is
+ * granted.
  */
 export const syncWebPushDevice = () => {
   if (syncPromise) return syncPromise
@@ -151,27 +167,12 @@ export const syncWebPushDevice = () => {
 
       const registration = await navigator.serviceWorker.register(SW_URL, { scope: SW_SCOPE })
       const messaging = await getMessagingInstance()
-      const { getToken } = await import('firebase/messaging')
-      const fcmToken = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration })
-      if (!fcmToken) return false
-
-      // Already sent for this login? A new tab may not hold an access token
-      // yet; then the refresh below both gets one and registers the device.
-      const stored = safely(() => localStorage.getItem(REGISTRATION_KEY))
-      const sid = currentSessionId()
-      if (sid && stored === `${sid}:${fcmToken}`) return true
-
-      const outcome = await refreshSession({
-        fcm_token: fcmToken,
-        device_type: 'web',
-        device_id: await getDeviceId(),
-        device_name: getDeviceName(),
-      })
-      if (outcome !== REFRESH_OK) return false
-      // The refresh keeps the login's session id, now readable from the new token.
-      const newSid = currentSessionId()
-      if (newSid) safely(() => localStorage.setItem(REGISTRATION_KEY, `${newSid}:${fcmToken}`))
-      return true
+      await ensureHandlers(messaging)
+      const { register } = await import('firebase/messaging')
+      // Resolves once onRegistered has been called with the FID.
+      lastReport = null
+      await register(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration })
+      return lastReport ? await lastReport : false
     } catch (error) {
       console.warn('Web push registration failed:', error)
       return false
