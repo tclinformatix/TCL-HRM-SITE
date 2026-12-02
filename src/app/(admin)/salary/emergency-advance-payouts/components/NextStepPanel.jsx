@@ -50,6 +50,16 @@ const NextStepPanel = ({ details, resolution, can, busy, onPayFromPayroll, onSta
                                     {payment.payment_method ? ` · ${payment.payment_method}` : ''}
                                 </Link>
                             )}
+                            {(details.early_payout_requests || []).map((request) => (
+                                <Link key={request.id} href={`/salary/employee-early-payouts/${request.id}`}
+                                    title={request.closed_by_this_record
+                                        ? 'Closed by the payment made from this record'
+                                        : 'Its payment resolved this record'}
+                                    className="badge bg-body text-body border fw-medium d-inline-flex align-items-center gap-1 text-decoration-none text-wrap text-start">
+                                    <IconifyIcon icon="solar:clock-circle-broken" />
+                                    Early payout #{request.id} · {formatCurrency(request.amount)} · {request.status_display}
+                                </Link>
+                            ))}
                             {advance && (
                                 <Link href={`/salary/salary-advance-management/${advance.id}`}
                                     className="badge bg-body text-body border fw-medium d-inline-flex align-items-center gap-1 text-decoration-none text-wrap text-start">
