@@ -114,42 +114,60 @@ test.describe.serial('Leave management — signatory layers (thorough)', () => {
       await closeModalCleanly(page, modal)
     }
 
-    // Check Signatory Layer detail page when at least one layer exists inside first expanded policy
-    const firstHeader = page.locator('.policy-accordion-header').first()
-    if (await firstHeader.isVisible().catch(() => false)) {
-      const fetchLayersPromise = page.waitForResponse(
-        (res) => res.url().includes(`${API_PATH}/fetch/`) && res.status() === 200
+    // Expand policy accordions until we locate a configured layer row and verify its detail route
+    const headers = page.locator('.policy-accordion-header')
+    const headerCount = await headers.count()
+    let layerActionsBtn = null
+
+    for (let i = 0; i < headerCount; i++) {
+      const header = headers.nth(i)
+      const panelId = await header.getAttribute('aria-controls')
+      const isExpanded = (await header.getAttribute('aria-expanded')) === 'true'
+      if (!isExpanded) {
+        const fetchLayersPromise = page.waitForResponse(
+          (res) => res.url().includes(`${API_PATH}/fetch/`) && res.status() === 200
+        )
+        await header.click()
+        await fetchLayersPromise
+      }
+      const panel = panelId ? page.locator(`#${panelId}`) : page
+      const actionsBtn = panel.locator('tbody tr button[title="Actions"]').first()
+      const emptyBanner = panel.getByText('No Signatory Layers Configured')
+      await expect(actionsBtn.or(emptyBanner)).toBeVisible({ timeout: 8000 })
+      if (await actionsBtn.isVisible().catch(() => false)) {
+        layerActionsBtn = actionsBtn
+        break
+      }
+    }
+
+    if (layerActionsBtn) {
+      const detailPromise = page.waitForResponse(
+        (res) => res.url().includes(`${API_PATH}/`) && res.url().includes('/detail/') && res.status() === 200
       )
-      await firstHeader.click()
-      await fetchLayersPromise
+      await layerActionsBtn.click()
+      const viewDetailsItem = page
+        .locator('[role="button"], a')
+        .filter({ hasText: /View Details/i })
+        .locator('visible=true')
+        .last()
+      await expect(viewDetailsItem).toBeVisible({ timeout: 5000 })
+      await viewDetailsItem.click()
+      await detailPromise
 
-      const layerRow = page.locator('tbody tr').filter({ has: page.locator('td:nth-child(2)') }).first()
-      if ((await layerRow.count()) > 0 && (await layerRow.locator('td').count()) > 2) {
-        const detailPromise = page
-          .waitForResponse(
-            (res) => res.url().includes(`${API_PATH}/`) && res.url().includes('/detail/') && res.status() === 200,
-            { timeout: 6000 }
-          )
-          .catch(() => null)
-        await layerRow.locator('td').nth(1).click()
-        const detailRes = await detailPromise
-        if (detailRes) {
-          await expect(page).toHaveURL(/\/leave-management\/signatory-layers\/\d+/)
-          await assertNoHorizontalOverflow(page, 'signatory-layers detail')
-          await expect(page.locator('[data-guide="leave-signatory-layers/detail.stats"]')).toBeVisible({
-            timeout: 5000,
-          })
-          await verifyGuideButtonOpensPanel(page, /Signatory Layer Details/i)
-          await verifyDarkModeOnPage(page, 'signatory-layers detail')
+      await expect(page).toHaveURL(/\/leave-management\/signatory-layers\/\d+/)
+      await assertNoHorizontalOverflow(page, 'signatory-layers detail')
+      await expect(page.locator('[data-guide="leave-signatory-layers/detail.stats"]')).toBeVisible({
+        timeout: 5000,
+      })
+      await verifyGuideButtonOpensPanel(page, /Signatory Layer Details/i)
+      await verifyDarkModeOnPage(page, 'signatory-layers detail')
 
-          if (await openEditModalOnDetailsIfPresent(page)) {
-            const editModal = page.locator('.modal.show').last()
-            await assertModalFitsViewport(page, editModal, 'EditSignatoryLayerModal')
-            expect(await editModal.locator('form form').count()).toBe(0)
-            await assertNoDarkModeCardRegressions(editModal, 'EditSignatoryLayerModal')
-            await closeModalCleanly(page, editModal)
-          }
-        }
+      if (await openEditModalOnDetailsIfPresent(page)) {
+        const editModal = page.locator('.modal.show').last()
+        await assertModalFitsViewport(page, editModal, 'EditSignatoryLayerModal')
+        expect(await editModal.locator('form form').count()).toBe(0)
+        await assertNoDarkModeCardRegressions(editModal, 'EditSignatoryLayerModal')
+        await closeModalCleanly(page, editModal)
       }
     }
   })

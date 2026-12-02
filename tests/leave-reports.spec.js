@@ -40,21 +40,22 @@ test.describe.serial('Leave management — leave reports (thorough)', () => {
     })
 
     const firstCard = page.locator('.report-card').first()
-    if (await firstCard.isVisible().catch(() => false)) {
-      const previewPromise = page
-        .waitForResponse((res) => res.url().includes(`${API_PATH}/`) && res.status() < 500)
-        .catch(() => null)
-      await firstCard.click()
-      await previewPromise
-      await page.waitForLoadState('networkidle')
-      await assertNoHorizontalOverflow(page, 'leave-reports preview')
+    await expect(firstCard).toBeVisible({ timeout: 10000 })
+    const previewPromise = page.waitForResponse(
+      (res) => res.url().includes(`${API_PATH}/`) && res.url().includes('/preview/') && res.status() === 200
+    )
+    await firstCard.click()
+    await previewPromise
+    await expect(page).toHaveURL(/[?&]report=/)
+    await expect(page.locator('[data-guide="leave-reports.filters"]')).toBeVisible({ timeout: 10000 })
+    await expect(page.locator('[data-guide="leave-reports.export"]')).toBeVisible({ timeout: 10000 })
+    await assertNoHorizontalOverflow(page, 'leave-reports preview')
 
-      const backBtn = page.locator('.details-header-box').getByRole('button', { name: /Back/i }).first()
-      if (await backBtn.isVisible().catch(() => false)) {
-        await backBtn.click()
-        await assertNoHorizontalOverflow(page, 'leave-reports catalogue return')
-      }
-    }
+    const backBtn = page.locator('.details-header-box').getByRole('button', { name: /Back/i }).first()
+    await expect(backBtn).toBeVisible({ timeout: 5000 })
+    await backBtn.click()
+    await expect(firstCard).toBeVisible({ timeout: 10000 })
+    await assertNoHorizontalOverflow(page, 'leave-reports catalogue return')
   })
 
   test('hygiene gate — zero page, API, or React DOM errors', async () => {

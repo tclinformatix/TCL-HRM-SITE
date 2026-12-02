@@ -70,18 +70,25 @@ export async function verifyGuideButtonOpensPanel(page, expectedTitleRegex = nul
 }
 
 export async function verifyDarkModeOnPage(page, label, extraCheck = null) {
-  const darkToggle = page.getByRole('button', { name: /Switch to Dark Mode/i }).first()
-  if (!(await darkToggle.isVisible().catch(() => false))) return
-  await darkToggle.click()
-  await expect(page.locator('html')).toHaveAttribute('data-bs-theme', 'dark')
+  const html = page.locator('html')
+  const initialTheme = (await html.getAttribute('data-bs-theme')) || 'light'
+  const wasDark = initialTheme === 'dark'
+
+  if (!wasDark) {
+    const darkToggle = page.locator('#light-dark-mode[title*="Dark Mode" i], button[title*="Switch to Dark Mode" i]').first()
+    await expect(darkToggle).toBeVisible({ timeout: 5000 })
+    await darkToggle.click()
+  }
+  await expect(html).toHaveAttribute('data-bs-theme', 'dark')
   await assertNoHorizontalOverflow(page, `${label} dark mode`)
   if (typeof extraCheck === 'function') {
     await extraCheck()
   }
-  const lightToggle = page.getByRole('button', { name: /Switch to Light Mode/i }).first()
-  if (await lightToggle.isVisible().catch(() => false)) {
+  if (!wasDark) {
+    const lightToggle = page.locator('#light-dark-mode[title*="Light Mode" i], button[title*="Switch to Light Mode" i]').first()
+    await expect(lightToggle).toBeVisible({ timeout: 5000 })
     await lightToggle.click()
-    await expect(page.locator('html')).toHaveAttribute('data-bs-theme', 'light')
+    await expect(html).toHaveAttribute('data-bs-theme', 'light')
   }
 }
 
