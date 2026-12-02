@@ -24,6 +24,7 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
     {
       title: 'Employee Profile',
       titleIcon: 'solar:user-id-broken',
+      guideAnchor: 'employee-investment-management/detail.profile',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
@@ -54,6 +55,7 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
     {
       title: 'Investment Overview & Financial Terms',
       titleIcon: 'solar:wallet-money-broken',
+      guideAnchor: 'employee-investment-management/detail.overview',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
@@ -117,6 +119,7 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
     sections.push({
       title: 'Statement & Supporting Documentation',
       titleIcon: 'solar:document-text-broken',
+      guideAnchor: 'employee-investment-management/detail.statement',
       collapsible: true,
       defaultCollapsed: false,
       fields: [
@@ -153,6 +156,9 @@ export const buildEmployeeInvestmentDetailsSections = (details = {}) => {
  * Universal Details Page Configuration for Employee Investment Management
  */
 export const EMPLOYEE_INVESTMENT_DETAIL_CONFIG = {
+  guideId: 'employee-investment-management/detail',
+  statsGuideAnchor: 'employee-investment-management/detail.stats',
+
   // Declarative actions enabled for details view (Single Source of Truth)
   actions: EMPLOYEE_INVESTMENT_DETAILS_ACTIONS,
 

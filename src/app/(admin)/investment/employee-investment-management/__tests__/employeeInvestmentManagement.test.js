@@ -315,5 +315,36 @@ describe('Employee Investment Management Module (Core Architecture)', () => {
         vi.useRealTimers();
       }
     });
+
+    it('coerces numeric IDs, string amounts, and optional empty employee via core Zod helpers', () => {
+      const coerced = employeeInvestmentSchema.safeParse({
+        ...validPayload,
+        employee: 42,
+        fiscal_year: currentYear,
+        investment_type: 105,
+        investment_amount: '75000',
+      });
+      expect(coerced.success).toBe(true);
+      expect(coerced.data.employee).toBe('42');
+      expect(coerced.data.fiscal_year).toBe(String(currentYear));
+      expect(coerced.data.investment_type).toBe('105');
+      expect(coerced.data.investment_amount).toBe(75000);
+
+      const nonNumericAmount = employeeInvestmentSchema.safeParse({
+        ...validPayload,
+        investment_amount: 'abc',
+      });
+      expect(nonNumericAmount.success).toBe(false);
+      expect(nonNumericAmount.error.issues[0].message).toBe('Investment amount must be a number.');
+
+      const nullEmployeeEdit = editEmployeeInvestmentSchema.safeParse({
+        employee: null,
+        fiscal_year: currentYear,
+        investment_type: 'DPS',
+        investment_amount: '25000',
+        investment_date: localTodayStr,
+      });
+      expect(nullEmployeeEdit.success).toBe(true);
+    });
   });
 });

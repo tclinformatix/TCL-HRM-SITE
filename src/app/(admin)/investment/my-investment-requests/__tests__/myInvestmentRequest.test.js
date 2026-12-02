@@ -295,5 +295,25 @@ describe('My Investment Requests Module (Core Architecture)', () => {
         vi.useRealTimers();
       }
     });
+
+    it('coerces numeric fiscal years, IDs, and string amounts cleanly', () => {
+      const coerced = myInvestmentRequestSchema.safeParse({
+        ...validPayload,
+        fiscal_year: currentYear,
+        investment_type: 105,
+        investment_amount: '55000',
+      });
+      expect(coerced.success).toBe(true);
+      expect(coerced.data.fiscal_year).toBe(String(currentYear));
+      expect(coerced.data.investment_type).toBe('105');
+      expect(coerced.data.investment_amount).toBe(55000);
+
+      const badAmount = myInvestmentRequestSchema.safeParse({
+        ...validPayload,
+        investment_amount: 'not-a-number',
+      });
+      expect(badAmount.success).toBe(false);
+      expect(badAmount.error.issues[0].message).toBe('Investment amount must be a number.');
+    });
   });
 });

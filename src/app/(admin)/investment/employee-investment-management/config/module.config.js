@@ -18,6 +18,7 @@ export const EMPLOYEE_INVESTMENT_CONFIG = defineModuleConfig(
         ? `${row.employee_details.employee_full_name} (${row.investment_type_display || 'Investment'})`
         : 'Employee Investment',
     apiBasePath: '/api/employee/employee/employee-investment-management',
+    guideId: 'employee-investment-management',
     headerActions: [CREATE, MODEL_HISTORY],
     listActions: [VIEW, LIST_HISTORY],
     detailsActions: [EDIT, SUBMIT, CANCEL, DETAIL_HISTORY],

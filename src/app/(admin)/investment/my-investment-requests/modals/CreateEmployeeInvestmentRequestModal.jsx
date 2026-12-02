@@ -15,6 +15,7 @@ import {
   showToast,
   zodResolver,
   applyServerErrors,
+  subAnchor,
 } from '@/core';
 import { employeeInvestmentRequestApi } from '../utils/employeeInvestmentRequestApi';
 import { myInvestmentRequestSchema } from '../config/form.config';
@@ -44,6 +45,7 @@ export default function CreateEmployeeInvestmentRequestModal({
   onSubmit: parentOnSubmit,
   submitting: parentSubmitting = false,
   onSuccess,
+  guideId = 'employee-investment-request.create',
 }) {
   const queryClient = useQueryClient();
 
@@ -119,10 +121,11 @@ export default function CreateEmployeeInvestmentRequestModal({
       onSubmit={handleSubmit}
       submitting={isSubmitting}
       submitLabel="Submit Request"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Fiscal Year */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.fiscal_year')}>
           <RHFDropdown
             name="fiscal_year"
             type="fiscal_year"
@@ -133,7 +136,7 @@ export default function CreateEmployeeInvestmentRequestModal({
         </Col>
 
         {/* Investment Type */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.investment_type')}>
           <RHFDropdown
             name="investment_type"
             type="investment_type"
@@ -145,7 +148,7 @@ export default function CreateEmployeeInvestmentRequestModal({
         </Col>
 
         {/* Investment Amount */}
-        <Col md={12}>
+        <Col md={12} {...subAnchor(guideId, 'field.investment_amount')}>
           <RHFCurrencyInput
             name="investment_amount"
             label="Investment Amount"
@@ -155,7 +158,7 @@ export default function CreateEmployeeInvestmentRequestModal({
         </Col>
 
         {/* Investment Date */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.investment_date')}>
           <RHFDatePicker
             name="investment_date"
             label="Investment Date"
@@ -164,7 +167,7 @@ export default function CreateEmployeeInvestmentRequestModal({
         </Col>
 
         {/* Maturity Date */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.maturity_date')}>
           <RHFDatePicker
             name="maturity_date"
             label="Maturity Date (Optional)"
@@ -172,7 +175,7 @@ export default function CreateEmployeeInvestmentRequestModal({
         </Col>
 
         {/* Investment Description */}
-        <Col md={12}>
+        <Col md={12} {...subAnchor(guideId, 'field.investment_description')}>
           <RHFTextarea
             name="investment_description"
             label="Investment Description (Optional)"
@@ -183,7 +186,7 @@ export default function CreateEmployeeInvestmentRequestModal({
         </Col>
 
         {/* Supporting Document */}
-        <Col md={12}>
+        <Col md={12} {...subAnchor(guideId, 'field.investment_document')}>
           <RHFFileInput
             name="investment_document"
             label="Supporting Document (Optional)"

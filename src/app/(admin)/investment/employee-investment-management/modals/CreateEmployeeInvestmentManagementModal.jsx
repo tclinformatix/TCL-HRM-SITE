@@ -16,6 +16,7 @@ import {
   showToast,
   applyServerErrors,
   zodResolver,
+  subAnchor,
 } from '@/core';
 import { employeeInvestmentManagementApi } from '../utils/employeeInvestmentManagementApi';
 import { employeeInvestmentSchema } from '../config/form.config';
@@ -28,6 +29,7 @@ export default function CreateEmployeeInvestmentManagementModal({
   companyId = '',
   submitting: parentSubmitting = false,
   onSuccess,
+  guideId = 'employee-investment-management.create',
 }) {
   const queryClient = useQueryClient();
   const [selectedCompany, setSelectedCompany] = useState(companyId || '');
@@ -126,6 +128,7 @@ export default function CreateEmployeeInvestmentManagementModal({
       onSubmit={handleSubmit}
       submitting={isSubmitting}
       submitLabel="Save Investment"
+      guideId={guideId}
     >
       <Row className="g-3">
         {/* Universal Company Field */}
@@ -137,10 +140,11 @@ export default function CreateEmployeeInvestmentManagementModal({
             setValue('employee', '');
           }}
           required
+          {...subAnchor(guideId, 'field.company')}
         />
 
         {/* Employee Dropdown */}
-        <Col md={12}>
+        <Col md={12} {...subAnchor(guideId, 'field.employee')}>
           <RHFDropdown
             name="employee"
             type="employee"
@@ -153,7 +157,7 @@ export default function CreateEmployeeInvestmentManagementModal({
         </Col>
 
         {/* Fiscal Year */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.fiscal_year')}>
           <RHFDropdown
             name="fiscal_year"
             type="fiscal_year"
@@ -164,7 +168,7 @@ export default function CreateEmployeeInvestmentManagementModal({
         </Col>
 
         {/* Investment Type */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.investment_type')}>
           <RHFDropdown
             name="investment_type"
             type="investment_type"
@@ -176,7 +180,7 @@ export default function CreateEmployeeInvestmentManagementModal({
         </Col>
 
         {/* Investment Amount */}
-        <Col md={12}>
+        <Col md={12} {...subAnchor(guideId, 'field.investment_amount')}>
           <RHFCurrencyInput
             name="investment_amount"
             label="Investment Amount"
@@ -186,7 +190,7 @@ export default function CreateEmployeeInvestmentManagementModal({
         </Col>
 
         {/* Investment Date */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.investment_date')}>
           <RHFDatePicker
             name="investment_date"
             label="Investment Date"
@@ -195,7 +199,7 @@ export default function CreateEmployeeInvestmentManagementModal({
         </Col>
 
         {/* Maturity Date */}
-        <Col md={6}>
+        <Col md={6} {...subAnchor(guideId, 'field.maturity_date')}>
           <RHFDatePicker
             name="maturity_date"
             label="Maturity Date (Optional)"
@@ -203,7 +207,7 @@ export default function CreateEmployeeInvestmentManagementModal({
         </Col>
 
         {/* Investment Description */}
-        <Col md={12}>
+        <Col md={12} {...subAnchor(guideId, 'field.investment_description')}>
           <RHFTextarea
             name="investment_description"
             label="Investment Description (Optional)"
@@ -214,7 +218,7 @@ export default function CreateEmployeeInvestmentManagementModal({
         </Col>
 
         {/* Supporting Document */}
-        <Col md={12}>
+        <Col md={12} {...subAnchor(guideId, 'field.investment_document')}>
           <RHFFileInput
             name="investment_document"
             label="Supporting Document (Optional)"

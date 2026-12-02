@@ -15,6 +15,7 @@ export const MY_INVESTMENT_CONFIG = defineModuleConfig(
     modelName: 'Investment Request',
     recordLabel: 'investment_type_display',
     apiBasePath: '/api/employee/employee/employee-investment-requests',
+    guideId: 'employee-investment-request',
     headerActions: [CREATE],
     listActions: [VIEW, LIST_HISTORY],
     detailsActions: [EDIT, SUBMIT, CANCEL, DETAIL_HISTORY],

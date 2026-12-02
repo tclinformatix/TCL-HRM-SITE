@@ -181,7 +181,9 @@ export const BOOK = {
         'employee-payroll-payment-collection-request',
         'emergency-advance-payout',
         'employee-investment-request',
+        'employee-investment-request/detail',
         'employee-investment-management',
+        'employee-investment-management/detail',
       ],
     },
     {

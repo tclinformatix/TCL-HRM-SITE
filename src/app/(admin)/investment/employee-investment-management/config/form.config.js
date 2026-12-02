@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { zRequiredId, zOptionalId, zRequiredNumber } from '@/core';
 
 const DATE_ONLY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -89,22 +90,29 @@ const validateInvestmentDates = (data, ctx) => {
   }
 };
 
+const sharedInvestmentFields = {
+  fiscal_year: zRequiredId('Fiscal year is required.'),
+  investment_type: zRequiredId('Investment type is required.'),
+  investment_amount: zRequiredNumber({
+    invalidMessage: 'Investment amount must be a number.',
+    max: 99999999.99,
+    maxMessage: 'Investment amount cannot exceed 99,999,999.99.',
+  }).refine((val) => Number(val) > 0, {
+    message: 'Investment amount must be greater than 0.',
+  }),
+  investment_date: z.string().min(1, 'Investment date is required.'),
+  maturity_date: z.string().optional().or(z.literal('')),
+  investment_description: z.string().optional().or(z.literal('')),
+  investment_document: z.any().optional().nullable(),
+};
+
 /**
  * Zod validation schema for Creating an Employee Investment (Mode B: Lean Schema-Only)
  */
 export const employeeInvestmentSchema = z
   .object({
-    employee: z.coerce.string().min(1, 'Employee selection is required.'),
-    fiscal_year: z.coerce.string().min(1, 'Fiscal year is required.'),
-    investment_type: z.string().min(1, 'Investment type is required.'),
-    investment_amount: z.coerce
-      .number({ invalid_type_error: 'Investment amount must be a number.' })
-      .positive('Investment amount must be greater than 0.')
-      .max(99999999.99, 'Investment amount cannot exceed 99,999,999.99.'),
-    investment_date: z.string().min(1, 'Investment date is required.'),
-    maturity_date: z.string().optional().or(z.literal('')),
-    investment_description: z.string().optional().or(z.literal('')),
-    investment_document: z.any().optional().nullable(),
+    employee: zRequiredId('Employee selection is required.'),
+    ...sharedInvestmentFields,
   })
   .superRefine(validateInvestmentDates);
 
@@ -114,17 +122,8 @@ export const employeeInvestmentSchema = z
  */
 export const editEmployeeInvestmentSchema = z
   .object({
-    employee: z.coerce.string().optional().or(z.literal('')),
-    fiscal_year: z.coerce.string().min(1, 'Fiscal year is required.'),
-    investment_type: z.string().min(1, 'Investment type is required.'),
-    investment_amount: z.coerce
-      .number({ invalid_type_error: 'Investment amount must be a number.' })
-      .positive('Investment amount must be greater than 0.')
-      .max(99999999.99, 'Investment amount cannot exceed 99,999,999.99.'),
-    investment_date: z.string().min(1, 'Investment date is required.'),
-    maturity_date: z.string().optional().or(z.literal('')),
-    investment_description: z.string().optional().or(z.literal('')),
-    investment_document: z.any().optional().nullable(),
+    employee: zOptionalId(),
+    ...sharedInvestmentFields,
   })
   .superRefine(validateInvestmentDates);
 

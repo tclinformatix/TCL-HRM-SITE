@@ -112,6 +112,10 @@ export const GUIDE_LOADERS = {
   'mess-fooding-config': () => import('./content/mess-fooding/mess-fooding-config.guide.js'),
   'mess-fooding-management': () => import('./content/mess-fooding/mess-fooding-management.guide.js'),
   'mess-fooding-management/detail': () => import('./content/mess-fooding/mess-fooding-management.detail.guide.js'),
+  'employee-investment-request': () => import('./content/investment/employee-investment-request.guide.js'),
+  'employee-investment-request/detail': () => import('./content/investment/employee-investment-request.detail.guide.js'),
+  'employee-investment-management': () => import('./content/investment/employee-investment-management.guide.js'),
+  'employee-investment-management/detail': () => import('./content/investment/employee-investment-management.detail.guide.js'),
 }
 
 export const hasGuide = (key) => Boolean(key && Object.prototype.hasOwnProperty.call(GUIDE_LOADERS, key))
