@@ -8,9 +8,9 @@ export default function EmptyAttendanceSettings({ canCreate = false, onCreateCli
   const [cardHovered, setCardHovered] = useState(false);
 
   return (
-    <div className="d-flex justify-content-center my-5">
+    <div className="d-flex justify-content-center my-4 my-sm-5">
       <Card
-        className="border-0 text-center py-5 card-glass"
+        className="border-0 text-center py-4 py-sm-5 card-glass w-100"
         onMouseEnter={() => setCardHovered(true)}
         onMouseLeave={() => setCardHovered(false)}
         style={{
@@ -24,7 +24,7 @@ export default function EmptyAttendanceSettings({ canCreate = false, onCreateCli
           border: '1px solid var(--bs-border-color-translucent, rgba(96, 75, 235, 0.08))',
         }}
       >
-        <CardBody className="py-4 px-5">
+        <CardBody className="py-4 px-3 px-sm-5">
           <div
             className="d-flex align-items-center justify-content-center mx-auto mb-4"
             style={{

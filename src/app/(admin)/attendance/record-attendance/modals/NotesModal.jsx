@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState, useMemo } from 'react'
+import { Alert } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useLayoutContext } from '@/context/useLayoutContext'
@@ -183,6 +184,7 @@ const NotesModal = ({
 }) => {
   const [detailData, setDetailData] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [detailError, setDetailError] = useState('')
 
   const { theme } = useLayoutContext()
   const isDark = theme === 'dark'
@@ -195,6 +197,7 @@ const NotesModal = ({
 
     if (show && recordId) {
       setDetailData(null)
+      setDetailError('')
       setLoading(true)
       attendanceRecordApi
         .getDetail(recordId)
@@ -205,7 +208,7 @@ const NotesModal = ({
         })
         .catch((err) => {
           if (isMounted) {
-            console.error('Failed to fetch attendance record detail:', err)
+            setDetailError(err?.message || 'Unable to load latest device punch logs; showing summary notes.')
           }
         })
         .finally(() => {
@@ -213,6 +216,7 @@ const NotesModal = ({
         })
     } else {
       setDetailData(null)
+      setDetailError('')
       setLoading(false)
     }
 
@@ -283,6 +287,11 @@ const NotesModal = ({
           </div>
         ) : (
           <>
+            {detailError && (
+              <Alert variant="warning" className="py-2 px-3 fs-12 mb-3">
+                {detailError}
+              </Alert>
+            )}
             {/* Attendance Summary Card */}
             {punchView.hasPunchData && (
               <div
@@ -293,7 +302,7 @@ const NotesModal = ({
                 }}
               >
                 {/* Header */}
-                <div className="d-flex align-items-center justify-content-between mb-3">
+                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
                   <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:widget-2-bold" className="text-primary fs-18" />
                     <h6
@@ -453,7 +462,7 @@ const NotesModal = ({
                 }}
               >
                 {/* Header */}
-                <div className="d-flex align-items-center justify-content-between mb-3">
+                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
                   <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:history-linear" className="text-primary fs-18" />
                     <h6

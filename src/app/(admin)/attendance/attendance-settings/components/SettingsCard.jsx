@@ -12,9 +12,9 @@ export default function SettingsCard({ title, icon, variant = 'primary', items =
 
   return (
     <Card className="card-settings mb-4 h-100" {...guideAnchor(guideId)}>
-      <CardHeader className="card-header-custom d-flex align-items-center py-3">
+      <CardHeader className="card-header-custom d-flex align-items-center flex-wrap gap-2 py-3">
         <div
-          className={`avatar avatar-sm ${variantClasses.bg} ${variantClasses.text} rounded-circle me-2 d-flex align-items-center justify-content-center`}
+          className={`avatar avatar-sm ${variantClasses.bg} ${variantClasses.text} rounded-circle d-flex align-items-center justify-content-center flex-shrink-0`}
           style={{ width: '32px', height: '32px' }}
         >
           <IconifyIcon icon={icon} className="fs-18" />
@@ -29,9 +29,9 @@ export default function SettingsCard({ title, icon, variant = 'primary', items =
               <div key={index} className="setting-row">
                 <div className="setting-row-label d-flex align-items-center gap-2">
                   <IconifyIcon icon={item.icon} className={`${variantClasses.text} fs-16 opacity-75 flex-shrink-0`} />
-                  <span className="text-muted fs-13 fw-medium text-nowrap">{item.label}</span>
+                  <span className="text-muted fs-13 fw-medium">{item.label}</span>
                 </div>
-                <span className="setting-row-value fw-semibold text-body fs-13">
+                <span className="setting-row-value fw-semibold text-body fs-13 text-break">
                   {item.value}
                 </span>
               </div>

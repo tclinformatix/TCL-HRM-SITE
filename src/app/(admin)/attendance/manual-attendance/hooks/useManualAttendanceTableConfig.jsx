@@ -86,8 +86,8 @@ export function useManualAttendanceTableConfig({
         workshiftCacheRef.current[cacheKey] = result;
         return result;
       }
-    } catch (err) {
-      console.error('Error fetching employee workshift:', err);
+    } catch {
+      // Shift lookup failure keeps user-entered / existing times untouched
     }
     return null;
   };

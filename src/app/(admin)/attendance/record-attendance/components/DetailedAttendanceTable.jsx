@@ -167,7 +167,7 @@ const DetailedAttendanceTable = ({
         />
       </CardBody>
       {canEdit && (
-        <CardFooter className="bg-white border-top border-light py-3">
+        <CardFooter className="bg-body border-top border-secondary-subtle py-3">
           {editMode && (
             <Form.Group className="mb-3">
               <Form.Label className="fs-12 fw-semibold mb-1">

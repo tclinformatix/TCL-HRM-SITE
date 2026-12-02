@@ -1,4 +1,14 @@
 import { z } from 'zod';
+import { toOptionalNumber } from '@/core';
+
+const zeroDefaultNumber = () =>
+  z
+    .preprocess(
+      (val) => (val === '' || val === null || val === undefined ? 0 : toOptionalNumber(val)),
+      z.number({ error: 'Must be a valid number.' })
+    )
+    .optional()
+    .default(0);
 
 export const DAYS_OF_WEEK = [
   { value: 'saturday', label: 'Saturday' },
@@ -50,9 +60,9 @@ const baseFields = {
   is_recurring_weekly: z.boolean().default(false),
   is_recurring_monthly: z.boolean().default(false),
   is_recurring_yearly: z.boolean().default(false),
-  recurring_weekly: z.coerce.number().optional().default(0),
-  recurring_monthly: z.coerce.number().optional().default(0),
-  recurring_yearly: z.coerce.number().optional().default(0),
+  recurring_weekly: zeroDefaultNumber(),
+  recurring_monthly: zeroDefaultNumber(),
+  recurring_yearly: zeroDefaultNumber(),
   non_working_days: z.string().optional().default(''),
 };
 

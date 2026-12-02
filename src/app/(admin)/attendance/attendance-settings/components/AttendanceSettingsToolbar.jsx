@@ -39,7 +39,7 @@ export default function AttendanceSettingsToolbar({
 
       <Row className="mt-2" data-filter-actions-row>
         <Col xs={12}>
-          <div className="d-flex justify-content-end pb-1 align-items-center gap-2">
+          <div className="d-flex justify-content-end pb-1 align-items-center flex-wrap gap-2">
             {hasCompany && settings ? (
               <FilterActionButtons
                 guideId="attendance-settings.filters"

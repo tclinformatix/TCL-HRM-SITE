@@ -371,8 +371,8 @@ export default function CreateManualAttendanceModal({
             checkOutFromLookupRef.current = true;
           }
         }
-      } catch (err) {
-        console.error('Error fetching workshift on status change:', err);
+      } catch {
+        // Ignore transient shift lookup failure so manual time entry remains responsive
       } finally {
         setPendingWorkshiftReq((curr) => (curr === capturedWorkshiftReq ? null : curr));
       }
@@ -542,6 +542,7 @@ export default function CreateManualAttendanceModal({
       onHide={onHide}
       title="Bulk Update Attendance"
       size="xl"
+      fullscreen="md-down"
       form={form}
       onSubmit={handleFormSubmit}
       submitting={submitting}
@@ -557,7 +558,7 @@ export default function CreateManualAttendanceModal({
           required
         />
 
-        <Col md={3} {...guideAnchor('manual-attendance.bulk.field.start_date')}>
+        <Col xs={12} sm={6} md={3} {...guideAnchor('manual-attendance.bulk.field.start_date')}>
           <RHFDatePicker
             name="start_date"
             label="Start Date"
@@ -566,7 +567,7 @@ export default function CreateManualAttendanceModal({
           />
         </Col>
 
-        <Col md={3} {...guideAnchor('manual-attendance.bulk.field.end_date')}>
+        <Col xs={12} sm={6} md={3} {...guideAnchor('manual-attendance.bulk.field.end_date')}>
           <RHFDatePicker
             name="end_date"
             label="End Date"
@@ -622,7 +623,7 @@ export default function CreateManualAttendanceModal({
             hasMore={hasMoreEmployees}
             onLoadMore={handleLoadMoreEmployees}
             loadMoreLoading={loadingEmployees}
-            gridMinWidth="48%"
+            gridMinWidth="220px"
             className="mb-0"
           />
         </Col>

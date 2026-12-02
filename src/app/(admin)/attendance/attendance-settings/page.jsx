@@ -139,7 +139,7 @@ export default function AttendanceSettingsPage() {
           <CardBody className="py-4">
             <Alert
               variant="danger"
-              className="d-flex align-items-center justify-content-between mb-0"
+              className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-0"
             >
               <div className="d-flex align-items-center gap-2">
                 <IconifyIcon

@@ -128,25 +128,25 @@ const ReportSelectionModal = ({
       cancelLabel="Close"
     >
       <div className="d-flex align-items-center justify-content-between p-3 bg-body-tertiary rounded-3 mb-3 border border-opacity-10 flex-wrap gap-3">
-        <div className="d-flex align-items-center gap-3">
+        <div className="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
           <div className="avatar-md bg-soft-primary text-primary rounded-circle d-flex align-items-center justify-content-center p-2 flex-shrink-0" style={{ width: '56px', height: '56px' }}>
             <IconifyIcon icon="solar:user-circle-broken" className="fs-32" />
           </div>
-          <div className="text-start">
-            <h5 className="fw-bold mb-1 text-body">{emp.name}</h5>
+          <div className="text-start min-w-0">
+            <h5 className="fw-bold mb-1 text-body text-break">{emp.name}</h5>
             <div className="d-flex flex-wrap gap-2 align-items-center">
               <span className="badge bg-soft-secondary text-secondary fw-semibold fs-11">ID: {emp.code}</span>
               <span className="text-muted fs-12">•</span>
-              <span className="text-secondary fw-medium fs-12">{emp.designation}</span>
+              <span className="text-secondary fw-medium fs-12 text-break">{emp.designation}</span>
               <span className="text-muted fs-12">•</span>
-              <span className="text-muted fs-12">{emp.department}</span>
+              <span className="text-muted fs-12 text-break">{emp.department}</span>
             </div>
           </div>
         </div>
 
         {/* Universal Date Picker - Only shown in Employee details page */}
         {showDatePicker && (
-          <div style={{ minWidth: '180px', maxWidth: '220px' }}>
+          <div className="w-100 w-sm-auto" style={{ minWidth: '180px' }}>
             <UniversalDatePicker
               name="report_target_date"
               label="Target Date"
@@ -168,7 +168,7 @@ const ReportSelectionModal = ({
         {reportOptions.map((option) => {
           const isActive = activeOption === option.type
           return (
-            <div className="col-md-3" key={option.type}>
+            <div className="col-12 col-sm-6 col-lg-3" key={option.type}>
               <button
                 type="button"
                 className={`card w-100 h-100 p-0 text-center border-2 hover-card shadow-sm focus-ring focus-ring-${option.accent} ${

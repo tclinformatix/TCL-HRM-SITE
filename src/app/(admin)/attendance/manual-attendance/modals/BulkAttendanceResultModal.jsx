@@ -43,8 +43,8 @@ export default function BulkAttendanceResultModal({ show, onHide, result }) {
         </h6>
 
         <Row className="g-3 mb-4">
-          <Col md={4}>
-            <Card className="border shadow-none bg-body-tertiary">
+          <Col xs={12} md={4}>
+            <Card className="border shadow-none bg-body-tertiary h-100">
               <Card.Body className="d-flex align-items-center gap-3 p-3">
                 <div
                   className="avatar-md bg-info-subtle text-info rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
@@ -52,7 +52,7 @@ export default function BulkAttendanceResultModal({ show, onHide, result }) {
                 >
                   <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-22" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h4 className="fw-bold mb-0 text-body">{totalAttempted}</h4>
                   <span className="text-muted fs-12 fw-medium">Total Employees</span>
                 </div>
@@ -60,8 +60,8 @@ export default function BulkAttendanceResultModal({ show, onHide, result }) {
             </Card>
           </Col>
 
-          <Col md={4}>
-            <Card className="border shadow-none bg-success-subtle bg-opacity-10">
+          <Col xs={12} md={4}>
+            <Card className="border shadow-none bg-success-subtle bg-opacity-10 h-100">
               <Card.Body className="d-flex align-items-center gap-3 p-3">
                 <div
                   className="avatar-md bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
@@ -69,7 +69,7 @@ export default function BulkAttendanceResultModal({ show, onHide, result }) {
                 >
                   <IconifyIcon icon="solar:check-circle-broken" className="fs-22" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h4 className="fw-bold text-success mb-0">{totalSuccessful}</h4>
                   <span className="text-muted fs-12 fw-medium">Successfully Processed</span>
                 </div>
@@ -77,8 +77,8 @@ export default function BulkAttendanceResultModal({ show, onHide, result }) {
             </Card>
           </Col>
 
-          <Col md={4}>
-            <Card className="border shadow-none bg-danger-subtle bg-opacity-10">
+          <Col xs={12} md={4}>
+            <Card className="border shadow-none bg-danger-subtle bg-opacity-10 h-100">
               <Card.Body className="d-flex align-items-center gap-3 p-3">
                 <div
                   className="avatar-md bg-danger-subtle text-danger rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
@@ -86,7 +86,7 @@ export default function BulkAttendanceResultModal({ show, onHide, result }) {
                 >
                   <IconifyIcon icon="solar:danger-circle-broken" className="fs-22" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h4 className="fw-bold text-danger mb-0">{errorsCount}</h4>
                   <span className="text-muted fs-12 fw-medium">Errors / Failed</span>
                 </div>

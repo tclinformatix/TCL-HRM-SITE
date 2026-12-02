@@ -80,12 +80,12 @@ export default function SyncModal({
         </p>
       </div>
 
-      <div className="d-flex align-items-center justify-content-between p-3 bg-body-tertiary rounded-3 mb-4 border border-opacity-10">
+      <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 p-3 bg-body-tertiary rounded-3 mb-4 border border-opacity-10">
         <div className="d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:library-broken" className="fs-20 text-primary" />
+          <IconifyIcon icon="solar:library-broken" className="fs-20 text-primary flex-shrink-0" />
           <span className="fw-semibold text-body fs-13">Target Company</span>
         </div>
-        <span className="badge bg-soft-primary text-primary px-3 py-2 rounded fw-bold fs-12">
+        <span className="badge bg-soft-primary text-primary px-3 py-2 rounded fw-bold fs-12 text-wrap text-break mw-100">
           {companyName || 'Selected Company'}
         </span>
       </div>
@@ -127,8 +127,8 @@ export default function SyncModal({
       </div>
 
       <Alert
-        variant="light"
-        className="border border-info border-opacity-25 bg-soft-info bg-opacity-10 mb-0 d-flex gap-2"
+        variant="info"
+        className="border border-info border-opacity-25 bg-info-subtle bg-opacity-10 mb-0 d-flex gap-2"
       >
         <IconifyIcon
           icon="solar:info-square-broken"

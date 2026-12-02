@@ -11,8 +11,8 @@ import {
   AnalyticsButton,
   IconifyIcon,
   guideAnchor,
+  useFeaturePermissions,
 } from '@/core';
-import { useModulePermissions } from '@/hooks/useModulePermissions';
 import { todayDhaka } from '@/utils/dhakaDate';
 
 import { RECORD_ATTENDANCE_CONFIG } from './config/module.config';
@@ -93,7 +93,7 @@ export default function AttendanceRecordPage() {
 
   // Editing days from the Weekly/Monthly report goes through manual attendance,
   // so it is gated by that module's permissions, not record-attendance's.
-  const { can: manualAttendanceCan } = useModulePermissions('manual-attendance', ['create', 'update']);
+  const { can: manualAttendanceCan } = useFeaturePermissions('manual-attendance', ['create', 'update']);
 
   const wrappedCrud = useMemo(
     () => ({

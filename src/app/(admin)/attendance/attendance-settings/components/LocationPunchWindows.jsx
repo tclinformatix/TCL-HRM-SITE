@@ -94,9 +94,9 @@ export default function LocationPunchWindows({ companyId, settings, can }) {
 
   return (
     <Card className="card-settings" {...guideAnchor('attendance-settings.locations')}>
-      <CardHeader className="card-header-custom d-flex align-items-center py-3">
+      <CardHeader className="card-header-custom d-flex align-items-center flex-wrap gap-2 py-3">
         <div
-          className="avatar avatar-sm bg-info-subtle text-info rounded-circle me-2 d-flex align-items-center justify-content-center"
+          className="avatar avatar-sm bg-info-subtle text-info rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
           style={{ width: '32px', height: '32px' }}
         >
           <IconifyIcon icon="ri:map-pin-time-line" className="fs-18" />
@@ -145,15 +145,15 @@ export default function LocationPunchWindows({ companyId, settings, can }) {
                       </td>
                       <td className="text-end text-nowrap">
                         {(row.override ? can.update : can.create) && (
-                          <AppButton size="sm" variant="light" onClick={() => setEditing(row)}>
+                          <AppButton size="sm" variant="soft-primary" onClick={() => setEditing(row)}>
                             {row.override ? 'Edit' : 'Override'}
                           </AppButton>
                         )}
                         {row.override && can.delete && (
                           <AppButton
                             size="sm"
-                            variant="light"
-                            className="ms-1 text-danger"
+                            variant="soft-danger"
+                            className="ms-1"
                             onClick={() => setRemoving(row)}
                           >
                             Remove

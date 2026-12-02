@@ -1,11 +1,10 @@
 import { z } from 'zod';
+import { zRequiredId, zRequiredNumber } from '@/core';
 
 const requiredSelection = (label) =>
-  z
-    .union([z.string(), z.number()], { required_error: `${label} is required.` })
-    .refine((val) => val !== '' && val !== null && val !== undefined && Number(val) > 0, {
-      message: `${label} is required.`,
-    });
+  zRequiredId(`${label} is required.`).refine((val) => Number(val) > 0, {
+    message: `${label} is required.`,
+  });
 
 const TIME_PATTERN = /^\d{2}:\d{2}(:\d{2})?$/;
 
@@ -38,19 +37,23 @@ export const workShiftSchema = z.object({
     .string()
     .min(1, 'End time is required.')
     .regex(TIME_PATTERN, 'End time must be in HH:mm or HH:mm:ss format.'),
-  break_duration_minutes: z.coerce
-    .number({ invalid_type_error: 'Break duration must be a number.' })
-    .min(0, 'Break duration cannot be negative.')
-    .default(60),
-  grace_period_minutes: z.coerce
-    .number({ invalid_type_error: 'Grace period must be a number.' })
-    .min(0, 'Grace period cannot be negative.')
-    .max(120, 'Grace period cannot exceed 120 minutes.')
-    .default(15),
-  repeat_late_schedule: z.coerce
-    .number({ invalid_type_error: 'Repeat late schedule must be a number.' })
-    .min(0, 'Repeat late schedule cannot be negative.')
-    .default(0),
+  break_duration_minutes: zRequiredNumber({
+    invalidMessage: 'Break duration must be a number.',
+    min: 0,
+    minMessage: 'Break duration cannot be negative.',
+  }).default(60),
+  grace_period_minutes: zRequiredNumber({
+    invalidMessage: 'Grace period must be a number.',
+    min: 0,
+    minMessage: 'Grace period cannot be negative.',
+    max: 120,
+    maxMessage: 'Grace period cannot exceed 120 minutes.',
+  }).default(15),
+  repeat_late_schedule: zRequiredNumber({
+    invalidMessage: 'Repeat late schedule must be a number.',
+    min: 0,
+    minMessage: 'Repeat late schedule cannot be negative.',
+  }).default(0),
   flexible_hours: z.boolean().default(false),
   is_night_shift: z.boolean().default(false),
 });

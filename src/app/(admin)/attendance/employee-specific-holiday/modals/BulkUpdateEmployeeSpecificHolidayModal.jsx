@@ -428,7 +428,7 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
                         handleBulkDayToggle(day.value);
                       }
                     }}
-                    className={`d-flex align-items-center justify-content-between rounded-3 border list-item-interactive h-100 ${isChecked
+                    className={`d-flex align-items-center justify-content-between gap-2 rounded-3 border list-item-interactive h-100 ${isChecked
                       ? 'border-primary bg-primary bg-opacity-10 text-primary fw-semibold'
                       : 'border-secondary-subtle bg-body text-body'
                       }`}
@@ -438,15 +438,15 @@ export default function BulkUpdateEmployeeSpecificHolidayModal({
                       padding: '10px 12px',
                     }}
                   >
-                    <span className="fs-12">{day.label}</span>
+                    <span className="fs-12 min-w-0 text-break">{day.label}</span>
                     {isChecked ? (
                       <IconifyIcon
                         icon="solar:check-circle-bold"
-                        className="text-primary fs-16 animate-scale-in"
+                        className="text-primary fs-16 animate-scale-in flex-shrink-0"
                       />
                     ) : (
                       <div
-                        className="checkbox-outline-custom bg-light-subtle"
+                        className="checkbox-outline-custom bg-light-subtle flex-shrink-0"
                         style={{
                           border: '2px solid var(--bs-border-color)',
                           width: '16px',
