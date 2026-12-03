@@ -15,7 +15,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
 import EmployeeSectionCard, { EmployeeDetailField, EmployeeStatusBadge } from '@/components/details/EmployeeSectionCard';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { lastWorkingDayFor } from '@/utils/dhakaDate';
@@ -36,7 +36,7 @@ const BasicInfoTab = ({
     const isDark = theme === 'dark';
 
     // Permissions for Employee
-    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee');
 
     // Separate editing and submitting states
     const [isEditingBasic, setIsEditingBasic] = useState(false);

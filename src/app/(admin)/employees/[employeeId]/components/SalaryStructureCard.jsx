@@ -10,7 +10,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import CardEditActions from '@/components/ui/CardEditActions';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
@@ -25,7 +25,7 @@ const SalaryStructureCard = ({
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee');
 
     const [isEditing, setIsEditing] = useState(false);
     const [structures, setStructures] = useState([]);

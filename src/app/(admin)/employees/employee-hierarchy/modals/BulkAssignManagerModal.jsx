@@ -1,200 +1,232 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { Alert, Badge, Col, Form, Row, Table } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import AppButton from '@/components/ui/AppButton'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { guideAnchor } from '@/guidance/anchor';
+import React, { useEffect, useState } from 'react';
+import { Alert, Badge, Col, Form, Row, Table } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import {
+  AppButton,
+  CrudModal,
+  IconifyIcon,
+  RHFDropdown,
+  RHFNumberInput,
+  RHFSwitch,
+  UniversalSearchableDropdown,
+  getDropdownConfig,
+  parseDropdownOptions,
+  subAnchor,
+  useDropdownSource,
+  zodResolver,
+} from '@/core';
+
+import { hierarchyApi } from '../utils/hierarchyApi';
+import { buildBulkAssignPayload, bulkAssignSchema } from '../schemas/hierarchySchema';
 
 /**
- * Assign one manager to several employees at once.
- *
- * The batch is all-or-nothing on the server: one invalid row (a cycle, a
- * duplicate level) rejects the whole request and names the offending row, rather
- * than committing the rows before it. That is deliberate -- a half-applied
- * reorganisation is worse than none.
+ * Bulk assign one manager to multiple employees at a given hierarchy level.
+ * Uses `@/core` CrudModal + RHF + Zod validation; all rows succeed or none do.
  */
-const BulkAssignManagerModal = ({
+export default function BulkAssignManagerModal({
   show,
   onHide,
   onSubmit,
+  company,
   submitting = false,
-  apiError = null,
-  employeeField,
-  managerField,
-}) => {
-  const [manager, setManager] = useState('')
-  const [level, setLevel] = useState(1)
-  const [isPrimary, setIsPrimary] = useState(true)
-  const [selected, setSelected] = useState([])
-  const [pending, setPending] = useState('')
-  const [errors, setErrors] = useState({})
+  error = null,
+}) {
+  const guideId = 'employee-hierarchy.bulk-assign';
+  const [pickerValue, setPickerValue] = useState('');
+
+  const form = useForm({
+    resolver: zodResolver(bulkAssignSchema),
+    defaultValues: {
+      manager: '',
+      hierarchy_level: 1,
+      is_primary: true,
+      employees: [],
+    },
+  });
+
+  const { reset, watch, setValue, formState, clearErrors } = form;
+  const selectedEmployees = watch('employees') || [];
+
+  const employeeDropdownCfg = getDropdownConfig('employee');
+  const employeeSource = useDropdownSource('employee', {
+    utilsApi: hierarchyApi.getUtils,
+    companyId: company,
+    enabled: Boolean(show && company),
+  });
+
+  const mappedPickerOptions = parseDropdownOptions(
+    employeeSource.options,
+    employeeDropdownCfg.valueKey,
+    employeeDropdownCfg.labelKey
+  );
 
   useEffect(() => {
-    if (!show) return
-    setManager('')
-    setLevel(1)
-    setIsPrimary(true)
-    setSelected([])
-    setPending('')
-    setErrors({})
-  }, [show])
+    if (!show) return;
+    reset({
+      manager: '',
+      hierarchy_level: 1,
+      is_primary: true,
+      employees: [],
+    });
+    setPickerValue('');
+  }, [show, reset]);
 
-  const addEmployee = (value) => {
-    if (!value) return
-    setPending('')
-    setSelected((previous) => {
-      if (previous.some((row) => row.value === value)) return previous
-      const option = (employeeField?.options || []).find((o) => o.value === value)
-      return [...previous, { value, label: option?.label || value }]
-    })
-  }
-
-  const removeEmployee = (value) => {
-    setSelected((previous) => previous.filter((row) => row.value !== value))
-  }
-
-  const handleSubmit = () => {
-    const next = {}
-    if (!selected.length) next.employees = 'Add at least one employee.'
-    if (!level || Number(level) < 1) next.level = 'Hierarchy level must be at least 1.'
-    if (manager && selected.some((row) => row.value === manager)) {
-      next.manager = 'An employee cannot be their own manager. Remove them from the list.'
+  const handleAddEmployee = () => {
+    if (!pickerValue) return;
+    const valStr = String(pickerValue);
+    if (selectedEmployees.some((item) => String(item.value) === valStr)) {
+      setPickerValue('');
+      return;
     }
-    setErrors(next)
-    if (Object.keys(next).length) return
+    const found = mappedPickerOptions.find((opt) => String(opt.value) === valStr);
+    const nextList = [
+      ...selectedEmployees,
+      { value: valStr, label: found?.label || valStr },
+    ];
+    setValue('employees', nextList, { shouldValidate: true });
+    clearErrors('employees');
+    setPickerValue('');
+  };
 
-    onSubmit(selected.map((row) => ({
-      employee_id: row.value,
-      manager_id: manager || null,
-      hierarchy_level: Number(level),
-      is_primary: isPrimary,
-    })))
-  }
+  const handleRemoveEmployee = (val) => {
+    const nextList = selectedEmployees.filter((item) => String(item.value) !== String(val));
+    setValue('employees', nextList, { shouldValidate: true });
+  };
+
+  const serverError =
+    error ||
+    formState.errors?.root?.serverError?.message ||
+    formState.errors?.non_field_errors?.message ||
+    null;
+
+  const employeesError = formState.errors?.employees?.message;
+
+  const handleValidSubmit = (values) => {
+    const assignments = buildBulkAssignPayload(values);
+    onSubmit(assignments, form);
+  };
 
   return (
-    <AppModal
-      guideId="employee-hierarchy.bulk-assign"
+    <CrudModal
       show={show}
       onHide={onHide}
       title="Bulk Assign Manager"
+      titleIcon="solar:users-group-two-rounded-broken"
       size="lg"
-      onSubmit={handleSubmit}
-      submitLabel={`Assign${selected.length ? ` (${selected.length})` : ''}`}
+      form={form}
+      onSubmit={handleValidSubmit}
       submitting={submitting}
-      submitDisabled={!selected.length}
-      submitIcon="solar:users-group-two-rounded-broken"
+      submitLabel="Assign"
+      guideId={guideId}
     >
-      {apiError && (
-        <Alert variant="danger" className="d-flex align-items-start gap-2">
-          <IconifyIcon icon="solar:danger-triangle-broken" className="flex-shrink-0 mt-1" />
-          <span>{apiError}</span>
+      {serverError && (
+        <Alert variant="danger" className="mb-3">
+          {serverError}
         </Alert>
       )}
 
-      <Alert variant="light" className="border d-flex gap-2 fs-13">
-        <IconifyIcon icon="solar:info-circle-broken" className="text-info flex-shrink-0 mt-1" />
-        <span>
-          Each employee&apos;s line at <strong>this level</strong> is created or replaced.
-          Their other levels are left untouched, so existing secondary approvers stay in
-          the chain. If any row is invalid, nothing is saved.
-        </span>
-      </Alert>
+      <p className="text-muted fs-13 mb-3">
+        Assign one manager to several employees at once. The new assignment replaces any
+        existing active line at the chosen level for each selected employee. If any employee
+        fails validation (for instance a circular chain), none of the rows are saved.
+      </p>
 
       <Row className="g-3">
-        <Col md={6} {...guideAnchor('employee-hierarchy.bulk-assign.field.manager')}>
-          <Form.Label>Manager</Form.Label>
-          <UniversalSearchableDropdown
-            options={managerField?.options || []}
-            value={manager}
-            onChange={(e) => setManager(e?.target?.value ?? '')}
+        <Col md={6} {...subAnchor(guideId, 'field.manager')}>
+          <RHFDropdown
+            name="manager"
+            type="employee"
+            label="Manager"
+            utilsApi={hierarchyApi.getUtils}
+            companyId={company}
             placeholder="Select manager (leave empty for none)"
-            name="bulk_manager"
-            labelKey="label"
-            valueKey="value"
-            isInvalid={!!errors.manager}
-            serverSearch
-            fetchOptions={managerField?.fetchOptions}
-            hasMore={managerField?.hasMore}
-            nextUrl={managerField?.nextUrl}
+            isClearable
           />
-          {errors.manager && <div className="text-danger mt-1 small fw-semibold">{errors.manager}</div>}
         </Col>
 
-        <Col md={3} {...guideAnchor('employee-hierarchy.bulk-assign.field.level')}>
-          <Form.Label>
-            Level <span className="text-danger">*</span>
-          </Form.Label>
-          <Form.Control
-            type="number"
+        <Col md={3} {...subAnchor(guideId, 'field.level')}>
+          <RHFNumberInput
+            name="hierarchy_level"
+            label="Level"
             min={1}
-            value={level}
-            onChange={(e) => setLevel(e.target.value)}
-            isInvalid={!!errors.level}
-          />
-          {errors.level && <div className="text-danger mt-1 small fw-semibold">{errors.level}</div>}
-        </Col>
-
-        <Col md={3} className="d-flex align-items-center pt-3" {...guideAnchor('employee-hierarchy.bulk-assign.field.primary_line')}>
-          <Form.Check
-            type="switch"
-            id="bulk-is-primary"
-            label="Primary line"
-            checked={isPrimary}
-            onChange={(e) => setIsPrimary(e.target.checked)}
+            step={1}
+            required
           />
         </Col>
 
-        <Col xs={12} {...guideAnchor('employee-hierarchy.bulk-assign.field.employees')}>
-          <Form.Label>
+        <Col
+          md={3}
+          className="d-flex align-items-center pt-3"
+          {...subAnchor(guideId, 'field.primary_line')}
+        >
+          <RHFSwitch name="is_primary" label="Primary line" />
+        </Col>
+
+        <Col xs={12} {...subAnchor(guideId, 'field.employees')}>
+          <Form.Label className="fs-13 fw-semibold">
             Employees <span className="text-danger">*</span>
           </Form.Label>
-          <UniversalSearchableDropdown
-            options={employeeField?.options || []}
-            value={pending}
-            onChange={(e) => addEmployee(e?.target?.value ?? '')}
-            placeholder="Search and add employees"
-            name="bulk_employees"
-            labelKey="label"
-            valueKey="value"
-            isInvalid={!!errors.employees}
-            serverSearch
-            fetchOptions={employeeField?.fetchOptions}
-            hasMore={employeeField?.hasMore}
-            nextUrl={employeeField?.nextUrl}
-          />
-          {errors.employees && (
-            <div className="text-danger mt-1 small fw-semibold">{errors.employees}</div>
+          <div className="d-flex gap-2">
+            <div className="flex-grow-1">
+              <UniversalSearchableDropdown
+                name="bulk_employees"
+                options={employeeSource.options}
+                value={pickerValue}
+                onChange={(e) => setPickerValue(e.target?.value || '')}
+                valueKey={employeeDropdownCfg.valueKey}
+                labelKey={employeeDropdownCfg.labelKey}
+                fetchOptions={employeeSource.fetchOptions}
+                hasMore={employeeSource.hasMore}
+                nextUrl={employeeSource.nextUrl}
+                placeholder="Search an employee to add..."
+                loading={employeeSource.loading}
+                disabled={!company}
+              />
+            </div>
+            <AppButton
+              variant="outline-primary"
+              icon="solar:add-circle-broken"
+              onClick={handleAddEmployee}
+              disabled={!pickerValue}
+            >
+              Add
+            </AppButton>
+          </div>
+          {employeesError && (
+            <div className="text-danger mt-1 small fw-semibold">{employeesError}</div>
           )}
         </Col>
 
-        {selected.length > 0 && (
+        {selectedEmployees.length > 0 && (
           <Col xs={12}>
-            <div className="d-flex align-items-center justify-content-between mb-1">
-              <span className="fs-13 fw-semibold">
-                Selected <Badge bg="primary">{selected.length}</Badge>
+            <div className="d-flex align-items-center justify-content-between mb-2">
+              <span className="fw-semibold fs-13">
+                Selected <Badge bg="primary">{selectedEmployees.length}</Badge>
               </span>
-              <AppButton variant="outline-secondary" onClick={() => setSelected([])}>
+              <AppButton
+                variant="outline-secondary"
+                onClick={() => setValue('employees', [], { shouldValidate: true })}
+              >
                 Clear all
               </AppButton>
             </div>
-            <div className="border rounded" style={{ maxHeight: 220, overflowY: 'auto' }}>
+
+            <div style={{ maxHeight: 240, overflowY: 'auto' }} className="border rounded">
               <Table size="sm" hover className="mb-0 align-middle">
                 <tbody>
-                  {selected.map((row) => (
+                  {selectedEmployees.map((row) => (
                     <tr key={row.value}>
                       <td className="fs-13">{row.label}</td>
-                      <td className="text-end" style={{ width: 44 }}>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-link text-danger p-0"
+                      <td className="text-end" style={{ width: 60 }}>
+                        <AppButton
+                          variant="outline-danger"
+                          onClick={() => handleRemoveEmployee(row.value)}
                           aria-label={`Remove ${row.label}`}
-                          onClick={() => removeEmployee(row.value)}
                         >
-                          <IconifyIcon icon="solar:close-circle-broken" />
-                        </button>
+                          <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                        </AppButton>
                       </td>
                     </tr>
                   ))}
@@ -204,8 +236,6 @@ const BulkAssignManagerModal = ({
           </Col>
         )}
       </Row>
-    </AppModal>
-  )
+    </CrudModal>
+  );
 }
-
-export default BulkAssignManagerModal

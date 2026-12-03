@@ -9,7 +9,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 import CardEditActions from '@/components/ui/CardEditActions';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
@@ -19,7 +19,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee');
 
     const [isEditingBank, setIsEditingBank] = useState(false);
     const [submittingBank, setSubmittingBank] = useState(false);

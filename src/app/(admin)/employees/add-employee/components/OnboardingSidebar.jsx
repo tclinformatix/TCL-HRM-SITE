@@ -5,6 +5,7 @@ import { Col } from 'react-bootstrap';
 import { useSearchParams } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import OnboardingProgressCard from './OnboardingProgressCard';
+import { isOptionalStepFilled } from '../utils/wizardHelpers';
 import { guideAnchor } from '@/guidance/anchor';
 
 // Literal strings so the guide anchor check can find them in the source.
@@ -34,44 +35,6 @@ const OnboardingSidebar = ({
   // ?guide-capture=1 lets the user guide's screenshot run open later steps without filling
   // earlier ones. It only moves between steps; Create still validates every required step.
   const guideCapture = useSearchParams().get('guide-capture') === '1';
-  const isOptionalTabFilled = (key, data) => {
-    if (!data) return false;
-    if (key === 'work_experience') {
-      return !!(
-        data.employee_previous_organization_name ||
-        data.employee_previous_organization_designation ||
-        data.employee_previous_organization_joining_date ||
-        data.employee_previous_organization_leaving_date
-      );
-    }
-    if (key === 'medical') {
-      return !!(
-        data.asthma_history ||
-        data.diabetes_history ||
-        data.heart_disease_history ||
-        data.epilepsy_history ||
-        data.kidney_disease_history ||
-        data.blood_pressure_history ||
-        (typeof data.allergy_history === 'string' && data.allergy_history.trim() !== '')
-      );
-    }
-    if (key === 'police_case') {
-      return !!(
-        data.police_case_history ||
-        (typeof data.police_case_description === 'string' && data.police_case_description.trim() !== '')
-      );
-    }
-    if (key === 'bank') {
-      return !!(
-        (data.account_number && String(data.account_number).trim() !== '') ||
-        (data.bank_name && String(data.bank_name).trim() !== '') ||
-        (data.branch_name && String(data.branch_name).trim() !== '') ||
-        (data.account_holder_name && String(data.account_holder_name).trim() !== '') ||
-        (data.bank_address && String(data.bank_address).trim() !== '')
-      );
-    }
-    return false;
-  };
 
   React.useEffect(() => {
     const activeItem = document.querySelector('.onb-step-item.active-step');
@@ -88,7 +51,7 @@ const OnboardingSidebar = ({
   const getTabState = (tab) => {
     const isActive = activeTab === tab.key;
     const isMandatory = mandatorySteps.includes(tab.key);
-    const isFilled = !isMandatory && isOptionalTabFilled(tab.key, watchedFields);
+    const isFilled = !isMandatory && isOptionalStepFilled(tab.key, watchedFields);
     const isCompleted = isMandatory
       ? (!!localCompletedTabs[tab.key] && !tabErrors[tab.key])
       : isFilled;

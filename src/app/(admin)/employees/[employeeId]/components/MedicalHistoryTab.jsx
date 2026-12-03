@@ -8,7 +8,7 @@ import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import CardEditActions from '@/components/ui/CardEditActions';
 import { DetailsField } from '@/components/details/DetailsCard';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
@@ -18,7 +18,7 @@ const MedicalHistoryTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee');
 
     const [isEditingMedical, setIsEditingMedical] = useState(false);
     const [submittingMedical, setSubmittingMedical] = useState(false);

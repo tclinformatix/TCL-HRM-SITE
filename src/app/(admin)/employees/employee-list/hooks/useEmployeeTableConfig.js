@@ -1,129 +1,120 @@
+'use client';
+
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import StatusBadge from '@/components/ui/StatusBadge';
+import {
+  defineColumn,
+  IconifyIcon,
+  StatusBadge,
+  formatDateText,
+} from '@/core';
 
-const EmployeeAvatar = ({ photo, name }) => {
-    const [imgError, setImgError] = useState(false);
+const EmployeeAvatar = ({ photo }) => {
+  const [imgError, setImgError] = useState(false);
 
-    if (!photo || imgError) {
-        return (
-            <div className="bg-light rounded-circle d-flex align-items-center justify-content-center text-secondary border border-light-subtle" style={{ width: 36, height: 36 }}>
-                <IconifyIcon icon="solar:user-broken" className="fs-18" />
-            </div>
-        );
-    }
-
+  if (!photo || imgError) {
     return (
-        <Image
-            src={photo}
-            alt=""
-            width={36}
-            height={36}
-            className="rounded-circle object-fit-cover"
-            onError={() => setImgError(true)}
-            unoptimized
-        />
+      <div
+        className="bg-light rounded-circle d-flex align-items-center justify-content-center text-secondary border border-light-subtle"
+        style={{ width: 36, height: 36 }}
+      >
+        <IconifyIcon icon="solar:user-broken" className="fs-18" />
+      </div>
     );
+  }
+
+  return (
+    <Image
+      src={photo}
+      alt=""
+      width={36}
+      height={36}
+      className="rounded-circle object-fit-cover"
+      onError={() => setImgError(true)}
+      unoptimized
+    />
+  );
 };
 
-export const useEmployeeTableConfig = ({ onView, onDelete, onHistory }) => {
-    const columns = useMemo(
-        () => [
-            {
-                key: 'employee_id',
-                label: 'ID',
-                underlineOnHover: true,
-                render: (val) => (
-                    <span className="fw-semibold font-monospace text-dark">
-                        {val}
-                    </span>
-                ),
-            },
-            {
-                key: 'employee_full_name',
-                label: 'Employee Info',
-                render: (val, row) => {
-                    const contact = row?.employee_contact_number;
-                    const photo = row?.employee_photo_url;
-                    return (
-                        <div className="d-flex align-items-center gap-2">
-                            <div className="avatar-sm flex-shrink-0">
-                                <EmployeeAvatar photo={photo} name={val} />
-                            </div>
-                            <div className="d-flex flex-column">
-                                <span className="fw-semibold text-dark fs-13">
-                                    {val || '—'}
-                                </span>
-                                {contact && (
-                                    <small className="text-muted fs-12">
-                                        {contact}
-                                    </small>
-                                )}
-                            </div>
-                        </div>
-                    );
-                },
-            },
-            {
-                key: 'employee_department_name',
-                label: 'Department',
-                render: (val) => <span className="text-dark fs-13">{val || '—'}</span>,
-            },
-            {
-                key: 'employee_designation_name',
-                label: 'Designation',
-                render: (val) => <span className="text-muted fs-13 fw-medium">{val || '—'}</span>,
-            },
-            {
-                key: 'employee_working_location_name',
-                label: 'Working Location',
-                render: (val) => (
-                    <span className="text-muted fs-13 d-inline-flex align-items-center gap-1">
-                        <IconifyIcon icon="solar:map-point-broken" className="text-secondary fs-14" />
-                        {val || '—'}
-                    </span>
-                ),
-            },
-            {
-                key: 'employee_joining_date',
-                label: 'Joining Date',
-                render: (val) => (
-                    <span className="text-dark fs-13 font-monospace">
-                        {val || '—'}
-                    </span>
-                ),
-            },
-            {
-                key: 'employee_status',
-                label: 'Status',
-                align: 'left',
-                render: (val) => <StatusBadge value={val || 'Active'} />,
-            },
-        ],
-        []
-    );
+/**
+ * Column definitions for the Employee Directory list table.
+ */
+export const useEmployeeTableConfig = () => {
+  const columns = useMemo(
+    () => [
+      defineColumn({
+        key: 'employee_id',
+        label: 'ID',
+        underlineOnHover: true,
+        minWidth: 110,
+        render: (val) => (
+          <span className="fw-semibold font-monospace text-dark">{val || '—'}</span>
+        ),
+      }),
+      defineColumn({
+        key: 'employee_full_name',
+        label: 'Employee Info',
+        minWidth: 230,
+        render: (val, row) => {
+          const contact = row?.employee_contact_number;
+          const photo = row?.employee_photo_url;
+          return (
+            <div className="d-flex align-items-center gap-2">
+              <div className="flex-shrink-0">
+                <EmployeeAvatar photo={photo} />
+              </div>
+              <div className="d-flex flex-column text-truncate">
+                <span className="fw-semibold text-body-emphasis fs-13 text-truncate">
+                  {val || '—'}
+                </span>
+                {contact && <small className="text-muted fs-12">{contact}</small>}
+              </div>
+            </div>
+          );
+        },
+      }),
+      defineColumn({
+        key: 'employee_department_name',
+        label: 'Department',
+        minWidth: 140,
+        render: (val) => val || <span className="text-muted">Not Assigned</span>,
+      }),
+      defineColumn({
+        key: 'employee_designation_name',
+        label: 'Designation',
+        minWidth: 140,
+        render: (val) => val || <span className="text-muted">Not Assigned</span>,
+      }),
+      defineColumn({
+        key: 'employee_working_location_name',
+        label: 'Working Location',
+        minWidth: 140,
+        render: (val) => val || <span className="text-muted">Not Assigned</span>,
+      }),
+      defineColumn({
+        key: 'employee_joining_date',
+        label: 'Joining Date',
+        align: 'center',
+        minWidth: 120,
+        render: (val) =>
+          val ? (
+            <span className="font-monospace fs-12">{formatDateText(val)}</span>
+          ) : (
+            <span className="text-muted">Not Specified</span>
+          ),
+      }),
+      defineColumn({
+        key: 'employee_status',
+        label: 'Status',
+        align: 'center',
+        minWidth: 100,
+        render: (val) => <StatusBadge value={val || 'Active'} />,
+      }),
+    ],
+    []
+  );
 
-    const actions = useMemo(
-        () => [
-            {
-                key: 'view',
-                onClick: onView,
-            },
-            {
-                key: 'delete',
-                onClick: onDelete,
-            },
-            {
-                key: 'history',
-                onClick: onHistory,
-            },
-        ],
-        [onView, onDelete, onHistory]
-    );
-
-    return {
-        columns,
-        actions,
-    };
+  return { columns };
 };
+
+export default useEmployeeTableConfig;

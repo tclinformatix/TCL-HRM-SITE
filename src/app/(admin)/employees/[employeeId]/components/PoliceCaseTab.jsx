@@ -9,7 +9,7 @@ import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
 import { DetailsField } from '@/components/details/DetailsCard';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
@@ -18,7 +18,7 @@ const PoliceCaseTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee');
 
     const [isEditingPolice, setIsEditingPolice] = useState(false);
     const [submittingPolice, setSubmittingPolice] = useState(false);

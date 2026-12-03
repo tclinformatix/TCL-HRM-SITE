@@ -11,7 +11,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import { showToast } from '@/utils/toast';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { updateEmployee } from '@/helpers/employeeData';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import { useFeaturePermissions } from '@/core';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import EmployeePhotoModal from '../modals/EmployeePhotoModal';
 
@@ -24,7 +24,7 @@ const EmployeeProfileCard = ({
     const params = useParams();
     const employeeId = params.employeeId;
 
-    const { loading: subPermissionsLoading, can } = useModulePermissions('employee', ['update']);
+    const { loading: subPermissionsLoading, can } = useFeaturePermissions('employee', ['update']);
     const canUpdate = subPermissionsLoading ? false : can.update;
 
     const { theme } = useLayoutContext();

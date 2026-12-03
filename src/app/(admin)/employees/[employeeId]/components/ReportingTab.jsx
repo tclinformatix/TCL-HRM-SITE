@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import OrgChart from '@/components/orgchart/OrgChart';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import { useFeaturePermissions } from '@/core';
 import { useHierarchyGraph } from '@/app/(admin)/employees/employee-hierarchy/hooks/useHierarchyGraph';
 
 /**
@@ -22,7 +22,7 @@ const ReportingTab = ({ employee }) => {
     const router = useRouter();
     const [direction, setDirection] = useState('both');
 
-    const { loading: permissionsLoading, can } = useModulePermissions('employee-hierarchy', [
+    const { loading: permissionsLoading, can } = useFeaturePermissions('employee-hierarchy', [
         'view', 'update',
     ]);
 

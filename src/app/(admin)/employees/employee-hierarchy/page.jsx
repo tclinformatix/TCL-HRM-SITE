@@ -1,27 +1,30 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Col, Row } from 'react-bootstrap';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap';
 import { useRouter, useSearchParams } from 'next/navigation';
-import toast from 'react-hot-toast';
-import { guideAnchor } from '@/guidance/anchor';
-
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import PageTitle from '@/components/ui/PageTitle';
 import CardTabs from '@/components/ui/CardTabs';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import useModulePermissions from '@/hooks/useModulePermissions';
-import useCompanyFilter from '@/hooks/useCompanyFilter';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import useFetchList from '@/hooks/useFetchList';
-import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import { useModal } from '@/hooks/useModalView';
+import {
+  AppButton,
+  CrudFilterPanel,
+  CrudHeaderActions,
+  ModuleActionModals,
+  ModuleGuard,
+  SmartTableSection,
+  applyServerErrors,
+  guideAnchor,
+  showToast,
+  useCrudList,
+  useModal,
+  useUrlFilter,
+} from '@/core';
 
+import { EMPLOYEE_HIERARCHY_CONFIG } from './config/module.config';
 import { hierarchyApi } from './utils/hierarchyApi';
 import { useHierarchyTableConfig } from './hooks/useHierarchyTableConfig';
 import { useHierarchyGraph } from './hooks/useHierarchyGraph';
-import HierarchyFilters from './components/HierarchyFilters';
 import HierarchyGraphPanel from './components/HierarchyGraphPanel';
 import HierarchyAnalyticsCards from './components/HierarchyAnalyticsCards';
 import HierarchyIntegrityPanel from './components/HierarchyIntegrityPanel';
@@ -30,538 +33,527 @@ import BulkAssignManagerModal from './modals/BulkAssignManagerModal';
 import ReassignManagerModal from './modals/ReassignManagerModal';
 import EmployeeGraphModal from './modals/EmployeeGraphModal';
 
-const FEATURE_NAME = 'employee-hierarchy';
-
-const EmployeeHierarchyPage = () => {
-    const router = useRouter();
-    const searchParams = useSearchParams();
-
-    const activeTab = searchParams.get('tab') || 'graph';
-    const [focusEmployeeId, setFocusEmployeeId] = useState(searchParams.get('employee') || '');
-    const [direction, setDirection] = useState('both');
-    const [depth, setDepth] = useState('');
-    const [includeInactive, setIncludeInactive] = useState(false);
-
-    const [editingRecord, setEditingRecord] = useState(null);
-    const [graphModalEmployee, setGraphModalEmployee] = useState(null);
-    const [presetReassignManager, setPresetReassignManager] = useState('');
-    const [submitting, setSubmitting] = useState(false);
-    const [modalError, setModalError] = useState(null);
-
-    const [analytics, setAnalytics] = useState(null);
-    const [analyticsLoading, setAnalyticsLoading] = useState(false);
-    const [integrity, setIntegrity] = useState(null);
-    const [integrityLoading, setIntegrityLoading] = useState(false);
-    // Per-section page numbers. Each integrity section pages independently --
-    // the panel is an accordion, and paging the 300-row unassigned list must not
-    // reset another section the reader also has open.
-    const [issuePages, setIssuePages] = useState({});
-    const [issuePageSize, setIssuePageSize] = useState(10);
-    const [issueSectionLoading, setIssueSectionLoading] = useState(null);
-
-    const lineModal = useModal();
-    const bulkAssignModal = useModal();
-    const reassignModal = useModal();
-    const graphModal = useModal();
-
-    // ── 1. RBAC Permissions ──────────────────────────────────────────────────
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'analysis', 'audit-view', 'audit-view-model',
-    ]);
-
-    // ── 2. Cascading Dropdown Schema ─────────────────────────────────────────
-    const dropdownFields = useMemo(() => ({
-        location: {
-            dependsOn: 'company',
-            apiKey: 'location',
-            queryParamKey: 'location_id',
-            responseKey: 'locations',
-            searchParam: 'location_search',
-            pageParam: 'location_page',
-            label: 'Location',
-            valueKey: 'id',
-            labelKey: 'name',
-        },
-        department: {
-            dependsOn: 'company',
-            optionalDependsOn: ['location'],
-            apiKey: 'department',
-            queryParamKey: 'department_id',
-            responseKey: 'departments',
-            searchParam: 'department_search',
-            pageParam: 'department_page',
-            label: 'Department',
-            valueKey: 'id',
-            labelKey: 'name',
-        },
-        designation: {
-            dependsOn: 'company',
-            apiKey: 'designation',
-            queryParamKey: 'designation_id',
-            responseKey: 'designations',
-            searchParam: 'designation_search',
-            pageParam: 'designation_page',
-            label: 'Designation',
-            valueKey: 'id',
-            labelKey: 'title',
-        },
-        employee: {
-            dependsOn: 'company',
-            optionalDependsOn: ['location', 'department'],
-            apiKey: 'employee',
-            queryParamKey: 'employee_id',
-            responseKey: 'employees',
-            searchParam: 'employee_search',
-            pageParam: 'employee_page',
-            label: 'Employee',
-            valueKey: 'employee_id',
-            // A composed label, not a single key: `employee_first_name` alone
-            // renders every one of these people as "Md.", which is unusable in a
-            // picker. Same shape as the salary-advance page's employee filter.
-            labelKey: (employee) => {
-                const name = [
-                    employee.employee_first_name,
-                    employee.employee_middle_name,
-                    employee.employee_last_name,
-                ].filter(Boolean).join(' ');
-                const designation = employee.employee_designation__title;
-                return `${name || employee.employee_id} (${employee.employee_id})`
-                    + (designation ? ` — ${designation}` : '');
-            },
-        },
-    }), []);
-
-    // ── 3. Global Company Context ────────────────────────────────────────────
-    const {
-        companies,
-        companyId: company,
-        loading: initLoading,
-        handleCompanyChange,
-    } = useCompanyFilter(
-        () => hierarchyApi.getUtils({ static: 'true' }).then((r) => r.companies || []),
-        { urlKey: 'company_id' }
-    );
-
-    // ── 4. Cascading filters & URL sync ──────────────────────────────────────
-    const {
-        appliedFilters,
-        fields,
-        handleFilterChange,
-        handleClearFilters,
-        searchText,
-        setSearchText,
-        pageNo,
-        pageSize,
-        activeFilters,
-        activeFilterCount,
-        patchUrl,
-    } = useDependencyDropdowns(
-        hierarchyApi.getUtils,
-        {
-            company: { value: company, queryParamKey: 'company_id' },
-            location: dropdownFields.location,
-            department: dropdownFields.department,
-            designation: dropdownFields.designation,
-            employee: dropdownFields.employee,
-        },
-        { defaultPageSize: 20 }
-    );
-
-    const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
-    const departmentField = fields.find((f) => f.queryParamKey === 'department_id');
-    const departmentName = departmentField?.options?.find(
-        (o) => String(o.value) === String(activeFilters.department_id)
-    )?.label;
-
-    // ── 5. Reporting lines list ──────────────────────────────────────────────
-    const {
-        dataList: hierarchies,
-        pagination,
-        loading: tableLoading,
-        apiError,
-        setApiError,
-        fetchList: fetchHierarchies,
-    } = useFetchList(hierarchyApi.get, {
-        companyId: company,
-        page: pageNo,
-        pageSize,
-        filters: {
-            location_id: activeFilters.location_id || undefined,
-            department_id: activeFilters.department_id || undefined,
-            designation_id: activeFilters.designation_id || undefined,
-            employee_id: activeFilters.employee_id || undefined,
-            search: activeFilters.search || undefined,
-        },
-        passAsObject: true,
-        autoFetch: !initLoading,
-        errorMessage: 'Failed to fetch reporting lines.',
-    });
-
-    // ── 6. Org graph ─────────────────────────────────────────────────────────
-    const {
-        nodes, edges, stats,
-        loading: graphLoading,
-        error: graphError,
-        refetch: refetchGraph,
-    } = useHierarchyGraph({
-        company,
-        departmentId: activeFilters.department_id || '',
-        locationId: activeFilters.location_id || '',
-        employeeId: focusEmployeeId,
-        direction,
-        depth,
-        includeInactive,
-        enabled: !initLoading && activeTab === 'graph',
-    });
-
-    // ── 7. Analytics & integrity, loaded with their tab ──────────────────────
-    const loadAnalytics = useCallback(async () => {
-        if (!company || !can.analysis) return;
-        setAnalyticsLoading(true);
-        try {
-            setAnalytics(await hierarchyApi.getAnalytics({ company_id: company }));
-        } catch (e) {
-            setApiError(e.message);
-        } finally {
-            setAnalyticsLoading(false);
-        }
-    }, [company, can.analysis, setApiError]);
-
-    const loadIntegrity = useCallback(async (sectionKey = null) => {
-        if (!company || !can.analysis) return;
-        // A page change inside one section shows a spinner over that section
-        // only; a full load replaces the whole card.
-        if (sectionKey) setIssueSectionLoading(sectionKey);
-        else setIntegrityLoading(true);
-        try {
-            setIntegrity(await hierarchyApi.getIntegrity({
-                company_id: company,
-                issue_page_size: issuePageSize,
-                ...Object.fromEntries(
-                    Object.entries(issuePages).map(([key, page]) => [`${key}_page`, page])
-                ),
-            }));
-        } catch (e) {
-            setApiError(e.message);
-        } finally {
-            setIssueSectionLoading(null);
-            setIntegrityLoading(false);
-        }
-    }, [company, can.analysis, setApiError, issuePages, issuePageSize]);
-
-    const handleSectionPageChange = useCallback((sectionKey, page) => {
-        setIssuePages((previous) => ({ ...previous, [sectionKey]: page }));
-        setIssueSectionLoading(sectionKey);
-    }, []);
-
-    useEffect(() => {
-        if (activeTab !== 'analytics') return;
-        loadAnalytics();
-    }, [activeTab, loadAnalytics]);
-
-    // Separate from the analytics effect: this one also re-runs when a section's
-    // page or the page size changes, which analytics does not care about.
-    useEffect(() => {
-        if (activeTab !== 'analytics') return;
-        loadIntegrity();
-    }, [activeTab, loadIntegrity]);
-
-    // Keep the focused employee in the URL so a focused chart is shareable.
-    useEffect(() => {
-        patchUrl({ employee: focusEmployeeId || undefined });
-    }, [focusEmployeeId, patchUrl]);
-
-    // ── 8. Row actions ───────────────────────────────────────────────────────
-    const refreshAll = useCallback(() => {
-        fetchHierarchies(company, pageNo, pageSize, activeFilters);
-        refetchGraph();
-        if (activeTab === 'analytics') {
-            loadAnalytics();
-            loadIntegrity();
-        }
-    }, [fetchHierarchies, company, pageNo, pageSize, activeFilters, refetchGraph, activeTab, loadAnalytics, loadIntegrity]);
-
-    const recordActions = useRecordActions({
-        modelName: 'EmployeeReportingHierarchy',
-        basePath: '/employees/employee-hierarchy',
-        selectedCompany: company,
-        deleteApiFn: hierarchyApi.delete,
-        historyApiFn: hierarchyApi.getHistory,
-        modelHistoryApiFn: hierarchyApi.getHistory,
-        recordLabel: (row) => (
-            row?.employee_full_name
-                ? `${row.employee_full_name} → ${row.manager_full_name || 'no manager'}`
-                : row?.employee || 'Reporting line'
-        ),
-        onDeleteSuccess: refreshAll,
-    });
-
-    const handleDeactivate = useCallback(async (row) => {
-        try {
-            const result = await hierarchyApi.deactivate(row.id);
-            toast.success(result?.success || 'Reporting line deactivated.');
-            refreshAll();
-        } catch (e) {
-            toast.error(e.message);
-        }
-    }, [refreshAll]);
-
-    const handleSubmitLine = useCallback(async (payload) => {
-        setSubmitting(true);
-        setModalError(null);
-        try {
-            if (editingRecord?.id) {
-                await hierarchyApi.update(editingRecord.id, payload);
-                toast.success('Reporting line updated.');
-            } else {
-                await hierarchyApi.create(payload);
-                toast.success('Reporting line created.');
-            }
-            lineModal.hide();
-            setEditingRecord(null);
-            refreshAll();
-        } catch (e) {
-            setModalError(e.message);
-        } finally {
-            setSubmitting(false);
-        }
-    }, [editingRecord, lineModal, refreshAll]);
-
-    const handleBulkAssign = useCallback(async (assignments) => {
-        setSubmitting(true);
-        setModalError(null);
-        try {
-            const result = await hierarchyApi.bulkAssign(assignments);
-            toast.success(result?.success || 'Reporting lines assigned.');
-            bulkAssignModal.hide();
-            refreshAll();
-        } catch (e) {
-            setModalError(e.message);
-        } finally {
-            setSubmitting(false);
-        }
-    }, [bulkAssignModal, refreshAll]);
-
-    const handleReassign = useCallback(async (payload) => {
-        setSubmitting(true);
-        setModalError(null);
-        try {
-            const result = await hierarchyApi.reassignManager(payload);
-            toast.success(result?.success || 'Reports reassigned.');
-            reassignModal.hide();
-            setPresetReassignManager('');
-            refreshAll();
-        } catch (e) {
-            setModalError(e.message);
-        } finally {
-            setSubmitting(false);
-        }
-    }, [reassignModal, refreshAll]);
-
-    // "View" means the person, not the row. A reporting line has nothing to show
-    // in a read-only detail view that the table row does not already display, so
-    // it opens the employee's profile on their Reporting tab -- which is where
-    // someone clicking a name in an org chart is actually trying to get to.
-    const openEmployeeProfile = useCallback((employeeId) => {
-        if (!employeeId) return;
-        router.push(`/employees/${employeeId}?tab=reporting`);
-    }, [router]);
-
-    const { columns, actions } = useHierarchyTableConfig({
-        onView: (row) => openEmployeeProfile(row?.employee),
-        onEdit: (row) => { setEditingRecord(row); setModalError(null); lineModal.show(); },
-        onDelete: recordActions.deleteConfirmModal.show,
-        onDeactivate: handleDeactivate,
-        onHistory: recordActions.recordHistoryModal.show,
-        onGraph: (row) => {
-            setGraphModalEmployee({ id: row.employee, name: row.employee_full_name });
-            graphModal.show();
-        },
-    });
-
-    const tabs = [
-        { eventKey: 'graph', label: 'Org Chart', icon: 'solar:users-group-rounded-broken' },
-        {
-            eventKey: 'records',
-            label: 'Reporting Lines',
-            icon: 'solar:list-broken',
-            badge: pagination?.count,
-        },
-        {
-            eventKey: 'analytics',
-            label: 'Analytics & Integrity',
-            icon: 'solar:chart-square-broken',
-            badge: integrity?.issue_count || undefined,
-            visible: can.analysis,
-        },
-    ];
-
-    return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || initLoading}
-                subName="Employee Management"
-                title="Employee Hierarchy"
-                message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-            >
-                <PageTitle title="Employee Hierarchy" />
-
-                <Row>
-                    <Col xl={12}>
-                        <HierarchyFilters
-                            companyOptions={companies}
-                            company={company}
-                            onCompanyChange={handleCompanyChange}
-                            fields={fields}
-                            onFilterChange={handleFilterChange}
-                            onResetFilters={handleClearFilters}
-                            activeFilterCount={activeFilterCount}
-                            appliedFilters={appliedFilters}
-                            can={can}
-                            onCreateClick={() => { setEditingRecord(null); setModalError(null); lineModal.show(); }}
-                            onOpenHistory={recordActions.modelHistoryModal.show}
-                            onBulkAssign={() => { setModalError(null); bulkAssignModal.show(); }}
-                            onReassignManager={() => { setModalError(null); reassignModal.show(); }}
-                            utilsLoading={initLoading}
-                        />
-
-                        <div className="my-3" {...guideAnchor('employee-hierarchy.tabs')}>
-                            <CardTabs
-                                tabs={tabs}
-                                activeKey={activeTab}
-                                onSelect={(key) => patchUrl({ tab: key === 'graph' ? undefined : key })}
-                            />
-                        </div>
-
-                        {activeTab === 'graph' && (
-                            <div {...guideAnchor('employee-hierarchy.graph')}>
-                            <HierarchyGraphPanel
-                                nodes={nodes}
-                                edges={edges}
-                                stats={stats}
-                                loading={graphLoading}
-                                error={graphError}
-                                company={company}
-                                departmentName={departmentName}
-                                focusEmployeeId={focusEmployeeId}
-                                onFocusEmployee={setFocusEmployeeId}
-                                onOpenProfile={openEmployeeProfile}
-                                onClearFocus={() => setFocusEmployeeId('')}
-                                direction={direction}
-                                onDirectionChange={setDirection}
-                                depth={depth}
-                                onDepthChange={setDepth}
-                                includeInactive={includeInactive}
-                                onIncludeInactiveChange={setIncludeInactive}
-                                onRefresh={refetchGraph}
-                            />
-                            </div>
-                        )}
-
-                        {activeTab === 'records' && (
-                            <SmartTableSection
-                                guideId="employee-hierarchy.list"
-                                data={hierarchies}
-                                columns={columns}
-                                actions={actions}
-                                can={can}
-                                searchPlaceholder="Search by employee or manager..."
-                                pagination={pagination}
-                                tableLoading={tableLoading}
-                                searchText={searchText}
-                                onSearchChange={setSearchText}
-                                pageSize={pageSize}
-                                onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-                                onPageChange={(p) => patchUrl({ page: String(p) })}
-                                company={company}
-                                requireCompany
-                                onRowClick={(row) => openEmployeeProfile(row?.employee)}
-                                emptyText="No reporting lines found for this company."
-                                selectCompanyText="Select a company to load reporting lines."
-                                emptyAction={can.create ? {
-                                    label: 'Add Reporting Line',
-                                    icon: 'solar:add-circle-broken',
-                                    onClick: () => { setEditingRecord(null); lineModal.show(); },
-                                } : null}
-                            />
-                        )}
-
-                        {activeTab === 'analytics' && (
-                            <>
-                                <div {...guideAnchor('employee-hierarchy.analytics')}>
-                                    <HierarchyAnalyticsCards analytics={analytics} loading={analyticsLoading} />
-                                </div>
-                                <div className="mt-4" {...guideAnchor('employee-hierarchy.integrity')}>
-                                    <HierarchyIntegrityPanel
-                                        integrity={integrity}
-                                        loading={integrityLoading}
-                                        sectionLoading={issueSectionLoading}
-                                        onRefresh={() => loadIntegrity()}
-                                        canUpdate={can.update}
-                                        pages={issuePages}
-                                        onSectionPageChange={handleSectionPageChange}
-                                        issuePageSize={issuePageSize}
-                                        onIssuePageSizeChange={(size) => {
-                                            setIssuePageSize(size);
-                                            setIssuePages({});
-                                        }}
-                                        onFixManager={(managerId) => {
-                                            setPresetReassignManager(managerId);
-                                            setModalError(null);
-                                            reassignModal.show();
-                                        }}
-                                    />
-                                </div>
-                            </>
-                        )}
-                    </Col>
-                </Row>
-
-                <ModuleActionModals recordActions={recordActions} />
-
-                <HierarchyLineModal
-                    show={lineModal.open}
-                    onHide={() => { lineModal.hide(); setEditingRecord(null); }}
-                    onSubmit={handleSubmitLine}
-                    record={editingRecord}
-                    submitting={submitting}
-                    apiError={modalError}
-                    employeeField={employeeField}
-                    managerField={employeeField}
-                />
-
-                <BulkAssignManagerModal
-                    show={bulkAssignModal.open}
-                    onHide={bulkAssignModal.hide}
-                    onSubmit={handleBulkAssign}
-                    submitting={submitting}
-                    apiError={modalError}
-                    employeeField={employeeField}
-                    managerField={employeeField}
-                />
-
-                <ReassignManagerModal
-                    show={reassignModal.open}
-                    onHide={() => { reassignModal.hide(); setPresetReassignManager(''); }}
-                    onSubmit={handleReassign}
-                    submitting={submitting}
-                    apiError={modalError}
-                    presetFromManagerId={presetReassignManager}
-                    managerField={employeeField}
-                />
-
-                <EmployeeGraphModal
-                    show={graphModal.open}
-                    onHide={graphModal.hide}
-                    company={company}
-                    employeeId={graphModalEmployee?.id}
-                    employeeName={graphModalEmployee?.name}
-                />
-            </ModuleStateGuard>
-        </PageAccessGuard>
-    );
+const extractCleanError = (err, fallback) => {
+  const raw = err?.message || '';
+  if (raw.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw);
+      const nonField = Array.isArray(parsed.non_field_errors)
+        ? parsed.non_field_errors[0]
+        : parsed.non_field_errors;
+      const candidate = nonField || parsed.error || parsed.detail || Object.values(parsed)[0];
+      if (Array.isArray(candidate)) return String(candidate[0]);
+      if (candidate) return String(candidate);
+    } catch (_) {}
+  }
+  return raw || fallback;
 };
 
-export default EmployeeHierarchyPage;
+const tryApplyStructuredErrors = (err, form) => {
+  if (!form?.setError || !err) return false;
+  if (applyServerErrors(err, form.setError)) return true;
+  const raw = err?.message || '';
+  if (raw.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw);
+      return applyServerErrors({ data: parsed }, form.setError);
+    } catch (_) {}
+  }
+  return false;
+};
+
+/**
+ * Employee Hierarchy Page
+ *
+ * Enterprise `@/core` list & visualization workspace with:
+ * - Org Chart interactive graph view
+ * - Reporting Lines CRUD table view
+ * - Analytics & Integrity diagnostics view
+ */
+export default function EmployeeHierarchyPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const patchUrl = useUrlFilter();
+  const queryClient = useQueryClient();
+
+  const crud = useCrudList(EMPLOYEE_HIERARCHY_CONFIG, hierarchyApi);
+  const { columns } = useHierarchyTableConfig();
+
+  const [activeTab, setActiveTab] = useState('graph');
+  const [direction, setDirection] = useState('both');
+  const [depth, setDepth] = useState('');
+  const [includeInactive, setIncludeInactive] = useState(false);
+
+  const [integrityPages, setIntegrityPages] = useState({});
+  const [sectionLoading, setSectionLoading] = useState(null);
+  const [issuePageSize, setIssuePageSize] = useState(20);
+
+  const lineModal = useModal();
+  const [editingRecord, setEditingRecord] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [modalError, setModalError] = useState(null);
+
+  const bulkAssignModal = useModal();
+  const reassignModal = useModal();
+  const [presetReassignManager, setPresetReassignManager] = useState('');
+  const [graphModalEmployee, setGraphModalEmployee] = useState(null);
+
+  // Backward-compatible deep link support: `/employees/employee-hierarchy?company_id=...&employee=...`
+  useEffect(() => {
+    const legacyEmployee = searchParams?.get('employee');
+    if (legacyEmployee && !searchParams?.get('employee_id')) {
+      patchUrl({ employee_id: legacyEmployee }, ['employee']);
+    }
+  }, [searchParams, patchUrl]);
+
+  // Reset integrity sub-pages when company switches
+  useEffect(() => {
+    setIntegrityPages({});
+  }, [crud.company]);
+
+  const locationFilter = crud.filterValues?.location_id || '';
+  const departmentFilter = crud.filterValues?.department_id || '';
+  const focusEmployeeId =
+    crud.filterValues?.employee_id || searchParams?.get('employee') || '';
+
+  const invalidateAllHierarchyData = useCallback(() => {
+    crud.refetch();
+    queryClient.invalidateQueries({ queryKey: ['employee-hierarchy-graph'] });
+    queryClient.invalidateQueries({ queryKey: ['employee-hierarchy-analytics'] });
+    queryClient.invalidateQueries({ queryKey: ['employee-hierarchy-integrity'] });
+  }, [crud, queryClient]);
+
+  const {
+    nodes: graphNodes,
+    edges: graphEdges,
+    stats: graphStats,
+    loading: graphLoading,
+    error: graphError,
+    reload: reloadGraph,
+  } = useHierarchyGraph({
+    company: crud.company,
+    departmentId: focusEmployeeId ? '' : departmentFilter,
+    locationId: focusEmployeeId ? '' : locationFilter,
+    employeeId: focusEmployeeId,
+    direction,
+    depth,
+    includeInactive,
+    enabled: Boolean(crud.company) && activeTab === 'graph',
+  });
+
+  const canAnalyze = Boolean(crud.can?.analysis);
+  const analyticsEnabled = Boolean(crud.company && canAnalyze && activeTab === 'analytics');
+
+  const { data: analyticsData, isLoading: analyticsLoading } = useQuery({
+    queryKey: ['employee-hierarchy-analytics', crud.company || ''],
+    queryFn: () => hierarchyApi.getAnalytics({ company_id: crud.company }),
+    enabled: analyticsEnabled,
+  });
+
+  const {
+    data: integrityData,
+    isLoading: integrityLoading,
+    isFetching: integrityFetching,
+    refetch: refetchIntegrity,
+  } = useQuery({
+    queryKey: [
+      'employee-hierarchy-integrity',
+      crud.company || '',
+      issuePageSize,
+      integrityPages,
+    ],
+    queryFn: () =>
+      hierarchyApi.getIntegrity({
+        company_id: crud.company,
+        issue_page_size: issuePageSize,
+        ...Object.fromEntries(
+          Object.entries(integrityPages).map(([k, page]) => [`${k}_page`, page])
+        ),
+      }),
+    enabled: analyticsEnabled,
+  });
+
+  useEffect(() => {
+    if (!integrityFetching) {
+      setSectionLoading(null);
+    }
+  }, [integrityFetching]);
+
+  const handleIntegritySectionPage = useCallback((sectionKey, page) => {
+    setSectionLoading(sectionKey);
+    setIntegrityPages((prev) => ({ ...prev, [sectionKey]: page }));
+  }, []);
+
+  const handleIssuePageSizeChange = useCallback((size) => {
+    setIssuePageSize(size);
+    setIntegrityPages({});
+  }, []);
+
+  const handleFocusEmployee = useCallback(
+    (id) => {
+      crud.handleFilterChange('employee_id', id || '');
+    },
+    [crud]
+  );
+
+  const handleClearFocus = useCallback(() => {
+    patchUrl({ employee_id: undefined, employee: undefined });
+  }, [patchUrl]);
+
+  const handleViewEmployee = useCallback(
+    (row) => {
+      const targetId = row?.employee || row?.employee_id;
+      if (!targetId) return;
+      router.push(`/employees/${targetId}?tab=reporting`);
+    },
+    [router]
+  );
+
+  const handleOpenCreate = useCallback(() => {
+    if (!crud.company) {
+      showToast('Select a company first.', 'warning');
+      return;
+    }
+    setEditingRecord(null);
+    setModalError(null);
+    lineModal.show();
+  }, [crud.company, lineModal]);
+
+  const handleOpenEdit = useCallback(
+    (row) => {
+      setEditingRecord(row);
+      setModalError(null);
+      lineModal.show();
+    },
+    [lineModal]
+  );
+
+  const handleSaveLine = useCallback(
+    async (payload, form) => {
+      setSubmitting(true);
+      setModalError(null);
+      try {
+        if (editingRecord) {
+          await hierarchyApi.update(editingRecord.id, payload);
+          showToast('Reporting line updated.', 'success');
+        } else {
+          await hierarchyApi.create(payload);
+          showToast('Reporting line created.', 'success');
+        }
+        lineModal.hide();
+        setEditingRecord(null);
+        invalidateAllHierarchyData();
+      } catch (err) {
+        const msg = extractCleanError(err, 'Failed to save reporting line.');
+        setModalError(msg);
+        tryApplyStructuredErrors(err, form);
+        showToast(msg, 'danger');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [editingRecord, lineModal, invalidateAllHierarchyData]
+  );
+
+  const handleDeactivate = useCallback(
+    async (row) => {
+      try {
+        const result = await hierarchyApi.deactivate(row.id);
+        showToast(result?.success || 'Reporting line deactivated.', 'success');
+        invalidateAllHierarchyData();
+      } catch (err) {
+        showToast(extractCleanError(err, 'Failed to deactivate reporting line.'), 'danger');
+      }
+    },
+    [invalidateAllHierarchyData]
+  );
+
+  const handleBulkAssign = useCallback(
+    async (assignments, form) => {
+      setSubmitting(true);
+      setModalError(null);
+      try {
+        const result = await hierarchyApi.bulkAssign(assignments);
+        showToast(result?.success || 'Reporting lines assigned.', 'success');
+        bulkAssignModal.hide();
+        invalidateAllHierarchyData();
+      } catch (err) {
+        const msg = extractCleanError(err, 'Bulk assign failed.');
+        setModalError(msg);
+        tryApplyStructuredErrors(err, form);
+        showToast(msg, 'danger');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [bulkAssignModal, invalidateAllHierarchyData]
+  );
+
+  const handleReassignManager = useCallback(
+    async (payload, form) => {
+      setSubmitting(true);
+      setModalError(null);
+      try {
+        const result = await hierarchyApi.reassignManager(payload);
+        showToast(result?.success || 'Direct reports reassigned.', 'success');
+        reassignModal.hide();
+        setPresetReassignManager('');
+        invalidateAllHierarchyData();
+      } catch (err) {
+        const msg = extractCleanError(err, 'Reassignment failed.');
+        setModalError(msg);
+        tryApplyStructuredErrors(err, form);
+        showToast(msg, 'danger');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [reassignModal, invalidateAllHierarchyData]
+  );
+
+  const tabs = useMemo(
+    () => [
+      {
+        eventKey: 'graph',
+        label: 'Org Chart',
+        icon: 'solar:users-group-rounded-broken',
+      },
+      {
+        eventKey: 'records',
+        label: 'Reporting Lines',
+        icon: 'solar:list-broken',
+        badge: crud.pagination?.count || undefined,
+      },
+      ...(canAnalyze
+        ? [
+            {
+              eventKey: 'analytics',
+              label: 'Analytics & Integrity',
+              icon: 'solar:chart-square-broken',
+              badge: integrityData?.issue_count || undefined,
+            },
+          ]
+        : []),
+    ],
+    [crud.pagination?.count, canAnalyze, integrityData?.issue_count]
+  );
+
+  const extraDrawerActions = crud.can?.update ? (
+    <>
+      <AppButton
+        variant="outline-primary"
+        size="sm"
+        icon="solar:users-group-two-rounded-broken"
+        onClick={() => {
+          setModalError(null);
+          bulkAssignModal.show();
+        }}
+        disabled={!crud.company}
+        {...guideAnchor('employee-hierarchy.bulk-assign-button')}
+      >
+        Bulk Assign
+      </AppButton>
+      <AppButton
+        variant="outline-primary"
+        size="sm"
+        icon="solar:transfer-horizontal-broken"
+        onClick={() => {
+          setModalError(null);
+          setPresetReassignManager('');
+          reassignModal.show();
+        }}
+        disabled={!crud.company}
+        {...guideAnchor('employee-hierarchy.reassign-button')}
+      >
+        Reassign Manager
+      </AppButton>
+    </>
+  ) : null;
+
+  return (
+    <ModuleGuard
+      config={EMPLOYEE_HIERARCHY_CONFIG}
+      can={crud.can}
+      loading={crud.permissionsLoading || crud.companyLoading}
+      apiError={crud.apiError}
+    >
+      <div className="crud-page-viewport">
+        <PageTitle title={EMPLOYEE_HIERARCHY_CONFIG.title} subName="Employees" />
+
+        <div className="crud-mobile-sticky-controls">
+          <CrudFilterPanel
+            {...crud.filterProps}
+            totalFilterCount={crud.totalFilterCount}
+            guideId="employee-hierarchy.filters"
+            guideFilterAliases={EMPLOYEE_HIERARCHY_CONFIG.guideFilterAliases}
+            defaultCollapsed={Boolean(EMPLOYEE_HIERARCHY_CONFIG.defaultCollapsedFilters)}
+          />
+
+          <Row className="g-0 mb-1 mb-md-2 crud-action-row">
+            <Col xs={12}>
+              <CrudHeaderActions
+                config={EMPLOYEE_HIERARCHY_CONFIG}
+                guideId="employee-hierarchy.filters"
+                hasFilters={crud.totalFilterCount > 0}
+                activeFilterCount={crud.activeFilterCount}
+                onResetFilters={crud.handleResetFilters}
+                canCreate={Boolean(crud.can?.create)}
+                onCreateClick={handleOpenCreate}
+                createLabel={EMPLOYEE_HIERARCHY_CONFIG.createLabel}
+                canAuditViewModel={Boolean(crud.can?.auditViewModel)}
+                onOpenHistory={crud.recordActions?.modelHistoryModal?.show}
+                extraActions={extraDrawerActions}
+              />
+            </Col>
+          </Row>
+        </div>
+
+        <Card className="border-0 shadow-sm mt-2">
+          <CardHeader className="p-0 bg-transparent border-0" {...guideAnchor('employee-hierarchy.tabs')}>
+            <CardTabs
+              tabs={tabs}
+              activeKey={activeTab}
+              onSelect={setActiveTab}
+            />
+          </CardHeader>
+
+          <CardBody className="p-2 p-sm-3">
+            {activeTab === 'graph' && (
+              <div {...guideAnchor('employee-hierarchy.graph')}>
+                <HierarchyGraphPanel
+                  nodes={graphNodes}
+                  edges={graphEdges}
+                  stats={graphStats}
+                  loading={graphLoading}
+                  error={graphError}
+                  focusEmployeeId={focusEmployeeId}
+                  onFocusEmployee={handleFocusEmployee}
+                  onOpenProfile={(id) => router.push(`/employees/${id}?tab=reporting`)}
+                  onClearFocus={handleClearFocus}
+                  direction={direction}
+                  onDirectionChange={setDirection}
+                  depth={depth}
+                  onDepthChange={setDepth}
+                  includeInactive={includeInactive}
+                  onIncludeInactiveChange={setIncludeInactive}
+                  company={crud.company}
+                  onRefresh={reloadGraph}
+                />
+              </div>
+            )}
+
+            {activeTab === 'records' && (
+              <SmartTableSection
+                title="Reporting Lines"
+                titleIcon="solar:list-broken"
+                columns={columns}
+                actions={EMPLOYEE_HIERARCHY_CONFIG.listActions}
+                can={crud.can}
+                guideId="employee-hierarchy.list"
+                {...crud.tableProps}
+                getRowUrl={(row) =>
+                  row?.employee ? `/employees/${row.employee}?tab=reporting` : null
+                }
+                onRowClick={handleViewEmployee}
+                onView={handleViewEmployee}
+                onEdit={handleOpenEdit}
+                onDelete={crud.recordActions.openDelete}
+                onHistory={crud.recordActions.openHistory}
+                actionHandlers={{
+                  graph: (row) =>
+                    setGraphModalEmployee({
+                      id: row?.employee,
+                      name: row?.employee_full_name,
+                    }),
+                  deactivate: handleDeactivate,
+                }}
+                rowClassName="entity-list-row cursor-pointer"
+                emptyText={EMPLOYEE_HIERARCHY_CONFIG.emptyText}
+                selectCompanyText="Select a company to view reporting lines."
+              />
+            )}
+
+            {activeTab === 'analytics' && canAnalyze && (
+              <>
+                <div {...guideAnchor('employee-hierarchy.analytics')}>
+                  <HierarchyAnalyticsCards
+                    analytics={analyticsData}
+                    loading={analyticsLoading}
+                  />
+                </div>
+                <div className="mt-4" {...guideAnchor('employee-hierarchy.integrity')}>
+                  <HierarchyIntegrityPanel
+                    integrity={integrityData}
+                    loading={integrityLoading && !sectionLoading}
+                    sectionLoading={sectionLoading}
+                    onRefresh={() => refetchIntegrity()}
+                    canUpdate={Boolean(crud.can?.update)}
+                    pages={integrityPages}
+                    onSectionPageChange={handleIntegritySectionPage}
+                    issuePageSize={issuePageSize}
+                    onIssuePageSizeChange={handleIssuePageSizeChange}
+                    onFixManager={(managerId) => {
+                      setPresetReassignManager(managerId || '');
+                      setModalError(null);
+                      reassignModal.show();
+                    }}
+                  />
+                </div>
+              </>
+            )}
+          </CardBody>
+        </Card>
+      </div>
+
+      <HierarchyLineModal
+        show={lineModal.open}
+        onHide={() => {
+          lineModal.hide();
+          setEditingRecord(null);
+          setModalError(null);
+        }}
+        onSubmit={handleSaveLine}
+        company={crud.company}
+        record={editingRecord}
+        submitting={submitting}
+        error={modalError}
+      />
+
+      <BulkAssignManagerModal
+        show={bulkAssignModal.open}
+        onHide={() => {
+          bulkAssignModal.hide();
+          setModalError(null);
+        }}
+        onSubmit={handleBulkAssign}
+        company={crud.company}
+        submitting={submitting}
+        error={modalError}
+      />
+
+      <ReassignManagerModal
+        show={reassignModal.open}
+        onHide={() => {
+          reassignModal.hide();
+          setPresetReassignManager('');
+          setModalError(null);
+        }}
+        onSubmit={handleReassignManager}
+        company={crud.company}
+        presetFromManagerId={presetReassignManager}
+        submitting={submitting}
+        error={modalError}
+      />
+
+      <EmployeeGraphModal
+        show={Boolean(graphModalEmployee)}
+        onHide={() => setGraphModalEmployee(null)}
+        company={crud.company}
+        employeeId={graphModalEmployee?.id}
+        employeeName={graphModalEmployee?.name}
+      />
+
+      <ModuleActionModals recordActions={crud.recordActions} />
+    </ModuleGuard>
+  );
+}

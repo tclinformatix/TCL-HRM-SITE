@@ -298,6 +298,34 @@ export const DROPDOWN_REGISTRY = {
     placeholder: 'Select Working Location...',
   },
 
+  current_location: {
+    apiKey: 'location',
+    responseKey: 'locations',
+    queryParamKey: 'current_location',
+    searchParam: 'location_search',
+    pageParam: 'locations_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (l) => `${l.name || l.title}${l.location_code ? ` (${l.location_code})` : ''}`,
+    label: 'Current Location',
+    placeholder: 'Select Current Location...',
+    filterPlaceholder: 'All Current Locations',
+  },
+
+  transferred_location: {
+    apiKey: 'location',
+    responseKey: 'locations',
+    queryParamKey: 'transferred_location',
+    searchParam: 'location_search',
+    pageParam: 'locations_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (l) => `${l.name || l.title}${l.location_code ? ` (${l.location_code})` : ''}`,
+    label: 'Transferred Location',
+    placeholder: 'Select Transferred Location...',
+    filterPlaceholder: 'All Transferred Locations',
+  },
+
   mess_fooding: {
     apiKey: 'mess_fooding',
     responseKey: 'mess_fooding',
@@ -482,6 +510,59 @@ export const DROPDOWN_REGISTRY = {
     },
     label: 'Salary Structure',
     placeholder: 'Select Salary Structure...',
+  },
+
+  salary_structure_id: {
+    apiKey: 'salary_structure',
+    responseKey: 'salary_structure',
+    queryParamKey: 'salary_structure_id',
+    searchParam: 'salary_structure_search',
+    pageParam: 'salary_structures_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (s) => {
+      const name = s.structure_name || s.name || 'Salary Structure';
+      const base = s.base_salary ? ` (Base: ৳${Number(s.base_salary).toLocaleString()})` : '';
+      const hourly = s.hourly_rate ? ` (Hourly: ৳${Number(s.hourly_rate).toLocaleString()})` : '';
+      return `${name}${base}${hourly}`.trim();
+    },
+    label: 'Salary Structure',
+    placeholder: 'Select Salary Structure...',
+    filterPlaceholder: 'All Salary Structures',
+  },
+
+  allowance_type: {
+    apiKey: 'allowance_type',
+    responseKey: 'allowance_type',
+    queryParamKey: 'allowance_type_id',
+    searchParam: 'allowance_type_search',
+    pageParam: 'allowance_types_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (item) =>
+      item?.allowance_code
+        ? `${item.allowance_name} (${item.allowance_code})`
+        : item?.allowance_name || item?.name || 'Benefit Type',
+    label: 'Benefit Type',
+    placeholder: 'Select Benefit Type...',
+    filterPlaceholder: 'All Benefit Types',
+  },
+
+  deduction_type: {
+    apiKey: 'deduction_type',
+    responseKey: 'deduction_type',
+    queryParamKey: 'deduction_type_id',
+    searchParam: 'deduction_type_search',
+    pageParam: 'deduction_types_page',
+    requiresCompany: true,
+    valueKey: 'id',
+    labelKey: (item) =>
+      item?.deduction_code
+        ? `${item.deduction_name} (${item.deduction_code})`
+        : item?.deduction_name || item?.name || 'Deduction Type',
+    label: 'Deduction Type',
+    placeholder: 'Select Deduction Type...',
+    filterPlaceholder: 'All Deduction Types',
   },
 
   bonus_type: {

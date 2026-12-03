@@ -1,88 +1,63 @@
 'use client';
 
+import React, { useMemo } from 'react';
 import PageTitle from '@/components/ui/PageTitle';
-import AddEmployee from './components/AddEmployee';
-import { Col, Row, Alert } from 'react-bootstrap';
-import { useState, useMemo } from 'react';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import useCompanyFilter from '@/hooks/useCompanyFilter';
+import {
+  ModuleGuard,
+  useCompanySolver,
+  useFeaturePermissions,
+} from '@/core';
+
+import { ADD_EMPLOYEE_CONFIG } from './config/module.config';
 import { employeeApi } from '../employee-list/utils/employeeApi';
+import AddEmployee from './components/AddEmployee';
 
-const EmployeeAddPage = () => {
-  // ── 1. RBAC Permissions ──────────────────────────────────────────────────
-  const {
-    permissions,
-    loading: permissionsLoading,
-    hasPermission,
-    isSuperUser
-  } = usePagePermissions('add-employee', ['view', 'create']);
+/**
+ * Add Employee Onboarding Page
+ *
+ * Uses `@/core` `ModuleGuard`, `useFeaturePermissions`, and `useCompanySolver`
+ * to wrap the 11-step employee creation wizard.
+ */
+export default function AddEmployeePage() {
+  const { loading: permissionsLoading, can } = useFeaturePermissions(
+    ADD_EMPLOYEE_CONFIG,
+    ['view', 'create']
+  );
 
-  const uiPermissions = useMemo(() => ({
-    canView: hasPermission('view'),
-    canCreate: hasPermission('create'),
-    isReadOnly: hasPermission('view') && !hasPermission('create'),
-    isSuperUser: isSuperUser
-  }), [hasPermission, isSuperUser]);
-
-  const [formData, setFormData] = useState({});
-  const [photoPreview, setPhotoPreview] = useState('');
-  const [completedTabs, setCompletedTabs] = useState({});
-
-  // ── 2. Global Company Filter Context ──────────────────────────────────────
   const {
     companies,
     companyId: company,
     loading: companyLoading,
-  } = useCompanyFilter(() => {
-    console.log('[EmployeeAddPage] Fetching companies via employeeApi.getUtils...');
-    return employeeApi.getUtils({ static: 'true' })
-      .then((r) => {
-        console.log('[EmployeeAddPage] employeeApi.getUtils response:', r);
-        return r.companies || [];
-      })
-      .catch((err) => {
-        console.error('[EmployeeAddPage] Failed to fetch companies:', err);
-        return [];
-      });
+  } = useCompanySolver({
+    utilsApi: employeeApi.getUtils,
+    autoSelectSingle: true,
+    syncUrl: false,
   });
 
-  if (permissionsLoading || companyLoading) {
-    return (
-      <>
-        <PageTitle title="Add Employee" subName="Employee Management" />
-        <Row>
-          <Col lg={12}>
-            <Alert variant="info" className="d-flex align-items-center">
-              <div className="spinner-border spinner-border-sm me-2" role="status" />
-              Initializing page context...
-            </Alert>
-          </Col>
-        </Row>
-      </>
-    );
-  }
+  const uiPermissions = useMemo(() => {
+    const canView = Boolean(can.view);
+    const canCreate = Boolean(can.create);
+    return {
+      canView,
+      canCreate,
+      isReadOnly: !canCreate,
+    };
+  }, [can]);
 
   return (
-    <PageAccessGuard featureName="add-employee" requiredAction="view">
-      <>
-        <PageTitle title="Add Employee" subName="Employee Management" />
-
-        <Row>
-          <Col xl={12} lg={12}>
-            <AddEmployee
-              setFormData={setFormData}
-              setPhotoPreview={setPhotoPreview}
-              setCompletedTabs={setCompletedTabs}
-              companies={companies}
-              company={company}
-              uiPermissions={uiPermissions}
-            />
-          </Col>
-        </Row>
-      </>
-    </PageAccessGuard>
+    <ModuleGuard
+      config={ADD_EMPLOYEE_CONFIG}
+      can={can}
+      loading={permissionsLoading || companyLoading}
+    >
+      <div className="position-relative">
+        <PageTitle title={ADD_EMPLOYEE_CONFIG.title} subName="Employee Management" />
+        <AddEmployee
+          companies={companies}
+          company={company}
+          uiPermissions={uiPermissions}
+        />
+      </div>
+    </ModuleGuard>
   );
-};
-
-export default EmployeeAddPage;
+}
