@@ -9,7 +9,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { payrollRunApi } from '../utils/payrollRunApi';
 import { showToast } from '@/utils/toast';
-import PayrollGroupFilter, { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter';
+import { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter';
 import { designationOptions, selectedEmployeeIds as pickSelectedEmployees } from '../utils/exportEmployeeSelection';
 
 export const ExportPayrollDataModal = ({
@@ -27,7 +27,7 @@ export const ExportPayrollDataModal = ({
     // Designations unticked by the user. Tracking exclusions keeps every designation ticked
     // by default, including those of a location ticked later.
     const [excludedDesignations, setExcludedDesignations] = useState([]);
-    // Payroll groups picked in the Employees filter; none = no group filter.
+    // Payroll groups picked by the user; none picked = all employees.
     const [selectedGroups, setSelectedGroups] = useState([]);
     // The user's own ticks/unticks in the Employees list ({ id: bool }), applied over the
     // designation and group filters. Cleared whenever those filters change.
@@ -132,6 +132,12 @@ export const ExportPayrollDataModal = ({
         setSelectedGroups(ids);
         setEmployeeOverrides({});
     };
+
+    const groupOptions = useMemo(() => payrollGroups.map(g => ({
+        value: String(g.id),
+        label: `${g.name} (${(g.employee_ids || []).length})`,
+    })), [payrollGroups]);
+    const handleGroupChange = (e) => changeGroups((e.target.value || []).map(String));
 
     const getAvailableExportLocations = () => {
         const allLocations = initialData?.locations || [];
@@ -562,21 +568,39 @@ export const ExportPayrollDataModal = ({
                     </Col>
                 )}
 
+                {/* Payroll groups: pre-tick only their members; shown when the company has any */}
+                {exportType === 'basic_export' && payrollGroups.length > 0 && (
+                    <Col md={12}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark mb-1">Payroll Groups</Form.Label>
+                            <UniversalSearchableDropdown
+                                name="export_payroll_groups"
+                                isMulti
+                                options={groupOptions}
+                                value={selectedGroups}
+                                onChange={handleGroupChange}
+                                placeholder="Select groups (optional)"
+                                valueKey="value"
+                                labelKey="label"
+                                showIcon={false}
+                                disabled={exportLocations.length === 0}
+                            />
+                            <Form.Text className="text-muted d-block mt-1">
+                                {selectedGroups.length === 0
+                                    ? "All employees are selected. Pick groups to select only their members."
+                                    : "Members of the selected groups are ticked; tick others below to add them."}
+                            </Form.Text>
+                        </Form.Group>
+                    </Col>
+                )}
+
                 {/* Employees of the selected locations */}
                 {exportType === 'basic_export' && (
                     <Col md={12}>
                         <Form.Group>
-                            <div className="d-flex align-items-center justify-content-between gap-2 mb-1 flex-wrap">
-                                <Form.Label className="fw-semibold text-dark mb-0">
-                                    Employees <span className="text-danger">*</span>
-                                </Form.Label>
-                                <PayrollGroupFilter
-                                    groups={payrollGroups}
-                                    value={selectedGroups}
-                                    onChange={changeGroups}
-                                    width="260px"
-                                />
-                            </div>
+                            <Form.Label className="fw-semibold text-dark mb-1">
+                                Employees <span className="text-danger">*</span>
+                            </Form.Label>
 
                             {loadingEmployees ? (
                                 <div className="py-2 text-muted fs-13">
@@ -610,8 +634,7 @@ export const ExportPayrollDataModal = ({
                             <Form.Text className="text-muted d-block mt-1">
                                 {exportLocations.length === 0
                                     ? "Select locations first"
-                                    : `${selectedEmployeeIds.length} of ${locationEmployees.length} employee(s) selected`
-                                        + (selectedGroups.length ? ` • filtered by ${selectedGroups.length} group(s)` : '')}
+                                    : `${selectedEmployeeIds.length} of ${locationEmployees.length} employee(s) selected`}
                             </Form.Text>
                         </Form.Group>
                     </Col>
