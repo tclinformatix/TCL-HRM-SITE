@@ -66,6 +66,8 @@ const LogoBox = () => {
             src={getLogoSrc('small')}
             className="logo-sm"
             alt="company logo small"
+            // Presigned R2 URLs: load directly, Next's optimizer rejects the host.
+            unoptimized
             onError={() => setLogoSmError(true)}
           />
         ) : (
@@ -80,6 +82,7 @@ const LogoBox = () => {
             src={getLogoSrc('large')}
             className="logo-lg"
             alt="company logo"
+            unoptimized
             style={{ objectFit: 'contain' }}
             onError={() => setLogoError(true)}
           />
