@@ -367,6 +367,12 @@ const EmergencyAdvancePayoutDetailsPage = () => {
                                         <DetailsField label="Recorded At" value={formatDate(details?.created_at, '—')} xl={6} lg={6} />
                                         <DetailsField label="Resolved By" value={actorName(details?.resolved_by_info)} xl={6} lg={6} />
                                         <DetailsField label="Resolved At" value={formatDate(details?.resolved_at, '—')} xl={6} lg={6} />
+                                        {/* Children, not value: DetailsField shows "—" for an empty value; this stays blank until paid. */}
+                                        <DetailsField label="Disbursement Date" xl={6} lg={6}>
+                                            <span className="text-body-emphasis fs-13 fw-semibold">
+                                                {formatDate(details?.disbursement_date, '')}
+                                            </span>
+                                        </DetailsField>
                                     </Row>
                                 </DetailsCard>
                             </Col>

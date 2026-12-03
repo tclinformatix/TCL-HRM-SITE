@@ -78,6 +78,12 @@ export const useEmergencyAdvancePayoutTableConfig = ({ onView, onEdit, onDelete,
                 ),
             },
             {
+                key: 'disbursement_date',
+                label: 'Disbursement Date',
+                // Blank until money has gone out (payroll payment or advance disbursement).
+                render: (val) => formatDate(val, ''),
+            },
+            {
                 key: 'created_at',
                 label: 'Recorded',
                 render: (val) => formatDate(val, '—'),
