@@ -1,10 +1,15 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { testModuleConfig } from '@/__tests__/testKit/testModuleConfig';
 import { testZodSchema } from '@/__tests__/testKit/testZodSchema';
 import { http } from '@/utils/httpClient';
 
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
 import { ADD_EMPLOYEE_CONFIG } from '../config/module.config';
 import { onboardingApi } from '../utils/onboardingApi';
+import { useEmployeeIdAutoGeneration } from '../hooks/useEmployeeIdAutoGeneration';
 import {
   ADD_EMPLOYEE_DEFAULT_VALUES,
   addEmployeeSchema,
@@ -194,6 +199,221 @@ describe('Add Employee Onboarding Module (Refactored Core Architecture)', () => 
       expect(fd.get('workshift')).toBe('1');
       expect(fd.get('effective_from')).toBe('2025-01-05');
       expect(JSON.parse(fd.get('emergency_contacts'))).toHaveLength(1);
+    });
+  });
+
+  describe('Calendar Date Boundary Parity (18th Birthday & Active Schedule End)', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('treats exact 18th birthday and active schedule ending today as valid on local calendar basis', () => {
+      // Mid-day local time in 2026-06-15 so calendar comparison is immune to UTC midnight shift
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 5, 15, 12, 0, 0));
+
+      const onEighteenthBirthday = addEmployeeSchema.safeParse({
+        ...VALID_EMPLOYEE_PAYLOAD,
+        employee_date_of_birth: '2008-06-15',
+        schedule_effective_to: '2026-06-15',
+        schedule_is_current: true,
+      });
+      expect(onEighteenthBirthday.success).toBe(true);
+
+      const oneDayTooYoung = addEmployeeSchema.safeParse({
+        ...VALID_EMPLOYEE_PAYLOAD,
+        employee_date_of_birth: '2008-06-16',
+      });
+      expect(oneDayTooYoung.success).toBe(false);
+      expect(oneDayTooYoung.error.issues[0].path).toContain('employee_date_of_birth');
+
+      const activeScheduleYesterday = addEmployeeSchema.safeParse({
+        ...VALID_EMPLOYEE_PAYLOAD,
+        schedule_effective_to: '2026-06-14',
+        schedule_is_current: true,
+      });
+      expect(activeScheduleYesterday.success).toBe(false);
+      expect(activeScheduleYesterday.error.issues[0].path).toContain('schedule_effective_to');
+    });
+  });
+
+  describe('useEmployeeIdAutoGeneration Race & Invalidation Guards', () => {
+    let root = null;
+    let container = null;
+
+    afterEach(async () => {
+      if (root) {
+        await act(async () => {
+          root.unmount();
+        });
+      }
+      container?.remove();
+      root = null;
+      container = null;
+    });
+
+    const createDeferred = () => {
+      let resolve;
+      let reject;
+      const promise = new Promise((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      return { promise, resolve, reject };
+    };
+
+    const flush = () =>
+      act(async () => {
+        for (let i = 0; i < 8; i += 1) {
+          await Promise.resolve();
+        }
+      });
+
+    it('drops stale responses from earlier selections and clears previous automatic ID when context changes', async () => {
+      const reqA = createDeferred();
+      const reqB = createDeferred();
+      const reqC = createDeferred();
+
+      const fetchEmployeeId = vi
+        .fn()
+        .mockReturnValueOnce(reqA.promise)
+        .mockReturnValueOnce(reqB.promise)
+        .mockReturnValueOnce(reqC.promise);
+
+      const formValues = { employee_id: '' };
+      const setValue = vi.fn((field, val) => {
+        formValues[field] = val;
+      });
+      const latest = { current: null };
+
+      function Harness({ props }) {
+        latest.current = useEmployeeIdAutoGeneration(props);
+        return null;
+      }
+
+      container = document.createElement('div');
+      document.body.appendChild(container);
+      root = createRoot(container);
+
+      // 1. Select location A (slow response)
+      await act(async () => {
+        root.render(
+          React.createElement(Harness, {
+            props: {
+              companyId: '1',
+              appointmentLocationId: 'locA',
+              departmentId: '',
+              setValue,
+              fetchEmployeeId,
+            },
+          })
+        );
+      });
+
+      // 2. Switch to location B before A finishes; B finishes first with ID-B
+      await act(async () => {
+        root.render(
+          React.createElement(Harness, {
+            props: {
+              companyId: '1',
+              appointmentLocationId: 'locB',
+              departmentId: '',
+              setValue,
+              fetchEmployeeId,
+            },
+          })
+        );
+      });
+
+      await act(async () => {
+        reqB.resolve('ID-B');
+      });
+      await flush();
+
+      expect(formValues.employee_id).toBe('ID-B');
+      expect(latest.current.generatedId).toBe('ID-B');
+
+      // Now stale response A arrives late — must be ignored
+      await act(async () => {
+        reqA.resolve('ID-A');
+      });
+      await flush();
+
+      expect(formValues.employee_id).toBe('ID-B');
+      expect(latest.current.generatedId).toBe('ID-B');
+
+      // 3. Switch to location C — previous automatic ID-B must clear immediately even if C fails
+      await act(async () => {
+        root.render(
+          React.createElement(Harness, {
+            props: {
+              companyId: '1',
+              appointmentLocationId: 'locC',
+              departmentId: '',
+              setValue,
+              fetchEmployeeId,
+            },
+          })
+        );
+      });
+
+      expect(formValues.employee_id).toBe('');
+      expect(latest.current.generatedId).toBe('');
+
+      await act(async () => {
+        reqC.reject(new Error('ID service down'));
+      });
+      await flush();
+
+      expect(formValues.employee_id).toBe('');
+      expect(latest.current.idGenerationError).toBe('ID service down');
+    });
+
+    it('invalidates in-flight automatic generation when user switches to a manual ID', async () => {
+      const pending = createDeferred();
+      const fetchEmployeeId = vi.fn().mockReturnValueOnce(pending.promise);
+      const formValues = { employee_id: '' };
+      const setValue = vi.fn((field, val) => {
+        formValues[field] = val;
+      });
+      const latest = { current: null };
+
+      function Harness() {
+        latest.current = useEmployeeIdAutoGeneration({
+          companyId: '1',
+          appointmentLocationId: 'locA',
+          setValue,
+          fetchEmployeeId,
+        });
+        return null;
+      }
+
+      container = document.createElement('div');
+      document.body.appendChild(container);
+      root = createRoot(container);
+
+      await act(async () => {
+        root.render(React.createElement(Harness));
+      });
+
+      expect(latest.current.isGeneratingId).toBe(true);
+
+      await act(async () => {
+        formValues.employee_id = 'MANUAL-999';
+        latest.current.handleEmployeeIdChange('MANUAL-999');
+      });
+
+      expect(latest.current.isIdManuallyChanged).toBe(true);
+      expect(latest.current.isGeneratingId).toBe(false);
+
+      await act(async () => {
+        pending.resolve('AUTO-111');
+      });
+      await flush();
+
+      // Must keep manual ID and ignore late auto response
+      expect(formValues.employee_id).toBe('MANUAL-999');
+      expect(latest.current.generatedId).toBe('');
     });
   });
 });

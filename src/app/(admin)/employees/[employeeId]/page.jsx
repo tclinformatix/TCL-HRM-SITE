@@ -85,8 +85,11 @@ export default function EmployeeDetailsPage() {
     workScheduleData,
     salaryStructureData,
     salaryStructureLoading,
-    loading,
+    baseLoading,
+    sectionLoading,
     error,
+    sectionError,
+    retrySection,
     refreshProfile,
   } = useEmployeeProfileData(employeeId, activeTab);
 
@@ -184,7 +187,7 @@ export default function EmployeeDetailsPage() {
       config={GUARD_CONFIG}
       can={can}
       permissionsLoading={permissionsLoading}
-      dataLoading={loading}
+      dataLoading={baseLoading}
       record={employeeData}
       error={error}
     >
@@ -222,6 +225,9 @@ export default function EmployeeDetailsPage() {
             employee={employeeData}
             salaryStructureData={salaryStructureData}
             salaryStructureLoading={salaryStructureLoading}
+            sectionLoading={sectionLoading}
+            sectionError={sectionError}
+            onRetrySection={retrySection}
             workScheduleData={workScheduleData}
             hasSchedule={Boolean(workScheduleData)}
             onRefresh={refreshProfile}

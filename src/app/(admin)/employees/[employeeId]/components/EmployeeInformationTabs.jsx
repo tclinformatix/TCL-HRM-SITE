@@ -40,6 +40,9 @@ const EmployeeInformationTabs = ({
     employee,
     salaryStructureData,
     salaryStructureLoading,
+    sectionLoading = false,
+    sectionError = null,
+    onRetrySection,
     workScheduleData,
     hasSchedule,
     onRefresh,
@@ -267,10 +270,33 @@ const EmployeeInformationTabs = ({
             </div>
             <div className="p-3 p-md-4 flex-grow-1 d-flex flex-column">
                 <div className="flex-grow-1" {...guideAnchor(TAB_ANCHORS[activeTab])} style={{ maxHeight: '650px', overflowY: 'auto', overflowX: 'hidden', paddingRight: '4px' }}>
-                    {activeTabObj ? activeTabObj.content() : (
+                    {!activeTabObj ? (
                         <Alert variant="warning" className="mb-0">
                             You do not have permission to view any details of this employee.
                         </Alert>
+                    ) : sectionLoading && activeTab !== 'reporting' ? (
+                        <div className="d-flex flex-column align-items-center justify-content-center py-5 text-muted">
+                            <div className="spinner-border spinner-border-sm me-2 text-primary mb-2" role="status" />
+                            <span className="fs-13">Loading {activeTabObj.label}...</span>
+                        </div>
+                    ) : sectionError && activeTab !== 'reporting' ? (
+                        <Alert variant="danger" className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-0">
+                            <div>
+                                <strong>Failed to load {activeTabObj.label}:</strong> {sectionError}
+                            </div>
+                            {typeof onRetrySection === 'function' && (
+                                <AppButton
+                                    size="sm"
+                                    variant="outline-danger"
+                                    icon="solar:refresh-broken"
+                                    onClick={onRetrySection}
+                                >
+                                    Retry
+                                </AppButton>
+                            )}
+                        </Alert>
+                    ) : (
+                        activeTabObj.content()
                     )}
                 </div>
             </div>

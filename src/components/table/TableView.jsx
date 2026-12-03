@@ -1078,21 +1078,20 @@ const TableView = ({
 
   const [clickedRowId, setClickedRowId] = useState(null)
 
-  const handleRowClick = async (record, idx, e) => {
+  const handleRowClick = async (record, idx, e, { fromRowLink = false } = {}) => {
     if (clickedRowId !== null) return
 
     // Don't trigger loading on clicks to interactive elements (buttons, links, selects, inputs, checkboxes)
     const tagName = e.target.tagName?.toLowerCase()
     if (
       tagName === 'button' ||
-      tagName === 'a' ||
       tagName === 'input' ||
       tagName === 'select' ||
       tagName === 'textarea' ||
       e.target.closest('.btn') ||
       e.target.closest('.dropdown') ||
-      e.target.closest('a') ||
-      e.target.closest('input')
+      e.target.closest('input') ||
+      (!fromRowLink && (tagName === 'a' || e.target.closest('a')))
     ) {
       return
     }
@@ -1337,11 +1336,10 @@ const TableView = ({
                     href={currentRowUrl}
                     className="row-hover-underline text-decoration-none text-reset d-inline-block"
                     onClick={(e) => {
+                      e.stopPropagation()
                       if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && onRowClick) {
                         e.preventDefault()
-                        handleRowClick(record, idx, e)
-                      } else {
-                        e.stopPropagation()
+                        handleRowClick(record, idx, e, { fromRowLink: true })
                       }
                     }}
                   >

@@ -17,10 +17,20 @@ const toOptionalString = z.preprocess(
   z.string().nullable()
 );
 
+const formatLocalDateOnly = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 const toOptionalDateInput = z.preprocess(
   (v) => {
     if (v === '' || v === undefined || v === null || v === 'Invalid Date') return null;
-    return v instanceof Date ? v.toISOString().slice(0, 10) : String(v);
+    if (v instanceof Date) {
+      return Number.isNaN(v.getTime()) ? null : formatLocalDateOnly(v);
+    }
+    return String(v);
   },
   z.string().nullable()
 );
@@ -38,14 +48,27 @@ const toMixedRequiredId = (label) =>
 
 const parseDateOnly = (val) => {
   if (!val) return null;
-  const d = new Date(val);
-  return Number.isNaN(d.getTime()) ? null : d;
+  if (val instanceof Date) {
+    if (Number.isNaN(val.getTime())) return null;
+    return new Date(val.getFullYear(), val.getMonth(), val.getDate());
+  }
+  const str = String(val).trim();
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]) - 1;
+    const day = Number(isoMatch[3]);
+    const d = new Date(year, month, day);
+    return d.getFullYear() === year && d.getMonth() === month && d.getDate() === day ? d : null;
+  }
+  const d = new Date(str);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 };
 
 const startOfToday = () => {
   const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  return now;
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 };
 
 export const ADD_EMPLOYEE_DEFAULT_VALUES = {
@@ -295,7 +318,8 @@ export const addEmployeeSchema = z
       }
     }
 
-    // DOB: not in future & min 18 years old
+    // DOB: not in future & min 18 years old (both inputs & cutoffs on local calendar basis)
+    const today = startOfToday();
     const dob = parseDateOnly(data.employee_date_of_birth);
     if (!dob) {
       ctx.addIssue({
@@ -303,23 +327,20 @@ export const addEmployeeSchema = z
         path: ['employee_date_of_birth'],
         message: 'Date of birth is required',
       });
+    } else if (dob > today) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['employee_date_of_birth'],
+        message: 'Date of birth cannot be in the future',
+      });
     } else {
-      const now = new Date();
-      if (dob > now) {
+      const minAgeDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+      if (dob > minAgeDate) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['employee_date_of_birth'],
-          message: 'Date of birth cannot be in the future',
+          message: 'Employee must be at least 18 years old',
         });
-      } else {
-        const minAgeDate = new Date(now.getFullYear() - 18, now.getMonth(), now.getDate());
-        if (dob > minAgeDate) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['employee_date_of_birth'],
-            message: 'Employee must be at least 18 years old',
-          });
-        }
       }
     }
 
@@ -355,8 +376,7 @@ export const addEmployeeSchema = z
     }
     const expJoin = parseDateOnly(data.employee_previous_organization_joining_date);
     const expLeave = parseDateOnly(data.employee_previous_organization_leaving_date);
-    const now = new Date();
-    if (expJoin && expJoin > now) {
+    if (expJoin && expJoin > today) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['employee_previous_organization_joining_date'],
@@ -377,7 +397,7 @@ export const addEmployeeSchema = z
           message: 'Previous job leaving date cannot be before joining date',
         });
       }
-      if (expLeave > now) {
+      if (expLeave > today) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['employee_previous_organization_leaving_date'],
@@ -506,7 +526,7 @@ export const addEmployeeSchema = z
         message: 'Schedule effective to date cannot be earlier than effective from date',
       });
     }
-    if (data.schedule_is_current && schedTo && schedTo < startOfToday()) {
+    if (data.schedule_is_current && schedTo && schedTo < today) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['schedule_effective_to'],

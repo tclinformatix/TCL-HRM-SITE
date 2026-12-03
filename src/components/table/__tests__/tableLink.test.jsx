@@ -1,6 +1,23 @@
-import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
+vi.mock('@/context/useLayoutContext', () => ({
+  useLayoutContext: () => ({ theme: 'light' }),
+}));
+
+vi.mock('@/components/wrappers/IconifyIcon', () => ({
+  default: ({ icon }) => <span data-icon={icon} />,
+}));
+
 import TableLink from '../TableLink';
+import TableView from '../TableView';
 
 describe('TableLink Component & Global Row Linking', () => {
   it('renders a Link element when href is provided', () => {
@@ -87,6 +104,58 @@ describe('TableLink Component & Global Row Linking', () => {
       expect(resolveRowUrl(getRowUrl, { id: 88 })).toBe(
         '/salary/salary-advance-management/88?company_id=10'
       );
+    });
+  });
+
+  describe('TableView underlined row link click regression', () => {
+    let container = null;
+    let root = null;
+
+    afterEach(async () => {
+      if (root) {
+        await act(async () => {
+          root.unmount();
+        });
+      }
+      container?.remove();
+      container = null;
+      root = null;
+    });
+
+    it('invokes onRowClick exactly once when clicking auto-wrapped underlineOnHover Link', async () => {
+      const onRowClick = vi.fn();
+      const rows = [{ id: 'TCL10001', employee_full_name: 'Tanvir Ahmed' }];
+      const columns = [
+        { key: 'id', label: 'ID', underlineOnHover: true },
+        { key: 'employee_full_name', label: 'Name' },
+      ];
+
+      container = document.createElement('div');
+      document.body.appendChild(container);
+      root = createRoot(container);
+
+      await act(async () => {
+        root.render(
+          <TableView
+            data={rows}
+            columns={columns}
+            getRowUrl={(row) => `/employees/${row.id}?company_id=1`}
+            onRowClick={onRowClick}
+            showSerial={false}
+          />
+        );
+      });
+
+      const link = container.querySelector('a.row-hover-underline');
+      expect(link).not.toBeNull();
+      expect(link.getAttribute('href')).toBe('/employees/TCL10001?company_id=1');
+
+      await act(async () => {
+        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+      });
+
+      expect(onRowClick).toHaveBeenCalledTimes(1);
+      expect(onRowClick.mock.calls[0][0]).toEqual(rows[0]);
     });
   });
 });

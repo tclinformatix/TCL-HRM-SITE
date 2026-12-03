@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardBody, Col, Row, Tab } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -15,6 +15,7 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
 import { employeeDetailAPI } from '../../[employeeId]/utils/employeeDetailApi';
 import { onboardingApi } from '../utils/onboardingApi';
+import { useEmployeeIdAutoGeneration } from '../hooks/useEmployeeIdAutoGeneration';
 import {
   ADD_EMPLOYEE_DEFAULT_VALUES,
   addEmployeeSchema,
@@ -56,12 +57,6 @@ export default function AddEmployee({
 
   const [activeTab, setActiveTab] = useState('basic');
   const [loading, setLoading] = useState(false);
-
-  // Employee ID auto-generation state
-  const [isGeneratingId, setIsGeneratingId] = useState(false);
-  const [generatedId, setGeneratedId] = useState('');
-  const [idGenerationError, setIdGenerationError] = useState('');
-  const [isIdManuallyChanged, setIsIdManuallyChanged] = useState(false);
 
   // Emergency contacts & uploaded files state
   const [emergencyContacts, setEmergencyContacts] = useState([
@@ -233,6 +228,23 @@ export default function AddEmployee({
     }
   }, [company, selectedCompany, setValue]);
 
+  const {
+    isGeneratingId,
+    generatedId,
+    idGenerationError,
+    isIdManuallyChanged,
+    handleManualGenerateEmployeeId: triggerManualGenerateId,
+    handleEmployeeIdChange: handleIdInputChange,
+    resetAutomaticMode,
+  } = useEmployeeIdAutoGeneration({
+    companyId: selectedCompany,
+    appointmentLocationId: selectedAppointmentLocation,
+    workingLocationId: selectedWorkingLocation,
+    departmentId: selectedDepartment,
+    isReadOnly: Boolean(uiPermissions.isReadOnly),
+    setValue,
+  });
+
   // Reset dependent fields only when user switches companies
   const prevCompanyRef = useRef(null);
   useEffect(() => {
@@ -244,14 +256,12 @@ export default function AddEmployee({
       setValue('employee_department', '');
       setValue('employee_designation', '');
       setValue('employee_salary_location', '');
-      setIsIdManuallyChanged(false);
-      setGeneratedId('');
-      setValue('employee_id', '');
+      resetAutomaticMode();
       setFilteredDepartments([]);
       setFilteredDesignations([]);
     }
     prevCompanyRef.current = selectedCompany;
-  }, [selectedCompany, setValue, uiPermissions.isReadOnly]);
+  }, [selectedCompany, setValue, uiPermissions.isReadOnly, resetAutomaticMode]);
 
   // Scope work shifts to company/location/department context
   const filteredWorkShifts = useMemo(
@@ -264,66 +274,11 @@ export default function AddEmployee({
     [workShifts, selectedCompany, selectedWorkingLocation, selectedDepartment]
   );
 
-  // Auto-generate employee ID when company & location change
-  const generateAndApplyEmployeeId = useCallback(
-    async (companyId, locationId, departmentId = '') => {
-      try {
-        setIsGeneratingId(true);
-        setIdGenerationError('');
-        const employeeId = await onboardingApi.autoGenerateEmployeeId({
-          companyId,
-          locationId,
-          departmentId,
-        });
-        setGeneratedId(employeeId);
-        setValue('employee_id', employeeId, { shouldValidate: true, shouldDirty: true });
-      } catch (err) {
-        setIdGenerationError(err?.message || 'Failed to generate employee ID');
-      } finally {
-        setIsGeneratingId(false);
-      }
-    },
-    [setValue]
-  );
+  const handleManualGenerateEmployeeId = () =>
+    triggerManualGenerateId(showPermissionAlert);
 
-  useEffect(() => {
-    const primaryLocation = selectedAppointmentLocation || selectedWorkingLocation;
-    if (selectedCompany && primaryLocation && !isIdManuallyChanged && !uiPermissions.isReadOnly) {
-      generateAndApplyEmployeeId(selectedCompany, primaryLocation, selectedDepartment);
-    }
-  }, [
-    selectedCompany,
-    selectedAppointmentLocation,
-    selectedWorkingLocation,
-    selectedDepartment,
-    isIdManuallyChanged,
-    uiPermissions.isReadOnly,
-    generateAndApplyEmployeeId,
-  ]);
-
-  const handleManualGenerateEmployeeId = () => {
-    if (uiPermissions.isReadOnly) {
-      showPermissionAlert('generate employee IDs for');
-      return;
-    }
-    const primaryLocation = selectedAppointmentLocation || selectedWorkingLocation;
-    if (!selectedCompany || !primaryLocation) {
-      setIdGenerationError('Please select company and location first');
-      return;
-    }
-    setIsIdManuallyChanged(false);
-    generateAndApplyEmployeeId(selectedCompany, primaryLocation, selectedDepartment);
-  };
-
-  const handleEmployeeIdChange = (value) => {
-    if (uiPermissions.isReadOnly) {
-      showPermissionAlert('modify employee IDs for');
-      return;
-    }
-    if (value !== generatedId) {
-      setIsIdManuallyChanged(true);
-    }
-  };
+  const handleEmployeeIdChange = (value) =>
+    handleIdInputChange(value, showPermissionAlert);
 
   // Emergency contacts CRUD
   const addEmergencyContact = () => {
@@ -397,6 +352,10 @@ export default function AddEmployee({
   const onSubmit = async (data) => {
     if (uiPermissions.isReadOnly) {
       showPermissionAlert('create');
+      return;
+    }
+    if (isGeneratingId) {
+      showToast('Please wait for employee ID generation to complete.', 'warning');
       return;
     }
     setLoading(true);
@@ -602,7 +561,8 @@ export default function AddEmployee({
     },
   ];
 
-  const allRequiredFilled = MANDATORY_STEPS.every((s) => localCompletedTabs[s] === true);
+  const allRequiredFilled =
+    MANDATORY_STEPS.every((s) => localCompletedTabs[s] === true) && !isGeneratingId;
   const currentStepIndex = Math.max(
     0,
     tabs.findIndex((t) => t.key === activeTab)

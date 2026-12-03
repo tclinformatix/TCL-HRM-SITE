@@ -100,17 +100,43 @@ async function checkDarkModeTheme(page, label) {
   });
 }
 
+async function checkResponsiveViewports(page, label) {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.reload({ waitUntil: 'networkidle' });
+  await assertNoHorizontalOverflow(page, `${label} tablet`);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.reload({ waitUntil: 'networkidle' });
+  await assertNoHorizontalOverflow(page, `${label} mobile`);
+}
+
 async function selectCompanyIfPrompted(page) {
   const companyTrigger = page.getByText(/Select Company/i).first();
   if (!(await companyTrigger.isVisible().catch(() => false))) return;
   await companyTrigger.click();
-  const opt = page.locator('div[style*="z-index: 9999"] button[type="button"]').first();
+  const opt = page
+    .locator('div[style*="z-index: 9999"] button[type="button"], [role="option"], .dropdown-menu.show button')
+    .first();
   if (await opt.isVisible().catch(() => false)) {
     await opt.click();
     await page.waitForTimeout(300);
   } else {
     await page.keyboard.press('Escape');
   }
+}
+
+async function openMoreActionsDock(page, scopeSelector = '') {
+  const prefix = scopeSelector ? `${scopeSelector} ` : '';
+  const trigger = page.locator(`${prefix}button.slide-dock-trigger`).first();
+  if (await trigger.isVisible().catch(() => false)) {
+    const expanded = await trigger.getAttribute('aria-expanded');
+    if (expanded !== 'true') {
+      await trigger.click();
+      await page.waitForTimeout(450);
+    }
+    return true;
+  }
+  return false;
 }
 
 async function openAndCloseGuide(page) {
@@ -242,24 +268,22 @@ test.describe.serial('Employees Suite — Enterprise Core E2E Suite', () => {
     await openAndCloseGuide(page);
 
     // Open More Actions -> Export Report modal
-    const moreBtn = page.locator('[data-guide="employee.filters.more"] button').first();
-    if (await moreBtn.isVisible().catch(() => false)) {
-      await moreBtn.click();
-      const exportBtn = page.locator('[data-guide="employee.export-button"]').first();
-      if (await exportBtn.isVisible().catch(() => false)) {
-        await exportBtn.click();
-        const modal = page.locator('.modal.show').first();
-        await expect(modal).toBeVisible({ timeout: 8000 });
-        await modal.locator('[data-guide="employee.export.cancel"], .btn-close').first().click();
-        await expect(modal).toBeHidden({ timeout: 5000 });
-      } else {
-        await page.keyboard.press('Escape');
-      }
+    await openMoreActionsDock(page, '[data-guide="employee.filters.more"]');
+    const exportBtn = page.locator('[data-guide="employee.export-button"]').first();
+    if (await exportBtn.isVisible().catch(() => false)) {
+      await exportBtn.click();
+      const modal = page.locator('.modal.show').first();
+      await expect(modal).toBeVisible({ timeout: 8000 });
+      await modal.locator('[data-guide="employee.export.cancel"], .btn-close').first().click();
+      await expect(modal).toBeHidden({ timeout: 5000 });
     }
 
     // Navigate into first employee profile and switch tabs
     const opened = await openFirstRowDetails(page, '/employees');
     if (opened) {
+      await page.waitForURL((url) => url.pathname !== '/employees/employee-list', {
+        timeout: 15000,
+      });
       await page.waitForLoadState('networkidle');
       await expect(page.locator('[data-guide="employee/detail.tabs"]')).toBeVisible({
         timeout: 15000,
@@ -270,12 +294,26 @@ test.describe.serial('Employees Suite — Enterprise Core E2E Suite', () => {
       const switchBtn = page
         .locator('[data-guide="employee/detail.switch-section"] button')
         .first();
-      if (await switchBtn.isVisible().catch(() => false)) {
-        await switchBtn.click();
-        const contactOpt = page.locator('.dropdown-menu.show').getByText(/Contact/i).first();
-        if (await contactOpt.isVisible().catch(() => false)) {
-          await contactOpt.click();
-          await expect(page.locator('[data-guide="employee/detail.tab.contact"]')).toBeVisible();
+      for (const [labelRegex, anchorKey] of [
+        [/Contact/i, 'contact'],
+        [/Compliance & Health/i, 'compliance_health'],
+        [/Nationality/i, 'nationality'],
+        [/Salary Structure/i, 'salary'],
+      ]) {
+        if (await switchBtn.isVisible().catch(() => false)) {
+          await switchBtn.click();
+          const opt = page.locator('.dropdown-menu.show').getByText(labelRegex).first();
+          if (await opt.isVisible().catch(() => false)) {
+            await opt.click();
+            await expect(page.locator(`[data-guide="employee/detail.tab.${anchorKey}"]`)).toBeVisible({
+              timeout: 15000,
+            });
+            await expect(
+              page.locator(`[data-guide="employee/detail.tab.${anchorKey}"]`).getByText(/Failed to load/i)
+            ).toHaveCount(0);
+          } else {
+            await page.keyboard.press('Escape');
+          }
         }
       }
 
@@ -285,10 +323,7 @@ test.describe.serial('Employees Suite — Enterprise Core E2E Suite', () => {
     // Responsive check on employee-list
     await page.goto('/employees/employee-list', { waitUntil: 'networkidle' });
     await checkDarkModeTheme(page, 'employee-list');
-    await page.setViewportSize({ width: 768, height: 1024 });
-    await assertNoHorizontalOverflow(page, 'employee-list tablet');
-    await page.setViewportSize({ width: 375, height: 812 });
-    await assertNoHorizontalOverflow(page, 'employee-list mobile');
+    await checkResponsiveViewports(page, 'employee-list');
   });
 
   test('2. Add Employee 11-step Zod onboarding wizard & validation gates', async () => {
@@ -311,15 +346,14 @@ test.describe.serial('Employees Suite — Enterprise Core E2E Suite', () => {
     // Clicking Next Step on incomplete Basic step stays on step 1 and shows validation error
     const nextBtn = page.locator('[data-guide="add-employee.footer.next"]').first();
     await nextBtn.click();
-    await expect(page.getByText(/Basic Info/i).first()).toBeVisible();
-    await expect(page.locator('.invalid-feedback:visible').first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: 'Basic Info' })).toBeVisible({ timeout: 5000 });
+    await expect(
+      page.locator('.invalid-feedback:visible, .text-danger:visible').first()
+    ).toBeVisible({ timeout: 5000 });
 
     await openAndCloseGuide(page);
     await checkDarkModeTheme(page, 'add-employee');
-    await page.setViewportSize({ width: 768, height: 1024 });
-    await assertNoHorizontalOverflow(page, 'add-employee tablet');
-    await page.setViewportSize({ width: 375, height: 812 });
-    await assertNoHorizontalOverflow(page, 'add-employee mobile');
+    await checkResponsiveViewports(page, 'add-employee');
   });
 
   test('3. Legacy /employees/employee-allowances redirects cleanly to /employees/employee-benefits', async () => {
@@ -345,20 +379,15 @@ test.describe.serial('Employees Suite — Enterprise Core E2E Suite', () => {
       await openAndCloseCreateModal(page);
 
       if (mod.hasBulkAssign) {
-        const moreBtn = page.getByRole('button', { name: /More Actions/i }).first();
-        if (await moreBtn.isVisible().catch(() => false)) {
-          await moreBtn.click();
-          const bulkBtn = page.getByRole('button', { name: /Bulk Assign/i }).first();
-          if (await bulkBtn.isVisible().catch(() => false)) {
-            if (!(await bulkBtn.isDisabled().catch(() => false))) {
-              await bulkBtn.click();
-              const modal = page.locator('.modal.show').first();
-              await expect(modal).toBeVisible({ timeout: 8000 });
-              await modal.locator('.btn-close, button:has-text("Cancel")').first().click();
-              await expect(modal).toBeHidden({ timeout: 5000 });
-            }
-          } else {
-            await page.keyboard.press('Escape');
+        await openMoreActionsDock(page);
+        const bulkBtn = page.getByRole('button', { name: /Bulk Assign/i }).first();
+        if (await bulkBtn.isVisible().catch(() => false)) {
+          if (!(await bulkBtn.isDisabled().catch(() => false))) {
+            await bulkBtn.click();
+            const modal = page.locator('.modal.show').first();
+            await expect(modal).toBeVisible({ timeout: 8000 });
+            await modal.locator('.btn-close, button:has-text("Cancel")').first().click();
+            await expect(modal).toBeHidden({ timeout: 5000 });
           }
         }
       }
@@ -366,6 +395,9 @@ test.describe.serial('Employees Suite — Enterprise Core E2E Suite', () => {
       if (mod.hasDetails) {
         const opened = await openFirstRowDetails(page, mod.route);
         if (opened) {
+          await page
+            .waitForURL((url) => url.pathname.startsWith(`${mod.route}/`), { timeout: 15000 })
+            .catch(() => {});
           await page.waitForLoadState('networkidle');
           if (!page.url().endsWith(mod.route)) {
             await expect(page.locator('.card').first()).toBeVisible({ timeout: 15000 });
@@ -378,14 +410,73 @@ test.describe.serial('Employees Suite — Enterprise Core E2E Suite', () => {
 
       await page.goto(mod.route, { waitUntil: 'networkidle' });
       await checkDarkModeTheme(page, `${mod.key} list`);
-      await page.setViewportSize({ width: 768, height: 1024 });
-      await assertNoHorizontalOverflow(page, `${mod.key} tablet`);
-      await page.setViewportSize({ width: 375, height: 812 });
-      await assertNoHorizontalOverflow(page, `${mod.key} mobile`);
+      await checkResponsiveViewports(page, mod.key);
     });
   }
 
-  test('5. Employee Reports hub renders cleanly across viewports', async () => {
+  test('5. Employee Hierarchy — org chart, reporting lines, analytics, modals, dark mode & responsive', async () => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto('/employees/employee-hierarchy', { waitUntil: 'networkidle' });
+    expect(page.url()).not.toContain('/auth/sign-in');
+
+    await selectCompanyIfPrompted(page);
+    await expect(page.getByRole('button', { name: /Org Chart/i })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('button', { name: /Reporting Lines/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Analytics & Integrity/i })).toBeVisible();
+    await assertNoNestedForms(page, 'employee-hierarchy org chart');
+    await assertNoHorizontalOverflow(page, 'employee-hierarchy desktop');
+
+    // Org Chart renders nodes and supports Horizontal/Vertical toggle
+    await expect(page.locator('.orgchart-node').first()).toBeVisible({ timeout: 15000 });
+    const horizontalBtn = page.getByRole('button', { name: 'Horizontal' }).first();
+    if (await horizontalBtn.isVisible().catch(() => false)) {
+      await horizontalBtn.click();
+      await expect(page.getByRole('button', { name: 'Vertical' }).first()).toBeVisible();
+    }
+
+    // Create Reporting Line modal opens with Zod validation & closes cleanly
+    const addLineBtn = page.getByRole('button', { name: /Add Reporting Line/i }).first();
+    if (await addLineBtn.isVisible().catch(() => false)) {
+      await addLineBtn.click();
+      const modal = page.locator('.modal.show').first();
+      await expect(modal).toBeVisible({ timeout: 8000 });
+      await assertNoNestedForms(page, 'Add Reporting Line Modal');
+      const submitBtn = modal.locator('button[type="submit"], button:has-text("Create")').first();
+      if (await submitBtn.isVisible().catch(() => false)) {
+        await submitBtn.click();
+        await page.waitForTimeout(200);
+      }
+      await modal.locator('.btn-close, button:has-text("Cancel")').first().click();
+      await expect(modal).toBeHidden({ timeout: 5000 });
+    }
+
+    // Reporting Lines tab table + row edit modal
+    await page.getByRole('button', { name: /Reporting Lines/i }).first().click();
+    await expect(page.locator('table tbody tr').first()).toBeVisible({ timeout: 15000 });
+    const actionsBtn = page.locator('table tbody tr button[title="Actions"]').first();
+    if (await actionsBtn.isVisible().catch(() => false)) {
+      await actionsBtn.click();
+      const editBtn = page.getByRole('button', { name: 'Edit', exact: true }).first();
+      if (await editBtn.isVisible().catch(() => false)) {
+        await editBtn.click();
+        const modal = page.locator('.modal.show').first();
+        await expect(modal).toBeVisible({ timeout: 8000 });
+        await assertNoNestedForms(page, 'Edit Reporting Line Modal');
+        await modal.locator('.btn-close, button:has-text("Cancel")').first().click();
+        await expect(modal).toBeHidden({ timeout: 5000 });
+      }
+    }
+
+    // Analytics & Integrity tab
+    await page.getByRole('button', { name: /Analytics & Integrity/i }).first().click();
+    await expect(page.getByText('Structure Integrity')).toBeVisible({ timeout: 15000 });
+
+    await openAndCloseGuide(page);
+    await checkDarkModeTheme(page, 'employee-hierarchy');
+    await checkResponsiveViewports(page, 'employee-hierarchy');
+  });
+
+  test('6. Employee Reports hub renders cleanly across viewports', async () => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto('/employees/employee-reports', { waitUntil: 'networkidle' });
     expect(page.url()).not.toContain('/auth/sign-in');
@@ -393,13 +484,10 @@ test.describe.serial('Employees Suite — Enterprise Core E2E Suite', () => {
     await expect(page.locator('.card').first()).toBeVisible({ timeout: 15000 });
     await assertNoHorizontalOverflow(page, 'employee-reports desktop');
     await checkDarkModeTheme(page, 'employee-reports');
-    await page.setViewportSize({ width: 768, height: 1024 });
-    await assertNoHorizontalOverflow(page, 'employee-reports tablet');
-    await page.setViewportSize({ width: 375, height: 812 });
-    await assertNoHorizontalOverflow(page, 'employee-reports mobile');
+    await checkResponsiveViewports(page, 'employee-reports');
   });
 
-  test('6. Strict hygiene gate — zero uncaught page errors, React DOM warnings, or 5xx API failures', async () => {
+  test('7. Strict hygiene gate — zero uncaught page errors, React DOM warnings, or 5xx API failures', async () => {
     expect(pageErrors, `Page errors:\n${pageErrors.join('\n')}`).toEqual([]);
     expect(reactWarnings, `React warnings:\n${reactWarnings.join('\n')}`).toEqual([]);
     expect(serverErrors, `5xx API errors:\n${serverErrors.join('\n')}`).toEqual([]);

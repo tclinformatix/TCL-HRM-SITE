@@ -1,9 +1,18 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { authenticatedFetch } from '@/utils/secureTokenManager';
 import { downloadBlobResponse } from '@/utils/downloadBlob';
+import { handleApiError } from '@/utils/api';
 import { http, normalizeParams, serializeParams } from '@/utils/httpClient';
 
 const ROOT = '/api/employee/employee';
+
+const MISSING_QUERY_PATTERN = /no\s+[\w\s]+matches the given query/i;
+
+const isMissingRecordPayload = (status, message = '') => {
+  if (status === 404) return true;
+  if (status === 400 && MISSING_QUERY_PATTERN.test(String(message))) return true;
+  return false;
+};
 
 /**
  * Factory for standard employee profile section endpoints
@@ -14,7 +23,25 @@ const createSectionApi = (slug) => {
   return {
     getUtils: (params = { static: 'true' }) =>
       http.get(`${base}/utils/`, { params: normalizeParams(params) }),
-    get: (id) => http.get(`${base}/${id}/detail/`),
+    get: async (id) => {
+      const response = await authenticatedFetch(`${BaseURL}${base}/${id}/detail/`, {
+        method: 'GET',
+      });
+      if (response.status === 404) {
+        return null;
+      }
+      try {
+        return await handleApiError(response);
+      } catch (err) {
+        if (isMissingRecordPayload(response.status, err?.message)) {
+          return null;
+        }
+        if (err && typeof err === 'object') {
+          err.status = response.status;
+        }
+        throw err;
+      }
+    },
     create: (body) => http.post(`${base}/create/`, body),
     update: (id, body) => http.patch(`${base}/${id}/update/`, body),
     delete: async (id) => {
