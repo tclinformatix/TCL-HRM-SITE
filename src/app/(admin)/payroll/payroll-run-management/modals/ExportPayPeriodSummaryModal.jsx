@@ -2,171 +2,156 @@
 
 import React, { useState, useEffect } from 'react';
 import { Form, Row, Col } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { AppButton, AppModal, IconifyIcon, showToast } from '@/core';
+import GlobalDropdown from '@/components/form/GlobalDropdown';
 import ExportDropdown from '@/components/ui/ExportDropdown';
-import { payrollRunApi } from '../utils/payrollRunApi';
 import { downloadBlobResponse } from '@/utils/downloadBlob';
-import { showToast } from '@/utils/toast';
+import { payrollRunApi } from '../utils/payrollRunApi';
 
 export const ExportPayPeriodSummaryModal = ({
-    show,
-    onHide,
-    company,
-    payPeriodField,
-    can = { export: true, excel_export: true },
+  show,
+  onHide,
+  company,
+  initialPayPeriod = '',
+  payPeriodField = null,
+  can = { export: true, excel_export: true },
 }) => {
-    const [selectedPayPeriod, setSelectedPayPeriod] = useState('');
-    const [systemGenerated, setSystemGenerated] = useState(false);
-    const [exportFormat, setExportFormat] = useState(null);
-    const [exporting, setExporting] = useState(false);
+  const [selectedPayPeriod, setSelectedPayPeriod] = useState('');
+  const [systemGenerated, setSystemGenerated] = useState(false);
+  const [exportFormat, setExportFormat] = useState(null);
+  const [exporting, setExporting] = useState(false);
 
-    // Sync preselected values from search params / filters when modal is shown
-    useEffect(() => {
-        if (show) {
-            setSelectedPayPeriod(payPeriodField?.value || '');
-            setSystemGenerated(false);
-            setExporting(false);
-            setExportFormat(null);
-        }
-    }, [show, payPeriodField]);
+  const seedPayPeriod = initialPayPeriod || payPeriodField?.value || '';
 
-    const handleClearFilters = () => {
-        setSelectedPayPeriod('');
-        setSystemGenerated(false);
-    };
+  useEffect(() => {
+    if (show) {
+      setSelectedPayPeriod(seedPayPeriod);
+      setSystemGenerated(false);
+      setExporting(false);
+      setExportFormat(null);
+    }
+  }, [show, seedPayPeriod]);
 
-    const handleTriggerExport = async (format) => {
-        if (!company) {
-            showToast('Please select a company on the page first', 'warning');
-            return;
-        }
-        if (!selectedPayPeriod) {
-            showToast('Please select a pay period', 'warning');
-            return;
-        }
+  const handleClearFilters = () => {
+    setSelectedPayPeriod('');
+    setSystemGenerated(false);
+  };
 
-        setExportFormat(format);
-        setExporting(true);
+  const handleTriggerExport = async (format) => {
+    if (!company) {
+      showToast('Please select a company on the page first.', 'warning');
+      return;
+    }
+    if (!selectedPayPeriod) {
+      showToast('Please select a pay period.', 'warning');
+      return;
+    }
 
-        try {
-            const params = {
-                company: company,
-                pay_period: selectedPayPeriod,
-                system_generated: systemGenerated ? 'true' : 'false',
-                type: format,
-                export_format: format,
-            };
+    setExportFormat(format);
+    setExporting(true);
 
-            const response = await payrollRunApi.exportPayPeriodSummary(params);
-            
-            const fallbackFilename = `pay_period_summary_${selectedPayPeriod}_${new Date().toISOString().split('T')[0]}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
-            await downloadBlobResponse(response, fallbackFilename);
-            showToast(`Report exported successfully in ${format.toUpperCase()} format.`, 'success');
-            onHide();
-        } catch (err) {
-            console.error('Failed to export pay period summary:', err);
-            showToast(err.message || 'Failed to export pay period summary.', 'danger');
-        } finally {
-            setExportFormat(null);
-            setExporting(false);
-        }
-    };
+    try {
+      const params = {
+        company,
+        pay_period: selectedPayPeriod,
+        system_generated: systemGenerated ? 'true' : 'false',
+        type: format,
+        export_format: format,
+      };
 
-    const hasActiveOptionalFilters = Boolean(selectedPayPeriod || systemGenerated);
+      const response = await payrollRunApi.exportPayPeriodSummary(params);
+      const fallbackFilename = `pay_period_summary_${selectedPayPeriod}_${new Date().toISOString().split('T')[0]}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
+      await downloadBlobResponse(response, fallbackFilename);
+      showToast(`Report exported successfully in ${format.toUpperCase()} format.`, 'success');
+      onHide();
+    } catch (err) {
+      showToast(err?.message || 'Failed to export pay period summary.', 'danger');
+    } finally {
+      setExportFormat(null);
+      setExporting(false);
+    }
+  };
 
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title={
-                <span className="d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:calendar-broken" className="text-primary" />
-                    <span>Export Pay Period Summary</span>
-                </span>
-            }
-            size="lg"
-            centered={true}
-            showSubmit={false}
-            cancelLabel="Cancel"
-            extraFooterContent={
-                <AppButton
-                    variant="secondary"
-                    onClick={handleClearFilters}
-                    icon="solar:refresh-broken"
-                    disabled={exporting || !hasActiveOptionalFilters}
-                >
-                    Clear Filters
-                </AppButton>
-            }
-            extraRight={
-                <ExportDropdown
-                    onExport={handleTriggerExport}
-                    can={can}
-                    exportFormat={exportFormat}
-                    disabled={exporting || !company || !selectedPayPeriod}
-                    label="Export"
-                    variant="primary"
-                />
-            }
+  const hasActiveOptionalFilters = Boolean(selectedPayPeriod || systemGenerated);
+
+  return (
+    <AppModal
+      show={show}
+      onHide={onHide}
+      title={
+        <span className="d-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:calendar-broken" className="text-primary" />
+          <span>Export Pay Period Summary</span>
+        </span>
+      }
+      size="lg"
+      centered={true}
+      showSubmit={false}
+      cancelLabel="Cancel"
+      extraFooterContent={
+        <AppButton
+          variant="secondary"
+          onClick={handleClearFilters}
+          icon="solar:refresh-broken"
+          disabled={exporting || !hasActiveOptionalFilters}
         >
-            <div className="alert alert-info d-flex align-items-start gap-2 py-2 px-3 fs-13 mb-3 border-0 bg-info bg-opacity-10 text-info">
-                <IconifyIcon icon="solar:info-circle-broken" className="fs-18 mt-0_5" />
-                <div>
-                    Generate and download a summary report filtered by a specific pay period.
-                </div>
-            </div>
+          Clear Filters
+        </AppButton>
+      }
+      extraRight={
+        <ExportDropdown
+          onExport={handleTriggerExport}
+          can={can}
+          exportFormat={exportFormat}
+          disabled={exporting || !company || !selectedPayPeriod}
+          label="Export"
+          variant="primary"
+        />
+      }
+    >
+      <div className="alert alert-info d-flex align-items-start gap-2 py-2 px-3 fs-13 mb-3 border-0 bg-info bg-opacity-10 text-info">
+        <IconifyIcon icon="solar:info-circle-broken" className="fs-18 mt-0_5" />
+        <div>Generate and download a summary report filtered by a specific pay period.</div>
+      </div>
 
-            <Row className="g-3">
-                <Col md={12}>
-                    <Form.Group>
-                        <Form.Label className="fw-semibold text-dark fs-13">
-                            Pay Period <span className="text-danger">*</span>
-                        </Form.Label>
-                        {payPeriodField && (
-                            <UniversalSearchableDropdown
-                                label=""
-                                options={payPeriodField.options || []}
-                                fetchOptions={payPeriodField.fetchOptions}
-                                value={selectedPayPeriod}
-                                onChange={(e) => setSelectedPayPeriod(e.target.value)}
-                                placeholder="Select Pay Period"
-                                showIcon={false}
-                                disabled={exporting || !company}
-                                valueKey={payPeriodField.valueKey || 'id'}
-                                labelKey={payPeriodField.labelKey || 'period_name'}
-                                hasMore={payPeriodField.hasMore}
-                                nextUrl={payPeriodField.nextUrl}
-                            />
-                        )}
-                        {!selectedPayPeriod && (
-                            <Form.Text className="text-warning d-flex align-items-center gap-1 mt-1">
-                                <IconifyIcon icon="solar:danger-triangle-broken" />
-                                Please select a pay period to enable exporting.
-                            </Form.Text>
-                        )}
-                    </Form.Group>
-                </Col>
+      <Row className="g-3">
+        <Col md={12}>
+          <GlobalDropdown
+            name="pay_period_id"
+            type="pay_period"
+            label="Pay Period"
+            required
+            utilsApi={payrollRunApi.getUtils}
+            companyId={company}
+            value={selectedPayPeriod}
+            onChange={(val) => setSelectedPayPeriod(val)}
+            placeholder="Select Pay Period"
+            disabled={exporting || !company}
+          />
+          {!selectedPayPeriod && (
+            <Form.Text className="text-warning d-flex align-items-center gap-1 mt-1">
+              <IconifyIcon icon="solar:danger-triangle-broken" />
+              Please select a pay period to enable exporting.
+            </Form.Text>
+          )}
+        </Col>
 
-                <Col md={12} className="mt-2">
-                    <Form.Group className="mb-0">
-                        <Form.Check
-                            type="checkbox"
-                            id="system-generated-checkbox"
-                            label="System Generated"
-                            checked={systemGenerated}
-                            onChange={(e) => setSystemGenerated(e.target.checked)}
-                            disabled={exporting}
-                            className="fs-13 fw-medium text-dark cursor-pointer"
-                        />
-                    </Form.Group>
-                </Col>
-            </Row>
-
-        </AppModal>
-    );
+        <Col md={12} className="mt-2">
+          <Form.Group className="mb-0">
+            <Form.Check
+              type="checkbox"
+              id="system-generated-checkbox"
+              label="System Generated"
+              checked={systemGenerated}
+              onChange={(e) => setSystemGenerated(e.target.checked)}
+              disabled={exporting}
+              className="fs-13 fw-medium text-body cursor-pointer"
+            />
+          </Form.Group>
+        </Col>
+      </Row>
+    </AppModal>
+  );
 };
 
 export default ExportPayPeriodSummaryModal;

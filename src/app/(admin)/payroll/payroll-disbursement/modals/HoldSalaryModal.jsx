@@ -1,81 +1,102 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { Alert, Form } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatCurrency } from '@/utils/numberFormatter'
-import { showToast } from '@/utils/toast'
-import { payrollDisbursementApi } from '../utils/payrollDisbursementApi'
+import React, { useEffect } from 'react';
+import { Alert } from 'react-bootstrap';
+import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import {
+  CrudModal,
+  IconifyIcon,
+  RHFDropdown,
+  RHFTextarea,
+  showToast,
+  zodResolver,
+} from '@/core';
+import { formatCurrency } from '@/utils/numberFormatter';
+import { payrollDisbursementApi } from '../utils/payrollDisbursementApi';
+import { holdSalarySchema, toHoldSalaryPayload } from '../schemas/disbursementSchema';
 
 /**
  * Put one or more salaries on hold.
  *
- * The salary is still calculated and owed; it simply cannot be paid — by this page, a bank
- * advice or an early-collection request — until the hold is released. A reason is required
- * because the release, often weeks later and by someone else, needs to know what it is
- * releasing.
+ * The salary stays calculated and owed; it simply cannot be paid until the hold is released.
  */
-const HoldSalaryModal = ({ show, onHide, runId, rows = [], onHeld }) => {
-  const [categories, setCategories] = useState([])
-  const [category, setCategory] = useState('CLEARANCE_PENDING')
-  const [reason, setReason] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+export default function HoldSalaryModal({ show, onHide, runId, rows = [], onHeld }) {
+  const { data: categories = [] } = useQuery({
+    queryKey: ['payroll-disbursement', 'hold-categories'],
+    queryFn: async () => {
+      const data = await payrollDisbursementApi.holdCategories();
+      return Array.isArray(data) ? data : [];
+    },
+    enabled: Boolean(show),
+    staleTime: 10 * 60 * 1000,
+  });
+
+  const {
+    control,
+    reset,
+    handleSubmit,
+    formState: { isSubmitting, isValid },
+  } = useForm({
+    resolver: zodResolver(holdSalarySchema),
+    mode: 'onChange',
+    defaultValues: {
+      category: 'CLEARANCE_PENDING',
+      reason: '',
+    },
+  });
 
   useEffect(() => {
-    if (!show) return
-    setCategory('CLEARANCE_PENDING')
-    setReason('')
-    if (categories.length === 0) {
-      payrollDisbursementApi.holdCategories()
-        .then((data) => setCategories(Array.isArray(data) ? data : []))
-        .catch(() => setCategories([]))
+    if (show) {
+      reset({
+        category: 'CLEARANCE_PENDING',
+        reason: '',
+      });
     }
-  }, [show, categories.length])
+  }, [show, reset]);
 
-  const total = rows.reduce((sum, row) => sum + (parseFloat(row.outstanding) || 0), 0)
+  const total = rows.reduce((sum, row) => sum + (parseFloat(row.outstanding) || 0), 0);
 
-  const handleSubmit = async (e) => {
-    e?.preventDefault?.()
-    if (!reason.trim() || rows.length === 0) return
-    setSubmitting(true)
+  const onFormSubmit = handleSubmit(async (values) => {
+    if (rows.length === 0) return;
     try {
-      const result = await payrollDisbursementApi.hold(runId, {
-        employee_ids: rows.map((row) => row.employee_id),
-        category,
-        reason: reason.trim(),
-      })
-      showToast(result?.message || 'Salary put on hold.', 'success')
-      onHeld?.()
-      onHide()
+      const result = await payrollDisbursementApi.hold(
+        runId,
+        toHoldSalaryPayload(values, rows)
+      );
+      showToast(result?.message || 'Salary put on hold.', 'success');
+      onHeld?.();
+      onHide();
     } catch (err) {
-      showToast(err.message || 'Could not hold the salary.', 'danger')
-    } finally {
-      setSubmitting(false)
+      showToast(err?.message || 'Could not hold the salary.', 'danger');
     }
-  }
+  });
 
   return (
-    <AppModal
+    <CrudModal
       show={show}
       onHide={onHide}
       title="Hold Salary"
-      onSubmit={handleSubmit}
-      submitLabel={submitting ? 'Holding…' : `Hold ${rows.length} salar${rows.length === 1 ? 'y' : 'ies'}`}
+      onSubmit={onFormSubmit}
+      submitLabel={
+        isSubmitting ? 'Holding…' : `Hold ${rows.length} salar${rows.length === 1 ? 'y' : 'ies'}`
+      }
       submitVariant="danger"
-      submitting={submitting}
-      submitDisabled={submitting || !reason.trim() || rows.length === 0}
+      submitting={isSubmitting}
+      submitDisabled={isSubmitting || !isValid || rows.length === 0}
     >
       <Alert variant="warning" className="fs-12 py-2">
         <IconifyIcon icon="solar:hand-stars-broken" className="me-1" />
-        {formatCurrency(total)} will not be payable until the hold is released. The salary
-        stays calculated and owed.
+        {formatCurrency(total)} will not be payable until the hold is released. The salary stays
+        calculated and owed.
       </Alert>
 
       <div className="border rounded mb-3 overflow-auto" style={{ maxHeight: 160 }}>
         {rows.map((row) => (
-          <div key={row.employee_id} className="d-flex justify-content-between px-3 py-2 border-bottom fs-13">
+          <div
+            key={row.employee_id}
+            className="d-flex justify-content-between px-3 py-2 border-bottom fs-13"
+          >
             <span>
               <span className="font-monospace fw-semibold">{row.employee_id}</span>
               <span className="text-muted ms-2">{row.employee_full_name}</span>
@@ -85,29 +106,27 @@ const HoldSalaryModal = ({ show, onHide, runId, rows = [], onHeld }) => {
         ))}
       </div>
 
-      <UniversalSearchableDropdown
+      <RHFDropdown
+        name="category"
+        control={control}
         label="Why"
-        name="hold_category"
-        value={category}
         options={categories}
-        onChange={(e) => setCategory(e.target.value)}
-        showIcon={false}
-        disabled={submitting}
+        isClearable={false}
+        disabled={isSubmitting}
       />
-      <Form.Group className="mt-3">
-        <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
-        <Form.Control
-          as="textarea"
-          rows={3}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          placeholder="What must happen before this salary can be paid?"
-          disabled={submitting}
-        />
-        <Form.Text muted>Shown to whoever releases the hold, and kept in the audit trail.</Form.Text>
-      </Form.Group>
-    </AppModal>
-  )
-}
 
-export default HoldSalaryModal
+      <div className="mt-3">
+        <RHFTextarea
+          name="reason"
+          control={control}
+          label="Reason"
+          required
+          rows={3}
+          placeholder="What must happen before this salary can be paid?"
+          helpText="Shown to whoever releases the hold, and kept in the audit trail."
+          disabled={isSubmitting}
+        />
+      </div>
+    </CrudModal>
+  );
+}

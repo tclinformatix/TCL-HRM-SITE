@@ -9,7 +9,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { payrollRunApi } from '../utils/payrollRunApi';
 import { showToast } from '@/utils/toast';
-import { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter';
+import { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter.jsx';
 import { designationOptions, selectedEmployeeIds as pickSelectedEmployees } from '../utils/exportEmployeeSelection';
 
 export const ExportPayrollDataModal = ({

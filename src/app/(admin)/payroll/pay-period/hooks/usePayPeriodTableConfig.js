@@ -1,17 +1,14 @@
-import { useMemo } from 'react'
-import { Form } from 'react-bootstrap'
+import { useMemo } from 'react';
+import { Form } from 'react-bootstrap';
+import { defineColumn, StatusBadge } from '@/core';
 
 export const usePayPeriodTableConfig = ({
-  onView,
-  onEdit,
-  onDelete,
-  onHistory,
   isSelectionMode = false,
   selectedIds = [],
   onSelectRow = () => {},
   isAllSelected = false,
   onSelectAll = () => {},
-}) => {
+} = {}) => {
   const columns = useMemo(
     () => [
       ...(isSelectionMode
@@ -27,7 +24,7 @@ export const usePayPeriodTableConfig = ({
                 />
               ),
               width: 40,
-              render: (value, record) => (
+              render: (_value, record) => (
                 <Form.Check
                   type="checkbox"
                   checked={selectedIds.includes(record.id)}
@@ -39,18 +36,21 @@ export const usePayPeriodTableConfig = ({
             },
           ]
         : []),
-      {
+      defineColumn({
         key: 'period_name',
         label: 'Period Name',
         underlineOnHover: true,
         width: 180,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+          <div
+            className="text-wrap fw-semibold text-dark"
+            style={{ whiteSpace: 'normal', minWidth: '150px' }}
+          >
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'start_date',
         label: 'Start Date',
         width: 120,
@@ -59,8 +59,8 @@ export const usePayPeriodTableConfig = ({
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'end_date',
         label: 'End Date',
         width: 120,
@@ -69,8 +69,8 @@ export const usePayPeriodTableConfig = ({
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'payment_date',
         label: 'Payment Date',
         width: 120,
@@ -79,51 +79,27 @@ export const usePayPeriodTableConfig = ({
             {value || '—'}
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         width: 120,
-        // StatusBadge is rendered automatically by TableView when key ends with 'status'
-      },
-      {
+        render: (value) => <StatusBadge value={value} />,
+      }),
+      defineColumn({
         key: 'days_count',
         label: 'Days Count',
         width: 100,
         align: 'center',
         render: (value) => (
-          <span className="fw-semibold text-secondary">
-            {value != null ? value : '—'}
-          </span>
+          <span className="fw-semibold text-secondary">{value != null ? value : '—'}</span>
         ),
-      },
+      }),
     ],
     [isSelectionMode, isAllSelected, onSelectAll, selectedIds, onSelectRow]
-  )
+  );
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        onClick: onView,
-        isNavigation: false,
-      },
-      {
-        key: 'edit',
-        onClick: onEdit,
-      },
-      {
-        key: 'delete',
-        onClick: onDelete,
-        visibleWhen: (record) => record.can_delete,
-      },
-      {
-        key: 'history',
-        onClick: onHistory,
-      },
-    ],
-    [onView, onEdit, onDelete, onHistory]
-  )
+  return { columns };
+};
 
-  return { columns, actions, searchPlaceholder: 'search by period name' }
-}
+export default usePayPeriodTableConfig;

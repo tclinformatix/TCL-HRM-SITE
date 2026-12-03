@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react'
 import { Card, CardBody, Spinner, Dropdown, Form } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import LoadingComponent from '@/components/ui/LoadingComponent';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import { FEATURE_KEYS, useFeaturePermissions } from '@/core';
 import { payrollRecordBulkApi, payrollRunApi } from '../utils/payrollRunApi';
 import { showToast } from '@/utils/toast';
 import { toast } from 'react-hot-toast';
@@ -118,17 +118,19 @@ const PayrollSpreadsheetTab = ({ isActive = true, flushRef }) => {
     const requestId = params?.id;
     const companyIdParam = searchParams.get('company_id') || '';
 
-    const FEATURE_NAME = 'payroll-run-management';
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view',
-        'update',
-        'edit-monthly-salary',
-        'export',
-        'bulk-upload',
-        'bulk-upload-excel',
-        'bulk-upload-csv',
-        'bulk-upload-json',
-    ]);
+    const { loading: permissionsLoading, can } = useFeaturePermissions(
+        FEATURE_KEYS.PAYROLL_RUN_MANAGEMENT,
+        [
+            'view',
+            'update',
+            'edit-monthly-salary',
+            'export',
+            'bulk-upload',
+            'bulk-upload-excel',
+            'bulk-upload-csv',
+            'bulk-upload-json',
+        ]
+    );
     // Paying is gated as it is on the server — `mark-as-pay` on this feature or on
     // `payroll-disbursement` — not merely on the run being approved.
     const { can: disbursementCan } = usePayrollDisbursementPermissions();

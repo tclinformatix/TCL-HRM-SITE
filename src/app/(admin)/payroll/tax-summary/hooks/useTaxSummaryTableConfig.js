@@ -1,69 +1,56 @@
-import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import StatusBadge from '@/components/ui/StatusBadge'
+import { useMemo } from 'react';
+import { Badge } from 'react-bootstrap';
+import { defineColumn, IconifyIcon, StatusBadge } from '@/core';
+import { formatTaxCurrency } from '../utils/taxFormatters';
 
 export const useTaxSummaryTableConfig = ({
   onViewSummary,
   onViewEmployees,
-}) => {
-  const formatCurrency = (amount) => {
-    if (!amount && amount !== 0) return '0.00'
-    const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount
-    return new Intl.NumberFormat('en-US', {
-      style: 'decimal',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(numAmount)
-  }
-
+} = {}) => {
   const columns = useMemo(
     () => [
-      {
+      defineColumn({
         key: 'run_name',
         label: 'Payroll Run',
         underlineOnHover: true,
         width: 300,
-        render: (value, row) => (
+        render: (value) => (
           <div className="d-flex align-items-center gap-2">
-            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '32px', height: '32px' }}>
+            <div
+              className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center"
+              style={{ width: '32px', height: '32px' }}
+            >
               <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-16" />
             </div>
-            <span className="text-dark fw-medium fs-14">
-              {value || '—'}
-            </span>
+            <span className="text-body fw-medium fs-14">{value || '—'}</span>
           </div>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'company_name',
         label: 'Company',
         width: 250,
-        render: (value) => (
-          <span className="fw-medium text-dark">{value || '—'}</span>
-        ),
-      },
-      {
+        render: (value) => <span className="fw-medium text-body">{value || '—'}</span>,
+      }),
+      defineColumn({
         key: 'pay_period_name',
         label: 'Pay Period',
         width: 140,
-        render: (value) => (
-          <span className="text-muted">{value || '—'}</span>
-        ),
-      },
-      {
+        render: (value) => <span className="text-muted">{value || '—'}</span>,
+      }),
+      defineColumn({
         key: 'fiscal_start_year',
         label: 'Fiscal Year',
         width: 200,
-        render: (value, row) => (
+        render: (_value, row) => (
           <small className="text-muted">
             {row.fiscal_start_year && row.fiscal_end_year
               ? `${row.fiscal_start_year} to ${row.fiscal_end_year}`
               : '—'}
           </small>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'total_employees',
         label: 'Employees',
         width: 110,
@@ -73,29 +60,29 @@ export const useTaxSummaryTableConfig = ({
             {value || 0}
           </Badge>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'total_net_pay',
         label: 'Total Net Pay',
         width: 160,
         align: 'right',
         render: (value) => (
-          <span className="fw-medium text-dark">
-            ৳{formatCurrency(value)}
+          <span className="fw-medium font-monospace text-body">
+            ৳{formatTaxCurrency(value)}
           </span>
         ),
-      },
-      {
+      }),
+      defineColumn({
         key: 'status',
         label: 'Status',
         width: 120,
         render: (value, row) => (
           <StatusBadge value={value} status_display={row.status_display} />
         ),
-      },
+      }),
     ],
     []
-  )
+  );
 
   const actions = useMemo(
     () => [
@@ -105,7 +92,7 @@ export const useTaxSummaryTableConfig = ({
         icon: 'solar:chart-square-broken',
         variant: 'soft-info',
         title: 'View tax summary',
-        onClick: (record) => onViewSummary(record?.id),
+        onClick: (record) => onViewSummary?.(record?.id),
         visible: true,
       },
       {
@@ -114,12 +101,14 @@ export const useTaxSummaryTableConfig = ({
         icon: 'solar:users-group-two-rounded-broken',
         variant: 'soft-primary',
         title: 'View employees with tax',
-        onClick: (record) => onViewEmployees(record?.id),
+        onClick: (record) => onViewEmployees?.(record?.id),
         visible: true,
       },
     ],
     [onViewSummary, onViewEmployees]
-  )
+  );
 
-  return { columns, actions, searchPlaceholder: 'search by run name, pay period' }
-}
+  return { columns, actions, searchPlaceholder: 'Search by run name or pay period...' };
+};
+
+export default useTaxSummaryTableConfig;

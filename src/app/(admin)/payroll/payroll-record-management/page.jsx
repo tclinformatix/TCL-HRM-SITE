@@ -1,1514 +1,340 @@
 'use client';
 
-import PageTitle from '@/components/ui/PageTitle';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Table, Spinner, Nav, ProgressBar, Tabs, Tab } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import BaseURL from '@/components/utils/BaseURL';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import React, { useMemo, useState } from 'react';
+import {
+  Card,
+  CardBody,
+  CardHeader,
+  CardTitle,
+  Col,
+  Form,
+  InputGroup,
+  Row,
+  Spinner,
+} from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import {
+  AppButton,
+  IconifyIcon,
+  ModuleGuard,
+  PageTitle,
+  PaginationBar,
+  StatusBadge,
+  UniversalSearchableDropdown,
+  showToast,
+  useFeaturePermissions,
+  useModal,
+} from '@/core';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import useServerList from '@/hooks/useServerList';
-import PaginationBar from '@/components/table/PaginationBar';
-import PaymentStatusBadge from '@/components/payroll/PaymentStatusBadge';
+import { formatCurrency } from '@/utils/numberFormatter';
+import { PAYROLL_RECORD_MANAGEMENT_CONFIG } from './config/module.config';
 import { payrollRecordApi } from './utils/payrollRecordApi';
-import PayrollSyncIssuesBanner from '@/components/payroll/PayrollSyncIssuesBanner';
-import EmergencyRecordsBanner from '@/components/payroll/EmergencyRecordsBanner';
+import ExportPayrollRecordModal from './modals/ExportPayrollRecordModal';
+import RunRecordsModal from './modals/RunRecordsModal';
+import PayrollRecordDetailModal from './modals/PayrollRecordDetailModal';
 
-const PayrollRecordManagementPage = () => {
-    const API_BASE_URL = BaseURL;
-    const API_TOKEN = secureTokenManager.getToken('access_token');
+const formatBdt = (amount) => `৳${formatCurrency(amount || 0)}`;
 
-    const {
-        permissions,
-        loading: permissionsLoading,
-        hasPermission,
-        hasAnyPermission,
-        isSuperUser
-    } = usePagePermissions('payroll-record-management', [
-        'view', 'update', 'export', 'analysis'
-    ]);
-    const router = useRouter();
-    // An approved run's card links to the Payroll Disbursement page for anyone allowed to pay.
-    const { can: disbursementCan } = usePayrollDisbursementPermissions();
+export default function PayrollRecordManagementPage() {
+  const router = useRouter();
+  const { loading: permissionsLoading, can } = useFeaturePermissions(
+    PAYROLL_RECORD_MANAGEMENT_CONFIG
+  );
+  const { can: disbursementCan } = usePayrollDisbursementPermissions();
 
-    const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canUpdate: hasPermission('update'),
-        canExport: hasPermission('export'),
-        canAnalysis: hasPermission('analysis'),
-        canManage: hasAnyPermission(['update']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['update']),
-        isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+  const [companyId, setCompanyId] = useState('');
+  const [locationId, setLocationId] = useState('');
+  const [selectedPayrollRun, setSelectedPayrollRun] = useState(null);
+  const [detailRecordId, setDetailRecordId] = useState(null);
 
-    // States
-    const [loading, setLoading] = useState(true);
-    const [companies, setCompanies] = useState([]);
-    const [locations, setLocations] = useState([]); // Add this
-    const [employees, setEmployees] = useState([]);
-    const [selectedPayrollRun, setSelectedPayrollRun] = useState(null);
-    // employee_id -> open payroll sync issues for the selected run.
-    const [syncIssues, setSyncIssues] = useState({});
-    const [exportPayrollRun, setExportPayrollRun] = useState(null);
-    const [showExportModal, setShowExportModal] = useState(false);
-    const [exportFormat, setExportFormat] = useState('excel');
-    const [exporting, setExporting] = useState(false);
-    const [exportLocations, setExportLocations] = useState('');
-    const [showRecordsModal, setShowRecordsModal] = useState(false); // Add this
-    const [exportType, setExportType] = useState('summary'); // Add this (summary or statement)
+  const recordsModal = useModal();
+  const exportModal = useModal();
+  const detailModal = useModal();
 
-    // Modify filters state - remove payrollRunId, employeeId, status, dates
-    const [filters, setFilters] = useState({
-        companyId: '',
-        locationId: '',
-    });
+  const { data: companies = [], isLoading: loadingCompanies } = useQuery({
+    queryKey: ['payroll-record-management', 'companies'],
+    queryFn: async () => {
+      const data = await payrollRecordApi.getCompanies();
+      return Array.isArray(data) ? data : data?.results || [];
+    },
+    enabled: Boolean(can.view && !permissionsLoading),
+    staleTime: 5 * 60 * 1000,
+  });
 
-    // Modal states
-    const [showDetailModal, setShowDetailModal] = useState(false);
-    const [showEditModal, setShowEditModal] = useState(false);
-    const [selectedRecord, setSelectedRecord] = useState(null);
+  const { data: locations = [], isLoading: loadingLocations } = useQuery({
+    queryKey: ['payroll-record-management', 'locations'],
+    queryFn: async () => {
+      const data = await payrollRecordApi.getLocations();
+      return Array.isArray(data) ? data : data?.results || [];
+    },
+    enabled: Boolean(can.view && !permissionsLoading),
+    staleTime: 5 * 60 * 1000,
+  });
 
-    // Edit form states
-    const [editData, setEditData] = useState({
-        base_salary: '',
-        total_allowances: '',
-        total_overtime: '',
-        total_bonuses: '',
-        total_deductions: '',
-        tax_deductions: '',
-        loan_deductions: '',
-        advance_deductions: '',
-        total_working_days: '',
-        days_worked: '',
-        days_absent: '',
-        days_on_leave: '',
-        overtime_hours: '',
-        remarks: ''
-    });
+  const runList = useServerList(payrollRecordApi.runs, {
+    params: { company_id: companyId, location_id: locationId },
+    pageSize: 15,
+    enabled: Boolean(can.view && !permissionsLoading),
+    onError: (err) => showToast(err?.message || 'Failed to fetch payroll runs.', 'danger'),
+  });
 
-    // Processing states
-    const [submitting, setSubmitting] = useState(false);
+  const companyOptions = useMemo(
+    () =>
+      companies.map((c) => ({
+        value: String(c.id),
+        label: c.name || c.company_name || `Company #${c.id}`,
+      })),
+    [companies]
+  );
 
-    // Alert state
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+  const filteredLocationOptions = useMemo(
+    () =>
+      locations
+        .filter((loc) => !companyId || String(loc.company) === String(companyId))
+        .map((loc) => ({
+          value: String(loc.id),
+          label: loc.name || loc.location_name || `Location #${loc.id}`,
+        })),
+    [locations, companyId]
+  );
 
-    // Active tab
-    const [activeTab, setActiveTab] = useState('records');
+  const handleCompanyChange = (e) => {
+    const next = e?.target?.value ?? '';
+    setCompanyId(next);
+    setLocationId('');
+  };
 
-    // Pagination
+  const runs = runList.rows;
 
-    // Runs and each run's records are paged and searched on the server — typo-tolerant, as
-    // the employee list is — instead of loading every run and every record to filter here.
-    const runList = useServerList(payrollRecordApi.runs, {
-        params: { company_id: filters.companyId, location_id: filters.locationId },
-        pageSize: 15,
-        enabled: !permissionsLoading && uiPermissions.canView,
-        onError: (err) => showAlert(err.message || 'Failed to fetch payroll runs', 'danger'),
-    });
-    const searchTerm = runList.search;
-    const setSearchTerm = runList.setSearch;
+  return (
+    <ModuleGuard
+      config={PAYROLL_RECORD_MANAGEMENT_CONFIG}
+      can={can}
+      loading={permissionsLoading || loadingCompanies || loadingLocations}
+    >
+      <PageTitle title={PAYROLL_RECORD_MANAGEMENT_CONFIG.title} />
 
-    const recordList = useServerList(payrollRecordApi.records, {
-        params: { payroll_run_id: selectedPayrollRun?.id },
-        pageSize: 50,
-        enabled: Boolean(showRecordsModal && selectedPayrollRun?.id),
-        onError: () => showAlert('Failed to fetch payroll records', 'danger'),
-    });
-    const payrollRecords = recordList.rows;
-    const loadingRecords = recordList.loading;
-    const recordsSearchTerm = recordList.search;
-    const setRecordsSearchTerm = recordList.setSearch;
-    const fetchPayrollRunRecords = recordList.reload;
+      <Row>
+        <Col xl={12}>
+          <Card>
+            <CardHeader>
+              <div className="d-flex justify-content-between align-items-center">
+                <CardTitle as="h4" className="mb-0">
+                  Payroll Runs
+                </CardTitle>
+              </div>
 
-    // ==================== API FUNCTIONS ====================
-
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
-
-    const fetchCompanies = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setCompanies(data || []);
-            }
-        } catch (error) {
-            // console.error('Error fetching companies:', error);
-        }
-    }, [API_BASE_URL, API_TOKEN]);
-
-    const fetchLocations = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setLocations(data || []);
-            }
-        } catch (error) {
-            // console.error('Error fetching locations:', error);
-        }
-    }, [API_BASE_URL, API_TOKEN]);
-
-    const fetchEmployees = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setEmployees(data || []);
-            }
-        } catch (error) {
-            // console.error('Error fetching employees:', error);
-        }
-    }, [API_BASE_URL, API_TOKEN]);
-
-    const fetchInitialData = useCallback(async () => {
-        try {
-            setLoading(true);
-            await Promise.all([
-                fetchCompanies(),
-                fetchLocations(),
-            ]);
-        } catch (error) {
-            showAlert('Failed to load initial data', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    }, [fetchCompanies, fetchLocations, showAlert]);
-
-    const fetchRecordDetail = async (recordId) => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/${recordId}/fetch-payroll-record/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setSelectedRecord(data);
-                setEditData({
-                    base_salary: data.base_salary || '',
-                    total_allowances: data.total_allowances || '',
-                    total_overtime: data.total_overtime || '',
-                    total_bonuses: data.total_bonuses || '',
-                    total_deductions: data.total_deductions || '',
-                    tax_deductions: data.tax_deductions || '',
-                    loan_deductions: data.loan_deductions || '',
-                    advance_deductions: data.advance_deductions || '',
-                    total_working_days: data.total_working_days || '',
-                    days_worked: data.days_worked || '',
-                    days_absent: data.days_absent || '',
-                    days_on_leave: data.days_on_leave || '',
-                    overtime_hours: data.overtime_hours || '',
-                    remarks: data.remarks || ''
-                });
-            }
-        } catch (error) {
-            // console.error('Error fetching record detail:', error);
-            showAlert('Failed to fetch record details', 'danger');
-        }
-    };
-
-    const updatePayrollRecord = async () => {
-        if (!uiPermissions.canUpdate) {
-            showAlert('You do not have permission to update payroll records', 'warning');
-            return;
-        }
-
-        try {
-            setSubmitting(true);
-
-            // Calculate gross and Net Wages
-            const grossSalary = parseFloat(editData.base_salary || 0) +
-                parseFloat(editData.total_allowances || 0) +
-                parseFloat(editData.total_overtime || 0) +
-                parseFloat(editData.total_bonuses || 0);
-
-            const netSalary = grossSalary - parseFloat(editData.total_deductions || 0);
-
-            const updatePayload = {
-                ...editData,
-                gross_salary: grossSalary,
-                net_salary: netSalary
-            };
-
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/${selectedRecord.id}/update/individual/`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-                body: JSON.stringify(updatePayload)
-            });
-
-            if (response.ok) {
-                showAlert('Payroll record updated successfully', 'success');
-                setShowEditModal(false);
-                if (selectedPayrollRun?.id) fetchPayrollRunRecords();
-            } else {
-                const error = await response.json();
-                showAlert(error.error || 'Failed to update payroll record', 'danger');
-            }
-        } catch (error) {
-            // console.error('Error updating payroll record:', error);
-            showAlert('Failed to update payroll record', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    // ==================== HELPER FUNCTIONS ====================
-
-    const handleFilterChange = (e) => {
-        const { name, value } = e.target;
-        setFilters(prev => ({
-            ...prev,
-            [name]: value
-        }));
-    };
-
-    const handleEditChange = (e) => {
-        const { name, value } = e.target;
-        setEditData(prev => ({
-            ...prev,
-            [name]: value
-        }));
-    };
-
-    const formatCurrency = (amount) => {
-        if (!amount) return '৳0.00';
-        return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    };
-
-    const getPaymentStatusColor = (isPaid) => {
-        return isPaid ? 'success' : 'warning';
-    };
-
-    const getPaymentStatusText = (isPaid) => {
-        return isPaid ? 'Paid' : 'Pending';
-    };
-
-    const handleExport = async () => {
-        try {
-            setExporting(true);
-
-            let url;
-            const params = new URLSearchParams();
-
-            // Check if this is a statement export (uses different endpoint)
-            if (exportType === 'statement') {
-                url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll-batch-doc/`;
-                params.append('company', selectedPayrollRun.company);
-                params.append('payroll_run_id', selectedPayrollRun.id);
-
-                // // Add location if selected
-                // if (exportLocations.length > 0) {
-                //     params.append('location', exportLocations[0]); // Backend accepts single location
-                // }
-            } else {
-                // Original export endpoint for summary
-                url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll/`;
-                params.append('company', selectedPayrollRun.company);
-                params.append('type', exportFormat);
-                params.append('payroll_run', selectedPayrollRun.id);
-
-                // if (exportLocations.length > 0) {
-                //     params.append('locations', exportLocations.join(','));
-                // }
-            }
-
-            const response = await fetch(`${url}?${params}`, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const blob = await response.blob();
-
-                // Extract filename from Content-Disposition header
-                const contentDisposition = response.headers.get('Content-Disposition');
-                let filename;
-
-                if (contentDisposition) {
-                    const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
-                    if (filenameMatch && filenameMatch[1]) {
-                        filename = filenameMatch[1].replace(/"/g, ''); // Remove any quotes
-                    }
-                }
-
-                // Fallback filename if not provided by backend
-                if (!filename) {
-                    const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
-                    const fileExtension = exportType === 'statement' ? 'pdf' : (exportFormat === 'excel' ? 'xlsx' : 'pdf');
-                    filename = `payroll_${exportType}_${selectedPayrollRun.run_name}_${timestamp}.${fileExtension}`;
-                }
-
-                // Create download link
-                const url = window.URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = filename;
-
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                window.URL.revokeObjectURL(url);
-
-                showAlert('Export completed successfully', 'success');
-                setShowExportModal(false);
-            } else {
-                const error = await response.json();
-                showAlert(`Export failed: ${error.error || 'Unknown error'}`, 'danger');
-            }
-        } catch (error) {
-            console.error('Export error:', error);
-            showAlert('Export failed', 'danger');
-        } finally {
-            setExporting(false);
-        }
-    };
-
-    const currentData = runList.rows;
-    const filteredModalRecords = payrollRecords;
-    const totals = recordList.raw?.totals || {};
-    const modalSummaryStats = {
-        totalGrossSalary: totals.base_salary || 0,
-        totalGrossPay: totals.gross_salary || 0,
-        totalDeductions: totals.total_deductions || 0,
-        totalNetPay: totals.net_salary || 0,
-    };
-    const matchedCount = recordList.pagination.totalRecords;
-    const runRecordCount = recordList.raw?.run_record_count ?? matchedCount;
-
-    // Effects
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchInitialData();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
-
-    useEffect(() => {
-        if (!filters.companyId) {
-            setFilters(prev => ({ ...prev, locationId: '', payrollRunId: '', employeeId: '' }));
-        }
-    }, [filters.companyId]);
-
-    useEffect(() => {
-        if (!filters.locationId) {
-            setFilters(prev => ({ ...prev, employeeId: '' }));
-        }
-    }, [filters.locationId]);
-
-    // Loading states
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Payroll Record Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <Spinner animation="border" variant="primary" />
-                                    <span className="ms-2">Checking permissions...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle title="Payroll Record Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Loading payroll records...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    return (
-        <PageAccessGuard featureName="payroll-record-management" requiredAction="view">
-            <>
-                <PageTitle title="Payroll Record Management" />
-
-                {/* Alert */}
-                {alert.show && (
-                    <Row>
-                        <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                                {alert.message}
-                            </Alert>
-                        </Col>
-                    </Row>
+              <Row className="g-3 mt-2">
+                {companyOptions.length > 1 && (
+                  <Col md={3}>
+                    <UniversalSearchableDropdown
+                      label="Company"
+                      name="companyId"
+                      value={companyId}
+                      options={companyOptions}
+                      onChange={handleCompanyChange}
+                      placeholder="All Companies"
+                      showIcon={false}
+                      isClearable
+                    />
+                  </Col>
                 )}
 
-                {/* Main Content */}
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardHeader>
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <CardTitle as={'h4'} className="mb-0">
-                                        Payroll Runs
-                                    </CardTitle>
-                                </div>
+                <Col md={companyOptions.length > 1 ? 3 : 4}>
+                  <UniversalSearchableDropdown
+                    label="Location"
+                    name="locationId"
+                    value={locationId}
+                    options={filteredLocationOptions}
+                    onChange={(e) => setLocationId(e?.target?.value ?? '')}
+                    placeholder="All Locations"
+                    showIcon={false}
+                    isClearable
+                    disabled={companyOptions.length > 1 && !companyId}
+                  />
+                </Col>
 
-                                {/* Filters */}
-                                <Row className="g-3 mt-3">
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Company</Form.Label>
-                                            <Form.Select
-                                                name="companyId"
-                                                value={filters.companyId}
-                                                onChange={handleFilterChange}
-                                            >
-                                                <option value="">All Companies</option>
-                                                {companies.map(company => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Location</Form.Label>
-                                            <Form.Select
-                                                name="locationId"
-                                                value={filters.locationId}
-                                                onChange={handleFilterChange}
-                                                disabled={!filters.companyId}
-                                            >
-                                                <option value="">All Locations</option>
-                                                {locations
-                                                    .filter(location => !filters.companyId || location.company.toString() === filters.companyId)
-                                                    .map(location => (
-                                                        <option key={location.id} value={location.id}>
-                                                            {location.name}
-                                                        </option>
-                                                    ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Group>
-                                            <Form.Label>Search</Form.Label>
-                                            <InputGroup>
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Search payroll runs..."
-                                                    value={searchTerm}
-                                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                                />
-                                            </InputGroup>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-                            </CardHeader>
+                <Col md={companyOptions.length > 1 ? 6 : 8}>
+                  <Form.Group>
+                    <Form.Label className="fs-12 text-muted fw-semibold">Search</Form.Label>
+                    <InputGroup>
+                      <InputGroup.Text>
+                        <IconifyIcon icon="solar:magnifer-broken" />
+                      </InputGroup.Text>
+                      <Form.Control
+                        type="text"
+                        placeholder="Search payroll runs..."
+                        value={runList.search}
+                        onChange={(e) => runList.setSearch(e.target.value)}
+                      />
+                    </InputGroup>
+                  </Form.Group>
+                </Col>
+              </Row>
+            </CardHeader>
 
-                            <CardBody>
-                                {runList.loading && currentData.length === 0 ? (
-                                    <div className="text-center py-5">
-                                        <Spinner animation="border" variant="primary" />
-                                    </div>
-                                ) : currentData.length === 0 ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">No Payroll Runs Found</h5>
-                                        <p className="text-muted">
-                                            {searchTerm
-                                                ? 'Try adjusting your search criteria.'
-                                                : 'No payroll runs match your current filters.'
-                                            }
-                                        </p>
-                                    </div>
-                                ) : (
-                                    <>
-                                        <Row className="g-3">
-                                            {currentData.map((run) => (
-                                                <Col md={6} lg={4} key={run.id}>
-                                                    <Card className="border h-100">
-                                                        <CardBody>
-                                                            <div className="d-flex justify-content-between align-items-start mb-3">
-                                                                <div className="flex-grow-1">
-                                                                    <h5 className="mb-1">{run.run_name}</h5>
-                                                                    <p className="text-muted mb-2 small">{run.company_name}</p>
-                                                                    <Badge bg={
-                                                                        run.status === 'APPROVED' ? 'success' :
-                                                                            run.status === 'PAID' ? 'info' :
-                                                                                run.status === 'PENDING' ? 'warning' : 'secondary'
-                                                                    }>
-                                                                        {run.status_display}
-                                                                    </Badge>
-                                                                </div>
-                                                            </div>
-
-                                                            <div className="mb-3">
-                                                                <div className="d-flex justify-content-between mb-2">
-                                                                    <small className="text-muted">Fiscal Period:</small>
-                                                                    <small className="fw-medium">
-                                                                        {run.pay_period_name}
-                                                                    </small>
-                                                                </div>
-                                                                <div className="d-flex justify-content-between mb-2">
-                                                                    <small className="text-muted">Locations:</small>
-                                                                    <small className="fw-medium">{run.location_names || run.locations?.map(l => l.name || l.location_name).filter(Boolean).join(', ') || '—'}</small>
-                                                                </div>
-                                                                <div className="d-flex justify-content-between mb-2">
-                                                                    <small className="text-muted">Employees:</small>
-                                                                    <small className="fw-medium">{run.total_employees || 0}</small>
-                                                                </div>
-                                                                <div className="d-flex justify-content-between">
-                                                                    <small className="text-muted">Total Net Pay:</small>
-                                                                    <small className="fw-medium text-primary">
-                                                                        {formatCurrency(run.total_net_pay || 0)}
-                                                                    </small>
-                                                                </div>
-                                                            </div>
-
-                                                            <div className="d-flex gap-2">
-                                                                {!(run.status === 'DRAFT') && (
-                                                                    <>
-                                                                        <AppButton
-                                                                            variant="primary"
-                                                                            size="sm"
-                                                                            className="flex-grow-1"
-                                                                            onClick={() => {
-                                                                                setSelectedPayrollRun(run);
-                                                                                setShowRecordsModal(true);
-                                                                            }}
-                                                                        >
-                                                                            <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                                            View
-                                                                        </AppButton>
-                                                                        {uiPermissions.canExport && (
-                                                                            <AppButton
-                                                                                variant="success"
-                                                                                size="sm"
-                                                                                className="flex-grow-1"
-                                                                                onClick={() => {
-                                                                                    setSelectedPayrollRun(run);
-                                                                                    setShowExportModal(true);
-                                                                                }}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                                                                Export
-                                                                            </AppButton>
-                                                                        )}
-                                                                        {run.status === 'APPROVED' && disbursementCan.markAsPay && (
-                                                                            <AppButton
-                                                                                variant="outline-primary"
-                                                                                size="sm"
-                                                                                className="flex-grow-1"
-                                                                                onClick={() => router.push(
-                                                                                    `/payroll/payroll-disbursement/${run.id}?company_id=${run.company}`)}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:card-send-broken" className="me-1" />
-                                                                                Disburse
-                                                                            </AppButton>
-                                                                        )}
-                                                                    </>
-                                                                )}
-                                                            </div>
-                                                        </CardBody>
-                                                    </Card>
-                                                </Col>
-                                            ))}
-                                        </Row>
-
-                                        {/* Pagination */}
-                                        {runList.pagination.totalPage > 1 && (
-                                            <div className="mt-4">
-                                                <PaginationBar
-                                                    info={runList.pagination}
-                                                    onPage={runList.setPage}
-                                                    pageSize={runList.pageSize}
-                                                    onPageSizeChange={runList.setPageSize}
-                                                    pageSizeOptions={[15, 30, 60]}
-                                                />
-                                            </div>
-                                        )}
-                                    </>
-                                )}
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-
-                {/* Detail Modal */}
-                <Modal show={showDetailModal} onHide={() => setShowDetailModal(false)} size="xl" centered>
-                    <Modal.Header closeButton>
-                        <Modal.Title>
-                            <IconifyIcon icon="solar:document-broken" className="me-2" />
-                            Payroll Record Details
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        {selectedRecord && (
-                            <Row>
-                                <Col md={6}>
-                                    <Card className="border">
-                                        <CardHeader>
-                                            <h6 className="mb-0">Employee Information</h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <div className="mb-3">
-                                                <strong>Name:</strong> {selectedRecord.employee_name}
-                                            </div>
-                                            <div className="mb-3">
-                                                <strong>Employee ID:</strong> {selectedRecord.employee_id_display}
-                                            </div>
-                                            <div className="mb-3">
-                                                <strong>Payroll Run:</strong> {selectedRecord.payroll_run_details?.run_name || 'N/A'}
-                                            </div>
-                                            <div className="mb-3">
-                                                <strong>Company:</strong> {selectedRecord.payroll_run_details?.company_name || 'N/A'}
-                                            </div>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-
-                                <Col md={6}>
-                                    <Card className="border">
-                                        <CardHeader>
-                                            <h6 className="mb-0">Salary Components</h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span>Gross Salary:</span>
-                                                <span className="fw-medium" disabled={true}>{formatCurrency(selectedRecord.base_salary)}</span>
-                                            </div>
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span>Allowances:</span>
-                                                <span className="fw-medium text-success">{formatCurrency(selectedRecord.total_allowances)}</span>
-                                            </div>
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span>Overtime Amount:</span>
-                                                <span className="fw-medium text-info">{formatCurrency(selectedRecord.total_overtime)}</span>
-                                            </div>
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span>Bonuses:</span>
-                                                <span className="fw-medium text-warning">{formatCurrency(selectedRecord.total_bonuses)}</span>
-                                            </div>
-                                            <hr />
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span className="fw-bold">Gross Salary:</span>
-                                                <span className="fw-bold text-success">{formatCurrency(selectedRecord.gross_salary)}</span>
-                                            </div>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-
-                                <Col md={6}>
-                                    <Card className="border">
-                                        <CardHeader>
-                                            <h6 className="mb-0">Deductions</h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span>Tax Deductions:</span>
-                                                <span className="fw-medium text-danger">{formatCurrency(selectedRecord.tax_deductions?.MonthlyTax)}</span>
-                                            </div>
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span>Loan Deductions:</span>
-                                                <span className="fw-medium text-danger">{formatCurrency(selectedRecord.loan_deductions)}</span>
-                                            </div>
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span>Advance Deductions:</span>
-                                                <span className="fw-medium text-danger">{formatCurrency(selectedRecord.advance_deductions)}</span>
-                                            </div>
-                                            <hr />
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span className="fw-bold">Total Deductions:</span>
-                                                <span className="fw-bold text-danger">{formatCurrency(selectedRecord.total_deductions)}</span>
-                                            </div>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-
-                                <Col md={6}>
-                                    <Card className="border">
-                                        <CardHeader>
-                                            <h6 className="mb-0">Attendance & Payment</h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span>Working Days:</span>
-                                                <span>{selectedRecord.days_worked}/{selectedRecord.total_working_days}</span>
-                                            </div>
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span>Days Absent:</span>
-                                                <span className="text-warning">{selectedRecord.days_absent}</span>
-                                            </div>
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span>Days on Leave:</span>
-                                                <span className="text-info">{selectedRecord.days_on_leave}</span>
-                                            </div>
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span>Overtime Hours:</span>
-                                                <span className="text-warning">{parseFloat(selectedRecord.overtime_hours || 0).toFixed(1)}h</span>
-                                            </div>
-                                            <hr />
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span className="fw-bold">Net Wages:</span>
-                                                <span className="fw-bold text-primary fs-5">{formatCurrency(selectedRecord.net_salary)}</span>
-                                            </div>
-                                            <div className="mb-2 d-flex justify-content-between">
-                                                <span>Payment Status:</span>
-                                                <Badge bg={getPaymentStatusColor(selectedRecord.is_paid)}>
-                                                    {getPaymentStatusText(selectedRecord.is_paid)}
-                                                </Badge>
-                                            </div>
-                                            {selectedRecord.payment_date && (
-                                                <div className="mb-2 d-flex justify-content-between">
-                                                    <span>Payment Date:</span>
-                                                    <span>{new Date(selectedRecord.payment_date).toLocaleDateString()}</span>
-                                                </div>
-                                            )}
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-
-                                {selectedRecord.remarks && (
-                                    <Col md={12}>
-                                        <Card className="border">
-                                            <CardHeader>
-                                                <h6 className="mb-0">Remarks</h6>
-                                            </CardHeader>
-                                            <CardBody>
-                                                <p className="mb-0">{selectedRecord.remarks}</p>
-                                            </CardBody>
-                                        </Card>
-                                    </Col>
-                                )}
-                            </Row>
-                        )}
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <AppButton variant="secondary" onClick={() => setShowDetailModal(false)}>
-                            Close
-                        </AppButton>
-                        {/* {uiPermissions.canUpdate && (
-                            <AppButton
-                                variant="primary"
-                                onClick={() => {
-                                    setShowDetailModal(false);
-                                    setShowEditModal(true);
-                                }}
-                            >
-                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                Edit Record
-                            </AppButton>
-                        )} */}
-                    </Modal.Footer>
-                </Modal>
-
-                {/* Edit Modal */}
-                <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
-                    <Modal.Header closeButton>
-                        <Modal.Title>
-                            <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
-                            Edit Payroll Record
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        <Form>
-                            <Row className="g-3">
-                                <Col md={12}>
-                                    <h6>Salary Components</h6>
-                                    <hr />
-                                </Col>
-
-                                <Col md={6}>
-                                    <Form.Group>
-                                        <Form.Label>Gross Salary</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            step="0.01"
-                                            name="base_salary"
-                                            value={editData.base_salary}
-                                            onChange={handleEditChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Group>
-                                        <Form.Label>Total Allowances</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            step="0.01"
-                                            name="total_allowances"
-                                            value={editData.total_allowances}
-                                            onChange={handleEditChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Group>
-                                        <Form.Label>Total Overtime</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            step="0.01"
-                                            name="total_overtime"
-                                            value={editData.total_overtime}
-                                            onChange={handleEditChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Group>
-                                        <Form.Label>Total Bonuses</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            step="0.01"
-                                            name="total_bonuses"
-                                            value={editData.total_bonuses}
-                                            onChange={handleEditChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-
-                                <Col md={12}>
-                                    <h6 className="mt-3">Deductions</h6>
-                                    <hr />
-                                </Col>
-
-                                <Col md={6}>
-                                    <Form.Group>
-                                        <Form.Label>Tax Deductions</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            step="0.01"
-                                            name="tax_deductions"
-                                            value={editData.tax_deductions}
-                                            onChange={handleEditChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Group>
-                                        <Form.Label>Loan Deductions</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            step="0.01"
-                                            name="loan_deductions"
-                                            value={editData.loan_deductions}
-                                            onChange={handleEditChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Group>
-                                        <Form.Label>Advance Deductions</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            step="0.01"
-                                            name="advance_deductions"
-                                            value={editData.advance_deductions}
-                                            onChange={handleEditChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Group>
-                                        <Form.Label>Total Deductions</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            step="0.01"
-                                            name="total_deductions"
-                                            value={editData.total_deductions}
-                                            onChange={handleEditChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-
-                                <Col md={12}>
-                                    <h6 className="mt-3">Attendance</h6>
-                                    <hr />
-                                </Col>
-
-                                <Col md={3}>
-                                    <Form.Group>
-                                        <Form.Label>Total Working Days</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            name="total_working_days"
-                                            value={editData.total_working_days}
-                                            onChange={handleEditChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={3}>
-                                    <Form.Group>
-                                        <Form.Label>Days Worked</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            name="days_worked"
-                                            value={editData.days_worked}
-                                            onChange={handleEditChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={3}>
-                                    <Form.Group>
-                                        <Form.Label>Days Absent</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            name="days_absent"
-                                            value={editData.days_absent}
-                                            onChange={handleEditChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={3}>
-                                    <Form.Group>
-                                        <Form.Label>Days on Leave</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            name="days_on_leave"
-                                            value={editData.days_on_leave}
-                                            onChange={handleEditChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-
-                                <Col md={6}>
-                                    <Form.Group>
-                                        <Form.Label>Overtime Hours</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            step="0.1"
-                                            name="overtime_hours"
-                                            value={editData.overtime_hours}
-                                            onChange={handleEditChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-
-                                <Col md={12}>
-                                    <Form.Group>
-                                        <Form.Label>Remarks</Form.Label>
-                                        <Form.Control
-                                            as="textarea"
-                                            rows={3}
-                                            name="remarks"
-                                            value={editData.remarks}
-                                            onChange={handleEditChange}
-                                            placeholder="Any additional notes..."
-                                        />
-                                    </Form.Group>
-                                </Col>
-                            </Row>
-                        </Form>
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>
-                            Cancel
-                        </AppButton>
-                        <AppButton
-                            variant="primary"
-                            onClick={updatePayrollRecord}
-                            disabled={submitting}
-                        >
-                            {submitting ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
-                                    Updating...
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                    Update Record
-                                </>
-                            )}
-                        </AppButton>
-                    </Modal.Footer>
-                </Modal>
-                {/* Export Modal */}
-                <Modal show={showExportModal} onHide={() => setShowExportModal(false)} centered>
-                    <Modal.Header closeButton>
-                        <Modal.Title>
-                            <IconifyIcon icon="solar:download-broken" className="me-2" />
-                            Export Payroll
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        <Form>
-                            <Col md={12}>
-                                <Form.Group>
-                                    <Form.Label>Export Type <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        value={exportType}
-                                        onChange={(e) => setExportType(e.target.value)}
-                                        required
-                                    >
-                                        <option value="summary">Payroll Summary</option>
-                                        {(selectedPayrollRun?.status === 'APPROVED' || selectedPayrollRun?.status === 'PAID' || selectedPayrollRun?.status === 'FINALIZED') && (
-                                            <option value="statement">Salary Statement for Everyone</option>
-                                        )}
-                                    </Form.Select>
-                                    <Form.Text className="text-muted">
-                                        {exportType === 'summary' && "Export payroll summary with salary details"}
-                                        {exportType === 'statement' && "Export individual payroll statements for all employees in a single PDF"}
-                                    </Form.Text>
-                                </Form.Group>
-                            </Col>
-
-                            {/* Only show format selection for summary */}
-                            {exportType === 'summary' && (
-                                <Col md={12} className='mt-3'>
-                                    <Form.Group>
-                                        <Form.Label>Export Format <span className="text-danger">*</span></Form.Label>
-                                        <Form.Select
-                                            value={exportFormat}
-                                            onChange={(e) => setExportFormat(e.target.value)}
-                                            required
-                                        >
-                                            <option value="pdf">PDF (.pdf)</option>
-                                            {uiPermissions.canExport && (
-                                                <option value="excel">Excel (.xlsx)</option>
-                                            )}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                            )}
-
-                            {/* Location selection - optional for both types */}
-                            {/* <Col md={12}>
-                <Form.Group>
-                    <Form.Label>Location (Optional)</Form.Label>
-                    <Form.Select
-                        value={exportLocations[0] || ''}
-                        onChange={(e) => {
-                            if (e.target.value) {
-                                setExportLocations([e.target.value]);
-                            } else {
-                                setExportLocations([]);
-                            }
-                        }}
-                    >
-                        <option value="">All Locations</option>
-                        {locations
-                            .filter(location => !filters.companyId || location.company === selectedPayrollRun.company)
-                            .map(location => (
-                                <option key={location.id} value={location.id}>
-                                    {location.name || location.location_name}
-                                </option>
-                            ))}
-                    </Form.Select>
-                    <Form.Text className="text-muted">
-                        {exportType === 'statement' 
-                            ? "Leave empty to export statements for all locations"
-                            : "Leave empty to include all locations in summary"
-                        }
-                    </Form.Text>
-                </Form.Group>
-            </Col> */}
-
-                            {selectedPayrollRun && (
-                                <div className="bg-light p-3 rounded mt-3">
-                                    <h6 className="mb-2">Payroll Run Details:</h6>
-                                    <ul className="mb-0 small">
-                                        <li>Run Name: {selectedPayrollRun.run_name}</li>
-                                        <li>Company: {selectedPayrollRun.company_name}</li>
-                                        <li>Pay Period: {selectedPayrollRun.pay_period_name}</li>
-                                        <li>Locations: {selectedPayrollRun.location_names || selectedPayrollRun.locations?.map(l => l.name || l.location_name).filter(Boolean).join(', ') || '—'}</li>
-                                        <li>Employees: {selectedPayrollRun.total_employees || 0}</li>
-                                        <li>Status: {selectedPayrollRun.status_display}</li>
-                                        <li>Export Type: {exportType === 'summary' ? 'Summary' : 'Statement'}</li>
-                                    </ul>
-                                </div>
-                            )}
-                        </Form>
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <AppButton variant="secondary" onClick={() => setShowExportModal(false)} disabled={exporting}>
-                            Cancel
-                        </AppButton>
-                        <AppButton variant="success" onClick={handleExport} disabled={exporting}>
-                            {exporting ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
-                                    Exporting...
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                    Export
-                                </>
-                            )}
-                        </AppButton>
-                    </Modal.Footer>
-                </Modal>
-                {/* Payroll Records Modal */}
-                <Modal
-                    show={showRecordsModal}
-                    onHide={() => {
-                        setShowRecordsModal(false);
-                        setRecordsSearchTerm('');
-                    }}
-                    size="xl"
-                    centered
-                    fullscreen
-                >
-                    <Modal.Header closeButton className="border-bottom">
-                        <Modal.Title>
-                            <IconifyIcon icon="solar:document-broken" className="me-2" />
-                            {selectedPayrollRun?.run_name} - Payroll Records
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body className="p-0">
-                        {selectedPayrollRun && (
-                            <>
-                                {/* Fixed Header Section */}
-                                <div className="p-3 border-bottom" style={{
-                                    position: 'sticky',
-                                    top: 0,
-                                    zIndex: 100,
-                                    backgroundColor: 'var(--bs-body-bg)'
-                                }}>
-                                    {/* Payroll inputs changed after this run was calculated. */}
-                                    <PayrollSyncIssuesBanner
-                                        payrollRunId={selectedPayrollRun.id}
-                                        runStatus={selectedPayrollRun.status}
-                                        canRecalculate={Boolean(selectedPayrollRun.can_recalculate)}
-                                        onLoaded={setSyncIssues}
-                                        onRecalculated={fetchPayrollRunRecords}
-                                    />
-                                    <EmergencyRecordsBanner
-                                        payrollRunId={selectedPayrollRun.id}
-                                        refreshKey={selectedPayrollRun.status}
-                                    />
-
-                                    {/* Payroll Run Info */}
-                                    <div className="bg-light p-3 rounded mb-3">
-                                        <Row>
-                                            <Col md={2}>
-                                                <small className="text-muted">Company:</small>
-                                                <div className="fw-medium">{selectedPayrollRun.company_name}</div>
-                                            </Col>
-                                            <Col md={2}>
-                                                <small className="text-muted">Pay Period:</small>
-                                                <div className="fw-medium">{selectedPayrollRun.pay_period_name}</div>
-                                            </Col>
-                                            <Col md={2}>
-                                                <small className="text-muted">Locations:</small>
-                                                <div className="fw-medium">{selectedPayrollRun.location_names || selectedPayrollRun.locations?.map(l => l.name || l.location_name).filter(Boolean).join(', ') || '—'}</div>
-                                            </Col>
-                                            <Col md={2}>
-                                                <small className="text-muted">Status:</small>
-                                                <div>
-                                                    <Badge bg={
-                                                        selectedPayrollRun.status === 'APPROVED' ? 'success' :
-                                                            selectedPayrollRun.status === 'PAID' ? 'info' :
-                                                                selectedPayrollRun.status === 'PENDING' ? 'warning' : 'secondary'
-                                                    }>
-                                                        {selectedPayrollRun.status_display}
-                                                    </Badge>
-                                                </div>
-                                            </Col>
-                                            <Col md={2}>
-                                                <small className="text-muted">Employees:</small>
-                                                <div className="fw-medium">{runRecordCount || 0}</div>
-                                            </Col>
-                                            <Col md={2}>
-                                                <small className="text-muted">Total Net Pay:</small>
-                                                <div className="fw-medium text-primary">{formatCurrency(modalSummaryStats.totalNetPay || 0)}</div>
-                                            </Col>
-                                        </Row>
-                                    </div>
-
-                                    {/* Search and Export */}
-                                    <div className="d-flex align-items-center justify-content-between mb-3">
-                                        <div className="position-relative" style={{ minWidth: '300px' }}>
-                                            <Form.Control
-                                                type="text"
-                                                placeholder="Search name, ID, location, department…"
-                                                value={recordsSearchTerm}
-                                                onChange={(e) => setRecordsSearchTerm(e.target.value)}
-                                                size="sm"
-                                                style={{
-                                                    paddingLeft: '2.5rem',
-                                                    border: '1px solid var(--bs-border-color)',
-                                                    borderRadius: '6px'
-                                                }}
-                                            />
-                                            <IconifyIcon
-                                                icon="solar:magnifer-broken"
-                                                className="position-absolute top-50 translate-middle-y text-muted"
-                                                style={{ left: '0.75rem', fontSize: '16px' }}
-                                            />
-                                            {recordsSearchTerm && (
-                                                <AppButton
-                                                    variant="link"
-                                                    size="sm"
-                                                    className="position-absolute top-50 translate-middle-y p-0 text-muted"
-                                                    style={{ right: '0.5rem', fontSize: '14px' }}
-                                                    onClick={() => setRecordsSearchTerm('')}
-                                                    title="Clear search"
-                                                >
-                                                    <IconifyIcon icon="solar:close-circle-broken" />
-                                                </AppButton>
-                                            )}
-                                        </div>
-
-                                        <div className="d-flex align-items-center gap-2">
-                                            {recordsSearchTerm && (
-                                                <div className="text-muted small">
-                                                    {matchedCount} of {runRecordCount} employees
-                                                </div>
-                                            )}
-
-                                            {uiPermissions.canExport && !loadingRecords && (
-                                                <AppButton
-                                                    variant="success"
-                                                    size="sm"
-                                                    onClick={() => {
-                                                        setExportPayrollRun(selectedPayrollRun);
-                                                        setShowExportModal(true);
-                                                    }}
-                                                >
-                                                    <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                                    Export Data
-                                                </AppButton>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* Summary Cards */}
-                                    <Row className="g-2">
-                                        <Col md={3}>
-                                            <Card className="border-0 bg-secondary bg-opacity-10">
-                                                <CardBody className="text-center py-2">
-                                                    <small className="text-muted d-block">Gross Salary</small>
-                                                    <div className="fw-bold text-secondary">{formatCurrency(modalSummaryStats.totalGrossSalary)}</div>
-                                                </CardBody>
-                                            </Card>
-                                        </Col>
-                                        <Col md={3}>
-                                            <Card className="border-0 bg-primary bg-opacity-10">
-                                                <CardBody className="text-center py-2">
-                                                    <small className="text-muted d-block">Gross Pay</small>
-                                                    <div className="fw-bold text-primary">{formatCurrency(modalSummaryStats.totalGrossPay)}</div>
-                                                </CardBody>
-                                            </Card>
-                                        </Col>
-                                        <Col md={3}>
-                                            <Card className="border-0 bg-danger bg-opacity-10">
-                                                <CardBody className="text-center py-2">
-                                                    <small className="text-muted d-block">Total Deductions</small>
-                                                    <div className="fw-bold text-danger">{formatCurrency(modalSummaryStats.totalDeductions)}</div>
-                                                </CardBody>
-                                            </Card>
-                                        </Col>
-                                        <Col md={3}>
-                                            <Card className="border-0 bg-success bg-opacity-10">
-                                                <CardBody className="text-center py-2">
-                                                    <small className="text-muted d-block">Net Pay</small>
-                                                    <div className="fw-bold text-success">{formatCurrency(modalSummaryStats.totalNetPay)}</div>
-                                                </CardBody>
-                                            </Card>
-                                        </Col>
-                                    </Row>
-                                </div>
-
-                                {/* Scrollable Table Content */}
-                                <div style={{
-                                    height: 'calc(100vh - 450px)',
-                                    overflowY: 'auto',
-                                    overflowX: 'auto'  // Add horizontal scroll
-                                }}>
-                                    {loadingRecords ? (
-                                        <div className="text-center py-5">
-                                            <Spinner animation="border" variant="primary" />
-                                            <p className="mt-2 text-muted">Loading payroll records...</p>
-                                        </div>
-                                    ) : filteredModalRecords.length === 0 ? (
-                                        <div className="text-center py-5">
-                                            <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                                            <h5 className="text-muted">No Records Found</h5>
-                                            <p className="text-muted">
-                                                {recordsSearchTerm ? 'No employees match your search criteria.' : 'No payroll records available.'}
-                                            </p>
-                                        </div>
-                                    ) : (
-                                        <Table striped hover className="mb-0" style={{ minWidth: '1400px' }}>  {/* Add minWidth for horizontal scroll */}
-                                            <thead className="table-light" style={{
-                                                position: 'sticky',
-                                                top: 0,
-                                                zIndex: 10,
-                                                boxShadow: '0 2px 2px -1px rgba(0, 0, 0, 0.1)'  // Add shadow to sticky header
-                                            }}>
-                                                <tr>
-                                                    <th style={{ minWidth: '150px', position: 'sticky', left: 0, backgroundColor: 'var(--bs-table-bg)', zIndex: 11 }}>Employee</th>
-                                                    <th style={{ minWidth: '150px' }}>Salary Location</th>
-                                                    <th style={{ minWidth: '120px' }}>Department</th>
-                                                    <th style={{ minWidth: '120px' }}>Designation</th>
-                                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Gross Salary</th>
-                                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Gross Pay</th>
-                                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Deductions</th>
-                                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Net Wages</th>
-                                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>Days Worked</th>
-                                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>Absent</th>
-                                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>OT Hours</th>
-                                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>Status</th>
-                                                    {/* <th style={{ minWidth: '80px', textAlign: 'center', position: 'sticky', right: 0, backgroundColor: 'var(--bs-table-bg)', zIndex: 11 }}>Actions</th> */}
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {filteredModalRecords.map((record, index) => (
-                                                    <tr key={record.id}>
-                                                        <td style={{ position: 'sticky', left: 0, backgroundColor: index % 2 === 0 ? 'var(--bs-table-striped-bg)' : 'var(--bs-table-bg)', zIndex: 9 }}>
-                                                            <div className="fw-medium">
-                                                                {record.employee_name}
-                                                                {syncIssues[record.employee_id_display]?.length > 0 && (
-                                                                    <IconifyIcon
-                                                                        icon="solar:refresh-circle-bold-duotone"
-                                                                        className="text-warning ms-1 align-middle"
-                                                                        title={`Out of sync — changed after calculation: ${syncIssues[record.employee_id_display].map((i) => i.source_label).join(', ')}`}
-                                                                    />
-                                                                )}
-                                                            </div>
-                                                            <small className="text-muted">ID: {record.employee_id_display}</small>
-                                                        </td>
-                                                        <td>{record.employee_payroll_location || '—'}</td>
-                                                        <td>{record.employee_department || '-'}</td>
-                                                        <td>{record.employee_designation || '-'}</td>
-                                                        <td style={{ textAlign: 'right' }}>{formatCurrency(record.base_salary)}</td>
-                                                        <td style={{ textAlign: 'right' }} className="fw-bold text-primary">
-                                                            {formatCurrency(record.gross_salary)}
-                                                        </td>
-                                                        <td style={{ textAlign: 'right' }} className="text-danger">
-                                                            {formatCurrency(record.total_deductions)}
-                                                        </td>
-                                                        <td style={{ textAlign: 'right' }} className="fw-bold text-success">
-                                                            {formatCurrency(record.net_salary)}
-                                                        </td>
-                                                        <td style={{ textAlign: 'center' }}>
-                                                            <div>{record.days_worked}</div>
-                                                        </td>
-                                                        <td style={{ textAlign: 'center' }}>
-                                                            {record.days_absent > 0 ? (
-                                                                <Badge bg="warning">{record.days_absent}</Badge>
-                                                            ) : (
-                                                                <span className="text-muted">0</span>
-                                                            )}
-                                                        </td>
-                                                        <td style={{ textAlign: 'center' }}>
-                                                            <Badge bg={record.overtime_hours > 0 ? "info" : "secondary"}>
-                                                                {parseFloat(record.overtime_hours || 0).toFixed(1)}h
-                                                            </Badge>
-                                                        </td>
-                                                        <td style={{ textAlign: 'center' }}>
-                                                            <PaymentStatusBadge status={record.payment_status || (record.is_paid ? 'PAID' : 'UNPAID')} />
-                                                        </td>
-                                                        {/* <td style={{ textAlign: 'center', position: 'sticky', right: 0, backgroundColor: index % 2 === 0 ? 'var(--bs-table-striped-bg)' : 'var(--bs-table-bg)', zIndex: 9 }}>
-                                            <AppButton
-                                                variant="soft-primary"
-                                                size="sm"
-                                                onClick={() => {
-                                                    fetchRecordDetail(record.id);
-                                                    setShowDetailModal(true);
-                                                }}
-                                                title="View Details"
-                                            >
-                                                <IconifyIcon icon="solar:eye-broken" />
-                                            </AppButton>
-                                        </td> */}
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </Table>
-                                    )}
-                                </div>
-                                {recordList.pagination.totalPage > 1 && (
-                                    <div className="px-3 border-top">
-                                        <PaginationBar
-                                            compact
-                                            info={recordList.pagination}
-                                            onPage={recordList.setPage}
-                                            pageSize={recordList.pageSize}
-                                            onPageSizeChange={recordList.setPageSize}
-                                            pageSizeOptions={[25, 50, 100]}
-                                        />
-                                    </div>
-                                )}
-                            </>
-                        )}
-                    </Modal.Body>
-                    <Modal.Footer className="border-top">
-                        <div className="d-flex justify-content-between align-items-center w-100">
-                            <div className="text-muted small">
-                                {matchedCount} employees
-                                {recordsSearchTerm && matchedCount !== runRecordCount && (
-                                    <span className="text-info ms-1">(filtered from {runRecordCount})</span>
-                                )}
+            <CardBody>
+              {runList.loading && runs.length === 0 ? (
+                <div className="text-center py-5">
+                  <Spinner animation="border" variant="primary" />
+                </div>
+              ) : runs.length === 0 ? (
+                <div className="text-center py-5">
+                  <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                  <h5 className="text-muted">No Payroll Runs Found</h5>
+                  <p className="text-muted">
+                    {runList.search
+                      ? 'Try adjusting your search criteria.'
+                      : 'No payroll runs match your current filters.'}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <Row className="g-3">
+                    {runs.map((run) => (
+                      <Col md={6} lg={4} key={run.id}>
+                        <Card className="border h-100">
+                          <CardBody>
+                            <div className="d-flex justify-content-between align-items-start mb-3">
+                              <div className="flex-grow-1">
+                                <h5 className="mb-1">{run.run_name}</h5>
+                                <p className="text-muted mb-2 small">{run.company_name}</p>
+                                <StatusBadge
+                                  value={run.status?.toLowerCase()}
+                                  status_display={run.status_display}
+                                />
+                              </div>
                             </div>
-                            <AppButton
-                                variant="secondary"
-                                onClick={() => {
-                                    setShowRecordsModal(false);
-                                    setRecordsSearchTerm('');
-                                }}
-                            >
-                                Close
-                            </AppButton>
-                        </div>
-                    </Modal.Footer>
-                </Modal>
-            </>
-        </PageAccessGuard>
-    );
-};
 
-export default PayrollRecordManagementPage;
+                            <div className="mb-3">
+                              <div className="d-flex justify-content-between mb-2">
+                                <small className="text-muted">Fiscal Period:</small>
+                                <small className="fw-medium">{run.pay_period_name}</small>
+                              </div>
+                              <div className="d-flex justify-content-between mb-2">
+                                <small className="text-muted">Locations:</small>
+                                <small className="fw-medium text-end">
+                                  {run.location_names ||
+                                    run.locations
+                                      ?.map((l) => l.name || l.location_name)
+                                      .filter(Boolean)
+                                      .join(', ') ||
+                                    '—'}
+                                </small>
+                              </div>
+                              <div className="d-flex justify-content-between mb-2">
+                                <small className="text-muted">Employees:</small>
+                                <small className="fw-medium">{run.total_employees || 0}</small>
+                              </div>
+                              <div className="d-flex justify-content-between">
+                                <small className="text-muted">Total Net Pay:</small>
+                                <small className="fw-medium text-primary font-monospace">
+                                  {formatBdt(run.total_net_pay || 0)}
+                                </small>
+                              </div>
+                            </div>
+
+                            {run.status !== 'DRAFT' && (
+                              <div className="d-flex gap-2">
+                                <AppButton
+                                  variant="primary"
+                                  size="sm"
+                                  className="flex-grow-1"
+                                  icon="solar:eye-broken"
+                                  onClick={() => {
+                                    setSelectedPayrollRun(run);
+                                    recordsModal.show();
+                                  }}
+                                >
+                                  View
+                                </AppButton>
+                                {can.export && (
+                                  <AppButton
+                                    variant="success"
+                                    size="sm"
+                                    className="flex-grow-1"
+                                    icon="solar:download-broken"
+                                    onClick={() => {
+                                      setSelectedPayrollRun(run);
+                                      exportModal.show();
+                                    }}
+                                  >
+                                    Export
+                                  </AppButton>
+                                )}
+                                {run.status === 'APPROVED' && disbursementCan.markAsPay && (
+                                  <AppButton
+                                    variant="outline-primary"
+                                    size="sm"
+                                    className="flex-grow-1"
+                                    icon="solar:card-send-broken"
+                                    onClick={() =>
+                                      router.push(
+                                        `/payroll/payroll-disbursement/${run.id}?company_id=${run.company}`
+                                      )
+                                    }
+                                  >
+                                    Disburse
+                                  </AppButton>
+                                )}
+                              </div>
+                            )}
+                          </CardBody>
+                        </Card>
+                      </Col>
+                    ))}
+                  </Row>
+
+                  {runList.pagination.totalPage > 1 && (
+                    <div className="mt-4">
+                      <PaginationBar
+                        info={runList.pagination}
+                        onPage={runList.setPage}
+                        pageSize={runList.pageSize}
+                        onPageSizeChange={runList.setPageSize}
+                        pageSizeOptions={[15, 30, 60]}
+                      />
+                    </div>
+                  )}
+                </>
+              )}
+            </CardBody>
+          </Card>
+        </Col>
+      </Row>
+
+      <RunRecordsModal
+        show={recordsModal.open}
+        onHide={recordsModal.hide}
+        payrollRun={selectedPayrollRun}
+        canExport={can.export}
+        onOpenExport={(run) => {
+          setSelectedPayrollRun(run);
+          exportModal.show();
+        }}
+        onViewRecord={(recordId) => {
+          setDetailRecordId(recordId);
+          detailModal.show();
+        }}
+      />
+
+      <ExportPayrollRecordModal
+        show={exportModal.open}
+        onHide={exportModal.hide}
+        payrollRun={selectedPayrollRun}
+        canExport={can.export}
+      />
+
+      <PayrollRecordDetailModal
+        show={detailModal.open}
+        onHide={() => {
+          detailModal.hide();
+          setDetailRecordId(null);
+        }}
+        recordId={detailRecordId}
+      />
+    </ModuleGuard>
+  );
+}

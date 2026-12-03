@@ -1,46 +1,88 @@
 import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { authenticatedFetch } from '@/utils/secureTokenManager';
+import { http, normalizeParams } from '@/utils/httpClient';
 
-const BASE = `${BaseURL}/api/service_payroll`;
+const ROOT = '/api/service_payroll';
 
-const query = (params = {}) => {
-    const search = new URLSearchParams();
-    Object.entries(params).forEach(([key, val]) => {
-        if (val !== undefined && val !== null && val !== '') search.append(key, val);
-    });
-    const text = search.toString();
-    return text ? `?${text}` : '';
-};
+const downloadBlobResponse = async (response, fallbackFilename) => {
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || error.detail || 'Export failed.');
+  }
 
-const get = async (url) => {
-    const response = await fetch(url, {
-        headers: {
-            Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-            'Content-Type': 'application/json',
-        },
-    });
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(error.error || error.detail || 'Request failed');
+  const blob = await response.blob();
+  const contentDisposition = response.headers.get('Content-Disposition');
+  let filename = fallbackFilename;
+
+  if (contentDisposition) {
+    const match = contentDisposition.match(/filename="?([^";\n]+)"?/i);
+    if (match?.[1]) {
+      filename = match[1].replace(/"/g, '').trim();
     }
-    return response.json();
+  }
+
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.URL.revokeObjectURL(url);
 };
 
 /**
- * The Payroll Record page's lists, paged and searched on the server.
- *
- * Both endpoints answer in full when no `page` is sent — other screens still call them that
- * way — and one page, searched as the employee list is ("toton" finds Tutan), when it is.
+ * Payroll Record Management API client backed by `httpClient` + `authenticatedFetch`.
  */
 export const payrollRecordApi = {
-    /** `{ page, page_size, search, company_id, location_id }` → a page of runs. */
-    runs: (params) => get(`${BASE}/payroll-runs/fetch-all/${query(params)}`),
+  /** `{ page, page_size, search, company_id, location_id }` -> paged runs. */
+  runs: (params = {}) =>
+    http.get(`${ROOT}/payroll-runs/fetch-all/`, {
+      params: normalizeParams(params, { keyMap: { companyId: 'company_id', pageSize: 'page_size' } }),
+    }),
 
-    /**
-     * `{ payroll_run_id, page, page_size, search }` → a page of records, plus `totals`
-     * (gross, deductions, net) across every matching record and `run_record_count`.
-     */
-    records: (params) => get(`${BASE}/payroll-records/fetch-all/${query(params)}`),
+  /** `{ payroll_run_id, page, page_size, search }` -> paged records + totals. */
+  records: (params = {}) =>
+    http.get(`${ROOT}/payroll-records/fetch-all/`, {
+      params: normalizeParams(params, { keyMap: { pageSize: 'page_size' } }),
+    }),
+
+  getRecordDetail: (recordId) =>
+    http.get(`${ROOT}/payroll-records/${recordId}/fetch-payroll-record/`),
+
+  updateRecord: (recordId, payload) =>
+    http.put(`${ROOT}/payroll-records/${recordId}/update/individual/`, payload),
+
+  getCompanies: () => http.get('/api/business_company/company/fetch-all/'),
+
+  getLocations: () => http.get('/api/business_company/company-location/fetch-all/'),
+
+  exportPayroll: async ({ company, payrollRunId, exportType = 'summary', exportFormat = 'excel', runName = '' }) => {
+    const params = new URLSearchParams();
+    let endpoint;
+
+    if (exportType === 'statement') {
+      endpoint = `${BaseURL}${ROOT}/payroll-runs/export-payroll-batch-doc/`;
+      params.append('company', String(company));
+      params.append('payroll_run_id', String(payrollRunId));
+    } else {
+      endpoint = `${BaseURL}${ROOT}/payroll-runs/export-payroll/`;
+      params.append('company', String(company));
+      params.append('type', String(exportFormat));
+      params.append('payroll_run', String(payrollRunId));
+    }
+
+    const response = await authenticatedFetch(`${endpoint}?${params.toString()}`, {
+      method: 'GET',
+    });
+
+    const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+    const ext = exportType === 'statement' ? 'pdf' : exportFormat === 'excel' ? 'xlsx' : 'pdf';
+    const safeRun = String(runName || payrollRunId).replace(/[^a-zA-Z0-9_-]+/g, '_');
+    const fallback = `payroll_${exportType}_${safeRun}_${timestamp}.${ext}`;
+
+    await downloadBlobResponse(response, fallback);
+  },
 };
 
 export default payrollRecordApi;

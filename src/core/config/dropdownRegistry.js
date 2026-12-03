@@ -220,6 +220,30 @@ export const DROPDOWN_REGISTRY = {
       { value: 'OTHER', label: 'Other' },
     ],
   },
+  gender: {
+    isStatic: true,
+    label: 'Gender',
+    placeholder: 'Select Gender',
+    filterPlaceholder: 'All Genders',
+    queryParamKey: 'gender',
+    options: [
+      { value: 'male', label: 'Male' },
+      { value: 'female', label: 'Female' },
+    ],
+  },
+  advice_status: {
+    isStatic: true,
+    label: 'Status',
+    placeholder: 'All Statuses',
+    filterPlaceholder: 'All Statuses',
+    queryParamKey: 'status',
+    options: [
+      { value: 'DRAFT', label: 'Draft' },
+      { value: 'ISSUED', label: 'Issued' },
+      { value: 'DISBURSED', label: 'Disbursed' },
+      { value: 'CANCELLED', label: 'Cancelled' },
+    ],
+  },
 
   // ─── Dynamic Lookups ─────────────────────────────────────────────────────────
   employee: {
@@ -890,6 +914,24 @@ export const DROPDOWN_REGISTRY = {
     filterPlaceholder: 'Bonus Date To',
     queryParamKey: 'bonus_date_to',
     minKey: 'bonus_date_from',
+    requiresCompany: true,
+  },
+  fiscal_start_year: {
+    type: 'date',
+    label: 'Fiscal Start Date',
+    placeholder: 'Select Fiscal Start Date',
+    filterPlaceholder: 'Fiscal Start Date',
+    queryParamKey: 'fiscal_start_year',
+    maxKey: 'fiscal_end_year',
+    requiresCompany: true,
+  },
+  fiscal_end_year: {
+    type: 'date',
+    label: 'Fiscal End Date',
+    placeholder: 'Select Fiscal End Date',
+    filterPlaceholder: 'Fiscal End Date',
+    queryParamKey: 'fiscal_end_year',
+    minKey: 'fiscal_start_year',
     requiresCompany: true,
   },
 };

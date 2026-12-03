@@ -1,38 +1,39 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { ButtonGroup } from 'react-bootstrap'
-import AppModal from '@/components/ui/AppModal'
-import AppButton from '@/components/ui/AppButton'
-import { useModal } from '@/hooks/useModalView'
-import useServerList from '@/hooks/useServerList'
-import { showToast } from '@/utils/toast'
-import HoldsTable from '../components/HoldsTable'
-import ReleaseHoldModal from './ReleaseHoldModal'
-import { payrollDisbursementApi } from '../utils/payrollDisbursementApi'
+import React, { useEffect, useState } from 'react';
+import { ButtonGroup } from 'react-bootstrap';
+import { AppButton, AppModal, showToast, useModal } from '@/core';
+import useServerList from '@/hooks/useServerList';
+import HoldsTable from '../components/HoldsTable';
+import ReleaseHoldModal from './ReleaseHoldModal';
+import { payrollDisbursementApi } from '../utils/payrollDisbursementApi';
 
 /**
- * Every salary hold in a company, across runs — what is stopped now, and what was stopped
- * and released before.
+ * Every salary hold in a company, across runs — active and previously released.
  */
-const HoldRegisterModal = ({ show, onHide, companyId, canRelease = false, onChanged }) => {
-  const [status, setStatus] = useState('ACTIVE')
-  const [selectedIds, setSelectedIds] = useState([])
-  const releaseModal = useModal()
+export default function HoldRegisterModal({
+  show,
+  onHide,
+  companyId,
+  canRelease = false,
+  onChanged,
+}) {
+  const [status, setStatus] = useState('ACTIVE');
+  const [selectedIds, setSelectedIds] = useState([]);
+  const releaseModal = useModal();
 
-  // Paged and searched on the server: a company's register grows with every run.
   const list = useServerList(payrollDisbursementApi.holds, {
     params: { company_id: companyId, status },
     pageSize: 10,
     enabled: Boolean(show && companyId),
-    onError: (err) => showToast(err.message || 'Could not load the hold register.', 'danger'),
-  })
-  const holds = list.rows
-  const load = list.reload
+    onError: (err) => showToast(err?.message || 'Could not load the hold register.', 'danger'),
+  });
+  const holds = list.rows;
+  const load = list.reload;
 
   useEffect(() => {
-    if (show) setSelectedIds([])
-  }, [show])
+    if (show) setSelectedIds([]);
+  }, [show]);
 
   return (
     <>
@@ -45,24 +46,35 @@ const HoldRegisterModal = ({ show, onHide, companyId, canRelease = false, onChan
         cancelLabel="Close"
         onRefresh={load}
         refreshing={list.loading}
-        extraFooterContent={canRelease && status === 'ACTIVE' ? (
-          <AppButton
-            variant="success"
-            icon="solar:lock-unlocked-broken"
-            disabled={selectedIds.length === 0}
-            onClick={releaseModal.show}>
-            Release {selectedIds.length || ''} Selected
-          </AppButton>
-        ) : null}
+        extraFooterContent={
+          canRelease && status === 'ACTIVE' ? (
+            <AppButton
+              variant="success"
+              icon="solar:lock-unlocked-broken"
+              disabled={selectedIds.length === 0}
+              onClick={releaseModal.show}
+            >
+              Release {selectedIds.length || ''} Selected
+            </AppButton>
+          ) : null
+        }
       >
         <div className="d-flex justify-content-between align-items-center mb-3">
           <ButtonGroup size="sm">
-            {[['ACTIVE', 'On hold'], ['RELEASED', 'Released'], ['', 'All']].map(([value, label]) => (
+            {[
+              ['ACTIVE', 'On hold'],
+              ['RELEASED', 'Released'],
+              ['', 'All'],
+            ].map(([value, label]) => (
               <AppButton
                 key={label}
                 size="sm"
                 variant={status === value ? 'primary' : 'outline-primary'}
-                onClick={() => { setStatus(value); setSelectedIds([]) }}>
+                onClick={() => {
+                  setStatus(value);
+                  setSelectedIds([]);
+                }}
+              >
                 {label}
               </AppButton>
             ))}
@@ -76,10 +88,15 @@ const HoldRegisterModal = ({ show, onHide, companyId, canRelease = false, onChan
           showRun
           selectable={canRelease}
           selectedIds={selectedIds}
-          onToggle={(id) => setSelectedIds((prev) => (
-            prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id]))}
+          onToggle={(id) =>
+            setSelectedIds((prev) =>
+              prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id]
+            )
+          }
           onToggleAll={(checked, ids) => setSelectedIds(checked ? ids : [])}
-          emptyText={status === 'ACTIVE' ? 'No salary is on hold in this company.' : 'No holds.'}
+          emptyText={
+            status === 'ACTIVE' ? 'No salary is on hold in this company.' : 'No holds.'
+          }
         />
       </AppModal>
 
@@ -87,10 +104,12 @@ const HoldRegisterModal = ({ show, onHide, companyId, canRelease = false, onChan
         show={releaseModal.open}
         onHide={releaseModal.hide}
         holdIds={selectedIds}
-        onReleased={() => { setSelectedIds([]); load(); onChanged?.() }}
+        onReleased={() => {
+          setSelectedIds([]);
+          load();
+          onChanged?.();
+        }}
       />
     </>
-  )
+  );
 }
-
-export default HoldRegisterModal

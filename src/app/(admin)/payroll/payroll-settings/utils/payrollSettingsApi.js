@@ -1,84 +1,38 @@
 import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { createCrudApi } from '@/core';
+import { authenticatedFetch } from '@/utils/secureTokenManager';
+import { handleApiError } from '@/utils/api';
+import { PAYROLL_SETTINGS_CONFIG } from '../config/module.config';
 
-const API_BASE_URL = BaseURL;
+const ROOT = PAYROLL_SETTINGS_CONFIG.apiBasePath;
 
-const getHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-    };
-};
+const isMissingSettingsError = (status, message = '') =>
+  status === 404 ||
+  (status === 400 && /no\s+[\w\s]+matches the given query|not\s+found/i.test(String(message)));
 
-const handleApiError = async (response) => {
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        const message = error.error || error.detail || error.message || 'API request failed';
-        throw new Error(message);
-    }
-
-    if (response.status === 204 || response.headers.get('content-length') === '0') {
-        return null;
-    }
-
-    return response.json();
-};
-
-export const payrollSettingsApi = {
-    getUtils: async (params = {}) => {
-        const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, val]) => {
-            if (val !== undefined && val !== null && val !== '') {
-                queryParams.append(key, val);
-            }
-        });
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-settings/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
-    },
-
+export const payrollSettingsApi = createCrudApi(ROOT, {
+  listPath: '/company-payroll-settings/',
+  custom: ({ base }) => ({
     getCompanySettings: async (companyId) => {
-        if (!companyId) return null;
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-settings/company-payroll-settings/?company_id=${companyId}`;
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
+      if (!companyId) return null;
+      const response = await authenticatedFetch(
+        `${BaseURL}${base}/company-payroll-settings/?company_id=${encodeURIComponent(companyId)}`,
+        { method: 'GET' }
+      );
+      if (response.status === 404) return null;
+      try {
+        return await handleApiError(response);
+      } catch (err) {
+        if (isMissingSettingsError(response.status, err?.message)) {
+          return null;
+        }
+        if (err && typeof err === 'object') {
+          err.status = response.status;
+        }
+        throw err;
+      }
     },
+  }),
+});
 
-    create: async (data) => {
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-settings/create/`;
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
-
-    update: async (id, data) => {
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-settings/${id}/update/`;
-        const response = await fetch(url, {
-            method: 'PATCH',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
-
-    delete: async (id) => {
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-settings/${id}/delete/`;
-        const response = await fetch(url, {
-            method: 'DELETE',
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
-
-    getHistory: async (id = null) => {
-        const url = id
-            ? `${API_BASE_URL}/api/service_payroll/payroll-settings/${id}/history/`
-            : `${API_BASE_URL}/api/service_payroll/payroll-settings/model-history/`;
-        const response = await fetch(url, { headers: getHeaders() });
-        return handleApiError(response);
-    },
-};
+export default payrollSettingsApi;
