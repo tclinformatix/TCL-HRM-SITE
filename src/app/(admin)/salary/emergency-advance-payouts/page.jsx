@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -16,6 +16,7 @@ import {
 
 import { EMERGENCY_ADVANCE_PAYOUT_CONFIG } from './config/module.config';
 import { emergencyAdvancePayoutApi } from './utils/emergencyAdvancePayoutApi';
+import { NEXT_ACTION_SHORTCUTS } from './utils/emergencyMeta';
 import { useEmergencyAdvancePayoutTableConfig } from './hooks/useEmergencyAdvancePayoutTableConfig';
 import EmergencySummaryStrip from './components/EmergencySummaryStrip';
 import EmergencyRecordCards from './components/EmergencyRecordCards';
@@ -70,7 +71,18 @@ export default function EmergencyAdvancePayoutsPage() {
     }
   };
 
-  const { columns } = useEmergencyAdvancePayoutTableConfig();
+  // Straight into the step: the detail page opens that step's modal when it sees `open=`.
+  const handleNextStep = useCallback(
+    (row, actionKey) => {
+      const flag = NEXT_ACTION_SHORTCUTS[actionKey];
+      if (!row?.id || !flag) return;
+      const companyPart = company ? `company=${company}&` : '';
+      router.push(`${EMERGENCY_ADVANCE_PAYOUT_CONFIG.basePath}/${row.id}?${companyPart}open=${flag}`);
+    },
+    [router, company]
+  );
+
+  const { columns } = useEmergencyAdvancePayoutTableConfig({ onNextStep: handleNextStep });
 
   const pagination = crud.tableProps?.pagination;
   const pageNo = crud.tableProps?.page || 1;
@@ -131,6 +143,7 @@ export default function EmergencyAdvancePayoutsPage() {
           data={crud.records}
           loading={crud.tableProps?.loading}
           onOpen={crud.handleView}
+          onNextStep={handleNextStep}
         />
         {pagination?.totalPage > 1 && (
           <div className="d-flex justify-content-between align-items-center mt-2 fs-13">

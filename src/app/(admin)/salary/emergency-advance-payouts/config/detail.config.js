@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { StatusBadge, formatCurrency } from '@/core';
+import { StatusBadge, formatCurrency, formatDate } from '@/core';
 import { EMERGENCY_ADVANCE_PAYOUT_CONFIG } from './module.config';
 import { STATUS_VARIANT } from '../utils/emergencyMeta';
 
@@ -147,6 +147,15 @@ export const buildEmergencyAdvancePayoutDetailsSections = (details = {}) => {
           label: 'Resolved At',
           value: details?.resolved_at,
           type: 'date',
+        },
+        {
+          label: 'Disbursement Date',
+          value: details?.disbursement_date,
+          render: () => (
+            <span className="text-body-emphasis fs-13 fw-semibold">
+              {formatDate(details?.disbursement_date, '')}
+            </span>
+          ),
         },
       ],
     },

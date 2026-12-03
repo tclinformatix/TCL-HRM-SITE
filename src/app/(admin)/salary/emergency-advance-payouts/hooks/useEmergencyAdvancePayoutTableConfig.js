@@ -5,6 +5,7 @@ import {
   IconifyIcon,
   StatusBadge,
   defineColumn,
+  formatDate,
   makeCurrencyColumn,
   makeDateColumn,
   makeEmployeeColumn,
@@ -12,11 +13,17 @@ import {
 } from '@/core';
 import NextActionChip from '../components/NextActionChip';
 import { EMERGENCY_ADVANCE_PAYOUT_CONFIG } from '../config/module.config';
-import { ROUTE_META, STATUS_VARIANT, runStatusLabel } from '../utils/emergencyMeta';
+import {
+  NEXT_ACTION_SHORTCUTS,
+  ROUTE_META,
+  STATUS_VARIANT,
+  runStatusLabel,
+} from '../utils/emergencyMeta';
 
 export const buildEmergencyAdvancePayoutColumns = ({
   basePath = EMERGENCY_ADVANCE_PAYOUT_CONFIG.basePath,
   getRowUrl,
+  onNextStep,
 } = {}) => [
   makeEmployeeColumn({
     key: 'employee_name',
@@ -75,7 +82,25 @@ export const buildEmergencyAdvancePayoutColumns = ({
   defineColumn({
     key: 'next_action',
     label: 'Next Step',
-    render: (val) => <NextActionChip action={val} />,
+    render: (val, row) => {
+      const actionKey = val?.key || val;
+      return (
+        <NextActionChip
+          action={val}
+          onClick={
+            NEXT_ACTION_SHORTCUTS[actionKey] && typeof onNextStep === 'function'
+              ? () => onNextStep(row, actionKey)
+              : null
+          }
+        />
+      );
+    },
+  }),
+  defineColumn({
+    key: 'disbursement_date',
+    label: 'Disbursement Date',
+    // Blank until money has gone out (payroll payment or advance disbursement).
+    render: (val) => formatDate(val, ''),
   }),
   makeDateColumn({
     key: 'created_at',
@@ -86,10 +111,11 @@ export const buildEmergencyAdvancePayoutColumns = ({
 export const useEmergencyAdvancePayoutTableConfig = ({
   basePath = EMERGENCY_ADVANCE_PAYOUT_CONFIG.basePath,
   getRowUrl,
+  onNextStep,
 } = {}) => {
   const columns = useMemo(
-    () => buildEmergencyAdvancePayoutColumns({ basePath, getRowUrl }),
-    [basePath, getRowUrl]
+    () => buildEmergencyAdvancePayoutColumns({ basePath, getRowUrl, onNextStep }),
+    [basePath, getRowUrl, onNextStep]
   );
 
   return {

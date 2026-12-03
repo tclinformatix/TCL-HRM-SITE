@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useParams } from 'next/navigation';
+import React, { useEffect, useRef, useState } from 'react';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   CrudDetailsPage,
@@ -9,11 +9,11 @@ import {
   IconifyIcon,
   guideAnchor,
   showToast,
+  useFeaturePermissions,
   useModal,
 } from '@/core';
 import DisburseModal from '@/components/accounting/DisburseModal';
 import PayrollDisbursementModal from '@/components/payroll/PayrollDisbursementModal';
-import useModulePermissions from '@/hooks/useModulePermissions';
 import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
 import { advancePaymentSources } from '@/utils/paymentSourceApi';
 import { bankAdviceApi } from '@/utils/bankAdviceApi';
@@ -23,23 +23,98 @@ import { salaryAdvanceApi } from '@/app/(admin)/salary/salary-advance-management
 import { EMERGENCY_ADVANCE_PAYOUT_CONFIG } from '../config/module.config';
 import { EMERGENCY_ADVANCE_PAYOUT_DETAIL_CONFIG } from '../config/detail.config';
 import { emergencyAdvancePayoutApi, errorText } from '../utils/emergencyAdvancePayoutApi';
-import { ROUTE_META } from '../utils/emergencyMeta';
+import {
+  NEXT_ACTION_META,
+  NEXT_ACTION_SHORTCUTS,
+  ROUTE_META,
+} from '../utils/emergencyMeta';
 import EditEmergencyAdvancePayoutModal from '../modals/EditEmergencyAdvancePayoutModal';
 import StartAdvanceModal from '../modals/StartAdvanceModal';
 import ResolutionStepper from '../components/ResolutionStepper';
 import NextStepPanel from '../components/NextStepPanel';
 import ActivityTimeline from '../components/ActivityTimeline';
 
+/**
+ * Arriving from a Next Step chip on the list (`?open=pay-from-payroll|start-advance|
+ * disburse-advance`): once the record is ready, open that step's modal if it is still
+ * the record's next step and the user may take it, then strip `?open=` from the URL.
+ */
+function AutoOpenNextStep({
+  record,
+  resolverCan,
+  permissionsReady,
+  onOpenPayroll,
+  onOpenStartAdvance,
+  onOpenDisburseAdvance,
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const handledRef = useRef(false);
+
+  useEffect(() => {
+    const flag = searchParams.get('open');
+    const wantedKey = Object.keys(NEXT_ACTION_SHORTCUTS).find(
+      (key) => NEXT_ACTION_SHORTCUTS[key] === flag
+    );
+    if (handledRef.current || !wantedKey || !permissionsReady || !record) return;
+    handledRef.current = true;
+
+    const openers = {
+      PAY_FROM_PAYROLL: {
+        allowed: resolverCan.payFromPayroll,
+        open: () => onOpenPayroll(record),
+      },
+      START_ADVANCE: {
+        allowed: resolverCan.startAdvance,
+        open: onOpenStartAdvance,
+      },
+      DISBURSE_ADVANCE: {
+        allowed: resolverCan.disburseAdvance,
+        open: onOpenDisburseAdvance,
+      },
+    };
+
+    const nextKey = record?.resolution?.next_action?.key;
+    if (nextKey !== wantedKey) {
+      showToast(
+        `"${NEXT_ACTION_META[wantedKey]?.label || wantedKey}" is no longer the next step for this request.`,
+        'info'
+      );
+    } else if (openers[wantedKey]?.allowed) {
+      openers[wantedKey].open();
+    }
+
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('open');
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [
+    searchParams,
+    permissionsReady,
+    record,
+    resolverCan.payFromPayroll,
+    resolverCan.startAdvance,
+    resolverCan.disburseAdvance,
+    onOpenPayroll,
+    onOpenStartAdvance,
+    onOpenDisburseAdvance,
+    pathname,
+    router,
+  ]);
+
+  return null;
+}
+
 export default function EmergencyAdvancePayoutDetailsPage() {
   const { id } = useParams();
   const queryClient = useQueryClient();
 
-  const { can: canDisburse } = usePayrollDisbursementPermissions();
-  const { can: canAdvance } = useModulePermissions('salary-advance-management', [
-    'create',
-    'submit',
-    'disburse',
-  ]);
+  const { loading: disbursePermLoading, can: canDisburse } = usePayrollDisbursementPermissions();
+  const { loading: advancePermLoading, can: canAdvance } = useFeaturePermissions(
+    'salary-advance-management',
+    ['create', 'submit', 'disburse']
+  );
 
   const payrollModal = useModal();
   const advanceModal = useModal();
@@ -141,6 +216,11 @@ export default function EmergencyAdvancePayoutDetailsPage() {
     }
   };
 
+  const openStartAdvance = () => {
+    setAdvanceError('');
+    advanceModal.show();
+  };
+
   return (
     <CrudDetailsPage
       config={EMERGENCY_ADVANCE_PAYOUT_CONFIG}
@@ -160,6 +240,14 @@ export default function EmergencyAdvancePayoutDetailsPage() {
 
         return (
           <div className="mb-3" {...guideAnchor('emergency-advance-payout/detail.resolution')}>
+            <AutoOpenNextStep
+              record={record}
+              resolverCan={resolverCan}
+              permissionsReady={!disbursePermLoading && !advancePermLoading}
+              onOpenPayroll={openPayroll}
+              onOpenStartAdvance={openStartAdvance}
+              onOpenDisburseAdvance={disburseAdvanceModal.show}
+            />
             <DetailsCard
               title="Resolution"
               titleIcon="solar:route-broken"
@@ -183,10 +271,7 @@ export default function EmergencyAdvancePayoutDetailsPage() {
                   can={resolverCan}
                   busy={busy}
                   onPayFromPayroll={() => openPayroll(record)}
-                  onStartAdvance={() => {
-                    setAdvanceError('');
-                    advanceModal.show();
-                  }}
+                  onStartAdvance={openStartAdvance}
                   onSubmitAdvance={() => submitAdvance(record, reload)}
                   onDisburseAdvance={disburseAdvanceModal.show}
                 />
@@ -265,6 +350,7 @@ export default function EmergencyAdvancePayoutDetailsPage() {
               onConfirm={(payload) => disburseAdvance(payload, record, reload)}
               submitting={busy}
               title="Disburse Salary Advance"
+              defaultMethod="CASH"
               recoveryNote="Payroll recovers what has been disbursed so far, from the recovery period on"
               companyId={companyId}
               sources={advancePaymentSources}

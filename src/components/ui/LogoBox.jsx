@@ -10,7 +10,6 @@ import BaseURL from '@/components/utils/BaseURL';
 
 const LogoBox = () => {
   const {
-    loading,
     company,
   } = useBranding();
 
@@ -66,8 +65,9 @@ const LogoBox = () => {
             src={getLogoSrc('small', theme)}
             className="logo-sm"
             alt={companyName ? `${companyName} logo` : 'Logo'}
-            onError={() => setLogoSmError(true)}
+            // Presigned R2 URLs: load directly, Next's optimizer rejects the host.
             unoptimized
+            onError={() => setLogoSmError(true)}
           />
         ) : (
           <div
@@ -85,9 +85,10 @@ const LogoBox = () => {
             src={getLogoSrc('large', theme)}
             className="logo-lg"
             alt={companyName ? `${companyName} logo` : 'Logo'}
+            // Presigned R2 URLs: load directly, Next's optimizer rejects the host.
+            unoptimized
             style={{ objectFit: 'contain' }}
             onError={() => setLogoError(true)}
-            unoptimized
           />
         ) : (
           <div className="logo-lg d-flex align-items-center" style={{ height: '60px' }}>

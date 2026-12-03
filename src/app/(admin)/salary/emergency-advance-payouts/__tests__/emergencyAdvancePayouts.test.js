@@ -125,6 +125,7 @@ describe('Emergency Advance & Early Payouts Module (Refactored)', () => {
         'status',
         'resolution_route',
         'next_action',
+        'disbursement_date',
         'created_at',
       ]);
     });
