@@ -9,6 +9,8 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { payrollRunApi } from '../utils/payrollRunApi';
 import { showToast } from '@/utils/toast';
+import PayrollGroupFilter, { usePayrollGroups } from '@/components/payroll/groups/PayrollGroupFilter';
+import { designationOptions, selectedEmployeeIds as pickSelectedEmployees } from '../utils/exportEmployeeSelection';
 
 export const ExportPayrollDataModal = ({
     show,
@@ -22,9 +24,14 @@ export const ExportPayrollDataModal = ({
     const [exportLocations, setExportLocations] = useState([]);
     const [runEmployees, setRunEmployees] = useState([]);
     const [loadingEmployees, setLoadingEmployees] = useState(false);
-    // Employees unticked by the user. Tracking exclusions rather than selections keeps
-    // everyone selected by default, including those of a location ticked later.
-    const [excludedEmployees, setExcludedEmployees] = useState([]);
+    // Designations unticked by the user. Tracking exclusions keeps every designation ticked
+    // by default, including those of a location ticked later.
+    const [excludedDesignations, setExcludedDesignations] = useState([]);
+    // Payroll groups picked in the Employees filter; none = no group filter.
+    const [selectedGroups, setSelectedGroups] = useState([]);
+    // The user's own ticks/unticks in the Employees list ({ id: bool }), applied over the
+    // designation and group filters. Cleared whenever those filters change.
+    const [employeeOverrides, setEmployeeOverrides] = useState({});
     const [comparePayrollRuns, setComparePayrollRuns] = useState([]);
     const [selectedCompareRuns, setSelectedCompareRuns] = useState([]);
     const [loadingCompareRuns, setLoadingCompareRuns] = useState(false);
@@ -38,7 +45,9 @@ export const ExportPayrollDataModal = ({
             setSystemGenerated(false);
             setIncludeZeroTaxEmployees(false);
             setExportLocations([]);
-            setExcludedEmployees([]);
+            setExcludedDesignations([]);
+            setSelectedGroups([]);
+            setEmployeeOverrides({});
             setComparePayrollRuns([]);
             setSelectedCompareRuns([]);
             setError('');
@@ -80,6 +89,7 @@ export const ExportPayrollDataModal = ({
                     id: employeeId,
                     name: emp.employee_full_name || employeeId,
                     subtitle: [employeeId, emp.employee_designation, emp.location_name].filter(Boolean).join(' • '),
+                    designation: emp.employee_designation || null,
                     location_id: emp.location_id != null ? emp.location_id.toString() : null,
                 })));
             })
@@ -96,10 +106,32 @@ export const ExportPayrollDataModal = ({
         [runEmployees, exportLocations]
     );
 
-    const selectedEmployeeIds = useMemo(() => {
-        const excluded = new Set(excludedEmployees);
-        return locationEmployees.filter(emp => !excluded.has(emp.id)).map(emp => emp.id);
-    }, [locationEmployees, excludedEmployees]);
+    const companyId = initialData?.company_id || initialData?.company;
+    const payrollGroups = usePayrollGroups(show ? companyId : null);
+
+    const designations = useMemo(() => designationOptions(locationEmployees), [locationEmployees]);
+    const selectedDesignationIds = useMemo(() => {
+        const excluded = new Set(excludedDesignations);
+        return designations.filter(d => !excluded.has(d.id)).map(d => d.id);
+    }, [designations, excludedDesignations]);
+
+    const selectedEmployeeIds = useMemo(() => pickSelectedEmployees({
+        employees: locationEmployees,
+        excludedDesignations,
+        groups: payrollGroups,
+        selectedGroups,
+        overrides: employeeOverrides,
+    }), [locationEmployees, excludedDesignations, payrollGroups, selectedGroups, employeeOverrides]);
+
+    // A filter change re-decides who is ticked, so earlier manual ticks no longer apply.
+    const changeDesignations = (updater) => {
+        setExcludedDesignations(updater);
+        setEmployeeOverrides({});
+    };
+    const changeGroups = (ids) => {
+        setSelectedGroups(ids);
+        setEmployeeOverrides({});
+    };
 
     const getAvailableExportLocations = () => {
         const allLocations = initialData?.locations || [];
@@ -486,13 +518,65 @@ export const ExportPayrollDataModal = ({
                     </Col>
                 )}
 
-                {/* Employees of the selected locations */}
+                {/* Designations of the selected locations' employees */}
                 {exportType === 'basic_export' && (
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark mb-1">
-                                Employees <span className="text-danger">*</span>
-                            </Form.Label>
+                            <Form.Label className="fw-semibold text-dark mb-1">Designations</Form.Label>
+
+                            {loadingEmployees ? (
+                                <div className="py-2 text-muted fs-13">
+                                    <IconifyIcon icon="eos-icons:loading" className="me-2" />
+                                    Loading designations...
+                                </div>
+                            ) : (
+                                <SearchableCheckboxList
+                                    items={designations}
+                                    selectedIds={selectedDesignationIds}
+                                    onToggle={(id) => {
+                                        const idStr = id.toString();
+                                        changeDesignations(prev => prev.includes(idStr)
+                                            ? prev.filter(x => x !== idStr)
+                                            : [...prev, idStr]);
+                                    }}
+                                    onSelectAll={(ids, select) => {
+                                        const idSet = new Set(ids.map(String));
+                                        changeDesignations(prev => select
+                                            ? prev.filter(x => !idSet.has(x))
+                                            : [...new Set([...prev, ...idSet])]);
+                                    }}
+                                    placeholder="Search designations..."
+                                    maxHeight="200px"
+                                    showIdBadge={false}
+                                    disabled={exportLocations.length === 0}
+                                    emptyText="No designations in the selected locations"
+                                />
+                            )}
+
+                            <Form.Text className="text-muted d-block mt-1">
+                                {exportLocations.length === 0
+                                    ? "Select locations first"
+                                    : `${selectedDesignationIds.length} of ${designations.length} designation(s) selected`}
+                            </Form.Text>
+                        </Form.Group>
+                    </Col>
+                )}
+
+                {/* Employees of the selected locations */}
+                {exportType === 'basic_export' && (
+                    <Col md={12}>
+                        <Form.Group>
+                            <div className="d-flex align-items-center justify-content-between gap-2 mb-1 flex-wrap">
+                                <Form.Label className="fw-semibold text-dark mb-0">
+                                    Employees <span className="text-danger">*</span>
+                                </Form.Label>
+                                <PayrollGroupFilter
+                                    groups={payrollGroups}
+                                    value={selectedGroups}
+                                    onChange={changeGroups}
+                                    width="260px"
+                                />
+                            </div>
 
                             {loadingEmployees ? (
                                 <div className="py-2 text-muted fs-13">
@@ -504,21 +588,16 @@ export const ExportPayrollDataModal = ({
                                     items={locationEmployees}
                                     selectedIds={selectedEmployeeIds}
                                     onToggle={(id) => {
-                                        setExcludedEmployees(prev => {
-                                            const idStr = id.toString();
-                                            if (prev.includes(idStr)) {
-                                                return prev.filter(x => x !== idStr);
-                                            } else {
-                                                return [...prev, idStr];
-                                            }
-                                        });
+                                        const idStr = id.toString();
+                                        const ticked = selectedEmployeeIds.includes(idStr);
+                                        setEmployeeOverrides(prev => ({ ...prev, [idStr]: !ticked }));
                                     }}
                                     onSelectAll={(ids, select) => {
-                                        const idSet = new Set(ids.map(String));
-                                        setExcludedEmployees(prev => select
-                                            ? prev.filter(x => !idSet.has(x))
-                                            : [...new Set([...prev, ...idSet])]
-                                        );
+                                        setEmployeeOverrides(prev => {
+                                            const next = { ...prev };
+                                            ids.forEach(id => { next[String(id)] = select; });
+                                            return next;
+                                        });
                                     }}
                                     placeholder="Search employees..."
                                     maxHeight="200px"
@@ -531,7 +610,8 @@ export const ExportPayrollDataModal = ({
                             <Form.Text className="text-muted d-block mt-1">
                                 {exportLocations.length === 0
                                     ? "Select locations first"
-                                    : `${selectedEmployeeIds.length} of ${locationEmployees.length} employee(s) selected`}
+                                    : `${selectedEmployeeIds.length} of ${locationEmployees.length} employee(s) selected`
+                                        + (selectedGroups.length ? ` • filtered by ${selectedGroups.length} group(s)` : '')}
                             </Form.Text>
                         </Form.Group>
                     </Col>

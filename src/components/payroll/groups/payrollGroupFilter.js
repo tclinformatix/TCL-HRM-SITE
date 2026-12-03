@@ -1,8 +1,9 @@
 /**
  * Payroll group filtering, shared by the run records sheet and the disbursement tabs.
  *
- * Groups narrow the *screen* only — the records sheet filters its loaded rows in the browser,
- * the disbursement lists send `payroll_group_id`. Nothing here reaches a report or export.
+ * The records sheet filters its loaded rows in the browser, the disbursement lists send
+ * `payroll_group_id`, and the run's Payroll Report export uses groups to pre-tick employees
+ * (the report itself only ever receives the resulting employee ids).
  */
 
 /** `?groups=` in the URL ↔ an array of group id strings. */
